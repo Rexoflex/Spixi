@@ -5653,7 +5653,7 @@ function attachContextMenuAnchors({ host = document.body, rows = '.c-bubble-row,
 
   const onCtx = (e) => {
     const row = e.target.closest(rows);
-    if (row) ctx = { x: e.clientX, y: e.clientY, row, at: Date.now() };
+    if (row) ctx = { x: e.clientX, y: e.clientY, row, at: Date.now(), button: buttonAt(row, e.clientX, e.clientY) };
   };
   host.addEventListener('contextmenu', onCtx, true);
 
@@ -5710,7 +5710,9 @@ function attachContextMenuAnchors({ host = document.body, rows = '.c-bubble-row,
              branch collapses to `minTop` anyway. Stated so it is not read as a promise. */
           if (mh && ctxTop + mh > maxBottom) ctxTop = Math.max(minTop, maxBottom - mh);
         }
-        n.style.top = Math.round(Math.max(minTop, ctxTop)) + 'px';
+        ctxTop = Math.round(Math.max(minTop, ctxTop));
+        n.style.top = ctxTop + 'px';
+        if (ctx.button) clearOfButton(n, ctx.button, fr, ctxTop, mh);
         ctx.row.dataset.dtCtxSource = '';
         open = { sheet: n, row: ctx.row };
         ctx = null;
@@ -5724,6 +5726,29 @@ function attachContextMenuAnchors({ host = document.body, rows = '.c-bubble-row,
     mo.disconnect();
     if (open) { delete open.row.dataset.dtCtxSource; open = null; }
   };
+}
+
+/** The rect of the row's three dots when the point is on them (they open the menu with a contextmenu at their middle), else null. */
+function buttonAt(row, x, y) {
+  const b = row.querySelector(':scope > .c-bubble-row__more');
+  const r = b && b.getBoundingClientRect();
+  return r && r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? r : null;
+}
+/* Beside a message that is taller than the free room the menu is clamped into the window, and there it could stand on the button that
+   opened it: a second click would run a line of the menu. It goes to the side of the button with room for it; in a pane too narrow for
+   that, above or below the button, where it scrolls. */
+function clearOfButton(menu, button, fr, top, height) {
+  const b = { l: button.left - fr.left, r: button.right - fr.left, t: button.top - fr.top, b: button.bottom - fr.top };
+  const left = parseFloat(menu.style.left) || 0, w = menu.offsetWidth || CTX_MENU_W, gap = 8;
+  if (top >= b.b || top + height <= b.t || left >= b.r || left + w <= b.l) return;
+  const sides = [b.l - gap - w, b.r + gap].filter((x) => x >= gap && x + w <= fr.width - gap);
+  if (sides.length) {
+    menu.style.left = Math.round(sides.reduce((a, x) => (Math.abs(x - left) < Math.abs(a - left) ? x : a))) + 'px';
+    return;
+  }
+  const above = b.t - 2 * gap, below = fr.height - b.b - 2 * gap, room = Math.max(above, below);
+  menu.style.maxHeight = Math.floor(room) + 'px';
+  menu.style.top = Math.round(above >= below ? b.t - gap - Math.min(height, room) : b.b + gap) + 'px';
 }
 
 const M_MENU_W = 300;   // the desktop dropdown width (CTX_MENU_W) — one menu metric, two presentations
@@ -6814,6 +6839,44 @@ function renderFormat(text, { onText = fmtDefaultOnText, codeTools = null } = {}
   const frag = document.createDocumentFragment();
   fmtRenderNodes(parseFormat(text), frag, onText || fmtDefaultOnText, codeTools);
   return frag;
+}
+
+/* ---- src/components/chat-event.js ---- */
+/**
+ * chat-event: a line of the app itself in a chat ("You are now connected"), centred, never a bubble.
+ *
+ * createChatEvent({ glyph, text, who, words }) → row
+ *   who    → { name, address, src }: a line about a person: the face with the small circle (`glyph`), the name, `words` below
+ *   no who → the sign and `text`, C#'s whole sentence. A "\n" in it parts a title from a quiet second line; the second line keeps its
+ *            "\n", so the text of the row is C#'s exact line. A leading "\n" is a line break
+ * Everything is textContent: the name and the sentence can hold a stranger's words.
+ */
+
+
+
+const eventPart = (tag, cls, ...kids) => { const el = document.createElement(tag); el.className = cls; el.append(...kids); return el; };
+
+function createChatEvent({ glyph = 'heart-handshake', text = '', who = null, words = '' } = {}) {
+  const chip = eventPart('div', 'chat-event__chip'), row = eventPart('div', 'chat-event', chip), sign = icon(glyph, { size: who ? 12 : 16 });
+  if (who) {
+    chip.classList.add('chat-event__chip--who');
+    const name = eventPart('span', 'chat-event__name', who.name);
+    name.dir = 'auto';
+    chip.append(markFace(createAvatar({ src: who.src || null, name: who.name, address: who.address || '', size: 36 }), sign),
+      eventPart('span', 'chat-event__who', name, eventPart('span', 'chat-event__sub', words)));
+    return row;
+  }
+  const nl = text.indexOf('\n');
+  if (nl >= 0) chip.dataset.lines = '';
+  if (nl > 0) {
+    chip.classList.add('chat-event__chip--stack');
+    chip.append(eventPart('span', 'chat-event__title', sign, text.slice(0, nl)), eventPart('span', 'chat-event__sub', text.slice(nl)));
+    return row;
+  }
+  const line = document.createElement('span');
+  line.textContent = text;
+  chip.append(sign, line);
+  return row;
 }
 
 /* ---- src/components/bubble-parts.js ---- */
@@ -10615,9 +10678,10 @@ function applyOverlapFloor(bubble, el) {
   if (!el.isConnected || !bubble.isConnected) return;
   const need = measureOverlapFloor(bubble, el);
   if (!need) return;                                   // unmeasurable → leave the bubble alone
-  const current = parseFloat(bubble.style.minWidth) || 0;
-  if (Math.abs(current - need) < 1) return;            // converged — never write the same value twice
-  bubble.style.minWidth = need + 'px';
+  /* the floor is for a bubble that is too narrow without it. A card with a floor of its own (an open invite) keeps that one: an
+     inline min-width would take its place and make the card narrower. Within one frame, so the observer sees one size. */
+  bubble.style.minWidth = '';
+  if (bubble.offsetWidth < need) bubble.style.minWidth = need + 'px';
 }
 
 function reserveOverlapWidth(bubble, el) {
@@ -10912,6 +10976,31 @@ function attachTouchPressGuard(node) {
   };
 }
 
+/** The row of the quick reactions, in the message menu and over a photo in full screen. `mine` = my reaction ('' = none): one per person, and it cannot
+ *  be taken back, so then ONLY that emoji is drawn, pressed and inert; no tap sends anything. */
+function createReactRow({ reactions = QUICK_REACTIONS, mine = '', onPick, strings = getStrings() } = {}) {
+  const row = document.createElement('div');
+  row.className = 'c-msgmenu__reacts';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', strings.react || 'React');
+  for (const emoji of (mine ? [mine] : reactions)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'c-msgmenu__react';
+    b.setAttribute('aria-label', (strings.reactWith || 'React with') + ' ' + emoji);
+    const em = document.createElement('span');
+    em.setAttribute('aria-hidden', 'true');
+    em.textContent = emoji;
+    b.append(em);
+    if (mine) {
+      b.setAttribute('aria-pressed', 'true');
+      b.setAttribute('aria-disabled', 'true');
+    } else b.addEventListener('click', () => onPick(emoji));
+    row.append(b);
+  }
+  return row;
+}
+
 function openMessageMenu({
   row,
   host,
@@ -10947,30 +11036,8 @@ function openMessageMenu({
   };
 
   // quick-react row (top, §5b: reactions attached above the actions)
-  const reacts = document.createElement('div');
-  reacts.className = 'c-msgmenu__reacts';
-  reacts.setAttribute('role', 'group');
-  reacts.setAttribute('aria-label', strings.react || 'React');
   const mine = String((typeof reacted === 'function' ? (() => { try { return reacted(); } catch (e) { return ''; } })() : reacted) || '');
-  /* ★ S8 (#46 r1 X6): once I reacted the row shows ONLY my emoji — pressed, inert (no handler, no hover / scale); the
-     other five are not rendered at all (nothing to tap, nothing that looks tappable). */
-  for (const emoji of (mine ? [mine] : reactions)) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'c-msgmenu__react';
-    b.setAttribute('aria-label', (strings.reactWith || 'React with') + ' ' + emoji);
-    const em = document.createElement('span');
-    em.setAttribute('aria-hidden', 'true');
-    em.textContent = emoji;
-    b.append(em);
-    if (mine) {   // ★ S8 (#1232, X6): already reacted — my one emoji, pressed and inert; nothing sends
-      b.setAttribute('aria-pressed', 'true');
-      b.setAttribute('aria-disabled', 'true');
-    } else {
-      b.addEventListener('click', () => act('react', emoji));
-    }
-    reacts.append(b);
-  }
+  const reacts = createReactRow({ reactions, mine, onPick: (emoji) => act('react', emoji), strings });
   content.append(reacts);
 
   // ★★ L2 (#641): the delivery detail. A note, not a control — it is never focusable
@@ -11831,28 +11898,16 @@ function setTileHead(row, { position = 'single', label = null, avatar = null } =
   return row;
 }
 
-/* ═══ ★★ S9 (#1244 G = A) — THE PHOTO GROUP BUBBLE: one bubble for the photos of ONE pick (C#'s group tag, addFile arg 18)
- * and the caption (the sender's text message whose id the tag names) UNDER the photos, inside the same bubble. Received:
- * framed in the incoming ground; sent: the outgoing ground (the photo tile's own 3 px frame, #1151 — now around the whole
- * group, 2 px between the cells). The CELLS are the shell's own photo-file rows (createImageFileBubble — every per-photo
- * state: offer, downloading ring, complete, failed, the picture); this only lays them out.
- * ★★ S11 G (#1263 a = A, Telegram grammar — supersedes the S9 2 × 2 + "+N" and the S10 "+N" BUTTON): a MOSAIC of every
- * photo up to MOSAIC_MAX (10) in rows of 1–4 (mosaicRows — the render's table: 2 = 1×2 · 3 = 1+2 · 4 = 2×2 · 5 = 2+3 ·
- * 6 = 3+3 · 7 = 3+4 · 8 = 2+3+3 · 9 = 3+3+3 · 10 = 3+3+4), a FIXED pattern (the row heights come from the row lengths,
- * mosaicGeometry — the picture sizes are not known for offers, so no aspect fit). Every cell keeps its own state and its
- * own menu (the shell attaches one per cell — no button over a tile takes the right-click any more). Past MOSAIC_MAX a
- * passive "+N" LABEL (no events) lies over the last cell. A received group with offers left gets a FOOTER under the photos
- * (and under the caption): "Download all (n) · size" on the start side, the time on the end side (the cells' own times
- * hide); with no footer the last cell keeps its time, as before.
- * createPhotoGridBubble({ direction, count, more, total, caption, gutter, downloadAll, downloadAllLabel, onDownloadAll,
- *   timestamp, strings }) → row
- *   count — the cells that will be shown (1–10) · more — photos past them (the "+N" label) · total — every photo present
- *   caption — the caption text (textContent only) or null · timestamp — the footer's time (ms)
- * The shell appends its cell rows into `.c-mgrid` (addPhotoGridCell) AFTER its group head, so the head lands on the
- * group's column (the column carries `c-mbubble-anchor`, the class setTileHead looks for — it is FIRST in document order).
- * The group carries role="group" + "{n} photos"; the "+N" is aria-hidden (the name already says how many).
- * downloadAll — n ≥ 1 → the footer's "Download all" text button (downloadAllLabel, the shell's filled template;
- *   onDownloadAll on tap — one tap, then it waits for the shell's re-render); 0 = no footer. */
+/* ═══ THE ALBUM: one bubble for the photos of ONE pick (C#'s group tag, addFile arg 18), and under them, inside the same bubble, the caption (the
+ * sender's text message whose id the tag names). Received: framed in the incoming ground; sent: the outgoing ground.
+ * The CELLS are the shell's own photo-file rows (createImageFileBubble: every state of one photo, its tap and its own menu); this lays them out as a
+ * MOSAIC of up to MOSAIC_MAX photos in rows of 1 to 4 (mosaicRows). The pattern is FIXED (mosaicGeometry): the size of a photo that is not here is not
+ * known. Past MOSAIC_MAX a passive "+N" label lies over the last cell.
+ * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }) → row
+ *   count = the places that are drawn (1 to 10) · more = photos past them · total = every photo · caption = the text or null
+ * The shell puts its cells in (addPhotoGridCell, or addPhotoGridPlace for a photo that has not come yet) AFTER its group head, so the head lands on
+ * the album's column (it carries `c-mbubble-anchor`, the class that setTileHead looks for, FIRST in document order).
+ * setAlbumLoad(row, load) = the one button of an album that waits, or its ring while it comes in. */
 const MOSAIC_MAX = 10;
 const MOSAIC_ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [2, 3, 3], 9: [3, 3, 3], 10: [3, 3, 4] };
 /** ★ S11 G (#1263 a): the row lengths of a mosaic of n photos (1–10; outside → clamped). */
@@ -11875,8 +11930,7 @@ function mosaicGeometry(n) {
      ~1000, never < 1); the box's aspect ratio is unchanged. */
   return { rows, ratio: Math.round((1 / sum) * 1000) / 1000, template: hs.map((v) => Math.max(1, Math.round((v / sum) * 1000)) + 'fr').join(' ') };
 }
-function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, total = 0, caption = null, gutter = false,
-  downloadAll = 0, downloadAllLabel = '', onDownloadAll = null, timestamp = null, strings = getStrings() } = {}) {
+function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, total = 0, caption = null, gutter = false, strings = getStrings() } = {}) {
   const row = document.createElement('div');
   row.className = 'c-bubble-row c-mgrid-row';
   row.dataset.direction = direction;
@@ -11911,57 +11965,33 @@ function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, to
     box.dataset.caption = '';
     box.append(cap);
   }
-  if (Number(downloadAll) > 0 && typeof onDownloadAll === 'function') {
-    const foot = document.createElement('div');
-    foot.className = 'c-mgrid__foot';
-    const dl = document.createElement('button');
-    dl.type = 'button';
-    dl.className = 'c-mgrid__dlall';
-    dl.append(icon('download', { size: 18 }));
-    const t = document.createElement('span');
-    t.textContent = downloadAllLabel || ('Download all (' + Number(downloadAll) + ')');
-    dl.append(t);
-    dl.addEventListener('click', () => {
-      if (dl.disabled) return;
-      dl.disabled = true;   // one tap: the offers flip to progress on C#'s ticks and the re-render drops the footer
-      try { onDownloadAll(); } catch (_) {}
-    });
-    foot.append(dl);
-    const d = timestamp != null ? new Date(timestamp) : null;
-    if (d && !isNaN(d)) {
-      const time = document.createElement('time');
-      time.className = 'c-mgrid__time u-tabular';
-      time.setAttribute('datetime', d.toISOString());
-      time.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // the device's 12/24-hour setting (Session I)
-      foot.append(time);
-    }
-    box.dataset.dlall = '';
-    box.append(foot);
-  }
   col.append(box);
   row.append(col);
   return row;
 }
 
-/** Put one photo-file row (createImageFileBubble) into the group's mosaic as a cell: its own gutter, pre-accept Cancel
- *  and fixed tile geometry go (the mosaic sizes the cell); the cell takes its row length (data-row → its column span).
- *  `isLast` + `more` > 0 lays the passive "+N" LABEL over it (★ S11 G #1263 a: never a button — the cell's own menu and
- *  tap stay live under it). → the cell row */
+/** The next cell of the mosaic takes its row length (data-row → its column span). */
+function placeInMosaic(grid, cell) {
+  cell.classList.add('c-mgrid__cell');
+  const rows = mosaicRows(Number(grid.dataset.n) || 1);
+  let i = grid.querySelectorAll(':scope > .c-mgrid__cell').length;
+  let k = rows[rows.length - 1];
+  for (const len of rows) { if (i < len) { k = len; break; } i -= len; }
+  cell.dataset.row = String(k);
+  grid.append(cell);
+  return cell;
+}
+
+/** Put one photo-file row (createImageFileBubble) into the mosaic as a cell: its own gutter, its Cancel and its fixed size go (the mosaic sizes the
+ *  cell). `isLast` with photos past the mosaic lays the passive "+N" label over it: never a button, the cell's menu and tap stay live. → the cell */
 function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid || !cellRow) return null;
-  cellRow.classList.add('c-mgrid__cell');
   for (const c of Array.from(cellRow.children)) {
     if (c.classList.contains('c-bubble-row__gutter') || c.classList.contains('c-fbubble__cancel')) c.remove();
   }
   const tile = cellRow.querySelector('.c-mbubble');
   if (tile) { tile.style.removeProperty('width'); tile.style.removeProperty('aspect-ratio'); }
-  /* ★ S11 G: the cell's row in the mosaic table (the i-th cell in document order) */
-  const rows = mosaicRows(Number(grid.dataset.n) || 1);
-  let i = grid.querySelectorAll(':scope > .c-mgrid__cell').length;
-  let k = rows[rows.length - 1];
-  for (const len of rows) { if (i < len) { k = len; break; } i -= len; }
-  cellRow.dataset.row = String(k);
   const more = Number(grid.dataset.more) || 0;
   if (isLast && more > 0 && tile) {
     const m = document.createElement('span');
@@ -11970,8 +12000,74 @@ function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
     m.textContent = '+' + more;
     tile.append(m);
   }
-  grid.append(cellRow);
-  return cellRow;
+  return placeInMosaic(grid, cellRow);
+}
+
+/** The place of a photo that C# named and that has not come yet: calm ground, nothing to tap. The last place of the mosaic says the time. */
+function addPhotoGridPlace(groupRow, { timestamp = null } = {}) {
+  const grid = groupRow && groupRow.querySelector('.c-mgrid');
+  if (!grid) return null;
+  const el = document.createElement('div');
+  el.className = 'c-mgrid__place';
+  el.setAttribute('aria-hidden', 'true');
+  if (timestamp != null) {
+    const t = document.createElement('span');
+    t.className = 'c-mbubble__time';
+    t.textContent = new Date(timestamp).toLocaleTimeString(docLocale(), timeOpts());
+    el.append(t);
+  }
+  return placeInMosaic(grid, el);
+}
+
+/** The middle of an album, made or changed in place:
+ *  { count, size, onLoad } → the one button: "4 photos · 9.2 MB" (size '' = not known); a tap asks for all that wait
+ *  { done, total, pct, paused } → the ring that counts the photos: "1 of 4"
+ *  null → nothing: all is here, or the photos speak for themselves. */
+function setAlbumLoad(groupRow, load, strings = getStrings()) {
+  const grid = groupRow && groupRow.querySelector('.c-mgrid');
+  if (!grid) return;
+  let el = grid.querySelector(':scope > .c-mgrid__load');
+  const state = !load ? '' : load.onLoad ? 'wait' : 'run';
+  if (grid.dataset.load !== state) { if (el) el.remove(); el = null; }
+  if (!state) { delete grid.dataset.load; return; }
+  grid.dataset.load = state;
+  if (!el) {
+    el = document.createElement(state === 'wait' ? 'button' : 'div');
+    el.className = 'c-mgrid__load';
+    const sign = document.createElement('span');
+    sign.className = 'c-mgrid__load-sign';
+    if (state === 'wait') {
+      sign.append(icon('download', { size: 20 }));
+      el.type = 'button';
+      el.addEventListener('click', () => { if (el.disabled) return; el.disabled = true; load.onLoad(); });   // one tap: the ring, or the button again when nothing came of it
+      /* the button lies over the photos: a right click or a long press on it opens the menu of the first one */
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const cell = grid.querySelector('.c-mgrid__cell .c-mbubble');
+        if (cell) cell.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+      });
+    } else {
+      el.setAttribute('role', 'progressbar');
+      el.setAttribute('aria-valuemin', '0');
+    }
+    el.append(sign, document.createElement('span'));
+    grid.prepend(el);   // first: the last CELL stays the last child, it carries the time
+  }
+  let text;
+  if (state === 'wait') {
+    text = [load.count === 1 ? strings.photoCountOne || '1 photo' : (strings.photoCountMany || '{n} photos').split('{n}').join(String(load.count)), load.size].filter(Boolean).join(' · ');
+    el.setAttribute('aria-label', loadCta(strings) + ', ' + text);
+  } else {
+    text = (strings.countOf || '{i} of {n}').split('{i}').join(String(load.done)).split('{n}').join(String(load.total));
+    paintRing(el.firstChild, 'pct', load.pct);
+    const word = load.paused ? strings.filePaused || 'Paused' : '';
+    el.setAttribute('aria-label', word || strings.loading || 'Loading');
+    el.setAttribute('aria-valuemax', String(load.total));
+    el.setAttribute('aria-valuenow', String(load.done));
+    el.setAttribute('aria-valuetext', text);
+    text = [word, text].filter(Boolean).join(' · ');
+  }
+  if (el.lastChild.textContent !== text) el.lastChild.textContent = text;
 }
 
 /* ═══ ★★ S11 G (#1258 + #1263 c = A) — THE PREVIEW IN AN OFFER. The sender (C#) fills the FileTransfer offer's `preview`
@@ -12902,6 +12998,8 @@ function createAgentChat({ root, getLog, getName, getAddress, getStrings, getCom
       const ask = state === 'ask';
       if (on !== was || ask !== asking || (node && !on && !ask)) paint(() => {
         root.toggleAttribute('data-agent-chat', on);
+        const log = getLog();   // the space that the log keeps free for its scroll bar, the same on both edges: agent.css takes it off the space beside an answer
+        root.style.setProperty('--log-gutter', (log.offsetWidth - log.clientWidth) / 2 + 'px');
         if (on !== was) rowsOf().forEach(mark);
         if (ask) { if (!asking) mount(question(), true); }
         else if (on && saidYes) {
@@ -13352,6 +13450,7 @@ function buildAttachGrid(tiles, strings, onPick) {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'c-attach__tile';
+    tile.dataset.action = a.id;   // its colour (attach-sheet.css)
     const med = document.createElement('span');
     med.className = 'c-attach__medallion';
     med.setAttribute('aria-hidden', 'true');
@@ -14170,68 +14269,29 @@ function openMemberSheet({
 
 /* ---- src/components/media-viewer.js ---- */
 /**
- * c-mviewer — full-screen media viewer (#86 last v1 gap): the c-mbubble
- * onOpen target. V1 = fit-to-screen + close (+ optional Save); pinch/zoom was
- * post-v1 (#86 note) — ★ S11 E (#1262) adds it (below). Rides the overlay stack (#56): Esc, ✕ and
- * swipe-to-dismiss close it (the viewer covers the scrim, so scrim-tap is
- * unreachable — freeze audit); focus contained, back-hook via
- * dismissTopOverlay.
+ * c-mviewer: one photo (or the photos of an album) in full screen: at the top the way back, a face, a name, a line below it and a menu; the photo
+ * from edge to edge; the caption and the small pictures of the album; a bar of actions with words. Rides the overlay stack (Esc, back, focus).
  *
- * openMediaViewer({ host, src, alt, kind, onSave, token, strings }) → el
- *   onSave — shell hook (P2P: saving = local file op via bridge); omitted =
- *   no Save button.
- *   ★ #1166 V-3 (#1144 / #1145 (1)) token — a string naming the picture C# is making (the chat: the message id hex;
- *   chat info: "<id hex>:<n>"). With a token the viewer opens in a LOADING state: it shows `src` (the tile's thumbnail,
- *   may be '') under a subtle spinner, aria-busy="true", until the shell calls
- *     el.setSrc(uri)  — the viewer-size picture arrived: only a `data:image/jpeg;base64,…` URI or a media-origin URL
- *                       (isMediaUrl, media-bubble.js) is taken (anything else
- *                       = setFailed); the busy state ends;
- *     el.setFailed()  — the picture could not be made: the busy state ends, the thumbnail stays. The SHELL shows the
- *                       `viewerFailed` toast (one place per shell — this component never toasts).
- *   A viewer still busy after VIEWER_WAIT_MS stops the spinner by itself (an older exe never answers) and keeps the thumbnail.
- *   ★ S9 (#1244 G = A) items / index / onPage — a PHOTO GROUP: items = [{ src, token, alt }] in the group's order, the
- *   viewer opens on items[index] (its src / token / alt replace the single ones) and pages with ‹ › (the foot), the
- *   ArrowLeft / ArrowRight keys and a horizontal swipe; "2 / 7" says where it is. Each page starts the token's
- *   loading state again (the thumbnail invisible under the spinner) and calls onPage(i, item) — the shell asks C# for
- *   that picture (viewImage). One item (or none) = today's viewer, byte-identical.
- *   ★ S10 F2 (#1254) onReply(i, item) — a Reply button in the top bar (leading; Save keeps the trailing slot) — the viewer
- *   closes, then onReply(index, the item on screen) (the shell replies to THAT photo). canReplyItem(i, item) → false hides
- *   it on that page (#46 n-3); the glyph mirrors in RTL (#46 n-2).
- *   ★ S11 G (#1263 a — walk #1260 10-GRID: "opening the viewer there is no reply"): S10 offered Reply in a PAGED viewer
- *   only (`pages.length > 1`), and the chat opened every lone photo — a 1:1 photo, or a group's only photo on this
- *   device — as a single viewer with no onReply, so most opens had none, on every platform. Now EVERY viewer given
- *   onReply has it; a single viewer's item = { src, token, alt } as opened. onSave(i, item) gets the item on screen too.
- *   findOpenViewer(token) → the OPEN viewer opened for exactly that token, or null (a closed one is never returned,
- *   so a late push lands nowhere). Without a token the viewer is today's: no loading state, src as given.
+ * openMediaViewer({ host, src, alt, kind, id, token, items, index, onPage, onUrlFailed, headOf, captionOf, actions, menu, strings }) → el
+ *   items / index — an album: [{ id, src, token, alt }] in its order; it opens on items[index]. None, or one: that single picture. The thumbnails, the
+ *     ArrowLeft / ArrowRight keys and a sideways swipe turn the page; each page calls onPage(item) (the shell asks C# for that picture).
+ *   headOf(item) → { name, line, face } · captionOf(item) → text. Without headOf the name is `alt`.
+ *   actions / menu — [{ id, glyph, word, run(item, el, button), shown(item), mark(item) }]: the bar, and the lines of the menu. `shown` false hides one on
+ *     that page; `mark` = a text in place of the sign (my reaction). What an action does is the shell's; a page changes only what is asked again (refresh).
+ *   token — names the picture that C# is making. With one the view opens in a LOADING state: the thumbnail stays INVISIBLE (it is a square crop; it
+ *     would jump to the true shape) under a quiet spinner, aria-busy, until
+ *       el.setSrc(uri)   the picture: only a `data:image/jpeg;base64,…` URI or a media-origin URL (isMediaUrl) is taken, else setFailed
+ *       el.setFailed()   it could not be made: the thumbnail shows. The SHELL says so (this component never toasts)
+ *     After VIEWER_WAIT_MS the spinner ends by itself. Without a token `src` is the picture.
+ *   el.items() = the pictures that are in the view · el.refresh() asks headOf, captionOf, shown and mark again · el.close()
+ *   el.removeItem(id) — that picture is gone: the next one shows, or the last, or the view closes · el.pop(button, content) — a small panel at a button
+ * findOpenViewer(token) → the OPEN view that waits for exactly that token, or null · eachOpenViewer(fn).
  *
- *   ★ #1180 (WALK #1172 W-VIEW, #1173 (1)) — the viewer's OWN motion and the click outside:
- *   · OPEN with no jump: the chat tile's preview is a SQUARE centre crop (SThumbnail.makeThumbnail, every platform), and
- *     the loading viewer stretched it to the stage, then swapped it for the real-aspect picture → the shape jumped. A
- *     loading viewer now keeps the thumbnail INVISIBLE (`data-pending` on the img: opacity 0) under the spinner; the
- *     viewer-size picture fades in once decoded (setSrc → load → decode → next frame). A failure / the wait end shows
- *     the thumbnail (better than nothing). A viewer without a token is unchanged (its src is the real picture).
- *   · CLOSE fast: the viewer had NO transition of its own, so dismissOverlay's removal waited for its 400 ms fallback
- *     timer (Windows log: overlay-close → chatoverlay 410 ms) while the scrim faded under a still-opaque viewer. The
- *     viewer now fades with [data-open] — open 200 ms decelerate, close 100 ms accelerate (close faster than open) —
- *     and its own scrim closes at the same 100 ms, so the transitionend removes both together.
- *   · A click / tap OUTSIDE the picture closes (the dim stage, the bar and the foot around the buttons); a press that
- *     became a swipe does not count as a click; the picture itself does not close.
- *
- *   ★ S11 E (#1262, Damir 23:48) — PINCH TO ZOOM + a smoother page swipe:
- *   · ZOOM (Pointer Events): two fingers scale around their midpoint, 1×–4× with a rubber band past the limits that
- *     settles back on release; when zoomed one finger PANS inside the picture's bounds and the page swipe + the
- *     swipe-to-dismiss are OFF; a double tap / double click on the picture toggles 1× ↔ 2.5× at that point; ctrl + wheel
- *     (a trackpad pinch) zooms around the pointer, a plain wheel pans a zoomed picture. Every page change resets to 1×
- *     (a new viewer always opens at 1×). Transform-only (translate3d + scale), writes in one rAF per frame, will-change
- *     only while a gesture runs; the stage is the one `touch-action: none` box (css).
- *   · PAGING (a paged viewer): the "picture moves dragX / 3, then swaps" swipe became a TRACK — prev / current / next
- *     slides side by side follow the finger 1:1; a flick (≥ 0.3 px/ms) or a drag past 35 % of the width turns the page,
- *     anything less snaps back; resistance past the first / last photo. The ‹ › buttons and ←/→ slide the same way. The
- *     page state commits at the release (counter, onPage, the #1180 loading state) and the track settles from where
- *     the picture stood (motion tokens; reduced motion = instant). A neighbour slide only shows a picture this viewer
- *     already holds — C#'s viewer-size picture for the pages next to the one on screen, or that page's thumbnail
- *     (★ S11 G R2-m6: no longer only one #1180 had shown) — no new fetch rule; the current picture stays the one
- *     `.c-mviewer__img`.
+ * MOTION: opens with a fade of 200 ms, closes with 100 ms (its scrim too). A tap on the empty stage closes; the bars around it never do (Delete is there).
+ * GESTURES (Pointer Events, one write per frame): two fingers scale around their middle, 1 to 4 times, with a rubber band; a zoomed picture pans and
+ *   then the page swipe and the swipe down are off; a double tap or double click goes to 2.5 and back; ctrl + wheel zooms. A page change is always 1:1.
+ *   In an album the finger moves a TRACK with the neighbours beside the picture; a flick or 35 % of the width turns the page. A neighbour shows only
+ *   what this view already holds: no request is made for it.
  */
 
 
@@ -14241,7 +14301,7 @@ function openMemberSheet({
 /** ★ #1166 V-3: the one data URI shape the viewer takes from C# (the contract regex). */
 const VIEWER_URI_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/;
 const VIEWER_WAIT_MS = 20000;
-const openViewers = new Set();   // ★ #1166 V-3: viewers opened WITH a token (pruned when closed)
+const openViewers = new Set();   // pruned when closed
 
 /** ★ #1166 V-3: the open viewer opened for `token`, or null. */
 function findOpenViewer(token) {
@@ -14255,87 +14315,60 @@ function findOpenViewer(token) {
   return hit;
 }
 
+function eachOpenViewer(fn) { for (const v of [...openViewers]) if (isOverlayOpen(v)) fn(v); }
+
 function openMediaViewer({
   host,
   src = '',
   alt = '',
   kind = 'image',
-  onSave,
+  id = '',
   token = '',
   items = null,
   index = 0,
   onPage = null,
-  onReply = null,
-  canReplyItem = null,   // ★ S10 #46 n-3: (i, item) → false hides Reply on that page
-  onUrlFailed = null,    // a media-origin picture did not load (the shell toasts)
+  onUrlFailed = null,
+  headOf = null,
+  captionOf = null,
+  actions = [],
+  menu = [],
   strings = getStrings(),
 } = {}) {
-  const pages = Array.isArray(items) ? items.filter((it) => it && it.token) : [];
-  const canReply = typeof onReply === 'function';   // ★ S10 F2 · ★ S11 G (#1263 a): every viewer, not only a paged one
-  const single = { src, token: String(token == null ? '' : token), alt };   // ★ S11 G: a single viewer's item (Reply / Save)
-  let at = pages.length > 1 ? Math.max(0, Math.min(pages.length - 1, Number(index) || 0)) : 0;
-  if (pages.length > 1) { src = pages[at].src || ''; token = pages[at].token; alt = pages[at].alt || alt; }
+  const pages = Array.isArray(items) && items.length > 1 ? items.slice() : [{ id: id || String(token || ''), src, token: String(token || ''), alt }];
+  let at = Math.max(0, Math.min(pages.length - 1, Number(index) || 0));
+  const paged = pages.length > 1;
+  const item = () => pages[at];
+  src = item().src || '';
+  token = String(item().token || '');
   const el = document.createElement('section');
   el.className = 'c-mviewer';
+  el.dataset.theme = 'dark';   // a photo stands on dark in both themes
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', alt || (kind === 'gif' ? 'GIF' : (strings.image || 'Image')));
   el.tabIndex = -1;
+  const node = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
+  const button = (cls, label, ...kids) => { const b = node('button', cls, ...kids); b.type = 'button'; if (label) { b.setAttribute('aria-label', label); b.title = label; } return b; };
 
-  // #336 (Damir F5 iOS #1): the close ✕ used to live in a TOP bar with no
-  // safe-area inset — on iOS edge-to-edge it sat UNDER the status bar and
-  // wasn't tappable. The top bar now carries only the caption + optional Save
-  // (with the top inset), and CLOSE moved to a prominent bottom-centered button
-  // (below). A top bar renders only when there's something to show.
-  let capEl = null;
-  let replyBtn = null;
-  const itemNow = () => (pages.length > 1 ? pages[at] : single);   // ★ S11 G: the item on screen (a single viewer's own)
-  const syncReply = () => {
-    if (!replyBtn) return;
-    let okR = true;
-    if (typeof canReplyItem === 'function') { try { okR = !!canReplyItem(at, itemNow()); } catch (_) { okR = false; } }
-    replyBtn.hidden = !okR;
-  };
-  if (alt || onSave || canReply) {
-    const bar = document.createElement('div');
-    bar.className = 'c-mviewer__bar';
-    const spacer = () => {   // balance a one-sided button so the caption stays centered
-      const sp = document.createElement('span');
-      sp.className = 'c-mviewer__spacer';
-      sp.setAttribute('aria-hidden', 'true');
-      return sp;
-    };
-    if (canReply) {
-      const rb = document.createElement('button');
-      rb.type = 'button';
-      rb.className = 'c-mviewer__btn c-mviewer__reply';
-      rb.setAttribute('aria-label', strings.reply || 'Reply');
-      const g = icon('arrow-back-up', { size: 22 });
-      if (document.documentElement.dir === 'rtl') g.style.transform = 'scaleX(-1)';   // n-2: the arrow points inline-start
-      rb.append(g);
-      replyBtn = rb;
-      /* the viewer closes FIRST (its focus restore is synchronous), so the shell's reply strip keeps the focus it gives */
-      rb.addEventListener('click', () => { if (rb.hidden) return; const i = at; const it = itemNow(); dismissOverlay(el); try { onReply(i, it); } catch (_) {} });
-      bar.append(rb);
-    } else if (onSave) bar.append(spacer());
-    if (alt) {
-      const cap = document.createElement('span');
-      cap.className = 'c-mviewer__caption';
-      cap.textContent = alt;
-      capEl = cap;
-      bar.append(cap);
+  /* the top: back · face · name and the line below it · menu */
+  const close = button('c-mviewer__btn c-mviewer__close', strings.back || 'Back', icon('arrow-left', { size: 24 }));
+  close.addEventListener('click', () => el.close());
+  const face = node('span', 'c-mviewer__face'), who = document.createElement('bdi'), name = node('span', 'c-mviewer__name', who), line = node('span', 'c-mviewer__line'), count = node('span', 'c-mviewer__count');
+  face.setAttribute('aria-hidden', 'true');
+  count.setAttribute('aria-live', 'polite');
+  const dots = button('c-mviewer__btn c-mviewer__dots', strings.moreOptions || 'More options', icon('dots', { size: 24 }));
+  dots.setAttribute('aria-haspopup', 'menu');
+  dots.addEventListener('click', () => {
+    const list = node('div', 'c-mviewer__menu');
+    list.setAttribute('role', 'menu');
+    for (const m of menu.filter((x) => x.shown(item()))) {
+      const b = button('c-mviewer__item', '', icon(m.glyph, { size: 20 }), m.word(strings));
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', () => { el.pop(null); m.run(item(), el, dots); });
+      list.append(b);
     }
-    if (onSave) {
-      const save = document.createElement('button');
-      save.type = 'button';
-      save.className = 'c-mviewer__btn';
-      save.setAttribute('aria-label', strings.save || 'Save');
-      save.append(icon('download', { size: 22 }));
-      save.addEventListener('click', () => { try { onSave(at, itemNow()); } catch (_) {} });   // ★ S11 G: the photo on screen
-      bar.append(save);
-    } else if (canReply) bar.append(spacer());
-    el.append(bar);
-  }
+    el.pop(dots, list);
+  });
+  el.append(node('div', 'c-mviewer__bar', close, face, node('span', 'c-mviewer__who', name, node('span', 'c-mviewer__sub', line, count)), dots));
 
   const stage = document.createElement('div');
   stage.className = 'c-mviewer__stage';
@@ -14351,7 +14384,7 @@ function openMediaViewer({
      (or none) = no track: the img sits in the stage as before. */
   let track = null;
   const peers = [];
-  if (pages.length > 1) {
+  if (paged) {
     track = document.createElement('div');
     track.className = 'c-mviewer__track';
     for (const side of [-1, 0, 1]) {
@@ -14376,7 +14409,6 @@ function openMediaViewer({
 
   /* ★ #1166 V-3: the loading state — a subtle spinner on a scrim disc over the thumbnail (media-bubble's spinner
      grammar); prefers-reduced-motion = a static ring (css). setSrc / setFailed / the wait end it. */
-  const tok = token == null ? '' : String(token);
   let waitT = 0;
   /* ★ #1180: show the picture — a fade from opacity 0 (the pending style was painted before: the flip runs a frame later) */
   const reveal = () => {
@@ -14396,7 +14428,7 @@ function openMediaViewer({
   /* ★ #1180 (#46 r1 m3): a picture that passes the URI shape but does not decode — back to the thumbnail, shown */
   img.addEventListener('error', () => {
     if (!fullSrc || img.getAttribute('src') !== fullSrc) return;
-    if (fullOf.get(at) === fullSrc) fullOf.delete(at);   // ★ S11 E: never offered to a neighbour slide again
+    if (fullOf.get(item()) === fullSrc) fullOf.delete(item());   // never offered to a neighbour slide again
     const wasUrl = isMediaUrl(fullSrc);
     fullSrc = '';
     if (thumbSrc) img.src = thumbSrc; else img.removeAttribute('src');
@@ -14421,7 +14453,7 @@ function openMediaViewer({
     fullSrc = u;   // ★ #1180: revealed at its load (+ decode), never before
     /* ★ S11 E: a neighbour slide may show it later — a data: picture only: C# keeps ONE viewer URL per WebView, so the
        next page's answer revokes this one (a page back asks C# again) */
-    if (track && !isMediaUrl(u)) { fullOf.set(at, u); keepNear(); }
+    if (track && !isMediaUrl(u)) { fullOf.set(item(), u); keepNear(); }
     img.src = u;
     delete el.dataset.failed;
     endBusy();
@@ -14447,9 +14479,8 @@ function openMediaViewer({
     }
     if (waitT) clearTimeout(waitT);
     waitT = setTimeout(() => { waitT = 0; if (el.dataset.loading !== undefined) { endBusy(); if (!fullSrc) reveal(); } }, VIEWER_WAIT_MS);
-    openViewers.add(el);
   };
-  if (tok) startBusy(tok);
+  if (token) startBusy(token);
   stage.addEventListener('dragstart', (e) => e.preventDefault());
 
   /* ★ S11 E (#1262): the zoom state of the picture on screen — scale s (1…4) and a pan (x, y) in px, written as ONE
@@ -14515,8 +14546,8 @@ function openMediaViewer({
   };
 
   /* ★ S11 E: the neighbour slides and the picture cache (the pages next to the one on screen only) */
-  const keepNear = () => { for (const k of [...fullOf.keys()]) if (Math.abs(k - at) > 1) fullOf.delete(k); };
-  const peerSrc = (i) => (i < 0 || i >= pages.length ? '' : fullOf.get(i) || pages[i].src || '');   // ★ S11 G (R2-m6): the known thumbnail
+  const keepNear = () => { for (const it of [...fullOf.keys()]) if (Math.abs(pages.indexOf(it) - at) > 1 || !pages.includes(it)) fullOf.delete(it); };
+  const peerSrc = (i) => (i < 0 || i >= pages.length ? '' : fullOf.get(pages[i]) || pages[i].src || '');   // ★ S11 G (R2-m6): the known thumbnail
   const refreshPeers = () => {
     for (const p of peers) {
       /* the NEXT page sits on the inline-end side: right in LTR, left in RTL (the ←/→ keys and the swipe agree) */
@@ -14528,83 +14559,123 @@ function openMediaViewer({
     }
   };
 
-  // #336 (Damir F5 iOS #1): prominent bottom-centered CLOSE — easy to spot + reach,
-  // clear of the notch/status bar, with the home-indicator safe-area inset.
-  const foot = document.createElement('div');
-  foot.className = 'c-mviewer__foot';
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'c-mviewer__close';
-  close.setAttribute('aria-label', strings.close || 'Close');
-  close.append(icon('x', { size: 24 }));
-  close.addEventListener('click', () => dismissOverlay(el));
-  foot.append(close);
-  el.append(foot);
+  /* below the photo: the caption, the small pictures of the album, the bar */
+  const caption = node('p', 'c-mviewer__caption'), strip = node('div', 'c-mviewer__strip u-scroll'), bar = node('div', 'c-mviewer__acts');
+  caption.dir = 'auto';
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', strings.photos || 'Photos');
+  const ofText = (i) => (strings.countOf || '{i} of {n}').split('{i}').join(String(i + 1)).split('{n}').join(String(pages.length));
+  const acts = actions.map((a) => {
+    const sign = node('span', 'c-mviewer__sign'), b = button('c-mviewer__act', '', sign, node('span', 'c-mviewer__word', a.word(strings)));
+    sign.setAttribute('aria-hidden', 'true');
+    b.dataset.act = a.id;
+    b.addEventListener('click', () => a.run(item(), el, b));
+    bar.append(b);
+    return { a, b, sign };
+  });
+  el.append(node('div', 'c-mviewer__foot', caption, strip, bar));
 
-  /* ★ S9 (#1244 G = A): paging through a photo group — ‹ ✕ › in the foot, a "2 / 7" counter, ←/→ keys, a horizontal swipe */
-  let showPage = null;
-  if (pages.length > 1) {
-    const mk = (cls, glyph, label) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'c-mviewer__btn c-mviewer__nav ' + cls;
-      b.setAttribute('aria-label', label);
-      b.append(icon(glyph, { size: 24 }));
-      return b;
-    };
-    const prev = mk('c-mviewer__prev', 'chevron-left', strings.previousPhoto || 'Previous photo');
-    const next = mk('c-mviewer__next', 'chevron-right', strings.nextPhoto || 'Next photo');
-    const count = document.createElement('span');
-    count.className = 'c-mviewer__count';
-    count.setAttribute('aria-live', 'polite');
-    foot.prepend(prev);
-    foot.append(next);
-    foot.before(count);
-    foot.dataset.paged = '';
-    showPage = (i, quiet) => {
-      if (i < 0 || i >= pages.length) return false;
-      at = i;
-      const it = pages[at];
-      resetZoom();   // ★ S11 E (#1262): a new page always starts at 1×
-      /* ★ S11 E: a page whose viewer-size picture this viewer already holds (the neighbour slide showed it) takes it at
-         once — no spinner, no pending fade (the slide that moved in must not blink); onPage still runs (the shell's
-         current item) and C#'s answer lands on the same picture. Every other page = the #1180 loading state as before. */
-      const cached = fullOf.get(at) || '';
-      fullSrc = cached;
-      thumbSrc = it.src || '';
-      if (cached) { delete img.dataset.pending; img.src = cached; }
-      else {
-        img.dataset.pending = '';
-        if (thumbSrc) img.src = thumbSrc; else img.removeAttribute('src');
-      }
-      delete el.dataset.failed;
-      if (cached) { el._viewerToken = String(it.token); openViewers.add(el); endBusy(); }
-      else startBusy(String(it.token));
-      keepNear();
-      refreshPeers();
-      if (capEl) capEl.textContent = it.alt || '';
-      el.setAttribute('aria-label', it.alt || (strings.image || 'Image'));
-      count.textContent = (strings.photoOfCount || '{i} / {n}').split('{i}').join(String(at + 1)).split('{n}').join(String(pages.length));
-      prev.disabled = at === 0;
-      next.disabled = at === pages.length - 1;
-      /* ★ #46 M7: a disabled button drops its focus to BODY — hand it to the other arrow, else the close */
-      const ae = document.activeElement;
-      if ((ae === prev || ae === next) && ae.disabled) { const to = ae === prev ? next : prev; (to.disabled ? close : to).focus({ preventScroll: true }); }
-      syncReply();
-      if (!quiet && typeof onPage === 'function') { try { onPage(at, it); } catch (_) {} }
-      return true;
-    };
-    prev.addEventListener('click', () => turnPage(at - 1));   // ★ S11 E (#1262): the track slides (reduced motion: instant)
-    next.addEventListener('click', () => turnPage(at + 1));
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        turnPage(at + ((e.key === 'ArrowRight') !== (document.documentElement.dir === 'rtl') ? 1 : -1));
-      }
+  const centre = () => {   // the small picture of this photo, in the middle of a strip that is wider than the window
+    const b = strip.children[at];
+    if (b && strip.scrollWidth > strip.clientWidth) strip.scrollLeft += b.getBoundingClientRect().left + b.offsetWidth / 2 - strip.getBoundingClientRect().left - strip.clientWidth / 2;
+  };
+  /* what belongs to the photo on the screen */
+  el.refresh = () => {
+    const it = item(), h = (headOf && headOf(it)) || { name: it.alt || (kind === 'gif' ? 'GIF' : strings.image || 'Image') }, many = pages.length > 1;
+    face.replaceChildren(...(h.face ? [h.face] : []));
+    face.hidden = !h.face;
+    who.textContent = h.name || '';
+    line.textContent = h.line || '';
+    count.textContent = many ? (h.line ? ' · ' : '') + ofText(at) : '';
+    el.setAttribute('aria-label', [strings.image || 'Image', h.name, h.line, many ? ofText(at) : ''].filter(Boolean).join(', '));
+    caption.textContent = (captionOf && captionOf(it)) || '';
+    caption.hidden = !caption.textContent;
+    for (const { a, b, sign } of acts) {
+      const mark = (a.mark && a.mark(it)) || '';
+      b.hidden = !a.shown(it);
+      sign.replaceChildren(mark || icon(a.glyph, { size: 24 }));
+    }
+    bar.hidden = acts.every(({ b }) => b.hidden);
+    dots.hidden = !menu.some((m) => m.shown(it));
+    strip.hidden = !many;
+    const small = [...strip.children];
+    if (small.length !== pages.length) {
+      strip.replaceChildren(...pages.map((x) => {
+        const pic = document.createElement('img'), b = button('c-mviewer__small', '', pic);
+        pic.alt = '';
+        pic.draggable = false;
+        if (x.src) pic.src = x.src;
+        b.addEventListener('click', () => turnPage(pages.indexOf(x)));
+        return b;
+      }));
+    }
+    [...strip.children].forEach((b, i) => {
+      b.setAttribute('aria-label', ofText(i));
+      if (i === at) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
-    showPage(at, true);
+    centre();
+  };
+  const showPage = (i, quiet) => {
+    if (i < 0 || i >= pages.length) return false;
+    at = i;
+    const it = item();
+    resetZoom();   // a new page always starts at 1 : 1
+    /* a picture that this view already holds (the neighbour slide showed it) takes the page at once: no spinner, no fade. onPage runs all the same,
+       and C#'s answer lands on the same picture */
+    const cached = fullOf.get(it) || '';
+    fullSrc = cached;
+    thumbSrc = it.src || '';
+    if (cached) { delete img.dataset.pending; img.src = cached; }
+    else {
+      img.dataset.pending = '';
+      if (thumbSrc) img.src = thumbSrc; else img.removeAttribute('src');
+    }
+    delete el.dataset.failed;
+    if (cached) { el._viewerToken = String(it.token); endBusy(); } else startBusy(String(it.token));
+    keepNear();
+    refreshPeers();
+    el.refresh();
+    if (!quiet && typeof onPage === 'function') onPage(it);
+    return true;
+  };
+  if (paged) {
+    el.addEventListener('keydown', (e) => {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || topOverlayEl() !== el) return;   // a panel or a question over the photo has the keys
+      e.preventDefault();
+      turnPage(at + ((e.key === 'ArrowRight') !== rtl() ? 1 : -1));
+    });
   }
-  el.showPage = (i) => (showPage ? showPage(i) : false);
+  el.items = () => pages.slice();
+  el.removeItem = (gone) => {
+    const i = pages.findIndex((x) => String(x.id) === String(gone));
+    if (i < 0) return;
+    if (pages.length === 1) { el.close(); return; }
+    if (i === at) clear();
+    const shown = item();
+    pages.splice(i, 1);
+    if (i === at) { endSettle(); moveTrack(0); showPage(Math.min(at, pages.length - 1)); } else { at = pages.indexOf(shown); keepNear(); refreshPeers(); el.refresh(); }
+    if (!el.contains(document.activeElement) && topOverlayEl() === el) el.focus({ preventScroll: true });   // the button that had the focus can be gone
+  };
+
+  /* a small panel at a button of this view: the menu, the reactions. null closes it */
+  let panel = null;
+  el.pop = (at0, content) => {
+    if (panel) { const p = panel; panel = null; dismissOverlay(p); }
+    if (!at0) return;
+    const p = node('div', 'c-mviewer__pop', content), vr = el.getBoundingClientRect(), br = at0.getBoundingClientRect(), under = br.top < vr.top + vr.height / 2;
+    p.dataset.under = under ? '1' : '0';
+    panel = p;
+    openOverlay(p, { host: el, lightDismiss: true, escDismiss: true, blurDismiss: true, onDismiss: () => { if (panel === p) panel = null; at0.setAttribute('aria-expanded', 'false'); } });
+    const veil = p.previousElementSibling;
+    if (veil && veil.classList.contains('c-scrim')) veil.dataset.dtClear = '';
+    at0.setAttribute('aria-expanded', 'true');
+    const w = p.offsetWidth, mid = br.left + br.width / 2 - vr.left;
+    p.style.left = Math.round(Math.max(8, Math.min(vr.width - w - 8, mid - w / 2))) + 'px';
+    p.style[under ? 'top' : 'bottom'] = Math.round(under ? br.bottom - vr.top : vr.bottom - br.top) + 4 + 'px';
+  };
+  /* what stands over this photo (a panel, a question, the details) goes before the view or the photo does: it was about them */
+  const clear = () => { for (let top = topOverlayEl(); top && top !== el && el.contains(top); top = topOverlayEl()) dismissOverlay(top, { instant: true }); };
+  el.close = () => { clear(); dismissOverlay(el); };
 
   /* ★ S11 E (#1262): the TRACK's settle — the page state commits at once (counter, onPage, the picture), and the track
      then slides from where the old picture stood to rest: one transition on transform (motion tokens, css
@@ -14631,7 +14702,7 @@ function openMediaViewer({
   /* turn to page i from a track offset (0 = at rest: the ‹ › buttons and the keys; a drag hands its offset over) */
   const turnPage = (i, off = 0) => {
     const from = at;
-    if (!showPage || !showPage(i)) { settleTrack(off); return false; }
+    if (i === at || !showPage(i)) { settleTrack(off); return false; }
     settleTrack(off + (i - from) * (rtl() ? -1 : 1) * (pageW() + PAGE_GAP));   // the same picture stays under the finger
     return true;
   };
@@ -14800,7 +14871,7 @@ function openMediaViewer({
         lastTap = { t: now, x: e.clientX, y: e.clientY };
       } else lastTap = null;
       /* ★ #1180: a TAP on the dim stage (not on the picture) closes — like the swipe; a cancelled press never does */
-      if (up && !downOnImg && !secondOfPair && tapCloseReady()) dismissOverlay(el);
+      if (up && !downOnImg && !secondOfPair && tapCloseReady()) el.close();
       return;
     }
     if (m === 'y') {
@@ -14868,14 +14939,6 @@ function openMediaViewer({
     gest = null;
     img.style.transition = '';
   });
-  /* ★ #1180: a click on the viewer's own dim ground around the bar / the foot / the caption (never on a button) closes
-     too — not the second click of a double click, not during the open fade (#46 r1 M2 / n2) */
-  el.addEventListener('click', (e) => {
-    const t = e.target;
-    if (!t || !t.closest || t.closest('button') || (e.detail || 0) > 1 || !tapCloseReady()) return;
-    if (t === el || t.closest('.c-mviewer__bar') || t.closest('.c-mviewer__foot')) dismissOverlay(el);
-  });
-
   /* ★ #1166 V-3 (#46 r1 C-N4): every close path (✕, swipe, Esc, back) clears the wait timer and drops the viewer from
      openViewers — a closed viewer is never found and holds nothing. ★ S11 E (#1262): the zoom / track state lives in
      this viewer's closure only — a zoomed picture fades out where it is (no jump to 1× inside the 100 ms close fade)
@@ -14888,11 +14951,118 @@ function openMediaViewer({
      click-through viewer let a double click's second press reach the scrim (open → closed at once). Outside taps close
      through the stage / ground handlers above. */
   setOverlayOpts(el, { host, lightDismiss: false, escDismiss: true, onDismiss: onClosed });
+  if (paged) showPage(at, true); else el.refresh();
+  openViewers.add(el);
   openOverlay(el);
+  centre();
   /* ★ #1180: the viewer's own scrim closes at the viewer's speed (overlay.css), so the two leave in the same frame */
   const sc = el.previousElementSibling;
   if (sc && sc.classList && sc.classList.contains('c-scrim')) sc.dataset.mviewer = '';
   return el;
+}
+
+/* ---- src/components/photo-view.js ---- */
+/**
+ * photo-view: a photo of a chat in full screen (media-viewer.js): who sent it and when, its caption, and what can be done with it. The page of the
+ * chat owns the messages; it gives this module its own functions, so Reply, React and Delete are the ones of the message menu, with their guards.
+ *
+ * createPhotoView(chat) → { open(rec, all), openRemote(rec, media), gone(id), changed(id), done(what, ok, bad) }
+ *   chat = { host, strings(), cap(name), send(verb), toast(text, tone), recOf(id), thumbOf(rec), whoOf(rec) → { name, address, src }, captionOf(rec),
+ *            canReply(rec), reply(rec), canReact(rec), mine(rec), react(rec, emoji), canDelete(rec), askDelete(id, host), onUrlFailed }
+ *   open       — a photo that is on this device; `all` = the photos of its album that can be shown, in their order (one or none = this photo alone)
+ *   openRemote — a picture from the net that the user loaded (a GIF): no file is here, so no Save, no Share and no Details
+ *   gone       — a message was deleted, here or by the other side: its photo leaves the view
+ *   changed    — a reaction came: the sign of React follows
+ *   done       — C#'s one answer for a request ("save" | "share", how many worked, how many did not)
+ * Each action names ONE message: the photo on the screen at the tap. "Save all" and "Share all" name the photos that are in the view at the tap.
+ */
+
+
+
+
+
+
+const AGAIN_MS = 1000;   // a second tap on Save or Share inside this time is the same wish
+
+function createPhotoView(chat) {
+  const sl = () => chat.strings() || {};
+  const recOf = (it) => chat.recOf(it.id);
+  const here = (it) => !!it.token;   // a file of this device; a picture from the net has no token
+  const timeOf = (ts) => new Date(ts).toLocaleTimeString(docLocale(), timeOpts());
+  let sentAt = 0;
+  const sendOnce = (verb) => {
+    if (Date.now() - sentAt < AGAIN_MS) return;
+    sentAt = Date.now();
+    chat.send(verb);
+  };
+  const ids = (view) => view.items().filter(here).map((it) => it.token).join(',');
+
+  const facts = (rec, view) => {
+    const strings = sl(), list = document.createElement('dl');
+    list.className = 'c-photo-facts';
+    const day = new Date(rec.ts).toLocaleDateString(docLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
+    for (const [word, value] of [[strings.fileName || 'File name', rec.name], [strings.size || 'Size', formatFileSize(Number(rec.size) || 0, strings)], [strings.date || 'Date', day + ', ' + timeOf(rec.ts)]]) {
+      if (!value) continue;   // C# does not know every size
+      const dt = document.createElement('dt'), dd = document.createElement('dd'), own = document.createElement('bdi');
+      dt.textContent = word;
+      own.textContent = value;
+      dd.append(own);
+      list.append(dt, dd);
+    }
+    openSheet(createSheet({ title: strings.details || 'Details', content: list, host: view, strings, blurDismiss: true }));
+  };
+
+  const actions = [
+    { id: 'reply', glyph: 'arrow-back-up', word: (strings) => strings.reply || 'Reply', shown: (it) => chat.canReply(recOf(it)), run: (it, view) => { const rec = recOf(it); view.close(); chat.reply(rec); } },
+    { id: 'react', glyph: 'heart-plus', word: (strings) => strings.react || 'React', shown: (it) => chat.canReact(recOf(it)), mark: (it) => chat.mine(recOf(it)),
+      run: (it, view, button) => view.pop(button, createReactRow({ mine: chat.mine(recOf(it)), strings: sl(), onPick: (emoji) => { view.pop(null); chat.react(recOf(it), emoji); view.refresh(); } })) },
+    { id: 'share', glyph: 'share-3', word: (strings) => strings.share || 'Share', shown: (it) => here(it) && chat.cap('sharePhotos'), run: (it) => sendOnce('ixian:sharePhotos:' + it.token) },
+    { id: 'save', glyph: 'download', word: (strings) => strings.save || 'Save', shown: (it) => here(it) && chat.cap('savePhoto'), run: (it) => sendOnce('ixian:savePhoto:' + it.token) },
+    { id: 'delete', glyph: 'trash', word: (strings) => strings.delete || 'Delete', shown: (it) => chat.canDelete(recOf(it)), run: (it, view) => chat.askDelete(it.id, view) },
+  ];
+  const albumMenu = (n) => {
+    const saves = chat.cap('savePhotos'), of = (text) => text.split('{n}').join(String(n()));
+    return [
+      { id: 'all', glyph: saves ? 'download' : 'share-3', word: (strings) => of(saves ? strings.photosSaveAll || 'Save all photos ({n})' : strings.photosShareAll || 'Share all photos ({n})'),
+        shown: (it) => here(it) && n() > 1 && (saves || chat.cap('sharePhotos')), run: (it, view) => sendOnce((saves ? 'ixian:savePhotos:' : 'ixian:sharePhotos:') + ids(view)) },
+      { id: 'details', glyph: 'info-circle', word: (strings) => strings.details || 'Details', shown: (it) => here(it) && !!recOf(it), run: (it, view) => facts(recOf(it), view) },
+    ];
+  };
+
+  const show = (options) => {
+    const strings = sl();
+    let view = null;
+    const asks = (it) => { if (here(it)) chat.send('ixian:viewImage:' + it.token); };
+    view = openMediaViewer({
+      host: chat.host, strings, actions, menu: albumMenu(() => (view ? view.items().length : (options.items || [0]).length)), onPage: asks, onUrlFailed: chat.onUrlFailed,
+      headOf: (it) => {
+        const rec = recOf(it), who = rec && chat.whoOf(rec);
+        if (!who) return null;
+        const day = dayBucketLabel(rec.ts, strings, Date.now(), strings.today || 'Today');
+        return { name: who.name, line: [day, timeOf(rec.ts)].filter(Boolean).join(', '), face: createAvatar({ src: who.src || null, name: who.name, address: who.address || '', size: 32 }) };
+      },
+      captionOf: (it) => { const rec = recOf(it); return rec ? chat.captionOf(rec) : ''; },
+      ...options,
+    });
+    asks(options.items ? options.items[options.index] : { token: options.token || '' });
+    return view;
+  };
+
+  return {
+    open(rec, all = []) {
+      const items = (all.length > 1 ? all : [rec]).map((r) => ({ id: String(r.id), token: String(r.id), src: chat.thumbOf(r) || '', alt: r.name || '' }));
+      return items.length > 1 ? show({ items, index: Math.max(0, items.findIndex((it) => it.id === String(rec.id))) }) : show(items[0]);
+    },
+    openRemote: (rec, media) => show({ id: String(rec.id), src: media.url, kind: media.kind, alt: '' }),
+    gone: (id) => eachOpenViewer((v) => v.removeItem(id)),
+    changed: (id) => eachOpenViewer((v) => { if (v.items().some((it) => String(it.id) === String(id))) v.refresh(); }),
+    done(what, okCount, badCount) {
+      const strings = sl(), ok = Number(okCount) || 0, bad = Number(badCount) || 0, fill = (t) => t.split('{n}').join(String(ok)).split('{m}').join(String(bad));
+      if (what === 'share') { if (bad) chat.toast(strings.photoNotShared || 'Sharing did not work.'); return; }
+      if (!bad) chat.toast(ok === 1 ? strings.photoSaved || 'Photo saved' : fill(strings.photosSaved || 'Photos saved ({n})'), 'success');
+      else chat.toast(ok + bad > 1 ? fill(strings.photosSavedSome || 'Saved: {n}. Not saved: {m}.') : strings.photoNotSaved || 'The photo could not be saved.');
+    },
+  };
 }
 
 /* ---- src/components/media-strip.js ---- */
@@ -39300,5 +39470,5 @@ function mountEncPassPage({ host, bridge, strings } = {}) {
   return { el, bridge: br };
 }
 
-  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, markFace: markFace, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, coverPage: coverPage, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, createCodeCopy: createCodeCopy, createRound: createRound, loadCta: loadCta, paintRing: paintRing, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, menuOverField: menuOverField, setComposerForm: setComposerForm, shrinkComposer: shrinkComposer, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerStop: setComposerStop, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createMoreButton: createMoreButton, placeMoreButton: placeMoreButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentWork: createAgentWork, isFieldLarge: isFieldLarge, setAgentField: setAgentField, createAgentChat: createAgentChat, createChatThreads: createChatThreads, createLiveRegion: createLiveRegion, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, openMediaViewer: openMediaViewer, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanTorch: setScanTorch, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
+  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, markFace: markFace, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, coverPage: coverPage, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, createChatEvent: createChatEvent, createCodeCopy: createCodeCopy, createRound: createRound, loadCta: loadCta, paintRing: paintRing, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, menuOverField: menuOverField, setComposerForm: setComposerForm, shrinkComposer: shrinkComposer, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerStop: setComposerStop, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, createReactRow: createReactRow, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createMoreButton: createMoreButton, placeMoreButton: placeMoreButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, addPhotoGridPlace: addPhotoGridPlace, setAlbumLoad: setAlbumLoad, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentWork: createAgentWork, isFieldLarge: isFieldLarge, setAgentField: setAgentField, createAgentChat: createAgentChat, createChatThreads: createChatThreads, createLiveRegion: createLiveRegion, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, eachOpenViewer: eachOpenViewer, openMediaViewer: openMediaViewer, createPhotoView: createPhotoView, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanTorch: setScanTorch, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
 })();

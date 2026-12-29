@@ -4152,61 +4152,14 @@
     if (!modeKnown()) return false;
     return !mode.isBot || !!mode.admin;
   }
-  /* ═══ ★★ L2 (#641) — THE RECEIPT DETAIL, IN THE LONG-PRESS MENU ═══════════════
-   *
-   * Damir, 2026-08-27: *"perhaps we don't need in the long press menu to show
-   * delivered. Just seen and downloaded if there's a file. having delivered seems
-   * redundant"*. He is right. The reason decides the shape of this function.
-   *
-   * ★★ THE BUBBLE TICK ALREADY ANSWERS "DID IT ARRIVE". C# derives that one answer
-   * and pushes it as the message status. This menu answers the part the tick cannot
-   * show: who has READ the message, and who has PULLED the file. A delivered count
-   * here repeated the tick. Three review rounds found an impossible sentence on that
-   * repeated count, every round on this line. Duplication is what produced it.
-   *
-   * ★★ THE SHELL DERIVES NOTHING ABOUT DELIVERY. It prints two counts that C# sends.
-   * It reconciles nothing. The delivery rule has ONE home and that home is C#. Do NOT
-   * add a `received:` term to this function. Do NOT take a maximum over the receipt
-   * keys. `parseReactions` drops `received:` for the same reason: a number that no
-   * reader may use must not be kept, because the next agent finds it and uses it.
-   *
-   * ★ TWO CLEAN KEYS, AND ONLY TWO.
-   *   · `seen:`         — the READ count. Core writes one per member.
-   *   · `fileReceived:` — the DOWNLOAD count. A FILE row only.
-   * Both count DISTINCT members, because Core de-duplicates a reaction by sender.
-   * ⚠ `like:` and `tip:` are NOT usable here, and this is why the "one rule, all
-   * receipt keys" story cannot be completed: SingleChatPage.xaml.cs:1934 and :1751
-   * add the LOCAL user's own like and own tip under the local address. So `like:1`
-   * can name nobody but me (review3-fe MAJOR-2).
-   *
-   * The denominator is the OTHER members: `groupRoster.size` counts every participant
-   * INCLUDING this device (C# loadContacts pushes one addContact per `friend.users`
-   * entry), so the people who can confirm are one fewer.
-   *
-   * ★ EVERY CLAUSE CARRIES ITS OWN DENOMINATOR. A clause can then be dropped without
-   * changing what the other clause means, and a row with one clause reads exactly
-   * like a row with two.
-   *
-   * ★★ NO COUNTS, NO LINE. The menu says NOTHING rather than say something it cannot
-   * support. That one rule covers every empty case:
-   *   · an INCOMING message — no line. The counts describe my own message.
-   *   · a 1:1 chat — no line. The bubble says it all.
-   *   · a BOT room — no line. A bot reports no per-member receipt, so there is no
-   *     honest count and no honest roster to divide by.
-   *   · a roster under 2 — no line. A denominator we do not have.
-   *   · nobody read and nobody downloaded — ★ SEE THE NEXT PARAGRAPH. This one case
-   *     is no longer silent.
-   *
-   * ★★ THE EMPTY-COUNT CASE SAYS SO IN WORDS (Damir F5, 2026-08-28: *"the row should
-   * say - nobody has seen this yet"*). He is right, and the reason is precise: the
-   * four cases above are silent because we have NO HONEST ANSWER — no roster, no
-   * receipts to describe, or a room type that reports none. This case is different.
-   * We HAVE the roster, the message is mine, and every member has reported nothing.
-   * "Nobody has seen this yet" is exactly that fact, stated.
-   * ⚠ It is still NOT "0 of 3 read". A zero reads as a measurement of every member;
-   * the sentence reads as the absence of any report, which is what we actually know.
-   * The other four returns stay empty — do not fold them into this line.
-   */
+  /* THE RECEIPT DETAIL IN THE LONG-PRESS MENU: who has READ my message, and who has PULLED the file. The bubble's tick answers "did it
+   * arrive"; that rule has ONE home, C#, so there is no `received:` term here and no maximum over the receipt keys.
+   * Two keys: `seen:` (reads) and `fileReceived:` (downloads, a file row only). Both count DISTINCT members, because Core keeps one reaction
+   * for each sender. `like:` and `tip:` cannot be used: they hold the local user's own.
+   * The denominator is the OTHER members (`groupRoster.size` counts this device too), and every clause carries its own, so one can be dropped.
+   * NO COUNTS, NO LINE, where there is no honest answer: an incoming message · a 1:1 chat (the bubble says it) · a bot room (no receipt per
+   * member) · a roster under 2. With a roster, my message and no report at all it says so in words, never "0 of 3": a zero reads as a
+   * measurement of every member. */
   function receiptDetail(rec) {
     if (!rec || rec.direction !== 'sent') return '';
     if (mode.isBot) return '';                          // a bot reports no per-member receipt

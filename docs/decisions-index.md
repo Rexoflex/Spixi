@@ -1460,3 +1460,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
 | #3373 | One walk: 16 cards in five parts, about 95 minutes. |
 | #3374 | The review. |
+
+### Clean C# for the reviewer: the start, the lock and `App` (`clean3`, 2026-12-29, #3411–#3412, L483, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3411 | WORDS only: the comments of `LaunchPage*`, `LockPage` and `App.xaml.cs` say what and why; each latch says when it is set and cleared; the warnings of the lock, the password parses and the restore stay. The token proof for each commit. Hashes and neighbour lines of three pins have their new words. |
+| #3412 | The review. |

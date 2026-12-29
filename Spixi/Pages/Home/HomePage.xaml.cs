@@ -784,14 +784,14 @@ namespace SPIXI
 
             if (current_url.Equals("ixian:bootDropped", StringComparison.Ordinal))
             {
-                /* ★ S9 A-FLASH C1 (#1205, 🟡 NEW verb, no argument): home.html's boot cover finished its fade — Android draws
-                 * the content view again (MainActivity.releaseBootHold; a no-op once released, and on every other platform). */
+                /* The boot cover of home.html ended its fade. Android draws the content view again
+                 * (MainActivity.releaseBootHold; nothing to do after the first release). */
 #if ANDROID
                 global::Spixi.MainActivity.releaseBootHold("dropped");
 #endif
-                scheduleWalletPrePush(false);   // ★ S10 F6 (#1254): the wallet rows before the first Wallet tab visit
-                /* ★ S11 F (#1262): the installed apps before the first Apps tab visit. ★ S11 A2 (#1263, R1-n2): AFTER the
-                 * boot-hold release — the frame the user is waiting for goes first; the pre-push only schedules a timer. */
+                scheduleWalletPrePush(false);   // the wallet rows, before the first visit of the Wallet tab
+                /* The installed apps, before the first visit of the Apps tab. AFTER the release of the boot hold: the
+                 * frame that the user waits for goes first. The call only starts a timer. */
                 scheduleAppsPrePush(false);
             }
             else if (current_url.Equals("ixian:onload", StringComparison.Ordinal))
@@ -800,36 +800,34 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:updateHelp", StringComparison.Ordinal))
             {
-                /* ★ S11 A2 (#1263, R1-M2, 🟡 NEW verb, no argument, cap `updateHelp`): the update card's "How to update".
-                 * The URL is C#'s own compile-time constant (Config.updateHelpUrl) — the ixian:about / ixian:guide
-                 * grammar — so no URL crosses the bridge and HomePage has NO openLink sink (the S11 A third branch is
-                 * deleted: the sink stays at SettingsPage + SingleChatPage). Tips 1–4 will follow the same pattern. */
-                Utils.openExternal(Config.updateHelpUrl);   // the one external-open gate (Spixi/Utils/Utils.cs)
+                /* "How to update" of the update card. The address is a constant of the app (Config.updateHelpUrl), as
+                 * for ixian:about and ixian:guide: no address comes over the bridge. */
+                Utils.openExternal(Config.updateHelpUrl);   // Utils.openExternal: the one gate for an external open
             }
             else if (current_url.StartsWith("ixian:hintHelp:", StringComparison.Ordinal))
             {
-                /* ★ S12 A (#1267, 🟡 NEW verb, cap `hintHelp`): a hint card's web "Learn more". The id picks one of C#'s
-                 * compile-time URLs (S11HintRules.helpUrlFor, exact Ordinal match); anything else is dropped. Nothing is
-                 * logged. Placed above `ixian:hint:` for clarity — StartsWith("ixian:hint:") does NOT match "ixian:hintHelp:"
-                 * (the colon), so neither branch can see the other's verb. */
+                /* "Learn more" of a hint card. The id picks one of the addresses that are constants of the app
+                 * (S11HintRules.helpUrlFor, an exact match); each other id is dropped. Nothing is logged.
+                 * StartsWith("ixian:hint:") does not match "ixian:hintHelp:", so the order of the two branches is
+                 * free. */
                 string? u = S11HintRules.helpUrlFor(current_url.Substring("ixian:hintHelp:".Length));
                 if (u != null)
                 {
-                    Utils.openExternal(u);   // the one external-open gate (Spixi/Utils/Utils.cs)
+                    Utils.openExternal(u);   // Utils.openExternal: the one gate for an external open
                 }
             }
             else if (S17Rules.isDoneVerb(current_url))
             {
-                /* ★ S17 (#1338, 🟡 NEW verb, P26): the What's new card closed (any path) — store seen = this version. No
-                 * argument travels; the version is C#'s own. Ignored with the flag OFF. */
+                /* The What's new card closed (by any way): store "seen" for this version. No argument: the version is
+                 * the app's own. Ignored with the switch off. */
                 markWhatsNewSeen();
             }
             else if (V1AMRules.parseWordTipVerb(current_url, out string wordAction, out string wordId))
             {
-                /* ★ V1A-M M2 (P31): `ixian:hint:<shown|done>:<word id>` — a word tip (S11HintRules.WordIds), taken HERE before the
-                 * S11 branch below (which therefore never sees a word id). `done` → the S11 done list; `shown` is dropped
-                 * ALWAYS (a word tip never moves lastShown, the weekly tip rotation); with SpixiFlags.V1Hints OFF everything is
-                 * dropped. The grammar is the S11 one (parseVerb: fixed action pair, whitelisted id); nothing is logged. */
+                /* ixian:hint:<shown|done>:<word id>, a word tip (S11HintRules.WordIds). Taken HERE, before the hint
+                 * branch below, which so never gets a word id. `done` goes to the done list of the hints. `shown` is
+                 * always dropped: a word tip does not move lastShown (the weekly turn of the tips). With the switch
+                 * V1Hints off all is dropped. Nothing is logged. */
                 if (V1AMRules.wordTipMarksDone(SpixiFlags.V1Hints, wordAction))
                 {
                     SHints.markDone(wordId);
@@ -837,9 +835,9 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:hint:", StringComparison.Ordinal))
             {
-                /* ★ S11 A (#1262, 🟡 NEW verb): `ixian:hint:<shown|done>:<tip id>` from the Chats-list hint card. The action
-                 * and the id are validated against fixed sets (S11HintRules.parseVerb) BEFORE anything is written; a refused
-                 * verb is dropped silently — the raw input is never logged. SHints stores the counters (local-only file). */
+                /* ixian:hint:<shown|done>:<tip id> from the hint card of the Chats list. The action and the id are
+                 * tested against fixed sets (S11HintRules.parseVerb) BEFORE a write; a refused word is dropped and
+                 * its text is never logged. SHints keeps the counters in the local-only file. */
                 if (S11HintRules.parseVerb(current_url.Substring("ixian:hint:".Length), out string hintAction, out string hintId))
                 {
                     if (hintAction == S11HintRules.ActionShown)
@@ -862,10 +860,9 @@ namespace SPIXI
                 e.Cancel = true;
                 return;
             }
-            // ★ W5/W6 (#523) — money-compose verbs. StartsWith + trailing colon (the
-            // #216 house rule) — placed ABOVE the legacy Contains() branches so a
-            // crafted payload embedding their literals cannot hijack a money verb (#393).
-            // SPayments owns confirm/auth/sign; nothing money-shaped is parsed here.
+            // The money words of the compose. Each is tested as a whole prefix, and they stand ABOVE the Contains()
+            // branches below: keep them there. SPayments does the confirm, the authentication and the signature;
+            // nothing about money is parsed here.
             else if (current_url.StartsWith("ixian:signSend:", StringComparison.Ordinal))
             {
                 SPayments.handleSignSend(this, current_url.Substring("ixian:signSend:".Length));
@@ -876,14 +873,11 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:sendScan", StringComparison.Ordinal))
             {
-                // #523: scan FROM the send compose — the result must land back in the
-                // compose (quickScanResult), never in the legacy send-page route (deleted, ★★ L1 #640).
+                // A scan FROM the send compose: the result goes back into the compose (quickScanResult).
                 quickScanForSend();
             }
-            // ★ Batch A (#539–#541): the chats-list DESTRUCTIVE verbs, address-scoped.
-            // StartsWith + Ordinal + a trailing colon, ABOVE the legacy Contains() branches
-            // (the #216/#393 rule — a crafted payload must not hijack a destructive verb).
-            // Bodies live in SContacts and are the SAME ones ContactDetails runs.
+            // The words of the chats list that delete, each for one address. Whole prefixes, ABOVE the Contains()
+            // branches below. The work is in SContacts, the same that ContactDetails runs.
             else if (current_url.StartsWith("ixian:removehistory:", StringComparison.Ordinal))
             {
                 onRemoveHistoryFor(current_url.Substring("ixian:removehistory:".Length));
@@ -896,36 +890,24 @@ namespace SPIXI
             {
                 onSharedGroupsFor(current_url.Substring("ixian:sharedGroups:".Length));
             }
-            /* ★ Session I — the L14 cover handshake's return leg. home.html sends this at the
-             * second rAF after the directory takeover mounted (= on glass). No payload,
-             * nothing parsed, nothing echoed. Releases the Account pop SettingsPage deferred
-             * on `ixian:handoff`; a no-op when nothing waits. The [PAINTDIAG] handler that
-             * stood here (cover/backsend stamps) is retired with its set — it measured the
-             * flash this closes (#731). */
+            /* The answer of the cover handshake: home.html sends it at the second animation frame after the takeover
+             * of the directory is mounted. No argument. It releases the pop of Account that SettingsPage holds back on
+             * ixian:handoff; nothing happens when nothing waits. */
             else if (current_url.Equals("ixian:coverpainted", StringComparison.Ordinal))
             {
                 SpixiContentPage.coverPainted();
                 e.Cancel = true;
                 return;
             }
-            // ★ L13 (#676): LEAVE A ROOM from the chats-row delete flow — the per-address
-            // twin of ContactDetails' page-scoped `ixian:leave`. Same StartsWith + Ordinal
-            // + trailing-colon shape as the four verbs above (#216/#393), and placed with
-            // them, ABOVE the legacy Contains() branches.
-            // ⚠ The colon is what keeps this verb and ContactDetails' `ixian:leave` apart.
+            // Leave a room from the delete flow of a chats row, for one address (ContactDetails has ixian:leave for
+            // its own page). A whole prefix, ABOVE the Contains() branches below. The colon keeps this word and
+            // ixian:leave of ContactDetails apart.
             else if (current_url.StartsWith("ixian:leavegroup:", StringComparison.Ordinal))
             {
                 onLeaveGroupFor(current_url.Substring("ixian:leavegroup:".Length));
             }
-            // ★ #46 r2 NIT-4: ANCHORED, like the ScanPage copy. This branch is dead today —
-            // only scan.html emits the verb and ScanPage owns that WebView — but a second
-            // copy of a dispatch is a copy that drifts (the #658 lesson), and this one held
-            // the exact shape the ScanPage fix removed: Contains() matched the literal
-            // ANYWHERE in the URL, and Split(…)[1] then took the segment before the SECOND
-            // occurrence, so a QR encoding its own `ixian:qrresult:` prefix truncated its
-            // payload at a point the scanner chose. Everything after the FIRST prefix is the
-            // payload; a URL that is only the prefix yields "" (as it did — Contains
-            // guaranteed one occurrence, so split[1] never threw). Otherwise unchanged.
+            // The same test as in ScanPage, which owns the scan WebView and gets this word today. All after the
+            // FIRST prefix is the payload; an address that is only the prefix gives "".
             else if (current_url.StartsWith("ixian:qrresult:", StringComparison.Ordinal))
             {
                 processQRResult(current_url.Substring("ixian:qrresult:".Length));
@@ -948,14 +930,9 @@ namespace SPIXI
                     hideBalance = split[1] == "hide";
                 }
                 Preferences.Default.Set("hidebalance", hideBalance);
-                // #288 (Opus #46 review of #284–#287) — MAJOR: the flag was persisted and
-                // pushed to NOBODY. On desktop the tx detail is a LIVE overlay pinned to
-                // col 1 BESIDE the wallet list (#263, onTransaction), so toggling the eye
-                // masked the list while the pane kept rendering amount / fiat / fee /
-                // counterparty and the FULL base58 address + copy button, indefinitely.
-                // #285 closed hide-THEN-open; this closes open-THEN-hide. Idempotent by
-                // construction: the shell's setHideBalance early-returns on an unchanged
-                // value, so a redundant push cannot clobber a deliberate per-view reveal.
+                // Tell each open transaction detail too: on desktop it is a live overlay beside the wallet list
+                // and shows the same amounts. The shell's setHideBalance does nothing for an unchanged value, so a
+                // second push cannot undo a reveal that the user made in one view.
                 foreach (SpixiContentPage p in SpixiContentPage.getOverlayPages())
                 {
                     if (p is WalletSentPage)
@@ -966,37 +943,25 @@ namespace SPIXI
                 e.Cancel = true;
                 return;
             }
-            /* ★ Session N (legacy purge): the `ixian:newchat` branch (→ newChat() → the
-             * legacy WalletRecipientPage picker) is DELETED. No shipping shell emits the
-             * verb — the home shell starts chats through the in-shell contacts picker
-             * (`openContacts('start')`). Reversal: git restore WalletRecipientPage.* +
-             * Raw/html/wallet_recipient.html + this branch + newChat(). */
             else if (current_url.Equals("ixian:groupreset", StringComparison.Ordinal))
             {
-                // #265 (Opus MAJOR-3): the in-shell group SETUP opened — drop any
-                // abandoned temp photo from a previous, cancelled attempt so it can
-                // never be promoted onto this group (and shipped to its members).
-                // Mirrors the delete-on-load the legacy picker had (deleted, Session N).
+                // The group setup of the shell opened: delete a temp photo that a cancelled setup left, so that it
+                // cannot become the avatar of this group.
                 clearGroupAvatarTemp();
             }
             else if (current_url.Equals("ixian:groupavatar", StringComparison.Ordinal))
             {
-                // #265 (Damir ⑤): the IN-SHELL group setup's avatar picker. Writes the
-                // SAME temp file HandlePickSucceeded promotes onto the new group
-                // (groupAvatarTempPath) — one convention, no new filesystem surface
-                // (C# names the path; the WebView never does).
+                // The avatar pick of the group setup. It writes the temp file that HandlePickSucceeded moves onto the
+                // new group (groupAvatarTempPath). C# names the path; the WebView never does.
 #pragma warning disable CS4014
                 onGroupAvatarAsync();
 #pragma warning restore CS4014
             }
             else if (current_url.StartsWith("ixian:creategroup:", StringComparison.Ordinal))
             {
-                // #265 (Damir ⑤): create the group from the REDESIGNED in-shell flow
-                // (contacts picker multi-select → setup sheet). Payload mirrors the
-                // `ixian:select:` grammar of the (deleted) legacy picker 1:1 —
+                // Make a group from the contacts picker and the setup sheet of the shell:
                 //   ixian:creategroup:<'1'|'0' blind><name>:|<addr>|<addr>…
-                // — and feeds the SAME HandlePickSucceeded core (GroupChat.CreateGroup
-                // + avatar promotion + createGroup message). No money picker involved.
+                // It goes to HandlePickSucceeded (GroupChat.CreateGroup, the avatar, the createGroup message).
                 string payload = current_url.Substring("ixian:creategroup:".Length);
                 string[] parts = payload.Split(new string[] { ":|" }, StringSplitOptions.None);
                 if (parts.Length > 1 && parts[0].Length > 1)
@@ -1011,11 +976,11 @@ namespace SPIXI
                             continue;
                         }
                         try { addresses.Add(new ExtendedAddress(a)); }
-                        catch (Exception ex) { Logging.error("creategroup: bad address: " + ex.GetType().Name); }   // sweep G-3: no ex — the ctor formats the base58 into its message
+                        catch (Exception ex) { Logging.error("creategroup: bad address: " + ex.GetType().Name); }   // the type only: the message of the exception holds the address
                     }
                     if (addresses.Count > 1)
                     {
-                        HandlePickSucceeded(this, addresses, groupName, blindMode, false);   // in-shell: nothing to pop
+                        HandlePickSucceeded(this, addresses, groupName, blindMode, false);   // false: no page to pop
                     }
                     else
                     {
@@ -1025,64 +990,38 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:newcontact", StringComparison.Ordinal))
             {
-                // Batch C (#256 M8): WIDE → the add-contact form pins to the detail
-                // column (the #247 pinned-overlay machinery; presentation-only routing,
-                // the page's own verbs/contract untouched). Narrow keeps the full
-                // takeover. The shared "formpane" tag makes newcontact ↔ newapp
-                // replace each other seamlessly (same-tag swap, like "chat").
-                closeContactDetailsOverlays();   // loop B-MINOR-1: the form takes the detail region — no col-1 stacking
-                // ★ Session K (#766, Damir: "everything should open as soon as possible without any delay
-                // unless it's unavoidable"): a FORM page pushes nothing after onload (ContactNewPage.onLoad
-                // only pushes setAddress when constructed WITH an address, and this site never is), so the
-                // 120 ms revealDelayMs was pure waiting — measured 126–185 → 252–332 on AppNewPage.
-                pushPageLoaded(new ContactNewPage(), 4000, "formpane", rightContent.IsVisible ? 1 : -1, revealDelayMs: 0);   // load-then-move (N3)
+                // Wide: the add-contact form is pinned to the detail column. Narrow: it takes the whole window. The
+                // tag "formpane" is shared with ixian:newapp, so that one form replaces the other.
+                closeContactDetailsOverlays();   // the form takes the detail region: no chat info under it
+                // revealDelayMs 0: ContactNewPage pushes nothing after its load here (it is made with no address), so
+                // there is nothing to wait for.
+                pushPageLoaded(new ContactNewPage(), 4000, "formpane", rightContent.IsVisible ? 1 : -1, revealDelayMs: 0);
             }
             else if (current_url.Equals("ixian:newapp", StringComparison.Ordinal))
             {
-                // Batch C (#256 M7): same routing as newcontact above.
-                closeContactDetailsOverlays();   // loop B-MINOR-1 (symmetry)
-                pushPageLoaded(new AppNewPage(), 4000, "formpane", rightContent.IsVisible ? 1 : -1, revealDelayMs: 0);   // load-then-move (N3, round 2) · ★ Session K #766: no data after onload → no hold (walk K P3: 0 dropped frames, the 120 ms was the "stutter")
+                // The same as ixian:newcontact above.
+                closeContactDetailsOverlays();
+                pushPageLoaded(new AppNewPage(), 4000, "formpane", rightContent.IsVisible ? 1 : -1, revealDelayMs: 0);   // no data after the load, so no hold
             }
-            /* ★★ Session T — ADD CONTACT WITHOUT A PAGE (Damir, twice: "it still stutters").
-             * `ixian:newcontact` above pushes ContactNewPage, which boots its OWN WebView —
-             * the cold Chromium boot #803 measured at 130–230 ms on the main thread, and the
-             * same mechanism #804 removed for the three Account rows by hosting them in the
-             * shell that was already open. The contacts takeover lives in THIS WebView, so
-             * the add screen now mounts there and these three verbs answer it. The page and
-             * its verbs stay — the scan hand-off below still constructs it, and nothing that
-             * pushes ContactNewPage today has changed.
-             *
-             * ★ ONE TRUTH: both hosts call the SAME core on ContactNewPage, so the standalone
-             * page and the in-shell screen can never disagree about what a request does.
-             * ⚠ The rejection is DATA here, not a native alert. The standalone page answers a
-             * rejection by alerting and popping; an in-shell screen has no page to pop and
-             * cannot see an alert, which is why `contact_new.html` arms a 6-SECOND timer and
-             * then GUESSES ("If nothing happened, that address may already be a contact or
-             * invalid"). That wedge was logged as an owed BE fix; this is it. */
+            /* Add contact with no page of its own. ixian:newcontact above pushes ContactNewPage with its own WebView;
+             * the contacts takeover is in THIS WebView, so the add screen is there too and these words answer it. The
+             * page stays: the scan still makes it. Both hosts call the SAME functions of ContactNewPage.
+             * A refusal is DATA here, not a native alert: the screen in the shell has no page to pop and cannot see
+             * an alert. */
             else if (current_url.StartsWith("ixian:checkAddress:", StringComparison.Ordinal))
             {
                 ContactNewPage.answerCheckAddress(this, current_url.Substring("ixian:checkAddress:".Length));
             }
             else if (current_url.StartsWith("ixian:request:", StringComparison.Ordinal))
             {
-                /* ⚠ StartsWith + Ordinal, and it is NOT `Contains` — the #268 FIX-4 lesson.
-                 * This page carries many data-carrying verbs, and a Contains() match could
-                 * hijack any payload that ever embedded the literal substring. Checked
-                 * against every sibling: `ixian:sendrequest:` (money), `ixian:acceptRequest:`
-                 * and `ixian:declineRequest:` are all distinct prefixes under StartsWith. */
+                /* A whole prefix, not Contains: ixian:sendrequest:, ixian:acceptRequest: and ixian:declineRequest:
+                 * are other prefixes for StartsWith. */
                 onShellContactRequest(current_url.Substring("ixian:request:".Length));
             }
-            /* ★★ Session T — ADD APP WITHOUT A PAGE, the same move as add-contact above.
-             * `ixian:newapp` pushes AppNewPage and pays the cold WebView boot its own
-             * [CDPERF] instrument was added to measure (Session K #757 ②, Damir: "the
-             * Add-app screen stutters on open"). The apps tab lives in THIS WebView.
-             * ★ Both forward to AppNewPage's own cores, so the standalone page and the
-             * in-shell screen cannot drift. The page and its verbs are untouched.
-             * ⚠ `ixian:fetch:` reaches the network (MiniAppManager.fetch → extractAppInfo).
-             * That is the SAME user-initiated fetch this app already performs, on the same
-             * code, moved to a different host — a RELOCATION, logged in
-             * docs/security-handover-gate.md, not a new capability. Nothing here renders
-             * remote content: the result is handed to AppDetailsPage exactly as before. */
+            /* Add app with no page of its own, as for add contact: the Apps tab is in THIS WebView, and both words go
+             * to the functions of AppNewPage. ixian:fetch: reaches the network (MiniAppManager.fetch →
+             * extractAppInfo): the same fetch, started by the user, that AppNewPage makes. Nothing here renders
+             * remote content: the result goes to AppDetailsPage. */
             else if (current_url.StartsWith("ixian:fetch:", StringComparison.Ordinal))
             {
                 onShellFetchApp(current_url.Substring("ixian:fetch:".Length));
@@ -1093,10 +1032,8 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:appscan", StringComparison.Ordinal))
             {
-                /* A distinct verb, for the same reason as `ixian:contactscan`: this page's
-                 * processQRResult reads a non-payment QR as a CONTACT address, so an app
-                 * link scanned from the shell's add-app screen would be routed into the
-                 * add-contact flow. The flag sends it back to the screen that asked. */
+                /* A word of its own, as ixian:contactscan: processQRResult of this page reads a QR that is no payment
+                 * as a CONTACT address. The flag sends an app link back to the screen that asked. */
                 appScanToShell = true;
                 quickScan();
                 e.Cancel = true;
@@ -1104,10 +1041,8 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:contactscan", StringComparison.Ordinal))
             {
-                /* A distinct verb from `ixian:quickscan` ON PURPOSE: processQRResult answers a
-                 * NON-payment QR by constructing a ContactNewPage and pushing it (:1774), which
-                 * is the very boot this batch removes. The flag tells it to hand the address to
-                 * the open shell screen instead. */
+                /* A word of its own, not ixian:quickscan, on purpose: processQRResult answers a QR that is no payment
+                 * with a new ContactNewPage. The flag makes it give the address to the open screen of the shell. */
                 contactScanToShell = true;
                 quickScan();
                 e.Cancel = true;
@@ -1115,24 +1050,9 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:sendrequest:", StringComparison.Ordinal))
             {
-                // Q2-⑥ (#268, W8 LANDED): the Receive takeover's "request from a
-                // contact" strip. Lifted from the legacy receive page (parse +
-                // validate + onRequest; WalletReceivePage, deleted with ★★ L1 #640) —
-                // the sanctioned "same page, new
-                // host" pattern, minus its popPageAsync (this page must NOT pop).
-                // ★ A REQUEST is a chat message (requestFunds), not a payment —
-                // nothing is signed here (SECURITY.md).
-                //
-                // DELIBERATE DEVIATION from the verbatim lift (#268 audit, FIX 4):
-                // legacy used Contains(). That was safe only on the legacy receive page,
-                // which carries no other data-carrying verbs. On HomePage this
-                // branch sits AHEAD of ixian:chat:/details:/chatinfo:/txdetails:/
-                // startApp:/appDetails:/uninstall:/acceptRequest: …, so a Contains()
-                // match could hijack any payload that ever embedded the literal
-                // substring into the money-adjacent handler. Every verb added since
-                // #216 uses StartsWith(..., Ordinal); this one now does too. The
-                // handler's payload grammar (Split on the prefix, then the legacy
-                // '|'-separated addr:amount list) is UNCHANGED.
+                // The strip "request from a contact" of the Receive takeover. A REQUEST is a chat message
+                // (requestFunds), not a payment: nothing is signed here. A whole prefix, not Contains: this branch
+                // stands before many words that carry data. This page does not pop after it.
                 onSendRequest(current_url);
             }
             else if (current_url.Equals("ixian:avatar", StringComparison.Ordinal))
@@ -1143,37 +1063,31 @@ namespace SPIXI
             {
                 onSettings(sender, e);
             }
-            /* ★ Session N (legacy purge): the bare `ixian:lock` branch that pushed the
-             * legacy SetLockPage is DELETED with that page. It matched the bare verb
-             * with .Equals; the redesigned Account hub sends `ixian:lock:on|off`, which
-             * SettingsPage handles (StartsWith), and no shipping shell has ever emitted
-             * the bare verb — the branch was unreachable. Reversal: git restore
-             * Pages/Settings/SetLockPage.* + Raw/html/settings_lock.html + this branch. */
             else if (current_url.Equals("ixian:activity", StringComparison.Ordinal))
             {
                 // TODO show wallet activity screen
             }
             else if (current_url.Equals("ixian:about", StringComparison.Ordinal))
             {
-                Utils.openExternal(Config.aboutUrl);   // the one external-open gate (Spixi/Utils/Utils.cs)
+                Utils.openExternal(Config.aboutUrl);   // Utils.openExternal: the one gate for an external open
             }
             else if (current_url.Equals("ixian:guide", StringComparison.Ordinal))
             {
-                Utils.openExternal(Config.guideUrl);   // the one external-open gate (Spixi/Utils/Utils.cs)
+                Utils.openExternal(Config.guideUrl);   // Utils.openExternal: the one gate for an external open
             }
             else if (current_url.Equals("ixian:backup", StringComparison.Ordinal))
             {
-                // ★ H-3 (#1245): "Back up now" on the nudge fires this verb — the reminder is stamped at THAT moment
-                // (only when the nudge was pushed this session; the push-time stamp below still covers "Not now").
+                // "Back up now" of the reminder sends this word: the time of the reminder is stored now, and only when
+                // the reminder was pushed in this session (the time stored at the push covers "Not now").
                 if (System.Threading.Interlocked.Exchange(ref backupNudgeOpen, 0) == 1)
                 {
                     Preferences.Default.Set("backupReminderTimestamp", Clock.getTimestamp().ToString());
                 }
-                pushPageLoaded(new BackupPage());   // load-then-move (N3, round 2)
+                pushPageLoaded(new BackupPage());
             }
             else if (current_url.Equals("ixian:encpass", StringComparison.Ordinal))
             {
-                pushPageLoaded(new EncryptionPassword());   // load-then-move (N3, round 2)
+                pushPageLoaded(new EncryptionPassword());
             }
             else if (current_url.Contains("ixian:chat:"))
             {
@@ -1195,25 +1109,16 @@ namespace SPIXI
                     return;
                 }
 
-                // #247/#248: contacts DIRECTORY entry → context 'contact' ("Contact
-                // details" + Message). wide = pane, narrow = takeover.
+                // From the contacts directory: the context "contact" ("Contact details", with a Message button).
+                // Wide: a pane; narrow: a takeover.
                 openContactDetails(friend, false, false);
             }
             else if (current_url.StartsWith("ixian:mutechat:", StringComparison.Ordinal))
             {
-                /* ★ MUTE-UX (2026-08-22, Damir): mute straight from the chat list — the
-                 * long-press menu and the swipe action. The shell has been able to render
-                 * both since #67; `capabilities.mute` was false only because there was no
-                 * verb behind it, and `onPersist` has carried a comment reserving this exact
-                 * slot ever since.
-                 *
-                 * Payload is `<address>:on|off`. The address is peer-supplied through the
-                 * shell, so it is parsed defensively — a malformed one must never throw
-                 * inside onNavigating (the A-4 rule).
-                 *
-                 * Groups and bots keep the SYNCED botInfo mute (and its bot action); a 1:1
-                 * uses the local device preference. ContactDetails already routes on exactly
-                 * that distinction, so the two entry points cannot disagree. */
+                /* Mute from the chat list (the long-press menu and the swipe). Payload: <address>:on|off. The address
+                 * comes through the shell: a bad one must never throw out of onNavigating.
+                 * A group or a bot keeps the SYNCED mute of botInfo (with its bot action); a 1:1 chat uses the
+                 * preference of this device. ContactDetails decides in the same way. */
                 string muteAddr = "";
                 Friend? mf = null;
                 try
@@ -1223,17 +1128,13 @@ namespace SPIXI
                     if (sep > 0)
                     {
                         muteAddr = payload.Substring(0, sep);
-                        /* ⚠ AUDIT MINOR: `Equals("on")` meant ANY unexpected trailing character
-                         * — a slash, a fragment, whitespace, a case flip added by a WebView —
-                         * silently turned a MUTE request into an UNMUTE, and the echo below then
-                         * confirmed it, so the toggle looked like it refused to stick with
-                         * nothing in the log. Trimmed and case-insensitive, and an unrecognised
-                         * token is REPORTED rather than quietly read as "off". */
+                        /* Trimmed, and the case is ignored. A text that is not "on" or "off" is logged and read as
+                         * "off". */
                         string verb = payload.Substring(sep + 1).Trim();
                         bool mute = verb.Equals("on", StringComparison.OrdinalIgnoreCase);
                         if (!mute && !verb.Equals("off", StringComparison.OrdinalIgnoreCase))
                         {
-                            Logging.warn("ixian:mutechat: unrecognised state (len=" + verb.Length + ") — treating as unmute");   // ★ S16 (#1320 F8): the length, never the token
+                            Logging.warn("ixian:mutechat: unrecognised state (len=" + verb.Length + ") — treating as unmute");   // the length, never the text
                         }
                         mf = FriendList.getFriend(new Address(muteAddr));
                         if (mf != null)
@@ -1246,11 +1147,8 @@ namespace SPIXI
                             }
                             else
                             {
-                                /* ⚠ AUDIT MINOR: write the CANONICAL address, not the token off
-                                 * the URL. Every READ uses friend.walletAddress.ToString(), so
-                                 * keying the write on the raw token means writing key A and
-                                 * reading key B the moment the two ever diverge — the mute would
-                                 * silently never take and the echo would snap the row back. */
+                                /* Write with the CANONICAL address, not with the text from the page: each read uses
+                                 * friend.walletAddress.ToString(). */
                                 SNotificationPrefs.setContactMuted(mf.walletAddress.ToString(), mute);
                             }
                         }
@@ -1258,13 +1156,10 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("ixian:mutechat failed: " + ex.GetType().Name);   // sweep G-3: no ex — new Address(muteAddr) formats the token into its message
+                    Logging.error("ixian:mutechat failed: " + ex.GetType().Name);   // the type only: the message of the exception holds the text
                 }
-                /* ⚠ AUDIT MINOR: the echo is OUTSIDE the try and outside every guard. Inside,
-                 * it was skipped on exactly the paths it exists for — a malformed payload, an
-                 * unknown address, a throw — leaving the shell rendering an optimistic mute
-                 * that was never stored. It now reports the STORED truth in every outcome,
-                 * including "nothing was stored". */
+                /* The echo stands OUTSIDE the try and outside each test, so that it reports what is STORED in each
+                 * outcome, also when nothing was stored: the shell shows the mute before the answer. */
                 try
                 {
                     if (!string.IsNullOrEmpty(muteAddr))
@@ -1278,11 +1173,8 @@ namespace SPIXI
                     Logging.error("ixian:mutechat echo failed: " + ex2.GetType().Name);
                 }
             }
-            /* ★ CH4 (Session AD): FAVORITES — the row-menu toggle, persisted as an app
-             * preference (SChatPrefs; Ixian-Core has no field). Payload `<address>:on|off`,
-             * the exact mutechat grammar above, parsed the same defensive way, and the
-             * ECHO reports the STORED truth in every outcome so an optimistic row cannot
-             * keep lying after a write that did not take. */
+            /* Favourites: the toggle of the row menu, kept as an app preference (SChatPrefs; Ixian-Core has no field).
+             * Payload <address>:on|off, parsed as for mutechat; the echo reports what is STORED in each outcome. */
             else if (current_url.StartsWith("ixian:favchat:", StringComparison.Ordinal))
             {
                 string favAddr = "";
@@ -1298,19 +1190,19 @@ namespace SPIXI
                         bool fav = verb.Equals("on", StringComparison.OrdinalIgnoreCase);
                         if (!fav && !verb.Equals("off", StringComparison.OrdinalIgnoreCase))
                         {
-                            Logging.warn("ixian:favchat: unrecognised state token — treating as off");   // never the URL token itself (O-25: a wire value can forge log lines)
+                            Logging.warn("ixian:favchat: unrecognised state token — treating as off");   // never the text from the page
                         }
                         ff = FriendList.getFriend(new Address(favAddr));
                         if (ff != null)
                         {
-                            // the CANONICAL address, never the URL token (the mutechat rule)
+                            // the CANONICAL address, never the text from the page (as for mutechat)
                             SChatPrefs.setFavorite(ff.walletAddress.ToString(), fav);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("ixian:favchat failed: " + ex.GetType().Name);   // no ex — new Address(favAddr) formats the token into its message
+                    Logging.error("ixian:favchat failed: " + ex.GetType().Name);   // the type only: the message of the exception holds the text
                 }
                 try
                 {
@@ -1327,17 +1219,9 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:chatinfo:", StringComparison.Ordinal))
             {
-                // #248 (Damir F5 items 1/5): chats row-menu entry → context 'chat'
-                // ("Chat info"/"Group info", no Message action) — same pane routing.
-                /* ★ HANDOVER SWEEP A-6: ANCHORED, and the address is fenced.
-                 * This was the one verb added since #216 that still dispatched with
-                 * Contains() + Split[1]: it matched the literal ANYWHERE in the URL and
-                 * then cut the payload at it, so a payload that merely embedded the
-                 * literal chose where it was cut and which branch answered it. StartsWith
-                 * + Substring is the shape ScanPage moved to (ScanPage.xaml.cs, the
-                 * ixian:qrresult: branch) and the shape ixian:mutechat: above already uses.
-                 * A URL that IS the prefix now yields an empty payload, which the address
-                 * parse refuses inside the fence (the A-5 class — the ctor threw here). */
+                // From the row menu of the chats list: the context "chat" ("Chat info" / "Group info", no Message
+                // button); the same pane routing. A whole prefix; an address that is only the prefix gives an empty
+                // payload, which the address parse refuses inside the try.
                 try
                 {
                     string id = current_url.Substring("ixian:chatinfo:".Length);
@@ -1367,79 +1251,64 @@ namespace SPIXI
                 currentTab = current_url.Split(new string[] { "ixian:tab:" }, StringSplitOptions.None)[1];
                 if (P1Perf.enabled)
                 {
-                    // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: the id only when it is tab0–tab9.
+                    // A temporary [P1] probe: the id only when it is tab0 to tab9.
                     string p1Tab = System.Text.RegularExpressions.Regex.IsMatch(currentTab, "^tab[0-9]\\z") ? currentTab : "other";
                     P1Perf.line("tab " + p1Tab + " recv");
                     P1Perf.framesAfter("tab-" + p1Tab);
                 }
                 if (suppressNextTabOverlayExit && currentTab == "tab1")
                 {
-                    // #285: this is the reloaded shell's own boot-time tab1 echo
-                    // (Fix #8), not a user tab switch — skip the exit sweep ONCE.
-                    // #288 review: keyed on tab1, because a REAL tab tap inside the reload
-                    // window used to EAT the flag — and then the boot echo, arriving with
-                    // the flag already clear, ran the sweep and tore down the very Account
-                    // pane this exists to protect. reloadShell's belt also clears it
-                    // unconditionally, so a shell that never boots cannot latch it into the
-                    // next genuine switch (which would silently skip the Account pane's
-                    // save-if-dirty exit and drop a held nickname / avatar / lock edit).
+                    // The tab1 word that the reloaded shell sends at its start, not a tap of the user: skip the
+                    // closes ONE time. Only for tab1, so that a real tap on another tab during the reload does not use
+                    // up the flag. reloadShell also clears the flag after its wait: a shell that does not start
+                    // must not carry it into the next real switch, where the Account pane would miss its save.
                     suppressNextTabOverlayExit = false;
                 }
                 else
                 {
-                    // Unit 2 (#240): switching home tab closes an open Account pane —
-                    // routed THROUGH the shell so held edits are saved (never a silent
-                    // teardown around a dirty nickname/avatar/lock).
+                    // A switch of the home tab closes an open Account pane, THROUGH the shell, so that held edits
+                    // are saved.
                     requestSettingsOverlayExit();
-                    // #247: the chat-info pane belongs to the chats context — leaving it
-                    // closes the pane (direct close is safe: its edits commit per-action).
+                    // The chat info pane belongs to the chats: leaving them closes it. A direct close is safe: its
+                    // edits are stored at each action.
                     closeContactDetailsOverlays();
-                    closeFormPaneOverlays();   // Batch C: add-contact/add-app pane too
-                    /* ★★ #897: …and by that same rule the CONVERSATION belongs to the chats
-                     * tab. Leaving it closes the conversation, so nothing that belongs to
-                     * another tab sits pinned under this one's detail column — which is what
-                     * let the wallet's tx detail flash someone's chat while it staged.
-                     * NOT on tab1: a tap on the tab you are already standing on, and
-                     * home.html's Fix #8 boot echo, both arrive here as ixian:tab:tab1.
-                     * Wide-only — the helper carries that belt itself. */
+                    closeFormPaneOverlays();   // the add-contact / add-app pane too
+                    /* The conversation belongs to the Chats tab too: leaving the tab closes it, so that nothing of
+                     * another tab stays pinned under the detail column. NOT on tab1: a tap on the tab that is open,
+                     * and the start word of home.html, both arrive as ixian:tab:tab1. Wide layout only
+                     * (closeChatOverlays tests it). */
                     if (currentTab != "tab1")
                     {
                         closeChatOverlays();
                     }
-                    /* #902: listed after the conversation only so the two read in stacking
-                     * order (a chat's own "Details" puts the tx detail OVER the conversation).
-                     * ⚠ The order is NOT load-bearing, and the first cut of this comment said it
-                     * was: both closes run in this one UI turn, and closeOverlay's hide is
-                     * synchronous up to its first await, so no frame commits between them. */
-                    closeTxDetailOverlays();   // #263: the tx detail belongs to the wallet tab
+                    /* After the conversation only to read in stacking order (a transaction detail that a chat opened
+                     * is over the conversation). Both closes run in this one UI turn. */
+                    closeTxDetailOverlays();   // the transaction detail belongs to the Wallet tab
                 }
-                // ★ AND-7b (#407): the surface under the status bar changed with the tab,
-                // and NOTHING navigates on a tab switch — so nothing else repaints it.
+                // The surface under the status bar changes with the tab, and a tab switch navigates nothing, so
+                // nothing else paints the bars again.
                 repaintOwnSystemBars();
                 if (currentTab == "tab2")
                 {
-                    probeFirstWalletVisit();   // ★ S10 F6 — TEMPORARY [P1]
-                    // ★ #1132 lever 2: force ONLY when this document has never been fed; otherwise the dirty gate decides
+                    probeFirstWalletVisit();   // a temporary [P1] probe
+                    // Force only when this document never got the rows; else the dirty flag decides.
                     raiseTxDirtyIfRowsStale();
                     loadTransactions(!txPushedToShell);
                 }
                 else if (currentTab == "tab3")
                 {
-                    // PERF: force ONLY when this document has never been fed (see
-                    // appsPushedToShell). Otherwise the shouldRefreshApps gate decides —
-                    // an install / uninstall / icon change still re-pushes, an unchanged
-                    // list costs nothing and the WebView keeps its decoded icons.
-                    // ★ S11 F (#1262): the latch is read under appsPushLock now (a running pre-push).
+                    // Force only when this document never got the app rows (appsPushedToShell); else the
+                    // shouldRefreshApps gate decides: an install, an uninstall or a new icon still pushes, an
+                    // unchanged list costs nothing. enterAppsTab reads the latch under appsPushLock (a pre-push can
+                    // be running).
                     enterAppsTab();
                 }
             }
             else if (current_url.Equals("ixian:downloads", StringComparison.Ordinal))
             {
-                // #264 (S8): dead legacy branch (no shell emits ixian:downloads at
-                // HomePage — the live entry is the Account hub → SettingsPage), but
-                // aligned to the overlay presenter so DownloadsPage.onBack's
-                // popPageAsync (no longer PopModalAsync) works from EVERY presenter.
-                pushPageLoaded(DownloadsPage.create());   // ★ S9 A3 #1173 (8): the same presentation as every Downloads entry
+                // No shell sends this word to HomePage today (Downloads opens from Account, in SettingsPage). It
+                // presents as every other entry of Downloads, so that the back of DownloadsPage works.
+                pushPageLoaded(DownloadsPage.create());
             }
             else if (current_url.Equals("ixian:contributors", StringComparison.Ordinal))
             {
@@ -1478,36 +1347,11 @@ namespace SPIXI
                 if (action_url != null)
                 {
                     Preferences.Default.Set("rating_action", "done");
-                    /* ★ THE ONE EXTERNAL-OPEN GATE (Spixi/Utils/Utils.cs). `action_url` is one
-                     * of three compile-time constants set in the branch above and never
-                     * anything else, so the kind is known at the call: "yes" opens a store
-                     * page (Web), "no" opens the support mail composer (MailCompose).
-                     * Config.supportEmailUrl is a mailto:, which the Web kind refuses on
-                     * purpose, so the kind is named rather than defaulted.
-                     * ⚠ WHAT THE GATE ADDS HERE, AND IT IS NOT #797. `new Uri(...)` and the
-                     * hand-off both ran UNFENCED, so a malformed value threw out of this
-                     * handler. The navigation was still cancelled: `e.Cancel = true` is the
-                     * SECOND STATEMENT of onNavigating, above every branch, so no ixian: URL
-                     * could load. What the throw DID do, read at the caller rather than
-                     * guessed from this file: both platform hosts in this repository CATCH
-                     * it. Android wraps the dispatch — SpixiWebViewClient.ShouldOverrideUrlLoading
-                     * try/catches `SendNavigating`, logs, then reads `args.Cancel`, so the
-                     * navigation stays cancelled. iOS wraps `base.DecidePolicy`, which is the
-                     * call that raises MAUI's Navigating event, and fails closed with
-                     * `decide(Cancel)`. So the process does NOT go down. What is lost is the
-                     * REST of this handler — every statement after the throw is abandoned —
-                     * and, on iOS, that catch logs the exception object IN FULL into
-                     * ixian.log, a file DevPage renders and shares to the OS share sheet in
-                     * one tap. The gate returns false instead of throwing, so nothing about
-                     * the offending value reaches that line.
-                     * ⚠ TWO earlier versions of this paragraph were wrong. The first said the
-                     * throw ran before `e.Cancel = true` and re-opened #797 (FALSE — read the
-                     * TOP of the handler, not the nearest `e.Cancel` below the block; the
-                     * correction is also carried in SingleChatPage.onContextAction). The
-                     * second, written to fix the first, said the escape "takes the process
-                     * down on Android and iOS" — also FALSE, and disproved by the catch that
-                     * this same batch documented forty lines away in iOSWebViewHandler
-                     * (#772). Two other comments in SingleChatPage still carry that claim. */
+                    /* action_url is one of three constants of the app, set in the branch above, so the kind is known
+                     * here: "yes" opens a store page (Web), "no" opens the mail composer for the support address
+                     * (MailCompose). Config.supportEmailUrl is a mailto:, which the Web kind refuses on purpose, so the
+                     * kind is named. Utils.openExternal is the one gate for an external open: it answers false for an
+                     * address that it refuses and does not throw. */
                     if (mailAction)
                     {
                         Utils.openExternal(action_url, Utils.ExternalTarget.MailCompose);
@@ -1521,9 +1365,6 @@ namespace SPIXI
                 e.Cancel = true;
                 return;
             }
-            // ★ #1028: the legacy EMPTY `ixian:copy` branch is gone — no shell ever sent it, and a
-            // no-op beside the real verb (`ixian:copytext:`, SpixiContentPage.onNavigatingGlobal)
-            // would read as the copy path to the next person grepping for one.
             else if (current_url.StartsWith("ixian:sendLog"))
             {
                 // TODO perhaps move this whole functionality to Logging class and delete spixi.log.zip on start if exists
@@ -1567,49 +1408,28 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:startappwith:", StringComparison.Ordinal))
             {
-                // Damir 2026-08-13 ("when launching multiuser app we get the legacy
-                // contacts list selector, it should be new one same as for group
-                // creation"): the shell picked the targets in the REDESIGNED in-shell
-                // picker and hands them over here — no WalletRecipientPage push.
-                // (The legacy `ixian:startAppMulti` branch that followed this one is gone —
-                // Session N; the two prefixes never collided: different literals, Ordinal.)
+                // The shell picked the targets of a multi-user app in its own contacts picker and gives them here.
                 onStartAppWith(current_url.Substring("ixian:startappwith:".Length));
             }
-            /* ★ Session N (legacy purge): the `ixian:startAppMulti` branch (→ the legacy
-             * WalletRecipientPage picker) is DELETED with that page. The only shell that
-             * emits the verb is app_details.html, whose OWN WebView routes it to
-             * AppDetailsPage (→ HomePage.pickAppTargets, the redesigned picker); the home
-             * shell never emitted it, so this branch had no caller. Reversal: git restore
-             * WalletRecipientPage.* + this branch + onStartAppMulti/HandlePickAppMultiUser-
-             * Succeeded below. */
-            else if (current_url.StartsWith("ixian:appDetails:"))   // Q1 review (#266/#267 loop): the colon was missing — a colon-less "ixian:appDetails" threw ArgumentOutOfRangeException on the Substring below
+            else if (current_url.StartsWith("ixian:appDetails:"))   // with the colon: the Substring below needs the whole prefix
             {
                 string appId = current_url.Substring("ixian:appDetails:".Length);
                 onAppDetails(appId);
             }
             else if (current_url.StartsWith("ixian:uninstall:", StringComparison.Ordinal))
             {
-                // A1: uninstall from the apps-tab ⋮ menu (list-scoped; AppDetailsPage
-                // owns the same MiniAppManager.remove for its details-scoped uninstall).
+                // Uninstall from the menu of the Apps tab. AppDetailsPage has the same MiniAppManager.remove for the
+                // uninstall on its own page.
                 string appId = current_url.Substring("ixian:uninstall:".Length);
                 onUninstallApp(appId);
             }
             else if (current_url.Equals("ixian:cleardetail", StringComparison.Ordinal))
             {
-                // ★ L6 (2026-08-31): the shell is about to cover column 0 with a
-                // full-shell takeover that belongs to the ACCOUNT context — clear the
-                // detail column so a conversation from the chats context does not sit
-                // beside it. See closeChatOverlays for why the pane "jumped"
-                // and why nothing is restored afterwards.
-                // ⚠ NOT reusing ixian:homeoverlay: that one also fires for ordinary
-                // sheets (a tx sheet, a row menu — home.html mirrors
-                // body[data-overlay-open] to it), and tearing the detail column down
-                // every time a sheet opens would be a far worse bug than the one this
-                // fixes. A distinct verb says a distinct thing.
-                /* ⚠ review: the WIDE gate belongs to the whole verb, not only to the
-                 * conversation. The first cut gated one of four, while the shell's
-                 * comment promised "a no-op on a narrow window" of all of them — and a
-                 * narrow window has no detail column for any of these to be beside. */
+                // The shell is about to cover column 0 with a takeover of the whole shell that belongs to Account:
+                // clear the detail column, so that a conversation does not stand beside it. Nothing is opened again
+                // afterwards (see closeChatOverlays).
+                // Not ixian:homeoverlay: that word also comes for a common sheet (a transaction sheet, a row menu).
+                // The wide test is for the whole word: a narrow window has no detail column.
                 if (rightContent.IsVisible)
                 {
                     closeChatOverlays();
@@ -1620,57 +1440,43 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:homeoverlay:", StringComparison.Ordinal))
             {
-                // AND-29 (#336): the home shell pushes 1/0 whenever a WebView-internal
-                // takeover (contacts/new-chat, wallet Receive/Send) opens or closes, so
-                // OnBackButtonPressed can route Android hardware back INTO the shell
-                // (close the takeover) instead of popping the root and exiting the app.
-                /* ⚠ Parsed as a LEVEL, not matched as ":1". An older shell only ever
-                 * sent 0 or 1, and those still mean exactly what they meant. */
+                // The home shell reports each open and close of a surface inside its WebView (contacts, new chat,
+                // wallet Receive / Send), so that OnBackButtonPressed can send the hardware back INTO the shell.
+                // Read as a LEVEL: 0 = nothing open, 1 = a sheet, 2 = a takeover of the whole shell.
                 string overlayLevel = current_url.Substring("ixian:homeoverlay:".Length);
                 bool wasTakeover = homeShellTakeoverOpen;
                 homeShellOverlayOpen = overlayLevel != "0";
                 homeShellTakeoverOpen = overlayLevel == "2";
                 if (wasTakeover != homeShellTakeoverOpen)
                 {
-                    // The surface under the status bar just changed and NOTHING navigates
-                    // when a WebView-internal takeover opens or closes, so nothing else
-                    // would repaint it (the AND-7b/#407 reasoning, one surface over).
+                    // The surface under the status bar changed, and nothing navigates when a takeover inside the
+                    // WebView opens or closes, so nothing else paints the bars again.
                     repaintOwnSystemBars();
                 }
             }
             else if (current_url.StartsWith("ixian:acceptRequest:", StringComparison.Ordinal))
             {
-                // CH2: accept an incoming contact request from the chats-list request card.
+                // Accept a contact request from its card in the chats list.
                 onAcceptRequest(current_url.Substring("ixian:acceptRequest:".Length));
             }
             else if (current_url.StartsWith("ixian:declineRequest:", StringComparison.Ordinal))
             {
-                // CH2: decline an incoming contact request from the chats-list request card.
+                // Decline a contact request from its card in the chats list.
                 onDeclineRequest(current_url.Substring("ixian:declineRequest:".Length));
             }
             else if (current_url.StartsWith("ixian:txexplorer:", StringComparison.Ordinal))
             {
-                /* ★ #443 (Damir): the TX-DETAILS explorer button opens the TRANSACTION,
-                 * as legacy does — not the wallet address. Only an ADDRESS-scoped verb
-                 * existed on this page (be-cutover W3), so the mobile tx sheet offered
-                 * "View address in Explorer" from a screen that is entirely about one
-                 * transaction. The URL mirrors WalletSentPage:130 exactly, so the two
-                 * surfaces cannot drift.
-                 * ★ Ordinal + colon, checked BEFORE the address verb below — otherwise
-                 * StartsWith("ixian:explorer") would never see it anyway, but the order
-                 * makes the precedence explicit rather than incidental. */
+                /* The explorer button of the transaction details opens the TRANSACTION, not the wallet address. The
+                 * address is built as in WalletSentPage. This word is tested BEFORE ixian:explorer below, with its
+                 * colon, so that the order of the two is plain. */
                 string txid = current_url.Substring("ixian:txexplorer:".Length).Trim();
-                /* ★ Audit MAJOR-1: the first cut demanded HEX and an Ixian txid is not hex.
-                 * Transaction.getTxIdString() returns "<blockHeight>-<Base58Plain>", or
-                 * "stk-<n>-<n>-<Base58Plain>" for a staking reward — so the guard refused
-                 * every real id and the button opened nothing, while the smoke pin blessed
-                 * the regex as if it were the fix. The charset that actually matches is
-                 * Base58 plus digits plus the '-' separator, and every character in it is
-                 * URL-safe, which is the property the guard exists for. */
+                /* An Ixian transaction id is not hex: Transaction.getTxIdString() gives "<blockHeight>-<Base58Plain>",
+                 * or "stk-<n>-<n>-<Base58Plain>" for a staking reward. The test lets Base58, digits and '-' pass: each
+                 * of these characters is safe in an address. */
                 if (txid.Length > 0 && txid.Length <= 128
                     && System.Text.RegularExpressions.Regex.IsMatch(txid, "^[0-9A-Za-z-]+$"))
                 {
-                    Utils.openExternal(String.Format("{0}?p=transaction&id={1}", Config.explorerUrl, txid));   // the one external-open gate
+                    Utils.openExternal(String.Format("{0}?p=transaction&id={1}", Config.explorerUrl, txid));   // Utils.openExternal: the one gate for an external open
                 }
                 else
                 {
@@ -1679,7 +1485,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:explorer"))
             {
-                Utils.openExternal(Config.explorerUrl + "index.php?p=address&id=" + IxianHandler.primaryWalletAddress);   // the one external-open gate
+                Utils.openExternal(Config.explorerUrl + "index.php?p=address&id=" + IxianHandler.primaryWalletAddress);   // Utils.openExternal: the one gate for an external open
             }
             else if (current_url.StartsWith("ixian:miniAppsStartNoteHidden", StringComparison.Ordinal))
             {
@@ -1691,18 +1497,17 @@ namespace SPIXI
                 Preferences.Default.Set("devMode", true);
                 devMode = true;
                 SpixiLocalization.addCustomString("devMode", "true");
-                SpixiContentPage.dropSpareChat("devmode");   // ★ Session P: the `*SL{devMode}` carrier is baked into a document at load
+                SpixiContentPage.dropSpareChat("devmode");   // a document gets the dev mode value when it loads: the spare chat page is made new
             }
             else if (current_url.StartsWith("ixian:disableDevMode", StringComparison.Ordinal))
             {
                 Preferences.Default.Set("devMode", false);
-                // ★ S16 #46 r1 (R2 NIT-2): leaving dev mode drops the SpixiFlags switches, so a later dev-mode-on cannot
-                // silently revive a stored 0 (they act only with dev mode on — S16PassRules.effectiveFlag).
+                // Leaving dev mode removes the stored switches of SpixiFlags (they act only with dev mode on), so
+                // that a later dev mode does not bring back a stored value.
                 Preferences.Default.Remove(SpixiFlags.SecureWalletPassKey);
                 Preferences.Default.Remove(SpixiFlags.MediaInputGateKey);
-                // ★ perfb1 #46 r1 B-1 / S-5: the four perfb1 switches go too (a stored 1 of the opt-in must not wait for a
-                // later dev-mode-on), and the opt-in is OFF in this process at once — before the drop below, so a kept
-                // spare goes with it (SpixiFlags.leaveDevMode says why the three ON flags need nothing more).
+                // The switches of PerfB1DevKeys go too, and SpixiFlags.leaveDevMode() turns the opt-in off in this
+                // process at once: BEFORE the drop below, so that a kept spare page goes with it.
                 foreach (string perfKey in SpixiFlags.PerfB1DevKeys)
                 {
                     Preferences.Default.Remove(perfKey);
@@ -1710,7 +1515,7 @@ namespace SPIXI
                 SpixiFlags.leaveDevMode();
                 devMode = false;
                 SpixiLocalization.addCustomString("devMode", "false");
-                SpixiContentPage.dropSpareChat("devmode");   // ★ Session P: same
+                SpixiContentPage.dropSpareChat("devmode");   // as for ixian:enableDevMode
             }
             else if (current_url.StartsWith("ixian:dev", StringComparison.Ordinal))
             {
@@ -1718,7 +1523,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:spixiAppsLink", StringComparison.Ordinal))
             {
-                Utils.openExternal(Config.spixiAppsUrl);   // the one external-open gate
+                Utils.openExternal(Config.spixiAppsUrl);   // Utils.openExternal: the one gate for an external open
             }
             else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             {
@@ -1729,22 +1534,16 @@ namespace SPIXI
             e.Cancel = true;
         }
 
-        /* ★★ L1 (#640): `onSendIxi` and `onReceiveIxi` are DELETED with WalletSendPage
-         * and WalletReceivePage, together with the two legacy wallet verbs that reached
-         * them. The wallet composes in-shell (W5/#523) and the
-         * Receive takeover owns the address surface (#527/#589). */
 
-        // Q2-⑥ (#268, W8 LANDED): `ixian:sendrequest:` on the home shell — the
-        // Receive takeover's "request from a contact" strip: `<addr>:<amount>`, more of them
-        // with '|' between; the first one that is refused ends it. The rules: SPayments.sendRequest.
-        // ★ SECURITY.md: requestFunds is a CHAT MESSAGE (an ask) — nothing is
-        // signed or broadcast here; the payer later reviews in the native flow.
+        // ixian:sendrequest: from the strip "request from a contact" of the Receive takeover: <addr>:<amount>,
+        // more of them with '|' between; the first one that is refused ends the loop. The rules are in
+        // SPayments.sendRequest. requestFunds is a CHAT MESSAGE (an ask): nothing is signed or broadcast here.
         private void onSendRequest(string current_url)
         {
             foreach (string request in current_url.Substring("ixian:sendrequest:".Length).Split('|', StringSplitOptions.RemoveEmptyEntries))
             {
                 Friend? contact = null;
-                try { contact = FriendList.getFriend(new Address(request.Split(':')[0])); } catch (Exception) { }   // no address: refused as no contact
+                try { contact = FriendList.getFriend(new Address(request.Split(':')[0])); } catch (Exception) { }   // no address: refused as "no contact"
                 if (!SPayments.sendRequest(this, contact, request))
                 {
                     return;

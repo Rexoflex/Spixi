@@ -54,7 +54,7 @@ export default async function (h) {
   const b1 = {
     site: count(onLoadN, 'caps += SpixiFlags.Photo1bChatCaps; ' + CAPS_LINE + ' Utils.sendUiCommand(this, "setCaps", caps);') === 1,
     once: count(nS, CAPS_LINE) === 1 && count(nS, 'MediaAutoFlags.capWord(') === 1,
-    beforeHistory: onLoadN.indexOf(CAPS_LINE) > 0 && onLoadN.indexOf('loadMessages(') > 0 && onLoadN.indexOf(CAPS_LINE) < onLoadN.indexOf('loadMessages('),
+    beforeHistory: onLoadN.indexOf(CAPS_LINE) > 0 && onLoadN.indexOf('loadShown(') > 0 && onLoadN.indexOf(CAPS_LINE) < onLoadN.indexOf('loadShown('),
     onePush: count(nS, '"setCaps"') === 1,
   };
   ok(F(b1).length === 0, T + ' b1 site: in SingleChatPage.onLoad the statement after the Photo1bChatCaps line is `' + CAPS_LINE + '`, directly before the ONE setCaps push of the page and before the first loadMessages( of onLoad — failing: ' + JSON.stringify(F(b1)));
@@ -108,7 +108,9 @@ export default async function (h) {
   const pushRowBlock = bodyOf(FLAGS, 'public static class PushRowFlags');   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: the PushRowFlags class follows AddAgainFlags
   const agentBlock = bodyOf(FLAGS, 'public static class AgentLookFlags');   // the class after ProofStartFlags (train8: that class stands before the two agent classes) (csh AgentChatTests)
   const formatBlock = bodyOf(FLAGS, 'public static class AgentFormatFlags');   // the class after AgentLookFlags (csh AgentChatTests)
+  const everyBlock = bodyOf(FLAGS, 'public static class EveryThreadFlags'), threadBlock = bodyOf(FLAGS, 'public static class AgentThreadFlags');   // the two after AgentFieldFlags (csh ThreadTests)
   const fieldBlock = bodyOf(FLAGS, 'public static class AgentFieldFlags');   // the class after AgentFormatFlags (csh AgentChatTests)
+  const fontBlock = bodyOf(FLAGS, 'public static class PhoneFontFlags');   // the class after AgentThreadFlags (csh PhoneFontTests)
   /* merge train 5: both re-bases together — after MediaWordFlags exactly the class UnobservedFlags (idlefix), then exactly
      the class NetPauseFlags (bgpause), then the namespace's brace; nothing else; rule unchanged. */
   const b3 = {
@@ -121,11 +123,11 @@ export default async function (h) {
     line: norm(exprOf(block, 'public static string flagsLine(int b)')) === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     last: at > 0 && block.length > 0 && wordBlock.length > 0
-      && unobsBlock.length > 0 && netBlock.length > 0 && againBlock.length > 0 && openFailBlock.length > 0 && pushRowBlock.length > 0 && proofStartBlock.length > 0 && agentBlock.length > 0 && formatBlock.length > 0 && fieldBlock.length > 0
+      && unobsBlock.length > 0 && netBlock.length > 0 && againBlock.length > 0 && openFailBlock.length > 0 && pushRowBlock.length > 0 && proofStartBlock.length > 0 && agentBlock.length > 0 && formatBlock.length > 0 && fieldBlock.length > 0 && everyBlock.length > 0 && threadBlock.length > 0 && fontBlock.length > 0
       && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock
-        + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + 'public static class AddAgainFlags' + againBlock + 'public static class OpenFailFlags' + openFailBlock + 'public static class PushRowFlags' + pushRowBlock + 'public static class ProofStartFlags' + proofStartBlock + 'public static class AgentLookFlags' + agentBlock + 'public static class AgentFormatFlags' + formatBlock + 'public static class AgentFieldFlags' + fieldBlock + '}').replace(/\s+/g, ''),
+        + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + 'public static class AddAgainFlags' + againBlock + 'public static class OpenFailFlags' + openFailBlock + 'public static class PushRowFlags' + pushRowBlock + 'public static class ProofStartFlags' + proofStartBlock + 'public static class AgentLookFlags' + agentBlock + 'public static class AgentFormatFlags' + formatBlock + 'public static class AgentFieldFlags' + fieldBlock + 'public static class EveryThreadFlags' + everyBlock + 'public static class AgentThreadFlags' + threadBlock + 'public static class PhoneFontFlags' + fontBlock + '}').replace(/\s+/g, ''),
   };
-  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class, then the AddAgainFlags class, then the OpenFailFlags class, then the PushRowFlags class, then the ProofStartFlags class, then the AgentLookFlags class, then the AgentFormatFlags class, then the AgentFieldFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
+  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class, then the AddAgainFlags class, then the OpenFailFlags class, then the PushRowFlags class, then the ProofStartFlags class, then the AgentLookFlags class, then the AgentFormatFlags class, then the AgentFieldFlags class, then the PhoneFontFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
 
   /* ── b4 · the harness ── */
   const proj = raw('scripts/csh/csh.csproj'), tests = raw('scripts/csh/MediaAutoTests.cs');

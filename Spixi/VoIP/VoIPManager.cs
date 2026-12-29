@@ -442,14 +442,14 @@ namespace SPIXI.VoIP
                             /* ★★ #1148 (3): a MISSED INCOMING call raises the unread count HERE, at its end — its voiceCall row no
                              * longer counts at insert (UnreadRule.countsAsUnread), so a call I placed, answered or declined on this
                              * device never counts. Rule executed in scripts/csh (UnreadRule.missedCallCounts). */
-                            if (UnreadRule.missedCallCounts(currentCallInitiator, callAccepted, currentCallDeclinedLocally, UIHelpers.isChatScreenDisplayed(currentCallContact)))
+                            if (UnreadRule.missedCallCounts(currentCallInitiator, callAccepted, currentCallDeclinedLocally, UIHelpers.isMessageSeenNow(currentCallContact, 0)))
                             {
-                                currentCallContact.metaData.unreadMessageCount++;
+                                SThreads.count(currentCallContact, 0);
                                 currentCallContact.saveMetaData();
                                 UIHelpers.shouldRefreshContacts = true;
                             }
                             IxianHandler.localStorage.requestWriteMessages(currentCallContact.walletAddress, 0);
-                            UIHelpers.insertMessage(currentCallContact, 0, fm);
+                            UIHelpers.insertMessage(currentCallContact, 0, fm); if (UnreadRule.missedCallCounts(currentCallInitiator, callAccepted, currentCallDeclinedLocally, false)) SThreads.noticed(currentCallContact, 0);
                         }
                     }
                 }

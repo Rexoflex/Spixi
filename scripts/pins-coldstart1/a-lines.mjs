@@ -150,7 +150,7 @@ const BASE_BODIES = {
   actOnCreate: '1488cc0272d573c52d7cd94ca362ba42462a6d6eccf8268cf6dc8509ffe47440',
   actOnResume: '0711f68ba7e720bf4b12c10be3a2da89675044e16bb576dffb9e810cd7f495ac',
   wvCreate: 'd20a29ecf194dc3ec3dce6bbc48e0aecb0e61d817d0ec16d6090d3a4f11c53b8',
-  wvLoad: '30beb4d966fffe53aebbbd22c9afea3d39b2433c1bc86650445c68f81178fe94',
+  wvLoad: '04e87498fc8e1bca669d23be863f0c71dbc929062b795458b175b4ba4d99ee96',   // re-based by look1: one line first in the body, `html = PhoneFont.page(html, Element?.ClassId);` (a pure insertion, `git diff` read; without it the body is the one of before); was 30beb4d966ff…
   wvFinished: '3ca7cff0ddaa36bd9fe2032cc146c39f208fcfad8af34f61a9c0bcb320e6daac',
   wvClient: 'ac7c5d79843892f0fbbd5d79ea9bac0c9dfebfcc7650d88bcbbf30b6d9dfae5e',   // re-based by revfix7: one more override and its bool (a pure insertion, `git diff` read); was c922b2627959…, re-based by imgurl: the media branch + mediaResponse (pure insertions in this class, `git diff` read; the renderer-death line left by #1972); was 5da68f59dc6c…
 };

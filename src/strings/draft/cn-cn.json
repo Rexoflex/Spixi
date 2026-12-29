@@ -1089,5 +1089,12 @@
   "clickToLoad": "点击加载",
   "fileWaiting": "等待中",
   "keepOpenShort": "{0} · 保持 Spixi 打开",
-  "largeField": "大消息输入框"
+  "largeField": "大消息输入框",
+  "threads": "话题",
+  "threadNew": "新话题",
+  "threadMain": "主聊天",
+  "threadOther": "话题 {n}",
+  "threadsMore": "更早的话题",
+  "threadElsewhere": "已添加到主聊天。",
+  "threadsDeleted": "此聊天的所有话题都将被删除。"
 }

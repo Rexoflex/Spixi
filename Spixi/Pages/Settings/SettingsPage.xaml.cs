@@ -809,7 +809,7 @@ namespace SPIXI
                 }
                 else
                 {
-                    SingleChatPage.requestJump(src.friend, src.idHex, src.depth);
+                    SingleChatPage.requestJump(src.friend, src.idHex, src.depth, src.channel);
                     HomePage.Instance()?.exitAccountForChat();   // (#46 r3 R3-2) the conversation may already be open UNDER this pane (wide window)
                     HomePage.Instance()?.onChat(src.friend.walletAddress, null);
                 }
@@ -1842,7 +1842,7 @@ namespace SPIXI
             try { SSightingStore.clear(); } catch (Exception ex) { Logging.error("wipe: sightings threw: " + ex.GetType().Name); }   // ★ G-2: the in-process copy too
             try { SReactionFlags.clearAll(); } catch (Exception ex) { Logging.error("wipe: reaction flags threw: " + ex.GetType().Name); }   // ★ #1148 (4)
             try { SAppDeclines.clearAll(); } catch (Exception ex) { Logging.error("wipe: app declines threw: " + ex.GetType().Name); }   // ★ S8 (#1233): the in-process copy too
-            try { SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll(); SLocalOnlyStore.clearAll(); } catch (Exception ex) { Logging.error("wipe: app joins / voice played threw: " + ex.GetType().Name); }   // ★ S9 A3
+            try { SThreads.forget(null); SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll(); SLocalOnlyStore.clearAll(); } catch (Exception ex) { Logging.error("wipe: app joins / voice played threw: " + ex.GetType().Name); }   // ★ S9 A3
             try { SContacts.deleteAllSentCopies(); } catch (Exception ex) { Logging.error("wipe: sent copies threw: " + ex.GetType().Name); }   // ★ S9 #46 r1 m-3
             ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: every kept thumbnail and peaks file, of every account (never throws). AFTER step 4: with the wallet list empty a decode still running finds no account and writes nothing
             try { CoreMessageWriter.arrivals.clear(); } catch (Exception ex) { Logging.error("wipe: arrivals threw: " + ex.GetType().Name); } forgetChatsInMemory(); forgetCacheCopies(); SPushService.forgetAccount();   // ★ P0 #1155 · then SettingsPage.Forget.cs · LAST: it writes marks into the preferences that step 5 emptied
@@ -1887,7 +1887,7 @@ namespace SPIXI
             SSightingStore.clear();   // ★ G-2: a sighting belongs to the account that made it
             SReactionFlags.clearAll();   // ★ #1148 (4): so does a reaction heart
             SAppDeclines.clearAll();   // ★ S8 (#1233): and a declined invite
-            SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll();   // ★ S9 A3 (8-APP / 8-FACE) · A1 photo groups
+            SThreads.forget(null); SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll();   // ★ S9 A3 (8-APP / 8-FACE) · A1 photo groups
             SContacts.deleteAllSentCopies();   // ★ S9 #46 r1 m-3: my durable Sent copies (no history names them any more)
             ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: and every kept thumbnail and peaks file (never throws)
             CoreMessageWriter.arrivals.clear(); forgetChatsInMemory();   // ★ P0 #1155: and every kept arrival · then SettingsPage.Forget.cs
@@ -1968,7 +1968,7 @@ namespace SPIXI
             FriendList.deleteEntireHistory();
             SReactionFlags.clearAll();   // #46 r1 A-M2 (#1148 (4)): every conversation is gone, so is every reaction heart
             SAppDeclines.clearAll();   // ★ S8 (#1233): every invite row is gone too
-            SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll();   // ★ S9 A3 (8-APP / 8-FACE) · A1 photo groups
+            SThreads.forget(null); SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll();   // ★ S9 A3 (8-APP / 8-FACE) · A1 photo groups
             SContacts.deleteAllSentCopies();   // ★ S9 #46 r1 m-3: my durable Sent copies (no history names them any more)
             ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: every history is gone — so is every kept thumbnail and peaks file (never throws)
             CoreMessageWriter.arrivals.clear(); forgetChatsInMemory();   // ★ P0 #1155: and every kept arrival · then SettingsPage.Forget.cs
@@ -2002,7 +2002,7 @@ namespace SPIXI
             // even on an emptied history).
             foreach (var chat_page in Utils.getChatPages())
             {
-                chat_page.loadMessages(); chat_page.pushVoiceRecAsItIs();
+                chat_page.loadCleared(); chat_page.pushVoiceRecAsItIs();
             }
             displaySpixiAlert(SpixiLocalization._SL("settings-deletedh-title"), SpixiLocalization._SL("settings-deletedh-text"), SpixiLocalization._SL("global-dialog-ok"));
         }

@@ -214,7 +214,7 @@
       app, strings, host: phone,
       onLaunch: (a) => launchApp(a),
       onOpen: (a) => showDetails(a),               // related tiles → that app's details
-      onCopyUrl: () => {},
+      onCopyUrl: () => true,
       // mock bridge install: run the "install", then ctrl.done() drives the button morph
       onInstall: (a, ctrl) => {
         setTimeout(() => {

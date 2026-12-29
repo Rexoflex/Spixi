@@ -14,6 +14,7 @@ namespace SPIXI.Meta
             SAppJoins.clear(peer);
             SVoicePlayed.clear(peer);
             SPhotoGroups.clear(peer);
+            if (peer != null) SThreads.forget(peer);
         }
     }
 }

@@ -1162,5 +1162,12 @@
   "clickToLoad": "Klikoni për ta ngarkuar",
   "fileWaiting": "Në pritje",
   "keepOpenShort": "{0} · mos e mbyllni Spixi-n",
-  "largeField": "Fushë e madhe për mesazhin"
+  "largeField": "Fushë e madhe për mesazhin",
+  "threads": "Temat",
+  "threadNew": "Temë e re",
+  "threadMain": "Biseda kryesore",
+  "threadOther": "Tema {n}",
+  "threadsMore": "Tema më të vjetra",
+  "threadElsewhere": "U shtua te biseda kryesore.",
+  "threadsDeleted": "Fshihen të gjitha temat e kësaj bisede."
 }

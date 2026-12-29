@@ -1,7 +1,7 @@
 // csh — the C# harness (#46 r1 M2): compiles the REAL pure Spixi files below against these minimal Core/MAUI stubs and runs the MSTest classes + integration checks. Not the app; no MAUI workload needed. Run: node scripts/run-csh.mjs
 using System;
 using System.Collections.Generic;
-namespace IXICore { public static class Clock { public static long now = 10000; public static long getNetworkTimestamp() => now;
+namespace IXICore { public static class Clock { public static long now = 10000; public static long getNetworkTimestamp() => now; public static long getTimestamp() => now;
     public static long getTimestampMillis() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }   // ★ Session Safety (S-1): the REAL MiniAppStorage's write loop runs on wall time
   public class Address { string s; public Address(string s){this.s=s;} public override string ToString()=>s;
     public Address(byte[] b){this.s=Convert.ToHexString(b);} public Address(Address a){this.s=a.s;}   // ★ Session Safety: Ixian-Core IxiUtils.copy (compiled for the REAL MiniApp* files)
@@ -23,9 +23,10 @@ namespace IXICore.Streaming {
   public enum FriendType { Normal, Group, Bot }
   // ★ #1148 (3): Core's FriendMessageType, VALUE FOR VALUE (Ixian-Core Streaming/Friends/FriendMessage.cs:20-35) — UnreadRule takes it
   public enum FriendMessageType { standard, requestAdd, requestFunds, sentFunds, fileHeader, voiceCall, voiceCallEnd, appSession, appSessionEnd, kicked, banned, requestAddSent, reaction }
-  public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; }   // revfix12: the read marks of SingleChatPage.Seen.cs
-  public class FriendMetaData { public FriendMessage? lastMessage { get; set; } public int unreadMessageCount { get; set; } }
-  public class Friend { public IXICore.Address walletAddress = new IXICore.Address("A"); public long lastSeenTime; public bool online; public bool approved = true; public FriendType type = FriendType.Normal; public FriendMetaData metaData = new FriendMetaData();
+  public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; public string message = ""; public long receivedTimestamp; }   // revfix12: the read marks of SingleChatPage.Seen.cs
+  public class FriendMetaData { public FriendMessage? lastMessage { get; set; } public int unreadMessageCount { get; set; } public int lastMessageChannel; public void setLastMessage(FriendMessage? m, int channel) { lastMessage = m; lastMessageChannel = channel; } }
+  public class Friend { public bool bot; public List<FriendMessage>? getMessages(int channel) { if (!rows.ContainsKey(channel)) rows[channel] = new List<FriendMessage>(); return rows[channel]; }   // Core makes the list of any channel that is asked for
+    public IXICore.Address walletAddress = new IXICore.Address("A"); public long lastSeenTime; public bool online; public bool approved = true; public FriendType type = FriendType.Normal; public FriendMetaData metaData = new FriendMetaData();
     public long addedTimestamp; public Dictionary<int, List<FriendMessage>> rows = new Dictionary<int, List<FriendMessage>>(); public void saveMetaData() { } public int getUnreadMessageCount() => metaData.unreadMessageCount;
     public FriendMessage? getMessage(int channel, byte[] id) => rows.TryGetValue(channel, out var l) ? l.Find(x => Convert.ToHexString(x.id) == Convert.ToHexString(id)) : null;   // revfix12
     public List<byte[]> supportedProtocols = new List<byte[]>(); }   // ★ S8 (#1234): Core Friend.cs:222 — PresenceDisplay reads it

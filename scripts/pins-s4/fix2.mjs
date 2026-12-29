@@ -3,10 +3,11 @@
  * UnreadRuleTests.cs; here: the MAUI-only call sites call it, source pins — nothing can execute them) · (4) the reaction
  * heart (EXECUTED on the built home shell in jsdom: shown with no count, hidden with a count, never in the Unread chip or
  * the nav badge, cleared by the next flush, absent on an older exe's 12-argument push). */
+import { threadsBack } from '../pins-ag1/undo.mjs';   // the hooks of the threads out (exact texts; pins-agt/a-cs holds them)
 export default async function (h) {
   const { ok, root, stripCode, stripCssComments, readFileSync, existsSync, join, JSDOM, VirtualConsole, sleep } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
-  const cs = (p) => stripCode(rd(p));
+  const cs = (p) => stripCode(threadsBack(rd(p)));
 
   /* —— (1) chips 600 → 500 —— */
   {
@@ -66,11 +67,11 @@ export default async function (h) {
     const rx = sp.slice(sp.indexOf('case SpixiMessageCode.msgReaction:'), sp.indexOf('case SpixiMessageCode.leaveConfirmed:'));
     r.reactionNoCount = rx.length > 0 && !/unreadMessageCount/.test(rx);
     r.reactionDot = /UnreadRule\.reactionRaisesDot\(reaction\.reaction, target != null && target\.localSender,/.test(rx) && /SReactionFlags\.set\(friend\.walletAddress\.ToString\(\)\)/.test(rx);
-    /* DERIVED: in the whole C# tree, every `unreadMessageCount++` is one of these three rule-gated sites */
+    /* DERIVED: in the whole C# tree, every `unreadMessageCount++` is one of these three rule-gated sites, or in SThreads.count, which they call */
     const walk = (d, out = []) => { for (const e of h.readdirSync(join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) { if (!/\/(bin|obj)$/.test(p)) walk(p, out); } else if (p.endsWith('.cs')) out.push(p); } return out; };
     const incs = [];
     for (const f of walk('Spixi')) { const n = (cs(f).match(/unreadMessageCount\+\+/g) || []).length; if (n) incs.push(f.replace('Spixi/', '') + '×' + n); }
-    r.onlyRuleSites = incs.sort().join(',') === 'Meta/Node.cs×1,Network/StreamProcessor.cs×1,Pages/Chat/SingleChatPage.Seen.cs×1,VoIP/VoIPManager.cs×1'
+    r.onlyRuleSites = incs.sort().join(',') === 'Meta/Node.cs×1,Meta/SThreads.cs×2,Network/StreamProcessor.cs×1,Pages/Chat/SingleChatPage.Seen.cs×1,VoIP/VoIPManager.cs×1'
       && /\|\| !UnreadRule\.countsAsUnread\(message\.type, message\.localSender, false, UnreadRule\.isSystemLineId\(message\.id\)\)\) return;\s*friend\.metaData\.unreadMessageCount\+\+;/.test(cs('Spixi/Pages/Chat/SingleChatPage.Seen.cs'));   // re-based (revfix12, P172): + a message that comes while the page is still hidden, by the same rule
     /* the rule is pure (no MAUI / Friend) and EXECUTED by the harness */
     r.pure = !/Microsoft\.Maui|Friend\b|FriendList/.test(rule) && /public static bool countsAsUnread\(FriendMessageType type, bool localSender, bool isUpdate, bool isSystemLine = false\)/.test(rule);

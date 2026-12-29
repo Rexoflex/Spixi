@@ -3,6 +3,7 @@ using IXICore.Meta;
 using IXICore.Streaming;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
+using SPIXI.Meta;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -707,7 +708,7 @@ namespace SPIXI
             CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), channel);
             Utils.getChatPage(friend)?.deleteMessage(msgId, channel);
             ChatMediaStore.deleteMessage(friend.walletAddress, msgId);   // ★ photo1a PO-3 / PO-6: the kept thumbnail and peaks leave with the message — also when no chat page is open (never throws)
-            CoreMessageWriter.clearDeletedLast(friend, msgId);   // ★ S10 F3 (#1254): Core's recompute may have kept the deleted photo as the excerpt
+            SLastMessage.afterDelete(friend, msgId);   // ★ S10 F3 (#1254): Core's recompute may have kept the deleted photo as the excerpt
             refreshChatRow(friend);
         }
 
@@ -781,6 +782,10 @@ namespace SPIXI
             Utils.getChatPage(friend)?.updateGroupChatNicks(realSenderAddress, nick);
         }
 
+        /** Is a message of this channel seen now: the chat's page is up and shows its thread. Whether the app is in front is the caller's question. */
+        public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.shows(channel) == true;
+
+        /** The chat's page is up; which messages it shows is isMessageSeenNow. */
         public static bool isChatScreenDisplayed(Friend friend)
         {
             return Utils.getChatPage(friend) != null ? true : false;

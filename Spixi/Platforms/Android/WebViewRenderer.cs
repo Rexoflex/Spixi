@@ -384,11 +384,13 @@ public class SpixiWebviewRenderer2 : ViewRenderer<Microsoft.Maui.Controls.WebVie
 
     public SpixiWebviewRenderer2(Context context) : base(context)
     {
+        PhoneFont.warm();
         AutoPackage = false;
     }
 
     public void LoadHtml(string html, string baseUrl)
     {
+        html = PhoneFont.page(html, Element?.ClassId);
         _eventState = WebNavigationEvent.NewPage;
         SPIXI.P1Perf.cold(SPIXI.ColdMark.NavIn);   // ★ coldstart1 (#1680)
         Control.LoadDataWithBaseURL(baseUrl ?? AssetBaseUrl, html, "text/html", "UTF-8", null);

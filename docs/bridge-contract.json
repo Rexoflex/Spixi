@@ -557,7 +557,9 @@
         }
       ],
       "payload": "ixian:call",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callCardH": {
       "senders": [
@@ -573,7 +575,9 @@
         }
       ],
       "payload": "ixian:callCardH:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callDeclineMsg": {
       "senders": [
@@ -589,7 +593,9 @@
         }
       ],
       "payload": "ixian:callDeclineMsg:*:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callExpand": {
       "senders": [
@@ -609,7 +615,9 @@
         }
       ],
       "payload": "ixian:callExpand",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callMinimise": {
       "senders": [
@@ -629,7 +637,9 @@
         }
       ],
       "payload": "ixian:callMinimise",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callMute": {
       "senders": [
@@ -645,7 +655,9 @@
         }
       ],
       "payload": "ixian:callMute:*:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callPainted": {
       "senders": [
@@ -661,7 +673,9 @@
         }
       ],
       "payload": "ixian:callPainted:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callRingtone": {
       "senders": [
@@ -681,7 +695,9 @@
         }
       ],
       "payload": "ixian:callRingtone:",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callSilence": {
       "senders": [
@@ -697,7 +713,9 @@
         }
       ],
       "payload": "ixian:callSilence:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callSpeaker": {
       "senders": [
@@ -713,7 +731,9 @@
         }
       ],
       "payload": "ixian:callSpeaker:*:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "callback": {
       "senders": [
@@ -733,7 +753,9 @@
         }
       ],
       "payload": "ixian:callback",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "camera": {
       "senders": [
@@ -853,7 +875,8 @@
       ],
       "payload": "ixian:chat | ixian:chat:*",
       "marks": [
-        "money"
+        "money",
+        "path"
       ]
     },
     "chatedit": {
@@ -870,7 +893,9 @@
         }
       ],
       "payload": "ixian:chatedit:*:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "chatinfo": {
       "senders": [
@@ -919,7 +944,8 @@
       ],
       "payload": "ixian:chatreply:*:*",
       "marks": [
-        "money"
+        "money",
+        "path"
       ]
     },
     "checkAddress": {
@@ -1090,7 +1116,9 @@
         }
       ],
       "payload": "ixian:creategroup:*:|*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "data": {
       "senders": [],
@@ -1323,7 +1351,9 @@
         }
       ],
       "payload": "ixian:devseed | ixian:devseed:heavy",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "devunseed": {
       "senders": [
@@ -1343,7 +1373,9 @@
         }
       ],
       "payload": "ixian:devunseed",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "disableDevMode": {
       "senders": [
@@ -2438,7 +2470,9 @@
         }
       ],
       "payload": "ixian:openChat:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "openDownload": {
       "senders": [
@@ -3019,7 +3053,9 @@
         }
       ],
       "payload": "ixian:sendContactRequest:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "sendLog": {
       "senders": [],
@@ -3123,7 +3159,9 @@
         }
       ],
       "payload": "ixian:sendrequest:*:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "setStorageData": {
       "senders": [],
@@ -3439,6 +3477,22 @@
         }
       ],
       "payload": "ixian:tab:* | ixian:tab:tab1",
+      "marks": []
+    },
+    "threads": {
+      "senders": [
+        "chat.html"
+      ],
+      "emitFiles": [
+        "src/components/chat-threads.js"
+      ],
+      "handlers": [
+        {
+          "file": "Spixi/Pages/Chat/SingleChatPage.Threads.cs",
+          "member": "onThreadsVerb"
+        }
+      ],
+      "payload": "ixian:threads:list:* | ixian:threads:list:0 | ixian:threads:new | ixian:threads:open:*",
       "marks": []
     },
     "topsurface": {

@@ -173,6 +173,7 @@ const ETA_MIN_MS = 5 * 60 * 1000;
 /* A target that only creeps (new blocks while we catch up, ~2 a minute) is the same catch-up; one that goes BACK or jumps
    further than this is a new one, and so is a new origin. */
 const ETA_TARGET_JUMP = 1000;
+const ETA_GAP_MS = 2 * 60 * 1000;   // C# sends a frame when the height changed; a longer pause is a sleep or a stop
 
 function unitText(n, unit) {
   try {
@@ -197,8 +198,9 @@ export function formatScanEta(ms) {
 function etaSample(el, cur, tgt, org) {
   const now = Date.now();
   let e = el._eta;
-  if (!e || e.org !== org || tgt < e.tgt || tgt - e.tgt > ETA_TARGET_JUMP) {
-    e = el._eta = { org, tgt, samples: [] };   // a new catch-up: the old rate says nothing about it
+  const last = e && e.samples[e.samples.length - 1];
+  if (!e || e.org !== org || tgt < e.tgt || tgt - e.tgt > ETA_TARGET_JUMP || (last && now - last[0] > ETA_GAP_MS)) {
+    e = el._eta = { org, tgt, samples: [] };   // a new catch-up, or the app slept (no scan, no frames): the old rate says nothing about it
   }
   e.tgt = tgt;
   const s = e.samples;

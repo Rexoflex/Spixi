@@ -1701,6 +1701,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
+  /* taller than the screen (large text, a small or a turned phone): the text scrolls, the buttons stay (__actions) */
+  max-height: calc(100% - 2 * (var(--spacing-16) + max(var(--safe-top, 0px), var(--safe-bottom, 0px))));
+  overflow-y: auto;
   transform: translate(-50%, -50%) scale(0.95);
   opacity: 0;
   transition: transform var(--duration-200) var(--easing-standard),
@@ -1720,29 +1723,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   line-height: var(--line-height-body-md);
   letter-spacing: var(--tracking-body-md);
   color: var(--text-neutral-02);
-  /* ★★ E1d (Damir on device, 2026-08-29 — Windows AND mobile): a long URL OVERFLOWS the
-     dialog. The external-link confirm (#82, chat.html confirmOpenLink) puts the raw URL in
-     this slot as its body, and a URL is ONE unbroken token — no spaces, and a query string
-     or a `#fragment` gives the line breaker nothing to work with. The modal is capped at
-     360px, so the text ran straight past the rounded corner on both platforms.
-     ⚠ `anywhere`, not `break-word`: `overflow-wrap: break-word` only breaks BETWEEN
-     opportunities and still refuses to split a single long token in several engines, which
-     is exactly the case here. `anywhere` breaks only when the line would otherwise overflow,
-     so ordinary body copy in every other modal is untouched — it is not `word-break:
-     break-all`, which would hyphen-less-chop normal sentences too.
-     ★ This slot is shared by every modal body, which is why the fix belongs here and not in
-     the link dialog: the same overflow waits for any long token — a wallet address, a
-     file name, a base58 transaction id — and those are all things this app puts in dialogs. */
+  /* a long token (a URL, an address, a file name) breaks inside the dialog. `anywhere`, not `break-word`, which still refuses to
+     split a single long token in several engines; ordinary words are untouched (E1d). */
   overflow-wrap: anywhere;
 }
 
 .c-modal__actions {
   display: flex;
-  /* ★ Batch B/C loop r1 M-1 (2026-08-24): WRAP. A long localized confirm label
-     ("Supprimer le compte", "Отменить приглашение") overflowed the fixed pair —
-     nowrap labels + flex-basis 0 + min-width:auto has no out. Wrapping drops the
-     long action onto its own full-width row (the remove-contact sheet's answer);
-     short pairs render exactly as before. */
+  /* WRAP: a long localized confirm label gets a full row of its own; short pairs stand side by side */
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
@@ -1750,6 +1738,13 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
      last content line sat flush against the buttons (Damir screenshot, install modal).
      Collapses with __body's margin-block-end so plain modals keep their 24 gap. */
   margin-block-start: var(--spacing-24);
+  /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
+  position: sticky;
+  bottom: calc(-1 * var(--spacing-24));
+  margin-block-end: calc(-1 * var(--spacing-24));
+  padding-block-end: var(--spacing-24);
+  background: inherit;
+  box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
 }
 .c-modal__actions .c-button { flex: 1 1 0; } /* equal-width pair (spec ②). ⚠ NO min-width:0 here — loop r2 R2-1: with flex-basis 0 a used min of 0 makes every item's hypothetical size 0, so the wrap above could NEVER fire; min-width:auto (the label's min-content) is what trips it. Measured in Chrome: with auto, the long confirm wraps to its own full row; with 0 it spilled 43px past its button */
 
@@ -1880,6 +1875,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
    stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
 [data-overlay-root]:focus { outline: none; }
+[data-cover]:focus { outline: none; }
 
 </style><!-- overlay stack (scrim) for the incoming-call overlay -->
 <style data-src="../styles/components/avatar.css">
@@ -2119,6 +2115,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   margin-inline-start: auto;
   padding: 0 var(--spacing-8);
   border: 0;
+  border-radius: var(--radius-8);
   background: transparent;
   color: var(--text-action-default);
   font: inherit;
@@ -2128,7 +2125,6 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   -webkit-tap-highlight-color: transparent;
 }
 .c-settings-dl__selbtn[hidden] { display: none; }
-.c-settings-dl__selbtn:focus-visible { border-radius: var(--radius-8); }
 
 /* the summary card: count + size, a storage bar by kind, the delete-all action */
 .c-settings-dl__sum {
@@ -2199,9 +2195,10 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   display: inline-flex;
   align-items: center;
   min-height: 44px;                 /* sanctioned: minimum touch target (the render's text action, 44 tall) */
-  margin: var(--spacing-2) 0 -10px;
-  padding: 0;
+  margin: var(--spacing-2) calc(-1 * var(--spacing-8)) -10px;
+  padding: 0 var(--spacing-8);      /* room for the hover beside the words; the margin takes it back */
   border: 0;
+  border-radius: var(--radius-8);
   background: transparent;
   color: var(--text-error);
   font: inherit;

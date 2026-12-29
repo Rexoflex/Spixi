@@ -79,6 +79,7 @@ export default async function (h) {
               return new Promise((res, rej) => { cam.pend.push({ res, rej }); });
             }
             stop() { return Promise.resolve(); }
+            getRunningTrackCameraCapabilities() { return { torchFeature: () => ({ isSupported: () => true }) }; }   // a camera with a light (one without: pins-pages1/d-signs S4)
             static getCameras() { return Promise.resolve([]); }
           };
           /* the shell then loads the vendored library file: its assignment is swallowed, the fake stays */

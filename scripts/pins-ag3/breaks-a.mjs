@@ -52,7 +52,7 @@ const BREAKS = [
   pin('s8', HOME, 'another file names the switch', 'SAgentChat.tickRows(); ', 'SAgentChat.tickRows(); string caps = ",agentField"; ', { a3: ['elsewhere'] }),
   pin('s9', DEV, 'a row of the page that the table does not have', "    ['agentformat', ", "    ['agentformat2', 'x'],\n    ['agentformat', ", { a4: ['sameNames'] }),
   pin('s10', DEV, 'the label does not name the key', 'flagAgentField (next start)', 'next start', { a4: ['label'] }),
-  pin('s11', DEV, 'a row stands behind it', "flagAgentField (next start)'],\n", "flagAgentField (next start)'],\n    ['another', 'x'],\n", { a4: ['label', 'last', 'sameNames'] }),
+  pin('s11', DEV, 'another row stands behind it', "flagAgentField (next start)'],\n", "flagAgentField (next start)'],\n    ['another', 'x'],\n", { a4: ['label', 'last', 'sameNames'] }),
   pin('s12', UNDO, 'the undo takes out a class that stands behind the switch', '(?:(?!\\\\n\\\\n {4}/\\\\*)[\\\\s\\\\S])*?', '[\\\\s\\\\S]*?', { a5: ['behind'] }),
   pin('s13', UNDO, 'the undo leaves the row of the switch', "[',\\n        (\"agentfield\", AgentFieldFlags.OnKey)', '']", "['', '']", { a5: ['whole'] }),
 ];

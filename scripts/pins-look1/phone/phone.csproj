@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>enable</Nullable><DefineConstants>$(DefineConstants);SPIXI_DEV_COEXIST</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="gen/PhoneFont.cs;Model.cs;Program.cs;$(SpixiRoot)/Spixi/Utils/PhoneFontRules.cs" /></ItemGroup>
+</Project>

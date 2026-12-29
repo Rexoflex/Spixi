@@ -60,6 +60,7 @@ namespace SPIXI.Meta
                                     ft.channel = channel;
                                     ft.groupAddress = friend.walletAddress;
                                 }
+                                else if (EveryThreadFlags.On) ft.channel = channel;   // the marks of the transfer look for the row in this thread
                             }
                             catch (Exception e)
                             {

@@ -153,7 +153,7 @@ export default async function (h) {
   const P = (file, sig, verb, shape, n = 1, k = 1) => ({ file, sig, verb, shape, n, k });   // n = store calls in the body; k = how many of `verb`
   const PATHS = {
     'UIHelpers.deleteMessage (a message deleted: mine or the peer\'s, no chat page needed)': P('Spixi/Utils/UIHelpers.cs', 'public static void deleteMessage(Friend friend, int channel, byte[] msgId)', 'deleteMessage',
-      /Utils\.getChatPage\(friend\)\?\.deleteMessage\(msgId, channel\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msgId\);\s*CoreMessageWriter\.clearDeletedLast\(friend, msgId\);/),
+      /Utils\.getChatPage\(friend\)\?\.deleteMessage\(msgId, channel\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msgId\);\s*SLastMessage\.afterDelete\(friend, msgId\);/),
     'SingleChatPage.deleteMessage (the open page\'s delete notification)': P(SCP_F, 'public void deleteMessage(byte[] msg_id, int channel)', 'deleteMessage',
       /Interlocked\.Increment\(ref fileDeleteGen\);\s*ChatMediaStore\.deleteMessage\(friend\?\.walletAddress, msg_id\);\s*\}$/),
     'ContactDetails chat-info "Delete from this device" (sharedDeleteLocal)': P('Spixi/Pages/Contacts/ContactDetails.xaml.cs', 'private void onNavigating(object sender, WebNavigatingEventArgs e)', 'deleteSource',
@@ -180,7 +180,7 @@ export default async function (h) {
     'SingleChatPage ixian:undorequest (the declined / undone request, success branch)': P(SCP_F, 'private void onNavigating(object sender, WebNavigatingEventArgs e)', 'deleteChat',
       /if \(requestRemoved\)\s*\{[^{}]*SNotificationPrefs\.forgetContact\(friend\.walletAddress\.ToString\(\)\);[^\n]*\s*ChatMediaStore\.deleteChat\(friend\.walletAddress\);[^\n]*\s*\}/),
     'SingleChatPage bot-room report (the reported row is blanked)': P(SCP_F, 'private void onContextAction(string action, string msg_id_hex)', 'deleteMessage',
-      /friend\.deleteMessage\(msg_id, selectedChannel\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);[^\n]*\s*CoreMessageWriter\.clearDeletedLast\(friend, msg_id\);/, 2, 2),
+      /friend\.deleteMessage\(msg_id, selectedChannel\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);[^\n]*\s*SLastMessage\.afterDelete\(friend, msg_id\);/, 2, 2),
     'SingleChatPage bot-room own delete (my Sent copy left)': P(SCP_F, 'private void onContextAction(string action, string msg_id_hex)', 'deleteMessage',
       /deleteSentCopyOf\(del_msg\);\s*\}\s*if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\) ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);/, 2, 2),
     'SettingsPage.wipeEverything (the account wipe)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void wipeEverything()', 'wipe', /ChatMediaStore\.wipe\(\);\s*try \{ CoreMessageWriter\.arrivals\.clear\(\);/),

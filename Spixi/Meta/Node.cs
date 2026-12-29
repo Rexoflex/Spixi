@@ -1171,7 +1171,7 @@ namespace SPIXI.Meta
 
         public static FriendMessage? addMessageWithType(FriendMessageType type, Address wallet_address, int channel, ChatStreamMessage chat_stream_message, bool local_sender = false, Address? sender_address = null, long timestamp = 0, bool fire_local_notification = true, bool alert = true, int payable_data_len = 0)
         {
-            var friend_message_with_status = FriendList.addMessageWithType(type, wallet_address, channel, chat_stream_message, local_sender, sender_address, timestamp, fire_local_notification, payable_data_len);
+            var formerLast = SLastMessage.before(wallet_address); var friend_message_with_status = FriendList.addMessageWithType(type, wallet_address, channel, chat_stream_message, local_sender, sender_address, timestamp, fire_local_notification, payable_data_len);
             var friend_message = friend_message_with_status.message;
             if (friend_message != null)
             {
@@ -1181,7 +1181,7 @@ namespace SPIXI.Meta
 
                 bool oldMessage = false;
 
-                Friend friend = FriendList.getFriend(wallet_address);
+                Friend friend = FriendList.getFriend(wallet_address); if (!friend_message_with_status.updated) { SThreads.arrived(friend, channel, friend_message); SLastMessage.stored(friend, friend_message, formerLast); }
 
                 /* ★★ #617 — GIVE A BOT ROOM'S MESSAGE ITS SENDER BACK.
                  *
@@ -1264,13 +1264,13 @@ namespace SPIXI.Meta
                  * card, an update of a message already shown. Now only what UnreadRule.countsAsUnread admits: an incoming
                  * message / file / payment / payment request / app invite / contact request; never local_sender, an update,
                  * the "connected" line or a call card at insert (a MISSED incoming call counts at its end, VoIPManager). */
-                if (!UIHelpers.isChatScreenDisplayed(friend)
+                if (!UIHelpers.isMessageSeenNow(friend, channel)
                     &&!friend_message.read)
                 {
                     // Increase the unread counter if this is a new message that the rule counts
                     if (!oldMessage
                         && UnreadRule.countsAsUnread(type, local_sender, friend_message_with_status.updated, UnreadRule.isSystemLineId(friend_message.id)))
-                        friend.metaData.unreadMessageCount++;
+                        SThreads.count(friend, channel);
 
                     friend.saveMetaData();
                 }
@@ -1307,7 +1307,7 @@ namespace SPIXI.Meta
                 }
                 else
                 {
-                    UIHelpers.insertMessage(friend, channel, friend_message);
+                    UIHelpers.insertMessage(friend, channel, friend_message); Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel);
                 }
 
                 UIHelpers.shouldRefreshContacts = true;
@@ -1324,7 +1324,7 @@ namespace SPIXI.Meta
                     // Send a local push notification if Spixi is not in the foreground
                     if (fire_local_notification && !local_sender)
                     {
-                        if (App.isInForeground == false || Utils.getChatPage(friend) == null)
+                        if (App.isInForeground == false || !UIHelpers.isMessageSeenNow(friend, channel))
                         {
                             // don't fire notification for nickname and avatar
                             if (!friend_message.id.SequenceEqual(new byte[] { 4 }) && !friend_message.id.SequenceEqual(new byte[] { 5 })
@@ -1391,7 +1391,7 @@ namespace SPIXI.Meta
                                     // already reaching for without a summary to group into.
                                     // chatUnread lets the platform say "N new messages"; it was
                                     // already computed per friend and thrown away.
-                                    int chatUnread = friend.getUnreadMessageCount();
+                                    int chatUnread = friend.getUnreadMessageCount(); SThreads.noticed(friend, channel);
                                     // addressNoChecksum, NOT getInputBytes(): the latter
                                     // returns the PUBLIC KEY whenever one is populated
                                     // (Ixian-Core Address.cs:426-437), so the same chat
@@ -1478,7 +1478,7 @@ namespace SPIXI.Meta
                         // The in-app effect must therefore fire on the COMPLEMENT of that, or the
                         // two double up: app in the foreground WITH this chat open, where no
                         // notification is posted and the sound is the only feedback there is.
-                        && App.isInForeground && Utils.getChatPage(friend) != null
+                        && App.isInForeground && UIHelpers.isMessageSeenNow(friend, channel)
                         && type != FriendMessageType.sentFunds
                         && type != FriendMessageType.requestFunds
                         && type != FriendMessageType.voiceCall

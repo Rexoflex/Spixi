@@ -225,7 +225,6 @@
      topbar directory). Mirrors chat.html .chat-info-takeover: z-30 sits above the
      bars but below any sheet/modal it spawns; the c-contacts panel is height:100%
      → fills this. Closed via its own back button, never an ixian: nav verb. */
-  .contacts-takeover:focus { outline: none; }   /* #46 r3: the held cover takes focus — no ring on a pane */
   .contacts-takeover {
     position: fixed; inset: 0; z-index: var(--z-30, 30);
     background: var(--surface-screen);
@@ -488,7 +487,7 @@
     startTimestampTicker, refreshTimestamps,
     createNativeBridge, installExecuteUiCommand,
     attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
-    slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide,   // ★ Session H: the in-shell subscreen slide (wallet Receive/Send; contacts slides inside mountContacts)
+    coverPage, slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide,   // ★ Session H: the in-shell subscreen slide (wallet Receive/Send; contacts slides inside mountContacts)
     dismissTopOverlay,                   // AND-29 v2 (#336): hardware back closes a sheet/menu first
     mountContacts,                       // Track D: contacts picker/directory takeover
     // wallet (tab2)
@@ -1739,6 +1738,7 @@
       return;
     }
     if (id === 'account' || !NAV_TO_TAB[id]) return;
+    closeHomeTakeovers();
     activeNav = id;
     setNavActive(nav, id);
     railDiag('landOnTab', id);
@@ -2356,14 +2356,15 @@
   // 'requests' view with no chip to escape it. Fall back to 'all' + sync the header chip
   // selection (the chips' own click handler didn't fire on this programmatic switch).
   function isRequestRow(c) { return !!(c && (c.request || (c.excerpt && c.excerpt.type === 'request'))); }
+  function showAllChats() {
+    setChatsFilter(list, state, 'all', opts);
+    for (const chip of header.querySelectorAll('.c-chip[data-filter]')) setChipSelected(chip, chip.dataset.filter === 'all');
+  }
   function leaveRequestsFilterIfEmpty() {
     if (state.filter === 'agents' ? (state.chats || []).some((c) => c && c.agent) : state.filter !== 'requests'
       || (state.requests || []).length
       || (state.chats || []).some(isRequestRow)) return;   // M5: outgoing rows hold the filter open too
-    setChatsFilter(list, state, 'all', opts);
-    for (const chip of header.querySelectorAll('.c-chip[data-filter]')) {
-      setChipSelected(chip, chip.dataset.filter === 'all');
-    }
+    showAllChats();
   }
   /** Decode HTML entities in a C#-sent string. The bridge delivers excerpts as
    *  HTML-encoded text (legacy home.js rendered them via innerHTML) — e.g. an
@@ -3137,7 +3138,8 @@
     }));
     over.append(body);
     document.body.append(over);
-    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });   // ★ Session H: slides in over the wallet (stylesheet decides desktop / reduced motion)
+    coverPage(over);   // the page under it: no focus, no key
+    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
 
   /* ★ #589 — the wallet zero-state's "Show my address": the ONE address surface
@@ -3223,7 +3225,7 @@
       // ★ S11 H (#1263): the user's Back (top bar / hardware) on step 2 returns to step 1 (the compose decides; a locked or step-1 compose closes)
       if (reason === 'back' && walletSendView && walletSendView._stepBack && walletSendView._stepBack()) return;
       if (walletSendView && walletSendView._closeReview) { try { walletSendView._closeReview(); } catch (e) {} }   // loop r1 M4: no orphan sheet
-      if (reason === 'back') slideSubscreenOut(document.body, over, () => { over.remove(); syncHomeOverlay(); }, { positioned: false }); else over.remove();   // ★ Session H: the user's Back slides (see mountWalletReceive) · MAJOR-1: post-remove sync reports the real 0
+      if (reason === 'back') slideSubscreenOut(document.body, over, () => { over.remove(); syncHomeOverlay(); }, { positioned: false }); else over.remove();   // see mountWalletReceive
       walletTakeover = null; walletTakeoverClose = null;
       walletSendView = null; walletSendCtrl = null;           // stale pushes must find nobody
       clearWalletSendWait();
@@ -3275,7 +3277,8 @@
     body.append(walletSendView);
     over.append(body);
     document.body.append(over);
-    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });   // ★ Session H: slides in over the wallet (stylesheet decides desktop / reduced motion)
+    coverPage(over);   // the page under it: no focus, no key
+    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
 
   const hero = createWalletHero({
@@ -3660,6 +3663,7 @@
     body.append(appsAddEl);
     over.append(body);
     document.body.append(over);
+    coverPage(over);
     appsGetBtn = appsAddEl.querySelector('.c-apps-add__field .c-button');
     slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
@@ -4078,7 +4082,8 @@
 
   /* map legacy addChat `type` → redesigned chat status badge.
    * legacy: read | confirmed | pending | default | typing | ''  (home.js:405) */
-  function statusFromType(type) {
+  function statusFromType(type, kind) {
+    if (kind === 'payment' && type !== 'failed') return undefined;   // a tick is the delivery of the NOTE, not of the money: the card and the wallet say that
     switch (type) {
       case 'read': return 'read';
       case 'confirmed': return 'delivered';
@@ -4251,7 +4256,7 @@
     // render here; (2) a LONE call from updateChat on a message event — upsert
     // patches the existing row (no duplicate) + schedules a coalesced render so
     // the new excerpt/timestamp/unread surface immediately.
-    addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge, agent) {
+    addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge, agent, threads) {
       // Q5: remember group/bot addresses (CH1 kind, 9th arg) for the contacts-
       // directory filter — BEFORE the tombstone gate, so a session-deleted group
       // chat still filters out of the directory takeover.
@@ -4341,7 +4346,7 @@
       chat.request = isReqRow;
       // always set: a push without the 15th arg ends the agent chat
       chat.agent = /^agent(-offline)?$/.test(agent);
-      chat.agentOffline = agent === 'agent-offline';
+      chat.agentOffline = agent === 'agent-offline'; chat.threads = threads === '1';
       // 6e.3: re-seed the persisted pin — a structural flush rebuilds rows from
       // scratch, so the client-only flag would otherwise die on every reflush.
       // Only set when pinned: an undefined key lets upsert-merge keep an existing
@@ -4373,7 +4378,7 @@
          failed own tail therefore always means "activity that is not a message".
          ⚠ BE ROW: stop counting a reaction as an unread MESSAGE, or push it as its own
          signal. Fix it there, not here. Do not re-open this gate. */
-      const st = statusFromType(type);
+      const st = statusFromType(type, excerptKind);
       if (st && (n === 0 || st === 'failed')) chat.status = st;
       // CH8: re-apply a sticky reaction excerpt (see reactionExcerpts above);
       // read chats / newer real messages clear it, drafts keep priority.
@@ -4922,7 +4927,7 @@
      * native alert and no push, so contact_new.html arms a 6-second timer and guesses.
      * Here the button is resolved by what actually happened. */
     onRequestResult(ok, message) {
-      if (contactsView && contactsView.addRequestResult) contactsView.addRequestResult(ok, message);
+      if (contactsView && contactsView.addRequestResult(ok, message)) { showAllChats(); landOnTabNow('chats'); }   // sent: the new row stands there
     },
     /* ★ Session T — the add-app screen's two C# answers. `showUrlError` is the SAME
      * push app_new.html has always consumed; `closeAddApp` is new and only exists

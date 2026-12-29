@@ -642,7 +642,7 @@ namespace SPIXI
             var chat_page = Utils.getChatPage(friend);
             if (chat_page != null)
             {
-                chat_page.loadMessages();
+                chat_page.loadCleared();
                 chat_page.pushVoiceRecAsItIs();
             }
             return true;

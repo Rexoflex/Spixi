@@ -1135,5 +1135,12 @@
   "clickToLoad": "Zum Laden klicken",
   "fileWaiting": "Wartet",
   "keepOpenShort": "{0} · Spixi offen lassen",
-  "largeField": "Großes Nachrichtenfeld"
+  "largeField": "Großes Nachrichtenfeld",
+  "threads": "Themen",
+  "threadNew": "Neues Thema",
+  "threadMain": "Hauptchat",
+  "threadOther": "Thema {n}",
+  "threadsMore": "Ältere Themen",
+  "threadElsewhere": "Zum Hauptchat hinzugefügt.",
+  "threadsDeleted": "Alle Themen dieses Chats werden gelöscht."
 }

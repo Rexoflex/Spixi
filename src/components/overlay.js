@@ -343,6 +343,77 @@ export function dismissOverlay(el, { instant = false } = {}) {
   return true;
 }
 
+/* ——— PAGE COVERS —————————————————————————————————————————————————————————————————
+ * A panel that covers a page and is no overlay of the stack (New chat, Contacts, Send, Receive and Add app of the home
+ * page; the steps inside New chat). `coverPage(el)` is called when the panel is in its host; the cover ends by itself when
+ * the panel leaves the host (after the slide out). While the cover stands:
+ *   · every other child of the host is `inert`: no focus, no key, not in the accessibility tree. The rule is on the
+ *     CONTAINERS, so rows that a push draws again under the panel are covered too. Not covered: the overlays above
+ *     (sheet, dialog, menu, toast) and the rail of the desktop, which stands beside the panel. `inert` styles the whole
+ *     page again, so it comes when the panel has slid in; until then, and in an engine without `inert` (before Chromium
+ *     102 / Safari 15.4, #4), the focus listener below brings the focus back.
+ *   · the focus is in the panel: on its first control after a key, else (a tap, a click, a push) on its scroller, no ring,
+ *     so that the arrow keys and Page Down move the panel; a panel that has placed the focus by itself keeps it.
+ * At the end the focus goes back to the control that had it, only when it is still in the panel or nowhere. After a
+ * touch it never goes to a text field: that would raise the keyboard.
+ * Covers can lie over covers: what is inert is computed from all of them, so they can end in any order. */
+const COVER_MS = 300;           // longer than the slide in (subscreen-slide.js)
+const covers = [];              // { el, host, opener }, the newest last
+const coveredNodes = new Set(); // the nodes that are inert because of a cover (never a node that was inert before)
+const ABOVE_COVERS = '[data-overlay-root], .c-scrim, .c-toast, .c-subslide-shield';
+const besideCover = (n) => document.documentElement.hasAttribute('data-desktop') && !!n.querySelector('.c-bottomnav--rail');
+function underCovers() {
+  const now = new Set();
+  covers.forEach((c, i) => {
+    const over = covers.slice(i).map((x) => x.el);
+    for (const n of c.host.children) {
+      if (over.includes(n) || n.matches(ABOVE_COVERS) || besideCover(n) || (n.hasAttribute('inert') && !coveredNodes.has(n))) continue;
+      now.add(n);
+    }
+  });
+  return now;
+}
+function syncCovers() {
+  const now = underCovers();
+  for (const n of coveredNodes) if (!now.has(n)) { n.removeAttribute('inert'); coveredNodes.delete(n); }
+  for (const n of now) if (!coveredNodes.has(n)) { n.setAttribute('inert', ''); coveredNodes.add(n); }
+}
+function focusInto(el) {
+  const to = (lastInput === 'keyboard' && focusables(el)[0]) || el.querySelector('.u-scroll') || el;
+  if (!to.hasAttribute('tabindex') && (to === el || to.matches('.u-scroll'))) { to.setAttribute('tabindex', '-1'); to.dataset.cover = ''; }
+  to.focus({ preventScroll: true });
+}
+function onCoverFocusin(e) {
+  if (stack.length) return;                                       // an overlay is open: its own containment decides
+  for (const n of underCovers()) if (n.contains(e.target)) { focusInto(covers[covers.length - 1].el); return; }
+}
+function endCovers() {
+  const gone = covers.filter((c) => !c.el.isConnected);
+  if (!gone.length) return;
+  for (const c of gone) { covers.splice(covers.indexOf(c), 1); c.watch.disconnect(); }
+  if (!covers.length) document.removeEventListener('focusin', onCoverFocusin);
+  syncCovers();
+  const { opener } = gone[0];                                     // of the outer one, when a step left with its panel
+  if (stack.length || !opener || !opener.isConnected || document.activeElement !== document.body) return;
+  if (lastPointerType === 'touch' && lastInput === 'pointer' && isEditableEl(opener)) return;
+  opener.focus({ preventScroll: true });
+}
+export function coverPage(el) {
+  const active = document.activeElement, leaving = covers.find((c) => c.el.contains(active) && !c.el.contains(el));   // a panel that still slides out
+  const cover = { el, host: el.parentNode, opener: leaving ? leaving.opener : active, watch: new MutationObserver(endCovers) };
+  const title = el.querySelector('.c-topbar__title');             // its name for a screen reader: the title on its bar
+  if (title && !el.hasAttribute('role')) {
+    if (!title.id) title.id = overlayId('cover');
+    el.setAttribute('role', 'region');
+    el.setAttribute('aria-labelledby', title.id);
+  }
+  if (!covers.length) document.addEventListener('focusin', onCoverFocusin);
+  covers.push(cover);
+  cover.watch.observe(cover.host, { childList: true });
+  if (!stack.length && !el.contains(active)) focusInto(el);
+  setTimeout(syncCovers, COVER_MS);
+}
+
 /* ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: one hook for every sheet / modal / other overlay
  * (openSheet/openModal and the direct openOverlay callers all land here). */
 function p1Kind(el) {

@@ -311,7 +311,7 @@ public class AgentChatTests
             finally { Preferences.Default.Clear(); AgentFieldFlags.read(); }
         });
         Assert.AreEqual(13, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "agentfield" && r.Key == AgentFieldFlags.OnKey), "the fourteenth Developer row");
-        Assert.AreEqual(14, SwitchRowRules.Rows.Length, "…and the last");
+        Assert.AreEqual(SwitchRowRules.Rows.Length - 4, 13, "…and the last but three (the two of the threads and phonefont follow)");
         Assert.AreEqual(1, NetPauseFlags.rowAbsent(AgentFieldFlags.OnKey), "an absent key shows ON");
     }
 }

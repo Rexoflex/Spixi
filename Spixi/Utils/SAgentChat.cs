@@ -29,6 +29,12 @@ public static class SAgentChat
     // a throw = Core changed the list under the read: no claim this time
     private static bool claims(Friend f) { try { return SpixiProtocols.supports(f.supportedProtocols, SpixiProtocols.AgentId); } catch (Exception) { return false; } }
 
+    /** An agent chat whose contact says that it knows threads: only then the app sends in a number other than 0. */
+    public static bool knowsThreads(Friend f)
+    {
+        try { return AgentThreadFlags.On && shown(f) && SpixiProtocols.supports(f.supportedProtocols, SpixiProtocols.ThreadsId); } catch (Exception) { return false; }
+    }
+
     private static string state(Friend f) => AgentChatRules.state(eligible(f), shown(f),
         eligible(f) && SChatPrefs.isAgentAsked(f.walletAddress.ToString()), () => claims(f));
 
@@ -67,12 +73,13 @@ public static class SAgentChat
 
     private static string noted(string address) { lock (rows) { return rows.GetValueOrDefault(address, ""); } }
 
-    /** Utils.sendUiCommand for one addChat row of 14 arguments: an agent chat's word goes after them as the 15th. */
+    /** Utils.sendUiCommand for one addChat row of 14 arguments: an agent chat's word goes after them as the 15th, the mark of a chat with
+     *  threads (SThreads.rowMark) as the 16th. */
     public static void sendUiCommand(HomePage page, string command, params string[] row) =>
-        Utils.sendUiCommand(page, command, noted(row[0]) is { Length: > 0 } word ? row.Append(word).ToArray() : row);
+        Utils.sendUiCommand(page, command, AgentChatRules.rowTail(noted(row[0]), SThreads.rowMark(row[0])) is { Length: > 0 } tail ? row.Concat(tail).ToArray() : row);
 
     /** The same for the row just added to a full flush, which has 13 arguments. */
-    internal static void extendRow(ChatsBatch batch, string address) { if (noted(address) is { Length: > 0 } word) batch.extendLast("", word); }
+    internal static void extendRow(ChatsBatch batch, string address) { if (AgentChatRules.rowTail(noted(address), SThreads.rowMark(address)) is { Length: > 0 } tail) batch.extendLast(["", .. tail]); }
 
     /** The home tick: looks at the connection, and pushes a row again when time alone changed its word (once: the push notes it). */
     public static void tickRows()

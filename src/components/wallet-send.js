@@ -108,6 +108,7 @@ export function createWalletSend({
   let quoteTimer = null;
   let lastQuoteKey = '';
   let quotedKey = '';                                      // the (addr:amount) pair feeU actually ANSWERS
+  let maxForU = null;                                      // the balance that maxSendU was solved for
   let maxSendU = null;                                     // C#'s solved max-sendable (amount-0 quote)
   let addrErr = false;                                     // C# rejected the picked address (quote error)
   /* ★★ V-4: `state.amount` is the keypad's edit string and it stays un-canonical, so the
@@ -580,11 +581,14 @@ export function createWalletSend({
   el._applySendQuote = ({ fee: qFee, balance: qBal, max: qMax, address: qAddr, amount: qAmt, error: qErr } = {}) => {
     const b = strictUnits(qBal);
     if (b !== null) { balU = b; renderAvail(); }
+    const oldMax = b !== null && maxSendU !== null && b !== maxForU;   // the balance has changed: "everything you have" is another number now
+    if (oldMax) maxSendU = null;
     const echoed = qAddr !== undefined;
     const matchesRecipient = !echoed || (state.recipient && String(state.recipient.address) === String(qAddr));
     if (qErr === 'address' && matchesRecipient) { addrErr = true; sync(); return; }
     const mx = strictUnits(qMax);
-    if (mx !== null && matchesRecipient) maxSendU = mx;
+    if (mx !== null && matchesRecipient) { maxSendU = mx; maxForU = balU; }
+    else if (oldMax && onQuote && state.recipient) onQuote(state.recipient.address, '0');
     const f = strictUnits(qFee);
     if (f !== null) {
       const key = echoed ? String(qAddr) + ':' + (qAmt == null ? '' : String(qAmt)) : currentKey();

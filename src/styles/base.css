@@ -152,6 +152,12 @@ img, svg { display: block; max-width: 100%; }
 /* Balance figures (DECISIONS.md #21) */
 .u-tabular { font-feature-settings: "tnum" 1; }
 
+/* The hover of a small text or icon button that has none of its own: a wash over whatever ground it has, for a mouse only. The
+   class stands on the element beside its own class; `:root` puts the wash over a ground that a longer selector sets. */
+@media (hover: hover) and (pointer: fine) {
+  :root .u-hover:not(:disabled):hover { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
+}
+
 /* Search-match highlight (DECISIONS.md #52) — warning tonal wash, ink inherited */
 .c-highlight {
   background: var(--surface-warning-inverse);
@@ -649,3 +655,6 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
 /* a space at the cut ("Budget 2027.xlsx") is the last or the first of its box, where `nowrap` drops it: a zero-width mark beside it keeps
    it. Not `white-space: pre`: a received name with line feeds would then draw several lines. */
 .c-fname__stem::after, .c-fname__tail::before { content: '\200B'; }
+
+/* the text only a screen reader gets (components/live-region.js) */
+.c-live-region, .c-chat-canvas > .c-live-region { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

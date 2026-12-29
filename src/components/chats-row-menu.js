@@ -202,7 +202,7 @@ export function liftedRowAddress() {
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { createAvatar } from './avatar.js';
+import { createAvatar, isAddressShaped } from './avatar.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 import { createModal, openModal } from './modal.js';
 import { createButton } from './button.js';
@@ -358,7 +358,7 @@ function deletePeerHeader(chat, strings) {
   h.append(createAvatar({ src: chat.avatar, name: chat.name, address: chat.address, size: 40, group: chat.type === 'group', strings }));
   const nm = document.createElement('span');
   nm.className = 'c-delete-chat__name';
-  nm.textContent = chat.name || chat.address || '';
+  nm.textContent = (isAddressShaped(chat.name) ? '' : chat.name) || chat.address || '';   // a nickname that looks like an address names somebody else
   h.append(nm);
   return h;
 }
@@ -370,7 +370,7 @@ function deletePeerHeader(chat, strings) {
 function deleteCheckbox(label, { checked = false, disabled = false } = {}) {
   const row = document.createElement('button');
   row.type = 'button';
-  row.className = 'c-delete-chat__opt';
+  row.className = 'c-delete-chat__opt u-hover';
   row.setAttribute('role', 'checkbox');
   row.setAttribute('aria-checked', String(!!checked));
   if (disabled) { row.disabled = true; row.setAttribute('aria-disabled', 'true'); }
@@ -660,6 +660,12 @@ export function openDeleteFlow({ chat = {}, host, onAction, onNeedGroups, string
   const cbLeave = isGroupChat ? deleteCheckbox(strings.leaveGroup || 'Leave group') : null;
   if (cbLeave) optsWrap.append(cbLeave.row);
   content.append(optsWrap);
+  if (chat.threads) {
+    const note = document.createElement('p');
+    note.className = 'c-delete-chat__body';
+    note.textContent = strings.threadsDeleted || 'All threads of this chat are deleted.';
+    content.append(note);
+  }
   /* ★ What the tick may TRUTHFULLY promise, read at Ixian-Core 097341a (#672 · #676):
    * the leave rides the PENDING-message path with a push notification, per member, so it
    * reaches members who are offline; on their device handleLeave runs

@@ -625,7 +625,7 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
   const addrS = String(address);
   const shortBtn = document.createElement('button');
   shortBtn.type = 'button';
-  shortBtn.className = 'c-addr-sheet__short u-tabular';
+  shortBtn.className = 'c-addr-sheet__short u-tabular u-hover';
   shortBtn.setAttribute('aria-expanded', 'false');
   shortBtn.setAttribute('aria-label', addrS);
   shortBtn.textContent = addrS.length > 20 ? addrS.slice(0, 8) + ' … ' + addrS.slice(-8) : addrS;
@@ -649,7 +649,7 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
   copy.setAttribute('aria-label', copyIdle);
   /* ★ #1358: a LABELLED pill ("Copy" → "Copied"), the morph keeps the glyph + the live region */
   const copyText1 = (t) => { const x = document.createElement('span'); x.className = 'c-addr-sheet__copytext'; x.textContent = t; return x; };
-  copy.classList.add('c-addr-sheet__copy');
+  copy.classList.add('c-addr-sheet__copy', 'u-hover');
   copy.append(icon('copy', { size: 18 }), copyText1(strings.copy || 'Copy'));
   let copyTimer = null;
   const copyMorph = (glyph, label) => {

@@ -264,7 +264,7 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
     desc.textContent = app.description;
     const more = document.createElement('button');
     more.type = 'button';
-    more.className = 'c-app-details__more';
+    more.className = 'c-app-details__more u-hover';
     more.textContent = strings.readMore || 'Read more';
     more.setAttribute('aria-expanded', 'false');
     more.addEventListener('click', () => {
@@ -341,6 +341,7 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
     const adv = document.createElement('details');
     adv.className = 'c-app-details__advanced';
     const sum = document.createElement('summary');
+    sum.className = 'u-hover';
     sum.textContent = strings.advanced || 'Advanced';
     adv.append(sum);
     if (app.url) {
@@ -355,8 +356,9 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
       copyBtn.setAttribute('aria-label', strings.copyUrl || 'Copy link');
       copyBtn.append(icon('copy', { size: 18 }));
       copyBtn.addEventListener('click', () => {
-        if (onCopyUrl) onCopyUrl(app.url);
-        showToast({ text: strings.copied || 'Copied', tone: 'success', host });
+        Promise.resolve(onCopyUrl ? onCopyUrl(app.url) : false).then((ok) => showToast(ok
+          ? { text: strings.copied || 'Copied', tone: 'success', host }
+          : { text: strings.sharedCopyFailed || 'Couldn’t copy', tone: 'error', host }));
       });
       urlRow.append(u, copyBtn);
       adv.append(urlRow);

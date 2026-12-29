@@ -1364,3 +1364,35 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3283 | One walk: 14 cards in five parts within 90 minutes, a spare part that the merge does not need; no check dropped. |
 | #3284 | The review. |
 | #3285 | The iPhone notification extension compiles with the push package 6.2.3: one test before OneSignal is asked. |
+
+### The pages: keys, looks, signs (`pages1`, 2026-12-27, #3251–#3254, L471, no packet) — in force at the merge
+| # | Rule |
+|---|---|
+| #3251 | `coverPage` for a panel over a page; `live-region.js` for a new message; the log is no live region. |
+| #3252 | The dark inks, `u-hover`, long words in calls and dialogs, Copy on every code block. |
+| #3253 | A sign says only what is so; a sent request ends on the Chats list. |
+| #3254 | The review; one walk of 14 cards. |
+| #2931 | The join of train 10 and `pages1` in `work/agt`. |
+| #2932 | Every message of a 1:1 chat has a place: one function for "seen now", one for "which thread opens". |
+| #2933 | The list of the threads: 200, a file beside Core's folder. |
+| #2934 | Threads in an agent chat; the title and the panel; where new words go. |
+| #2935 | Which message is the last one of a chat; the 120 seconds. |
+| #2936 | Where a patch was the better choice. |
+| #2937 | Older pins read the files without the hooks of the threads. |
+| #2938 | The review; one walk with `pages1`. |
+
+### The font of the phone, and welcome screen 1 (`look1`, 2026-12-28, #3291–#3294, L473, packet P182) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3291 | Android 12+: our pages show the phone's own text font; one class asks Android, one line gives it to a page; any doubt = no change; switch `flagPhoneFont`. |
+| #3292 | A page loads it from `file:` with a preload and `font-display: optional`: never no text, never a jump; the metrics of Roboto stay. |
+| #3293 | Welcome screen 1: the picked colours; screens 2 to 4 as they were; what was seen and not mended. |
+| #3294 | The review. |
+
+### Merge train 11 (`train11`, 2026-12-28, #3301–#3304, L474, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3301 | `work/agt` (with `pages1`), the mend of the iPhone extension and `look1` in one branch: seventeen Developer rows, 74 switches; which values were made again. |
+| #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
+| #3303 | The review. |
+| #3304 | The missing `using SPIXI.Meta;` in `UIHelpers.cs`, and a row of the smoke that sees a type of that namespace out of sight. |

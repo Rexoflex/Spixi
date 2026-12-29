@@ -222,6 +222,7 @@ export function createChatInfo({
   onContactRequest,              // member sheet passthrough
   onViewContact,                 // member sheet passthrough (relation 'contact' → contact page)
   onDeleteHistory, onRemoveContact, onLeave,   // (ctrl)
+  hasThreads = () => false,      // 1:1: the chat has more than the main chat, asked when "Delete chat history" is tapped
   /* ★★ REMOVE-CONTACT SPEC §4: the host owns the confirmation surface for Remove.
    * Contact details opens the SHARED remove sheet — which is a decision surface in
    * its own right, with the shared groups and a way past them — so stacking this
@@ -230,7 +231,7 @@ export function createChatInfo({
    * every other host keeps the confirm it has always had. */
   removeContactOwnsConfirm = false,
   loading = false,               // ★ A8: the roster/pushes are still landing → skeleton rows (members) instead of an empty section
-  sharedGroups = undefined,      // ★ A4 (1:1): [{ name, address }] groups you are BOTH in; null = asked, not yet answered (skeleton); [] = none; undefined = the surface has no such data (no strip)
+  sharedGroups = undefined,      // ★ A4 (1:1): [{ name, address }] groups you are BOTH in; null = not yet answered, undefined = no such data, [] = none: no section
   onOpenGroup,                   // ★ A4: tap a shared-group row → the shell opens that group chat
   onTx,
   onTxAll,                       // "View all" → full payment history (shell nav)
@@ -1039,41 +1040,25 @@ export function createChatInfo({
      Data: the shell asks `ixian:sharedGroups` (ContactDetails) → `setSharedGroups`
      (name/address pairs) — the SAME enumeration Core's removeFriend refuses on, so the
      strip is also the honest preview of what the remove-contact sheet will ask.
-     null = not answered yet (skeleton line while `loading`), [] = none (one quiet line). */
-  if (kind === 'contact' && sharedGroups !== undefined) {
+     No section at all while the answer is not there (null / undefined) and when there is none ([]). */
+  if (kind === 'contact' && sharedGroups && sharedGroups.length) {
     const { wrap: sec, card: sharedCard } = groupCard({
       label: strings.sharedGroupsTitle || 'Groups you are both in', cls: 'c-chat-info__shared',
     });
     const list = document.createElement('div');
     list.className = 'c-chat-info__shared-list';
-    if (sharedGroups === null) {
-      list.setAttribute('aria-busy', 'true');
-      const sk = document.createElement('div');
-      sk.className = 'c-chat-info__member c-chat-info__member--skeleton';
-      sk.setAttribute('aria-hidden', 'true');
-      const av = document.createElement('span'); av.className = 'c-chat-info__skeleton-avatar';
-      const ln = document.createElement('span'); ln.className = 'c-chat-info__skeleton-line'; ln.style.width = '52%';
-      sk.append(av, ln);
-      list.append(sk);
-    } else if (!sharedGroups.length) {
-      const none = document.createElement('div');
-      none.className = 'c-chat-info__member-note';
-      none.textContent = strings.noSharedGroups || 'No shared groups.';
-      list.append(none);
-    } else {
-      for (const g of sharedGroups) {
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = 'c-chat-info__member c-chat-info__shared-row';
-        row.append(createAvatar({ name: g.name || '', address: g.address || '', size: 40, group: true }));
-        const nm = document.createElement('span');
-        nm.className = 'c-chat-info__member-name';
-        nm.textContent = g.name || truncateAddressMiddle(g.address || '');
-        row.append(nm);
-        if (onOpenGroup) { row.append(icon('chevron-right', { size: 18 })); row.addEventListener('click', () => onOpenGroup(g)); }
-        else row.disabled = true;
-        list.append(row);
-      }
+    for (const g of sharedGroups) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'c-chat-info__member c-chat-info__shared-row';
+      row.append(createAvatar({ name: g.name || '', address: g.address || '', size: 40, group: true }));
+      const nm = document.createElement('span');
+      nm.className = 'c-chat-info__member-name';
+      nm.textContent = g.name || truncateAddressMiddle(g.address || '');
+      row.append(nm);
+      if (onOpenGroup) { row.append(icon('chevron-right', { size: 18 })); row.addEventListener('click', () => onOpenGroup(g)); }
+      else row.disabled = true;
+      list.append(row);
     }
     sharedCard.append(list);
     body.append(sec);
@@ -1111,7 +1096,7 @@ export function createChatInfo({
           if (onTxAll) {
             const all = document.createElement('button');
             all.type = 'button';
-            all.className = 'c-chat-info__txs-all';
+            all.className = 'c-chat-info__txs-all u-hover';
             all.textContent = (strings.viewAllPayments || 'View all {n} payments')
               .split('{n}').join(String(txs.length));
             all.addEventListener('click', () => onTxAll());
@@ -1192,7 +1177,7 @@ export function createChatInfo({
   if (kind !== 'group' && onDeleteHistory) {
     dangerRow(strings.deleteHistory || 'Delete chat history', 'trash', () => ({
       title: strings.deleteHistoryTitle || 'Delete chat history?',
-      bodyText: strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.',
+      bodyText: (strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.') + (hasThreads() ? ' ' + (strings.threadsDeleted || 'All threads of this chat are deleted.') : ''),
       confirmLabel: strings.deleteConfirm || 'Delete',
       run: (ctrl) => onDeleteHistory(ctrl),
     }), { tone: 'quiet' });

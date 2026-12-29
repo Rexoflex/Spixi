@@ -7,6 +7,7 @@
  * The C# rows (A-M1 · A-M2 · A-M3) are SOURCE pins: VoIPManager, SContacts and the pages are MAUI / Ixian-Core
  * bound (SPushService, FriendList, Preferences) and cannot run in scripts/csh; each names the rule it guards.
  * Every pin was broken on purpose before it was believed (the breaks are in the fixer's report). */
+import { threadsBack } from '../pins-ag1/undo.mjs';   // the hooks of the threads out (exact texts; pins-agt/a-cs holds them)
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -248,7 +249,7 @@ export default async function (h) {
 
   /* ——— A-M1 · A-M2 · A-M3: C# source pins (MAUI / Ixian-Core bound — nothing here can execute them) ——— */
   {
-    const cs = (p) => stripCode(rd(p));
+    const cs = (p) => stripCode(threadsBack(rd(p)));
     const voip = cs('Spixi/VoIP/VoIPManager.cs');
     const end = voip.slice(voip.indexOf('private static void endVoIPSession()'), voip.indexOf('public static void acceptCall('));
     const iCount = end.indexOf('currentCallContact.metaData.unreadMessageCount++;');

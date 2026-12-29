@@ -20,7 +20,7 @@ const BREAKS = [
   /* hostile */
   f('markup-of-a-run', 'if (opts.onText) opts.onText(run, parent); else parent.append(run);', "parent.insertAdjacentHTML('beforeend', run);", 'F1', 'F2', 'F3', 'F7'),
   f('markup-in-code', 'document.createTextNode(b.text)', "...document.createRange().createContextualFragment(b.text || ' ').childNodes", 'F1', 'F2', 'F5'),
-  f('class-of-the-language', "pre = agfEl('pre', 'pre', code);", "pre = agfEl('pre', 'pre ' + b.src.split('\\n')[0], code);", 'F1', 'F2', 'F5'),
+  f('class-of-the-language', "pre = agfEl('pre', 'pre', code),", "pre = agfEl('pre', 'pre ' + b.src.split('\\n')[0], code),", 'F1', 'F2', 'F5'),
   f('hidden-words-at-a-fence', 'if (info && (coded', 'if (false && (coded', 'F1', 'F2'),
   /* a line with an address */
   f('address-line-formatted', 'c.hit ? null : own(s)', 'own(s)', 'F7'),
@@ -94,7 +94,7 @@ const BREAKS = [
   c('grow-to-a-picture', CHAT, ' || rec.eventChip || mediaUrlOf(rec.text)) return false;', ' || rec.eventChip) return false;', 'C3'),
   c('grow-paid', CHAT, 'faceChanged && !!rec.paid === paidBefore && faceBefore', 'faceChanged && faceBefore', 'C3'),
   c('quote-with-marks', CHAT, 'text = stripFormat(String(rec.text || ', 'text = (String(rec.text || ', 'C7'),
-  c('copy-always-claims', F, "if (!ok) { show(false); if (code.textContent && opts.onCopyFail) opts.onCopyFail(); return; }", '', 'C6'),
+  c('copy-always-claims', 'src/components/bubble-parts.js', '    show(ok);\n', '    show(true);\n', 'C6'),
 ];
 const only = process.argv.slice(2);
 const picked = only.length ? BREAKS.filter((b) => only.includes(b.id)) : BREAKS;

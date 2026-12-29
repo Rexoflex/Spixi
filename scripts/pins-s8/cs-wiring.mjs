@@ -322,7 +322,7 @@ export default async function (h) {
     const loop = /foreach \(var chat_page in Utils\.getChatPages\(\)\) chat_page\.onPrivacyChanged\(\);/;
     const verbs = { readReceipts: loop.test(verb('readReceipts')), typingIndicators: loop.test(verb('typingIndicators')), hideOnline: loop.test(verb('hideOnline')) };
     const ol = bodyOf(SCP, 'private void onLoad()');
-    const onLoadOk = /readReceiptsPushed = null;\s*pushReadReceipts\(\);\s*typingShownKnown = SPrivacyPrefs\.typingIndicators;/.test(ol) && before(ol, 'pushReadReceipts();', 'loadMessages();');
+    const onLoadOk = /readReceiptsPushed = null;\s*pushReadReceipts\(\);\s*typingShownKnown = SPrivacyPrefs\.typingIndicators;/.test(ol) && before(ol, 'pushReadReceipts();', 'loadShown();');
     const push = bodyOf(SCP, 'private void pushReadReceipts()');
     const pushOk = /Utils\.sendUiCommand\(this, "setReadReceipts", on \? "True" : "False"\);/.test(push) && /bool on = SPrivacyPrefs\.readReceipts;/.test(push);
     const pc = bodyOf(SCP, 'public void onPrivacyChanged()');

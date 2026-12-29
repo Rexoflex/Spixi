@@ -1026,3 +1026,41 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `27-small1` · `27-train8` · `23-toolsgate` (cards owed) · `26-ag2`.
   > - Last (`docs/handoff-2026-12-…`): `27-train8`, `27-revfix13`, `23-toolsgate` (owed).
   > - Last (`docs/handoff-2026-12-…`): `27-pushfix` · `27-train8` · `23-toolsgate` (cards).
+- **2026-12-27 · The pages** (MC `pages1`; `work/pages1` on `work/train9` @ `c4899e13`; #3251–#3254, L471). The focus under a panel, a new message for a screen reader, the dark inks, hovers, long words, Copy on code, and fourteen signs that said what is not so. No switch, no packet, no new text; two texts that nothing used any more left the language files (`noSharedGroups`, `backupShared`).
+  - Baselines on the branch: `smoke test CLEAN — 8668 pass` (8636 + 32) · CSH `pass=1459 fail=0` · app C# code lines 67,356 · switches 71.
+  - ⚠ C# UNCOMPILED: `ContactNewPage.xaml.cs` (one line).
+  - NEXT SESSION: `revfix8` (the texts), `small2` (the answer to a payment request: `docs/handoff-2026-12-27-pages1.md` § 2). Owed: the walk `docs/walk-pages1.md`.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke with train 9: 8636, one timing red (#3221) · CSH 1459 · app C# code lines 67,355 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train9` · `27-train8` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Every message of a 1:1 chat has a place; threads in an agent chat; the join of `pages1`** (MC `agt`; `work/agt` on `work/train10` @ `13b9352f` + `work/pages1` @ `4063b85d`; #2931–#2938, L447–L448, P162). One function says what is seen, one which thread a page opens on, one which message is the last one of a chat. The title of the chat names the thread, a panel lists all of them. Two switches: `flagEveryThread`, `flagAgentThreads`.
+  - Baselines on the branch: `smoke test CLEAN — 8706 pass` (8688 + 18) · CSH `pass=1513 fail=0` (1482 + 31) · app C# code lines 68,195 (67,530 + 665; the budget of the contract: +700) · switches 73.
+  - ⚠ C# UNCOMPILED: 25 files, named in `docs/handoff-2026-12-28-agt.md` § 0.
+  - NEXT SESSION: the receiver of agent data ("working", Stop): the handoff § 2. Owed: the walk `docs/walk-agt.md`.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Train 10 (`work/train10`, #3281) = train 9 (#3221) + `small1` + `revfix13` + `pushfix`. Walk owed: `docs/walk-train10.md`.
+  > - Smoke with train 10: 8656, CLEAN · CSH 1482 · app C# code lines 67,529 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-train9` · `23-toolsgate` (cards owed).
+  > - `work/pages1` on it (#3251; walk owed): smoke 8668 · CSH 1459 · C# code lines 67,356 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-pages1` · `27-train9` · `23-toolsgate` (cards owed).
+  > - Trains 9, 10 and `pages1` are joined in `work/agt` (#2931). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.
+  > - Smoke with the join: 8688 expected · CSH 1482 · app C# code lines 67,530 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-pages1` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Session look1** (MC `look1`; `work/look1` on `work/train10` @ `13b9352f`; #3291–#3294, L473, packet P182; rulings 3267, 3268). Android 12 and newer: our pages show the font that the phone uses for its text (`flagPhoneFont`, ON; any doubt = the page as before). Welcome screen 1 has the picked colours; screens 2 to 4 are unchanged.
+  - 8663 smoke rows in one full run, 1 red: `pins-s20f/l-slides`, which names a scene by its number of shapes (32 → 35: each badge has one shape more than the line had); the value is made again and the module is green alone, the full run was not repeated · CSH `pass=1490 fail=0` · app C# code lines 67,637 (+108) · switches 72 · 45 deliberate breaks, each one caught. Review: `docs/review-brief-look1.md` § 4.
+  - ⚠ C# UNCOMPILED: `PhoneFont.cs`, `PhoneFontRules.cs`, `WebViewRenderer.cs`, `SpixiFlags.cs`, `SwitchRowRules.cs`.
+  - NEXT SESSION: by Mission Control. Owed: the join, the first compile, the walk `docs/walk-look1.md`, P182 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke with train 10: 8656, CLEAN · CSH 1482 · app C# code lines 67,529 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-train9` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Merge train 11** (MC `train11`; `work/train11` on `work/agt` @ `88eb08ac`; #3301–#3304, L474; ruling 3262). The last commit of train 10 and `look1` joined onto `agt` with `pages1`: one build and one walk. No feature; one line of app code by the train (#3304).
+  - Baselines on the branch: smoke 8713 rows in one run (8706 + 7), 1 red (`pins-fixb1/f-scrollbar` item 6, a page that had not loaded; alone green two times) · CSH `pass=1521 fail=0` (1513 + 8) · app C# code lines 68,303 · switches 74.
+  - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-28-train11.md` § 0.
+  - 2026-12-28, one commit more (#3304): the first compile on the PC stopped at one missing `using SPIXI.Meta;` in `UIHelpers.cs`; the line is in, and two rows of the smoke see this kind of error (8715 rows, app C# code lines 68,304). All rows green, in two runs (handoff § 6).
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-train11.md`, P162 and P182 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of `agt`; then the two of `look1` that the merge did not keep):
+  > - `work/agt` = train 10 + `pages1` + threads of a 1:1 chat (#2931–#2938, P162). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.
+  > - Smoke: 8706 · CSH 1513 · app C# code lines 68,195 · switches 73.
+  > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).
+  > - Smoke with `look1` (#3291): 8663 (#3294) · CSH 1490 · C# code lines 67,637 · switches 72.
+  > - Last (`docs/handoff-2026-12-…`): `28-look1` · `27-train10` · `23-toolsgate` (cards owed).

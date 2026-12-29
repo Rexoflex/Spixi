@@ -3157,3 +3157,49 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The joined tree: every new log line and text stands in the section of its batch above | none by the train; it types no line of app code | **ours, safe** |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session pages1 (`pages1`, #3251–#3254) — keys, looks and signs of the pages; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| A photo of a contact in the call page, the contact page and the payment page | `resolveAvatar` takes a `data:image` address only (`safeImageSrc`); the payment page also the path that C# sends, never an address with a scheme or a host | baseline: the contact page and the payment page loaded what they were given (the parts of the call page refused it) → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| A nickname with the shape of an address (chat row, request card, delete sheet) | none; the own address of the contact, shortened, stands there | baseline: the nickname was shown as the name → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| The unlock field is emptied when the page is hidden, too | none; one listener for `visibilitychange` on the lock page | **ours, safe** |
+| Copy on a code block in every chat | the verb `ixian:copytext` as before; the code alone, at a tap | **ours, safe:** the button of the agent's answers, in one function now |
+| `src/components/live-region.js` | texts of messages go in as text (`textContent`) for five seconds, for a screen reader; emptied when another chat opens | **ours, safe** |
+| `ContactNewPage.finishSent` calls `HomePage.landOnTab("chats")` | the push `landOnTab` as before, a fixed word | **ours, safe** |
+| `scripts/pins-qtools/e-props.mjs` (B1: the block with Copy round a code block) | a check changed | **ours, safe:** the block is compared whole with its exact markup, then the old check runs on the rest |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session agt (`agt`, #2932–#2938) — threads of a 1:1 chat; the last message of a chat
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| A message of a 1:1 chat in a channel that is not on the page | none; the count, the notice and the sound ask `isMessageSeenNow(friend, channel)` | baseline: an open page counted as "seen" for every channel → **inherited, MITIGATED-BY-US**, `flagEveryThread` |
+| `ixian:threads:list:<from>`, `open:<number>`, `new` | verbs; whole numbers only; `open` only for a thread that exists for the contact of this page, `new` only for a contact that knows threads; else one fixed log line | **ours, safe** |
+| `setThreads`, `addThreads`, `threadRowElsewhere`; the 16th argument of `addChat`; `setThreads` on the chat info page | pushes; the name is the user's own words, the line can be the contact's: text nodes only (`pins-agt/b-page` P2, P3) | **ours, safe** |
+| `Chats/<address>.threads.json` | a file, `Spixi/Meta/SThreads.cs`: `File.WriteAllBytes` to a `.tmp`, `File.Move`, `File.Delete`; the path from the address of a known contact, never from the page; at most 200 rows; excluded from the system backup with its folder | **ours, safe:** it goes with "Clear chat", the contact, "Delete all history" and Delete account (`pins-agt/a-cs` a5, `ThreadTests` c4) |
+| The number that a contact chooses | any int; negative ones and the two ends too | **ours, safe:** a limit of 200, 100 rows for each push, none below 0 is sent (`ThreadTests` c5) |
+| The time that a contact chooses | the last message of a chat | **ours, safe:** never after the arrival, never below 0 (`LastMessageTests`) |
+| `spixi.agent.threads.1` | read from the contact's protocol list; the app does not say it | **ours, safe** |
+| `docs/bridge-contract.json`: the mark `path` on the verbs that store, count or open a message | the check follows the calls of a verb: each of them can now write the list of the threads | **ours, safe:** no value of the page is in the path (the row of the file) |
+| `flagEveryThread`, `flagAgentThreads` | two preferences, read at the start; written by the Developer page only | **ours, safe** |
+| `[FLAGS] everythread`, `[FLAGS] agentthreads`; eight lines `threads: …`, one `last message: …` | log lines: fixed words, 0 or 1, the type of an exception | **ours, safe** (`pins-agt/a-cs` a9) |
+
+Surface counts: verbs **+1** (three words) · pushes **+3** and one optional argument · caps **+0** · `spixi.*` keys **+0** · prefs **+2** (the switches) · log lines **+10** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (one file per contact) · switches **+2**.
+
+## Session look1 (`look1`, #3291–#3294, rulings 3267, 3268) — Android: the pages show the font of the phone (packet P182); the colours of welcome screen 1
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `PhoneFont.cs`, `PhoneFontRules.cs`: the font files that Android names go into the head of our own pages | one preference key `flagPhoneFont` (a switch, read only; a stored 0 acts only in dev mode); two texts in `ixian.log`: `[FLAGS] phonefont on=<0 or 1>` and, in a test build only, `[FONT] <one of old, unnamed, error, same, own> ms=<n>`, one time each | baseline: no such path. **ours, safe**: only a plain file name in one of four read-only folders gets into a page; any doubt = the page as it was (P182; pins f1–f4; csh `PhoneFontTests`) |
+| The page loads up to five files by `file:` | the WebView settings are unchanged; the files are those that Android itself loads into the app to draw text; no network | **ours, safe**: a mini app never gets the block (pin f1, `run.mjs`) |
+| Welcome screen 1 | colours and places in a static drawing | **ours, safe** (pins w1–w3, `pins-artbuild2/a-welcome` (2)) |
+
+Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+1**, and one in a test build only · WebView settings **+0** · HTML sinks **+0** (the page text that C# gives to `LoadDataWithBaseURL` has one constant block more) · network fetches **+0** · file operations **+0** (the size of five system files is read) · switches **+1** · C# files **+2**.
+
+## Merge train 11 (`train11`, #3301) — the join of `agt`, the last commit of train 10 and `look1`; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch has its own section above; the join adds no line of app code | **ours, safe:** `gate-diff` over the whole branch: every item has its row |
+| The font of the phone (`look1`) on the pages that `agt` and `pages1` changed | one call of `LoadDataWithBaseURL` in the app, behind `PhoneFont.page`; a mini app keeps its marker | **ours, safe:** pins f1 to f4 on the joined tree, and `pins-look1/run.mjs` |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

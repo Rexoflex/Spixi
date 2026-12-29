@@ -167,7 +167,7 @@ export default async function (h) {
     'ChatMediaStore.deleteChat(friend.walletAddress);',
     'CoreMessageWriter.arrivals.forgetAddress(friend.walletAddress.ToString());',
     'UIHelpers.shouldRefreshContacts = true;',
-    'chat_page.loadMessages();',
+    'chat_page.loadCleared();',
     'return true;',
   ];
   const pos = SC_ORDER.map((s) => (count(SCB, s) === 1 ? SCB.indexOf(s) : -1));
@@ -182,7 +182,7 @@ export default async function (h) {
     ageConst: count(SC, 'public const long SentSweepMinAgeSeconds = 600;') === 1 && count(SC, /\bSentSweepMinAgeSeconds\s*=[^=]/g) === 1,
   };
   ok(F(k2).length === 0,
-    '★ fixb3 k2 scRemoveHistory (item 2, § 0): SContacts.removeHistory (read only) returns false when friend.deleteHistory() fails and after it runs, in order, the three local-store clears, scheduleSentSweep(), ChatMediaStore.deleteChat(friend.walletAddress), the arrivals forget, the contacts flush, the open chat\'s loadMessages, return true — so every chat-info delete reaches the Sent sweep; SentSweepMinAgeSeconds is declared once, = 600. LIMIT: statement order in one body + the constant; what the sweep deletes is the rule PhotoRules.sentSweepVictims (csh S9MediaTests) and its call with that constant (pins-s9/a1-wiring) — failing: ' + JSON.stringify(F(k2)));
+    '★ fixb3 k2 scRemoveHistory (item 2, § 0): SContacts.removeHistory (read only) returns false when friend.deleteHistory() fails and after it runs, in order, the three local-store clears, scheduleSentSweep(), ChatMediaStore.deleteChat(friend.walletAddress), the arrivals forget, the contacts flush, the open chat\'s loadCleared, return true — so every chat-info delete reaches the Sent sweep; SentSweepMinAgeSeconds is declared once, = 600. LIMIT: statement order in one body + the constant; what the sweep deletes is the rule PhotoRules.sentSweepVictims (csh S9MediaTests) and its call with that constant (pins-s9/a1-wiring) — failing: ' + JSON.stringify(F(k2)));
 
   /* ── k3 · the scan gate in pushSharedItems; no new verb, push or log value ── */
   const tokAt = PUSH.indexOf('int scanToken = sharedScanGate.begin();');

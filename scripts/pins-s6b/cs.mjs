@@ -19,6 +19,7 @@
  *   loadMessages: the prefetch moved inside the lock · HomePage rowTime → lastmsg.timestamp · SharedItems: strip dropped · onQuoteJump: the busy flag
  *   SingleChatPage recheckBurstFileRows: `!= "1"` → `== "1"`                            → #1202 delete-during-load */
 // ★ photo1a re-base (2026-11-17): #1202 C# `after` + `rec` — the re-check is behind PhotoOpenRules.recheckFileRows (OFF = always; ON = only when the delete generation moved, sampled before the read loop) and the three enqueue loops are the PO-1 hold's; the record of fLocal follows the two-branch localArgOf statement. Same claim: a file deleted during a load is re-pushed after the load's batch.
+import { threadsBack } from '../pins-ag1/undo.mjs';   // the hooks of the threads out (exact texts; pins-agt/a-cs holds them)
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -78,11 +79,11 @@ export default async function (h) {
     return out;
   };
 
-  const SP = stripCode(rd('Spixi/Network/StreamProcessor.cs'));
-  const NODE = stripCode(rd('Spixi/Meta/Node.cs'));
-  const SCP = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
-  const HOME = stripCode(rd('Spixi/Pages/Home/HomePage.xaml.cs'));
-  const SET = stripCode(rd('Spixi/Pages/Settings/SettingsPage.xaml.cs'));
+  const SP = stripCode(threadsBack(rd('Spixi/Network/StreamProcessor.cs')));
+  const NODE = stripCode(threadsBack(rd('Spixi/Meta/Node.cs')));
+  const SCP = stripCode(threadsBack(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs')));
+  const HOME = stripCode(threadsBack(rd('Spixi/Pages/Home/HomePage.xaml.cs')));
+  const SET = stripCode(threadsBack(rd('Spixi/Pages/Settings/SettingsPage.xaml.cs')));
 
   /* ———— #1197: getAppProtocols is answered ONLY through the rule + limiter, with the Core sender ———— */
   await guard('#1197 answer', async () => {
@@ -213,7 +214,7 @@ export default async function (h) {
   await guard('arg counts', async () => {
     const sites = [];
     for (const f of allCs()) {
-      const sc = stripCode(rd(f));
+      const sc = stripCode(threadsBack(rd(f)));
       for (const x of sc.matchAll(/\bpush\(\s*batch\s*,\s*prefix\s*,/g)) sites.push({ f, kind: 'row', a: argsAt(sc, x.index) });
       for (const x of sc.matchAll(/(?:sendUiCommand|push)\([^;]*?"(addMe|addThem)"/g)) sites.push({ f, kind: 'literal-' + x[1], a: argsAt(sc, x.index) });
       for (const x of sc.matchAll(/sendUiCommand\(\s*this\s*,\s*"updateMessage"/g)) sites.push({ f, kind: 'update', a: argsAt(sc, x.index) });
@@ -415,7 +416,7 @@ export default async function (h) {
     /* every friend.deleteMessage( in Spixi is followed (within its statement / if-block) by clearDeletedLast(friend, msg_id) */
     const sites = [];
     for (const f of allCs()) {
-      const t = stripCode(rd(f));
+      const t = stripCode(threadsBack(rd(f)));
       for (let i = t.indexOf('friend.deleteMessage('); i >= 0; i = t.indexOf('friend.deleteMessage(', i + 1)) {
         sites.push(f + ':' + /CoreMessageWriter\.clearDeletedLast\(friend, msg_id\)/.test(t.slice(i, i + 520)));
       }

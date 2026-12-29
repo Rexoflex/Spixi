@@ -1090,5 +1090,12 @@
   "clickToLoad": "クリックして読み込む",
   "fileWaiting": "待機中",
   "keepOpenShort": "{0} · Spixi を開いたままに",
-  "largeField": "大きいメッセージ入力欄"
+  "largeField": "大きいメッセージ入力欄",
+  "threads": "スレッド",
+  "threadNew": "新しいスレッド",
+  "threadMain": "メインチャット",
+  "threadOther": "スレッド {n}",
+  "threadsMore": "以前のスレッド",
+  "threadElsewhere": "メインチャットに追加しました。",
+  "threadsDeleted": "このチャットのすべてのスレッドが削除されます。"
 }

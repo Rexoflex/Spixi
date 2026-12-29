@@ -27,6 +27,7 @@ public class RevFix12Tests
         FriendList.unread = 0;
         FriendList.gone = false;
         SPIXI.Meta.SNotificationPrefs.muted = false;
+        SPIXI.Meta.SThreads.forget(null);
         Friend f = new Friend();
         f.rows[0] = rows.ToList();
         f.metaData.unreadMessageCount = unread;

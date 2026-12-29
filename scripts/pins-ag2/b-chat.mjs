@@ -70,7 +70,7 @@ export default async function (h) {
     const a = row(s, 'm1').querySelector('.c-bubble__link'), n = s.sent.length, modal = () => s.d.querySelector('.c-modal');
     a.click(); const shown = modal() && modal().textContent.includes('https://evil.example.com/a?b=1'), quiet = !s.sent.slice(n).some((x) => !/chatoverlay/.test(x));
     const press = (last) => { const all = modal() ? [...modal().querySelectorAll('button')] : []; const b = last ? all.pop() : all[0]; if (b) b.click(); }; press(true); await s.wait(500); const sent = s.sent.slice(n).filter((x) => !/chatoverlay/.test(x)).join();
-    const b = row(s, 'm1').querySelector('.c-agent-md__copy'), word = () => [b.textContent, row(s, 'm1').querySelector('[role="status"]').textContent].join('/');
+    const b = row(s, 'm1').querySelector('.c-code-copy'), word = () => [b.textContent, row(s, 'm1').querySelector('[role="status"]').textContent].join('/');
     b.click(); await s.wait(); const yes = word(); answer = false; b.click(); await s.wait(); const no = word(), toast = /Couldn/.test(s.d.body.textContent);
     ok(shown && quiet && sent === 'ixian:openLink:https://evil.example.com/a?b=1' && copied.join('|') === 'rm -rf x|rm -rf x' && yes === 'Copied/Copied' && no === 'Copy/' && toast,
       'ag2 B (C6): a link asks with the whole address before anything goes out; Copy takes the code alone and never claims a copy that failed — ' + JSON.stringify({ shown, quiet, sent, copied, yes, no, toast }));

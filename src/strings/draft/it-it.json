@@ -1097,5 +1097,12 @@
   "clickToLoad": "Fai clic per caricare",
   "fileWaiting": "In attesa",
   "keepOpenShort": "{0} · tieni Spixi aperto",
-  "largeField": "Campo messaggio grande"
+  "largeField": "Campo messaggio grande",
+  "threads": "Discussioni",
+  "threadNew": "Nuova discussione",
+  "threadMain": "Chat principale",
+  "threadOther": "Discussione {n}",
+  "threadsMore": "Discussioni precedenti",
+  "threadElsewhere": "Aggiunto alla chat principale.",
+  "threadsDeleted": "Tutte le discussioni di questa chat vengono eliminate."
 }

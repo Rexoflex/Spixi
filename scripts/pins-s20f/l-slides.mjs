@@ -68,7 +68,7 @@ export default async function (h) {
       keyOf((sl.querySelector('.c-launch__slide-title') || {}).textContent).join('/'),
       keyOf((sl.querySelector('.c-launch__slide-copy') || {}).textContent).join('/'),
     ]);
-    const WANT = [['0:32', 'slide1Title2', 'slide1Copy3'], ['1:50', 'slide2Title4', 'slide2Copy3'],
+    const WANT = [['0:35', 'slide1Title2', 'slide1Copy3'], ['1:50', 'slide2Title4', 'slide2Copy3'],
       ['2:24', 'slide3Title', 'slide3Copy'], ['3:270', 'slide4Title3', 'slide4Copy3']];
     g = await boot({ ua: 'phone', query: 'lang=de-de' });
     const de = JSON.parse(readFileSync(join(root, 'src/strings/de-de.json'), 'utf8'));

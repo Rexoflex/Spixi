@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const F = 'src/components/agent-field.js', C = 'src/components/composer.js', A = 'src/components/agent-chat.js', T = 'src/components/attach-sheet.js', CSS = 'src/styles/agent.css', CHAT = 'src/shells/chat.html';
+const F = 'src/components/agent-field.js', C = 'src/components/composer.js', A = 'src/components/agent-chat.js', T = 'src/components/attach-sheet.js', CSS = 'src/styles/agent.css', COPY = 'src/styles/components/format-bar.css', CHAT = 'src/shells/chat.html';
 const b = (id, file, find, to, ...red) => ({ id, pin: 'b-field', file, find, to, red });
 const BREAKS = [
   /* who has the form */
@@ -76,11 +76,13 @@ const BREAKS = [
   { ...b('a-second-rule-over-it', CSS, "[data-agent-text]:focus-visible { border-radius", "[data-agent-text]:focus-visible { margin-inline: 0; border-radius", 'R1'), pin: 'c-row' },
   { ...b('circle-with-its-own-place', CSS, "[data-agent-text]::before { margin-top: 0; }", "[data-agent-text]::before { margin-top: 0; margin-inline-start: 4px; }", 'R2'), pin: 'c-row' },
   /* the buttons under the mouse and pressed */
-  { ...b('hover-stays-on-a-phone', CSS, '@media (hover: hover) and (pointer: fine) { .c-agent-md__copy:hover { background: var(--surface-press-row); } }', '.c-agent-md__copy:hover { background: var(--surface-press-row); }', 'H1'), pin: 'd-hover' },
+  { ...b('hover-stays-on-a-phone', COPY, '@media (hover: hover) and (pointer: fine) { .c-code-copy:hover { background: var(--surface-press-row); } }', '.c-code-copy:hover { background: var(--surface-press-row); }', 'H1'), pin: 'd-hover' },
+  { ...b('a-later-ground', COPY, '.c-code-copy:active { background: var(--surface-press-row-hover); }', '.c-code-copy:active { background: var(--surface-press-row-hover); }\n.c-code-copy { background: none; }', 'H1'), pin: 'd-hover' },
+  { ...b('press-before-the-hover', COPY, '@media (hover: hover) and (pointer: fine) { .c-code-copy:hover { background: var(--surface-press-row); } }\n.c-code-copy:active { background: var(--surface-press-row-hover); }', '.c-code-copy:active { background: var(--surface-press-row-hover); }\n@media (hover: hover) and (pointer: fine) { .c-code-copy:hover { background: var(--surface-press-row); } }', 'H1'), pin: 'd-hover' },
   { ...b('no-hover-on-the-line', CSS, '@media (hover: hover) and (pointer: fine) { .c-agent-asked__pill:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }', '', 'H1'), pin: 'd-hover' },
-  { ...b('press-as-weak-as-the-hover', CSS, '.c-agent-md__copy:active { background: var(--surface-press-row-hover); }', '.c-agent-md__copy:active { background: var(--surface-press-row); }', 'H1'), pin: 'd-hover' },
+  { ...b('press-as-weak-as-the-hover', COPY, '.c-code-copy:active { background: var(--surface-press-row-hover); }', '.c-code-copy:active { background: var(--surface-press-row); }', 'H1'), pin: 'd-hover' },
   { ...b('aa-with-no-press', CSS, ', .c-composer[data-agent-field] .c-fmtbar-toggle[aria-pressed="false"]:active { background-color', ' { background-color', 'H2'), pin: 'd-hover' },
-  { ...b('no-ring-on-copy', CSS, 'cursor: pointer; touch-action: manipulation; }', 'cursor: pointer; touch-action: manipulation; outline: none; }', 'H3'), pin: 'd-hover' },
+  { ...b('no-ring-on-copy', COPY, 'cursor: pointer; touch-action: manipulation; }', 'cursor: pointer; touch-action: manipulation; outline: none; }', 'H3'), pin: 'd-hover' },
 ];
 const only = process.argv.slice(2);
 const picked = only.length ? BREAKS.filter((b) => only.includes(b.id)) : BREAKS;

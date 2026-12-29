@@ -71,7 +71,7 @@
  *   code. b8 reads names in the text, not names built at run time. b10 reads names and text, not binary files.
  * Deliberate breaks (#802): scripts/pins-honesttick/breaks-b.mjs. */
 import { createHash } from 'node:crypto';
-import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
+import { agentBack, threadsBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
 const SP_LINES = 1801, SCP_LINES = 10670;
 const BASE = {
@@ -162,7 +162,7 @@ export default async function (h) {
     afterBase: iCall > rdBody.indexOf('base.receiveData(') && rdBody.indexOf('base.receiveData(') > 0,
     place: count(rdN, PLACE) === 1,
     beforeStores: iCall > 0 && [...rdBody.matchAll(/addMessageWithType\(message\.id/g)].every((m) => m.index > iCall) && count(rdBody, 'addMessageWithType(message.id') > 0,
-    codeIsBase: BASE.spCode !== '' && sha(norm(stripCode(spRaw.replace(CALL_RE, '')))) === BASE.spCode,
+    codeIsBase: BASE.spCode !== '' && sha(norm(stripCode(threadsBack(spRaw.replace(CALL_RE, ''))))) === BASE.spCode,
   };
   row('b1', 'StreamProcessor.cs has exactly ' + SP_LINES + ' lines; its one change is ONE line in receiveData, right after the null-payload return and right before `int channel = spixi_message.channel;`: if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; } (the code without that line hashes to the base)', b1);
 
@@ -265,8 +265,8 @@ export default async function (h) {
     restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
     onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
     noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
-    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
-    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 14,   // train7 re-base: eleven pairs (the key name stays)
+    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
+    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 17,   // train7 re-base: eleven pairs (the key name stays)
     rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(agentBack(ruRaw).replace(PAIR, '')) === BASE.rows,
     rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // train7 re-base: the fixb7 text (pins-fixb7/c-cs c2 holds it); this batch still changes no character of it, and it still gives 1 for flagOpenFail
   };

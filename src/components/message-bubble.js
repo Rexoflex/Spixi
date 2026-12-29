@@ -43,7 +43,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, markFace, hashHue, identityIndex, truncateAddressMiddle, safeImageSrc } from './avatar.js';
-import { createRound, loadCta, paintRing } from './bubble-parts.js';
+import { createCodeCopy, createRound, loadCta, paintRing } from './bubble-parts.js';
 
 /* ★ Session K (walk J2 T1): the group-sender avatar's size is the `--bubble-avatar-size`
    token (tokens.css) — read once from :root and cached; 24 when unreadable (jsdom, a stale
@@ -342,6 +342,7 @@ export function createMessageBubble({
   mention = null,              // { names:[…], self:[…] } → @-mention highlight (#210); null = off
   roleBadge = null,            // N34 (#365): 'Owner' chip label, top-right of the sender row; null = off
   voice = null,                // ★ #1208 (S7): { durMs, peaks, state, posMs, onPlay } → a voice bubble (see the header)
+  onCopyFail = null,           // the Copy button of a code block could not copy
   renderText = null,           // (text, { onText(run, parent, whole) }) → a node: another renderer of the text (an agent's answer); null = renderFormat
   strings = getStrings(),
 } = {}) {
@@ -438,7 +439,7 @@ export function createMessageBubble({
   // or ask C# for it (shell duty via onReplyClick)
   if (reply && (reply.text || reply.sender || reply.kind)) {
     const q = document.createElement(onReplyClick ? 'button' : 'div');
-    q.className = 'c-bubble__reply';
+    q.className = onReplyClick ? 'c-bubble__reply u-hover' : 'c-bubble__reply';
     if (onReplyClick) {
       q.type = 'button';
       q.addEventListener('click', onReplyClick);
@@ -481,14 +482,14 @@ export function createMessageBubble({
     /* #235 DoS guard, decided ONCE per message (S20 #46 F2): the format pass splits the text into runs, so a per-run
        check let a 61 KB message of runs just under LINKIFY_MAX linkify every run. Over the cap: mentions only, no links. */
     const onText = (run, parent, whole = text) => (whole.length > LINKIFY_MAX ? appendWithMentions(parent, run, mention) : linkifyInto(parent, run, onLinkClick, mention));   // whole = the text of the message now: another renderer keeps this function while an answer grows
-    body.append((el.dataset.emojiOnly === undefined && renderText || renderFormat)(text, { onText })); // URLs → link buttons, @names → mention spans, rest plain
+    body.append((el.dataset.emojiOnly === undefined && renderText || renderFormat)(text, { onText, codeTools: (code) => createCodeCopy(() => code, onCopyFail) })); // URLs → link buttons, @names → mention spans, rest plain
     el.append(body);
   }
 
   // link preview card (§8-GATED — sender-composed payload, P2P can't unfurl)
   if (linkPreview && (linkPreview.title || linkPreview.domain)) {
     const lp = document.createElement(onLinkClick ? 'button' : 'div');
-    lp.className = 'c-bubble__linkpreview';
+    lp.className = onLinkClick ? 'c-bubble__linkpreview u-hover' : 'c-bubble__linkpreview';
     if (onLinkClick) {
       lp.type = 'button';
       lp.addEventListener('click', () => onLinkClick(linkPreview.url));
@@ -605,6 +606,7 @@ export function createMessageBubble({
       line.append(retry, el);
       stack.append(line);
       note.textContent = strings.notDelivered || 'Not delivered · Tap to retry';
+      note.className = 'c-bubble-failnote u-hover';
       note.addEventListener('click', retryGuarded);
     } else {
       // no resend path (BE-gated) — clean bubble + honest caption, no dead affordance

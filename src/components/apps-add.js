@@ -147,7 +147,7 @@ export function createAppsAdd({ strings = getStrings(), discover = true, onFetch
     dev.append(dtext);
     const learn = document.createElement('button');
     learn.type = 'button';
-    learn.className = 'c-apps-add__dev-link';
+    learn.className = 'c-apps-add__dev-link u-hover';
     learn.textContent = strings.devLearn || 'Learn how';
     learn.addEventListener('click', onLearnBuild);
     dev.append(learn);

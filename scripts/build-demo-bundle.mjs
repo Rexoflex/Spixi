@@ -81,6 +81,8 @@ const FILES = [
   'src/components/agent-format.js', // the text of an agent's answer as nodes: before agent-chat.js, its consumer
   'src/components/agent-field.js', // the message field of an agent chat: after composer.js, before agent-chat.js, its consumer
   'src/components/agent-chat.js',   // the chat page of an agent chat: the state, the question, the sub-line
+  'src/components/chat-threads.js', // the threads of a 1:1 chat: the title and the rows of its panel
+  'src/components/live-region.js',  // the one line that a screen reader hears of a new message
   'src/components/lazy-history.js',
   'src/components/attach-sheet.js',
   'src/components/edge-back.js',     // ★ L3 (#706): the iOS back signal — no imports, attached once per shell

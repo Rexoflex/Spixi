@@ -6,7 +6,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon, ICONS } from './icons.js';
-import { createAvatar, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, isAddressShaped, truncateAddressMiddle } from './avatar.js';
 import { formatChatTimestamp } from './timestamp.js';
 
 /** Cap counts for compact badges/indicators (shared with c-bottomnav). */
@@ -235,8 +235,9 @@ export function createChatItem({
 
   // #211 address-display canon: a nick wins; a nameless row (or one whose "nick"
   // is really its address echoed back) shows the address MIDDLE-TRUNCATED, never
-  // in full. Full address lives only in Contact details + payments.
-  const hasNick = !!name && name !== address;
+  // in full. Full address lives only in Contact details + payments. A nickname that looks
+  // like an address is no name: it would show somebody else's address.
+  const hasNick = !!name && name !== address && !isAddressShaped(name);
   const displayName = hasNick ? name : (address ? truncateAddressMiddle(address) : (name || ''));
 
   el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group', agent }));
@@ -289,7 +290,7 @@ export function createChatItem({
 /** Refresh all rendered timestamps (call from startTimestampTicker);
  *  pass the same `strings` the rows were built with. */
 export function refreshTimestamps(rootEl, strings = getStrings()) {
-  for (const t of rootEl.querySelectorAll('.c-chatlist-item__time[data-ts]')) {
+  for (const t of rootEl.querySelectorAll('.c-chatlist-item__time[data-ts], .c-contact-request__time[data-ts]')) {
     t.textContent = formatChatTimestamp(Number(t.dataset.ts), strings);
   }
 }

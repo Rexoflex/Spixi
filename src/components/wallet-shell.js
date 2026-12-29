@@ -63,21 +63,22 @@ export function txMatchesFilter(tx, filter) {
 }
 
 /** Frontend tx search (#52 boundary: list-level only — everything the WebView holds):
- *  counterparty name, address, txid. Empty/whitespace needle matches all. */
-export function txMatchesQuery(tx, needle) {
+ *  counterparty name, address, txid. Empty/whitespace needle matches all. The row of a contact holds the
+ *  nickname only: faceOf (the host's join with the roster, with its guards) gives the address. */
+export function txMatchesQuery(tx, needle, faceOf = null) {
   const q = (needle || '').trim().toLocaleLowerCase();
   if (!q) return true;
   if (!tx) return false;
   if ((tx.name || '').toLocaleLowerCase().includes(q)) return true;
-  if ((tx.address || '').toLocaleLowerCase().includes(q)) return true;
+  if ((tx.address || (faceOf && (faceOf(tx) || {}).address) || '').toLocaleLowerCase().includes(q)) return true;
   return (tx.txid || '').toLocaleLowerCase().includes(q);
 }
 
-export function orderedTxs(state) {
+export function orderedTxs(state, faceOf = null) {
   return (state.txs || [])
     .filter(Boolean)
     .filter((t) => txMatchesFilter(t, state.filter || 'all'))
-    .filter((t) => txMatchesQuery(t, state.query));
+    .filter((t) => txMatchesQuery(t, state.query, faceOf));
 }
 
 /** ★ S14 (#1289): NO transactions at all — the ledger is empty, not a filter/search miss (those keep
@@ -196,7 +197,7 @@ export function renderWalletTxList(listEl, state, opts = {}) {
   trackRowHover(listEl, '.c-txlist-item', (row) => row.dataset.txid || '');
   const hoverSnap = snapRowHover(listEl);
   listEl.textContent = '';
-  const txs = orderedTxs(state);
+  const txs = orderedTxs(state, opts.faceOf);
   /* ★ S20 J2 (#1440): DAY GROUPS — a header ("Today" · "Yesterday" · the locale short date, the year
      when not this year) opens each run of rows from one day; the rows then show the time alone. Built
      AFTER the filter + search (orderedTxs), so an emptied day never draws a header. A row with no epoch
@@ -1039,7 +1040,7 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
     feeExplain.setAttribute('role', 'status');           // announced when filled (polite)
     const feeInfo = document.createElement('button');
     feeInfo.type = 'button';
-    feeInfo.className = 'c-txsheet__info';
+    feeInfo.className = 'c-txsheet__info u-hover';
     feeInfo.setAttribute('aria-label', strings.whatsThisFee || 'What is this fee?');
     feeInfo.setAttribute('aria-expanded', 'false');      // disclosure state for AT (audit n1)
     feeInfo.append(icon('info-circle', { size: 14 }));

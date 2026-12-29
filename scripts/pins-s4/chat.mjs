@@ -272,12 +272,12 @@ export default async function (h) {
       gap4: !!grid && matching(rules, grid, 'gap').pop() === 'var(--spacing-4)',
       inset: !!grid && matching(rules, grid, 'margin-inline').length === 0,                 // no break-out of the body padding
       noGridClip: !!grid && !matching(rules, grid, 'border-radius').length,              // the grid's top-corner rounding is gone
-      tileR8: !!tile && matching(rules, tile, 'border-radius').pop() === 'var(--radius-8)',   // each tile its own r8
+      tileR12: !!tile && matching(rules, tile, 'border-radius').pop() === 'var(--radius-12)',   // each tile its own r12 (ruling 2970)
       chips12: matching(rules, sec, 'margin-block-start').pop() === 'var(--spacing-12)',    // +12 px from the danger card
       noErr: errs.length === 0,
     };
     ok(Object.values(r).every(Boolean),
-      '★ A4 (#1132, G-6 option 3 "inset gallery"): chat info\'s media grid is inset to the card column (no negative margin), 4 px gaps, every tile r8, and the chips sit +12 px below the danger card — ' + JSON.stringify(r));
+      '★ A4 (#1132, G-6 option 3 "inset gallery"): chat info\'s media grid is inset to the card column (no negative margin), 4 px gaps, every tile r12, and the chips sit +12 px below the danger card — ' + JSON.stringify(r));
     dom.window.close();
   }
 
@@ -838,7 +838,7 @@ export default async function (h) {
         && (sc.match(/"setFileThumb"/g) || []).length === 2,
       /* setPhotoPreviews: told in onLoad BEFORE the history load, again on a re-appear, and only on a change */
       tell: /pushHeaderAvatar\(\);\s*thumbDoc\+\+;\s*lock \(thumbsSent\)\s*\{\s*thumbsSent\.Clear\(\);\s*\}\s*photoPreviewsPushed = null;\s*pushPhotoPreviews\(\);/.test(onLoad)
-        && onLoad.indexOf('pushPhotoPreviews();') < onLoad.indexOf('loadMessages();')
+        && onLoad.indexOf('pushPhotoPreviews();') < onLoad.indexOf('loadShown();')
         && /if \(friend != null && photoPreviewsPushed != null\)\s*\{\s*pushPhotoPreviews\(\);\s*\}\s*if \(presentedFromPreload\)/.test(appear)
         && /if \(photoPreviewsPushed == on\)\s*\{\s*return;\s*\}\s*photoPreviewsPushed = on;\s*Utils\.sendUiCommand\(this, "setPhotoPreviews", on \? "True" : "False"\);/.test(sc)
         && (sc.match(/"setPhotoPreviews"/g) || []).length === 1,

@@ -3557,7 +3557,7 @@ namespace SPIXI
                     }
                 }
                 else if (msgs == null
-                            || msgs.Count == 0)
+                            || (msgs.Count == 0 && !SThreads.any(friend)))
                 {
                     if (friend.metaData.unreadMessageCount != 0)
                     {
@@ -5280,7 +5280,7 @@ namespace SPIXI
                         startingScreenWaits = 0;
                         try
                         {
-                            onChat(new Address(startingScreen), null);
+                            onNoticeTap(new Address(startingScreen));
                         }
                         catch (Exception e)
                         {

@@ -4,6 +4,7 @@
  * (S10FixTests.cs). The call sites are MAUI-bound and compile nowhere in this container, so they are pinned on
  * COMMENT-STRIPPED source (stripCode keeps string literals): each pin names the seam and the failure it prevents.
  * Deliberate breaks — see the agent B report (S10); each failed EXACTLY the named pin. */
+import { threadsBack } from '../pins-ag1/undo.mjs';   // the hooks of the threads out (exact texts; pins-agt/a-cs holds them)
 import { readdirSync } from 'node:fs';
 
 export default async function (h) {
@@ -35,9 +36,9 @@ export default async function (h) {
 
   const HOME = stripCode(rd('Spixi/Pages/Home/HomePage.xaml.cs'));
   const CMW = stripCode(rd('Spixi/Utils/CoreMessageWriter.cs'));
-  const UIH = stripCode(rd('Spixi/Utils/UIHelpers.cs'));
+  const UIH = stripCode(threadsBack(rd('Spixi/Utils/UIHelpers.cs')));
   const TM = stripCode(rd('Spixi/Data/TransferManager.cs'));
-  const SET = stripCode(rd('Spixi/Pages/Settings/SettingsPage.xaml.cs'));
+  const SET = stripCode(threadsBack(rd('Spixi/Pages/Settings/SettingsPage.xaml.cs')));
   const DI = stripCode(rd('Spixi/Utils/DownloadsIndex.cs'));
   const CSPROJ = rd('scripts/csh/csh.csproj');
 

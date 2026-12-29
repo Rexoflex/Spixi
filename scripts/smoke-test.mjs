@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { stripXmlComments } from './lib/strip-xml-comments.mjs';
+import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
  * #309b, #315. Reproduced deliberately: converting exactly those three source files to
@@ -2036,14 +2036,14 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   dhost.remove();
 
   /* —— backup screen: password modal, inline errors, success morph —— */
-  let bkPayload = null, bkCtrl = null, exCtrl = null, exCalls = 0;
+  let bkCalls = 0, exCalls = 0;
   const bhost = d.createElement('div');
   d.body.append(bhost);
   const bk = S.createSettingsBackup({
     status: { last: null, dirtyCount: 0 },
     onBack() {},
-    onBackup: (p, ctrl) => { bkPayload = p; bkCtrl = ctrl; },
-    onExportWallet: (ctrl) => { exCalls++; exCtrl = ctrl; },
+    onBackup: () => { bkCalls++; },
+    onExportWallet: () => { exCalls++; },
   });
   bhost.append(bk);
   ok(!!bk.querySelector('.c-settings-backup__art-disc')
@@ -2059,12 +2059,12 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
 
   // R2 (#201): backup fires DIRECTLY — the password modal was removed (theater:
   // C# ignores the entered password, encrypts with the stored walletpass pref,
-  // be-cutover S12). CTA → onBackup({}, ctrl) with a loading→success morph, NO modal.
+  // be-cutover S12). CTA → onBackup(), NO modal; the button answers a newer date of C# only (pins-pages1/d-signs S2).
   bk.querySelector('.c-settings-backup__cta').click();
   await sleep(20);
-  ok(bkCtrl && bkPayload && !bkPayload.password && !d.querySelector('.c-settings-backup__pw-input'),
+  ok(bkCalls === 1 && !d.querySelector('.c-settings-backup__pw-input') && !bk.querySelector('.c-settings-backup__cta').textContent.includes('Backed up'),
     'CTA fires backup directly (no password modal — theater removed R2)');
-  bkCtrl.done();
+  S.setBackupScreenStatus(bk, { last: '4 Jul', at: 100, dirtyCount: 0 });
   await sleep(450);
   ok(bk.querySelector('.c-settings-backup__cta').textContent.includes('Backed up'),
     'CTA morphs to "Backed up" (#29 setSuccess)');
@@ -2083,8 +2083,9 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     'Advanced opens via data-open (transition-friendly, a11y state carried)');
   const exBtn = bk.querySelector('.c-settings-backup__adv-box .c-button');
   exBtn.click(); exBtn.click();
+  ok(exCalls === 0, 'one backup at a time: a tap on the other button in the first second starts nothing');
+  await sleep(700); exBtn.click(); exBtn.click();
   ok(exCalls === 1, 'wallet export latched — no double share');
-  exCtrl.done();
   bhost.remove();
 
   /* R2 (#201): backup fires directly (password theater removed) — a thrown
@@ -2493,7 +2494,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   sendBtn.click();                            // latched — must not fire twice
   ok(sendCalls === 1 && !!sendCtrl, 'Send log fires ONCE, latched while in flight');
   sendCtrl.done();
-  ok(sendBtn.textContent.includes('Sent'), 'send ctrl.done morphs the button to Sent');
+  ok(!sendBtn.textContent.includes('Sent'), 'send ctrl.done claims nothing: the share can be cancelled (pins-pages1/d-signs S3)');
   const devThrow = S.createSettingsDev({
     log: 'x', onBack() {},
     onSendLog: () => { throw new Error('bridge not ready'); },
@@ -2713,7 +2714,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const appJs = readFileSync(join(root, 'src/components/settings-app.js'), 'utf8');
   ok(/import \{ settingsConfirm(, settingsOptionSheet)? \} from '\.\/settings-shell\.js'/.test(appJs) && !/function settingsConfirm/.test(appJs),   /* ★ #1107 re-base: + the shared option sheet (the From picker) */
     'downloads deletes ride the SHARED locked confirm — no local copy (one #135-C1/#150⑥ truth)');
-  ok((appJs.match(/dataset\.hue = 'error'/g) || []).length === 0 && (appJs.match(/className = 'c-settings-dl__clear'/g) || []).length === 1,   /* ★ S17 E (#1336) re-base: the clear-all is the summary's red TEXT action now (no error disc) */
+  ok((appJs.match(/dataset\.hue = 'error'/g) || []).length === 0 && (appJs.match(/className = 'c-settings-dl__clear u-hover'/g) || []).length === 1,   /* ★ S17 E (#1336) re-base: the clear-all is the summary's red TEXT action now (no error disc) */
     "the error ink appears exactly once in settings-app (the summary's clear-all) — reservation holds (#147)");
   ok(!/\.innerHTML/.test(appJs),
     'settings-app never touches .innerHTML — bridge names/log stay text (SECURITY; the word in the doc comment is fine)');
@@ -3000,7 +3001,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     && legacyMediaConsumers.length === 1 && /localStorage\.removeItem\(/.test(legacyMediaConsumers[0])
     && !(chatCodeM.match(/localStorage\.setItem\([^)]*\)/g) || []).some((w) => /media[._]loaded|MEDIA_LOADED/i.test(w)),
     'chat: remote media still LOADS BY DEFAULT, and the remembered set is SESSION-ONLY — the retired spixi.media.loaded. key is named once and only to be removed, and no setItem in the shell writes that family (security sweep C-1; replaces the "persists per peer" clause)');
-  ok(/\[identityTitle\(\), identity\.sub \|\| ''\]\.filter\(Boolean\)/.test(chat),
+  ok(/const sub = botChannels \? identity\.sub \|\| '' : [^\n]*;\s*return botChannels \|\| threads\.title \? \[identityTitle\(\), sub\]\.filter\(Boolean\)\.join\(' · '\) : sub;/.test(chat),   /* re-based (agt): a named thread has the name of the contact in the sub line, too */
     'chat: bot topbar keeps the member count next to the name (bug batch; #212 identityTitle refactor)');
   const mcss = readFileSync(join(root, 'src/styles/components/media-bubble.css'), 'utf8');
   ok(/\.c-bubble-row\[data-direction="sent"\] \.c-mbubble \{\s*border: 2px solid var\(--surface-bubble-sent\)/.test(mcss),
@@ -5475,7 +5476,8 @@ console.log('native bridge adapters (Phase 3 #173, docs/native-bridge-spec.md �
   ok(scan.el.dataset.state === 'scanning' && camCalls.start === 1,
     'Allow camera starts the provider; grant → scanning');
   const torchBtn = scan.el.querySelector('.c-scan__torch');
-  ok(!!torchBtn, 'torch affordance renders because the provider can drive it (capability-gated UI)');
+  ok(!!torchBtn && torchBtn.hidden, 'the torch button waits until the camera says that it has a light (capability-gated UI; pins-pages1/d-signs S4)');
+  S.setScanTorch(scan.el, true);
   torchBtn.click();
   ok(torchBtn.getAttribute('aria-pressed') === 'true' && camCalls.torch.join() === 'true',
     'torch click drives provider.setTorch (optimistic flip held on done)');
@@ -6611,7 +6613,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
   /* —— A6: bot description —— */
   ok(/mode\.description = String\(botDescription/.test(chat) && /DESCRIPTION_MAX/.test(chat),
     'A6: the server description is stored and length-clamped');
-  ok(/desc\.textContent = mode\.description/.test(chat) && !/innerHTML\s*=\s*mode\.description/.test(chat),
+  ok(/openTitlePanel\([^;\n]*, mode\.description\);/.test(chat) && /desc\.textContent = description;/.test(chat) && !/innerHTML\s*=\s*(?:mode\.)?description/.test(chat),   /* re-based (agt): one panel for the channels and the threads */
     'A6 ★: textContent, never innerHTML — this string comes from a REMOTE bot server; legacy used innerHTML (js/chat.js:245)');
   ok(/chat-channel-panel__desc/.test(chat),
     'A6: it renders on the real production component (chat-channel-panel), not the demo-only channel-sheet.js');
@@ -6719,7 +6721,7 @@ console.log('F5 fix batch (#301) — F1/F2/F3/iOS-29 attempt 4');
     'F1: fail() still reaches ctrl exactly once — the wrapper adds only the r4 grant-flag clear, never alters one-shot semantics');
   ok(/v\.paused \|\| v\.videoWidth === 0/.test(scanJs) && /r\.catch\(\(\) => \{\}\)/.test(scanJs),
     'F1: the play() re-kick fires only on a stalled video and swallows its rejection — it must never break a working camera');
-  ok(/t\.muted/.test(scanJs) && /frame === 'black'/.test(scanJs),
+  ok(/t\.muted/.test(scanJs) && /frame = max < 16 \? 'black' : 'live'/.test(scanJs),
     'F1: the probe distinguishes the three failure layers — muted track (native suspend) vs 0×0 video (inline refused) vs black frames (canvas readback)');
   ok(!/AllowsInlineMediaPlayback/.test(iosHandler),
     'F1 ★: NO AllowsInlineMediaPlayback in the handler — MAUI already sets it at construction (MauiWKWebView.CreateConfiguration); writing it again would ship a proven no-op as a "fix"');
@@ -12102,7 +12104,7 @@ console.log('#356→#370 — D-19/D-19b honest sender on address-less bot-room r
     '★ D-19 r2 (#356, loop r1 MAJOR-5): the address seeding at the top of insertMessage guards the Address? dereference — an EMPTY friend nickname (one empty nick push persists "") plus Core 0.9.8k\'s null sender address NRE\'d on every row; history load swallowed it per-row and the chat rendered permanently empty');
   {
     const copyLadder = (t) => {
-      const a = t.indexOf('if (senderHasNick(rec)) return rec.senderNick;');
+      const a = t.indexOf('if (senderHasNick(rec)) return rec.senderNick;', t.indexOf('senderOf: (r)'));   // the copy of the select mode, not rowSender
       if (a < 0) return false;
       const seg = t.slice(a, a + 500);
       const b = seg.indexOf("if (mode.blind) return s.hiddenMember || 'Hidden member';");
@@ -13291,7 +13293,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
     '★ N51 (#376 loop A-1, MAJOR): a constructor-auto-exited selection (initial row not selectable) fires onExit BEFORE the handle lands — the dead-handle guard at startChatSelect drops it, or hardware back is WEDGED for the life of the conversation');
   ok((chatNc.match(/syncChatOverlay\(\);/g) || []).length === 15   // ★ S9 re-base +2: the photo preview sheet's open (mediaPicked) and close (its onCancel) · +2 (#523): the money cover's open + close · +3 (#705): the attach tray's open (openAttach), close (closeAttachTrayIfOpen) and the tile-close (the tray's onAction) · +1 (#721): the keyboard hand-off drop · +1 (Session K, K1): the keyboard → tray hold mounts (handKeyboardToTray)
     && /channelDropdown = overlay;\s*syncChatOverlay\(\);/.test(chatNc)
-    && /channelDropdown = null;\s*channelSheetBody = null;\s*syncChatOverlay\(\);/.test(chatNc)
+    && /channelDropdown = null;\s*channelSheetBody = null;\s*threads\.panelClosed\(\);\s*syncChatOverlay\(\);/.test(chatNc)
     && /onExit: \(\) => \{ chatSelect = null; syncChatOverlay\(\); \}/.test(chatNc),
     'N51: the off-stack surfaces sync EXPLICITLY at every open/close site (15 call sites incl. the two A-1 heals, the #523 money cover pair, the #705 tray trio, the #721 hand-off and the Session K keyboard → tray hold, the S9 photo sheet open + close — the MutationObservers only see data-overlay-open)');
 
@@ -13320,7 +13322,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
     ok((txt.match(/noteArrival\(existing, rec\);/g) || []).length === 5,
       '★ N53 (' + label + '): ALL FIVE upserts (text/file/app/payment/call) count an arrival — a partial wiring would badge texts but not the payment that scrolled past you');
   }
-  ok(/function noteArrival\(existing, rec\) \{\s*if \(existing \|\| bursting\) return;\s*if \(Date\.now\(\) < stlFlushQuietUntil\) return;\s*if \(rec && rec\.direction === 'sent'\) return;\s*if \(rec && rec\.kind === 'call' && !rec\.direction\) return;\s*if \(nearBottom\(\) && !heldReplyRow\(\)\) return;\s*setStlUnread\(stlUnread \+ 1\);\s*\}/.test(chatNc),
+  ok(/function noteArrival\(existing, rec\) \{\s*if \(existing \|\| bursting\) return;\s*if \(performance\.now\(\) >= enterQuietUntil\) sayArrival\(rec\);\s*if \(Date\.now\(\) < stlFlushQuietUntil\) return;\s*if \(rec && rec\.direction === 'sent'\) return;\s*if \(rec && rec\.kind === 'call' && !rec\.direction\) return;\s*if \(nearBottom\(\) && !heldReplyRow\(\)\) return;\s*setStlUnread\(stlUnread \+ 1\);\s*\}/.test(chatNc),
     '★ N53: noteArrival counts only a LIVE incoming CREATE while scrolled up — updates, the history burst, the post-clearMessages quiet window, own sends, directionless old-exe call rows and at-bottom arrivals never inflate the badge');
   {
     const cm = chatNc.slice(chatNc.indexOf('clearMessages('), chatNc.indexOf('clearMessages(') + 2600);
@@ -14948,7 +14950,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ SND (audit MAJOR): the {4}/{5} carrier ids are excluded — those are a peer\'s NICKNAME and AVATAR updates, which the notification has always suppressed. A contact editing their nickname must not ring your phone with nothing on screen to explain it');
     // Comment-stripped: the clause carries a four-line explanation, and a window sized to fit
   // prose is a window that has stopped testing anything.
-  ok(/&& alert\s+&& App\.isInForeground && Utils\.getChatPage\(friend\) != null/
+  ok(/&& alert\s+&& App\.isInForeground && UIHelpers\.isMessageSeenNow\(friend, channel\)/
       .test(nodeCs2.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')),
       '★ SND (audit MINOR): the effect fires on the COMPLEMENT of the notification\'s own visibility test. The notification posts when the app is backgrounded OR the chat is closed, so without this the two would DOUBLE UP on every backgrounded message once the assets land — channel sound plus in-app effect');
   ok(/&& type != FriendMessageType\.voiceCallEnd/.test(nodeCs2),
@@ -18724,7 +18726,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const contact = W.Spixi.createChatInfo({ kind: 'contact', context: 'contact', name: 'Marta', address: '4mkzaddr', sharedGroups: null, loading: true,
       strings: {}, host: d.body, onBack() {}, onMessage() {}, onDeleteHistory() {}, onRemoveContact() {} });
     host.append(contact);
-    ok(!!contact.querySelector('.c-chat-info__shared .c-chat-info__member--skeleton'), '★ A4/A8: the 1:1 shared-groups strip shows a skeleton line until C# answers');
+    ok(!contact.querySelector('.c-chat-info__shared'), '★ A4/A8: no part for shared groups before C# answers: a contact with none would see it come and go (pins-pages1/c-looks L5)');
     /* ★ #873/#875 (Session Y) REBASE, both halves — PLACEMENT BY KIND. On a 1:1 the destructive
        group is the LAST body child (the messenger canon: nothing unbounded sits below it on a
        contact surface); the group/bot arm above keeps A3's "on top". */
@@ -18757,8 +18759,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       && /<div class="contact-boot"[^>]*aria-label="[^"]+"[^>]*>/.test(cdS)
       && (cdS.match(/contact-boot__row/g) || []).length >= 3 && /\.contact-boot__disc, \.contact-boot__dot, \.contact-boot__line \{ animation: none; \}/.test(cdS),
       '★ A8 SHELL (contact_details — the LIVE info surface): the boot cover is a skeleton panel (role=status, aria-busy, reduced-motion off) and the roster rows skeleton until the first commit or 2.5 s');
-    ok(/if \(state\.sharedGroups === null\) \{ state\.sharedGroups = undefined; scheduleCommit\(\); \}/.test(cdS),
-      'A4 SHELL (loop r1): a group ask that is never answered (old exe) hides the strip after 4 s instead of shimmering forever');
+    ok(!/state\.sharedGroups = undefined/.test(cdS) && /state\.sharedGroups === null && Date\.now\(\) - bootAt < 600/.test(cdS),
+      'A4 SHELL (loop r1): a group ask that is never answered (old exe) shows no part for groups, and holds the first paint for 600 ms at the most');
     const chatDead = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
     ok(!/rosterLoading/.test(chatDead) && !/openChatInfo/.test(stripCode(chatDead)), 'A8 (loop r1) → Session Z: no skeleton code in chat.html for an in-chat info takeover — the takeover itself is deleted (#882 (c))');
     ok(/bridge\.send\('ixian:sharedGroups'\);/.test(cdS) && /setSharedGroups\(address, \.\.\.pairs\) \{/.test(cdS) && /onOpenGroup: \(g\) => \{ if \(g && g\.address\) bridge\.send\('ixian:openChat:' \+ g\.address\); \}/.test(cdS),
@@ -21190,7 +21192,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const knownBranchAt = hp612.indexOf('else if (known)');
     const knownBranch = knownBranchAt > 0 ? hp612.slice(knownBranchAt, knownBranchAt + 700) : '';
     const consumeAt = knownBranch.indexOf('App.startingScreen = "";');
-    const callAt = knownBranch.indexOf('onChat(new Address(startingScreen), null);');
+    const callAt = knownBranch.indexOf('onNoticeTap(new Address(startingScreen));');   // re-based (agt): the tap names its thread, then onChat (pins-agt/a-cs)
     ok(guardAt > 0 && knownAt > guardAt && knownBranchAt > knownAt
        && consumeAt >= 0 && callAt > consumeAt
        && hp612.indexOf('known = !blocked && FriendList.getFriend') < knownBranchAt,
@@ -21210,7 +21212,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       const dlBlock = blockAt > 0 && blockEnd > blockAt
         ? hp612.slice(blockAt, blockEnd).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '';
       const returns = (dlBlock.match(/\breturn;/g) || []).length;
-      const callIn = dlBlock.indexOf('onChat(new Address(startingScreen), null);');
+      const callIn = dlBlock.indexOf('onNoticeTap(new Address(startingScreen));');
       ok(dlBlock.length > 300 && returns === 1 && callIn >= 0
          && dlBlock.indexOf('return;') > callIn,
         '★★ #612 r2 (V-18, rewritten): exactly ONE branch of the deep-link block returns, and it is the one that already opened the chat. Every other outcome falls through, so an unresolved tick no longer swallows connectivity, the update banner, the backup reminder and the periodic loaders for the whole wait — during a cold start, which is when the link arrives');
@@ -22239,7 +22241,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
 
   /* —— issue 1 · a receipt refreshes the counts, and finds its channel ———————— */
   {
-    const sp = rdf('Spixi/Network/StreamProcessor.cs');
+    const sp = threadsBack(rdf('Spixi/Network/StreamProcessor.cs'));   // re-based (agt): the no-match asks the threads by the message id, then returns the fallback
     const at = sp.indexOf('case SpixiMessageCode.msgReceived:');
     /* ⚠ RE-ANCHORED by the #46 loop. This slice was a fixed 2400 characters. Fix agent L
        widened the comment above the lookup and the last string the pins below need sat at
@@ -23220,15 +23222,15 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        conversation showed the red retry state while the row beside it showed no tick at
        all. That is the same bubble-versus-row split #647① closed, in a narrower window. */
     const hh = rdf('src/shells/home.html');
-    ok(/const st = statusFromType\(type\);\s*\r?\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(hh)
-       && !/if \(n === 0\) \{\s*\r?\n\s*const st = statusFromType\(type\);/.test(hh),
+    ok(/const st = statusFromType\(type, excerptKind\);\s*\r?\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(hh)
+       && !/if \(n === 0\) \{\s*\r?\n\s*const st = statusFromType\(type, excerptKind\);/.test(hh),
       '★★ #46 loop (findings-B MINOR-4): the `failed` leg LEAVES the unread gate, and every other state keeps the legacy rule byte for byte. A failure is not a delivery state. ⚠ SOURCE shell — the built one is regenerated after this session');
     ok(/case 'failed': return 'failed';/.test(hh),
       '★ #46 loop PAIR: and statusFromType still maps the type at all — without this the exemption above would exempt nothing');
     /* ★★ THE ARTIFACT HALF. home.html builds to index.html. */
     const idxB = rdf('Spixi/Resources/Raw/html/index.html');
-    ok(/const st = statusFromType\(type\);\s*\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(idxB)
-       && !/if \(n === 0\) \{\s*\n\s*const st = statusFromType\(type\);/.test(idxB)
+    ok(/const st = statusFromType\(type, excerptKind\);\s*\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(idxB)
+       && !/if \(n === 0\) \{\s*\n\s*const st = statusFromType\(type, excerptKind\);/.test(idxB)
        && /case 'failed': return 'failed';/.test(idxB),
       '★★ #46 loop (findings-B MINOR-4), ON THE SHIPPED SHELL: the failed leg leaves the unread gate in index.html too, and the old gated form is gone from it. The conversation shows the red retry state; the row beside it must not show a blank');
   }
@@ -25758,7 +25760,7 @@ console.log('Session I ②: [CDPERF] chat-open instrument · the seed harness');
     '★ Session I ② [CDPERF] chat-open: ALL SIX pieces present together (or all gone — retire the set in one batch, this pin included): onload · load n/bg · drain marker · present · Android frames probe · the shell\'s burst/paint/glass line. Got ' + JSON.stringify(pieces));
   ok(pieces[0],
     '★ Session I ②: the instrument is CURRENTLY ARMED — Damir reads the Release logcat before the L10-shape fix is built (#294). (When it is removed on his word, rewrite this pin as the reversal, never delete it.)');
-  ok(scs.indexOf('loadMessages();\n                    cdperf("load"') !== -1 && scs.indexOf('Utils.sendUiCommand(this, "onChatScreenLoaded");') < scs.indexOf('MainThread.BeginInvokeOnMainThread(() => cdperf("drain"'),
+  ok(scs.indexOf('loadShown();\n                    cdperf("load"') !== -1 && scs.indexOf('Utils.sendUiCommand(this, "onChatScreenLoaded");') < scs.indexOf('MainThread.BeginInvokeOnMainThread(() => cdperf("drain"'),
     '★ Session I ② [CDPERF]: the drain marker is posted AFTER onChatScreenLoaded — it runs once the main thread has executed every queued per-row EvaluateJavaScriptAsync (the replay), which is the number the fix shape hangs on');
   /* ★ Session P re-base, in place: the burst-ending render moved to `messagesDone` on the batch
      transport, so `paint=` now reports `lastPaintMs` — the wall time of whichever renderLogNow
@@ -29253,7 +29255,7 @@ console.log('★★ Session P — the pre-warm + the batch transport');
      and on load-more the reading anchor disarmed and the view jumped to the bottom. The three pushes must
      be adjacent: nothing between them but the cdperf stamp and the `json != null` test. */
   {
-    const lm = csSliceP(scsP, 'public void loadMessages()');
+    const lm = csSliceP(threadsBack(scsP), 'public void loadMessages()');   // re-based (agt)
     sliceOk(lm, 'SingleChatPage.loadMessages');
     const b = lm.body;
     const iClearEmpty = b.indexOf('Utils.sendUiCommand(this, "clearMessages", "false");');
@@ -29303,7 +29305,7 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     ok(!/Utils\.sendUiCommand\(this,/.test(ins3.body) && count(ins3.body, /push\(batch, /g) >= 8 && /updateMessageReadStatus\(message, channel\);/.test(ins3.body),
       '★★ Session P L2·12: the batch-aware insertMessage issues NO direct sendUiCommand — every row push (' + count(ins3.body, /push\(batch, /g) + ') goes through `push(batch, …)`, so the batch cannot drift from the live wire — and the read-status side effect still runs per row');
     const ins2 = csSliceP(scsP, 'public void insertMessage(FriendMessage message, int channel)');
-    ok(ins2.body.length > 0 && /\{\s*countUnseenArrival\(message\);\s*insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 2,   // re-based (revfix12, P172): + the count of a message that comes while the page is hidden
+    ok(ins2.body.length > 0 && /\{\s*countUnseenArrival\(message, channel\);\s*insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 2,   // re-based (revfix12, P172): + the count of a message that comes while the page is hidden
       '★ Session P L2·12: the public 2-arg insertMessage (the LIVE path StreamProcessor calls) is a delegate with batch = null (after countUnseenArrival, which pushes nothing) — one push per row');
     const pushFn = csSliceP(scsP, 'private void push(UiBatch? batch, string cmd, params string?[] args)');
     const pushIf = csSliceP(pushFn.body, 'if (batch != null)');
@@ -35851,6 +35853,7 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
       if (!/position:\s*(fixed|sticky)/.test(body)) continue;
       if (!/(^|;|\s)(bottom|inset-block-end):\s*0(px)?\s*(;|$)/.test(body)) continue;
       if (/\[data-desktop\]/.test(sel)) continue;
+      if (sel === '.c-agent-th--new') continue;   // agt: the last row of a panel that hangs from the top bar, at most 80 % of the window high: it stands at the end of the panel, 113 px over the edge of a 390 x 844 window (pins-agt/looks.mjs M2); in a low landscape window it reaches the edge: docs/review-brief-agt.md § 3
       if (!/--safe-bottom/.test(body)) chromeMissing.push(tag + ' ' + sel.slice(0, 60));
     }
   };
@@ -37191,7 +37194,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
        && /^(excerpt_senders\[helper_msg\.walletAddress\]|excerptSender)$/.test(p[11])
        && /^SReactionFlags\.has\((helper_msg|fmh)\.walletAddress\)\.ToString\(\)$/.test(p[12])),
     '★ CH6 ②: BOTH addChat pushes (the flush and the lone updateChat) carry the kind as the 11th argument after the command, #944\'s sender as the 12th and #1148\'s reaction heart 13th, LAST (' + addChatSites.length + ' sites — an older shell ignores the tail)');
-  ok(/addChat\(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot(, typingEdge)?(, agent)?\)/.test(homeAD)   /* ★ #1166 r1 (C-M1) re-base: + the typing-edge marker, 14th, LAST */
+  ok(/addChat\(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot(, typingEdge)?(, agent)?(, threads)?\)/.test(homeAD)   /* ★ #1166 r1 (C-M1) re-base: + the typing-edge marker, 14th, LAST */
      && /function excerptFromPush\(raw, statusType, name, excerptKind\)/.test(homeAD)
      && !/function excerptFromRaw|canonEntry\(|#sl-carriers|sl-ex-/.test(homeAD)
      && !/id="sl-ex-/.test(rdAD('src/shells/home.html')),
@@ -41418,7 +41421,7 @@ console.log('#1101–#1107 — session 1');
   /* —— Part 5 (#1106): SECURITY of the shared-items feed (CLAUDE.md ★; the gate section) —— */
   {
     const si = stripCode(rdX('Spixi/Utils/SharedItems.cs'));
-    const cd = stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
+    const cd = threadsBack(stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt): "Show in chat" names the thread, too
     const items = cd.slice(cd.indexOf('current_url.Equals("ixian:sharedItems"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
     const open = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'), cd.indexOf('current_url.Equals("ixian:sharedGroups"'));
     const logs = (si.match(/Logging\.\w+\([^;]*\);/g) || []);
@@ -41533,7 +41536,7 @@ console.log('#1101–#1107 — session 1');
 
   /* —— Part 5 (#1106): the jump — C# widens the window, the chat shell scrolls or says why not —— */
   {
-    const sc = stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
+    const sc = threadsBack(stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs')));   // re-based (agt)
     const apply = sc.slice(sc.indexOf('private void applyPendingJumpWindow(bool reload)'), sc.indexOf('private void pushPendingJump()'));
     const r = {
       capped: /if \(depth < SharedItems\.JumpCap && depth \+ 2 > messagesToShow\)/.test(apply) && /public const int JumpCap = 1000;/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs'))),
@@ -41568,7 +41571,7 @@ console.log('#1101–#1107 — session 1');
 
   /* —— Part 5b (#1107/#1111): Downloads —— */
   {
-    const sp = stripCode(rdX('Spixi/Pages/Settings/SettingsPage.xaml.cs'));
+    const sp = threadsBack(stripCode(rdX('Spixi/Pages/Settings/SettingsPage.xaml.cs')));   // re-based (agt)
     const di = stripCode(rdX('Spixi/Utils/DownloadsIndex.cs'));
     const load = sp.slice(sp.indexOf('private void loadDownloads(bool rescan = true)'), sp.indexOf('public void onDeleteDownloads()'));
     const show = sp.slice(sp.indexOf('current_url.StartsWith("ixian:showDownloadInChat:"'), sp.indexOf('current_url.StartsWith("ixian:deleteDownload:"'));
@@ -42179,7 +42182,7 @@ console.log('#1101–#1107 — session 1');
     /* placement + the shell + C# */
     const ci = stripCode(rdS2('src/components/chat-info.js'));
     const cdh = stripCode(rdS2('src/shells/contact_details.html'));
-    const cd = stripCode(rdS2('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
+    const cd = threadsBack(stripCode(rdS2('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt)
     const show = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedShow:"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
     const css = rdS2('src/styles/components/shared-items.css');
     /* 1:1: LAST, after the danger group; (#46 r1 B3) a room: where it was, ABOVE the unbounded roster */
@@ -42709,11 +42712,15 @@ await (await import(new URL('./pins-revfix12/a-cs.mjs', import.meta.url))).defau
 await (await import(new URL('./pins-syncfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // syncfix (P175): the search for a payment's proof starts at the block that the packet names, behind its switch; the app closes the packets, the headers, the wallet list in this order
 await (await import(new URL('./pins-pushfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfix (P176): no start of the push SDK without an account, no page and no link of the provider, our own permission question, Delete account signs the phone off and shows no push
 await (await import(new URL('./pins-small1/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // small1 (P177): the theme "System" after a start with no screen (Android); a packet with a wrong shape is dropped before anyone reads its tree
+await (await import(new URL('./pins-look1/a-font.mjs', import.meta.url))).default({ ok, root, stripCode, stripCssComments, readFileSync, join });   // look1 (P182): Android's pages show the font of the phone: one place, our own pages only, the stack of today behind it, SOURCE TEXT (limits in its head; the rules run in csh)
+await (await import(new URL('./pins-look1/b-welcome.mjs', import.meta.url))).default({ ok, root, readFileSync, join, JSDOM });   // look1: the picked colours of the first welcome screen (ruling 3267); the other three did not change
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page
 for (const m of ['a-cs', 'b-format', 'b-chat']) await (await import(new URL('./pins-ag2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: the formatting of an agent's answer (the switch and the third argument in C#; the module: vectors, hostile texts, links, limits, every prefix; the chat page: who gets it, "edited", the row that grows, the reader's place)
 for (const m of ['a-cs', 'b-field', 'c-row', 'd-hover']) await (await import(new URL('./pins-ag3/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the message field of an agent chat, on the BUILT chat page, and its switch in C#; the space beside an agent's text
+for (const m of ['a-cs', 'b-page']) await (await import(new URL('./pins-agt/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the threads of a 1:1 chat: the places in C# that ask the two rules, the wipe, the switches (source text; the rules run in csh); the title, the panel and the question before a delete on the BUILT pages
+await (await import(new URL('./pins-train11/a-usings.mjs', import.meta.url))).default({ ok, root });   // train11: a file that names a type of SPIXI.Meta has the namespace in sight (no check compiles most of these files whole; the first red was a whole build)
 for (const mod of ['a-cs', 'b-avatar']) await (await import(new URL('./pins-pushoff/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Android push unsubscribe and the group avatar value: a-cs = the consent order, the stored proof, the one request and its log lines as source text (limits in its head), b-avatar = setAvatarFor refuses ten hostile values on the built chat shell, and the C# origin of a group row's avatar by hash
 for (const mod of ['b-chips', 'c-cs', 'c-row', 'd-scan']) await (await import(new URL('./pins-fixb7/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb7: b-chips = the Chats filter chips' edge fade on the BUILT home shell (a fade only on a side where a chip is cut, the scroll and the keyboard reach every chip, no height change, no string) · c-cs = the OneSignal row switch as source text (the cap, the seed and the verb under PushRowRules, the getter, the start rule, the switch block, the tenth Developer row; limits in its head; the rules run in csh PushRowTests) · c-row = the built Settings page shows no OneSignal row without the cap · d-scan = the scanner opens with no "Allow camera" card when the camera was allowed before and falls back to the card, never to scanning (the store's link re-check runs in csh StoreRecheckTests)
 for (const mod of ['a-words']) await (await import(new URL('./pins-fixb8/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb8: a-words = the ruled privacy texts word for word: the three policy texts in the source, the baked policy and the two bundles, the held summary in the source and its new sentence in the two bundles; and the old sentences of the OneSignal switch in none of them
@@ -42731,6 +42738,7 @@ await (await import(new URL('./pins-revfix1/a-danger.mjs', import.meta.url))).de
 await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // texts1: no danger text of it, id, lt, cn, ja is English; five native error texts in 13 languages; the own word for ban in seven; parameters of the 385 changed texts
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
 for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
+for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

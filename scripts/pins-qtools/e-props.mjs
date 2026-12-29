@@ -84,6 +84,15 @@ const BUBBLE_ALLOW = {
   button: A(['type', 'class', 'title'], ['c-bubble__link']),
   span: A(['class', 'data-self'], ['c-bubble__mention']),
 };
+/* the block with Copy round each <pre> of a bubble (createCodeCopy) is checked whole, then taken out: the rest is the text alone */
+function takeCodeTools(body) {
+  for (const w of [...body.querySelectorAll('.c-fmt-block')]) {
+    const [pre, copy, said] = w.children;
+    must(w.localName === 'div' && w.children.length === 3 && [...w.attributes].map((a) => a.name).join() === 'class,dir' && pre.localName === 'pre' && copy.outerHTML.replace(/<svg.*<\/svg>/, '') === '<button type="button" class="c-code-copy" aria-live="off"><span>Copy</span></button>'
+      && said.outerHTML === '<span class="c-code-copy__said" role="status"></span>', 'the tools of a code block: ' + w.outerHTML.slice(0, 300));
+    w.replaceWith(pre);
+  }
+}
 /* the text a reader sees in a bubble body: text nodes, with a link button read as the URL it carries */
 function bodyText(node) {
   let r = '';
@@ -265,6 +274,7 @@ export default async function (h) {
           const clicks = [];
           const row = bubbleOf(M, v.t, { mention: { names: v.names, self: v.names.slice(0, 1) }, onLinkClick: (u) => clicks.push(u) });
           const body = row.querySelector('.c-bubble__text');
+          takeCodeTools(body);
           checkAllow(body, BUBBLE_ALLOW);
           const re = document.createElement('div'); re.innerHTML = body.innerHTML;
           must(sigOf(re) === sigOf(body), 'serialise → reparse changes the element set');

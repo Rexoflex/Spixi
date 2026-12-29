@@ -319,7 +319,7 @@ namespace SPIXI
             paintedSeen = false;
             friend = fr;
             Title = friend.nickname;
-            selectedChannel = friend.metaData.lastMessageChannel;
+            selectedChannel = SThreads.openOn(friend);
             homePage = home;
             StreamProcessor.fetchFriendsPresence(friend, true);
             applyPlatformPageChrome();   // the strip + inset pass the blank load skipped (ownsSystemBarStrip)
@@ -359,7 +359,7 @@ namespace SPIXI
 
             friend = fr;
             Title = friend.nickname;
-            selectedChannel = friend.metaData.lastMessageChannel;
+            selectedChannel = SThreads.openOn(friend);
 
             loadPage(webView, "chat.html");
 
@@ -548,7 +548,7 @@ namespace SPIXI
                 // of popping the conversation. Display-state only, no payload.
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
-            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
+            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (onThreadsVerb(current_url)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
             {
                 onContactDetails();
             }
@@ -2057,7 +2057,7 @@ namespace SPIXI
 
             warningDisplayed = false;
             unreadIndicatorDisplayed = false;
-            setNickname = ""; agentPushed = AgentChatRules.ChatUnsent;
+            setNickname = ""; agentPushed = AgentChatRules.ChatUnsent; threadsPushed = ThreadsNone;
             setOnlineStatus = false;
             lastGroupCountPushed = null;   // N22: a WebView reload resets identity.sub — re-arm the count push
             lastPresenceKey = null;   // ★ #1103: a WebView reload gets its presence line again
@@ -2151,7 +2151,7 @@ namespace SPIXI
                     }
 
                     long cdLoad0 = openClock.ElapsedMilliseconds;   // ★ Session I [CDPERF]
-                    loadMessages();
+                    loadShown();
                     cdperf("load", "n=" + lastLoadPushed + " bg=" + (openClock.ElapsedMilliseconds - cdLoad0) + "ms");
 
                     Utils.sendUiCommand(this, "onChatScreenLoaded");
@@ -2264,7 +2264,7 @@ namespace SPIXI
                 }
             }
 
-            SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(str), selectedChannel);
+            toWords(); SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(str), selectedChannel);
             byte[] spixi_msg_bytes = spixi_message.getBytes();
 
             // store the message and display it
@@ -2985,7 +2985,7 @@ namespace SPIXI
             {
                 transfer.preview = opts.preview;
             }
-            transfer.channel = selectedChannel;
+            toWords(); transfer.channel = selectedChannel;
             sendPreparedStage = 1;   // ★ #46 r1 A N4: the transfer holds the stream now
             sendPreparedUid = transfer.uid;
             if (friend.bot || friend.type == FriendType.Group)
@@ -4543,7 +4543,7 @@ namespace SPIXI
             {
                 return;
             }
-            EventHandler? handler = null;
+            EventHandler? handler = null; int rowChannel = selectedChannel;
             handler = (s, e) =>
             {
                 try
@@ -4557,7 +4557,7 @@ namespace SPIXI
                     }
                     if (!isDisposed)
                     {
-                        refreshAppRow(row, selectedChannel);
+                        refreshAppRow(row, rowChannel);
                     }
                 }
                 catch (Exception ex)
@@ -5260,7 +5260,7 @@ namespace SPIXI
                         CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), selectedChannel);   // ★ #1155 r3 m2: the blanked row reaches disk before a quick re-open
                         friend.deleteMessage(msg_id, selectedChannel);
                         ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // ★ photo1a review round 1 (F2): the reported row is blanked — its kept thumbnail and peaks go with it (never throws)
-                        CoreMessageWriter.clearDeletedLast(friend, msg_id);   // ★ 7b #46 r1 (A-MINOR-1): same as the delete below
+                        SLastMessage.afterDelete(friend, msg_id);   // ★ 7b #46 r1 (A-MINOR-1): same as the delete below
                     }
                     break;
 
@@ -5319,7 +5319,7 @@ namespace SPIXI
                             // the chats row learns it NOW, not at the next full flush.
                             UIHelpers.refreshChatRow(friend);
                         }
-                        if (CoreMessageWriter.clearDeletedLast(friend, msg_id))   // ★ 7b #46 r1 (A-MINOR-1): a miss left the text in the saved excerpt (F9)
+                        if (SLastMessage.afterDelete(friend, msg_id))   // ★ 7b #46 r1 (A-MINOR-1): a miss left the text in the saved excerpt (F9)
                         {
                             UIHelpers.refreshChatRow(friend);
                         }
@@ -5630,9 +5630,9 @@ namespace SPIXI
         private static long jumpAtMs = 0;
         private const long JumpTtlMs = 15000;   // (#46 r1 A2) an open that never happened must not jump a LATER, unrelated open
 
-        public static void requestJump(Friend friend, string idHex, int depth)
+        public static void requestJump(Friend friend, string idHex, int depth, int? channel = null)
         {
-            SingleChatPage? open = Utils.getChatPage(friend);
+            SingleChatPage? open = Utils.getChatPage(friend); if (channel != null) SThreads.want(friend, channel);
             lock (jumpLock)
             {
                 jumpAddr = friend.walletAddress.ToString();
@@ -5643,7 +5643,7 @@ namespace SPIXI
             if (open != null && open.pageLoaded)
             {
                 // (#46 r3 R3-9) a page still STAGING (not loaded) takes the jump in its own onLoad → loadMessages
-                MainThread.BeginInvokeOnMainThread(() => open.applyPendingJumpWindow(true));
+                MainThread.BeginInvokeOnMainThread(() => { if (!open.openWanted()) open.applyPendingJumpWindow(true); });
             }
         }
 
@@ -5839,7 +5839,7 @@ namespace SPIXI
                 {
                     Logging.warn("[P0] reattach n=" + reattached);   // ★ #1155: the CORE-8 race happened (a count, no address)
                 }
-                healLastMessage(arrivalKey, readChannel, messages);   // ★ 7b (#1223): F9 — the saved excerpt's message, put back
+                healLastMessage(arrivalKey, readChannel, messages); if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);   // ★ 7b (#1223): F9 — the saved excerpt's message, put back
             }
             if (P1Perf.enabled && olderLines)
             {
@@ -5925,9 +5925,9 @@ namespace SPIXI
                 }
                 if (olderFallbackDrop(olderJob, prepend)) { return; }   // ★ histcs #46 r2 (S2 MINOR-1/-2): a background page whose anchor another load replaced drops HERE, before the fallback's side effects (the unread zero, the reaction flag, the fileRowsShown wipe, the row binds)
                 bool entersLater = !prepend && enterWaits();   // a page that is still hidden: the count and the heart wait (SingleChatPage.Seen.cs)
-                if (!prepend && !entersLater && friend.metaData.unreadMessageCount > 0)   // ★ #1166 B2: entering the chat zeroes the count, a prepend never does
+                if (!prepend && !entersLater && SThreads.unreadOf(friend, readChannel) > 0)   // ★ #1166 B2: entering the chat zeroes the count, a prepend never does
                 {
-                    friend.metaData.unreadMessageCount = 0;
+                    SThreads.seen(friend, readChannel);
                     friend.saveMetaData();
                     zeroedUnread = true;   // ★ #1175: + the true row, after the lock (pushZeroedChatRow)
                     // iOS-8 (#283): announce the zeroed count to the chats list NOW.
@@ -5942,7 +5942,7 @@ namespace SPIXI
                     // message flags, and a requestAdd is never markable-read, so for a chat whose
                     // unread was the accepted-request row the recount comes back >= 1 and this
                     // "zeroing" push re-asserted the very badge it was meant to clear.
-                    UIHelpers.setContactStatus(friend.walletAddress, friend.online, 0, "", 0);
+                    UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);
                 }
                 if (!prepend && !entersLater)
                 {
@@ -5993,7 +5993,7 @@ namespace SPIXI
                      * silently dropped that row's reactions, which the per-row transport delivered (r12). */
                     try
                     {
-                        insertMessage(message, selectedChannel, batch);
+                        insertMessage(message, SThreads.on(friend) ? readChannel : selectedChannel, batch);
                         lastLoadPushed++;
                     }catch(Exception e)
                     {
@@ -6419,7 +6419,7 @@ namespace SPIXI
 
         public void insertMessage(FriendMessage message, int channel)
         {
-            countUnseenArrival(message);
+            countUnseenArrival(message, channel);
             insertMessage(message, channel, null);   // ★ Session P: the LIVE path — one push per row, unchanged
         }
 
@@ -7268,11 +7268,11 @@ namespace SPIXI
         {
             if (readWaits(message, channel)) return;   // the page is still hidden: the mark and the receipt wait
             bool front = wasSeen || App.isInForeground;   // a step that waited: the user saw the row, also when the app goes away now
-            if (front && friend.metaData.unreadMessageCount > 0)
+            if (front && SThreads.unreadOf(friend, channel) > 0)
             {
                 // TODO improve this by reducing the number of unread messages by unread message
                 // TODO make sure to handle edge cases like deleted message
-                friend.metaData.unreadMessageCount = 0;
+                SThreads.seen(friend, channel);
                 friend.saveMetaData();
             }
             if (front)
@@ -7328,15 +7328,15 @@ namespace SPIXI
             {
                 return;
             }
-            if (friend.metaData.unreadMessageCount > 0)
+            if (SThreads.unreadOf(friend, selectedChannel) > 0)
             {
-                friend.metaData.unreadMessageCount = 0;
+                SThreads.seen(friend, selectedChannel);
                 friend.saveMetaData();
                 // ★ #1175 (#46 F1-1): the literal 0 into HomePage's status CACHE too (iOS-31 leg A, as loadMessages does).
                 // A presence push (Node.cs) may have cached the OLD count; the next tick flushes that cache AFTER the row
                 // push below (HomePage tick: loadChats, then updateContactStatus), which put the badge back. timestamp 0 =
                 // the display-only push: it overwrites the cached unread (HomePage.setContactStatus leg B(ii)).
-                UIHelpers.setContactStatus(friend.walletAddress, friend.online, 0, "", 0);
+                UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);
                 pushZeroedChatRow();   // ★ #1175: this zero pushed nothing at all before (the row kept its badge)
             }
             clearReactionFlag();   // ★ #1148 (4)
@@ -9391,7 +9391,7 @@ namespace SPIXI
          *  `stored` turns true the moment Core holds the message. */
         private bool sendVoiceInline(string text, ref bool stored)
         {
-            SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(text), selectedChannel);
+            toWords(); SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(text), selectedChannel);
             byte[] spixi_msg_bytes = spixi_message.getBytes();
             FriendMessage? friend_message = Node.addMessageWithType(null, FriendMessageType.standard, friend.walletAddress, selectedChannel, text, true, null, 0, true, true, spixi_msg_bytes.Length);
             if (friend_message == null)
@@ -10458,7 +10458,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "setNickname", friend.nickname);
                 setNickname = friend.nickname;
             }
-            SAgentChat.push(this, friend, ref agentPushed);
+            SAgentChat.push(this, friend, ref agentPushed); pushThreads();
             if (friend.bot)
             {
                 // #288 review: the unlock edge lives ONLY in the non-bot branch below. A

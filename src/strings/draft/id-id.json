@@ -1090,5 +1090,12 @@
   "clickToLoad": "Klik untuk memuat",
   "fileWaiting": "Menunggu",
   "keepOpenShort": "{0} · jangan tutup Spixi",
-  "largeField": "Kolom pesan besar"
+  "largeField": "Kolom pesan besar",
+  "threads": "Utas",
+  "threadNew": "Utas baru",
+  "threadMain": "Obrolan utama",
+  "threadOther": "Utas {n}",
+  "threadsMore": "Utas lama",
+  "threadElsewhere": "Ditambahkan ke obrolan utama.",
+  "threadsDeleted": "Semua utas obrolan ini akan dihapus."
 }

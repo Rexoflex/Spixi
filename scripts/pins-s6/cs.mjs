@@ -13,6 +13,7 @@
  *   SingleChatPage addFile push: drop the fTransfer argument                 → #1177 C#
  *   en-us.txt notification-file = File received                              → #1178 copy
  *   Node: fileHeader back to notificationTextForType                          → #1178 C# */
+import { threadsBack } from '../pins-ag1/undo.mjs';   // the hooks of the threads out (exact texts; pins-agt/a-cs holds them)
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -72,7 +73,7 @@ export default async function (h) {
   /* ———— #1175 C#: after the zero + save, BOTH sites push the literal 0 into the status cache AND the true row
      (UIHelpers.pushChatRowLive: a lone addChat when HomePage is live, the flag ONLY when it is not — #46 F1-1/F1-2) ———— */
   await guard('#1175 C#', async () => {
-    const sc = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
+    const sc = stripCode(threadsBack(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs')));
     const load = sc.slice(sc.indexOf('public void loadMessages()'), sc.indexOf('private void pushZeroedChatRow()'));
     const zeroBlock = /friend\.metaData\.unreadMessageCount\s*=\s*0;\s*friend\.saveMetaData\(\);\s*zeroedUnread\s*=\s*true;\s*UIHelpers\.setContactStatus\(friend\.walletAddress,\s*friend\.online,\s*0,\s*"",\s*0\);/.test(load);
     const afterLock = /lock\s*\(messages\)[\s\S]*\}\s*if\s*\(zeroedUnread\)\s*\{\s*pushZeroedChatRow\(\);\s*\}\s*\}\s*$/.test(load);
@@ -88,7 +89,7 @@ export default async function (h) {
 
   /* ———— #1176 C#: Show in chat beside the open chat = the jump only ———— */
   await guard('#1176 C#', async () => {
-    const cd = stripCode(rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
+    const cd = stripCode(threadsBack(rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));
     const hp = stripCode(rd('Spixi/Pages/Home/HomePage.xaml.cs'));
     const show = cd.slice(cd.indexOf('ixian:sharedShow:'), cd.indexOf('ixian:sharedOpen:", StringComparison'));
     const open = cd.slice(cd.indexOf('ixian:sharedOpen:", StringComparison'), cd.indexOf('ixian:sharedGroups'));
@@ -153,7 +154,7 @@ export default async function (h) {
 
   /* ———— #1177 C#: addFile carries incomingTransferArg LAST; the empty-uid guard; the rule decides ———— */
   await guard('#1177 C#', async () => {
-    const sc = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
+    const sc = stripCode(threadsBack(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs')));
     const pushLast = /string fTransfer\s*=\s*incomingTransferArg\(message,\s*uid\);\s*deliveryTicks\([^;]*;\s*push\(batch,\s*"addFile",[^;]*fSent\.ToString\(\),\s*fTransfer,\s*fLocal,\s*fVoice,\s*fGroup,\s*fPlayed,\s*fSize\);/.test(sc);   // ★ #1190 re-base: + arg 16 fLocal · ★ #1208 re-base: + arg 17 fVoice · ★ S9 A1 re-base: + arg 18 fGroup · ★ S11 G re-base (#1263): + arg 20 fSize (pins-s11/g-cs.mjs)
     const fn = sc.slice(sc.indexOf('private static string incomingTransferArg('), sc.indexOf('private static string incomingTransferArg(') + 1200);
     const guardUid = /if\s*\(message\.localSender\s*\|\|\s*message\.completed\s*\|\|\s*string\.IsNullOrEmpty\(uid\)\)\s*\{\s*return "";\s*\}/.test(fn);
@@ -185,7 +186,7 @@ export default async function (h) {
 
   /* ———— #1178 C#: the offer path uses the new keys; never the file name ———— */
   await guard('#1178 C#', async () => {
-    const nd = stripCode(rd('Spixi/Meta/Node.cs'));
+    const nd = stripCode(threadsBack(rd('Spixi/Meta/Node.cs')));
     const site = /string notifText\s*=\s*type\s*==\s*FriendMessageType\.fileHeader\s*\?\s*\(voiceFileNotificationText\(friend,\s*friend_message\)\s*\?\?\s*fileOfferNotificationText\(friend,\s*friend_message,\s*sender_address\)\)\s*:\s*voiceNotificationText\(friend,\s*type,\s*friend_message\)\s*\?\?\s*notificationTextForType\(type\);/.test(nd);   // ★ #1208 re-base: an inline voice text gets its own label (pins-s7/core.mjs)
     const fnStart = nd.indexOf('private static string fileOfferNotificationText(');
     const fn = nd.slice(fnStart, nd.indexOf('public static FriendMessage? addMessageWithType(FriendMessageType type', fnStart));

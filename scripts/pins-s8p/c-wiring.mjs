@@ -149,7 +149,7 @@ export default async function (h) {
     const iSelf = ol.indexOf('selfAvatarPushed = null;');
     const seq = /selfAvatarPushed = null;\s*selfAvatarDoc = true;\s*pushSelfAvatar\(\);/.test(ol);
     const iTask = ol.indexOf('Task.Run(async () =>');
-    const iLoad = ol.indexOf('loadMessages();');
+    const iLoad = ol.indexOf('loadShown();');
     const order = iReady >= 0 && iSelf > iReady && iTask > iSelf && iLoad > iSelf && count(ol, /pushSelfAvatar\(\);/g) === 1;
     ok(seq && order,
       'S8p A1 self avatar order (#1240): onLoad resets this document\'s told value and asks for setSelfAvatar ONCE, after onChatScreenReady (the shell\'s reset) and BEFORE the history (the Task.Run that runs loadMessages): a cached / known value is told synchronously there (A4), a value still being made lands later — '

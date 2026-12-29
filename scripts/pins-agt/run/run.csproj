@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The real Ixian-Core, the app files below, and the bodies that thread-run.mjs cuts out (gen/). -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>annotations</Nullable><NoWarn>$(NoWarn);CS0618;CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS1998;CS4014;CS8632;SYSLIB0021;SYSLIB0023;SYSLIB0045</NoWarn>
+    <DefineConstants>$(DefineConstants);__ROCKS_DB_SHARP__</DefineConstants><DefineConstants Condition="'$(Threads)' == 'true'">$(DefineConstants);THREADS</DefineConstants>
+    <AssemblyName>run</AssemblyName><InvariantGlobalization>true</InvariantGlobalization><ServerGarbageCollector>false</ServerGarbageCollector></PropertyGroup>
+  <Import Project="$(CoreRoot)/IXICore.projitems" Label="Shared" />
+  <PropertyGroup><U>$(SpixiRoot)/Spixi/Utils</U></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(U)/ArrivalGuard.cs;$(U)/CoreMessageWriter.cs;$(U)/ChatHeal.cs;$(U)/UnreadRule.cs;$(U)/SystemLineRules.cs;$(U)/PrivacyRules.cs;$(U)/SeenGate.cs;$(U)/S16FixRules.cs;$(U)/PhotoRules.cs;$(U)/VoiceCodec.cs;$(U)/ReplyQuote.cs;$(U)/FileRowRules.cs" />
+    <Compile Include="$(SpixiRoot)/Spixi/Pages/Chat/SingleChatPage.Seen.cs;$(SpixiRoot)/Spixi/Network/SpixiPendingMessageProcessor.cs;$(SpixiRoot)/Spixi/Meta/SpixiLocalStorageCallbacks.cs" />
+    <Compile Include="$(U)/ThreadRules.cs;$(SpixiRoot)/Spixi/Meta/SThreads.cs;$(U)/LastMessageRule.cs;$(SpixiRoot)/Spixi/Meta/SLastMessage.cs" Condition="'$(Threads)' == 'true'" />
+    <Reference Include="$(LibDir)/*.dll" Condition="'$(LibDir)' != ''" /><None Include="$(LibDir)/*.so" CopyToOutputDirectory="Always" Condition="'$(LibDir)' != ''" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(LibDir)' == ''">
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" /><PackageReference Include="Mono.Nat" Version="3.0.4" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" /><PackageReference Include="RocksDB" Version="10.4.2.64152" />
+  </ItemGroup>
+</Project>

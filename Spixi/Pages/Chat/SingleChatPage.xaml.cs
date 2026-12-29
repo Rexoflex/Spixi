@@ -471,7 +471,7 @@ namespace SPIXI
             VoiceClips.interruptHost(this, "left");   // ★ #1208 (S7): the page leaves — a recording stops and is kept, a clip stops
             clearPendingVoicePlay(null);   // ★ #46 r1 A M3 / r2 MAJOR: nothing plays later; a document that survives hears `stopped`
             webView = null;
-            base.OnDisappearing();
+            base.OnDisappearing(); leftCovered = !isDisposed;   // still on the stack: a page came over it
             if (isDisposed)
             {
                 dropMediaBatch();   // ★ S9 #46 r1 m-2: the page is torn down (base.OnDisappearing disposed it) — its prepared photos go
@@ -710,6 +710,7 @@ namespace SPIXI
 
                 if (File.Exists(fm.filePath))
                 {
+                    FileMatch.opened(fm, fm.filePath);
                     SFileOperations.open(fm.filePath);
                 }
                 else if (fm.localSender && SharedItems.localPathOf(fm) is string sentNow)
@@ -723,7 +724,7 @@ namespace SPIXI
                     string path = Path.Combine(TransferManager.downloadsPath, filename);
                     if (File.Exists(path))
                     {
-                        SFileOperations.open(path);
+                        FileMatch.opened(fm, path); SFileOperations.open(path);
                     }
                 }
             }
@@ -2205,7 +2206,7 @@ namespace SPIXI
                     Preferences.Default.Set("rating_action", "show");
                 }
 
-                if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
+                notesWhenSeen();
 
                 UIHelpers.refreshAppRequests = true;
                 UIHelpers.shouldRefreshContacts = true;
@@ -7267,7 +7268,7 @@ namespace SPIXI
 
         private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)
         {
-            if (readWaits(message, channel)) return;   // the page is still hidden: the mark and the receipt wait
+            if (!wasSeen && readWaits(message, channel)) return;   // the user cannot see it yet: the mark and the receipt wait
             bool front = wasSeen || App.isInForeground;   // a step that waited: the user saw the row, also when the app goes away now
             if (front && SThreads.unreadOf(friend, channel) > 0)
             {
@@ -7280,11 +7281,10 @@ namespace SPIXI
             {
                 clearReactionFlag();   // ★ #1148 (4)
             }
-            if (!message.read && !message.localSender && front && message.type != FriendMessageType.requestAdd)
+            if (!message.localSender && front && message.type != FriendMessageType.requestAdd && claimRead(message))
             {
                 message.sent = true;
                 message.confirmed = true;
-                message.read = true;
 
                 IxianHandler.localStorage.requestWriteMessages(friend.walletAddress, channel);
 
@@ -10651,7 +10651,7 @@ namespace SPIXI
         public override void onResume()
         {
             base.onResume(); bool wasSeen = seenGate.isSeen; seenCheck();   // the steps that waited do it themselves
-            if (wasSeen) updateMessagesReadStatus();
+            if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();
 
             int unreadCount = FriendList.getUnreadMessageCount();
             if (unreadCount == 0)

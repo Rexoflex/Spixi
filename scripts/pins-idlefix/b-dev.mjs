@@ -23,13 +23,13 @@
  *   values are the bad lengths; the rule of each row is unchanged.
  * train7 re-base: eleven digits (pushrow of fixb7 the eleventh and last row, after openfail), "only it" covers the ten other rows,
  *   ten and twelve values are the bad lengths; the rule of each row is unchanged.
- * Eighteen digits (the two rows of the threads, phonefont, then agentwork, are the last): seventeen and nineteen values are the bad lengths; no rule changed.
+ * Nineteen digits (the two rows of the threads, phonefont, then agentwork, are the last): eighteen and twenty values are the bad lengths; no rule changed.
  * LIMITS: jsdom lays nothing out (the row is not measured or seen); the label is compared as text; C#'s side (the 7th value
  *   is the stored flagUnobservedRateLimit, absent = 1; the verb stores it in dev mode only) is csh SwitchRowTests and
  *   pins-mediagate2/b-cs. Deliberate breaks (#802): scripts/pins-idlefix/breaks-b.mjs. */
 const NAME = 'unobservedlimit';
 const LABEL = 'Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)';
-const OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'agentwork']; // renewkeys re-base: the ninth row; honesttick re-base: the tenth row; train7 re-base: the eleventh row (pushrow of fixb7)
+const OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork']; // renewkeys re-base: the ninth row; honesttick re-base: the tenth row; train7 re-base: the eleventh row (pushrow of fixb7)
 const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {

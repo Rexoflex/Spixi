@@ -56,10 +56,10 @@ export default async function (h) {
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const T = '★ devrows';
   const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause',
-    'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'agentwork']; // renewkeys re-base: the ninth row ("addagain", AddAgainFlags.OnKey); honesttick re-base: the tenth ("openfail", OpenFailFlags.OnKey) is appended; train7 re-base: the eleventh ("pushrow", PushRowFlags.OnKey) of fixb7 is appended last; rule unchanged
+    'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork']; // renewkeys re-base: the ninth row ("addagain", AddAgainFlags.OnKey); honesttick re-base: the tenth ("openfail", OpenFailFlags.OnKey) is appended; train7 re-base: the eleventh ("pushrow", PushRowFlags.OnKey) of fixb7 is appended last; rule unchanged
   const KEYS = ['MediaAutoFlags.AutoWordKey', 'MediaWordFlags.SettingsWordKey', 'MediaWordFlags.ResendKey', 'MemoryFlags.MemCollectKey',
     'MemoryFlags.CacheTrimKey', 'MemoryFlags.InvSkipBlockKey', 'UnobservedFlags.RateLimitKey', 'NetPauseFlags.PauseKey',
-    'AddAgainFlags.OnKey', 'OpenFailFlags.OnKey', 'PushRowFlags.OnKey', 'AgentLookFlags.OnKey', 'AgentFormatFlags.OnKey', 'AgentFieldFlags.OnKey', 'EveryThreadFlags.OnKey', 'AgentThreadFlags.OnKey', 'PhoneFontFlags.OnKey', 'AgentWorkFlags.WorkKey']; // renewkeys re-base: the ninth key; honesttick re-base: the tenth; train7 re-base: the eleventh
+    'AddAgainFlags.OnKey', 'OpenFailFlags.OnKey', 'PushRowFlags.OnKey', 'AgentLookFlags.OnKey', 'AgentFormatFlags.OnKey', 'AgentFieldFlags.OnKey', 'EveryThreadFlags.OnKey', 'AgentThreadFlags.OnKey', 'PhoneFontFlags.OnKey', 'SeenNowFlags.Key', 'AgentWorkFlags.WorkKey']; // renewkeys re-base: the ninth key; honesttick re-base: the tenth; train7 re-base: the eleventh
   const VERBS = NAMES.flatMap((n) => ['ixian:devflash:' + n + ':0', 'ixian:devflash:' + n + ':1']);
 
   const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');

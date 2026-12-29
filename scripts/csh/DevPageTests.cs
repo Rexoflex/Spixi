@@ -12,7 +12,8 @@ using SPIXI;
 namespace SPIXI.Meta { public static class SMoments { public static int resets; public static void resetForDev() { resets++; } } }
 namespace SPIXI
 {
-    public static partial class Utils { public static List<string> sent = new List<string>(); public static void sendUiCommand(DevPage page, string command, params string[] args) { sent.Add(command + "(" + string.Join("|", args) + ")"); }
+    public static partial class Utils { public static Microsoft.Maui.Controls.Page? pushed; public static Microsoft.Maui.Controls.Page[] navigationStackSnapshot() => pushed == null ? new Microsoft.Maui.Controls.Page[0] : new[] { pushed };   /* over the home page */
+        public static List<string> sent = new List<string>(); public static void sendUiCommand(DevPage page, string command, params string[] args) { sent.Add(command + "(" + string.Join("|", args) + ")"); }
         public static void sendUiCommand(SingleChatPage page, string command, params string[] args) { lock (page.pushes) page.pushes.Add(command + "(" + string.Join("|", args) + ")"); } }
     public partial class DevPage
     {

@@ -82,7 +82,7 @@ export default async function (h) {
   const resume = body(APP, 'protected override void OnResume()');
   const onRes = body(SCP, 'public static void spareKeepOnResume()');
   const r = {
-    resumeCall: /^\{\s*base\.OnResume\(\);\s*isInForeground = true;\s*#if ANDROID\s*SpixiContentPage\.spareKeepOnResume\(\);\s*#endif\s*Node\.resume\(\);/.test(resume)
+    resumeCall: /^\{\s*base\.OnResume\(\);\s*(?:returnBegins\(\);\s*)?isInForeground = true;\s*#if ANDROID\s*SpixiContentPage\.spareKeepOnResume\(\);\s*#endif\s*Node\.resume\(\);/.test(resume)
       && treeCount(/\bspareKeepOnResume\(/g) === 2,
     limitFirst: /next = SpareKeepRules\.atResume\(spareKeepState, spareKeepTickElapsedMs\(\), spareKeepWallElapsedMs\(\)\);/.test(onRes)
       && /if \(next != SpareKeepRules\.Proving\)\s*\{\s*dropKeptSpare\(op\);\s*return;\s*\}\s*_ = Task\.Run\(\(\) => MainThread\.BeginInvokeOnMainThread\(\(\) => startSpareKeepProof\(op\)\)\);\s*\}$/.test(onRes)

@@ -322,7 +322,7 @@ export default async function (h) {
 
   /* ———— interrupts: leave · background · a call · a voice play → the recording stops and is KEPT; the clip stops ———— */
   await guard('interrupts', async () => {
-    const leave = /protected override void OnDisappearing\(\)\s*\{\s*VoiceClips\.interruptHost\(this,\s*"left"\);\s*clearPendingVoicePlay\(null\);\s*webView = null;\s*base\.OnDisappearing\(\);\s*if \(isDisposed\)\s*\{\s*dropMediaBatch\(\);\s*(?:mediaRevoke\(\);\s*)?\}\s*\}/.test(SCP);   /* ★ S9 A1 #46 r1 re-base (m-2): a torn-down page drops its prepared photos after the base teardown */ /* ★ imgurl re-base: + `mediaRevoke();` accepted OPTIONALLY after dropMediaBatch() (pins-imgurl/b-page b6 requires it) */
+    const leave = /protected override void OnDisappearing\(\)\s*\{\s*VoiceClips\.interruptHost\(this,\s*"left"\);\s*clearPendingVoicePlay\(null\);\s*webView = null;\s*base\.OnDisappearing\(\);\s*leftCovered = !isDisposed;[^\n]*\s*if \(isDisposed\)\s*\{\s*dropMediaBatch\(\);\s*(?:mediaRevoke\(\);\s*)?\}\s*\}/.test(SCP);   /* ★ S9 A1 #46 r1 re-base (m-2): a torn-down page drops its prepared photos after the base teardown */ /* ★ imgurl re-base: + `mediaRevoke();` accepted OPTIONALLY after dropMediaBatch() (pins-imgurl/b-page b6 requires it) */
     const bg = /#if ANDROID \|\| IOS\s*SPIXI\.VoIP\.VoiceClips\.interruptAll\("background"\);\s*#endif/.test(bodyOf(APP, 'protected override void OnSleep()'));
     const call = (VOIP.match(/VoiceClips\.interruptAll\("call"\);/g) || []).length === 2
       && bodyOf(VOIP, 'public static void initiateCall(Friend friend)').includes('VoiceClips.interruptAll("call");')

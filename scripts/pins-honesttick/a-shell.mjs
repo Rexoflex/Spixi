@@ -45,7 +45,7 @@ const HOSTILE = '<img src=x onerror="window.__pwn=1"><b>pwn</b>';
 /* the dev shell */
 const DEV_NAME = 'openfail';
 const DEV_LABEL = 'Chat: a message that cannot be decrypted stores no empty row and sends no receipt; one row "A message could not be opened." — flagOpenFail (next start)';
-const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'agentwork'];   // train7 re-base: the eleventh row pushrow (fixb7) is one of the others
+const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork'];   // train7 re-base: the eleventh row pushrow (fixb7) is one of the others
 const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {

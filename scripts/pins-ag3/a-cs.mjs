@@ -35,7 +35,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   row('a2', 'the switch: read once at the start, after the switch of the formatting; its value is asked at the push only', {
-    init: count(FLAGS, 'AgentFormatFlags.read(); AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); AgentWorkFlags.read(); bool dev = false;') === 1 && only(/AgentFieldFlags\.read\(/g, SF_F),
+    init: count(FLAGS, 'AgentFormatFlags.read(); AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); bool dev = false;') === 1 && only(/AgentFieldFlags\.read\(/g, SF_F),
     oneReader: only(/AgentFieldFlags\s*\.\s*On\b/g, AG_F),
   });
 

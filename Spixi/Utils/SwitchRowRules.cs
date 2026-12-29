@@ -25,6 +25,7 @@ public static class SwitchRowRules
         ("everythread", EveryThreadFlags.OnKey),
         ("agentthreads", AgentThreadFlags.OnKey),
         ("phonefont", PhoneFontFlags.OnKey),
+        ("seennow", SeenNowFlags.Key),
         ("agentwork", AgentWorkFlags.WorkKey) };
 
     /** `ixian:devflash:<name>:<tail>` for a name of Rows → its key and the tail after "<name>:" (the caller checks the tail

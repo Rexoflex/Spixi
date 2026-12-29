@@ -23,7 +23,8 @@
 // The fourteenth row `agentfield` -> flagAgentField (AgentFieldFlags.OnKey), absent = 1 (ON); its own tests: AgentChatTests.the_field_switch_and_its_row.
 // The fifteenth row `everythread` -> flagEveryThread and the sixteenth `agentthreads` -> flagAgentThreads, both absent = 1 (ON); their own tests: ThreadTests.the_switches_and_their_rows.
 // The seventeenth row `phonefont` -> flagPhoneFont (PhoneFontFlags.OnKey), absent = 1 (ON); its own tests: PhoneFontTests.pf_the_switch_and_its_row.
-// The eighteenth row `agentwork` -> flagAgentWork (AgentWorkFlags.WorkKey), absent = 1 (ON); its own tests: AgentWorkTests.the_switch_off_is_the_app_without_it.
+// The eighteenth row `seennow` -> flagSeenNow (SeenNowFlags.Key), absent = 1 (ON); its own tests: RevFix6Tests.the_switch_and_its_row.
+// The nineteenth row `agentwork` -> flagAgentWork (AgentWorkFlags.WorkKey), absent = 1 (ON); its own tests: AgentWorkTests.the_switch_off_is_the_app_without_it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,8 +35,8 @@ using SPIXI;
 [TestClass]
 public class SwitchRowTests
 {
-    private static readonly string[] WantNames = { "mediaautoword", "mediasettings", "mediaresend", "memcollect", "cachetrim", "invskipblock", "unobservedlimit", "netpause", "addagain", "openfail", "pushrow", "agentlook", "agentformat", "agentfield", "everythread", "agentthreads", "phonefont", "agentwork" };
-    private static readonly string[] WantKeys = { "flagMediaAutoWord", "flagMediaSettingsWord", "flagMediaWordResend", "flagMemCollect", "flagCacheTrim", "flagInvSkipBlock", "flagUnobservedRateLimit", "flagNetPause", "flagAddAgain", "flagOpenFail", "flagPushRow", "flagAgentLook", "flagAgentFormat", "flagAgentField", "flagEveryThread", "flagAgentThreads", "flagPhoneFont", "flagAgentWork" };
+    private static readonly string[] WantNames = { "mediaautoword", "mediasettings", "mediaresend", "memcollect", "cachetrim", "invskipblock", "unobservedlimit", "netpause", "addagain", "openfail", "pushrow", "agentlook", "agentformat", "agentfield", "everythread", "agentthreads", "phonefont", "seennow", "agentwork" };
+    private static readonly string[] WantKeys = { "flagMediaAutoWord", "flagMediaSettingsWord", "flagMediaWordResend", "flagMemCollect", "flagCacheTrim", "flagInvSkipBlock", "flagUnobservedRateLimit", "flagNetPause", "flagAddAgain", "flagOpenFail", "flagPushRow", "flagAgentLook", "flagAgentFormat", "flagAgentField", "flagEveryThread", "flagAgentThreads", "flagPhoneFont", "flagSeenNow", "flagAgentWork" };
 
     /** The DevPage branch's store decision, word for word: dev mode on, a name of the table, a tail of exactly "0" / "1". */
     private static bool apply(bool devMode, string? url)
@@ -72,7 +73,7 @@ public class SwitchRowTests
         Assert.AreEqual(string.Join(",", WantNames), string.Join(",", SwitchRowRules.Rows.Select(r => r.Name)), "the names in the contract's order");
         Assert.AreEqual(string.Join(",", WantKeys), string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)), "the keys in the same order");
         Assert.AreEqual(MediaAutoFlags.AutoWordKey + "," + MediaWordFlags.SettingsWordKey + "," + MediaWordFlags.ResendKey + ","
-            + MemoryFlags.MemCollectKey + "," + MemoryFlags.CacheTrimKey + "," + MemoryFlags.InvSkipBlockKey + "," + UnobservedFlags.RateLimitKey + "," + NetPauseFlags.PauseKey + "," + AddAgainFlags.OnKey + "," + OpenFailFlags.OnKey + "," + PushRowFlags.OnKey + "," + AgentLookFlags.OnKey + "," + AgentFormatFlags.OnKey + "," + AgentFieldFlags.OnKey + "," + EveryThreadFlags.OnKey + "," + AgentThreadFlags.OnKey + "," + PhoneFontFlags.OnKey + "," + AgentWorkFlags.WorkKey, string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)),
+            + MemoryFlags.MemCollectKey + "," + MemoryFlags.CacheTrimKey + "," + MemoryFlags.InvSkipBlockKey + "," + UnobservedFlags.RateLimitKey + "," + NetPauseFlags.PauseKey + "," + AddAgainFlags.OnKey + "," + OpenFailFlags.OnKey + "," + PushRowFlags.OnKey + "," + AgentLookFlags.OnKey + "," + AgentFormatFlags.OnKey + "," + AgentFieldFlags.OnKey + "," + EveryThreadFlags.OnKey + "," + AgentThreadFlags.OnKey + "," + PhoneFontFlags.OnKey + "," + SeenNowFlags.Key + "," + AgentWorkFlags.WorkKey, string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)),
             "the keys are the switch consts");
         foreach (string n in SwitchRowRules.Rows.Select(r => r.Name))
         {
@@ -100,7 +101,7 @@ public class SwitchRowTests
         foreach (string bad in new[] { "ixian:devflash:mediaauto:1", "ixian:devflash:media:1", "ixian:devflash:mem:0", "ixian:devflash:cache:1",
             "ixian:devflash:mediaautowordx:1", "ixian:devflash:mediaautoword", "ixian:devflash:memcollect", "ixian:devflash:mediagate:1",
             "ixian:devflash:safeappid:0", "ixian:devflash:warmidle:1", "ixian:devflash:candidate:1", "ixian:devflash:MEDIAAUTOWORD:1",
-            "ixian:devflash:Memcollect:0", "IXIAN:DEVFLASH:cachetrim:0", "ixian:devflash:netpaus:1", "ixian:devflash:netpausex:1", "ixian:devflash:netpause", "ixian:devflash:NETPAUSE:1", "ixian:devflash:addagai:1", "ixian:devflash:addagainx:1", "ixian:devflash:addagain", "ixian:devflash:ADDAGAIN:1", "ixian:devflash:openfai:1", "ixian:devflash:openfailx:1", "ixian:devflash:openfail", "ixian:devflash:OPENFAIL:1", "ixian:devflash:pushro:1", "ixian:devflash:pushrowx:1", "ixian:devflash:pushrow", "ixian:devflash:agentloo:1", "ixian:devflash:agentlookx:1", "ixian:devflash:agentlook", "ixian:devflash:AGENTLOOK:1", "ixian:devflash:agentforma:1", "ixian:devflash:agentformatx:1", "ixian:devflash:agentformat", "ixian:devflash:AGENTFORMAT:1", "ixian:devflash:agentfiel:1", "ixian:devflash:agentfieldx:1", "ixian:devflash:agentfield", "ixian:devflash:AGENTFIELD:1", "ixian:devflash:phonefon:1", "ixian:devflash:phonefontx:1", "ixian:devflash:phonefont", "ixian:devflash:PHONEFONT:1", "ixian:devflash:PUSHROW:1", "ixian:devflash:renew:1", "ixian:devflashcachetrim:0", "ixian:cachetrim:0", "cachetrim:0", "" })
+            "ixian:devflash:Memcollect:0", "IXIAN:DEVFLASH:cachetrim:0", "ixian:devflash:netpaus:1", "ixian:devflash:netpausex:1", "ixian:devflash:netpause", "ixian:devflash:NETPAUSE:1", "ixian:devflash:addagai:1", "ixian:devflash:addagainx:1", "ixian:devflash:addagain", "ixian:devflash:ADDAGAIN:1", "ixian:devflash:openfai:1", "ixian:devflash:openfailx:1", "ixian:devflash:openfail", "ixian:devflash:OPENFAIL:1", "ixian:devflash:pushro:1", "ixian:devflash:pushrowx:1", "ixian:devflash:pushrow", "ixian:devflash:agentloo:1", "ixian:devflash:agentlookx:1", "ixian:devflash:agentlook", "ixian:devflash:AGENTLOOK:1", "ixian:devflash:agentforma:1", "ixian:devflash:agentformatx:1", "ixian:devflash:agentformat", "ixian:devflash:AGENTFORMAT:1", "ixian:devflash:agentfiel:1", "ixian:devflash:agentfieldx:1", "ixian:devflash:agentfield", "ixian:devflash:AGENTFIELD:1", "ixian:devflash:phonefon:1", "ixian:devflash:phonefontx:1", "ixian:devflash:phonefont", "ixian:devflash:PHONEFONT:1", "ixian:devflash:seenno:1", "ixian:devflash:seennowx:1", "ixian:devflash:seennow", "ixian:devflash:SEENNOW:1", "ixian:devflash:PUSHROW:1", "ixian:devflash:renew:1", "ixian:devflashcachetrim:0", "ixian:cachetrim:0", "cachetrim:0", "" })
         {
             Assert.IsFalse(SwitchRowRules.devSwitchVerb(bad, out string key, out string tail), "refused: '" + bad + "'");
             Assert.IsTrue(key == "" && tail == "", "a refused verb gives key '' and tail '' ('" + bad + "')");
@@ -144,8 +145,8 @@ public class SwitchRowTests
     {
         withCleanKeys(() =>
         {
-            Assert.AreEqual("1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "all absent → 1 each, the netpause row 0 (default OFF), the addagain, openfail, agentlook, agentformat, agentfield and phonefont rows 1 (default ON), the pushrow row 0 (default OFF)");
-            Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "a reader with absent = 1 → 1 each");
+            Assert.AreEqual("1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "all absent → 1 each, the netpause row 0 (default OFF), the addagain, openfail, agentlook, agentformat, agentfield and phonefont rows 1 (default ON), the pushrow row 0 (default OFF)");
+            Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "a reader with absent = 1 → 1 each");
             Preferences.Default.Set("flagMediaAutoWord", 0);
             Preferences.Default.Set("flagMediaWordResend", 7);
             Preferences.Default.Set("flagCacheTrim", 0);
@@ -179,7 +180,7 @@ public class SwitchRowTests
         // rows whose switch is absent = ON (unobservedlimit included, as idlefix says), OFF only for netpause (default OFF)
         // renewkeys: nine rows now; the ninth, addagain, is absent = ON like the seven
         // honesttick: ten rows now; the tenth, openfail, is absent = ON like the seven
-        Assert.AreEqual(18, SwitchRowRules.Rows.Length, "eighteen rows (openfail tenth, pushrow eleventh, agentlook twelfth, agentformat thirteenth, agentfield fourteenth, everythread fifteenth, agentthreads sixteenth, phonefont seventeenth, agentwork eighteenth)");
+        Assert.AreEqual(19, SwitchRowRules.Rows.Length, "nineteen rows (openfail tenth, pushrow eleventh, agentlook twelfth, agentformat thirteenth, agentfield fourteenth, everythread fifteenth, agentthreads sixteenth, phonefont seventeenth, seennow eighteenth, agentwork nineteenth)");
         Assert.AreEqual(9, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "openfail" && r.Key == OpenFailFlags.OnKey), "openfail is the 10th row");
         Assert.AreEqual(8, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "addagain" && r.Key == AddAgainFlags.OnKey), "addagain is the 9th row");
         Assert.AreEqual(6, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "unobservedlimit" && r.Key == UnobservedFlags.RateLimitKey), "unobservedlimit is the 7th row");

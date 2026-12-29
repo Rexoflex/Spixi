@@ -121,8 +121,8 @@ public class ThreadTests
         FriendMessage m = comes(f, 1, "two", page: p); f.getMessages(1)!.Remove(m); p.arrives(m, 1);   // Node, then the page
         Assert.AreEqual("1: 0 1", f.metaData.unreadMessageCount + ": " + SThreads.unreadOf(f, 0) + " " + SThreads.unreadOf(f, 1), "thread 1 counts it, the hidden page does not");
         FriendMessage a = new FriendMessage { id = new byte[] { 3, 3 }, message = "in the main chat" };
-        p.arrives(a, 0);
-        Assert.AreEqual(1, SThreads.unreadOf(f, 0), "Node took it for a seen one: the page counts it");
+        p.comes(a, 0);
+        Assert.AreEqual(1, SThreads.unreadOf(f, 0), "it counts one time: Node with the switch SeenNow, the page without it");
         p.openThread(1); p.presented();
         for (int i = 0; i < 400 && SThreads.unreadOf(f, 1) > 0; i++) Thread.Sleep(5);
         Thread.Sleep(30);

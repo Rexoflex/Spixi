@@ -7,10 +7,10 @@ namespace SPIXI
      * (Delete account only) the copies in the app's cache. A step that fails is logged by its type and stops nothing. */
     public partial class SettingsPage
     {
-        /** The kept voice recordings, the lists of shared files, the previews, the senders of the downloads, the avatars. */
+        /** The kept voice recordings, the lists of shared files, the previews, the senders and the owners of the downloads, the avatars. */
         private static void forgetChatsInMemory()
         {
-            foreach (Action step in new Action[] { () => VoIP.VoiceClips.forget(null), SharedItems.clear, DownloadsIndex.clear, S11MediaRules.offerPreviews.clear, SingleChatPage.dropThumbs, Utils.dropImageUris })
+            foreach (Action step in new Action[] { () => VoIP.VoiceClips.forget(null), SharedItems.clear, DownloadsIndex.clear, Meta.SFileOwners.clear, S11MediaRules.offerPreviews.clear, SingleChatPage.dropThumbs, Utils.dropImageUris })
             {
                 try { step(); } catch (Exception ex) { Logging.error("wipe: a memory store threw: " + ex.GetType().Name); }
             }

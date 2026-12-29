@@ -1107,3 +1107,12 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Smoke: 8715 (in two runs) · CSH 1521 · app C# code lines 68,304 · switches 74.
   > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-28 · revfix6** (MC `revfix6`; `work/revfix6` on `work/train11` @ `348f143e`; #3321–#3324, L476, packet P184). A message is read when the user can look at it, asked each time (`flagSeenNow`, ON); a received file that the user edited is still his; Windows: the page files of the start are compared by their bytes; the Mac removes only the notices of a chat that was read.
+  - Smoke 8723 rows (8715 + 8), 1 red: the known `pins-fixb1/f-scrollbar` item 6, alone green two times · CSH `pass=1539 fail=0` (1521 + 18) · app C# code lines 68,454 (+150) · switches 75 · 72 deliberate breaks. Review: `docs/review-brief-revfix6.md` § 5.
+  - ⚠ C# UNCOMPILED: the 18 files in `docs/handoff-2026-12-28-revfix6.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the join, the compile, the walk `docs/walk-revfix6.md` (5 cards; one Mac card later), P184 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` (threads) + `look1`. Walk owed: `docs/walk-train11.md`.
+  > - Smoke: 8715 (in two runs) · CSH 1521 · app C# code lines 68,304 · switches 74.
+  > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).

@@ -772,8 +772,9 @@ namespace SPIXI
             Utils.getChatPage(friend)?.updateGroupChatNicks(realSenderAddress, nick);
         }
 
-        /** Is a message of this channel seen now: the chat's page is up and shows its thread. Whether the app is in front is the caller's question. */
-        public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.shows(channel) == true;
+        /** Is a message of this channel seen now: the chat's page shows its thread and the user can look at it (the switch SeenNow OFF: the page
+         *  is up; whether the app is in front is then the caller's question). */
+        public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.seesNow(channel) == true;
 
         /** The chat's page is up; which messages it shows is isMessageSeenNow. */
         public static bool isChatScreenDisplayed(Friend friend)

@@ -1430,6 +1430,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3313 | "Cancel handshake" and the rule on a password with the nickname are gone; four keys more take no native text. |
 | #3314 | The review. |
 
+### Read when the user can look; whose a file is; the start; the Mac's notices (`revfix6`, 2026-12-28, #3321–#3324, L476, packet P184) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3321 | One question, `seesNow`: the count, the notification, the sound, the mark and the receipt ask it each time; it goes on from #3121; switch `flagSeenNow`. |
+| #3322 | A received file belongs to the message that wrote its name last, whatever its size is now. |
+| #3323 | Windows: the page files are compared by their bytes at each start. The Mac: only the notices of a chat that was read go. |
+| #3324 | The review. |
+
 ### A mute without the contact list, the files of an account, a held text and its thread (`revfix14`, 2026-12-28, #3331–#3334, L477, packet P185) — in force when Damir merges
 | # | Rule |
 |---|---|

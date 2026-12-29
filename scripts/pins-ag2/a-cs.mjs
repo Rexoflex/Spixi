@@ -32,7 +32,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   row('a2', 'the switch: read once at the start, after the switch of the look; its value is asked at the push only', {
-    init: count(FLAGS, 'AgentLookFlags.read(); AgentFormatFlags.read(); AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); AgentWorkFlags.read(); bool dev = false;') === 1 && JSON.stringify(where(/AgentFormatFlags\.read\(/g)) === JSON.stringify([SF_F]),
+    init: count(FLAGS, 'AgentLookFlags.read(); AgentFormatFlags.read(); AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); bool dev = false;') === 1 && JSON.stringify(where(/AgentFormatFlags\.read\(/g)) === JSON.stringify([SF_F]),
     oneReader: JSON.stringify(where(/AgentFormatFlags\s*\.\s*On\b/g)) === JSON.stringify([AG_F]),
   });
 
@@ -42,8 +42,8 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   const dev = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1];
   const devRows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), mine = devRows[devRows.length - 6] || ['', ''];
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd(SR_F)) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
-  row('a4', 'the Developer row: the last but five, its label names the key', {
-    place: mine[0] === 'agentformat' && (devRows[devRows.length - 5] || [''])[0] === 'agentfield' && devRows.filter(([n]) => n === 'agentformat').length === 1,
+  row('a4', 'the Developer row: the last but six, its label names the key', {
+    place: mine[0] === 'agentformat' && (devRows[devRows.length - 6] || [''])[0] === 'agentfield' && devRows.filter(([n]) => n === 'agentformat').length === 1,
     label: mine[1].includes('— flagAgentFormat (next start)'),
     sameNames: names.length === 18 && JSON.stringify(devRows.map(([n]) => n)) === JSON.stringify(names),
   });

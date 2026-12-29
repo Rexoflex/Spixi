@@ -2813,7 +2813,7 @@ namespace SPIXI
             // tear their WebViews down defensively.
             foreach (PreloadOp op in stale)
             {
-                try { op.target.Dispose(); } catch { }
+                try { op.target.leftCovered = true; op.target.Dispose(); } catch { }
             }
             // #315: a parked overlay is parented to the OLD host's grid — same orphan
             // class as the stale list above; tear it down with them.
@@ -3028,7 +3028,7 @@ namespace SPIXI
             {
                 // Reviewer MINOR-4: two racing closers (closeTopOverlay reads the top
                 // outside the lock) must not double-run the teardown + host hook.
-                if (!overlayStack.Remove(op))
+                if (!leaveStack(op))
                 {
                     return;
                 }
@@ -3718,7 +3718,7 @@ namespace SPIXI
         // Full-span ops (column < 0, incl. the margin-inset Account pane) are untouched.
         public static void relayoutPinnedOverlays(bool wide)
         {
-            List<PreloadOp> ops;
+            pinnedWide = wide; List<PreloadOp> ops;
             lock (preloadLock)
             {
                 ops = new List<PreloadOp>(overlayStack);

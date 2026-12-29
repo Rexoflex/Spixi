@@ -207,7 +207,7 @@ export default async function (h) {
   const callers = (re) => pageTexts.filter(([, t]) => re.test(t)).map(([f]) => f);
   const onDis = nb(SCP, 'protected override void OnDisappearing()');
   const b6 = {
-    site: onDis.includes('base.OnDisappearing(); if (isDisposed) { dropMediaBatch(); ' + REVOKE_LINE + ' } }') && count(SCP, REVOKE_LINE) === 1,
+    site: onDis.includes('base.OnDisappearing(); leftCovered = !isDisposed; if (isDisposed) { dropMediaBatch(); ' + REVOKE_LINE + ' } }') && count(SCP, REVOKE_LINE) === 1,
     body: revoke === '{ if (Interlocked.Exchange(ref mediaOwner, null) is WeakReference<WebView> had && had.TryGetTarget(out WebView? owner)) MediaGrants.revokeOwner(owner); }',
     onlyPartial: ['MediaGrants.beginDocument(', 'MediaGrants.revokeOwner(', 'MediaGrants.grant('].every((s) => { const c = callers(new RegExp(s.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&'))); return c.length === 1 && c[0] === PART_F; })
       && count(PART, 'MediaGrants.grant(') === 1 && count(PART, 'MediaGrants.revokeOwner(') === 1 && count(PART, 'MediaGrants.beginDocument(') === 1,

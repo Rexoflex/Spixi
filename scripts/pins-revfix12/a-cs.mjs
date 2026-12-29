@@ -38,19 +38,19 @@ export default async function (h) {
     presented: /public override void onPreloadPresented\(\) \{[^}]*cameOnScreen\(\);/.test(CH) || /onPreloadPresented\(\) \{(?:(?!\bvoid\b).)*cameOnScreen\(\);/.test(CH),
     pushed: /protected override void OnAppearing\(\) \{(?:(?!\bvoid\b).)*cameOnScreen\(\);/.test(CH),
     twice: count(CH, 'cameOnScreen();') === 2 && count(SE, 'cameOnScreen(') === 1,
-    tick: /public override void updateScreen\(\) \{ base\.updateScreen\(\); seenCheck\(\);/.test(CH) && CH.includes('base.onResume(); bool wasSeen = seenGate.isSeen; seenCheck(); if (wasSeen) updateMessagesReadStatus();') && count(CH, 'seenCheck();') === 2,
+    tick: /public override void updateScreen\(\) \{ base\.updateScreen\(\); seenCheck\(\);/.test(CH) && CH.includes('base.onResume(); bool wasSeen = seenGate.isSeen; seenCheck(); if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();') && count(CH, 'seenCheck();') === 2,
     count: load.includes('bool entersLater = !prepend && enterWaits(); if (!prepend && !entersLater && SThreads.unreadOf(friend, readChannel) > 0)') && load.includes('if (!prepend && !entersLater) { clearReactionFlag(); }'),
-    receipt: mark.startsWith('private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false) { if (readWaits(message, channel)) return; bool front = wasSeen || App.isInForeground; if (front && ') && count(mark, 'App.isInForeground') === 1,
-    notes: CH.includes('if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();') && count(CH, 'SPushService.clearNotifications(') === 1 && CH.indexOf('SPushService.clearNotifications(') > CH.indexOf('public override void onResume()'),
-    arrival: CH.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message, channel);') && SE.includes('if (!shows(channel) || seenGate.isSeen || message.read || friend.addedTimestamp > message.timestamp'),
-    open: SE.includes('private void cameOnScreen() { if (isDisposed) return; onTheScreen = true; seenCheck(); }') && SE.includes('List<Action> steps = seenGate.open(onTheScreen && (closing || !isDisposed) && userCanLook);') && count(SE, 'onTheScreen = true;') === 1 && count(CH, 'onTheScreen') === 0,
+    receipt: mark.startsWith('private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false) { if (!wasSeen && readWaits(message, channel)) return; bool front = wasSeen || App.isInForeground; if (front && ') && count(mark, 'App.isInForeground') === 1,
+    notes: CH.includes('notesWhenSeen(); UIHelpers.refreshAppRequests = true;') && SE.includes('private void notesWhenSeen() { if (!seenGate.hold("notes", clearSeenNotes, away())) clearSeenNotes(); }') && count(CH, 'SPushService.clearNotifications(') === 1 && CH.indexOf('SPushService.clearNotifications(') > CH.indexOf('public override void onResume()'),
+    arrival: CH.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message, channel);') && SE.includes('if (SeenNowFlags.On || !shows(channel) || seenGate.isSeen || message.read || friend.addedTimestamp > message.timestamp'),
+    open: SE.includes('private void cameOnScreen() { if (isDisposed) return; onTheScreen = true; leftCovered = false; seenCheck(); }') && SE.includes('bool looks = onTheScreen && (closing || !isDisposed) && userCanLook && !covered;') && SE.includes('List<Action> steps = seenGate.open(looks);') && count(SE, 'seenGate.open(') === 1 && count(SE, 'onTheScreen = true;') === 1 && count(CH, 'onTheScreen') === 0,
     badge: count(CH, 'SChatPrefs.unreadTotalForBadge() - ownUnreadWaiting();') === 1,
   });
 
   row('r3', 'no chat of a notification opens while an app lock is up', {
     android: MA.includes('bool locked = SpixiContentPage.isLockStaging() || (Microsoft.Maui.Controls.Application.Current as App)?.isAppLockActive == true; if (locked || SpixiContentPage.hasModalOverlay()) { if (locked || elapsedMs < NOTIF_NAV_MAX_MS)') && MA.includes('tryNavigateToChat(locked ? elapsedMs : elapsedMs + NOTIF_NAV_RETRY_MS, locked ? underLock + 1 : 0);'),
     home: HP.includes('bool blocked = SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging() || appLockUp();'),
-    helper: SE.includes('internal static bool userCanLook => SeenGate.canLook(App.isInForeground, (Microsoft.Maui.Controls.Application.Current as App)?.isAppLockActive == true);'),
+    helper: SE.includes('internal static bool userCanLook => SeenGate.canLook(App.isInForeground && !App.returning, (Microsoft.Maui.Controls.Application.Current as App)?.isAppLockActive == true);'),
   });
 
   row('r4', 'every page kind drops its prepared photos when it is torn down', {
@@ -71,7 +71,7 @@ export default async function (h) {
 
   const lock = (f, sig, a) => { const t = rd(f), i = t.indexOf(sig); return i >= 0 && a.test(t.slice(i, i + 400)); };
   row('r6', 'the lists and the previews in memory go with every wipe, under their own locks', {
-    list: mem.includes('SharedItems.clear, DownloadsIndex.clear, S11MediaRules.offerPreviews.clear, SingleChatPage.dropThumbs, Utils.dropImageUris })'),
+    list: mem.includes('SharedItems.clear, DownloadsIndex.clear, Meta.SFileOwners.clear, S11MediaRules.offerPreviews.clear, SingleChatPage.dropThumbs, Utils.dropImageUris })'),
     each: mem.includes('try { step(); } catch (Exception ex) { Logging.error("wipe: a memory store threw: " + ex.GetType().Name); }'),
     shared: lock('Spixi/Utils/SharedItems.cs', 'internal static void clear() {', /^internal static void clear\(\) \{ lock \(cacheLock\) \{ lastScan\.Clear\(\); \} dropThumbs\(\); \}/),
     late: rd('Spixi/Utils/SharedItems.cs').includes('if (drops != thumbDrops) { return uri; }'),

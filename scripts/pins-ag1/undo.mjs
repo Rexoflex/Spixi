@@ -1,15 +1,27 @@
 /* The agent chat's texts, and the hooks of the threads of a 1:1 chat, taken out of the C# files that other pins hold as "the rest of the file = the base" by a SHA-256. Each text
  * is exact (a changed hook stays in and the reader's hash is red), and pins-ag1/a-cs holds the hooks at their places. Takes the raw
- * text (LF) or the text with its comments out. The switch of the phone's font stands last and goes first (pins-look1/a-font holds it), then the two of the threads and
- * their hooks (pins-agt/a-cs), before them the two texts of revfix8, then the texts of the switch of the message field, then those of the formatting switch: the classes stand in the order look,
+ * text (LF) or the text with its comments out. The hooks of the switch SeenNow (its class is in SeenGate.cs) and of an edited file go first (pins-revfix6/a-cs), then the phone's font (pins-look1/a-font), then the two of the threads and
+ * their hooks (pins-agt/a-cs), before them the two texts of revfix8 and the hooks of "working" (pins-ag4/a-cs), then the texts of the switch of the message field, then those of the formatting switch: the classes stand in the order look,
  * formatting, field, threads, font (pins-ag2/a-cs and pins-ag3/a-cs hold the first three). A class block is taken
  * out only while no other commented block stands behind it. Not a pin. */
 const PUSH = 'SAgentChat.push(this, friend, ref agentPushed);';
 const lastClass = (head) => new RegExp('\\n\\n {4}/\\* ' + head + '(?:(?!\\n\\n {4}/\\*)[\\s\\S])*?\\n {4}\\}(?=\\n\\}\\n$)');
 const COUNT = 'friend.metaData.unreadMessageCount', NOW = 'UIHelpers.isMessageSeenNow(friend, channel)';
+const SEEN = [
+  ['            SeenNowFlags.read();\n', ''], [',\n        ("seennow", SeenNowFlags.Key)', ''],
+  ['notesWhenSeen();', 'if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();'],
+  [/if \(!wasSeen && readWaits\(message, channel\)\) return;(?: {3}\/\/ the user cannot see it yet[^\n]*)?/, (m) => 'if (readWaits(message, channel)) return;' + (m.includes('//') ? '   // the page is still hidden: the mark and the receipt wait' : '')],
+  [/if \(!message\.localSender && front && message\.type != FriendMessageType\.requestAdd && claimRead\(message\)\)(\s*\{\s*message\.sent = true;)(\s*)message\.confirmed = true;/, 'if (!message.read && !message.localSender && front && message.type != FriendMessageType.requestAdd)$1$2message.confirmed = true;$2message.read = true;'],
+  ['if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();', 'if (wasSeen) updateMessagesReadStatus();'],
+  [/ {8}\/\*\* Is a message of this channel seen now: the chat's page shows its thread[^\n]*\n[^\n]*\n/, "        /** Is a message of this channel seen now: the chat's page is up and shows its thread. Whether the app is in front is the caller's question. */\n"],
+  ['Utils.getChatPage(friend)?.seesNow(channel) == true;', 'Utils.getChatPage(friend)?.shows(channel) == true;'],
+  ['pinnedWide = wide; ', ''], ['try { op.target.leftCovered = true; op.target.Dispose(); } catch { }', 'try { op.target.Dispose(); } catch { }'], ['if (!leaveStack(op))', 'if (!overlayStack.Remove(op))'], [/ leftCovered = !isDisposed;(?: {3}\/\/ still on the stack[^\n]*)?/, ''], ['FileMatch.opened(fm, path); ', ''], [/ {20}FileMatch\.opened\(fm, fm\.filePath\);\n/, ''], ['if (item.message != null) FileMatch.opened(item.message, item.path); ', ''],
+  ['            if (incoming) SFileOwners.wrote(Path.GetFileName(transfer.filePath), Crypto.hashToString(fm.id), true);\n', ''], [/ {16}SFileOwners\.wrote\(Path\.GetFileName\(final_file_path\), "", true\);[^\n]*\n/, ''],
+];
 const THREADS = [
   /* small2: the body of receiveData has a name of its own, for the look of StreamProcessor.PushServer.cs (pins-small2/a-leave holds both) */
   ['private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)', 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
+  ...SEEN,
   /* the two switches of the threads */
   ['            EveryThreadFlags.read();\n            AgentThreadFlags.read();\n', ''],
   [',\n        ("everythread", EveryThreadFlags.OnKey),\n        ("agentthreads", AgentThreadFlags.OnKey)', ''],

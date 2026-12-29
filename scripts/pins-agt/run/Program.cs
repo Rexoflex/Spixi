@@ -18,7 +18,7 @@ using SPIXI.Meta;
 namespace Microsoft.Maui.Controls { public class Application { public static Application Current; } }
 namespace Spixi
 {
-    public class App : Microsoft.Maui.Controls.Application { public static bool isInForeground = true; public bool isAppLockActive; }
+    public class App : Microsoft.Maui.Controls.Application { public static bool isInForeground = true, returning; public bool isAppLockActive; }
     static class SPushService
     {
         public static List<string> shown = new();
@@ -29,6 +29,7 @@ namespace Spixi
     }
     static class SSystemAlert { public static void flash() { } }
 }
+namespace Microsoft.Maui.Storage { public class Preferences { public static Preferences Default = new(); public T Get<T>(string key, T absent) => absent; } }
 namespace SPIXI.Lang { static class SpixiLocalization { public static string _SL(string key) => null; } }
 
 namespace SPIXI
@@ -38,6 +39,9 @@ namespace SPIXI
     static class SAgentWork { public static void forget(string a) { } public static void answered(Friend f, int channel, FriendMessage m) { } }
 #endif
     static class P1Perf { public const bool enabled = false; public static void line(string s) { } }
+    static class S16PassRules { public static bool effectiveFlag(bool dev, int stored) => true; }
+    static class SReactionFlags { public static bool has(string address) => false; }
+    static class SpixiContentPage { public static bool over; public static bool isCovered(PageBase page) => over; }
     static class ChatMediaStore { public static void deleteMessage(Address a, byte[] id) { } }
     static partial class Utils { public static SingleChatPage page; public static SingleChatPage getChatPage(Friend f) => page?.friend == f ? page : null; }
     static partial class UIHelpers
@@ -52,7 +56,7 @@ namespace SPIXI
     static partial class StreamProcessor
     {
         public static void fetchFriendsPresence(Friend f, bool now) { }
-        public static void sendSpixiMessage(Friend f, SpixiMessage m, object a, object b, bool c, bool d, bool e, bool g) { }
+        public static int receipts; public static void sendSpixiMessage(Friend f, SpixiMessage m, object a, object b, bool c, bool d, bool e, bool g) { if (m.type == SpixiMessageCode.msgRead) System.Threading.Interlocked.Increment(ref receipts); }
     }
     sealed class FileTransfer { public int channel; public Address groupAddress; }
     static class TransferManager
@@ -64,7 +68,7 @@ namespace SPIXI
         public static FileTransfer prepareFileTransfer(string name, Stream s, string path, string id) { s.Dispose(); return made = new FileTransfer(); }
     }
     /** What a phone shows: the page of one contact. The cuts of the real one stand in gen/Page.cs, SingleChatPage.Seen.cs is whole. */
-    public class PageBase { protected volatile bool isDisposed; protected virtual void onTornDown() { } }
+    public class PageBase { protected volatile bool isDisposed, leftCovered; protected virtual void onTornDown() { } }
     public partial class SingleChatPage : PageBase
     {
         public Friend friend; public int selectedChannel; public List<string> drawn = new();
@@ -102,6 +106,8 @@ namespace SPIXI
         private void mediaRevoke() { }
         private static void onMain(Action a) => a();
         public void close() { Utils.page = null; }
+        /** The 2 s tick of the open chat, and the steps that it starts. */
+        public void look() { seenCheck(); System.Threading.Thread.Sleep(60); }
     }
 #if THREADS
     static class EveryThreadFlags { public static bool On = true; }
@@ -186,6 +192,17 @@ static partial class Bench
         foreach (var k in kept) File.WriteAllBytes(k.Key, k.Value);
 #endif
     }
+    /** The user looked at the chat; then `how` happens, `n` messages come in `channel`, `back` ends it, and the chat is looked at again. */
+    static void reads(string name, Action how, Action back, int n, int channel, string want)
+    {
+        var f = chat(); var p = new SingleChatPage(f); StreamProcessor.receipts = 0; var app = (Spixi.App)Microsoft.Maui.Controls.Application.Current;
+        how(); var m = Enumerable.Range(0, n).Select(i => comes(f, channel, "m" + i)).ToList(); if (Spixi.App.isInForeground) p.look();
+        string then = m.Count(x => x.read) + " read, " + StreamProcessor.receipts + " receipts, unread " + unread(f) + ", " + Math.Min(1, Spixi.SPushService.shown.Count) + " notice, " + Math.Min(1, SSounds.received) + " sound";
+        back(); p.look(); p.look();
+        string got = then + " > " + m.Count(x => x.read) + " read, " + StreamProcessor.receipts + " receipts, unread " + unread(f);
+        Spixi.App.isInForeground = true; app.isAppLockActive = false; SpixiContentPage.over = false; p.close();
+        check("read " + name, got == want, got);
+    }
     static int unread(Friend f) => f.metaData.unreadMessageCount;
     static string notices => Spixi.SPushService.shown.Count + " notice(s)";
     static string lastOf(Friend f) => f.metaData.lastMessage == null ? "none" : f.metaData.lastMessage.message + " in " + f.metaData.lastMessageChannel;
@@ -262,6 +279,16 @@ static partial class Bench
               f.deleteMessage(m.id, 0); UIHelpers.deleteMessage(f, 0, m.id); check("control: a delete", lastOf(f) == "seen in 0", lastOf(f));
               var s = writes(f, 0, "mine"); core("onMessageSent", f, s); var e = writes(f, 0, "mine too"); core("onMessageExpired", f, e); check("control: sent and failed", f.getMessage(0, s.id).sent && f.getMessage(0, e.id).errorSending, "found");
               check("control: no file of a list", Directory.GetFiles(Path.Combine(dir, "Chats"), "*threads.json", SearchOption.AllDirectories).All(x => !x.Contains(f.walletAddress.ToString())), "none"); }
+            /* read = the user can look at it: in front, no lock, nothing over the chat */
+            { var app = (Spixi.App)Microsoft.Maui.Controls.Application.Current; Action no = () => { };
+              const string waits = "0 read, 0 receipts, unread 2, 1 notice, 0 sound > ";
+              reads("open: the chat is on the screen", no, no, 2, 0, "2 read, 2 receipts, unread 0, 0 notice, 1 sound > 2 read, 2 receipts, unread 0");
+              reads("return: they came while the app was away", () => Spixi.App.isInForeground = false, () => Spixi.App.isInForeground = true, 2, 0, waits + "2 read, 2 receipts, unread 0");
+              reads("return: 120 of them", () => Spixi.App.isInForeground = false, () => Spixi.App.isInForeground = true, 120, 0, "0 read, 0 receipts, unread 120, 1 notice, 0 sound > 120 read, 120 receipts, unread 0");
+              reads("lock: they came under the app lock", () => app.isAppLockActive = true, () => app.isAppLockActive = false, 2, 0, waits + "2 read, 2 receipts, unread 0");
+              reads("return: they came while the lock was not decided", () => Spixi.App.returning = true, () => Spixi.App.returning = false, 2, 0, waits + "2 read, 2 receipts, unread 0");
+              reads("page: another page lay over the chat", () => SpixiContentPage.over = true, () => SpixiContentPage.over = false, 2, 0, waits + "2 read, 2 receipts, unread 0");
+              reads("thread: another thread is on the page", () => app.isAppLockActive = true, () => app.isAppLockActive = false, 2, 1, waits + "0 read, 0 receipts, unread 2"); }
         }
         finally { Logging.stop(); }
         Console.WriteLine("THREADRUN " + (bad == 0 ? "all as it must be" : bad + " WRONG"));

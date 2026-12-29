@@ -5,11 +5,11 @@ using System;
 using System.Collections.Generic;
 using IXICore.Streaming;
 
-namespace Microsoft.Maui.Controls { public class Application { public static Application? Current; } }
+namespace Microsoft.Maui.Controls { public class Application { public static Application? Current; } public class Page { } }
 
 namespace Spixi
 {
-    public class App : Microsoft.Maui.Controls.Application { public static bool isInForeground = true; public bool isAppLockActive; }
+    public class App : Microsoft.Maui.Controls.Application { public static bool isInForeground = true, returning; public bool isAppLockActive; }
 
     public static class SPushService
     {
@@ -58,14 +58,29 @@ namespace SPIXI
         public static bool isImageName(string n) => n.EndsWith(".jpg");
     }
 
-    public class PageBase
+    /** SpixiContentPage.cs for the REAL SpixiContentPage.Life.cs: the stack of the open overlays, and closeOverlay without its views. */
+    public partial class SpixiContentPage : Microsoft.Maui.Controls.Page
     {
+        private sealed class PreloadOp { public SpixiContentPage target = null!; public bool closing; public int column = -1; }
+        private static readonly object preloadLock = new object();
+        private static readonly List<PreloadOp> overlayStack = new List<PreloadOp>();
+        private static SpixiContentPage? overlayHost = null;
         protected volatile bool isDisposed;
-        protected virtual void onTornDown() { }
         public void Dispose() { isDisposed = true; onTornDown(); }
+        /** Nothing is open, and no page left a moment ago. */
+        public static void none() { overlayStack.Clear(); Utils.pushed = null; pinnedWide = true; lastLeft = 0; }
+        public static SpixiContentPage shows(SpixiContentPage page, int column = -1) { overlayStack.Add(new PreloadOp { target = page, column = column }); return page; }
+        /** closeOverlay; `later` = the page over it left more than a blink ago. */
+        public static void close(SpixiContentPage page, bool later = false)
+        {
+            if (later) lastLeft -= 1000;
+            PreloadOp op = overlayStack.FindLast(o => o.target == page)!;
+            lock (preloadLock) if (!leaveStack(op) || leaveStack(op)) throw new InvalidOperationException("one close, one time");
+            page.Dispose();
+        }
     }
 
-    public partial class SingleChatPage : PageBase
+    public partial class SingleChatPage : SpixiContentPage
     {
         public Friend friend; public List<string> receipts = new List<string>(), told = new List<string>();
         public SingleChatPage(Friend f) { friend = f; }
@@ -87,11 +102,10 @@ namespace SPIXI
 
         private void updateMessageReadStatus(FriendMessage m, int channel, bool wasSeen = false)
         {
-            if (readWaits(m, channel)) return;
+            if (!wasSeen && readWaits(m, channel)) return;
             bool front = wasSeen || Spixi.App.isInForeground;
             if (front && SPIXI.Meta.SThreads.unreadOf(friend, channel) > 0) SPIXI.Meta.SThreads.seen(friend, channel);
-            if (m.read || m.localSender || !front || m.type == FriendMessageType.requestAdd) return;
-            m.read = true;
+            if (m.localSender || !front || m.type == FriendMessageType.requestAdd || !claimRead(m)) return;
             lock (receipts) receipts.Add(channel + ":" + IXICore.Crypto.hashToString(m.id));
         }
 
@@ -101,7 +115,16 @@ namespace SPIXI
             bool later = enterWaits();
             if (!later) { SPIXI.Meta.SThreads.seen(friend, channel); clearReactionFlag(); }
             foreach (FriendMessage m in friend.getMessages(channel)!.ToArray()) updateMessageReadStatus(m, channel);
-            if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
+            notesWhenSeen();
+        }
+        /** Node.addMessageWithType: its question before the count, then the insert into the open page. Answers whether a notice is posted. */
+        public bool comes(FriendMessage m, int channel = 0)
+        {
+            SPIXI.Meta.SThreads.arrived(friend, channel, m);
+            if (!seesNow(channel) && friend.addedTimestamp <= m.timestamp && UnreadRule.countsAsUnread(m.type, m.localSender, false)) SPIXI.Meta.SThreads.count(friend, channel);
+            bool notice = Spixi.App.isInForeground == false || !seesNow(channel);
+            arrives(m, channel);
+            return notice;
         }
         public void arrives(FriendMessage m, int channel = 0) { friend.rows[channel].Add(m); countUnseenArrival(m, channel); if (shows(channel)) updateMessageReadStatus(m, channel); }
         public void presented() => cameOnScreen();

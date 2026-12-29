@@ -307,6 +307,7 @@ namespace SPIXI
             EveryThreadFlags.read();
             AgentThreadFlags.read();
             PhoneFontFlags.read();
+            SeenNowFlags.read();
             AgentWorkFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;

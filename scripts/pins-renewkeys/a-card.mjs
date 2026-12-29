@@ -68,7 +68,7 @@ const NICKS = [['dollarAmp', '$&x'], ['dollarMix', "$1 $` $'"], ['brace', '{name
 /* the dev shell */
 const DEV_NAME = 'addagain';
 const DEV_LABEL = 'Add contact: "Add again" on the already-in-your-contacts card (delete + add after a native confirmation) — flagAddAgain (next start)';
-const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'agentwork'];   // honesttick re-base: the tenth row `openfail` is one of the others; train7 re-base: the eleventh `pushrow` of fixb7 too (the key names ninth / nineRows stay)
+const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork'];   // honesttick re-base: the tenth row `openfail` is one of the others; train7 re-base: the eleventh `pushrow` of fixb7 too (the key names ninth / nineRows stay)
 const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
@@ -326,7 +326,7 @@ export default async function (h) {
     const btn = (n) => d.querySelector('.c-dev-flags [data-flag="' + n + '"]');
     const state = (n) => { const b = btn(n); return b ? b.getAttribute('aria-checked') : 'absent'; };
     const SAFE = '1,0,1,1,0,1';
-    const NINE = '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1';   // eighteen digits (the two of the threads, phonefont, then agentwork); honesttick re-base: ten digits, addagain is still the 9th; train7 re-base: eleven digits (the name kept)
+    const NINE = '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1';   // nineteen digits (the two of the threads, phonefont, then agentwork); honesttick re-base: ten digits, addagain is still the 9th; train7 re-base: eleven digits (the name kept)
     if (!ready) {
       for (const o of [e1, e2, e3, e4]) o.boot = 'the dev shell did not boot within ' + BOOT_MS + ' ms';
     } else {
@@ -351,8 +351,8 @@ export default async function (h) {
       const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
       /* honesttick re-base: addagain is the ninth of ten (openfail is the last), still right after netpause */
       /* train7 re-base: addagain is the ninth of eleven (openfail, then pushrow of fixb7 follow), still right after netpause */
-      e1.ninth = all.slice(-12).join() === ['unobservedlimit', 'netpause', DEV_NAME, 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'agentwork'].join();
-      e1.nineRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 18;
+      e1.ninth = all.slice(-13).join() === ['unobservedlimit', 'netpause', DEV_NAME, 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork'].join();
+      e1.nineRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 19;
       const b = btn(DEV_NAME);
       const rowEl = b && b.closest('[data-row="switch"]');
       const l = rowEl && rowEl.querySelector('.c-settings__row-label');

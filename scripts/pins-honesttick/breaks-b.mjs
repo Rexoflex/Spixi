@@ -107,7 +107,7 @@ const BREAKS = [
     find: ' || SystemLineRules.isOpenFailNoticeId(message.id)))', replace: '))',
     red: { b4: ['inMember', 'once'] } },
   { id: 'r2', kind: 'pins', file: SCP, why: 'another line of SingleChatPage changes (a comment of the same member)',
-    find: 'never for the added-to-group line {7} (#1231)', replace: 'never for the added-to-group line (#1231)',
+    find: 'never for the added-to-group', replace: 'never for an added-to-group',
     red: { b4: ['fileIsBase'] } },
   { id: 'r3', kind: 'pins', file: SCP, why: 'SingleChatPage grows by one line',
     find: '        private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)\n', replace: '\n        private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)\n',

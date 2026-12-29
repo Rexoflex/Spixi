@@ -138,7 +138,7 @@ const span = (code, bare, sig, from = 0) => {
 
 const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', FLAGS_F = 'Spixi/Utils/SpixiFlags.cs';
 const SIG_ONLOADMORE = 'private void onLoadMore()';
-const B2_MARK = '/* ★ #1166 B2 (#1142';
+const B2_MARK = '/* Load-more sends ONLY the older slice.';   /* as in a-path: the first words of the comment above HistoryAnchor */
 
 /* FROZEN from the base 338d30f4 (counted over the comment-masked code of SingleChatPage.xaml.cs with this module's mask; see the header) */
 const BASE = {

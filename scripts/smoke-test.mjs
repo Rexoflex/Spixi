@@ -12363,7 +12363,7 @@ console.log('N-batch — static pins (N5 · N22 · N24 · N36 · N38 · N2a · N
 
   // —— N22: private-group topbar member count (C#) ——
   const scpN = read('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
-  ok(/N22 \(Damir, bot parity\)[\s\S]{0,2200}?memberCountText\(groupMemberCount\)[\s\S]{0,700}?lastGroupCountPushed = groupCountText/.test(scpN),
+  ok(/else if \(friend\.type == FriendType\.Group\)\s*\{[\s\S]{0,2200}?memberCountText\(groupMemberCount\)[\s\S]{0,700}?lastGroupCountPushed = groupCountText/.test(scpN),
     'N22: a private group pushes the chat-member-count sub-line (bot parity), latched on text change — not at the 1 Hz tick (#288 churn class)');
   ok(/setOnlineStatus = false;\s*\n\s*lastGroupCountPushed = null;/.test(scpN),
     'N22: the count latch re-arms in onLoad — a WebView reload resets identity.sub, so an un-reset latch would leave the reloaded topbar countless');
@@ -14125,7 +14125,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
   /* ★ #1198 re-base (session 6b): the seam is FILLED without Core — a reply is text with a quote line (ReplyQuote); the
      arg starts "" and carries the MATCHED target id. The ★ THE SEAM markers are replaced by the #1198 comment. */
   ok(!/★ THE SEAM/.test(scp441) && /string reply_to = "";/.test(scp441) && /reply_to = rm\.targetIdHex;/.test(scp441)
-    && /★★ #1198 \/ #1199 \(session 6b\) — args 13–16 \(P1\)/.test(scp441),
+    && /13 `replyTo`, 14 `edited`, 15 `quoteName`, 16 `quoteText`/.test(scp441),   /* the words of the comment that names the arguments (it had history marks before) */
     '★ M1 (#448) → #1198: the per-message reply-to arg is pushed as before and now carries the MATCHED target id (the text-quote convention, no Core carrier); the old seam markers are gone');
   /* ★ #1198 re-base (session 6b): a reply target is now COMPOSED into a quote line (composeReply); an unusable id or a
      non-quotable target is still logged and the body is sent plain — the honest degrade stays. */
@@ -14139,7 +14139,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     'M1 audit NIT-11: addMessageWithType can return null (friend gone, invalid channel) — transmitting a message this device never stored would leave the peer holding something we have no record of');
   /* ★ #1198/#1199 re-base (session 6b): the gate is FLIPPED by contract — the quote travels as text, so `reply` no longer
      drops anything. The note is replaced by the ★ #1198 / #1199 caps comment. */
-  ok(!/do NOT add ",reply" here yet/.test(scp441) && /REPLY and EDIT are declared here, per chat type/.test(scp441),
+  ok(!/do NOT add ",reply" here yet/.test(scp441) && /reply: EVERY chat; a reply travels as TEXT with a quote line/.test(scp441),   /* the words of the caps comment as it is now */
     '★ M1 (#448) → #1198/#1199: the "do NOT flip it" note is replaced — the reply quote travels as TEXT (no Core carrier), so declaring `reply` renders a Reply action that keeps the quote');
 
   /* ★ audit MINOR-10: pin the ABSENCE of `reply` in EVERY setCaps argument, not one

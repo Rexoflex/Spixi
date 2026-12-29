@@ -20,8 +20,10 @@ The batch changes COMMENTS only. It must not change what the app does: no code t
 | 3 | `Network`, `Data`, `MiniApps`, `VoIP`, `Interfaces` | 12 (11 after commit 4) | `node scripts/quality/token-equal.mjs --base e1f86dc --head c601a1a` → `RESULT EQUAL` (12 files) |
 | 4 | Comments after review round 1 | 42 | `node scripts/quality/token-equal.mjs --base c601a1a --head badb1f9` → `RESULT EQUAL` |
 | 5 | Comments after review round 2 | 10 | `node scripts/quality/token-equal.mjs --base badb1f9 --head 93fe8ea` → `RESULT EQUAL` |
+| 6 | Records (no C# file) | 0 | — |
+| 7 | Comments after review round 3 | 5 | `node scripts/quality/token-equal.mjs --base 431350e --head 5c9fda4` → `RESULT EQUAL` (5 files) |
 
-The whole branch: `node scripts/quality/token-equal.mjs --base d9fc1a71 --head 93fe8ea` → `RESULT EQUAL` (100 files compared, Roslyn 5.0.0-2.26569.110).
+The whole branch: `node scripts/quality/token-equal.mjs --base d9fc1a71 --head 5c9fda4` → `RESULT EQUAL` (100 files compared, Roslyn 5.0.0-2.26569.110).
 
 Pins: the whole-file hashes of nine C# files (eleven places in five pin scripts) have their new value, each with a note on its line (`pins-defaultsb/a-defaults`,
 `pins-fixb1/a-confirm`, `pins-fixb1/d-divider`, `pins-fixb2/g-aurora-ring`, `pins-honesttick/b-cs`). No pin rule changed.
@@ -48,7 +50,7 @@ One question: **which comment says something that the code does not do, and whic
 - `Platforms/` and `Spixi-PushService/`: not done in this batch.
 
 ## 5 · Verdict
-Three rounds, four fresh read-only readers. MAJOR per round: 2 → 1 → 0.
+Four rounds, five fresh read-only readers. MAJOR per round: 2 → 1 → 0 → 0.
 
 **Round 1** (two readers: `Utils`; the other folders): 2 MAJOR, 16 MINOR, 21 NIT. MAJOR: the head of `SpareKeepRules.cs` said "opt-in"
 for a switch that is on by default; `SpixiPendingMessageProcessor.cs` said that a 1:1 chat is always on channel 0 (a thread is not).
@@ -64,21 +66,44 @@ MINOR: a sent row can also name the app's own copy in `Sent/`; four sites raise 
 too; the cases in which Core's group send throws. All mended in commit 5. In commit 5 also: `SContacts.leaveGroup` names the section
 of the backend ask and the Core member (a smoke row asks for both words).
 
-**Round 3, the last** (one reader: commit 5): **0 MAJOR, 2 MINOR, 1 NIT.** Lost warnings: none. History marks on added lines: none.
-No C# file changed after this round: the C# files are those of commit `93fe8ea`. The findings are recorded here, with the words of
-the mend, for the next cleaning batch:
+**Round 3** (one reader: commit 5): 0 MAJOR, 2 MINOR, 1 NIT. Lost warnings: none. History marks on added lines: none.
 - MINOR, `Utils/SContacts.cs:83-84`: "(the reason is in Core, StreamClientManager.getClient: docs/security-review-for-be-engineer.md
-  §1e-6)". The pointer is true, but it names the Core member, and so the fault that the order answers (law 3). Not changed on
-  purpose: a smoke row ("#567: the mechanism comment cites BE §1e-6") asks for `§1e-6` and `getClient` in this file. Mend: change
-  that row to ask for the section alone, and drop the member name.
-- MINOR, `Meta/Config.cs:62-64`: "One load crosses to the shell ONCE: clearMessages, addMessages … and messagesDone". These are three
-  pushes; only the rows cross in one batch; a load-more sends no `clearMessages`. Mend: "An open sends all its rows to the shell in
-  ONE batch, between two more pushes: clearMessages, addMessages (one JSON batch with every row), messagesDone. … Load-more fetches
-  the next chunk with the same constant (the older rows only: addMessages as a prepend, then messagesDone)."
-- NIT, `Utils/PresenceDisplay.cs:17-18`: add "for a contact of the friend list" (Core also sets `lastSeenTime` on its temporary
-  record of an incoming connection, which is never shown).
+  §1e-6)". The pointer is true, but it names the Core member (law 3). **Not changed on purpose:** a smoke row ("#567: the mechanism
+  comment cites BE §1e-6") asks for `§1e-6` and `getClient` in this file. Mend for the next cleaning batch: change that row to ask
+  for the section alone, and drop the member name.
+- MINOR, `Meta/Config.cs`, the note at `messagesToLoad` ("One load crosses to the shell ONCE"): three pushes, one batch of rows.
+  Mended in commit 7 with the words of the reader.
+- NIT, `Utils/PresenceDisplay.cs:17`: "for a contact of the friend list" added in commit 7.
 
-**Verdict: 0 MAJOR in the last round. The last round is not clean in the strict sense: 2 MINOR and 1 NIT on comment words are
-recorded, not mended.** A fourth round was permitted; it was not run, because the token target was reached.
+In commit 7 also: three comments no longer name the class of the thread store (`SpixiPendingMessageProcessor.cs`, `SDevSeed.cs`,
+`UnreadRule.cs`). The pin `pins-agt` a8 takes the thread hooks out of these files and then permits no such word, in a comment too;
+the names came in with the mends of rounds 1 and 2.
 
-Sub-agent tokens: 910,003 (312,679 + 236,549 + 213,177 + 147,598). The target was 900,000.
+**Round 4, the last one permitted** (one reader: commit 7, the five files of that mend): **0 MAJOR, 2 MINOR, 2 NIT.** Lost warnings:
+none. History marks in the changed lines: none. A public statement of a weak guard in the changed lines: none. The reader checked as
+true: the three pushes of an open and their order; which code writes `lastSeenTime` of a friend-list record; the four places that
+raise the unread count; the sentence of `SpixiPendingMessageProcessor.cs` without the class name.
+**No C# file changed after this round: the C# files are those of commit `5c9fda4`.** Recorded, with the words of the mend, for the
+next cleaning batch:
+- MINOR, `Meta/Config.cs:66-68`: "Load-more fetches the next chunk with the same constant (the older rows only …)". The window grows
+  by the constant and the whole window is read again; only the push is the older slice; when the oldest row of the shell is not in
+  the window, the load is a full one. Mend: "Load-more grows the window by the same constant and reads the whole window again; only
+  the older rows cross (addMessages as a prepend, then messagesDone). When the oldest row of the shell is not in the new window, the
+  load is a full one." Reason for no mend: the last round; the consequence is a wrong idea of the cost of a load-more, no fault.
+- MINOR, `Utils/PresenceDisplay.cs:19-20` and `:23-24` (words carried over from before the batch, in the sentence that commit 7
+  changed at line 17): "memory only" and "the UI then shows nothing". For an accepted 1:1 contact the device keeps the sighting
+  across restarts (`SSightingStore`), and the head says the opposite of the method comments of the same file. Mend: 19-20 →
+  "(noteHeard, the same clock), or, for an accepted 1:1 contact, the sighting that this device keeps across restarts (SSightingStore,
+  5-minute grain)."; 23-24 → "0 when none is known (Core does not persist lastSeenTime: after a restart, before the first keepalive,
+  only an accepted 1:1 contact has a kept sighting; for any other contact the UI shows nothing), and 0 when the presence is hidden."
+- NIT: line length after the mend (`PresenceDisplay.cs:17` 149 characters, `SDevSeed.cs:640` 132; `SpixiPendingMessageProcessor.cs
+  :162-163` wraps short). Mend: wrap again, no word changes.
+- NIT, `Utils/SDevSeed.cs:640` (a developer-build file): three class names and one description, and the agent work that waits is
+  not named. Mend: "The per-contact Spixi stores of THIS address (joined apps, played clips, photo groups, threads and the agent work
+  that waits: SPeerLocalStores), as SContacts.removeContact forgets them".
+
+**Verdict: 0 MAJOR in the last two rounds. Each MINOR is mended or recorded with its reason: 3 MINOR (one of round 3, two of round 4)
+and 2 NIT on comment words are recorded, not mended.** A fifth round is not permitted.
+
+Sub-agent tokens: 1,057,827 (312,679 + 236,549 + 213,177 + 147,598 + 147,824). The target was 900,000: it was reached after round 3,
+and the work on new folders stopped there. Round 4 was run above the target, because the last mend (commit 7) had no reader without it.

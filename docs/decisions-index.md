@@ -1466,4 +1466,4 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | Row | What it rules |
 |---|---|
 | #3431 | Comments only, 100 files of `Utils`, `Meta`, `Network`, `Data`, `MiniApps`, `VoIP`, `Interfaces`; the token proof; what is not done and why. |
-| #3432 | The review: three rounds, 2 → 1 → 0 MAJOR; 2 MINOR and 1 NIT recorded. |
+| #3432 | The review: four rounds, 2 → 1 → 0 → 0 MAJOR; 2 MINOR and 2 NIT of the last round recorded; the cost. |

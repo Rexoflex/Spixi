@@ -10,8 +10,9 @@
  * A row is: the native alerts (which page shows them, the title, the text, the button), the pushes to the page, the stored date. Before and now: equal, row by row.
  * --breaks: each change below, made in a copy of the work tree, must make a row differ.
  * LIMITS: Linux; the stand-ins take the place of MAUI, of the share sheet and of the password store. A row does not hold: the ORDER of the alert and the
- * push (pins-s16/b-l8 `alertBoth` holds the order in both callers, as text), the argument of the push and the page that gets it (only its name), the
- * log lines, and the date itself (only "none" or "now"). Two backups AT THE SAME TIME are not run: there
+ * push (pins-s16/b-l8 `alertBoth` holds, as text, that the page alerts before its push, and that Settings alerts inside the function that it gives to
+ * runBackupThenPush; no pin holds that runBackupThenPush awaits that function before its push), the argument of the push and the page that gets it
+ * (only its name), the log lines, and the date itself (only "none" or "now"). Two backups AT THE SAME TIME are not run: there
  * the form of before could show the text of the other backup (one flag for both), and the form of now cannot. That is the one difference, and it is wanted. */
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

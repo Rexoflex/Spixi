@@ -553,11 +553,11 @@ namespace SPIXI
             }
         }
 
-
         // The platform chrome of the page: the insets (native padding, or pushes to the shell), the page background and,
         // on Android, the system-bar strip. It runs when the page has loaded (webViewNavigated → checkIfPageLoaded), after
-        // a present (a preloaded page loads staged off-screen, where the iOS safe area reads zero), when a parked page is
-        // shown again, when the spare chat page gets its friend, and on Android at OnAppearing.
+        // a present that pushes the page (PushAsync or PushModalAsync: a preloaded page loads staged off-screen, where the
+        // iOS safe area reads zero), when a parked page is shown again, when the spare chat page gets its friend, and on
+        // Android at OnAppearing.
         internal void applyPlatformPageChrome()
         {
             // First take the surface from the theme of now: after a theme change the cached fields are one theme behind.
@@ -2044,8 +2044,8 @@ namespace SPIXI
          *  was taken while warming has none until its onload. This drops that one: abandoned first (an attach that comes
          *  later then returns) AND activePreload cleared SYNCHRONOUSLY under the same lock (cancelPreload clears it on the
          *  main thread, which can be later; a tap before that must not meet this dead op), the parked attach cleared, the
-         *  op cancelled. For any other op it only counts navSeq up when `why` is a leave. dropSpareChat runs it too.
-         *  OpenPerfRules.takenClaimRetries(why) decides whether the tap runs again on the cold path. Any thread. */
+         *  op cancelled. When `why` is a leave, navSeq counts up first, with any op or with none; for any other op nothing
+         *  more is done. dropSpareChat runs it too. takenClaimRetries(why) decides whether the tap runs again cold. Any thread. */
         public static void cancelTakenWarmingSpare(string why)
         {
             PreloadOp? op;
@@ -3211,7 +3211,8 @@ namespace SPIXI
                     else
                     {
                         // The reservation window: the slot is taken but no op is there to cancel. Hand the call to the
-                        // main thread again (from another thread that is a later turn, when the staging block has run).
+                        // main thread again: from another thread it runs on a later turn, after the staging block. On the
+                        // main thread it runs at once, inside this call, and the slot is still reserved.
                         if (supersedeRetries > 0)
                         {
                             MainThread.BeginInvokeOnMainThread(() =>
@@ -5038,7 +5039,9 @@ namespace SPIXI
          *  where the user returns to. */
         private static void closeDeferredStale(PreloadOp held)
         {
-            settleRider(held, "deferred");   // the chat info that rode this swap closes first, so that the close hook of the old chat (HomePage: a closed chat closes its info panes) finds no info pane
+            // The chat info that rode this swap closes first: the close hook of the old chat (HomePage closes the info
+            // panes of a closed chat) then finds no info pane.
+            settleRider(held, "deferred");
             List<PreloadOp>? stale = held.deferredStale;
             held.deferredStale = null;
             if (stale == null || stale.Count == 0)
@@ -5546,7 +5549,6 @@ namespace SPIXI
             return null;
         }
 
-
         public void onAppAccept(Address sender_address, string session_id)
         {
             byte[] b_session_id = Crypto.stringToHash(session_id);
@@ -5675,8 +5677,7 @@ namespace SPIXI
                  * nativeCopyResult(token, "1"|"0"), so that the shell shows the NATIVE result. The rules:
                  *   · WRITE ONLY: nothing reads the clipboard back. The text is never logged (a failure logs the exception
                  *     TYPE only).
-                 *   · Fully tested first: a token of at most 16 ASCII digits, and a base64url payload whose decoded text is
-                 *     at most NATIVE_COPY_MAX (64 000) chars.
+                 *   · Fully tested first: a token of at most 16 ASCII digits; the decoded text at most NATIVE_COPY_MAX chars.
                  *   · Refused for a mini-app WebView (!hasGeneratedContent), and while the app is NOT in the foreground.
                  *   · At most ONE accepted write per COPY_MIN_INTERVAL_MS in the whole process. */
                 if (!hasGeneratedContent)
@@ -5845,7 +5846,8 @@ namespace SPIXI
         public const int NATIVE_COPY_MAX = 64000;
 
         /// <summary>The minimum time between two ACCEPTED native copies, in the whole process. A request inside it is
-        /// refused; a double tap on one Copy still gets the answer "1" (see tryTakeCopySlot).</summary>
+        /// refused; when its text is the text that the last copy wrote with success (a double tap on one Copy), the
+        /// answer is still "1" (see tryTakeCopySlot).</summary>
         public const int COPY_MIN_INTERVAL_MS = 750;
         private static long lastCopyTicks = 0;
         /* A SHA-256 of the last text that a native copy WROTE (set only after SetTextAsync succeeded, cleared when a new
@@ -6146,8 +6148,8 @@ namespace SPIXI
                 return;
             }
 
-            // Not an open overlay and not a staging preload. A page that is already DISPOSED is on no stack, so
-            // PopAsync here would take the screen that the user sees.
+            // Not an open overlay and not a staging preload. A page that is already DISPOSED has left its stack (a
+            // forced Dispose is the one exception), so PopAsync here would take the screen that the user sees.
             if (disposed)
             {
                 Logging.warn("popPageAsync on a disposed page — ignored (V-5 / #328)");

@@ -10133,7 +10133,7 @@ console.log('multi-message selection (selection topbar + bulk delete)');
          /* round 3 (R3-6): the name resolves to the ONE definition — a local shadow would make the call a no-op */
          && (chF.match(/\b(?:const|let|var|function)\s+composerFadeNow\b/g) || []).length === 1
          /* round 5 (#2): it is the LAST statement — a node appended after the pass (keepTypingLast moved below it) sits unmasked in the band */
-         && /composerFadeNow\(\);\s*$/.test(rlBody)
+         && /composerFadeNow\(\);\s*if \(streamComes && !bursting\) \{ streamComes = false; delete box\.dataset\.comes; void box\.offsetWidth; box\.dataset\.comes = ''; \}\s*$/.test(rlBody)   /* after it only the move of the whole log: it adds no node, and the pass must measure the rows in their place */
          /* ★ photo1b HV-1 (fix r1, R5): the insert path ends the same way — composerFadeNow() is its LAST statement (only `return true;` after it), once */
          && (() => { const ro = chF.indexOf('function renderOlderInsert() {'); const roBody = ro > 0 ? chF.slice(ro, chF.indexOf('\n  }', ro)) : ''; return ro > 0 && /composerFadeNow\(\);\s*return true;\s*$/.test(roBody) && (roBody.match(/composerFadeNow\(\);/g) || []).length === 1; })()
          /* round 4 (R4-2): every occurrence counted — a destructuring shadow or a reassignment of the binding also no-ops the call */

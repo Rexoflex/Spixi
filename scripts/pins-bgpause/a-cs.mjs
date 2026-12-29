@@ -380,10 +380,10 @@ export default async function (h) {
       const t = raw(f);
       const m = /const SWITCH_ROWS = \[([\s\S]*?)\n  \];/.exec(t);
       const rows = m ? [...m[1].matchAll(/\['([a-z]+)', '([^']*)'\]/g)].map((x) => [x[1], x[2]]) : [];
-      const last = rows[rows.length - 11] || ['', '']; // renewkeys re-base: the netpause row is the last but one (addagain is last); honesttick re-base: the last but two (addagain, openfail follow); train7 re-base: the last but three (addagain, openfail, pushrow follow)
+      const last = rows[rows.length - 12] || ['', '']; // renewkeys re-base: the netpause row is the last but one (addagain is last); honesttick re-base: the last but two (addagain, openfail follow); train7 re-base: the last but three (addagain, openfail, pushrow follow)
       return {
         names: JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(ROW_NAMES),
-        label: last[0] === 'netpause' && rows.length > 1 && rows[rows.length - 10][0] === 'addagain' && rows[rows.length - 9][0] === 'openfail' && rows[rows.length - 8][0] === 'pushrow' && rows[rows.length - 7][0] === 'agentlook' && rows[rows.length - 6][0] === 'agentformat' && rows[rows.length - 5][0] === 'agentfield' && rows[rows.length - 2][0] === 'phonefont' && last[1].includes('flagNetPause') && /default OFF/.test(last[1]) && /next start/.test(last[1]),
+        label: last[0] === 'netpause' && rows.length > 1 && rows[rows.length - 11][0] === 'addagain' && rows[rows.length - 10][0] === 'openfail' && rows[rows.length - 9][0] === 'pushrow' && rows[rows.length - 8][0] === 'agentlook' && rows[rows.length - 7][0] === 'agentformat' && rows[rows.length - 6][0] === 'agentfield' && rows[rows.length - 3][0] === 'phonefont' && last[1].includes('flagNetPause') && /default OFF/.test(last[1]) && /next start/.test(last[1]),
         parseLength: count(t, 'parts.length === SWITCH_ROWS.length && parts.every((x) => x === \'0\' || x === \'1\')') === 1,
         noSixGrammar: count(t, 'const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/') === 0,
       };
@@ -442,13 +442,13 @@ export default async function (h) {
         const switches = () => named(ROW_NAMES);
 
         /* renewkeys re-base: nine values, nine rows, netpause the last but one (the key names stay); honesttick re-base: ten values, ten rows, netpause the last but two; train7 re-base: eleven values, eleven rows, netpause the last but three */
-        push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1');
-        a8c.sevenRows = await until(() => switches().length === 18, STEP_MS);
+        push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1');
+        a8c.sevenRows = await until(() => switches().length === 19, STEP_MS);
         const all = flags().map((b) => b.dataset.flag);
         const mine = all.filter((n) => ROW_NAMES.includes(n));
-        a8c.order = JSON.stringify(mine) === JSON.stringify(ROW_NAMES) && all[all.length - 11] === 'netpause' && all[all.length - 10] === 'addagain' && all[all.length - 9] === 'openfail' && all[all.length - 8] === 'pushrow' && all[all.length - 7] === 'agentlook' && all[all.length - 6] === 'agentformat' && all[all.length - 5] === 'agentfield' && all[all.length - 2] === 'phonefont';
+        a8c.order = JSON.stringify(mine) === JSON.stringify(ROW_NAMES) && all[all.length - 12] === 'netpause' && all[all.length - 11] === 'addagain' && all[all.length - 10] === 'openfail' && all[all.length - 9] === 'pushrow' && all[all.length - 8] === 'agentlook' && all[all.length - 7] === 'agentformat' && all[all.length - 6] === 'agentfield' && all[all.length - 3] === 'phonefont';
         a8c.afterSafety = all.indexOf('netpause') > all.indexOf('winappmarker') && all.indexOf('winappmarker') >= 0;
-        a8c.states = ROW_NAMES.every((n, i) => state(n) === String('1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1'.split(',')[i] === '1'));
+        a8c.states = ROW_NAMES.every((n, i) => state(n) === String('1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1'.split(',')[i] === '1'));
         const nb = d.querySelector('.c-dev-flags [data-flag="netpause"]');
         const label = nb && nb.closest('[data-row="switch"]') && nb.closest('[data-row="switch"]').querySelector('.c-settings__row-label');
         a8c.label = !!label && label.textContent.includes('flagNetPause') && /next start/.test(label.textContent) && nb.getAttribute('aria-label') === label.textContent && nb.getAttribute('role') === 'switch';
@@ -464,16 +464,16 @@ export default async function (h) {
         } else a8c.tapSends1 = false;
 
         const none = {};
-        for (const w of ['1,0,1,0,0,1,1,0,1,1,0,1,0,1,0,1,1', '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,1,0,1,1', '1,0,1,0,0,1,1,2,1,1,0,1,0,1,1,0,1,1', '']) {   // train7 re-base: ten, twelve, a bad value (eleven rows)
+        for (const w of ['1,0,1,0,0,1,1,0,1,1,0,1,0,1,0,1,1,1', '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,1,0,1,1,1', '1,0,1,0,0,1,1,2,1,1,0,1,0,1,1,0,1,1,1', '']) {   // train7 re-base: ten, twelve, a bad value (eleven rows)
           /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
-          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1');
-          const shown = await until(() => switches().length === 18, STEP_MS);
+          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1');
+          const shown = await until(() => switches().length === 19, STEP_MS);
           push('setFlagsDevSafety', SAFE, w);
           none[JSON.stringify(w)] = shown && await until(() => switches().length === 0, STEP_MS) && safetyKept();
         }
         a8c.sixEightBadNone = Object.values(none).every(Boolean) || JSON.stringify(none);
-        push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0');
-        a8c.sevenAgain = await until(() => switches().length === 18, STEP_MS) && state('netpause') === 'true';
+        push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0');
+        a8c.sevenAgain = await until(() => switches().length === 19, STEP_MS) && state('netpause') === 'true';
         push('setFlagsDevSafety', SAFE);
         a8c.oneArgNone = await until(() => switches().length === 0, STEP_MS) && safetyKept();
       }

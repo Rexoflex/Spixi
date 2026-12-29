@@ -320,12 +320,12 @@ export default async function (h) {
       await until(() => btn('v1hints'), STEP_MS);
 
       /* the shown row: tenth, after addagain, a switch with the label */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1');
       e1.row = await until(() => btn(DEV_NAME), STEP_MS);
       const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
       /* train7 re-base: openfail is still the tenth, after addagain; pushrow of fixb7 follows it as the eleventh */
-      e1.tenth = all[all.length - 9] === DEV_NAME && all[all.length - 8] === 'pushrow' && all[all.length - 7] === 'agentlook' && all[all.length - 6] === 'agentformat' && all[all.length - 5] === 'agentfield' && all[all.length - 2] === 'phonefont' && all[all.length - 10] === 'addagain' && all[all.length - 11] === 'netpause';
-      e1.tenRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 18;   // train7 re-base: eleven rows (the key name stays)
+      e1.tenth = all[all.length - 10] === DEV_NAME && all[all.length - 9] === 'pushrow' && all[all.length - 8] === 'agentlook' && all[all.length - 7] === 'agentformat' && all[all.length - 6] === 'agentfield' && all[all.length - 3] === 'phonefont' && all[all.length - 11] === 'addagain' && all[all.length - 12] === 'netpause';
+      e1.tenRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 19;   // train7 re-base: eleven rows (the key name stays)
       const b = btn(DEV_NAME);
       const rowEl = b && b.closest('[data-row="switch"]');
       const l = rowEl && rowEl.querySelector('.c-settings__row-label');
@@ -335,12 +335,12 @@ export default async function (h) {
 
       /* the state is the 10th digit, and only it */
       e2.off = state(DEV_NAME) === 'false' && DEV_OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0');
+      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0');
       await until(() => state(DEV_NAME) === 'true', STEP_MS);
       e2.on = state(DEV_NAME) === 'true' && DEV_OTHERS.every((n) => state(n) === 'false');
 
       /* from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1');
       await until(() => state(DEV_NAME) === 'false', STEP_MS);
       const taps = [];
       for (const want of ['1', '0']) {

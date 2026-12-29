@@ -104,7 +104,7 @@ export default async function (h) {
       d2.safetyStates = safetyKept(s);
       d2.noRow = s.named(NAMES).length === 0;
 
-      const DIG = '1,0,1,0,0,1,0,1,1,1,0,1,0,1,1,0,1,1', // honesttick re-base: ten values; train7 re-base: eleven values (pushrow of fixb7 eleventh)
+      const DIG = '1,0,1,0,0,1,0,1,1,1,0,1,0,1,1,0,1,1,1', // honesttick re-base: ten values; train7 re-base: eleven values (pushrow of fixb7 eleventh)
          want = DIG.split(',').map((x) => String(x === '1'));
       s.push('setFlagsDevSafety', SAFE_ARG, DIG);
       d3.rows = await until(() => s.named(NAMES).length === NAMES.length, STEP_MS);
@@ -162,15 +162,15 @@ export default async function (h) {
       const bad = {};
       /* honesttick re-base: ten values are good now; nine (one below) and eleven (one above) are bad, with the 2 among ten */
       /* train7 re-base: eleven values are good now; ten (one below) and twelve (one above) are bad, with the 2 among eleven */
-      for (const w of ['0,1', '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '']) {
+      for (const w of ['0,1', '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '']) {
         /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
-        s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1');
+        s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1');
         const shown = await until(() => s2.named(NAMES).length === NAMES.length, STEP_MS);
         s2.push('setFlagsDevSafety', SAFE_ARG, w);
         bad[JSON.stringify(w)] = shown && await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);
       }
       d5.badSecond = Object.values(bad).every(Boolean) || JSON.stringify(bad);
-      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1');
+      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1');
       d5.goodFirst = await until(() => s2.named(NAMES).length === NAMES.length, STEP_MS);
       s2.push('setFlagsDevSafety', SAFE_ARG);
       d5.oneArgLater = await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);

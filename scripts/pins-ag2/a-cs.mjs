@@ -40,12 +40,12 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('a3', 'no other C# file names the switch: ' + JSON.stringify(elsewhere), { filesRead: files.length > 250, elsewhere: elsewhere.length === 0 });
 
   const dev = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1];
-  const devRows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), mine = devRows[devRows.length - 6] || ['', ''];
+  const devRows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), mine = devRows[devRows.length - 7] || ['', ''];
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd(SR_F)) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
   row('a4', 'the Developer row: the last but six, its label names the key', {
     place: mine[0] === 'agentformat' && (devRows[devRows.length - 6] || [''])[0] === 'agentfield' && devRows.filter(([n]) => n === 'agentformat').length === 1,
     label: mine[1].includes('— flagAgentFormat (next start)'),
-    sameNames: names.length === 18 && JSON.stringify(devRows.map(([n]) => n)) === JSON.stringify(names),
+    sameNames: names.length === 19 && JSON.stringify(devRows.map(([n]) => n)) === JSON.stringify(names),
   });
 
   const back = agentBack(raw(SF_F)), more = raw(SF_F).replace(/\n\}\n$/, '\n\n    /* Another switch. */\n    public static class OtherFlags\n    {\n    }\n}\n');

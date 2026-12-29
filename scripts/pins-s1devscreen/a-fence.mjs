@@ -122,7 +122,7 @@ export default async function (h) {
     await K.sleep(50);
     e1.verbs = [...new Set(s.sent)].sort().join() === 'ixian:back,ixian:onload,ixian:sendlog';
     push('setFlashDev', '1,1,1'); push('setContainerDev', 'clip'); push('setFlagsDev', '1,1,1,1'); push('setFlagsDevS20', '1'); push('setFlagsDevS20G', '1');
-    push('setFlagsDevV1', '1,1'); push('setFlagsDevSafety', '1,1,1,1,1,1', '1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1'); push('setCaps', 'devmoments');
+    push('setFlagsDevV1', '1,1'); push('setFlagsDevSafety', '1,1,1,1,1,1', '1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1,1'); push('setCaps', 'devmoments');
     e2.cards = await until(() => CARDS.every((c) => !!d.querySelector(c)));
     e2.flagRows = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((x) => x.dataset.flag).join() === FLAG_ROWS;
     e2.flashRows = d.querySelectorAll('.c-dev-flash [role="switch"]').length === 3;

@@ -1,4 +1,4 @@
-// The Developer rows of eighteen switches — SwitchRowRules, EXECUTED: the table (names and keys, in the contract's order), the dev
+// The Developer rows of nineteen switches — SwitchRowRules, EXECUTED: the table (names and keys, in the contract's order), the dev
 // verb map, the positions argument of the second setFlagsDevSafety argument (as DevPage reads it: absent = 1, the netpause
 // row absent = 0 through NetPauseFlags.rowAbsent, and since fixb7 the pushrow row too; every other row, addagain and openfail too, absent = 1), and the store decision of the DevPage branch
 // (dev mode on AND a known name AND parseFlagTail) run over the stubbed Preferences. The DevPage branch itself runs in DevPageTests.cs, and
@@ -53,7 +53,7 @@ public class SwitchRowTests
     /** DevPage's reader, word for word: the stored int, absent = NetPauseFlags.rowAbsent (1, the netpause row 0). */
     private static int devRead(string k) => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k));
 
-    /** Runs `body` with the eighteen keys absent, then puts back what the store held before. */
+    /** Runs `body` with the nineteen keys absent, then puts back what the store held before. */
     private static void withCleanKeys(Action body)
     {
         var d = Preferences.Default.d;

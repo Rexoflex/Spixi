@@ -336,7 +336,7 @@ export default async function (h) {
 
       /* a13: each bad second argument after a good one shows no table row */
       const bad = {};
-      for (const w of ['1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,x,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,,1,1,1,1,1,1,1,1,1,1', '', null]) {   // train7 re-base: ten and twelve values, a bad value among eleven
+      for (const w of ['1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,x,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,,1,1,1,1,1,1,1,1,1,1,1', '', null]) {   // train7 re-base: ten and twelve values, a bad value among eleven
         push('setFlagsDevSafety', SAFE, NINE);
         const shown = await until(() => btn(DEV_NAME), STEP_MS);
         push('setFlagsDevSafety', SAFE, w);
@@ -346,7 +346,7 @@ export default async function (h) {
       e4.noRow = Object.values(bad).every(Boolean) || JSON.stringify(bad);
 
       /* a10 / a11 */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1');
       e1.row = await until(() => btn(DEV_NAME), STEP_MS);
       const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
       /* honesttick re-base: addagain is the ninth of ten (openfail is the last), still right after netpause */
@@ -360,12 +360,12 @@ export default async function (h) {
       e1.aria = !!b && b.getAttribute('aria-label') === DEV_LABEL;
       e1.switch = !!b && b.getAttribute('role') === 'switch' && b.type === 'button';
       e2.ninthOff = state(DEV_NAME) === 'false' && DEV_OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0');
+      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0');
       await until(() => state(DEV_NAME) === 'true', STEP_MS);
       e2.ninthOn = state(DEV_NAME) === 'true' && DEV_OTHERS.every((n) => state(n) === 'false');
 
       /* a12: from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1');
       await until(() => state(DEV_NAME) === 'false', STEP_MS);
       const taps = [];
       for (const want of ['1', '0']) {

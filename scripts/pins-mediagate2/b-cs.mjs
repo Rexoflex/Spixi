@@ -128,7 +128,7 @@ export default async function (h) {
   const c5 = {
     pure: RU.length > 0 && !/using Microsoft\.Maui|using IXICore|Preferences\.|Logging\./.test(RU),
     names: JSON.stringify(pairs.map((p) => p[0])) === JSON.stringify(NAMES),
-    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 18, // renewkeys re-base: nine pairs; honesttick re-base: ten; train7 re-base: eleven
+    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 19, // renewkeys re-base: nine pairs; honesttick re-base: ten; train7 re-base: eleven
     csh: /<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/SwitchRowRules\.cs" \/>/.test(CSH),
     tests: existsSync(join(root, 'scripts/csh/SwitchRowTests.cs')) && /\[TestClass\]\s*public class SwitchRowTests/.test(raw('scripts/csh/SwitchRowTests.cs')),
   };

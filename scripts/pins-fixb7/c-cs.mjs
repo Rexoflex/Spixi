@@ -127,7 +127,7 @@ export default async function (h) {
     const dev = raw('src/shells/dev.html');
     const sw = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(dev) || ['', ''])[1];
     const swRows = [...sw.matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].map((m) => [m[1], m[2]]);
-    const last = swRows[swRows.length - 8] || ['', ''];
+    const last = swRows[swRows.length - 9] || ['', ''];
     const notAuto = (/const NOT_AUTO = \[([^\]]*)\]/.exec(raw('scripts/pins-walkauto/a-auto.mjs')) || ['', ''])[1];
     const c3 = {
       rowsEnd: nz(rows).endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey)') && count(rows, '"pushrow"') === 1 && names.length === 19,   // train7 re-base: openfail (honesttick) tenth, pushrow eleventh; rule unchanged

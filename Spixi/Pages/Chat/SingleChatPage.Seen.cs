@@ -125,11 +125,12 @@ namespace SPIXI
                 SPushService.clearNotifications(unreadCount);
             }
 
-            /* The call notification of this contact is cancelled here, on the path that runs at
-             * EVERY open: a conversation that is shown as an overlay inside HomePage gets no
-             * onResume() (App.OnResume calls it for the current page of the NavigationPage only).
-             * The missed call is "seen" here, because its bubble is in this log; the missed calls
-             * of other contacts stay. */
+            /* The call notification of this contact is cancelled here, in the step that runs when
+             * the user SEES the chat (at the open, or later for a page that was still hidden): a
+             * conversation that is shown as an overlay inside HomePage gets no onResume()
+             * (App.OnResume calls it for the current page of the NavigationPage only). The missed
+             * call is "seen" here, because its bubble is in this log; the missed calls of other
+             * contacts stay. */
             try
             {
                 if (friend != null && friend.walletAddress != null)

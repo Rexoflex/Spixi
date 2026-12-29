@@ -47,8 +47,8 @@ namespace SPIXI
      *  12. Status: the read status, deleteMessage, typing, updateReactions, deliveryTicks, updateMessage, updateFile.
      *  13. Pictures: the privacy switches, photo previews (the drainer, chatThumbFor), offer previews, the viewer.
      *  14. Voice: the level meter and my avatar, record / send / play, the waveform (voiceInfoFor).
-     *  15. The capability ask, the payment status pushes, the 1 Hz tick (updateScreen: the name, the presence
-     *      line, the pending lock, the warning bar), the back key and onResume.
+     *  15. The capability ask, the payment status pushes, the tick (updateScreen: the name, the presence line,
+     *      the pending lock, the warning bar), the back key and onResume.
      * More files hold parts of this class: SingleChatPage.Seen.cs (can the user see a message now: the read mark
      * and the receipt wait for that), .Threads.cs, .Work.cs, .Photos.cs, .MediaOrigin.cs, .MediaWord.cs,
      * .ReplyMatch.cs, .Trim.cs and .Bot.cs. WARNING: `friend == null` is the blank spare page (see the private
@@ -262,8 +262,9 @@ namespace SPIXI
             return new SingleChatPage();
         }
 
-        /** READY marker: the blank shell's `ixian:onload` arrived. Volatile — written on the
-         *  WebView's navigating callback, read under SpixiContentPage's preload lock. */
+        /** READY marker: the blank shell's `ixian:onload` arrived. Volatile: written in the
+         *  navigating callback of the WebView, read by SpixiContentPage (not always under its
+         *  preload lock). */
         internal volatile bool spareShellBooted = false;
 
         /* The Android system-bar strip is process-wide: the load of a blank spare must not
@@ -427,7 +428,7 @@ namespace SPIXI
                 // First appearance after a load-then-move present: the staged load
                 // already ran loadApps/loadMessages — re-rendering now would flash
                 // the just-painted log. Subsequent appearances (returning from a
-                // pushed page) reload as before.
+                // pushed page) reload.
                 presentedFromPreload = false;
                 return;
             }
@@ -552,7 +553,7 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:loadmore", StringComparison.Ordinal))
             {
-                loadMoreIn();   // both load-more switches OFF = onLoadMore(), the old path
+                loadMoreIn();   // both load-more switches OFF = onLoadMore()
             }
             else if (current_url.Equals("ixian:call", StringComparison.Ordinal))
             {
@@ -571,8 +572,8 @@ namespace SPIXI
             /* The "Call back" link of a call bubble. WARNING: this verb can never end a call: it
              * has the start leg only. ixian:call above is a toggle and keeps its ungated hang-up,
              * because the control of the top bar belongs to the call that it ends; a link named
-             * "Call back" must not end one. The shell asks the same rule (canPlaceCall) for the
-             * link; this is the second check, not the only one. */
+             * "Call back" must not end one. The shell tests its copy of the answer (the
+             * showCallButton push) for the link; this is the second check, not the only one. */
             else if (current_url.Equals("ixian:callback", StringComparison.Ordinal))
             {
                 onStartCall();
@@ -952,7 +953,7 @@ namespace SPIXI
                 /* Tell the shell the result of the LOCAL removal, with the command name that
                  * HomePage.onDeclineRequest uses: "ok" = the record is gone, so the shell drops
                  * what it kept for this address; "fail" = the record stays, so the shell keeps
-                 * its data. The push is queued before popPageAsync queues the teardown. */
+                 * its data. The push is sent before popPageAsync is called. */
                 try { Utils.sendUiCommand(this, "undoRequestResult", friend.walletAddress.ToString(), requestRemoved ? "ok" : "fail"); } catch (Exception) { }
 
                 UIHelpers.shouldRefreshContacts = true;
@@ -1017,11 +1018,10 @@ namespace SPIXI
         private void onLoadMore()
         {
             messagesToShow += Config.messagesToLoad;
-            // Ixian-Core's Friend.getMessages(channel, msg_count) reads the storage only when
-            // the channel is not cached or msg_count != 100. A request of exactly 100 gives the
-            // cached window of the request BEFORE it; loadMessages() then counts it short and
-            // hides the load-more pill while more history is on disk. So step over 100 (with a
-            // step of 50: 50 → 150 → 200). Keep this until Core replaces that test.
+            // Ixian-Core's Friend.getMessages(channel, 100) gives its cached list: it reads the
+            // storage only when the channel is not cached or the count is not 100.
+            // loadMessages() steps its own request over 100. This step is kept for the path with
+            // both load-more switches OFF: the first older page is 100 rows (50 → 150 → 200).
             if (messagesToShow == 100)
             {
                 messagesToShow += Config.messagesToLoad;
@@ -1030,8 +1030,8 @@ namespace SPIXI
             loadMessages();
         }
 
-        /* The entry of ixian:loadmore (UI thread). Both switches OFF = onLoadMore(), the base
-         * method. FirstOlderPage50 alone = the same load inline on the UI thread; only the
+        /* The entry of ixian:loadmore (UI thread). Both switches OFF = onLoadMore().
+         * FirstOlderPage50 alone = the same load inline on the UI thread; only the
          * window is new. LoadMoreOffUi ON = one older page at a time (the busy guard), read and
          * built on a pool thread; it pushes only when nothing closed, switched or reloaded
          * since the request (the push gate, olderMayPush). Everything that the page is
@@ -1200,7 +1200,8 @@ namespace SPIXI
 
         /* A delete or an edit of a peer that comes while a background page is in flight is
          * posted from the network thread at once, BEFORE the queued rows of the page, which can
-         * still hold the old text. deleteMessage and updateMessage also queue a repeat here
+         * still hold the old text. deleteMessage, updateMessage and updateRequestFundsStatus
+         * also queue a repeat here
          * while the busy guard is held; the page sends the repeats from its own thread just
          * after its pushes (olderPushed, the after step of the task), so they come behind its
          * rows. The shell ignores a repeat for a row that it does not hold. */
@@ -1553,9 +1554,10 @@ namespace SPIXI
             // Deprecated due to WPF, use onLoad
         }
 
-        /** Push the avatar of the header: at the load (onLoad), and when the avatar of the
-         *  contact changes while this chat is open (StreamProcessor, case avatar). One verb and
-         *  one data-URI conversion for both. MAIN THREAD. */
+        /** Push the avatar of the header: at the load (onLoad), when the avatar of the contact
+         *  changes while this chat is open (StreamProcessor, case avatar), and from
+         *  ContactDetails after a new group photo. One verb and one data-URI conversion for all.
+         *  MAIN THREAD. */
         public void pushHeaderAvatar()
         {
             string? chat_avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString());
@@ -1714,7 +1716,9 @@ namespace SPIXI
             {
                 /* The wait for the room info runs on a background thread, not here: onLoad runs
                  * on the UI thread (it comes from the Navigating handler of the WebView), and a
-                 * cold bot room can take seconds to answer. The page is presented at once.
+                 * cold bot room can take seconds to answer. The UI thread stays free during the
+                 * wait; the present still waits for the loader below (it awaits this task) or for
+                 * the timeout of the push.
                  * WARNING: the wait cannot go. Everything below it reads botInfo, and
                  * selectedChannel, which loadMessages() reads, is set here from
                  * botInfo.defaultChannel: the message load below awaits this task. With no
@@ -1848,9 +1852,8 @@ namespace SPIXI
             // Execute timer-related functionality immediately
             updateScreen();
 
-            // 1:1 only: a group (FriendType.Group, bot == false) must never take the lock of an
-            // outgoing request. The Cancel of that strip sends ixian:undorequest, which removes
-            // the friend WITHOUT a leave message.
+            // 1:1 only: a group (FriendType.Group, bot == false) never takes the lock of a
+            // pending contact.
             if (!friend.bot && friend.type != FriendType.Group)
             {
                 // The lock is for ANY 1:1 that is not Approved, not only RequestSent: the chats
@@ -2015,9 +2018,9 @@ namespace SPIXI
             }
             FriendMessage friend_message = Node.addMessageWithType(replyMessageId, FriendMessageType.standard, friend.walletAddress, selectedChannel, str, true, null, 0, true, true, spixi_msg_bytes.Length);   // the id is null unless this is a composed reply
 
-            // addMessageWithType returns null when the friend is gone or the channel is not
-            // valid. Do not send a message that was not stored or shown: the peer would have
-            // something that this device has no record of.
+            // addMessageWithType can return null (the friend is gone, the channel is not valid,
+            // the id is stored already). Do not send a message that was not stored or shown:
+            // the peer would have something that this device has no record of.
             if (friend_message == null)
             {
                 if (replyMessageId != null)
@@ -2041,7 +2044,7 @@ namespace SPIXI
          * Cost: candidates are memoised per page by id, sequence, text and name, and indexed by
          * excerpt (ReplyQuote.Index): a load builds ONE index for all its rows, a live arrival
          * one over the in-memory list. The ONE deeper read (readLastMessages, DeepSearchMax
-         * rows, once per document and channel) is made ONLY on the load path, BEFORE
+         * rows, once per document for the open channel) is made ONLY on the load path, BEFORE
          * lock (messages) and off the UI thread (prefetchReplyDeep); every other path reads the
          * cached copy or nothing. The in-memory list is Friend.getMessages(channel) with the
          * default count, never a replacing read. A live message wins over its copy from disk. */
@@ -2078,8 +2081,9 @@ namespace SPIXI
         }
 
         /** The ONE deeper read. Called only by loadMessages, BEFORE lock (messages), when a
-         *  loaded row has the shape of a quote; never on the UI thread; once per document and
-         *  channel (a read that failed is not tried again). */
+         *  loaded row has the shape of a quote; never on the UI thread; once per document for
+         *  the open channel (a read that failed is not tried again; a switch to another channel
+         *  and back reads again). */
         private void prefetchReplyDeep(int channel)
         {
             lock (replyLock)
@@ -2368,7 +2372,9 @@ namespace SPIXI
         /* ixian:chatedit:<id hex>:<text>. The shell offers Edit on my own recent text rows; C#
          * tests EVERYTHING again on its own copy of the message (EditRules.canEdit: who sent it,
          * its type, its age since the ORIGINAL send, the count of edits, how recent it is, the
-         * new body). Core's timestamp is the original time: every replace passes it back.
+         * new body). "Recent" has a reason: Core replaces only a row of its in-memory list and
+         * stores any other id as a NEW message. Core's timestamp is the original time: every
+         * replace passes it back.
          * Refused: a row that this device holds in memory gets its CURRENT state pushed again
          * (repushRefusedEdit), so that the shell restores the bubble; else nothing is pushed.
          * A text with a quote line SHOWS its body, so the edit is of the BODY and the quote line
@@ -2437,7 +2443,7 @@ namespace SPIXI
                     repushRefusedEdit(msg, channel);
                     return;
                 }
-                CoreStreamProcessor.sendSpixiMessage(friend, sm, null, null, true, true, false, false);
+                CoreStreamProcessor.sendSpixiMessage(friend, sm, null, null, true, true, false, false);   // a new envelope id (null); kept pending and sent to the server; NO push notification for an edit
             }
             catch (Exception e)
             {
@@ -2648,17 +2654,16 @@ namespace SPIXI
             deleteOwnMediaFile(copyPath);
         }
 
-        /* The half of onSendFile after the picker, as its own method, so that C# can send a file
-         * that IT made (the .ogg of a voice message: sendVoiceFile) with no picker. It throws to
-         * the catch of the caller. */
         /** How far the last sendPreparedFile got: 0 nothing, 1 the transfer exists (it holds the
          *  stream), 2 Core stored the file message. Main thread only (the verb handlers). */
         private int sendPreparedStage = 0;
         private string? sendPreparedUid = null;   // the transfer that stage 1 registered (withdrawn when a later step fails)
 
-        /** Returns the stored file message, or null when Core stored none: the transfer is then
-         *  WITHDRAWN (removeOutgoingTransfer disposes the stream, so a late Accept is not served
-         *  and nothing stays registered). */
+        /** The half of onSendFile after the picker, as its own method, so that C# can send a file
+         *  that IT made (the .ogg of a voice message: sendVoiceFile) with no picker. It throws to
+         *  the catch of the caller. Returns the stored file message, or null when Core stored
+         *  none: the transfer is then WITHDRAWN (removeOutgoingTransfer disposes the stream, so
+         *  a late Accept is not served and nothing stays registered). */
         private FriendMessage? sendPreparedFile(string fileName, Stream stream, string filePath)
         {
             Address? sender_address = null;
@@ -2726,13 +2731,15 @@ namespace SPIXI
         /* The media family, the C# half. Photos (the PHOTO tile ixian:sendmedia, the Camera tile
          * ixian:camera, a paste ixian:pasteImage): the pick, capture or clipboard read is on the
          * main thread; then prepareBatch runs OFF the UI thread: each image is copied BOUNDED
-         * into C#'s own Sent/pending-<batch>-<k>.src, sniffed, decoded BOUNDED and encoded as a
-         * JPEG with NO metadata (SThumbnail.makeViewerJpeg; one decode at a time in the process)
-         * into Sent/pending-<batch>-<k>.jpg. mediaPicked then opens the preview sheet.
+         * into C#'s own Sent/pending-<job id>-<pick index>.src, sniffed, decoded BOUNDED and
+         * encoded as a JPEG with NO metadata (SThumbnail.makeViewerJpeg; one decode at a time in
+         * the process) into the .jpg of the same name. mediaPicked opens the strip at once with
+         * placeholders; each ready photo and the end of the prepare push the list again.
          * mediaSend renames the KEPT items to Sent/<transfer uid>.jpg (the durable copy), sends
          * them as files of ONE group and then the caption as a text message whose id is the
-         * captionId of the group. mediaCancel, a new document, a new pick and the app start
-         * (sweepPendingPhotos) delete the pending files.
+         * captionId of the group. mediaCancel, a new document, the teardown of the page, a pick
+         * for another chat or channel and the app start (sweepPendingPhotos) delete the pending
+         * files; a pick for the same chat and channel appends.
          * PhotoRules makes every file name from C#'s own values; the WebView sends ids, keys and
          * a caption only. Logs: fixed words and exception types, never a path or a caption. */
         private sealed class PreparedSend
@@ -3912,7 +3919,8 @@ namespace SPIXI
         }
 
         /** The automatic downloads admitted in this run (S11AutoLedger: the in-flight cap and
-         *  the budget per chat). Used on the main thread; the ledger has its own lock. */
+         *  the budget per chat). Changed on the main thread; HasPending is read on any thread;
+         *  the ledger has its own lock. */
         private static readonly S11AutoLedger autoLedger = new S11AutoLedger();
 
         /** The contact half of the decision: the refusals of the manual path (a room that hides
@@ -4009,7 +4017,8 @@ namespace SPIXI
         /* The result channel of a tip. The tip sheet shows success or failure only from this
          * answer: on a money surface the UI must not say that a payment was made before C#
          * says so. WARNING: EVERY exit from the tip case MUST call this exactly one time; with
-         * no answer the sheet stays frozen. The body is composed HERE and the shell only shows
+         * no answer the sheet stays frozen until the time limit of the shell. The body is
+         * composed HERE and the shell only shows
          * it: no balance and no hint of one goes into the chat WebView. */
         private string tipMsgIdHex = "";
         private void sendTipResult(bool ok, string body)
@@ -4419,9 +4428,9 @@ namespace SPIXI
                 IXICore.Meta.Logging.flush();
                 /* Tell the shell that the room is gone, with the command name that
                  * HomePage.onLeaveGroupFor uses, so that the shell drops what it kept for this
-                 * address (the draft first). Queued on the main thread before popPageAsync queues
-                 * the teardown, so the WebView is still alive. On success only: a refused leave
-                 * keeps the record and the data. */
+                 * address (the draft first). Sent before popPageAsync: on the main thread the script
+                 * is handed to the WebView at once, so the WebView is still alive. On success
+                 * only: a refused leave keeps the record and the data. */
                 try { Utils.sendUiCommand(this, "leaveGroupResult", friend.walletAddress.ToString(), "left"); } catch (Exception) { }
                 displaySpixiAlert(SpixiLocalization._SL("contact-details-removedcontact-title"), SpixiLocalization._SL("contact-details-removedcontact-text"), SpixiLocalization._SL("global-dialog-ok"));
                 popPageAsync();
@@ -4574,16 +4583,18 @@ namespace SPIXI
             {
                 case "tip":
                     /* EVERY EXIT MUST ANSWER (sendTipResult), ALSO A THROW: the sheet cannot be
-                     * dismissed while money is in flight. Lines that can throw: new IxiNumber on a
-                     * malformed amount, prepareTransactionFrom, and sendReaction / addTransaction
-                     * AFTER addReaction has stored the local tip.
-                     * The try also keeps an exception inside onNavigating: one that leaves a MAUI
-                     * Navigating handler takes the process down on Android and iOS. */
+                     * dismissed while money is in flight. This try holds the steps before the
+                     * confirm (the lookup, new IxiNumber on a malformed amount,
+                     * prepareTransactionFrom) and keeps an exception inside onNavigating: one that
+                     * leaves a MAUI Navigating handler takes the process down on Android and iOS.
+                     * The steps after the confirm (addReaction, sendSilentReaction,
+                     * addTransaction) run in commitTip, which has its own try and answers itself. */
                     try
                     {
                     // A tip is allowed in a group and in a bot room, but not where the senders
-                    // are hidden. The flag is read for bots AND groups (a bot has no chat type
-                    // of its own for "blind"), and never for a 1:1, where botInfo is null.
+                    // are hidden. Keep the direct read of botInfo.hideParticipantAddresses here,
+                    // for bots AND groups: Utils.hidesParticipants is a test of a group only, and
+                    // a bot room is FriendType.Normal. Never for a 1:1, where botInfo is null.
                     // FAIL CLOSED: botInfo can be null here (a friend can BECOME a bot after
                     // onLoad ran; the metadata comes later). Not known = no payment.
                     if (friend.bot || friend.type == FriendType.Group)
@@ -4614,7 +4625,8 @@ namespace SPIXI
                     /* A SECOND tip on the same message from this wallet: Core keeps ONE tip per
                      * sender per message (FriendMessage.addReaction refuses a second one). This is
                      * known here, BEFORE a transaction is prepared or confirmed: say so and stop.
-                     * The branch after the confirm tests it again first. */
+                     * After the confirm, addReaction itself refuses a second tip, and the refusal
+                     * branch uses this test to choose its text. */
                     if (hasOwnTip(msg))
                     {
                         Logging.info("Tip refused: this wallet already tipped the message.");
@@ -4678,7 +4690,8 @@ namespace SPIXI
                         return;
                     }
                     // A second check: the guard above already returns for a tip over the
-                    // balance, but that balance test is Ixian-Core's behaviour, not ours.
+                    // balance, but that test is in Node.prepareTransactionFrom (its check_balance
+                    // argument), not here.
                     if (tx.amount + tx.fee > balance)
                     {
                         sendTipResult(false, SPayments.insufficientTipText());   // no balance in the text
@@ -4708,9 +4721,8 @@ namespace SPIXI
                         {
                             try
                             {
-                                // Tell the sheet "pending" before the wait: a user who reads the
-                                // dialog is not a build that never answers, and the shell then
-                                // waits longer for the answer.
+                                // Tell the sheet "pending" before the wait, so that the shell
+                                // uses its long time limit while the user reads the dialog.
                                 sendTipResultFor("pending", "", tipIdForAnswer);
                                 bool confirmed = await SPayments.confirmTip(this, tipPayee, txForTip.amount, txForTip.fee);
                                 if (!confirmed)
@@ -4720,11 +4732,12 @@ namespace SPIXI
                                     sendTipResultFor("cancel", "", tipIdForAnswer);
                                     return;
                                 }
-                                /* The tip token holds the AMOUNT ("tip:<amount>"). Core keeps the
-                                 * text after the first ':' as the data of the reaction per sender
-                                 * (a short text: an IxiNumber string fits), so the recipient can
-                                 * show the amount. It is what the client of the TIPPER says: a
-                                 * display fact, never a balance; the real transfer is the tx. */
+                                /* The tip token holds the AMOUNT ("tip:<amount>"): Core keeps the
+                                 * text after the first ':' as the data of the reaction per sender,
+                                 * and refuses a reaction text over 32 characters (an IxiNumber
+                                 * string fits). It is what the client of the TIPPER says, never a
+                                 * balance; this app shows the count of tips only. The real
+                                 * transfer is the tx. */
                                 string tipToken = "tip:" + txForTip.amount.ToString();
                                 if (friend.addReaction(IxianHandler.getWalletStorage().getPrimaryAddress(), new ReactionMessage(msgIdForTip, tipToken), channelForTip))
                                 {
@@ -4759,11 +4772,8 @@ namespace SPIXI
                     }
                     catch (Exception tipEx)
                     {
-                        /* The sheet is WAITING: answer it; the log has the detail. Known limit:
-                         * the answer is always "not sent", but friend.addReaction stores the tip
-                         * mark locally before sendReaction and addTransaction run, so a throw in
-                         * one of those two leaves "failed" over a message that has a tip mark.
-                         * Ixian-Core has no call here that takes a reaction back. */
+                        /* The sheet is WAITING: answer it; the log has the detail. Only a throw
+                         * before the confirm comes here; commitTip answers its own throws. */
                         Logging.error("Tip failed with an exception: " + tipEx);
                         sendTipResult(false, SpixiLocalization._SL("chat-modal-tip-error-body"));
                     }
@@ -4803,9 +4813,8 @@ namespace SPIXI
                     }
                     break;
 
-                /* One guarded lookup for both rows. The scope does not change: kick and ban are
-                 * for a bot room only. The guard refuses a message id that the channel does not
-                 * hold; it grants nothing. */
+                /* One guarded lookup for both actions: an id that this channel does not hold, or
+                 * a row with no sender address, does nothing. The lookup grants nothing. */
                 case "kickUser":
                 case "banUser":
                     {
@@ -5003,7 +5012,7 @@ namespace SPIXI
          * command each there; the batch is a sink that they write to ONLY when the loader gives
          * them one. clearMessages(show_more) still opens a full load.
          * The wire: { "strs": [long strings], "items": [ { "f": command, "a": [args],
-         * "r": [reactions, own, tip total] } ] }. An arg is a string, null (the shell takes it as
+         * "r": [reactions, own, a slot that is always ""] } ] }. An arg is a string, null (the shell takes it as
          * ""), or an INTEGER that indexes strs (a long data: URI, such as an avatar, is sent one
          * time). "r" is there exactly when the loop would push addReactions for that row; a row
          * for which insertMessage pushed nothing gives an addReactions item of its own.
@@ -5068,7 +5077,7 @@ namespace SPIXI
                     if (!last.ContainsKey("r") && last["a"] is object[] a && a.Length > 0 && a[0] is string lastId && lastId == id
                         && last["f"] is string f && f != "showContactRequest")
                     {
-                        last["r"] = new string[] { reactions, own, tipTotal };   // the third slot: the tip total
+                        last["r"] = new string[] { reactions, own, tipTotal };   // the third slot is always "" (kept for the positions)
                         return;
                     }
                 }
@@ -5390,7 +5399,9 @@ namespace SPIXI
             string show_more = "true";
             /* clearMessages is pushed AFTER the batch is built, next to addMessages and
              * messagesDone and still inside the lock: see the three pushes below. Nothing in the
-             * loop needs the shell cleared first. */
+             * loop needs the shell cleared first, and work between clearMessages and the batch
+             * would let the shell paint the empty log (it ends a burst by itself after a short
+             * time). */
 
             if (olderClosedEarly(olderJob, readChannel)) { return; }   // load-more: a background page whose chat closed skips the build (no read flags, no receipts); nothing is pushed
             UiBatch batch = new UiBatch();   // the load burst crosses ONE time (see UiBatch)
@@ -5444,10 +5455,10 @@ namespace SPIXI
                     zeroedUnread = true;   // and the true row, after the lock (pushZeroedChatRow)
                     // Tell the chats list the zeroed count NOW: updateMessageReadStatus pushes
                     // setContactStatus only when it marks a message read, and it skips requestAdd.
-                    // Display only; no message flag is touched. The value is the count that was
-                    // just zeroed and saved, NOT getUnreadMessageCount(): that one counts again
-                    // from the message flags, and a requestAdd row is never marked read, so it
-                    // would put the badge back.
+                    // Display only; no message flag is touched. The value is the saved count (0,
+                    // or what still waits in other threads), NOT getUnreadMessageCount(): that
+                    // one counts again from the message flags, and a requestAdd row is never
+                    // marked read, so it would put the badge back.
                     UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);
                 }
                 if (!prepend && !entersLater)
@@ -5514,11 +5525,13 @@ namespace SPIXI
                 }
                 /* The JSON is built BEFORE any push; then THREE pushes side by side: clearMessages,
                  * addMessages, messagesDone, so that the shell never waits between the wipe and
-                 * the signal. They are INSIDE lock (messages): a LIVE arrival that got THIS list
+                 * the signal (after clearMessages the shell ends a burst by itself after a short
+                 * time and would paint the empty log). They are INSIDE lock (messages): a LIVE
+                 * arrival that got THIS list
                  * takes this lock in Ixian-Core before it is pushed, so it comes AFTER
                  * messagesDone; outside the lock its push could land before the wipe and be
-                 * lost from the screen. The lock blocks nothing: the push only queues the script
-                 * (sendMessage is a FIFO of this page).
+                 * lost from the screen. The lock blocks nothing: the push only hands the script
+                 * to the WebView or queues it (sendMessage is a FIFO of this page).
                  * LIMIT: the read above REPLACES the list of the channel in Core, so an arrival
                  * that took the OLD list first is not ordered by this lock.
                  * An empty batch and a batch that could not be serialized still send
@@ -5614,7 +5627,7 @@ namespace SPIXI
             }
         }
 
-        /* After the unread count was zeroed and saved, push the TRUE row of the chats list at
+        /* After the unread count of the shown thread was cleared and saved, push the TRUE row of the chats list at
          * once. The setContactStatus push of loadMessages only reaches the status CACHE of
          * HomePage, which its next tick flushes, and on Android no full flush of the chats
          * follows an open. UIHelpers.pushChatRowLive is one addChat from metaData when HomePage
@@ -5747,9 +5760,8 @@ namespace SPIXI
          * still holds the transfer. For an ACCEPTED incoming one (acceptFile made its stream) the
          * answer is "live:<pct>" or "paused:<pct>" (FileRowRules; paused = no packet for
          * FileRowRules.PausedAfterSeconds). "" = say nothing (outgoing, completed, an offer, no
-         * transfer). WARNING: getIncomingTransfer matches with uid.Contains, so an empty uid
-         * would match the FIRST transfer: it is never asked. The list is read with no lock
-         * there, so a throw gives "". */
+         * transfer). WARNING: getIncomingTransfer matches a PART of the uid, so an empty uid is
+         * never asked and the result is compared by the exact uid. A throw gives "". */
         private static string incomingTransferArg(FriendMessage message, string uid)
         {
             if (message.localSender || message.completed || string.IsNullOrEmpty(uid))
@@ -5843,12 +5855,15 @@ namespace SPIXI
          * room with no address; the roster (friend.users) maps address → nickname, and this
          * goes the other way. MONEY SAFETY: an EXACT SINGLE match only. Two members can have the
          * same nickname, and a wrong match becomes an address that can be copied and a tip
-         * recipient: more than one match = null. Never in a room that hides its participants,
-         * and not while botInfo is not loaded.
+         * recipient: more than one match = null. Never in a GROUP that hides its participants
+         * (Utils.hidesParticipants is a test of a group only), and not while botInfo is not
+         * loaded.
          * resolvedSenderByMsgId binds the render to the spend: the roster changes, so
          * insertMessage records the address that it pushed per message id, and the tip case
-         * needs the resolve at the time of the spend to EQUAL it. Writes come from loadMessages
-         * under lock (messages), reads from onNavigating; filled again at every load. */
+         * needs the resolve at the time of the spend to EQUAL it. Written by insertMessage (a
+         * load, a prepend and a live arrival, on more than one thread), read by the tip case in
+         * onNavigating: keep the concurrent dictionary. An entry is written again each time
+         * its row is pushed; none is removed. */
         private readonly ConcurrentDictionary<string, string> resolvedSenderByMsgId = new ConcurrentDictionary<string, string>();
 
         private Address? reverseResolveSenderByNick(string nick)
@@ -5857,8 +5872,8 @@ namespace SPIXI
             {
                 return null;
             }
-            // A bot room that shows its participants is resolved; only a room that hides them, or
-            // one whose botInfo is not loaded, gives null.
+            // A bot room is resolved; a group that hides its participants, or a chat whose
+            // botInfo is not loaded, gives null.
             if (friend.metaData == null || friend.metaData.botInfo == null
                 || Utils.hidesParticipants(friend))
             {
@@ -6135,7 +6150,8 @@ namespace SPIXI
                         // nickname of the GROUP in the address slot (the shell shows that slot as
                         // an address that can be copied). Core stores the rows of a bot room with
                         // no address, so this is the common case there. For a NAMED row the roster
-                        // can give the address back (one exact match, never in a blind room): the
+                        // can give the address back (one exact match; never in a group that hides
+                        // its participants): the
                         // member sheet, copy and tip work again. No match: the slot stays "".
                         resolvedSender = reverseResolveSenderByNick(nick);
                         if (resolvedSender != null && message.id != null)
@@ -6188,8 +6204,8 @@ namespace SPIXI
             }
 
             // The RELATION of the sender for the member sheet: only for received rows of a group
-            // or a bot room ("" elsewhere; the shell takes "" as none). Never in a room that hides
-            // its participants: a relation on a masked row is a hint about an identity. Only the
+            // or a bot room ("" elsewhere; the shell takes "" as none). Never in a group that
+            // hides its participants: a relation on a masked row is a hint about an identity. Only the
             // STANDARD text push uses it, so the FriendList scan runs for that type only.
             string relation = "";
             bool relationBlind = Utils.hidesParticipants(friend);   // the mask of a GROUP only (Utils.hidesParticipants)
@@ -6465,8 +6481,8 @@ namespace SPIXI
             if (message.type == FriendMessageType.appSession)
             {
                 /* A deleted invite is a BLANKED row: Friend.deleteMessage does not remove a row,
-                 * it empties the text and keeps the type. A blanked row renders NOTHING (as for
-                 * a blanked payment row). */
+                 * it empties the text and keeps the type. A blanked row renders NOTHING here
+                 * (the load path skips such rows before, in rendersNothing). */
                 if (string.IsNullOrEmpty(message.message))
                 {
                     return;
@@ -6669,8 +6685,9 @@ namespace SPIXI
             updateMessageReadStatus(message, channel);
         }
 
-        /* The REACTION HEART of the chats list (SReactionFlags) clears at the same three places
-         * as the unread count: the chat loads (loadMessages), a message comes into the open chat
+        /* The REACTION HEART of the chats list (SReactionFlags) clears where the unread count
+         * clears: the chat loads (loadMessages; a page that is still hidden clears it in
+         * enteredChat, SingleChatPage.Seen.cs), a message comes into the open chat
          * (updateMessageReadStatus), the chat comes back to the foreground
          * (updateMessagesReadStatus). With nothing to clear this is a lookup with no write; a
          * real clear makes the chats rows refresh. */
@@ -6757,7 +6774,8 @@ namespace SPIXI
             {
                 SThreads.seen(friend, selectedChannel);
                 friend.saveMetaData();
-                // The zero goes into the status CACHE of HomePage too (as in loadMessages): a
+                // The count that is left (0 when no other thread waits) goes into the status
+                // CACHE of HomePage too (as in loadMessages): a
                 // presence push can have cached the OLD count, and the next tick flushes that
                 // cache AFTER the row push below, which would put the badge back. Timestamp 0 =
                 // the display-only push, which overwrites the cached unread.
@@ -6801,10 +6819,11 @@ namespace SPIXI
             ChatMediaStore.deleteMessage(friend?.walletAddress, msg_id);   // the kept thumbnail and waveform peaks leave with the message (any channel; never throws)
         }
 
-        /* WHO is typing (new arguments LAST). In a room the typist is the group-sender address;
+        /* WHO is typing (trailing arguments). In a room the typist is the group-sender address;
          * the nickname comes from the roster, else from the contact; the address goes along so
-         * that the shell can show it shortened. A 1:1 needs neither. A room that hides its
-         * participants sends nothing: to name a typist there is a hint about an identity. */
+         * that the shell can show it shortened. A 1:1 needs neither. A group that hides its
+         * participants sends neither (the pill shows with no name): to name a typist there is
+         * a hint about an identity. */
         public void showTyping(Address? typist = null)
         {
             string who = "";
@@ -6849,8 +6868,9 @@ namespace SPIXI
                     // received: / seen: reactions, which change the sent / confirmed / read flags
                     // of OUR OWN message (Friend.addReaction): push the status again so that the
                     // tick moves. Only for localSender: only our own messages have a delivery tick.
-                    // This branch runs for a FILE message too (the download count); updateMessage
-                    // refuses a message that is not text at its own head: do not copy that rule here.
+                    // This branch runs for a FILE message too (the download count). updateMessage
+                    // sorts the types at its own head (a file gets its flags-only tick push, any
+                    // other row that is not text gets nothing): do not copy that rule here.
                     if (fm.localSender)
                     {
                         updateMessage(fm, channel);
@@ -7189,7 +7209,7 @@ namespace SPIXI
 
 
         /** insertMessage's file branch: an image file ON THIS DEVICE (a completed download, or my own) is a candidate;
-         *  a load burst defers it to messagesDone. */
+         *  a load burst defers it until after messagesDone. */
         private void noteThumbCandidate(FriendMessage message, string name, UiBatch? batch)
         {
             RowCache? rowOnce = rowCacheFor(batch);   // a batch load reads the preference one time
@@ -7429,7 +7449,7 @@ namespace SPIXI
          * that holds the JPEG BYTES; the data URI is built per call (chatThumbFor). The key is the
          * key hash of the store (ChatMediaStore.thumbKeyOf): no path or id as text. Every delete
          * that the store sees clears the LRU (ChatMediaStore.onDelete), and an entry is put only
-         * through ChatMediaStore.ifCurrent, so a decode that ends after a delete puts nothing back.
+         * through ChatMediaStore.ifCurrentThumb, so a decode that ends after a delete puts nothing back.
          * "This file version has no preview" is NOT an LRU entry: chatThumbMisses holds it for at
          * most ChatMediaStoreRules.MissKeepMs and never refreshes it, so a decode that failed for
          * a passing reason is tried again.
@@ -7554,9 +7574,9 @@ namespace SPIXI
         }
 
         /** The old path, chatThumbOf, and the answer "did its memory cache hold this file version"
-         *  (the same key as chatThumbOf builds, asked just before it). A file whose first bytes
-         *  do not pass the sniff gets null from chatThumbOf before its cache: the one case where
-         *  `hit` can be true for a null. */
+         *  (the same key as chatThumbOf builds, asked just before it). `hit` can be true for a
+         *  null: a cached failed decode, or a cached file whose first bytes do not pass the
+         *  sniff now. */
         private static string? chatThumbOld(FileInfo fi, out bool hit)
         {
             hit = false;
@@ -7650,8 +7670,8 @@ namespace SPIXI
             }
         }
 
-        /** Main thread: one time per message per document. The encode is OFF the UI thread (the
-         *  one serial worker), the push back on the main thread. */
+        /** Any thread (the load runs on the Task of onLoad): one time per message per document.
+         *  The encode is OFF the UI thread (the one serial worker), the push on the main thread. */
         private void enqueueOfferPreview(string id)
         {
             int doc = thumbDoc;
@@ -7953,19 +7973,12 @@ namespace SPIXI
          * pin of that section allows only voiceRec / voiceState / voiceInfo in it.
          * voiceRecLevel(level): the live wave of the recording bar. VoiceClips.onRecLevel calls it
          *   (any thread) for the LIVE recording only, on a fixed time grid (VoiceLevel.Gate);
-         *   level = ONE integer 0 to 100. Posted to the main thread; nothing for a torn-down
-         *   page; `stillValid` is asked again there, so that a level posted just before the
-         *   recording ended does not land after its "stopped". Never logged.
+         *   level = ONE integer 0 to 100. Never logged.
          * setSelfAvatar(dataUri): MY avatar for the sent voice bubble, a 128 px JPEG data URI made
-         *   from Core's own avatar.jpg (C#'s own path, no value of the WebView). "" = I have no
+         *   from Core's own avatar.jpg (C#'s own path, no value of the WebView); "" = I have no
          *   avatar. One time per document BEFORE the first history push (onLoad) and again when
-         *   it changed (SettingsPage → onSelfAvatarChanged on every live chat page). The URI is
-         *   cached per process by length + write time of the file. The RESIZE never runs on the
-         *   main thread: onLoad pushes a KNOWN answer at once (a cached URI, or "" for no file:
-         *   a stat only); else ONE shared resize runs on the pool (selfAvatarDataUriAsync) and
-         *   the answer is pushed on the main thread when it is ready, if the page is alive, the
-         *   document is the same and no newer request came. The cache is warmed off the main
-         *   thread (warmSelfAvatar). No log line but an exception type. */
+         *   it changed. The RESIZE never runs on the main thread (see pushSelfAvatar). No log
+         *   line but an exception type. */
         private const int SelfAvatarPx = 128;
         private const long SelfAvatarSourceMax = 4 * 1024 * 1024;   // avatar.jpg is much smaller (SettingsPage limits it); a second limit
         private static readonly object selfAvatarLock = new object();
@@ -8214,7 +8227,7 @@ namespace SPIXI
             public readonly int doc;
             public readonly int channel;
             public readonly long sinceMs;   // Environment.TickCount64 at the tap
-            public int goneTicks = 0;   // 1 Hz ticks in a row that saw the transfer gone and the row not complete
+            public int goneTicks = 0;   // ticks in a row that saw the transfer gone and the row not complete
             public PendingVoicePlay(string i, string u, int d, int c, long t) { idHex = i; uid = u; doc = d; channel = c; sinceMs = t; }
         }
 
@@ -8499,8 +8512,9 @@ namespace SPIXI
             pushVoiceRec("idle", 0);
         }
 
-        /** ixian:voicerec:send (see SEND in the section header). A refused or failed send pushes
-         *  "sendfail" and then "stopped" (the clip is kept); "error" is for a RECORDING failure
+        /** ixian:voicerec:send (see SEND in the section header). A send that took the clip and
+         *  stored nothing pushes "sendfail" and then "stopped" (the clip is kept again); a
+         *  refusal of the gate answers with the state as it is; "error" is for a RECORDING failure
          *  only. When the message is STORED (stored = true), a later throw keeps NOTHING: a
          *  second ➤ would send it two times. */
         private void onVoiceSend()
@@ -8603,8 +8617,8 @@ namespace SPIXI
          *  C# makes (VoiceCodec.voiceFileName; a name that is taken gives the name of the next
          *  second, never an overwrite), then the file send. The file is KEPT: the sender's own
          *  row plays it. An Ogg over MaxOggBytes is never sent (a receiver would refuse it as
-         *  voice). A send that throws BEFORE the transfer exists deletes the .ogg again (and
-         *  its stream); when the transfer holds the stream, the file stays (it serves the peer). */
+         *  voice). A send that throws BEFORE Core holds the message takes its transfer back and
+         *  deletes the .ogg (withdrawVoiceFile); after that the file stays (it serves the peer). */
         private bool sendVoiceFile(List<byte[]> packets, ref bool stored)
         {
             if (friend.bot || Utils.hidesParticipants(friend))
@@ -8819,7 +8833,7 @@ namespace SPIXI
          *  onAcceptFile, but "loading" is pushed ONLY when a transfer really runs after that; no
          *  transfer (a blind room, an unknown sender of a group, a refused accept) gives
          *  "error". A row that is downloading already (a second tap on "loading") gets "loading"
-         *  again. checkPendingVoicePlay (updateScreen, 1 Hz) watches the pending play: a
+         *  again. checkPendingVoicePlay (updateScreen, at each tick) watches the pending play: a
          *  transfer that is gone or paused gives "stopped". */
         private void startVoiceDownload(FriendMessage fm, string ownHex, int channel)
         {
@@ -8877,7 +8891,7 @@ namespace SPIXI
             }
         }
 
-        /** Is THIS chat on screen? The rule of HomePage.onUpdateUI for the 1 Hz tick: the TOP
+        /** Is THIS chat on screen? The rule of HomePage.OnUpdateUI for its tick: the TOP
          *  overlay, or a conversation under an open chat-info page (ContactDetails on top); with
          *  no overlay, the top of the navigation stack. Main thread. */
         private bool isShownChat()
@@ -8892,10 +8906,12 @@ namespace SPIXI
         }
 
         /** TransferManager tells the page nothing when a transfer stalls or is dropped (only
-         *  progress and completion reach updateFile), so the 1 Hz updateScreen watches the ONE
-         *  pending play: completed → voiceAfterTransfer; the transfer gone, paused
-         *  (FileRowRules.transferStateArg "paused:") or not started within PausedAfterSeconds →
-         *  "stopped"; an older document → forgotten. Main thread. */
+         *  progress and completion reach updateFile), so updateScreen (the 2 s tick of
+         *  Node.updateUILoop → HomePage.OnUpdateUI) watches the ONE pending play: completed →
+         *  voiceAfterTransfer; the transfer gone, paused (FileRowRules.transferStateArg
+         *  "paused:") or not started within PausedAfterSeconds → "stopped"; an older document →
+         *  forgotten. Any thread: the tick is a pool thread, and onLoad and OnAppearing call
+         *  updateScreen too. Read no navigation or overlay stack here. */
         private void checkPendingVoicePlay()
         {
             PendingVoicePlay? want = Volatile.Read(ref pendingVoicePlay);
@@ -8953,7 +8969,7 @@ namespace SPIXI
             {
                 return null;
             }
-            // Both callers follow a DOWNLOAD (a pending play): an incoming row only.
+            // Both callers want the row of a DOWNLOAD: an incoming row only.
             FriendMessage? m = channelSnapshot(channel).Find(x => !x.localSender && x.transferId == uid);
             if (m != null)
             {
@@ -9045,7 +9061,8 @@ namespace SPIXI
         /** updateFile(complete): a voice FILE of the shown channel arrived. First the play that a
          *  tap asked for (one time, for this document; decided BEFORE the voice-row test: a row
          *  that is no longer a voice file answers "error"), then its waveform. The row is found
-         *  as onVoicePlay finds it. Called on the network thread; the work goes to the pool. */
+         *  as onVoicePlay finds it. Called on the network thread (updateFile) or from the tick
+         *  (checkPendingVoicePlay); the work goes to the pool. */
         private void voiceAfterTransfer(string uid, int channel)
         {
             try
@@ -9343,7 +9360,7 @@ namespace SPIXI
 
         /* The peaks under the key of the STORE have an LRU of their own
          * (ChatMediaStoreRules.MemoryPeaks texts): every delete that the store sees clears it
-         * (ChatMediaStore.onDelete), and an entry is put only through ChatMediaStore.ifCurrent,
+         * (ChatMediaStore.onDelete), and an entry is put only through ChatMediaStore.ifCurrentPeaks,
          * so the peaks of a deleted message do not stay in memory and a decode that ends after a
          * delete puts nothing back. The old cache (voiceInfoCache) is for the switch-OFF path
          * only: it holds what voiceInfoOf puts. */
@@ -9541,7 +9558,7 @@ namespace SPIXI
         {
             string status = SpixiLocalization._SL("chat-payment-status-pending");
             string status_icon = "fa-clock";
-            string statusEnum = "pending";   // the status enum is the 4th argument (new arguments LAST)
+            string statusEnum = "pending";   // the status enum is the 4th, trailing argument
 
             if (verified)
             {
@@ -9553,7 +9570,7 @@ namespace SPIXI
             Utils.sendUiCommand(this, "updateTransactionStatus", txid, status, status_icon, statusEnum);
         }
 
-        /* `status` is the LOCALIZED phrase that StreamProcessor composes. The enum (the 6th
+        /* `status` is the LOCALIZED phrase that the caller composes (StreamProcessor, SPayments). The enum (the 6th
          * argument) comes from the same comparison as the icon, so the shell does not have to
          * read the decision from the icon. */
         public void updateRequestFundsStatus(byte[] msg_id, byte[]? txid, string status)
@@ -9676,7 +9693,7 @@ namespace SPIXI
                 // A private group has no online / offline state: its line under the name is the
                 // MEMBER COUNT, the same localized string as the bot branch above. The count is
                 // friend.users.contacts.Count, as on the group-info page. Pushed only when the
-                // text CHANGES: updateScreen runs at 1 Hz and every setOnlineStatus push
+                // text CHANGES: updateScreen runs at every tick and every setOnlineStatus push
                 // rebuilds the top bar of the shell; onLoad arms the latch again. Approved
                 // groups only: a group that is not approved yet keeps an empty line.
                 if (friend.state == FriendState.Approved)
@@ -9699,7 +9716,7 @@ namespace SPIXI
                 if (friend.state == FriendState.Approved)
                 {
                     /* "online" = PresenceDisplay.shownOnline. When not online, the trailing
-                     * argument is the last sighting in seconds ("0" = not known: the shell shows
+                     * argument is the time of the last sighting as Unix seconds ("0" = not known: the shell shows
                      * nothing). Pushed on a CHANGE only: online ⇄ not, or the last-seen minute
                      * moved. */
                     bool shownNow = PresenceDisplay.shownOnline(friend);
@@ -9716,9 +9733,8 @@ namespace SPIXI
                     {
                         _waitingForContactConfirmation = false;
                         Utils.sendUiCommand(this, "showRequestSentModal", "0");
-                        // The line under the name still says "Waiting for response", and an
-                        // accept while the peer is OFFLINE pushed no presence above: clear it
-                        // here. (The online case pushed chat-online in this same pass.)
+                        // The accept edge pushes the offline line one more time (the pass above
+                        // pushed the presence already: the pending edge cleared its latch).
                         if (!shownNow)
                         {
                             Utils.sendUiCommand(this, "setOnlineStatus", SpixiLocalization._SL("chat-offline"), seenArg);
@@ -9732,7 +9748,7 @@ namespace SPIXI
                 {
                     if (!_waitingForContactConfirmation)
                     {
-                        // Push ONE time on the pending edge, not at 1 Hz: every presence push
+                        // Push ONE time on the pending edge, not at every tick: every presence push
                         // rebuilds the top bar of the shell.
                         Utils.sendUiCommand(this, "setOnlineStatus", SpixiLocalization._SL("chat-waiting-for-response"));
                         // The lock edge: a chat that goes back into a pending state DURING the
@@ -9748,7 +9764,7 @@ namespace SPIXI
                         // (showRequestSentModal "0") is pushed exactly one time on EVERY accept
                         // path, also when the newly approved peer is OFFLINE.
                         _waitingForContactConfirmation = true;
-                        setOnlineStatus = false;   // arm the presence push again for the next Approved pass
+                        setOnlineStatus = false;   // written only; the latch of the presence push is lastPresenceKey (next line)
                         lastPresenceKey = null;   // and the presence latch
                     }
                 }
@@ -9816,7 +9832,8 @@ namespace SPIXI
         protected override bool OnBackButtonPressed()
         {
             // An overlay of the shell (a sheet or menu, the channel selector, select mode) takes
-            // the back key before the page pops, as on ContactDetails.
+            // the back key before the page pops, as on ContactDetails. A stale flag costs one
+            // back press: the shell reports the true state again from chatBack.
             if (shellOverlayOpen)
             {
                 Utils.sendUiCommand(this, "chatBack");

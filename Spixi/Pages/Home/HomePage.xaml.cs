@@ -32,8 +32,7 @@ namespace SPIXI
     /* HomePage: the root page. Its WebView shows the home shell (index.html: the Chats, Wallet and Apps tabs and the
      * contacts); each other screen opens over it as an overlay with its own WebView. The map of this file, in its
      * order:
-     *   1. The state: the singleton, the latches of what this document was given (app rows, wallet rows, avatars),
-     *      the pane widths, the scan progress.
+     *   1. The state: the singleton, the latches of what this document got (rows, avatars), the pane widths.
      *   2. The constructor (the divider, the start of the node), the pane layout (OnPageSizeChanged, the phone test),
      *      the column of the info pane and its motion, the divider.
      *   3. onNavigating: the words of the home shell.
@@ -44,7 +43,8 @@ namespace SPIXI
      *      loadChats (the unread badge, the requests feed).
      *   8. The warm starts after the first paint: Account and the spare chat page.
      *   9. The pre-pushes of the Wallet and Apps tabs, the wallet rows (loadTransactions), the backup reminder.
-     *  10. updateScreen (the tick: a notification link, the connection state, the lists, the scan progress); OnUpdateUI.
+     *  10. updateScreen, the tick (a notification link, the connection, the lists, the update notice, the scan);
+     *      OnUpdateUI.
      *  11. onOverlayClosed, onOverlayPresented, the hardware back (OnBackButtonPressed).
      *  12. The update check, the cache of contact states, reload and reloadShell.
      *  13. Mini apps (loadApps, the start with targets), contact requests, the "request sent" marker and the
@@ -2718,8 +2718,8 @@ namespace SPIXI
             if (PresenceDisplay.shownOnline(friend))   // the state that is shown, not the routing flag of Ixian-Core
                 str_online = "true";
 
-            /* friend.metaData.lastMessage is a serialized COPY (Friend.setLastMessage builds a new FriendMessage from
-             * the bytes). A delivery reaction (`received:`, `seen:`) is added to the live message
+            /* friend.metaData.lastMessage is a serialized COPY (FriendMetaData.setLastMessage builds a new FriendMessage
+             * from the bytes). A delivery reaction (`received:`, `seen:`) is added to the live message
              * (Friend.addReaction), and Core writes the copy again only when a flag changes (setMessageReceived,
              * setMessageRead). So the reactions of the copy can be old, and the status below reads them. For that
              * reason a message of ours is first replaced by the LIVE one of the loaded list, before anything is
@@ -4502,9 +4502,10 @@ namespace SPIXI
         }
 
         /* The cover handshake: an overlay (SettingsPage) holds its pop until the home shell has painted its cover
-         * (popOnCoverPainted). This asks the shell to say again that the cover is painted: with the directory
-         * takeover mounted it answers ixian:coverpainted at its second animation frame; with none it answers
-         * nothing, and the backstop of popOnCoverPainted pops. */
+         * (popOnCoverPainted). This asks the shell to report a cover that is mounted already: with a contacts
+         * takeover mounted it answers ixian:coverpainted at its second animation frame; with none it answers nothing.
+         * A land on a tab sends its own answer (landOnTab). When no answer comes, the backstop of popOnCoverPainted
+         * pops. */
         protected internal override void onCoverHandoff()
         {
             Utils.sendUiCommand(this, "onHandoff");
@@ -4512,8 +4513,9 @@ namespace SPIXI
 
         /* "Land on the tab that I tapped", from Account: SettingsPage gets ixian:landtab:<id> from its shell and
          * passes the id here BEFORE it runs its own exit (in the same handler), so that the home document changes
-         * its tab while it is still covered. `id` is one word of a FIXED set (the nav ids of the shell); each other
-         * value is dropped here and logged as "other": no free text reaches the log or the push. */
+         * its tab while it is still covered. `id` is one word of a FIXED set (the three tab ids of the shell and
+         * `contacts`); each other value is dropped here, and the warning says only "other": no free text reaches
+         * the log or the push (the temporary [P1] line takes an id of [a-z0-9]{1,12} only). */
         private static readonly string[] LAND_TAB_IDS = { "chats", "wallet", "apps", "contacts" };
 
         public void landOnTab(string id)

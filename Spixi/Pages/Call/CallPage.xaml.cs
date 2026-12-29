@@ -506,9 +506,9 @@ namespace SPIXI
                 return;
             }
             string session = Crypto.hashToString(session_id);
-            // Take the contact and its avatar ONE time, on the thread of the caller: the identity cannot then
-            // go with the text of another call, and the file read for the data URI is not inside the
-            // dispatched lambda (the one caller on the main thread is the modal hand-off of hideSurface).
+            // Take the contact and its avatar ONE time, before the dispatch: the identity cannot then go with
+            // the text of another call. The caller can be the main thread (the Accept verb, a call started
+            // from a page, the modal hand-off of hideSurface); imageToDataUri caches by path.
             Friend? f = VoIPManager.currentCallContact;
             string nick = f != null ? f.nickname : "";
             string address = f != null ? f.walletAddress.ToString() : "";
@@ -1189,7 +1189,7 @@ namespace SPIXI
                     return;
                 }
                 probeSwap("layout", mode == "bar" ? cardHeightDip : -1);   // [CALLSWAP] probe: the native layout ran
-                // The card height is a constant, and each read of the grid size has a fallback:
+                // The card height is a constant, and each read of the grid size has a fallback or a guard (> 0):
                 // VisualElement.Height is -1 before the first arrange, and a margin computed from it would
                 // leave the OPAQUE stage, which takes input, over the WHOLE window in "bar" mode.
                 if (mode == "bar")
@@ -1239,9 +1239,11 @@ namespace SPIXI
                     double top = topInset + appTopBarDip + cardGapDip;
                     stage.VerticalOptions = LayoutOptions.Start;
 #if WINDOWS || MACCATALYST
-                    /* Desktop: no native shape or shadow. On the Mac the transparent stage is the card PLUS a shadow
-                     * margin on each side (cardShadowPadDip), and call.html draws the round card inset by
-                     * --call-card-pad with its own shadow. On Windows the margin is 0: the stage IS the card. */
+                    /* Desktop: no native shape or shadow (a MAUI Border does not clip a WebView2, so a native
+                     * radius would not round the card on Windows). On the Mac the transparent stage is the card
+                     * PLUS a shadow margin on each side (cardShadowPadDip), and call.html draws the round card
+                     * inset by --call-card-pad with its own shadow. On Windows the margin is 0: the stage IS the
+                     * card. */
                     double pad = cardShadowPadDip;
                     double avail = hostGrid != null && hostGrid.Width > 0 ? hostGrid.Width - (2 * 16) : cardWidthDip;
                     stage.HeightRequest = cardHeightDip + (2 * pad);

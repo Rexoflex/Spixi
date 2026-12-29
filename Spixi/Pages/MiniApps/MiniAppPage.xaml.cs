@@ -499,8 +499,8 @@ namespace SPIXI
         }
 
         // This WebView runs THIRD-PARTY code. `false` makes onNavigatingGlobal refuse the call verbs from it
-        // (appAccept of a call, appReject, hangUp): a mini app must not answer or end a call. No page gets a
-        // call push now, but do NOT remove this override as dead.
+        // (appAccept and appReject of a call session, hangUp): a mini app must not answer or end a call. No
+        // page gets a call push now, but do NOT remove this override as dead.
         public override bool acceptsCallPushes => false;
 
         // Executed every second

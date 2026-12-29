@@ -1553,39 +1553,24 @@ namespace SPIXI
 
         public void onContactDetails(Friend friend)
         {
-            // Chat header entry (via SingleChatPage) → context 'chat' (#248).
+            // From the header of a chat (through SingleChatPage): the context "chat".
             openContactDetails(friend, true, true);
         }
 
-        /* ★ #839 — a GROUP MEMBER's own page, opened from a member sheet. Deliberately
-         * NOT onContactDetails: that one is the CHAT-header entry and titles the surface
-         * "Chat info"/"Group info" (#248), which is wrong for a person you tapped inside
-         * a room. These are the contacts-DIRECTORY arguments, byte for byte the ones
-         * `ixian:details:` already uses (:982) — one router, one context per meaning,
-         * rather than a third set of flags invented at a new call site. */
+        /* The page of a GROUP MEMBER, opened from a member sheet. Not onContactDetails on purpose: that one is the entry
+         * of the chat header and gives the title "Chat info" / "Group info", which is wrong for a person that was tapped
+         * inside a room. These are the arguments of the contacts directory, the same as for ixian:details:. */
         public void onViewContact(Friend friend)
         {
             openContactDetails(friend, false, false);
         }
 
-        /* Unit 6 (#247): ONE router for every chat-info entry (conversation header
-         * tap via SingleChatPage, chats row-menu / contacts directory ixian:details:).
-         * ★ #221: ContactDetails keeps its OWN WebView; the conversation WebView is
-         * never touched — all coordination is right here in C#.
-         *  - wide + conversation open + room  → pane pinned BESIDE the chat (col 2).
-         *    Staged full-span with a leading margin so the shell loads at its REAL
-         *    width (a zero-width column would lay the WebView out at 0), then pinned
-         *    to col 2 in the same frame it becomes visible (onOverlayPresented) —
-         *    the column expands exactly when there is painted content to show.
-         *  - wide + no conversation OR wide-but-squeezed → the detail slot (col 1):
-         *    the info overtakes ONLY the conversation region, the list stays (#248,
-         *    Damir F5 item 4 — full-window was wrong on wide windows).
-         *  - narrow (single-pane)             → the full-span takeover (= the
-         *    conversation region, which spans the window there).
-         * chatContext (#248): 'chat' entries (header/row-menu) title "Chat info"/
-         * "Group info"; only the contacts directory keeps "Contact details".
-         * Re-tapping for the SAME contact toggles the surface closed (Telegram
-         * grammar); a different contact rides the "chatinfo" tag-replace (seamless). */
+        /* The ONE router for each entry of chat info. ContactDetails keeps its OWN WebView; this page coordinates.
+         * Wide, the conversation of this contact is open, and there is room: a pane BESIDE the chat (column 2). It is
+         * staged over the full width with a leading margin, so that its shell loads at its REAL width, and gets
+         * column 2 in onOverlayPresented. Wide, each other case: the detail slot (column 1). Narrow: a takeover.
+         * chatContext: an entry from a chat gives the title "Chat info" / "Group info"; the contacts directory keeps
+         * "Contact details". A second tap for the SAME contact closes the surface; another contact replaces it. */
         private void openContactDetails(Friend friend, bool customChatBtn, bool chatContext)
         {
             MainThread.BeginInvokeOnMainThread(() =>
@@ -1596,29 +1581,25 @@ namespace SPIXI
                     {
                         if (open.friendAddressString() == friend.walletAddress.ToString())
                         {
-                            removePage(open);   // toggle close
+                            removePage(open);   // a second tap for the same contact closes it
                             return;
                         }
-                        break;   // different contact — the tag swap closes it after present
+                        break;   // another contact: the tag swap closes this one after the present
                     }
                 }
 
                 infoPaneCol2Pending = false;
-                // Batch C loop B-MINOR-1: a lingering add-contact/add-app pane would sit
-                // STACKED under a col-1 info pane and resurface when it closes — the
-                // detail region navigates to the info surface, so the form yields
-                // (same close-audit rule as tab/chat/tx navigation).
+                // An add-contact / add-app pane would stay under an info pane of column 1 and show again at its
+                // close: the detail region goes to the info surface, so the form goes.
                 closeFormPaneOverlays();
-                closeTxDetailOverlays();   // #263 review NIT-1: same stacking class, defense-in-depth
+                closeTxDetailOverlays();   // the same for a transaction detail
                 bool wide = rightContent.IsVisible;
-                // #249 (Damir F5 r3): the BESIDE-the-conversation column is ONLY for the
-                // OPEN conversation's own info — any other target (a contact from the
-                // directory, another chat's row menu) pinned there reads as if it
-                // belonged to the visible conversation. Everything else → col 1.
+                // The column BESIDE the conversation is ONLY for the info of the conversation that is OPEN. Each
+                // other target (a contact of the directory, the row menu of another chat) goes to column 1: there it
+                // does not look as if it belongs to the conversation on the screen.
                 bool chatOpenIsTarget = SpixiContentPage.getOverlayPages()
                     .Exists(p => p is SingleChatPage scp && scp.friend == friend);
-                // Loop fix A-3/B-3: col 0's Width.Value is the star MULTIPLIER when
-                // narrow — only meaningful under the wide guard.
+                // The Width.Value of column 0 is the star multiplier in the narrow layout: read it only when wide.
                 double avail = wide ? (Width - mainGrid.ColumnDefinitions[0].Width.Value - detailMinWidth) : 0;
 
                 if (wide && chatOpenIsTarget && avail >= infoPaneMinWidth)
@@ -1628,29 +1609,27 @@ namespace SPIXI
                     pushPageLoaded(new ContactDetails(friend, customChatBtn, "2", chatContext), 4000, "chatinfo", -1,
                         null, new Thickness(Math.Max(0, Width - paneW), 0, 0, 0),
                         navKey: "chatinfo:" + friend.walletAddress,
-                        revealDelayMs: 0, slideIn: true);   // ★★ V-19 · item 6: show the boot skeleton, slide it in
+                        revealDelayMs: 0, slideIn: true);   // no wait: the page slides in with its own first frame
                 }
                 else if (wide)
                 {
-                    // No conversation open, or no room beside it → the detail slot
-                    // (stacks OVER an open conversation, covering only its region).
+                    // No conversation of this contact is open, or there is no room beside it: the detail slot (over
+                    // an open conversation, covering only its region).
                     pushPageLoaded(new ContactDetails(friend, customChatBtn, "1", chatContext), 4000, "chatinfo", 1,
                         navKey: "chatinfo:" + friend.walletAddress,
-                        revealDelayMs: 0, slideIn: true);   // ★★ V-19 · item 6: show the boot skeleton, slide it in
+                        revealDelayMs: 0, slideIn: true);
                 }
                 else
                 {
                     pushPageLoaded(new ContactDetails(friend, customChatBtn, null, chatContext), 4000, "chatinfo",
                         navKey: "chatinfo:" + friend.walletAddress,
-                        revealDelayMs: 0, slideIn: true);   // ★★ V-19 · item 6: show the boot skeleton, slide it in
+                        revealDelayMs: 0, slideIn: true);
                 }
             });
         }
 
-        // #251 (Damir F5: the EmptyDetail resting pane stayed DARK after a dark→light
-        // pick): it is neither in the NavigationStack nor an overlay nor detailContent,
-        // so every re-theme path missed it. Expose it for the SettingsPage setTheme
-        // push + the reloadAllPages regenerate.
+        // The empty detail pane is not in the NavigationStack, not an overlay and not detailContent, so no theme
+        // path reaches it by itself. For the theme push of SettingsPage and for reloadAllPages.
         public SpixiContentPage? getDefaultDetailContent()
         {
             return defaultDetailContent;
@@ -1668,15 +1647,12 @@ namespace SPIXI
             }
         }
 
-        /* ★ S9 A3 #1179 (a) (#1247, Damir: "the desktop info pane stays open on a chat switch and reloads for the new peer").
-         * Mechanism (tree): onChat closed every ContactDetails before the new chat staged (#247), so the pane went away and the
-         * column animated shut. Now, on DESKTOP with a WIDE window, the pane pinned BESIDE the conversation (col 2,
-         * infoPaneCol2Page) stays (S9FixRules.infoPaneFollowsChat); when the new conversation PRESENTS, a new ContactDetails
-         * for the new peer is staged into the same col-2 geometry with no slide and no column motion (infoPaneSwapNoMotion)
-         * and its "chatinfo" tag-replace closes the old pane after it is on glass — the existing different-contact swap
-         * (openContactDetails). Each pane keeps its OWN WebView (#221); nothing crosses between them. A load that never
-         * presents: the old pane is closed by a backstop after the stage timeout. Col-1 / narrow / mobile: unchanged.
-         * UI thread. */
+        /* On desktop, in a wide window, the info pane that stands BESIDE the conversation (column 2, infoPaneCol2Page)
+         * stays open when the user changes the chat (S9FixRules.infoPaneFollowsChat). When the new conversation is
+         * PRESENTED, a new ContactDetails for the new peer is staged into the same place with no slide and no column
+         * motion (infoPaneSwapNoMotion), and its tag "chatinfo" closes the old pane after the new one shows. Each pane
+         * keeps its OWN WebView. In column 1, in a narrow window and on mobile the pane closes as before. UI thread.
+         * Answers true when the pane stays. */
         private bool keepInfoPaneForSwitch(Friend target)
         {
             ContactDetails? beside = infoPaneCol2Open ? infoPaneCol2Page : null;
@@ -1690,8 +1666,8 @@ namespace SPIXI
             infoPaneFollowFrom = beside;
             int run = ++infoPaneFollowRun;
             ContactDetails? from = beside;
-            /* backstop: the new chat never presented, or its pane never did — close the old pane (it describes a peer whose
-             * chat is no longer the open one). 4 s chat stage + 4 s pane stage + a margin. */
+            /* The backstop: the new chat was not presented, or its pane was not. Then close the old pane, when it is
+             * still open and its own chat is not: 4 s for the chat stage, 4 s for the pane stage, and a margin. */
             Task.Delay(9000).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
             {
                 try
@@ -1723,7 +1699,7 @@ namespace SPIXI
             infoPaneSwapNoMotion = false;
         }
 
-        /** ★ S9 A3 #1179 (a): the new conversation is on glass — stage its info pane in place of the old one. */
+        /** The new conversation is presented: stage its info pane in the place of the old one. */
         private void followInfoPane(SingleChatPage presentedChat)
         {
             try
@@ -1732,21 +1708,21 @@ namespace SPIXI
                 ContactDetails? from = infoPaneFollowFrom;
                 if (!infoPaneFollow.onChatPresented(follow))
                 {
-                    return;   // not the followed chat (or already staged) — the follow stays as it is
+                    return;   // not the chat that is followed, or its pane is staged already: the follow stays as it is
                 }
-                // ★ #46 r1 (MAJOR-1): the follow is NOT cleared here — it lives until pane B presents (onPanePresented), so
-                // chat A's close (the same-tag sweep, right after this present) leaves pane A on glass meanwhile.
+                // The follow is NOT ended here. It lives until the new pane is presented (onOverlayPresented), so
+                // that the close of the old chat, which comes right after this present, leaves the old pane open.
                 bool fromOpen = from != null && SpixiContentPage.getOverlayPages().Exists(p => ReferenceEquals(p, from));
                 if (!fromOpen || from!.friendAddressString() == follow || !rightContent.IsVisible)
                 {
-                    endInfoPaneFollow();   // nothing to swap — today's rules from here
+                    endInfoPaneFollow();   // nothing to swap
                     return;
                 }
                 double avail = Width - mainGrid.ColumnDefinitions[0].Width.Value - detailMinWidth;
                 if (avail < infoPaneMinWidth)
                 {
                     endInfoPaneFollow();
-                    removePage(from);   // no room beside the new chat any more — today's close
+                    removePage(from);   // no room beside the new chat: close the pane
                     return;
                 }
                 double paneW = Math.Min(infoPaneWidth, avail);
@@ -1758,7 +1734,7 @@ namespace SPIXI
                     revealDelayMs: 0, slideIn: false);
                 if (P1Perf.enabled)
                 {
-                    P1Perf.line("infopane follow w=" + (long)Math.Round(paneW));   // dev-only, fixed words + an integer
+                    P1Perf.line("infopane follow w=" + (long)Math.Round(paneW));   // dev only: fixed words and an integer
                 }
             }
             catch (Exception ex)
@@ -1767,86 +1743,40 @@ namespace SPIXI
             }
         }
 
-        // #247: close any open chat-info surface. DIRECT close is safe here — unlike
-        // the Account pane there is no held dirty state (nickname override / QR / money
-        // actions all commit per-action through their own verbs).
+        // Closes each open chat info surface. A DIRECT close is safe here: this page holds no unsaved state (its
+        // edits are stored at each action, by their own words). The Account pane is different.
         private void closeContactDetailsOverlays()
         {
             foreach (SpixiContentPage p in SpixiContentPage.getOverlayPages())
             {
                 if (p is ContactDetails)
                 {
-                    removePage(p);   // #225: removing an open overlay = closeOverlay
+                    removePage(p);
                 }
             }
         }
 
-        // Batch C (#256 M7/M8): close an open add-contact/add-app form pane when the
-        // user navigates the detail region elsewhere (tab switch / chat open / tx
-        // open) — same close-audit the chat-info pane gets. ⚠ DIRECT close discards
-        // typed-but-unsubmitted form input (an address / app URL) — accepted: the
-        // user chose to navigate away, and the forms are one-field short. Damir dial.
+        // Closes an open add-contact / add-app pane when the detail region goes to another thing (a tab switch, a
+        // chat, a transaction). Warning: the DIRECT close drops text that was typed and not sent (an address, an
+        // app link). That is accepted: the forms have one field.
         private void closeFormPaneOverlays()
         {
             foreach (SpixiContentPage p in SpixiContentPage.getOverlayPages())
             {
-                // Q1-① (#267): AppDetailsPage now rides the same "formpane" slot
-                // (Get-app / apps-tab ⋮ → App details) → same close-audit.
+                // AppDetailsPage uses the same "formpane" slot.
                 if (p is ContactNewPage || p is AppNewPage || p is AppDetailsPage)
                 {
-                    removePage(p);   // #225: removing an open overlay = closeOverlay
+                    removePage(p);
                 }
             }
         }
 
-        /* ★ L6 (Damir, 2026-08-31): "on desktop it opens contacts, but the right pane
-         * jumps to an open chat. Right pane should stay in account empty state."
-         *
-         * Why it jumped: the Account pane covers the WHOLE grid minus the rail (#245),
-         * so it HIDES a conversation pinned in the detail column. Opening Contacts from
-         * Account closes that pane, and the conversation underneath was simply revealed
-         * again — nothing "opened" at all. The contacts directory is a takeover inside
-         * THIS page's WebView, which is grid column 0, so it can never cover column 1
-         * by itself.
-         *
-         * Damir's call: close the conversation and let the welcome pane show. It is NOT
-         * restored afterwards — leaving Contacts lands on an empty right pane, which he
-         * chose over carrying a restore-what-was-there state across the visit.
-         *
-         * ⚠ WIDE ONLY. On a narrow window a conversation is a full-screen overlay and
-         * nothing is beside anything; closing one there would shut a screen the user is
-         * standing on. The caller gates it and this gate is the belt.
-         *
-         * A conversation holds no unsaved state — a half-typed message lives in the
-         * shell's own draft store (spixi.draft.<addr>, CH7) and survives.
-         *
-         * ★★ #897 — A SECOND CALLER, AND IT SUPERSEDES L6's NEGATIVE (renamed with it:
-         * "ForContacts" would now be a lie). Damir, 2026-09-18: clicking through wallet
-         * transactions on desktop "weirdly fade in in the pane, briefly revealing the actual
-         * chat screen of some chat below".
-         *
-         * It is THE SAME DEFECT L6 fixed, with a different trigger. L6's reasoning was that
-         * the Account pane HID a pinned conversation, so closing that pane REVEALED one the
-         * user never opened. The wallet's tx detail covers the same column: while it stages,
-         * swaps or repaints, the conversation underneath shows through. L6 scoped its
-         * decision to "a plain tab switch does NOT close the conversation" only because no
-         * one had yet seen a tab switch reveal one — the wallet case was not in front of it.
-         *
-         * ★ And the sweep was already making this argument. `closeTxDetailOverlays` sits in
-         * the same tab branch because "the tx detail belongs to the wallet tab" (#263). By
-         * exactly that rule the conversation belongs to the CHATS tab; the list was simply
-         * missing an entry, and it reads like it was meant to be exhaustive.
-         *
-         * ⚠ THE TRADE IS DAMIR'S OWN, MADE TWICE NOW: leaving and returning lands on an
-         * empty right pane rather than the conversation. He chose that for Contacts over
-         * carrying restore-what-was-there state; this extends it to the other tabs.
-         * ⚠ NOT on tab1 — tapping Chats while a conversation is open (and home.html's Fix #8
-         * boot echo, which sends ixian:tab:tab1) must leave it alone.
-         * ⚠ A conversation that is CLOSED is one `Utils.getChatPage` no longer finds, so an
-         * arriving message notifies instead of rendering silently into a hidden page
-         * (Node.cs:1164) — which is the correct behaviour for a chat that is not open. */
-        /* ★ S20G F-1: `anyWidth` = Account (onSettings) — it covers a conversation on a narrow window too (the phone's
-         * "Open Settings" from a chat), so there the belt is off. Every other caller keeps the wide-only belt. */
+        /* Closes each conversation in the detail column, so that the empty pane shows (a switch to a tab other than
+         * Chats, ixian:cleardetail, Account). The conversation is NOT opened again afterwards. It holds no unsaved
+         * state (a draft is in the draft store of the shell). Wide layout only: in a narrow window a conversation
+         * covers the screen, and this would close the screen that the user is on. anyWidth is for Account, which
+         * covers a conversation in a narrow window too. A closed conversation is not found by Utils.getChatPage, so
+         * a message that arrives for it is notified. */
         private void closeChatOverlays(bool anyWidth = false)
         {
             if (!rightContent.IsVisible && !anyWidth)
@@ -1857,63 +1787,43 @@ namespace SPIXI
             {
                 if (p is SingleChatPage)
                 {
-                    removePage(p);   // #225: removing an open overlay = closeOverlay
+                    removePage(p);
                 }
             }
-            /* ★ #902 (the #46 loop over #897, MINOR): A CONVERSATION THAT IS STILL STAGING IS
-             * NOT IN THE LIST ABOVE. `getOverlayPages()` enumerates presented overlays; between
-             * the row tap and the present (~110-400 ms on the spare path, up to the 4 s
-             * failsafe on the fallback) the page is `activePreload` — which is exactly why
-             * `Utils.getChatPage` checks BOTH. Tap a chat row, then Wallet inside that window,
-             * and the sweep found nothing to close; the conversation then presented pinned in
-             * the detail column on the wallet tab — the state #897 exists to forbid — and sat
-             * there until the next switch.
-             * `popPageAsync()` on a staging page = mark abandoned + cancelPreload (its own
-             * second branch); it never pops a real page. A blank pre-warm spare has no friend
-             * and is never `activePreload` while idle — the friend test is the belt.
-             * REVERSAL: delete this and a fast chat-then-Wallet double tap strands a live
-             * conversation under the wallet again. */
+            /* A conversation that is still STAGING is not in the list above: getOverlayPages() gives presented
+             * overlays only, and between the tap on a row and the present the page is the staging page. Without this,
+             * a tap on a chat row and then on Wallet would present the conversation on the Wallet tab.
+             * popPageAsync() on a staging page marks it abandoned and cancels its load; it pops no real page. The
+             * test of `friend` keeps an idle spare page out. */
             if (SpixiContentPage.getStagingPage() is SingleChatPage staging && staging.friend != null)
             {
                 staging.popPageAsync();
             }
-            SpixiContentPage.cancelTakenWarmingSpare("close");   // ★ #1132 lever 5: a spare taken WARMING stages friendless until its onload — it goes too (the user left: no cold re-run)
+            SpixiContentPage.cancelTakenWarmingSpare("close");   // a spare page that was taken while it warmed is staged with no friend until its load: it goes too
         }
 
-        // #263: same close-audit for the tx-detail overlay ("txdetail", pinned col 1
-        // on wide) — leaving the wallet context closes it. View-only, no held state.
+        // The same for the transaction detail (tag "txdetail", column 1 when wide): leaving the wallet closes it.
+        // It is view only and holds no state.
         private void closeTxDetailOverlays()
         {
             foreach (SpixiContentPage p in SpixiContentPage.getOverlayPages())
             {
                 if (p is WalletSentPage)
                 {
-                    removePage(p);   // #225: removing an open overlay = closeOverlay
+                    removePage(p);
                 }
             }
-            /* #902 r2: the SAME staging hole closeChatOverlays closed, with the roles swapped —
-             * tap a wallet row, then Chats inside the present window, and the detail presented
-             * pinned on the chats tab. Safe for every caller: the others (onChat, the
-             * contact-details router) push a page of their own straight after, which supersedes
-             * a staging one anyway.
-             * ⚠ NOT extended to closeContactDetailsOverlays / closeFormPaneOverlays: those run
-             * from onOverlayClosed during a tag-replace, where a page of the same type can be
-             * LEGITIMATELY staging — dropping it there would eat the user's tap. Logged (#902). */
+            /* The same for a detail that is still staging (a tap on a wallet row and then on Chats). Safe for each
+             * caller: onChat and openContactDetails push a page of their own right after, which replaces a staging
+             * page in any case.
+             * NOT done in closeContactDetailsOverlays and closeFormPaneOverlays: those also run from onOverlayClosed
+             * during a tag swap, where a page of the same type can be staging by right. */
             if (SpixiContentPage.getStagingPage() is WalletSentPage stagingTx)
             {
                 stagingTx.popPageAsync();
             }
         }
 
-        /* ★★ THE NATIVE PAYMENT PAGE IS REMOVED (Damir decision 4, 2026-08-29:
-         * "Nothing of legacy must exist in the new app. It shouldn't be in the code.
-         * If we are missing anything we will build newly.")
-         * `onConfirmPaymentRequest` existed only to push WalletContactRequestPage. Its
-         * job is done in place now: Pay opens the review sheet and SPayments.handlePayRequest
-         * signs behind the native confirm, and Decline is a button on the card.
-         * ⚠ Removing that page also removed a real hazard: its own onSend SIGNED AND
-         * BROADCAST with no native confirm and dereferenced a null requestMsg and a null
-         * transaction — the white error page on a canceled request. */
 
         public async void quickScan()
         {
@@ -1926,24 +1836,18 @@ namespace SPIXI
             processQRResult(e.Value);
         }
 
-        // ★ #523: scan started FROM the send compose. The decoded payload goes back
-        // to the shell verbatim (`quickScanResult` → setSendAddress parses addr /
-        // addr:ixi / addr:send:amount). No page navigation, nothing signed.
+        // A scan that started FROM the send compose. The payload goes back to the shell (quickScanResult; its
+        // setSendAddress reads addr, addr:ixi or addr:send:amount). No page is opened and nothing is signed.
         public async void quickScanForSend()
         {
             var scanPage = new ScanPage();
             scanPage.scanSucceeded += (sender, e) =>
             {
                 popPageAsync();
-                // ★ Batch W loop r1 B-4: the hero scan now lands here too (W-e), so a
-                // non-Ixian QR must not be dumped into the money compose — the same
-                // ExtendedAddress.Validate gate processQRResult applies, then the
-                // legacy invalid-address alert. The payload's address is the part
-                // before the first ':' (addr · addr:ixi · addr:send:amount).
+                // A QR that is no Ixian address must not go into the money compose: the same ExtendedAddress.Validate
+                // test as in processQRResult, then the alert for a wrong address. The address is the part that
+                // Utils.scanAddressOf gives (before the first ':').
                 string payload = e.Value ?? "";
-                // ★ Session T walk A7: the inline IndexOf copy that used to sit here is now
-                // Utils.scanAddressOf — same rule, one home. Three sites had their own copy
-                // of "where does the address end" and the contact one had a different answer.
                 string addr = Utils.scanAddressOf(payload);
                 bool valid = false;
                 try { valid = ExtendedAddress.Validate(addr); } catch (Exception) { valid = false; }
@@ -1953,14 +1857,10 @@ namespace SPIXI
                     displaySpixiAlert(SpixiLocalization._SL("global-invalid-address-title"), SpixiLocalization._SL("global-invalid-address-text"), SpixiLocalization._SL("global-dialog-ok"));
                     return;
                 }
-                /* ★ Handover sweep O-14: the ADDRESS is validated above, the TAIL was not.
-                 * A QR is a payload a stranger prints, and everything after the first ':'
-                 * crossed into the wallet document and pre-filled the money compose.
-                 * Utils.safeScanPayload keeps only the closed grammar the shell parses and
-                 * drops any other tail. It re-formats nothing: an accepted amount is echoed
-                 * character for character, so this cannot alter a number. Nothing that is
-                 * parsed, signed or broadcast changes — the native confirm still re-reads
-                 * recipient, amount and fee, and it is still the only thing that signs. */
+                /* The ADDRESS is tested above; this is for the TAIL. Utils.safeScanPayload keeps only the forms that
+                 * the shell parses and drops each other tail. It does not format: an amount that passes is sent
+                 * character for character. The native confirm still reads the recipient, the amount and the fee
+                 * again, and only it signs. */
                 payload = QrAmountRule.strictScanPayload(payload, Fixb6Flags.QrAmountStrict); Utils.sendUiCommand(this, "quickScanResult", Utils.safeScanPayload(payload));
             };
             await Navigation.PushAsync(scanPage, Config.defaultXamarinAnimations);
@@ -1970,19 +1870,15 @@ namespace SPIXI
         {
             popPageAsync();
 
-            /* ★ Session T: the shell's ADD-APP screen asked for this scan. An app link is
-             * not a contact address, so it is answered before the contact branch below —
-             * with AppNewPage's own heuristic, not a second opinion.
-             * ⚠ ABOVE the ":send" split ON PURPOSE: an app link that happened to contain
-             * that literal would otherwise fall into the payment branch, fail
-             * ExtendedAddress.Validate and be dropped with only a log line. */
+            /* The ADD-APP screen of the shell asked for this scan. An app link is no contact address, so it is
+             * answered before the contact branch below, by the rule of AppNewPage. ABOVE the ":send" split ON PURPOSE:
+             * an app link that holds that text would go into the payment branch and be dropped there. */
             if (appScanToShell)
             {
                 appScanToShell = false;
-                /* ⚠ ":ixi" AND NOT Utils.scanAddressOf — an app link contains "://", so the
-                 * address-of rule would cut it to "https". The contact branch below uses the
-                 * opposite rule for the opposite reason; GATE 55 pins both so a tidy-up that
-                 * makes them agree fails instead of truncating every app link. */
+                /* ":ixi" and NOT Utils.scanAddressOf: an app link holds "://", and the address rule would cut it to
+                 * "https". The contact branch below uses the other rule for the other reason. A pin holds both: do
+                 * not make them the same. */
                 string appUrl = result.Contains(":ixi")
                     ? result.Split(new string[] { ":ixi" }, StringSplitOptions.None)[0]
                     : result;
@@ -2002,40 +1898,32 @@ namespace SPIXI
             string[] split = result.Split(new string[] { ":send" }, StringSplitOptions.None);
             if (split.Count() > 1)
             {
-                // ★ #523/#524: a payment QR now lands in the SHELL compose — the shell
-                // opens it and setSendAddress parses the payload. The legacy
-                // legacy send-page route is retired with the other native money pages
-                // at the §5 repoint; this exe always ships the compose-capable shell.
+                // A payment QR goes to the compose of the SHELL: the shell opens it and setSendAddress reads the
+                // payload.
                 try
                 {
                     if (!ExtendedAddress.Validate(split[0]))
                     {
                         throw new Exception("address validation failed");
                     }
-                    // ★ Handover sweep O-14: the same tail guard as quickScanForSend above.
+                    // The same test of the tail as in quickScanForSend above.
                     result = QrAmountRule.strictScanPayload(result, Fixb6Flags.QrAmountStrict); Utils.sendUiCommand(this, "quickScanResult", Utils.safeScanPayload(result));
                 }
                 catch (Exception ex)
                 {
-                    /* ★ Sweep G-3: no ex.Message. ExtendedAddress.Validate builds an Address
-                     * from the scanned string, and Ixian-Core's Address constructor formats
-                     * the whole base58 token into its exception text. ixian.log is rendered
-                     * by DevPage and shared in one tap. */
+                    /* The type only, not ex.Message: ExtendedAddress.Validate builds an Address from the scanned text,
+                     * and the Address constructor puts the whole text into its exception message. */
                     Logging.error("Invalid address format in a scanned payload: " + ex.GetType().Name);
                 }
                 return;
             }
 
-            /* ★ Session T walk A7 — THE TAIL COMES OFF HERE, for both consumers.
-             * `split` above is on ":send" alone, so a plain contact QR (`addr:ixi`, which is
-             * what Spixi's own contact QR encodes) arrived with ":ixi" still on it: the shell
-             * filled its field with a string ExtendedAddress.Validate refuses, and the page
-             * push below handed the same string to ContactNewPage. Damir scanned one and
-             * could not add the contact. Utils.scanAddressOf is the grammar's one reader. */
+            /* The tail comes off HERE, for both users of the address. The split above is on ":send" only, so a plain
+             * contact QR (addr:ixi, the form of Spixi's own contact QR) still has ":ixi" on it, and
+             * ExtendedAddress.Validate refuses that text. Utils.scanAddressOf is the one reader of this form. */
             string id_to_add = Utils.scanAddressOf(split[0]);
-            /* ★ Session T: the shell's add-contact screen asked for this scan, so the result
-             * goes back INTO it — pushing a ContactNewPage here would boot the WebView this
-             * batch exists to avoid, and would leave the shell's own panel underneath it. */
+            /* The add-contact screen of the shell asked for this scan, so the result goes back INTO it. A
+             * ContactNewPage here would lie over the panel of the shell. */
             if (contactScanToShell)
             {
                 contactScanToShell = false;
@@ -2051,23 +1939,15 @@ namespace SPIXI
             return;
         }
 
-        // #265 (Damir ⑤): the in-shell group setup's avatar pick — the temp-file
-        // convention the legacy picker used, so HandlePickSucceeded promotes it onto
-        // the created group unchanged. C# owns the path; the WebView only says "pick".
-        // ★ Session N (legacy purge): this is now the ONE home of the temp path. The
-        // legacy WalletRecipientPage carried a static `temporaryImagePath` that was only
-        // made absolute inside its ctor (Opus review MAJOR-2 — the in-shell flow never
-        // constructed that page, so the static's default was a bare relative name); the
-        // page is deleted and every reader resolves through this helper instead.
+        // The temp file for the avatar of a group that is being set up; HandlePickSucceeded moves it onto the new
+        // group. C# names the path (always absolute); the WebView only says "pick". The one place for this path.
         private static string groupAvatarTempPath()
         {
             return Path.Combine(IxianHandler.localStorage.avatarsPath, "avatar-tmp.jpg");
         }
 
-        // MAJOR-3: an ABANDONED pick (photo chosen, then the user backs out) would be
-        // promoted onto the NEXT group created — and shipped to its members. The legacy
-        // picker deleted the temp file when it opened; do the same at every entry to the
-        // in-shell group flow.
+        // A pick that was left (a photo chosen, then the user went back) must not become the avatar of the NEXT
+        // group: delete the temp file at each entry into the group setup.
         private void clearGroupAvatarTemp()
         {
             try
@@ -2089,8 +1969,8 @@ namespace SPIXI
             SpixiImageData? spixi_img_data = await SFilePicker.PickImageAsync();
             if (spixi_img_data == null || spixi_img_data.stream == null)
             {
-                // MINOR-6: a CANCELLED pick must release the shell's one-shot latch,
-                // else the avatar button stays dead for the panel's life.
+                // A CANCELLED pick must still answer: the shell waits for this one answer before its avatar button
+                // works again.
                 Utils.sendUiCommand(this, "loadGroupAvatar", "");
                 return;
             }
@@ -2110,22 +1990,21 @@ namespace SPIXI
                 }
                 string path = groupAvatarTempPath();
                 File.WriteAllBytes(path, image_bytes);
-                Utils.sendUiCommand(this, "loadGroupAvatar", Utils.imageToDataUri(path));   // X1
+                Utils.sendUiCommand(this, "loadGroupAvatar", Utils.imageToDataUri(path));
             }
             catch (Exception ex)
             {
                 Logging.error("onGroupAvatarAsync: " + ex.GetType().Name);
-                Utils.sendUiCommand(this, "loadGroupAvatar", "");   // release the latch
+                Utils.sendUiCommand(this, "loadGroupAvatar", "");   // the answer that frees the button
             }
         }
 
-        // popFirst=false: the in-shell create-group flow (#265) has NO pushed page to
-        // pop — popPageAsync() there would pop HomePage itself off the nav stack.
+        // popFirst = false: the group setup of the shell has NO pushed page to pop; popPageAsync() there would pop
+        // HomePage itself.
         private async void HandlePickSucceeded(object? sender, List<ExtendedAddress> addresses, string? groupName, bool blindMode, bool popFirst = true)
         {
             if (addresses.Count == 0)
             {
-                // i18n-C# (Session AD): was raw English in every locale
                 await displaySpixiAlert(SpixiLocalization._SL("wallet-send-norecipients"), SpixiLocalization._SL("chat-new-norecipient-text"), SpixiLocalization._SL("global-dialog-ok"));
                 return;
             }
@@ -2142,10 +2021,9 @@ namespace SPIXI
                     return;
                 }
 
-                /* ★ #1166 V-4 (#1141): Core rejects a createGroup with more than 10 participants on EVERY receiver
-                 * (CreateGroupMessage.cs:58 throws in the parse, caught at CoreStreamProcessor.cs:1598) while the creator
-                 * still gets the group — nobody joins and nobody is told. The picker caps at 10 (contacts-shell.js
-                 * GROUP_MAX_MEMBERS); this is the belt for any other way in: an alert, and no CreateGroup. */
+                /* Ixian-Core refuses a createGroup with more than 10 participants on each receiver, while the maker
+                 * still gets the group. The picker stops at 10 (GROUP_MAX_MEMBERS in contacts-shell.js); this test is
+                 * for each other way in: an alert, and no CreateGroup. */
                 if (GroupLimit.exceeds(addresses.Count))
                 {
                     await displaySpixiAlert(SpixiLocalization._SL("group-limit-title") ?? "Too many members",
@@ -2158,8 +2036,6 @@ namespace SPIXI
                 var g = GroupChat.CreateGroup(new Address(IxianHandler.getWalletStorage().getPrimaryPublicKey()), contacts, groupName, hideParticipantAddresses);
                 if (g != null)
                 {
-                    // Session N: one resolver (groupAvatarTempPath, always rooted) — the
-                    // legacy static this used to read is gone with WalletRecipientPage.
                     string avatarPath = groupAvatarTempPath();
                     if (File.Exists(avatarPath))
                     {
@@ -2170,13 +2046,11 @@ namespace SPIXI
                     }
                     var cgm = new SpixiMessage(SpixiMessageCode.createGroup, new CreateGroupMessage(g.metaData.botInfo.randomId, groupName, contacts, new(), hideParticipantAddresses).getBytes());
                     CoreStreamProcessor.sendSpixiMessage(g, cgm);
-                    writeCreatedGroupLine(g);   // ★ S9 A3 8-GRP-ADD (#1243 (1)): the owner's {7} line — the list shows the group now
+                    writeCreatedGroupLine(g);   // the owner's line: the list shows the group now
                 }
                 else
                 {
-                    // pre-existing (review housekeeping): `address = g.walletAddress` sat
-                    // OUTSIDE this guard → NRE in an async void if CreateGroup returned
-                    // null. The in-shell flow is a new caller — fail loud, don't crash.
+                    // CreateGroup can answer null: log it and stop. The line under this block reads g.
                     Logging.error("Group creation failed (CreateGroup returned null).");
                     return;
                 }
@@ -2206,15 +2080,12 @@ namespace SPIXI
             }
         }
 
-        /* ★ S9 A3 8-GRP-ADD (#1243 (1), #1247): "You created this group" — the OWNER's twin of the members' {7} line
-         * (StreamProcessor.writeAddedToGroupLine, #1231). Mechanism (walk #1243): the chats list skips a friend whose
-         * lastMessage is null (HomePage's list builders), and a group the owner just created holds no message — the members
-         * saw their group only because their {7} line gave it one. The SAME id {7} (UnreadRule.AddedToGroupLineId: no unread,
-         * no notification, no read receipt, no reply / edit — the shell draws id 07 as the system chip), the same channel 0,
-         * written only into a group with zero stored rows and no last message (S9FixRules.writesCreatedLine). Timestamp 0 =
-         * now (Core stamps the local time — this device IS the sender). The text is C#'s own string (`chat-group-you-created`,
-         * Resources/Raw/lang/*.txt), never a format. A local line: nothing is sent, an old app sees nothing new. The log
-         * names nothing. */
+        /* "You created this group": the line of the OWNER, as the members get "added you to this group"
+         * (StreamProcessor.writeAddedToGroupLine). Why: the chats list leaves out a friend with no last message, and a
+         * group that was just made holds none. The same one-byte id (UnreadRule.AddedToGroupLineId: no unread count, no
+         * notification, no read receipt; the shell draws it as a system line), channel 0, written only into a group
+         * with no stored row and no last message (S9FixRules.writesCreatedLine). Timestamp 0 = now. The text is a
+         * string of the app. A local line: nothing is sent. The log names nothing. */
         private static void writeCreatedGroupLine(Friend? group)
         {
             try
@@ -2228,7 +2099,7 @@ namespace SPIXI
                 {
                     return;
                 }
-                string text = S9FixRules.createdLine(SpixiLocalization._SL(S9FixRules.CreatedKey), SpixiLocalization._SL(S9FixRules.MembersSeeKey));   // ★ S10 P3 (#1254): two lines
+                string text = S9FixRules.createdLine(SpixiLocalization._SL(S9FixRules.CreatedKey), SpixiLocalization._SL(S9FixRules.MembersSeeKey));   // two lines of text
                 Node.addMessageWithType(new byte[] { UnreadRule.AddedToGroupLineId }, FriendMessageType.standard, group.walletAddress, 0, text, false, null, 0, false, false);
                 UIHelpers.shouldRefreshContacts = true;
                 Logging.info("createGroup: the created-group line was written");
@@ -2239,22 +2110,10 @@ namespace SPIXI
             }
         }
 
-        /* ★ AND-7b (#407, Damir F5 2026-08-19): THE HOME SHELL IS THE EXCEPTION.
-         *
-         * Full bleed put the WebView under the status bar, so the pixels behind the clock
-         * are whatever the shell paints there — and this shell paints two different things
-         * depending on the tab: a THEMED topbar on Chats and Apps, and the DARK HERO on
-         * Wallet. A single page-level colour was therefore wrong on one tab or the other,
-         * and the reported symptom was dark glyphs over the dark wallet hero.
-         *
-         * Damir's rule, verbatim: the wallet and the launch flow ALWAYS carry light
-         * glyphs; every other screen follows the app theme. The launch flow already gets
-         * that for free (intro.html is a fixed dark surface); this is the wallet half.
-         * tab2 is the wallet tab (HomePage's own tab ids, see the ixian:tab: branch). */
-        /* ★ S17 (#1338, 🟡 NEW push, P26): setWhatsNew {"version":"<digits>","show":true|false} — show = the stored seen version
-         * (SLocalOnlyStore, local only) differs from this build's. A fresh install (create OR restore) has none, so it shows once
-         * (Damir 20:43). An invalid Config.version pushes nothing. The FE owns the per-release table and answers
-         * ixian:whatsnew:done at once when it has none (a silent bump). Shared by SettingsPage (the About row's badge). */
+        /* setWhatsNew {"version":"<digits>","show":true|false}. show = the stored "seen" version (SLocalOnlyStore,
+         * local only) is not the version of this build. A new install (made or restored) has none, so the card shows
+         * one time. A Config.version that cannot be read pushes nothing. The page has the text of each release, and
+         * answers "done" at once when it has none for this one. SettingsPage uses it too (the badge of the About row). */
         internal static void pushWhatsNewTo(SpixiContentPage page)
         {
             if (!SpixiFlags.S17Bridge)
@@ -2293,14 +2152,10 @@ namespace SPIXI
 
         protected override string systemBarSurfaceColorString()
         {
-            /* ★ L6 review MAJOR-2. The hero colour is right for the WALLET TAB and wrong
-             * for anything covering it. A full-shell takeover paints --surface-screen
-             * from y=0, so while one is up the strip must be the screen surface or the
-             * glyph contrast is computed against a colour that is not on screen.
-             * ⚠ This also closes a PRE-EXISTING hole rather than only the one L6 opened:
-             * the wallet's own Receive/Send takeover is reached FROM tab2 and has always
-             * had it. L6 made it reachable a second way (Wallet → Account → Contacts no
-             * longer forces tab1), which is how the review found it. */
+            /* The WebView lies under the status bar, and this shell paints two things there: the themed top bar on
+             * Chats and Apps, and the dark hero on the Wallet tab (tab2). So the bar gets the hero colour on tab2, and
+             * the glyphs are light there. Not while a takeover of the whole shell is open: it paints the screen
+             * surface from the top, also over the hero (Receive and Send open from tab2). */
             if (currentTab == "tab2" && !homeShellTakeoverOpen)
             {
                 return ThemeManager.getHeroColorString();
@@ -2313,29 +2168,16 @@ namespace SPIXI
             joinCommunity();
         }
 
-        /* ★ Item 6 (#397/#400): the join is a SHARED STATIC now — the
-         * BackupPage.backupAccount() precedent (#243), which is how the Account Backup row
-         * and the dead onboarding tail already shared one code path.
-         *
-         * Why: the community CTA lives in the chat-list EMPTY STATE, and that state
-         * disappears the moment the user adds any ordinary contact — so the one door into
-         * the community closed forever after the first contact. Damir's dial (#397): keep
-         * the empty-state CTA AND add a permanent row in How to use. How to use is rendered
-         * by SettingsPage, which does NOT handle ixian:joinBot and must not grow a second
-         * copy of the addFriend call. Body moved here VERBATIM; no new verb on either page.
-         *
-         * Still opt-in: nothing is added until a row is tapped. Tapping twice is safe, but
-         * NOT because the request is re-sent: FriendList.addFriend returns NULL when the
-         * address is already in the list (Ixian-Core FriendList.cs:366-370), so a repeat
-         * tap is a complete no-op — no save, no second contact request, no refresh. That is
-         * the safe failure; the ROW's confirmation copy is worded to be true either way. */
+        /* The join of the community chat, static, so that the row in "How to use" (SettingsPage) and the empty state of
+         * the chats list use one copy. Nothing is added before a tap. A second tap does nothing: FriendList.addFriend
+         * answers null when the address is in the list, so no second request is sent. */
         public static void joinCommunity()
         {
             Friend? friend = FriendList.addFriend(FriendType.Normal, FriendState.RequestSent, new Address("419jmKRKVFcsjmwpDF1XSZ7j1fez6KWaekpiawHvrpyZ8TPVmH1v6bhT2wFc1uddV"), null, "Spixi Group Chat", null, null, 0);
             if (friend != null)
             {
                 friend.save();
-                SRequestIgnore.remove(friend.walletAddress.ToString());   // ★ #985 (r3): the user's own request is their latest word — take it off the ignore list BEFORE the send
+                SRequestIgnore.remove(friend.walletAddress.ToString());   // the user's own request is the newest word: off the ignore list BEFORE the send
 
                 UIHelpers.shouldRefreshContacts = true;
 
@@ -2370,18 +2212,16 @@ namespace SPIXI
 
         private void onLoaded()
         {
-            // #337 audit MAJOR (AND-29): every ixian:onload = a FRESH home document —
-            // nothing is open in it, but a takeover/sheet may have been open when the
-            // old document was torn down (OS theme flip → reloadAllPages, language
-            // reloadShell, renderer crash). A stale `true` would swallow EVERY
-            // hardware back (homeBack closes nothing, we return true) with no heal.
+            // Each ixian:onload is a NEW home document: nothing is open in it. A sheet or a takeover can have been
+            // open when the old document went (a theme change, a language change, a renderer crash); with a stale
+            // `true` the hardware back would close nothing and the app would stay.
             homeShellOverlayOpen = false;
             homeShellTakeoverOpen = false;
-            // …and a FRESH document holds no app rows either — the next tab3 entry must
-            // force one push (PERF latch, see appsPushedToShell).
+            // A new document has no app rows, no wallet rows and no avatars: the next entry of each tab pushes all
+            // (see appsPushedToShell, txDocGen, avatarLedger).
             appsPushedToShell = false;
-            System.Threading.Interlocked.Increment(ref txDocGen);   // ★ #1132 lever 2: …nor wallet rows (the tab2 entry forces one push; A-N5 generation)
-            avatarLedger.reset();   // ★ #1166 P-04: …nor any avatar (setAvatarFor goes again, once per address)
+            System.Threading.Interlocked.Increment(ref txDocGen);
+            avatarLedger.reset();
 
             setAsRoot();
 
@@ -2390,7 +2230,7 @@ namespace SPIXI
 
             Utils.sendUiCommand(this, "selectTab", currentTab);
 
-            Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(IxianHandler.localStorage.getOwnAvatarPath()));   // X1
+            Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(IxianHandler.localStorage.getOwnAvatarPath()));
 
             Utils.sendUiCommand(this, "setVersion", Config.version + " BETA (" + Node.startCounter + ")");
 
@@ -2399,44 +2239,24 @@ namespace SPIXI
 
             Utils.sendUiCommand(this, "setHideBalance", hideBalance.ToString());
 
-            /* #836: a FRESH document knows nothing about the pane, and OnPageSizeChanged
-             * may not fire again before the user reaches Add contact. Re-arm the latch so
-             * the state is re-sent to THIS document (the value is unchanged, but the
-             * document that heard it is gone — the #189/#357 class of latch bug). */
+            /* A new document does not know whether there is a detail pane, and OnPageSizeChanged can stay silent
+             * before the user opens Add contact. Set the latch back, so that the value is sent to THIS document. */
             paneAvailablePushed = -1;
             pushPaneAvailable();
 
-            // ★ W5 (#523): declare the money-compose capability for this build.
-            // ★★ L1 (#640): there is no legacy flow behind this gate any more — the
-            // shell's Send button opens the compose, or it does nothing.
-            // ★ S11 A (#1262): + hints — this exe handles ixian:hint:* and pushes setHints (the counters, right below).
-            // ★ S11 A2 (#1263, R2-m4): + updateHelp — this exe handles ixian:updateHelp (the update card's link).
-            // ★ S12 A (#1267): + hintHelp — this exe handles ixian:hintHelp:<id> (a hint card's web Learn more).
-            // ★ S17 (#1338, P26): + whatsnew — this exe pushes setWhatsNew and handles ixian:whatsnew:done (flag SpixiFlags.S17Bridge).
-            // ★ S17 F (#1340, P28): + moments — setMoments / momentAnswer and the ixian:moment:* verbs (flag SpixiFlags.S17Moments).
-            // ★ V1A-M M1 (P31): + ixihelp — the "What is IXI?" moment (an S17 moment: both flags). M2: + wordtips — the word tips'
-            //   ixian:hint:done:<word id> (flag SpixiFlags.V1Hints).
+            // What this build can do, for the shell: the words that it answers and the pushes that it sends.
+            // composeSend: the Send button of the shell opens the compose. The entries after "hintHelp" depend on
+            // their switches.
             Utils.sendUiCommand(this, "setCaps", "composeSend,hints,updateHelp,hintHelp" + (SpixiFlags.S17Bridge ? ",whatsnew" : "") + (SpixiFlags.S17Moments ? ",moments" : "") + (SpixiFlags.S17Moments && SpixiFlags.V1IxiHelp ? ",ixihelp" : "") + (SpixiFlags.V1Hints ? ",wordtips" : "") + (MacfixaFlags.SwipeTouchLock ? ",swipeTouchLock" : "") + (Fixb6Flags.QrAmountStrict ? ",qrAmountStrict" : ""));
             pushHints();
             pushWhatsNew();
-            SMoments.pushTo(this);   // ★ S17 F (#1340): the moment state (no-op with the flag OFF)
+            SMoments.pushTo(this);   // the state of the moments (nothing with the switch off)
 
-            // ★ D-20 (#357): the "Connecting…" state died with the document. warningDisplayed
-            // is a C# field, so it survives every shell reload (language re-bake, theme, WebView
-            // recovery) — the offline branch of updateScreen then tests !warningDisplayed and
-            // never re-pushes, so a fresh document while OFFLINE showed normal titles.
-            // SingleChatPage already resets its own latch on every load (:714); this is the
-            // HomePage half. Belt-and-braces with the reload()/reloadShell() resets —
-            // ixian:onload is a known-racy handshake on WinUI (#340 C-MAJOR-1c).
-            // ★ Loop r1 (#357 r2): push the ANSWER, not just the flag. An OnAppearing tick
-            // during the reload window can QUEUE a "Connecting…" push into the fresh
-            // document and set the latch; the onLoaded reset then wiped the latch AFTER
-            // that push painted, and the online branch (`if (warningDisplayed)`) never
-            // sent the clear — a fresh document could wear "Connecting…" while online.
-            // An unconditional clear makes the fresh document's state KNOWN-empty; the
-            // updateScreen() call below re-pushes the warning within a tick if the app
-            // is really offline, and the update-available banner re-pushes on the next tick
-            // too (#383 dropped the C#-side push latch — the shell owns the dismissal).
+            // The document is new: clear its warning AND the latch. warningDisplayed is a C# field and lives through
+            // each reload of the shell; with the latch still set, the offline branch of updateScreen would not push
+            // "Connecting…" into the new document. The clear is always sent, so that the state of the new document is
+            // known (a push from just before the reload can have reached it). When the app is offline, updateScreen
+            // below pushes the warning again; the update notice comes again with the next tick.
             Utils.sendUiCommand(this, "showWarning", "");
             warningDisplayed = false;
 
@@ -2451,17 +2271,17 @@ namespace SPIXI
             }
 
             checkForRating();
-            scheduleAppsPrePush(true);   // ★ S11 F (#1262): the same M4 order rule as the wallet's, below
-            scheduleWalletPrePush(true);   // ★ S10 F6 #46 r1 (M4): bootDropped may have come BEFORE this onload
+            scheduleAppsPrePush(true);   // before ixian:bootDropped or after it: see scheduleWalletPrePush
+            scheduleWalletPrePush(true);   // ixian:bootDropped can come BEFORE this onload
         }
 
         private void onNavigated(object sender, WebNavigatedEventArgs e)
         {
         }
 
-        /* ★ S11 A (#1262, 🟡 NEW push, cap `hints`): the hint counters (SHints) → the home shell, which picks the tip.
-         * Sent from onLoaded (a fresh document — firstSeen is written there on the first load) and again by SettingsPage
-         * when the "Tips on the Chats screen" switch moves, so an open hint goes the moment hints are turned off. */
+        /* The hint counters (SHints) for the home shell, which picks the tip. Sent from onLoaded (a new document) and
+         * by SettingsPage when the switch "Tips on the Chats screen" changes, so that an open hint goes at once when
+         * hints are turned off. */
         public void pushHints()
         {
             try
@@ -2475,16 +2295,12 @@ namespace SPIXI
         }
 
 
-        /* ★★ L1 (#640): the `onSend` / `onReceive` XAML handlers are DELETED. Nothing in
-         * HomePage.xaml bound them — they were the pre-redesign toolbar's clicks — and
-         * the pages they pushed no longer exist. */
 
         public void onSettings(object sender, EventArgs e)
         {
-            // Unit 2 (#240): with the Account as a PANE the home rail stays live while
-            // it is open — a second Account tap must not stage a duplicate SettingsPage.
-            // If one is already open (possibly buried under a chat overlay), close the
-            // overlays stacked ABOVE it so it resurfaces, and stop.
+            // Account is a pane on desktop, and the rail of the home shell stays live beside it: a second tap on
+            // Account must not stage a second SettingsPage. When one is open (also under a chat overlay), close the
+            // overlays ABOVE it, so that it shows, and stop.
             if (SpixiContentPage.getOverlayPages().Exists(p => p is SettingsPage))
             {
                 while (!(SpixiContentPage.getTopOverlay() is SettingsPage)
@@ -2495,83 +2311,35 @@ namespace SPIXI
             }
 
             fromSettings = true;
-            /* ★ S20G F-1 (flag S20G, P30): opening Account CLOSES the open conversation first, exactly as a Wallet / Apps
-             * tab switch does (#897). SettingsPage presents as an overlay ABOVE a chat (replaces: null, both branches
-             * below), so the chat stayed in getOverlayPages → Utils.getChatPage found it → isChatScreenDisplayed was TRUE
-             * under Account: a message that arrived then raised no unread count / rail badge (Node.cs, the #1148 rule)
-             * and SingleChatPage.updateMessageReadStatus sent a READ RECEIPT for a message nobody saw. Both branches:
-             * the desktop rail pane AND the phone path (a chat's "Open Settings" → SettingsPage.openAt), so the sweep
-             * runs WITHOUT its wide-only belt here. Before every presentation path below (warm claim, parked re-present,
-             * fresh push). Closing Account afterwards lands on the chats list with no conversation — Damir's #897 trade.
-             * OFF = the old path (the chat stays under Account). */
+            /* Opening Account CLOSES the open conversation first, as a switch to Wallet or Apps does. SettingsPage is
+             * presented ABOVE a chat, and a chat that stays in the overlay list is "the chat on the screen" for the
+             * unread count and the read receipts (Utils.getChatPage). So it must not stay open under Account, in the
+             * desktop pane and on the phone (anyWidth = true), and the close stands BEFORE each present path below.
+             * After Account the user is on the chats list. Switch S20G off: the chat stays open. */
             if (S20GRules.closeChatOnAccount(SpixiFlags.S20G))
             {
                 closeChatOverlays(true);
             }
-            // Load-then-move (N3): Account opens as a #225 overlay. #245 (Damir: "same
-            // peer as wallet/apps/chats, NOT a distant pane"): on a WIDE window the
-            // settings WebView spans the WHOLE grid minus the rail strip — the home
-            // rail (inside the home WebView, leading railWidthDip) stays visible and
-            // live beside it. Inside, the shell renders the hub in the LIST-column
-            // slot (width pushed via setPaneMetrics, aligned with the chats column)
-            // and sublevels in the detail region — exactly the desktop demo layout.
-            // One WebView, one trust domain (settings only); the chat wall (#221) is
-            // untouched. Narrow windows keep the full-span takeover.
+            // Account opens as an overlay. In a WIDE window on desktop its WebView gets the whole grid but the strip
+            // of the rail: the rail (inside the home WebView) stays visible and live beside it. Inside, the settings
+            // shell shows the hub where the list column is (SettingsPage gets that width) and the sublevels in the
+            // detail region. One WebView for the settings only. A narrow window gets the takeover.
             bool wide = rightContent.IsVisible;
 
-            /* ★ A9 (#348, Damir Android F5): "in LANDSCAPE, with Account selected, the
-             * left strip is not covered and the bottom controls are not visible."
-             *
-             * Both halves come from ONE false premise. The peer-pane inset exists to
-             * leave the home shell's 72dip NAV RAIL visible beside the Account pane, and
-             * the settings shell hides its own bottom nav in pane mode because that rail
-             * is supposed to be the exit (settings.html:86). But the rail is drawn by the
-             * home WEBVIEW and is gated on `:root[data-desktop]`, which is a UA sniff
-             * that never fires on Android (home.html:11 — the UA carries "Android").
-             *
-             * So on Android there IS no rail. The only test in the app was a 700-DIP
-             * WIDTH check (OnPageSizeChanged:262), and a landscape phone is 700-950 DIP
-             * wide — so it took the desktop branch, the 72dip strip was left uncovered
-             * over a mobile layout that has nothing there, and the shell hid its own tab
-             * bar in favour of a rail that does not exist. No full tab bar anywhere.
-             *
-             * The pane is now gated on the same thing the rail is: a DESKTOP idiom.
-             * WinUI and Mac Catalyst report Desktop; Android and iOS — phone or tablet —
-             * do not, which matches the UA sniff exactly, iPad included. A landscape
-             * phone now gets the mobile takeover, with its own working bottom nav.
-             *
-             * ★ It gates the PARK/RE-PRESENT guard below as well, deliberately. Parking
-             * is documented narrow-only (#315), and that guard read the same raw `wide`.
-             * If only the branch had changed, a landscape Android Account would park on
-             * close and then be refused a re-present forever — a hidden live WebView per
-             * open. One boolean drives both, so the two can never disagree. */
-            // ★ review MAJOR-10: PLATFORM, not Idiom. DeviceInfo.Idiom is posture-dependent
-            // — a Surface with the keyboard detached reports Tablet, and Mac Catalyst
-            // reports Tablet under the default "Scaled to Match iPad" configuration — while
-            // the shells' UA sniff sets data-desktop on BOTH regardless of posture. Gating
-            // on Idiom would therefore hand a detached Surface the mobile branch while its
-            // WebView still drew the desktop rail: the A9 symptom relocated, not removed.
-            // Platform matches the sniff exactly and cannot drift with how the device is
-            // held. It is also the lever every other platform test in this repo uses
-            // (HomePage:692/:696/:2628, SpixiContentPage:932).
+            /* The pane needs the rail, and the home WebView draws the rail on desktop only (its data-desktop flag).
+             * So the pane is for WinUI and Mac Catalyst: a wide Android or iOS window (a phone in landscape, a tablet)
+             * gets the takeover, where the settings shell shows its own bottom navigation.
+             * By the PLATFORM, not DeviceInfo.Idiom: the idiom changes with the posture of the device, the flag of
+             * the shells does not. The same value rules the parked page below, so the two cannot disagree. */
             bool railPane = wide && (DeviceInfo.Platform == DevicePlatform.WinUI
                                      || DeviceInfo.Platform == DevicePlatform.MacCatalyst);
 
-            // iOS-46 route (a) (#315): NARROW mode keeps ONE warm SettingsPage across
-            // opens — close parks it (hidden, WebView alive), a re-tap re-presents it
-            // in place: no construction, no ~1.6MB shell reboot, no data re-flush =
-            // the iOS-40 lag gone from the second open on. Scope guard: a parked page
-            // is only re-presented while the window is still NARROW and it was built
-            // non-pane — pane geometry (margins + setPaneMetrics pushed once at
-            // onLoad) does not survive a breakpoint crossing, so any mode mismatch
-            // disposes the parked instance and rebuilds fresh (the pre-#315 path).
-            // ★ C3 (#546, loop r1): a tap while the warm Account page is still LOADING —
-            // flip the in-flight preload to present-on-load instead of silently dropping
-            // the tap (pushPageLoaded refuses a second target while one is staging).
-            // Loop r1 MINOR-5: NOT in rail-pane geometry — the warm page was built narrow,
-            // and a narrow page presented into the rail pane is the #315 mode-mismatch the
-            // parked path already guards. There the claim is skipped; the warm op parks or
-            // dies on its own and the pane path below builds fresh.
+            // In NARROW mode one warm SettingsPage is kept: a close parks it (hidden, its WebView alive) and the next
+            // open presents it again in place. Only while the window is still narrow and the page was built with no
+            // pane: the pane geometry is set one time at the load, so a page of the other mode is disposed below.
+            // A tap while the warm page still LOADS: claimWarmingOverlay makes that load present at its end
+            // (pushPageLoaded refuses a second target while one is staging). Not for the rail pane: the warm page was
+            // built narrow.
             bool railPaneNow = rightContent.IsVisible && (DeviceInfo.Platform == DevicePlatform.WinUI
                                                           || DeviceInfo.Platform == DevicePlatform.MacCatalyst);
             if (!railPaneNow && SpixiContentPage.claimWarmingOverlay<SettingsPage>())
@@ -2586,15 +2354,13 @@ namespace SPIXI
                 {
                     return;
                 }
-                // #46 r1 NIT-2: a lock being up is why represent refused (fail-closed,
-                // #230) — keep the warm instance for after the unlock instead of
-                // sacrificing it to a fresh push the same lock gate will drop anyway.
+                // A lock is up: that is why representParkedOverlay refused. Keep the warm page for after the unlock;
+                // a new push would be dropped by the same lock.
                 if (SpixiContentPage.hasModalOverlay())
                 {
                     return;
                 }
-                // Mode mismatch / guard failure → never leave a second live instance
-                // behind the fresh one.
+                // The wrong mode, or the present was refused: do not leave a second live page behind the new one.
                 SpixiContentPage.disposeParkedOverlay();
             }
 
@@ -2605,77 +2371,49 @@ namespace SPIXI
             }
             else
             {
-                pushPageLoaded(new SettingsPage(), 4000, "settings", -1, null, default, true);   // parkOnClose (#315)
+                pushPageLoaded(new SettingsPage(), 4000, "settings", -1, null, default, true);   // true: park at the close
             }
         }
 
-        // #263: no longer async — the old rightContent swap awaited FadeTo; the
-        // overlay route stages/presents on its own thread machinery.
-        /* ★★ #902 (the #46 loop over #897, MAJOR) — `fromConversation`.
-         * #897 closed the conversation when the chats TAB is left. That anchors the rule to
-         * the tab VERB, and a conversation can enter the detail column without one:
-         * `onChat` never touches `currentTab`, and it has C#-side callers that run while the
-         * user is on Wallet or Apps — contact details → Message / a shared-group row
-         * (reached from Account → Contacts, which deliberately sends NO tab verb since L6),
-         * and a notification tap (`App.startingScreen`). The tx detail then staged over that
-         * conversation and its back button REVEALED it on the wallet tab — Damir's report,
-         * by a second route.
-         * So the wallet's own tap closes it too, wherever it came from. The ONE caller that
-         * must not is the conversation itself: a payment card's "Details"
-         * (SingleChatPage.onViewPayment) stacks the detail OVER the chat the user is in, and
-         * back must return to it. That caller says so; nobody else can.
-         * REVERSAL: drop the close and any conversation opened while currentTab != tab1 is
-         * one tx tap + one back away from showing on the wallet tab. Drop the parameter and
-         * a chat's Details button closes the chat it was tapped in. */
+        /* Opens the detail of a transaction as an overlay. The tap of the wallet first closes each conversation, from
+         * wherever it came: onChat does not change currentTab, and callers in C# open a chat while the user is on
+         * Wallet or Apps (Message in contact details, a notification). Without the close, the back of the detail
+         * would show that conversation on the Wallet tab.
+         * fromConversation: the one caller that must NOT close is the conversation itself. "Details" of a payment card
+         * (SingleChatPage.onViewPayment) puts the detail OVER the chat that the user is in, and back goes to it. */
         public void onTransaction(byte[] txid, WebNavigatingEventArgs? e, bool fromConversation = false)
         {
             var activity = Node.activityStorage.getActivityById(txid, null, true);
-            /* #902 r2: `activity.transaction` is nullable (WalletSentPage's W9(a) note says so),
-             * and every use below dereferenced it — AFTER the sweeps had already closed the
-             * conversation. A tap that cannot be shown must change nothing, so it is refused
-             * here, above the first side effect, and `tx` is the one name used from here on. */
+            /* activity.transaction can be null. A tap that cannot be shown must change nothing: refuse it here, above
+             * the first effect. */
             Transaction? tx = activity?.transaction;
             if (activity == null || tx == null)
             {
-                if (e != null)   // #902: the conversation caller passes null — this line NRE'd for it
+                if (e != null)   // the caller from a conversation passes null
                 {
                     e.Cancel = true;
                 }
                 return;
             }
 
-            // Unit 2 (#240): a tx detail renders in the detail region, UNDER an open
-            // Account pane pinned to the same column — dismiss the pane first
-            // (save-if-dirty through the shell) so the detail is actually visible.
+            // A transaction detail shows in the detail region, UNDER an open Account pane of the same column: close
+            // that pane first, through the shell (it saves held edits).
             requestSettingsOverlayExit();
-            closeContactDetailsOverlays();   // #247: same reasoning for the info pane
-            closeFormPaneOverlays();         // Batch C: the tx detail takes the column
+            closeContactDetailsOverlays();   // the same for the info pane
+            closeFormPaneOverlays();   // the transaction detail takes the column
             if (!fromConversation)
             {
-                closeChatOverlays();         // #902: …and so does a conversation it was not opened from (wide-only belt inside)
+                closeChatOverlays();   // and a conversation that it was not opened from (wide layout only: the test is inside)
             }
 
             if (rightContent.IsVisible)
             {
-                // #263 (Damir F5: "multipane tx tap does NOTHING"): the old rightContent
-                // SWAP put WalletSentPage UNDER the #225 pinned overlays — an open
-                // conversation is a stage pinned OVER col 1, so the detail landed
-                // beneath it, invisible. Route through the SAME overlay machinery
-                // everything else uses: pinned col 1, tag "txdetail" (a new tx tap
-                // tag-replaces the previous detail). Constructed WITHOUT the home ref
-                // → hideBackButton is never pushed → the shell keeps its back button,
-                // whose ixian:dismiss pops the overlay (popPageAsync is overlay-aware)
-                // and reveals what sat beneath: the empty detail pane, or — ONLY when the
-                // detail was opened from a conversation's own payment card (#902,
-                // fromConversation) — that conversation.
-                // Live status holds: OnUpdateUI ticks the TOP overlay (Node.updateUILoop, every 2 s).
-                /* ★★ #898 (Damir: "when you click on tx, it opens in right pane, no fade no
-                 * flash no nothing — each other you open just changes instantly"): if a tx
-                 * detail is ALREADY open, swap its transaction in place. No second page, no
-                 * second WebView, no stage, no present, no close of the previous one — the
-                 * shell re-renders from the new burst in one frame (#289 commits atomically).
-                 * This is the path taken for every tap after the first, which is the one the
-                 * report was about. The construct-and-present below is the FIRST open only. */
+                // The detail is an overlay like each other page here: column 1, tag "txdetail". It is made WITHOUT
+                // the home reference, so its shell keeps the back button; back pops the overlay and shows what was
+                // under it: the empty pane, or the conversation that opened it (fromConversation). OnUpdateUI keeps
+                // the status live for the top overlay.
+                // When a detail is ALREADY open, its transaction is replaced in place: no second page, no second
+                // WebView, no present. The construct below is for the first open only.
                 foreach (SpixiContentPage open in SpixiContentPage.getOverlayPages())
                 {
                     if (open is WalletSentPage detail)
@@ -2685,8 +2423,8 @@ namespace SPIXI
                         return;
                     }
                 }
-                pushPageLoaded(new WalletSentPage(tx) { paneHosted = true }, 4000, "txdetail", 1,   // #903 r2: the pane says it is a pane
-                    navKey: "txdetail:" + tx);   // ★★ V-19
+                pushPageLoaded(new WalletSentPage(tx) { paneHosted = true }, 4000, "txdetail", 1,   // paneHosted: the page knows that it is a pane
+                    navKey: "txdetail:" + tx);
                 Utils.sendUiCommand(this, "selectTx", tx.getTxIdString());
                 return;
             }
@@ -2713,58 +2451,40 @@ namespace SPIXI
             {
                 if (Utils.getChatPage(friend) != null)
                 {
-                    // Already open (overlay, pane or pushed) — also swallows double-clicks.
+                    // It is open already (as an overlay, a pane or a pushed page). A double click ends here too.
                     Logging.warn("Chat page for {0} already open.", friend.ToString());
-                    Utils.sendUiCommand(this, "onChatShown");   // ★ #1093 (#46 r1 MINOR-1): it IS shown — release a held FAB picker now, not after the backstop
+                    Utils.sendUiCommand(this, "onChatShown");   // it IS shown: free the picker of the shell that waits for the chat
                     return;
                 }
 
-                // Unit 2 (#240): opening a conversation dismisses an open Account
-                // pane (save-if-dirty through the shell) — both pin to the detail
-                // column; stacking the chat OVER settings would leave a hidden pane
-                // whose dirty edits SingleChatPage's back (popToRootAsync = close
-                // ALL overlays) could later discard unsaved.
+                // Opening a conversation closes an open Account pane, through the shell (it saves held edits). Both
+                // use the detail column, and the back of SingleChatPage closes ALL overlays: a settings pane under the
+                // chat would lose its unsaved edits there.
                 requestSettingsOverlayExit();
-                // #247: an open info pane belongs to the PREVIOUS conversation —
-                // close it before the new chat stages (direct close is safe).
-                // ★ S9 A3 #1179 (a): …except the desktop pane BESIDE the chat — it stays and reloads for the new peer once
-                // the new conversation presents (followInfoPane), with no column motion.
+                // An open info pane belongs to the conversation of BEFORE: close it before the new chat is staged (a
+                // direct close is safe). But for the desktop pane BESIDE the chat: it stays, and followInfoPane gives
+                // it the new peer when the new conversation is presented.
                 if (!keepInfoPaneForSwitch(friend))
                 {
                     closeContactDetailsOverlays();
                 }
-                closeFormPaneOverlays();   // Batch C: the conversation takes the column
-                closeTxDetailOverlays();   // #263: same — a new conversation covers col 1
+                closeFormPaneOverlays();   // the conversation takes the column
+                closeTxDetailOverlays();   // the same: a new conversation covers column 1
 
-                // #225: conversations open as OVERLAYS — loaded + painted off-screen,
-                // then shown in place (wide window: pinned over the detail column,
-                // narrow: full-screen). tag "chat" makes a new conversation REPLACE
-                // the previous one only after it is visible → seamless switching,
-                // nothing detaches, nothing can flicker.
+                // A conversation opens as an OVERLAY: loaded and painted off the screen, then shown in place (wide:
+                // over the detail column; narrow: the full screen). With the tag "chat" a new conversation replaces
+                // the one of before only after it is visible.
                 bool wide = rightContent.IsVisible;
-                /* ★ #46 A4 (NIT) — THE TAP STAMP IS WRITTEN WHERE IT IS MEASURED.
-                 * DEFECT: this write used to sit before `MainThread.BeginInvokeOnMainThread`,
-                 * whose body returns early above when the chat is already open (and on the
-                 * double-click it exists to swallow). The stamp then STRANDED — no
-                 * SingleChatPage constructor consumed it — and stood until the NEXT
-                 * construction, which read it as that open's tap→ctor latency and logged a
-                 * wildly large, entirely false number.
-                 * PREVENTS: a poisoned [CDPERF] tap number in the instrument the chat-open perf
-                 * work reads. It is a measurement bug, not a user-visible one, which is exactly
-                 * why it is dangerous: it is the number the fixes are steered by.
-                 * REVERSAL: move it back above the marshal; every swallowed double-click then
-                 * plants a stamp that the next real open reports as its own latency. */
-                SingleChatPage.pendingTapTicks = System.Diagnostics.Stopwatch.GetTimestamp();   // ★ Session K [CDPERF]: the tap → constructor stamp (temporary)
-                /* ★★ Session P — THE PRE-WARM (#780, docs/prewarm-chat-spec.md §3). A READY
-                 * spare takes the tap: `attach` gives it the friend and runs onLoad, and
-                 * SpixiContentPage presents the stage it already holds through the same
-                 * overlay path (tag "chat", the same column rule, the same navKey). Any
-                 * refusal falls through to today's construct-and-stage path UNCHANGED — the
-                 * spare can never be the only way to open a conversation (spec §5 pin 6).
-                 * The refusal word rides the `[CDPERF] chat attach spare=0 why=` stamp so a
-                 * capture says which path each open took.
-                 * ★ #1132 lever 5: a WARMING spare takes the tap too (attach at its own onload);
-                 * one that never boots gives the tap back through onSpareClaimAbandoned. */
+                /* The tap time is written HERE, behind the early return above, and not before
+                 * BeginInvokeOnMainThread: a time that no SingleChatPage constructor reads would stay, and the next
+                 * open would log it as its own wait. */
+                SingleChatPage.pendingTapTicks = System.Diagnostics.Stopwatch.GetTimestamp();   // [CDPERF], temporary: the time from the tap to the constructor
+                /* The spare chat page. A READY spare takes the tap: `attach` gives it the friend and runs onLoad, and
+                 * SpixiContentPage presents the stage that it holds by the same overlay path (tag "chat", the same
+                 * column, the same navKey). A spare that still WARMS takes the tap too and attaches at its own load;
+                 * when it does not load, the tap comes back through onSpareClaimAbandoned. Each refusal goes on to the
+                 * construct below: the spare is never the only way to open a conversation. The [CDPERF] line gets
+                 * the word of the refusal. */
                 string navKey = "chat:" + friend.walletAddress;
                 string? spareRefusal = pushSpareChat(spare => spare.attach(friend, wide ? this : null), wide ? 1 : -1, navKey);
                 if (spareRefusal == null)
@@ -2772,15 +2492,13 @@ namespace SPIXI
                     return;
                 }
                 SingleChatPage.cdperfAttach(false, "why=" + spareRefusal);
-                // ★ Session K: revealDelayMs 0 — the conversation presents on its shell's own
-                // `ixian:painted` (SingleChatPage.armPresentOnPainted), not on the 120 ms timer.
+                // revealDelayMs 0: the conversation is presented at the ixian:painted of its own shell
+                // (SingleChatPage.armPresentOnPainted), not at a timer.
                 pushPageLoaded(new SingleChatPage(friend, wide ? this : null), 4000, "chat", wide ? 1 : -1,
-                    navKey: navKey,   // ★★ V-19: a second tap on the SAME row lets the load finish; a tap on another row wins
+                    navKey: navKey,   // a second tap on the SAME row lets the load end; a tap on another row wins
                     revealDelayMs: 0);
-                // N49 (#370): the selectChat highlight rides onOverlayPresented now —
-                // the push here was the A-1 fire-and-forget class (#362 logged it): a
-                // staged page can be dropped before present, leaving a highlight on a
-                // row whose conversation never opened. Same move as N24's selectApp.
+                // The highlight of the row (selectChat) is sent from onOverlayPresented: a staged page can be dropped
+                // before its present, and the row of a conversation that did not open must not be marked.
             });
         }
 
@@ -2796,16 +2514,15 @@ namespace SPIXI
 
             lock (refreshLock)
             {
-                /* ★ #1166 P-03: the directory flush is ONE push too — `addContacts(json)`: the shell runs clearContacts
-                 * itself, then the items (setAvatarFor · addContact · setChatMuted · setChatFavorite, an allowlist) in
-                 * this order. It was 1 + 3N EvaluateJavaScript calls on every refresh tick. */
+                /* The directory is ONE push, addContacts(json): the shell runs clearContacts itself and then the
+                 * items (setAvatarFor, addContact, setChatMuted, setChatFavorite; a fixed list) in this order. */
                 ChatsBatch contactsBatch = new ChatsBatch();
 
                 // Add contacts one-by-one
                 foreach (Friend friend in friends)
                 {
                     string str_online = "false";
-                    if (PresenceDisplay.shownOnline(friend))   // ★ #1103: the displayed state, not Core's routing flag
+                    if (PresenceDisplay.shownOnline(friend))   // the state that is shown, not the routing flag of Ixian-Core
                         str_online = "true";
 
                     string avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString());
@@ -2818,40 +2535,33 @@ namespace SPIXI
                             avatar = "img/spixi-group-avatar.png";
                         }
                     }
-                    avatar = Utils.imageToDataUri(avatar);   // X1
+                    avatar = Utils.imageToDataUri(avatar);
 
-                    /* ⚠ AUDIT MINOR: this is the CONTACTS DIRECTORY push, and home.html ignores
-                     * its 5th argument outright (`addContact(..., _unread)`). The badge dial lives
-                     * on the CHAT-LIST path — getFriendMessageHelper below, plus the live
-                     * setContactStatus ticks — so this site keeps the original call rather than
-                     * carrying a change that does nothing while reading like it does. */
-                    /* ★ C17 / CO1 (Session AD): the row's RELATION and KIND, appended (new args
-                     * LAST). relation = contactRelationFor (contact · pending · pending-in ·
-                     * self · none), the ONE predicate the group roster and the member sheet
-                     * already use; kind = group · bot · "" from the live friend. The shell used
-                     * to infer "pending" from the chats list's "Request sent" row and "group"
-                     * from an avatar sentinel, so a pending contact with no chat row got no
-                     * badge and a group with a custom avatar and no messages was not a group. */
+                    /* This is the push of the CONTACTS DIRECTORY: home.html does not use its fifth argument (the
+                     * unread count). The badge of a chat row comes from getFriendMessageHelper and the
+                     * setContactStatus ticks. */
+                    /* The RELATION and the KIND of the row, as the last arguments. relation = contactRelationFor
+                     * (contact, pending, pending-in, self, none), the same test as the group roster and the member
+                     * sheet use; kind = group, bot or "", from the friend. */
                     string relation = contactRelationFor(friend.walletAddress);
                     string contactKind = friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : "");
                     string contactAddr = friend.walletAddress.ToString();
-                    // ★ #1166 P-04: the 3rd argument is "" for a photo (setAvatarFor went once, just before) — position kept.
+                    // The third argument is "" for a photo (setAvatarFor went just before); the position stays.
                     contactsBatch.add("addContact", contactAddr, friend.nickname, avatarArg(contactAddr, avatar, contactsBatch), str_online, friend.getUnreadMessageCount().ToString(), relation, contactKind);
-                    // ★ MUTE-UX: the row's muted state, additive — an older shell ignores it.
+                    // The muted state of the row.
                     contactsBatch.add("setChatMuted", contactAddr,
                         SNotificationPrefs.isChatMuted(friend) ? "1" : "0");
-                    // ★ CH4 (Session AD): the row's favorite state, same grammar, same site.
+                    // The favourite state of the row.
                     contactsBatch.add("setChatFavorite", contactAddr,
                         SChatPrefs.isFavorite(contactAddr) ? "1" : "0");
                 }
-                sendBatchOrRows("addContacts", contactsBatch, new[] { "clearContacts" }, Array.Empty<string>());   // ★ #1166 P-03: ONE push
+                sendBatchOrRows("addContacts", contactsBatch, new[] { "clearContacts" }, Array.Empty<string>());   // one push
             }
         }
 
-        // CH5: does this chat carry an unread @-mention of my nick? No mention protocol
-        // exists, so this is a TEXT HEURISTIC: scan the tail of the current channel for
-        // unread incoming standard messages containing "@<nick>" (case-insensitive,
-        // capped at 50). Groups/bots only — a 1:1 mention indicator would be noise.
+        // Does this chat hold an unread @-mention of my nickname? There is no mention protocol: this reads TEXT. It
+        // looks at the last 50 rows of the channel of the last message for unread incoming standard messages that
+        // hold "@<nick>" (the case is ignored). Groups and bots only.
         private bool hasUnreadMention(Friend friend)
         {
             if (!friend.bot && friend.type != FriendType.Group)
@@ -2889,31 +2599,12 @@ namespace SPIXI
             return false;
         }
 
-        /* ★ CH6 (Session AD): the excerpt KIND, pushed BESIDE the localized excerpt.
-         *
-         * The chats row renders a glyph per kind (file · call · payment · app invite …).
-         * Until this batch the shell derived the kind by REVERSE-MAPPING the localized
-         * excerpt string against `*SL{}` carriers of every phrase this method can emit —
-         * fourteen spans, a "You:" prefix strip, an ambiguity table, and a false-positive
-         * class for a user who types "File". This method already KNOWS the kind: it is the
-         * branch that picked the phrase. So the branch writes the kind and the row pushes
-         * it as the ELEVENTH `addChat` argument (new args go LAST — never reorder).
-         *
-         * `FriendMessageHelper` lives in Ixian-Core and cannot carry the field, so the
-         * kind rides an `out` beside the helper, the way `chat_kinds` rides the CH1 kind.
-         * Both callers (updateChat, loadChats) take it; there is no kind-less overload,
-         * so a new caller cannot push a row without its kind.
-         *
-         * The vocabulary is the shell's `chatlist-item` excerpt grammar:
-         *   typing · request-sent · request · request-done · payment · app-invite ·
-         *   file · call · call-missed · call-declined · connected · reaction · text
-         * `request-sent` is the OUTGOING pending request (the M5 "Request sent" row and
-         * the contacts-picker pending badge key on it); `request` is Core's own
-         * "Contact Request" phrase. `connected` is the "You are now connected with {0}"
-         * line, which every writer stores under the FIXED id `{ 1 }` (StreamProcessor
-         * requestAdd/acceptAdd/acceptAddBot + the local accept in this file) — a
-         * structural signal, not a text match. `text` is everything else; the shell
-         * keeps only its locale-independent heuristics on it (a lone GIF URL). */
+        /* The KIND of an excerpt goes beside its localized text: the chats row draws a glyph for each kind.
+         * getFriendMessageHelper gives it as an `out` (FriendMessageHelper is a class of Ixian-Core and cannot carry
+         * it), and both callers push it as the ELEVENTH argument of addChat. New arguments go LAST: never change the
+         * order. The kinds: typing, working, request-sent (our pending request), request, request-done, payment,
+         * app-invite, file, photo, reply, call, call-missed, call-declined, connected, reaction, text.
+         * `connected` is the line "You are now connected with {0}", stored under the FIXED one-byte id { 1 }. */
         private static bool isConnectedEventMessage(FriendMessage msg)
         {
             if (msg.type != FriendMessageType.standard
@@ -2921,13 +2612,8 @@ namespace SPIXI
             {
                 return false;
             }
-            /* ★ #46 loop (auditor A, MINOR-6): a peer chooses its message ids, and Core's
-             * duplicate check only sees the LOADED window — so a peer message under id {1}
-             * would have been typed `connected` and rendered as a system line in the action
-             * colour. Belt: the text must also open with the connected template's fixed
-             * prefix (the part before `{0}`) in the CURRENT dictionary — the same test the
-             * shell's carrier made before this batch, so a language switch demotes an old
-             * line to plain text exactly as it always did, never to a wrong glyph. */
+            /* The id alone does not decide. The text must also start with the fixed first part of the "connected"
+             * template (before {0}) in the CURRENT dictionary. After a language change an old line is plain text. */
             try
             {
                 string template = SpixiLocalization._SL("global-friend-request-connected") ?? "";
@@ -2944,7 +2630,7 @@ namespace SPIXI
             return true;
         }
 
-        /** ★ S10 F3 (#1254): the newest live row (ChatHeal.isLive) of a channel's loaded list, or null. */
+        /** The newest live row (ChatHeal.isLive) of the loaded list of a channel, or null. */
         private static FriendMessage? newestLiveRow(Friend friend, int channel)
         {
             List<FriendMessage>? list = friend.getMessages(channel);
@@ -2959,10 +2645,9 @@ namespace SPIXI
             }
         }
 
-        /** ★ S10 F3 (#1254): the live members of `row`'s photo group (SPhotoGroups.get = the same group id, same peer).
-         *  ★ #46 r1 (M7): only S10FixRules.PhotoWindowRows rows on each side of `row` (members are sent together) and the walk
-         *  stops at the group's stored count. The list is Core's in-memory channel list (Friend.getMessages reads the disk only
-         *  when the channel is not cached yet — once; the excerpt's localSender path already asks the same list). */
+        /** The number of live members of the photo group of `row` (SPhotoGroups.get: the same group id, the same peer).
+         *  Only S10FixRules.PhotoWindowRows rows on each side of `row` are read (the members are sent together), and
+         *  the walk stops at the stored count of the group. The list is the channel list that Core has in memory. */
         private static int livePhotoMembers(Friend friend, int channel, FriendMessage row)
         {
             List<FriendMessage>? list = friend.getMessages(channel);
@@ -2987,7 +2672,7 @@ namespace SPIXI
         private FriendMessageHelper? getFriendMessageHelper(Friend friend, out string excerptKind, out string excerptSender)
         {
             excerptKind = "text";
-            excerptSender = "";   // #944: the group/bot-room tail's sender ("George: hi"); "" = no prefix
+            excerptSender = "";   // the sender for the tail of a group or bot room ("George: hi"); "" = no prefix
             FriendMessage? lastmsg = friend.metaData.lastMessage;
 
             if (lastmsg == null)

@@ -121,8 +121,8 @@ namespace SPIXI.VoIP
 
             var sm = StreamProcessor.sendAppRequest(friend, "spixi.voip", currentCallSessionId, Encoding.UTF8.GetBytes(codecs), "spixi.voip");
             Node.addMessageWithType(currentCallSessionId, FriendMessageType.voiceCall, friend.walletAddress, 0, "", true, null, 0, false);
-            // To every page: with a conversation open as an overlay the last page of the stack is HomePage,
-            // and a call that starts from a chat must show its bar too.
+            // Shows the dialing state on the one call surface (CallPage). The method kept its name of before:
+            // it sends nothing to the other pages.
             SpixiContentPage.broadcastCallBar(currentCallSessionId, SpixiLocalization._SL("global-call-dialing") + " " + friend.nickname + "...", 0);
             
             aquirePowerLocks();
@@ -501,7 +501,7 @@ namespace SPIXI.VoIP
             {
                 Logging.error("Exception occured in endVoIPSession 3: " + e);
             }
-            SpixiContentPage.broadcastHideCallBar();   // every page drops its bar and its ring
+            SpixiContentPage.broadcastHideCallBar();   // the call surface (CallPage) is dismissed
         }
 
         public static void acceptCall(byte[] session_id)
@@ -555,8 +555,8 @@ namespace SPIXI.VoIP
             startVoIPSession();
             if (currentCallContact != null)
             {
-                // To every page: each one that rang changes its ring for the bar (a page drops its ring at
-                // displayCallBar), so no old Decline button stays that could end the live call.
+                // The one call surface (CallPage) changes from the ring to the in-call view, so no old
+                // Decline button stays that could end the live call.
                 SpixiContentPage.broadcastCallBar(currentCallSessionId, SpixiLocalization._SL("global-call-in-call") + " - " + currentCallContact.nickname, currentCallStartedTime);
             }
         }
@@ -587,8 +587,8 @@ namespace SPIXI.VoIP
             {
                 return;
             }
-            // NEVER reject a call that is ALREADY ACCEPTED: a page that rang and did not get the answer
-            // could still send ixian:appReject and end the LIVE call. A decline for an accepted session
+            // NEVER reject a call that is ALREADY ACCEPTED: a ring that is still on the screen after the
+            // answer could send ixian:appReject and end the LIVE call. A decline for an accepted session
             // is ignored.
             if (currentCallAccepted && currentCallCalleeAccepted)
             {
@@ -622,7 +622,7 @@ namespace SPIXI.VoIP
                 session_id = currentCallSessionId;
             }
             // The Hang-up of an old call bar can come with no live session: send no end-session packet
-            // for a dead call, and only make sure that every page drops its bar.
+            // for a dead call, and only make sure that the call surface is dismissed.
             if (session_id == null || !hasSession(session_id))
             {
                 Logging.warn("hangupCall ignored: no live session (stale UI) — clearing the bars.");

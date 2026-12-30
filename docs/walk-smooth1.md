@@ -49,6 +49,6 @@ Result: Pass / Fail / N/A · note:
 | What | Why |
 |---|---|
 | Read more on App details | the same function; measured in a browser. It needs an app with a long text |
-| The format bar that rises with the field | not in this branch: it waits for one more review round |
+| The format bar that rises with the field | not in this branch: after the launch |
 | A running call time and recording with digits of one width | measured: 11:11 and 48:08 have the same width |
 | iPhone and Mac | the pages are the same; a look with the next Apple cards |

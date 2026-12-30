@@ -13,8 +13,8 @@
 
 ## 2 · The format bar: stopped, not in this branch (#3391)
 - Three rounds, each with a MAJOR of one class: the bar beside another motion of the composer. The branch has the bar of the base.
-- The mended form is a patch on this branch, `smooth1-bar.patch` (its place and hash: the status doc of the session). It holds `place()` in `format-bar.js`, one line in `slideBand` (`fill: 'backwards'` for an opening slide), three rows of `pins-smooth1/a-motion`, 21 breaks and the part `bar` of `frames.mjs` (54 recordings green on it: phone, computer, right-to-left, a reply, an edit, a paste, @, a recording, the tray, photos, WebKit's focus).
-- What it owes: one fresh reader. Before that, the pairs of L481 as a table.
+- The mended form is a patch on this branch, `smooth1b-bar.patch` (its place and hash: the status doc of the session). It holds `place()` in `format-bar.js`, one line in `slideBand` (`fill: 'backwards'` for an opening slide), three rows of `pins-smooth1/a-motion`, 21 breaks and the part `bar` of `frames.mjs` (54 recordings green on it: phone, computer, right-to-left, a reply, an edit, a paste, @, a recording, the tray, photos, WebKit's focus).
+- One more session with the pairs of L481 as a table did not end it: after the launch.
 - In about one of fifty recordings the messages stand at their last place for the first frame: `markLogSlide` in `chat.html` has `fill: 'none'`. The same for the attach tray today.
 
 ## 3 · For the join with `bub2` (train 13)

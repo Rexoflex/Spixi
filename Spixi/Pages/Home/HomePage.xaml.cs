@@ -2562,7 +2562,7 @@ namespace SPIXI
                     return;
                 }
 
-                var contacts = addresses.ToOrderedDictionary(x => x.RoutingAddress, x => FriendList.getFriend(x.RoutingAddress)?.nickname, new AddressComparer());
+                var contacts = addresses.ToOrderedDictionary(x => x.RoutingAddress, x => (string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());
                 var g = GroupChat.CreateGroup(new Address(IxianHandler.getWalletStorage().getPrimaryPublicKey()), contacts, groupName, hideParticipantAddresses);
                 if (g != null)
                 {
@@ -3834,7 +3834,7 @@ namespace SPIXI
                 {
                     return "";
                 }
-                var rosterNick = friend.users?.getUser(addr)?.getNick();
+                var rosterNick = SMemberName.of(friend, addr);
                 if (!string.IsNullOrEmpty(rosterNick))
                 {
                     return rosterNick;
@@ -3983,7 +3983,7 @@ namespace SPIXI
                     // gated the nick with the address and every room lost its names until
                     // botInfo arrived (hidesParticipants fails closed on a null botInfo)
                     nick = "";
-                    if (friend.users.hasUser(reactor_address) && friend.users.getUser(reactor_address).getNick() != "")
+                    if (SMemberName.of(friend, reactor_address) != "")
                     {
                         nick = friend.users.getUser(reactor_address).getNick();
                     }

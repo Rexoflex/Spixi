@@ -1468,3 +1468,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3142 | 🟡 The photo in full screen: each action names the photo on the screen; Android 10+ saves into the gallery album "Spixi"; Android 9 and older: one photo with "Save as", "Share all"; iPhone: Share only. |
 | #3143 | Event lines with a face; agent answers in line with the message field; colours of the attach sheet; an own block of code in the chats list; the menu clear of its button; a reaction makes no card narrower. |
 | #3144 | The review. |
+
+### The pictures of the contacts after a restore; the name of a member in a private group (`avatarheal`, 2026-12-29, #2971–#2974, L449, packet P163) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2971 | One time after the restore of an account backup the app asks each approved 1:1 contact for his picture, one in a pass of the node's loop; a chat with no picture asks at most one time a day. Switch `flagAvatarHeal`. |
+| #2972 | 🟡 The own picture goes only to a contact who answered: Core repeats a message without a receipt every 2.5 seconds. |
+| #2973 | A name with the shape of an address is no name, on reading in a private group that shows its members, and in `createGroup`. |
+| #2974 | The review. |

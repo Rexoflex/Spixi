@@ -100,6 +100,7 @@
  * Deliberate breaks (#802): scripts/pins-pushoff/breaks-a.mjs. */
 import { createHash } from 'node:crypto';
 import { readdirSync as readDir } from 'node:fs';
+import { healBack } from '../pins-ag1/undo.mjs';   // the hooks of the pictures after a restore out (exact texts; pins-avatarheal/a-cs holds them)
 
 const BASE = {
   'Spixi/Platforms/iOS/SPushService.cs': 'e17ee9b33099f6cd9ffe3fbe4f740c188c7b631c286fbbc69366ad4da5a7d7fc',   /* re-based (small2, P180) after its diff: the fetch of a push stands behind Node.fetchMayBegin(); the opt-out code is unchanged; was c5fa7b70a3f2… */   // re-based by pushfix: forgetAccount, setBadge, the in-app pages off; the opt-out code is unchanged; before it adead82b067d…: re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
@@ -379,7 +380,7 @@ export default async function (h) {
 
   /* a9 the files this batch must not touch */
   {
-    const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(raw(f)) === v]));
+    const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(healBack(String(raw(f)))) === v]));
     row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b, re-based by revfix3, revfix4 and syncfix; the iOS file and SettingsPage.xaml.cs: re-based by fixb7, SettingsPage.xaml.cs again by macfix2, revfix3 and revfix12) (SHA-256)', a9);
   }
 

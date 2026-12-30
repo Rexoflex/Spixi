@@ -608,6 +608,7 @@ namespace SPIXI
                          * keys; clear them here, before the navigation is posted (the same queue, so it runs first). */
                         Utils.sendUiCommand(this, "wipeLocalState");
                         ChatMediaStore.wipe();   // ★ photo1a review round 1 (F2): a NEW account starts with no kept thumbnail or peaks of whatever was on this device before (a create over a stale wallet; never throws)
+                        SAvatarHeal.clear();
                         IxianHandler.localStorage.nickname = nick;
                         IxianHandler.localStorage.writeAccountFile();
 
@@ -1194,6 +1195,7 @@ namespace SPIXI
                 }
                 if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // over an old account: onLoad did not push it (a wallet file was there)
                 ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: the restored account starts with no kept thumbnail or peaks of whatever was on this device before (never throws; needs no wallet)
+                SAvatarHeal.restored();
 
                 applyRestorePrefs(pass);   // ★ A-13: verified above — only now the preferences change
                 pushNewAccountPageDefaults();   // ★ fixb4 (#1750): the page defaults of a restored account (one push, before goHome)
@@ -1290,6 +1292,7 @@ namespace SPIXI
                 }
                 if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // as the account restore above
                 ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: as the account restore above — the restored wallet starts with nothing kept (never throws; needs no wallet)
+                SAvatarHeal.clear();
                 applyRestorePrefs(pass);   // ★ A-13: verified above — only now the preferences change
                 pushNewAccountPageDefaults();   // ★ fixb4 (#1750): the page defaults of a restored account (one push, before goHome)
                 Node.loadWallet(pass);   // ★ S16 L8: the verified password (as the account restore above)

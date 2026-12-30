@@ -62,10 +62,10 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", (\w+)\.\w+\)/g)].map((m) => m[1]);
   const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)][18] || ['', '', ''];
   row('c6', 'one switch, ON without a stored value', {
-    init: count(SF, 'PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); AlbumGeoFlags.read(); bool dev = false;') === 1 && where(/AgentWorkFlags\.read\(/) === 'SpixiFlags.cs',
+    init: count(SF, 'PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); AlbumGeoFlags.read(); AvatarHealFlags.read(); bool dev = false;') === 1 && where(/AgentWorkFlags\.read\(/) === 'SpixiFlags.cs',
     on: WK.includes('public static class AgentWorkFlags { public const string WorkKey = "flagAgentWork"; public static bool On { get; private set; } = true;'),
     asks: where(/AgentWorkFlags\.On\b/) === 'SAgentWork.cs,SAgentWork.cs,SAgentWork.cs,SwitchRowRules.cs'.replace(',SwitchRowRules.cs', ''),
-    rows: names[18] === 'agentwork' && names.length === 20 && dev[1] === 'agentwork' && dev[2].includes('— flagAgentWork (next start)'),
+    rows: names[18] === 'agentwork' && names.length === 21 && dev[1] === 'agentwork' && dev[2].includes('— flagAgentWork (next start)'),
   });
 
   const NEW = /\/(?:SAgentWork|AgentWorkRules|SingleChatPage\.(?:Work|Threads)|SThreads|SAgentChat)\.cs$/, hooked = files.filter((f) => /SAgentWork|AgentWorkFlags|onWorkVerb|pushWork|workPushed/.test(raw(f)) && !NEW.test(f));

@@ -11571,7 +11571,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     .replace(/Address\? addr = msg\.senderAddress;/, '')
     .replace(/if \(addr != null && addr\.SequenceEqual\(IxianHandler\.primaryWalletAddress\)\)/, '')
     .replace(/if \(addr == null\)/, '')
-    .replace(/var rosterNick = friend\.users\?\.getUser\(addr\)\?\.getNick\(\);/, '')
+    .replace(/var rosterNick = SMemberName\.of\(friend, addr\);/, '')
     .replace(/var contact = FriendList\.getFriend\(addr\);/, '')
     .replace(/return addr\.ToString\(\);/, '');
   const readAt = rsTry.indexOf('Address? addr = msg.senderAddress;');
@@ -42714,6 +42714,7 @@ await (await import(new URL('./pins-look1/a-font.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-look1/b-welcome.mjs', import.meta.url))).default({ ok, root, readFileSync, join, JSDOM });   // look1: the picked colours of the first welcome screen (ruling 3267); the other three did not change
 await (await import(new URL('./pins-clean1/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean1: ContactDetails, the branch of each of 18 words is its test and one call of its method
 await (await import(new URL('./pins-revfix6/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix6 (P184): a chat is read when the user looks at it; an edited file is his; the page files of the start; the Mac's notices: SOURCE TEXT
+await (await import(new URL('./pins-avatarheal/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // avatarheal (P163): after a restore the contacts are asked for their pictures and get the own one; a member of a private group has his name, not his address
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page

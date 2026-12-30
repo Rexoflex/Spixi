@@ -664,7 +664,7 @@ namespace SPIXI
                         }
                         break;
 
-                    case SpixiMessageCode.avatar:
+                    case SpixiMessageCode.avatar: SAvatarHeal.answered(friend, group_sender_address);
                         /* ★ S8 (#1231): a GROUP's picture comes from its OWNER only. Core (CoreStreamProcessor.cs:813-890) hands
                          * a group-addressed message over with sender_address = the group and group_sender_address = the
                          * stream sender, or — when the owner relayed it with spixi_message.groupSenderAddress — the REAL

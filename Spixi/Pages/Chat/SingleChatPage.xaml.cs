@@ -1699,7 +1699,7 @@ namespace SPIXI
                 }
                 avatar = Utils.imageToDataUri(avatar);   // X1
                 int role = contact.Value.getPrimaryRole();
-                string nick = resolveNick(contact.Value.getNick(), contactAddress);
+                string nick = resolveNick(SMemberName.of(friend, contact.Value.getNick()), contactAddress);
                 if (string.IsNullOrEmpty(nick) && isSelf)
                 {
                     nick = IxianHandler.localStorage.nickname;
@@ -2199,7 +2199,7 @@ namespace SPIXI
 
                 loadApps();
 
-                SAgentWork.opened(friend); askCapabilitiesOnce();   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
+                SAgentWork.opened(friend); askCapabilitiesOnce(); SAvatarHeal.chatOpened(friend);   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
 
                 if (!Preferences.Default.ContainsKey("rating_action"))
                 {
@@ -2581,7 +2581,7 @@ namespace SPIXI
             Address? who = target.senderAddress;
             if (who != null && friend.users != null && friend.users.hasUser(who))
             {
-                return friend.users.getUser(who)?.getNick() ?? "";
+                return SMemberName.of(friend, who);
             }
             return "";
         }
@@ -4786,7 +4786,7 @@ namespace SPIXI
                 {
                     if (friend.users != null && friend.users.hasUser(address))
                     {
-                        nick = friend.users.getUser(address)?.getNick() ?? "";
+                        nick = SMemberName.of(friend, address);
                     }
                 }
                 catch (Exception)
@@ -6306,7 +6306,7 @@ namespace SPIXI
             {
                 if (senderAddress != null)
                 {
-                    var tmp_nick = friend.users.getUser(senderAddress)?.getNick();
+                    var tmp_nick = SMemberName.of(friend, senderAddress);
                     if (!string.IsNullOrEmpty(tmp_nick))
                     {
                         nick = tmp_nick;
@@ -7392,7 +7392,7 @@ namespace SPIXI
                 if (typist != null && (friend.bot || friend.type == FriendType.Group) && !Utils.hidesParticipants(friend))
                 {
                     who = typist.ToString();
-                    if (friend.users.hasUser(typist) && friend.users.getUser(typist).getNick() != "")
+                    if (SMemberName.of(friend, typist) != "")
                     {
                         nick = friend.users.getUser(typist).getNick();
                     }

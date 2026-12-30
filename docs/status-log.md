@@ -1147,3 +1147,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - `work/train12` (#3371) = train 11 + `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1`, `revfix6`. Walks owed: `docs/walk-train11.md`, `-train12.md`.
   > - Last (`docs/handoff-2026-12-…`): `29-train12` · `28-train11` · `23-toolsgate`.
   > - Smoke: 8781 · CSH 1575 · C# code lines 68,627 · switches 76.
+- **2026-12-29 · Session Avatar Heal** (MC `avatarheal`; `work/avatarheal` on `work/clean1` @ `c778ec6d`; #2971–#2974, L449, packet P163; rulings 2956, 2965). (1) After the restore of an account backup the app asks each approved 1:1 contact one time for his picture, one in a pass of the node's loop; each one who answers gets the own picture; a 1:1 chat with no picture asks at most one time in 24 hours; switch `flagAvatarHeal`, ON. (2) A name with the shape of an address in the list of a private group counts as no name, on reading and in `createGroup`. No change in Ixian-Core, the backup file or a page (one Developer row). The mechanism of both was run with the real Ixian-Core (`scripts/pins-avatarheal/run.mjs`). The own picture waits for an answer, because Core repeats a message without a receipt every 2.5 seconds (#2972, 🟡).
+  - Baselines on the branch: smoke 8723 (8716 + 7) · CSH 1545 (1524 + 21) · app C# code lines 68,386 · switches 75 (+1).
+  - ⚠ C# not built as an app; type-checked whole in the cloud against the libraries of a Windows build.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-avatarheal.md` (4 cards, about 25 minutes), P163 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - With `clean1`: smoke 8716 · CSH 1524 · app C# code lines 68,160 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-clean1` · `28-train11` · `23-toolsgate` (cards owed).

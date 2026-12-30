@@ -137,7 +137,7 @@ public class PhotoViewTests
     [TestMethod]
     public void the_switch_and_its_row()
     {
-        string[] keys = { "devMode", "flagD2AlbumGeo" };
+        string[] keys = { "devMode", "flagD2AlbumGeo", "flagAvatarHeal" };
         try
         {
             foreach ((bool dev, int? stored, bool on) in new[] { (false, (int?)null, true), (false, 0, true), (true, 0, false), (true, 1, true), (true, (int?)null, true) })
@@ -152,6 +152,6 @@ public class PhotoViewTests
             Assert.AreEqual(" False", seen + " " + read, "off: the row goes to the page twice, as before");
         }
         finally { foreach (string k in keys) Preferences.Default.Remove(k); AlbumGeoFlags.read(); }
-        Assert.AreEqual("albumgeo:flagD2AlbumGeo", SwitchRowRules.Rows[^1].Name + ":" + SwitchRowRules.Rows[^1].Key, "the last Developer row");
+        Assert.AreEqual("albumgeo:flagD2AlbumGeo", SwitchRowRules.Rows[19].Name + ":" + SwitchRowRules.Rows[19].Key, "the twentieth Developer row");
     }
 }

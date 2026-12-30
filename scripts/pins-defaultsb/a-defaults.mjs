@@ -115,6 +115,7 @@
  * LockPage `private bool builtDeferred = false;` → `= true;` → d8 only. */
 import { createHash } from 'node:crypto';
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk (no CRLF normalisation; a BOM kept)
+import { healBack } from '../pins-ag1/undo.mjs';   // the hooks of the pictures after a restore out (exact texts; pins-avatarheal/a-cs holds them)
 
 const count = (t, s) => t.split(s).length - 1;
 const norm = (x) => x.replace(/\s+/g, ' ').trim();
@@ -328,14 +329,14 @@ export default async function (h) {
   ok(F(d1).length === 0,
     '★ defaultsb d1 sites: LaunchPage.xaml.cs holds the call `' + CALL + '` exactly TWICE, each ONE statement on its own line directly after the `Preferences.Default.Remove("lockenabled");` line — in the create body (`if (Node.generateWallet(pass))`, before `Remove("walletpass")`) and as the second statement of applyRestorePrefs (the A-13 boundary: after the wallet verified); the four arguments are the two switches, SPayments.paymentAuthSupported() and the constant SPayments.PAYMENT_AUTH_PREF — no WebView value, no password; outside every `#if` — failing: ' + JSON.stringify(F(d1)));
 
-  const cutLines = rawLines.filter((l) => l.trim() !== CALL_LINE);
+  const cutLines = healBack(rawLines.join('\n')).split('\n').filter((l) => l.trim() !== CALL_LINE);   // avatarheal re-base: its three lines, one behind each ChatMediaStore.wipe(), go out first (pins-avatarheal/a-cs h1 holds it)
   const launchBack = Buffer.concat([exact(LAUNCH_F).subarray(0, 3).equals(Buffer.from([0xEF, 0xBB, 0xBF])) ? Buffer.from([0xEF, 0xBB, 0xBF]) : Buffer.alloc(0), Buffer.from(cutLines.join('\n'), 'utf8')]);
   const d2 = {
-    twoLinesOut: rawLines.length - cutLines.length === 2,
+    twoLinesOut: rawLines.length - cutLines.length === 5,
     sameBytesAsBase: sha(launchBack) === BASE.launchBytes,
   };
   ok(F(d2).length === 0,
-    '★ defaultsb d2 sitesRest: Spixi/Pages/Launch/LaunchPage.xaml.cs with its two inserted lines taken out is the base file BYTE FOR BYTE (SHA-256 of the exact bytes at 14ae57f2 + the fixb4 helper and its three call lines, the #1634 re-base): nothing moved, nothing else changed — the wipe of the old keys, the password store, the verify-before-write order of both restore paths — failing: ' + JSON.stringify(F(d2)) + ' got ' + sha(launchBack));
+    '★ defaultsb d2 sitesRest: Spixi/Pages/Launch/LaunchPage.xaml.cs with its two inserted lines (and the three of avatarheal) taken out is the base file BYTE FOR BYTE (SHA-256 of the exact bytes at 14ae57f2 + the fixb4 helper and its three call lines, the #1634 re-base): nothing moved, nothing else changed — the wipe of the old keys, the password store, the verify-before-write order of both restore paths — failing: ' + JSON.stringify(F(d2)) + ' got ' + sha(launchBack));
 
   /* ───────────────────────── d3 — who names what ───────────────────────── */
   const csFiles = walk('Spixi', /\.cs$/i, ['bin', 'obj']);

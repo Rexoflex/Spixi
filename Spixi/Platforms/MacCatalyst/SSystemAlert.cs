@@ -28,13 +28,10 @@ namespace Spixi
         private const nuint NSInformationalRequest = 10;
 
         /// <summary>
-        /// ★ #979 (M4): the Dock BOUNCE, the Mac twin of the Windows taskbar flash
-        /// (Platforms/Windows/SSystemAlert.cs). Node calls this on every received message that is
-        /// not old; it bounces ONLY while the app is not the active app (the AppKit call is a
-        /// no-op for an active app anyway, the check keeps the log honest). UIKit on the Mac has
-        /// no API for it, so this talks to the process's NSApplication through the Objective-C
-        /// runtime: <c>[[NSApplication sharedApplication] requestUserAttention:10]</c>.
-        /// ⚠ UNCOMPILED here; fail-soft — a failure is one log line with the exception TYPE.
+        /// The icon in the Dock jumps ONE time, as the taskbar flashes on Windows (Platforms/Windows/SSystemAlert.cs). Node calls this for each new
+        /// message; it does something ONLY while the app is not the active one. UIKit on the Mac has no call for it, so this goes to NSApplication
+        /// through the Objective-C runtime: <c>[[NSApplication sharedApplication] requestUserAttention:10]</c>. An error writes one log line with its
+        /// type.
         /// </summary>
         public static void flash()
         {

@@ -11,42 +11,25 @@ using System.Text.Json.Serialization;
 namespace Spixi
 {
     /// <summary>
-    /// ★ #919/#915 (Session AC) — THE APP'S HALF OF THE iOS PUSH GATE: the writer of the
-    /// shared store the Notification Service Extension reads
-    /// (<c>Spixi-PushService/SpixiPushGate.cs</c>, whose <c>Store</c> is the shape emitted here).
+    /// THE APP'S HALF OF THE PUSH GATE ON THE iPHONE: it writes the shared store that the Notification Service Extension reads
+    /// (<c>Spixi-PushService/SpixiPushGate.cs</c>, whose <c>Store</c> has the shape that is written here). The extension is a process of its own,
+    /// with no node and no <c>Preferences</c>: what it must know stands in one file in the App Group, a folder that both may open.
     ///
-    /// The extension is a separate process with no node and no <c>Preferences</c>, so the
-    /// mute, the master, the sender-name opt-in and the display names have to be WRITTEN
-    /// somewhere it can read: the App Group container both bundles are entitled to.
+    /// When it is written:
+    ///   · at each change of the switch for all notifications, of the one for the sender's name, and of a mute (the setters of
+    ///   <c>SNotificationPrefs</c>);
+    ///   · at <c>App.OnSleep</c>, the last moment before a push can come while the app is not in front: names that changed since then are in it;
+    ///   · NEVER while no wallet is loaded (the start, the retry and the lock page): the list of friends is empty then, and an empty store would take
+    ///     the place of a good one;
+    ///   · the wipe of the account DELETES it (<see cref="clear"/>); the last step of the wipe writes a store that says only "deleted"
+    ///     (<see cref="setAccountDeleted"/>), until an account is there again.
+    /// Before the first write there is no store, and the extension shows the push.
     ///
-    /// When it is written — the contract, stated so nobody expects more of it:
-    ///   · on every toggle of the master, the sender-name switch and a per-chat mute
-    ///     (<c>SNotificationPrefs</c> setters) — a mute followed by a swipe-away holds;
-    ///   · on <c>App.OnSleep</c> — the last moment before a push could arrive while the app
-    ///     is not in the foreground, so nick changes made during a session land then;
-    ///   · NEVER while no wallet is loaded (the launch, retry and lock pages): the friend
-    ///     list is empty there and a write would replace a good store with an empty one
-    ///     (#46 reviewer MINOR-5) — the previous store stays;
-    ///   · and it is DELETED by the account wipe (<see cref="clear"/>), with the rest of the
-    ///     account's data; the last step of the wipe puts a store there that says only
-    ///     "deleted" (<see cref="setAccountDeleted"/>), until an account is there again.
-    ///   Until the first write there is NO store and the extension fails open. A nick that
-    ///   changes while the app is ALREADY in the background is stale in the store until the
-    ///   next OnSleep; the push then shows OneSignal's own title. Accepted.
-    ///
-    /// What it writes, and what it deliberately does NOT: only genuine 1:1 contacts go into
-    /// <c>muted</c> (the same predicate <c>shouldDisplayRawPush</c> applies before it reads a
-    /// per-chat mute) — ⚠ which still silences that contact's GROUP messages, because a group
-    /// push carries the sender's address and no chat address; the known limit is stated on the
-    /// extension's <c>decide</c>. Names go through <c>displayNameFor</c> (the #211 truncation
-    /// canon) and are written ONLY while the sender-name switch is on — the extension has no
-    /// use for them otherwise, so the roster's names are not copied at rest for nothing (★ S17 #1346: the switch is ON by
-    /// default now, so this is the common case; the names are sanitized + capped by displayNameFor, #46 security r3). No
-    /// message text, no keys. The file is excluded from iCloud/iTunes backup (the App Group
-    /// container is backed up by default, and #912 ② reaches only the app's own folders). The
-    /// write — build, serialise, temp file, move — happens under ONE lock so a slow earlier
-    /// write can never overwrite a newer one, and the move is atomic so the extension never
-    /// reads half a file. Never throws; never logs an address (the log is shareable).
+    /// What is in it: <c>muted</c> has only genuine 1:1 contacts, by the test of <c>shouldDisplayRawPush</c>. A push for a message in a group names
+    /// the sender and not the group, so a muted contact is silent there too. Names come from <c>displayNameFor</c> and are written ONLY while the
+    /// switch for the sender's name is on. No text of a message and no key. The file is left out of the backup of the phone.
+    /// The write (build, serialize, temp file, move) runs under ONE lock, so that a slow older write cannot take the place of a newer one, and the
+    /// move is one step, so that the extension never reads half a file. Never throws. Never logs an address.
     /// </summary>
     [JsonSerializable(typeof(SPushPrefsShare.Store))]
     internal partial class SPushPrefsStoreContext : JsonSerializerContext { }
@@ -70,17 +53,16 @@ namespace Spixi
             public bool senderName { get; set; } = false;
             public List<string> muted { get; set; } = new List<string>();
             public Dictionary<string, string> nicks { get; set; } = new Dictionary<string, string>();
-            /// ★ #974: unix seconds of this write — the extension's trace prints the store's AGE.
+            /// Unix seconds of this write: the log line of the extension gives the AGE of the store.
             public long written { get; set; } = 0;
-            /// ★ #974: the per-install trace salt (see <see cref="traceSalt"/>).
+            /// The random salt of this phone for the tags in the log (see <see cref="traceSalt"/>).
             public string tagSalt { get; set; } = "";
             /// "The account of this phone was deleted": the extension shows no push (<see cref="setAccountDeleted"/>).
             public bool deleted { get; set; } = false;
         }
 
-        /// <summary>The store file's path, or null when the App Group container is not
-        /// available to this binary (no entitlement, or the profile does not carry the
-        /// group yet — the pre-#919 state). Never throws.</summary>
+        /// <summary>The path of the store, or null when this binary may not open the App Group (no entitlement, or the profile does not have the
+        /// group). Never throws.</summary>
         public static string? storePath()
         {
             try
@@ -122,10 +104,9 @@ namespace Spixi
                     store.written = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     store.tagSalt = traceSalt();
                     write(path, store);
-                    /* ★ #974 (iO.11): ONE fixed-vocabulary line per write — the counts and the SALTED
-                     * tags of the muted set (never an address; the salt is not in any log). The
-                     * extension's [SPUSH] line prints the same tag for the push it gated, so the
-                     * device answers "was this sender in the muted set the extension read?" */
+                    /* ONE line with fixed words for each write: the counts, and the SALTED tags of the muted contacts, never an address (the salt is
+                     * in no log). The [SPUSH] line of the extension has the same tag for the sender of a push, so the two logs show if the extension
+                     * had that contact as muted. */
                     Logging.info("[SPUSH-APP] store written: enabled=" + store.enabled + " senderName=" + store.senderName
                         + " muted=" + store.muted.Count + " nicks=" + store.nicks.Count
                         + " mutedTags=" + string.Join(",", store.muted.ConvertAll(a => tagOf(store.tagSalt, a)))
@@ -136,7 +117,7 @@ namespace Spixi
             }
             catch (Exception e)
             {
-                // ★ The store carries addresses; the exception text may repeat one. Type + sanitised message only.
+                // The store has addresses, and the text of the exception can repeat one: the type and a cleaned text only.
                 Logging.warn("SPushPrefsShare.sync failed: " + e.GetType().Name + ": " + SPIXI.Utils.logSafe(e.Message));
                 return false;
             }
@@ -190,8 +171,7 @@ namespace Spixi
             }
         }
 
-        /// <summary>The same exclusion #912 ② applies to the chat history, on this one file:
-        /// the App Group container is backed up by default. Never throws.</summary>
+        /// <summary>Leaves this one file out of the backup of the phone; an App Group is in it by default. Never throws.</summary>
         private static void excludeFromBackup(string path)
         {
             try
@@ -208,21 +188,19 @@ namespace Spixi
         private const string KEY_TRACE_SALT = "push_trace_salt";
 
         /// <summary>
-        /// ★ #974: the per-install random salt for the trace tags, created once and kept on the
-        /// device (so a tag is stable across writes and restarts) — ★ H-14 (#1245): in SLocalOnlyStore, a file
-        /// excluded from device backups, migrated once from the old preference. It is written into
-        /// the App Group store for the extension and into NO log. Never throws; "" on failure,
-        /// and then both sides print "-" instead of a tag.
+        /// The random salt of this phone for the tags in the log: made one time and kept in SLocalOnlyStore, a file that is not in the backup, so a
+        /// tag stays the same after a restart (an old value in the preferences is moved there). It goes into the App Group store for the extension
+        /// and into NO log. Never throws; "" on a failure, and both sides then print "-" and no tag.
         /// </summary>
         private static string traceSalt()
         {
             try
             {
-                string salt = SPIXI.Meta.SLocalOnlyStore.getMigrating(KEY_TRACE_SALT);   // ★ H-14
+                string salt = SPIXI.Meta.SLocalOnlyStore.getMigrating(KEY_TRACE_SALT);
                 if (string.IsNullOrEmpty(salt))
                 {
                     salt = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-                    SPIXI.Meta.SLocalOnlyStore.set(KEY_TRACE_SALT, salt);   // ★ H-14
+                    SPIXI.Meta.SLocalOnlyStore.set(KEY_TRACE_SALT, salt);
                 }
                 return salt;
             }
@@ -232,8 +210,8 @@ namespace Spixi
             }
         }
 
-        /// <summary>★ #974: the same tag the extension computes (SpixiPushGate.tagOf) — the first 6
-        /// hex characters of HMAC-SHA256(salt, address). ⚠ Pinned equal to the extension's.</summary>
+        /// <summary>The same tag as SpixiPushGate.tagOf makes in the extension: the first 6 hex characters of HMAC-SHA256(salt, address). ⚠ Keep the
+        /// two equal.</summary>
         internal static string tagOf(string? salt, string? address)
         {
             try
@@ -263,9 +241,8 @@ namespace Spixi
             }
         }
 
-        /* ★ #983 (review r1, MINOR-3): how many friends had their mute ON but were left out of
-         * `muted` because they did not read as a genuine 1:1 (a stray botInfo on a contact, for
-         * one). A count in the write's log line, so iO.11 can see that case too. */
+        /* How many friends have a mute but are not in `muted`, because they do not read as a genuine 1:1 contact (a contact with a botInfo, for
+         * example). A number for the log line. */
         private static int lastMutedNotOneToOne = 0;
 
         private static Store build()
@@ -312,10 +289,8 @@ namespace Spixi
                     }
                 }
             }
-            /* ★ #978 (#970): a DECLINED requester is not a friend any more, so the loop above never
-             * sees it — its address rides the muted set, and the extension rewrites its push like a
-             * muted chat's (the iO.7 limit applies: iOS may still show a generic row; the real fix is
-             * the server-side mute row). */
+            /* A sender whose request was DECLINED is no friend, so the loop above does not find that sender: the address goes into the muted set too,
+             * and the extension treats a push of that sender like one of a muted chat. */
             foreach (string ignored in SRequestIgnore.list())
             {
                 if (!store.muted.Contains(ignored)) store.muted.Add(ignored);

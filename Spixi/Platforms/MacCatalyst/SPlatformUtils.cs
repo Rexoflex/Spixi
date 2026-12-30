@@ -37,10 +37,8 @@ namespace Spixi
             return Config.spixiUserFolder + "/html";
         }
 
-        /* ★ E-W4 (#1114 (4), the Mac walk: "no ringtone on the Mac"): the Mac never rang — this was a no-op since the
-         * Mac bring-up. The bundled ring (Resources/Raw/sounds/default_ringtone.mp3, a MauiAsset — the same file iOS and
-         * Windows play) on an AVAudioPlayer, looped until stopRinging. A local file only, nothing fetched. Fail-soft: a
-         * missing file or a player error leaves the call silent, never broken. */
+        /* The ringtone: the file of the app (Resources/Raw/sounds/default_ringtone.mp3) on an AVAudioPlayer, again and again until stopRinging. A
+         * missing file or an error of the player leaves the call silent; the call itself goes on. */
         private static AVFoundation.AVAudioPlayer? ringtonePlayer = null;
         private static readonly object ringLock = new object();
 
@@ -78,12 +76,11 @@ namespace Spixi
             }
         }
 
-        /* ★ #1074 (call premium): the call-control CAPS this platform can back. CallPage
-         * pushes them to the call shell (setCallCaps) — a control renders only when its
-         * verb does something here (no dead buttons, #256/#264).
-         *   callRings        — a local ring sound exists, so "Silence" means something.
-         *   callSpeakerRoute — setSpeakerphone below really switches the output. */
-        public const bool callRings = true;           // ★ E-W4: the Mac rings now (startRinging above) — "Silence" means something
+        /* What this platform can do for the buttons of a call. CallPage gives it to the call page (setCallCaps): a button shows only when it does
+         * something here.
+         *   callRings        — there is a local ringtone, so "Silence" has a meaning.
+         *   callSpeakerRoute — setSpeakerphone below really changes the output. */
+        public const bool callRings = true;
         public const bool callSpeakerRoute = false;   // a desktop has no ear speaker — the button is hidden
 
         public static bool setSpeakerphone(bool on)
@@ -117,18 +114,14 @@ namespace Spixi
         {
         }
 
-        /* ★ SND (2026-08-21): signature parity. Every call tone on this platform is
-         * already a no-op (the four methods above), so an effect is too — MacCatalyst has
-         * never made a sound. Kept so SSounds compiles and behaves identically on all
-         * four targets, and so that whoever implements the tones above implements this in
-         * the same pass. */
+        /* No sound effects on the Mac: as startDialtone and stopDialtone above, this does nothing. It is here so that SSounds compiles for every
+         * platform. */
         public static void playEffect(string filePath)
         {
         }
 
-        // ★ N73 (#391): the parameter exists for signature parity with Android, which is
-        // the only platform that paints a system-bar strip of its own. No-op here.
-        public static void setEdgeToEdge(string surfaceColor = null, string topColor = null)   // ★ AND-7d (#409): signature parity; still a no-op here
+        // Only Android paints behind the system bars: nothing to do here. The parameters are there so that the shared code compiles.
+        public static void setEdgeToEdge(string surfaceColor = null, string topColor = null)
         {
 
         }

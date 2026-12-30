@@ -26,7 +26,7 @@ namespace Spixi.Platforms.Windows
                 core.WebResourceRequested -= CoreWebView2_WebResourceRequested;
                 core.WebResourceRequested += CoreWebView2_WebResourceRequested;
 
-                dropMiniAppPrivileges(core);   // ★ Session Safety (O-02, P37)
+                dropMiniAppPrivileges(core);
 
                 /* The WebView2 browser process was started with the store variable in its environment, and an external
                  * scheme that the runtime launches by itself would hand that variable to the started app: with the
@@ -65,19 +65,12 @@ namespace Spixi.Platforms.Windows
             base.DisconnectHandler(platformView);
         }
 
-        /* ★ Session Safety (O-02, P37): the ClassId="miniapp" marker (Pages/MiniApps/MiniAppPage.xaml — third-party
-         * publisher code) is read on Android (WebViewRenderer) and iOS / Mac (iOSWebViewHandler), and Windows read it
-         * nowhere: a mini app got DevTools, every permission prompt (mic / camera / clipboard / location) and window.open
-         * like a shell. Flag ON + the marker: DevTools off (SpixiContentPage.webViewNavigating, which sets the switch on
-         * every navigation, keeps it off for this WebView), host objects refused, every PermissionRequested denied, every
-         * NewWindowRequested handled with no window. DROPS only — nothing is granted.
-         * NOT dropped, on purpose: scripts and IsWebMessageEnabled. The mini-app bridge is `location.href = "ixian:…"`
-         * (MiniAppPage.onNavigating, the MAUI Navigating event) one way and EvaluateJavaScriptAsync
-         * (SpixiContentPage → ExecuteScriptAsync) the other; it never uses host objects or web messages, and turning
-         * scripts off would end every mini app.
-         * The marker is read off the VIRTUAL view (ClassId is a MAUI concept; set by XAML in InitializeComponent, before
-         * the handler exists), at the moment the CoreWebView2 exists. No VirtualView → no drop: that is today's
-         * behaviour for every WebView, so this can only remove an exposure. Flag OFF / every other WebView = today. */
+        /* A mini app is the code of another publisher. Its WebView has ClassId="miniapp" (Pages/MiniApps/MiniAppPage.xaml), and here, with the switch
+         * on, it loses what a page of ours has: the developer tools (SpixiContentPage.webViewNavigating keeps them off at each navigation), host
+         * objects, every permission question (all are denied), new windows and downloads. Nothing is added for any WebView.
+         * Scripts and IsWebMessageEnabled stay as they are, on purpose. The bridge of a mini app is `location.href = "ixian:…"`
+         * (MiniAppPage.onNavigating) one way and EvaluateJavaScriptAsync the other, and without scripts no mini app runs.
+         * The marker is read from the MAUI view when the CoreWebView2 is there; XAML has set it before the handler exists. */
         private void dropMiniAppPrivileges(CoreWebView2 core)
         {
             if (!SpixiFlags.WinAppMarker)
@@ -95,25 +88,25 @@ namespace Spixi.Platforms.Windows
             core.PermissionRequested += MiniApp_PermissionRequested;
             core.NewWindowRequested -= MiniApp_NewWindowRequested;
             core.NewWindowRequested += MiniApp_NewWindowRequested;
-            core.DownloadStarting -= MiniApp_DownloadStarting;   // ★ #46 r1 (R2 MINOR-5): Android / iOS parity — a mini app saves nothing
+            core.DownloadStarting -= MiniApp_DownloadStarting;   // as on Android and iOS: a mini app saves no file
             core.DownloadStarting += MiniApp_DownloadStarting;
         }
 
         private void Core_LaunchingExternalUriScheme(object? sender, CoreWebView2LaunchingExternalUriSchemeEventArgs args) => args.Cancel = true;
 
-        // ★ Session Safety (O-02, #46 r1): a mini-app download is cancelled — no silent file in the user's Downloads folder.
+        // A download of a mini app is cancelled: no file comes into the Downloads folder.
         private void MiniApp_DownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs args)
         {
             args.Cancel = true;
         }
 
-        // ★ Session Safety (O-02): a mini app never gets a device permission on Windows (no prompt, no grant).
+        // A mini app gets no permission of the device on Windows, and no question comes up.
         private void MiniApp_PermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs args)
         {
             args.State = CoreWebView2PermissionState.Deny;
         }
 
-        // ★ Session Safety (O-02): window.open / target=_blank from a mini app opens nothing (Handled, no NewWindow).
+        // window.open and target=_blank of a mini app open nothing (Handled, with no window).
         private void MiniApp_NewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs args)
         {
             args.Handled = true;
@@ -136,13 +129,12 @@ namespace Spixi.Platforms.Windows
             }
         }
 
-        /* THE MEDIA ORIGIN (#1642). With ImgurlFlags.MediaOrigin ON every request for the media host ends here (OFF: the URL gate blocks it as before), before the URL gate above and for every WebView.
-         * The answer is set at once, on the event's own thread (no deferral): FIRST a 404 with no body, then — only when
-         * MediaGrants holds bytes for THIS handler's own MAUI WebView under exactly this URL — the bytes. A response set on the
-         * event is the whole answer, so the request never reaches the network; no file is read (the bytes are C#'s own JPEG,
-         * held by the grant). A mini app's WebView and a disconnected handler have no server: they keep the 404. No log line.
-         * The environment is the event sender's, else the platform view's; with neither, or when the 404 itself cannot be
-         * made, no response is set and the request meets the network (the host name resolves nowhere). */
+        /* THE MEDIA ORIGIN. With ImgurlFlags.MediaOrigin ON every request for the media host ends here (OFF: the URL gate blocks it), before the URL
+         * gate above and for every WebView. The answer is set at once, on the event's own thread (no deferral): FIRST a 404 with no body, then — only
+         * when MediaGrants holds bytes for THIS handler's own MAUI WebView under exactly this URL — the bytes. A response set on the event is the
+         * whole answer, so the request never reaches the network; no file is read (the bytes are C#'s own JPEG, held by the grant). A mini app's
+         * WebView and a disconnected handler have no server: they keep the 404. No log line. The environment is the event sender's, else the platform
+         * view's. */
         private void answerMedia(CoreWebView2? core, CoreWebView2WebResourceRequestedEventArgs args)
         {
             try

@@ -43,10 +43,8 @@ namespace Spixi
             }
             catch (Exception ex) when (isPickerBrokerFailure(ex))
             {
-                // #568: the WinUI FileOpenPicker throws E_FAIL (0x80004005) inside
-                // MAUI PlatformPickAsync when the process is ELEVATED (the picker
-                // broker refuses an administrator process). Fall back to the classic
-                // Win32 dialog, which works elevated and unelevated.
+                // The file picker of WinUI throws E_FAIL (0x80004005) when the process runs as administrator: the service behind it refuses such a
+                // process. The classic Win32 dialog works in both cases.
                 Logging.warn("SFilePicker: the WinUI picker failed (#568), the Win32 dialog takes over: " + ex.GetType().Name);
                 return await pickWithWin32Async(MEDIA_FILTER);
             }
@@ -69,9 +67,7 @@ namespace Spixi
             }
             catch (Exception ex) when (isPickerBrokerFailure(ex))
             {
-                // #568: same broker failure as PickImageAsync. This is the path the
-                // restore flow uses (LaunchPage.onSelectFile), and the path Damir's
-                // ixian.log caught three times.
+                // As in PickImageAsync. The restore of an account uses this method (LaunchPage.onSelectFile).
                 Logging.warn("SFilePicker: the WinUI picker failed (#568), the Win32 dialog takes over: " + ex.GetType().Name);
                 return await pickWithWin32Async(ALL_FILTER);
             }
@@ -85,11 +81,10 @@ namespace Spixi
             return spixi_img_data;
         }
 
-        /* ★ S9 (#1244, CONTRACT §1b `ixian:sendmedia`): the chat's PHOTO pick on Windows — images only, several at once
-         * (MAUI FilePicker.PickMultipleAsync; the WinUI picker has no selection limit, so items past `max` are counted as
-         * entries with no stream and the caller says `tooMany`). The #568 broker failure falls back to the classic Win32
-         * dialog with OFN_ALLOWMULTISELECT (PhotoRules.parseMultiSelect reads its "dir\0name\0name\0\0" buffer). The paths
-         * come from the OS dialog, never from the WebView. Cancel → an empty list. */
+        /* The photo pick of a chat (`ixian:sendmedia`) on Windows: images only, several at once (MAUI PickMultipleAsync). The picker has no limit, so
+         * there is an entry without a stream for each photo above `max`, and the caller can say `tooMany`. When the picker fails, the Win32 dialog
+         * takes over (PhotoRules.parseMultiSelect reads its answer). The paths come from the dialog of the system, never from a page. Cancelled = an
+         * empty list. */
         public static async Task<List<SpixiImageData>> PickImagesAsync(int max)
         {
             List<string> paths = new List<string>();
@@ -145,7 +140,7 @@ namespace Spixi
             return picked;
         }
 
-        /** ★ S9 (#1244): no camera capture on Windows (the shell gets no `camera` cap there). */
+        /** No camera on this platform: the page gets no `camera` capability. */
         public static Task<SpixiImageData?> CapturePhotoAsync(long cap)
         {
             return Task.FromResult<SpixiImageData?>(null);
@@ -154,7 +149,7 @@ namespace Spixi
         private const string IMAGE_FILTER = "Images\0*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.heic\0";
         private const int OFN_ALLOWMULTISELECT = 0x00000200;
 
-        // ★ S9: the multi-select twin of showWin32OpenDialog — returns the WHOLE buffer (NULs included) for parseMultiSelect.
+        // As showWin32OpenDialog, for several files: returns the WHOLE buffer with its zero characters, for parseMultiSelect.
         private static string? showWin32OpenDialogMulti(string filter)
         {
             IntPtr buffer = Marshal.AllocHGlobal(PATH_BUFFER_CHARS * sizeof(char));
@@ -230,25 +225,12 @@ namespace Spixi
             return outputStream.ToArray();
         }
 
-        // ── #568 · the classic Win32 open dialog ────────────────────────────
-        // Root cause (Damir's ixian.log, reproduced 3x, elevation CONFIRMED):
-        // Microsoft.Maui.Storage.FilePickerImplementation.PlatformPickAsync throws
-        // COMException 0x80004005 (E_FAIL) because the WinUI FileOpenPicker needs a
-        // broker that refuses an ELEVATED process. Damir launched the exe from an
-        // "Administrator:" PowerShell window, so the process inherited elevation.
-        //
-        // comdlg32 GetOpenFileNameW has no broker. It works elevated and unelevated.
-        // Gate note: the returned path comes from the OS dialog, never from the
-        // WebView, so this adds no new untrusted-input surface.
+        // ── the classic Win32 open dialog ─────────────────────────────────── For a process that runs as administrator (see PickImageAsync):
+        // GetOpenFileNameW of comdlg32 needs no service. The path comes from the dialog of the system, never from a page.
 
-        /* ★ review MINOR-1: the catch must not be narrower than the failure. The log
-         * named COMException, but a broker refusal can also surface as
-         * UnauthorizedAccessException, and MAUI may wrap either. A picker that throws
-         * ANY of these is a picker that did not pick — falling back is always better
-         * than the honest alert the caller would otherwise show, and the log records the
-         * exception type so a new shape is visible rather than silent.
-         * ⚠ OperationCanceledException is deliberately NOT included: a cancel is a
-         * result, and re-opening a second dialog over it would be a bug. */
+        /* All the ways in which the picker can fail like that: COMException, UnauthorizedAccessException, or one of them inside another exception.
+         * The log names the type.
+         * ⚠ NOT OperationCanceledException: a cancel is an answer, and no second dialog may open over it. */
         private static bool isPickerBrokerFailure(Exception ex)
         {
             for (Exception? e = ex; e != null; e = e.InnerException)
@@ -267,10 +249,8 @@ namespace Spixi
 
         private const string ALL_FILTER = "All files\0*.*\0";
 
-        /* ⚠ review MINOR-2: NO "All files" pair here. The MAUI picker this replaces
-         * offers media only, and the avatar consumers pass whatever comes back into
-         * ResizeImage → new Bitmap(...), which throws on a non-image. The fallback must
-         * not be able to hand them a file the picker it stands in for could not. */
+        /* No "All files" here: the picker that this replaces offers media only, and the callers for a profile picture give the file to ResizeImage,
+         * which throws on anything else. */
         private const string MEDIA_FILTER =
             "Media files\0*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.heic;*.mp4;*.mov;*.avi;*.mkv;*.wmv;*.m4v;*.3gp;*.webm;*.mp3;*.wav;*.aac;*.ogg;*.flac;*.m4a;*.wma\0";
 
@@ -318,9 +298,7 @@ namespace Spixi
         [DllImport("comdlg32.dll")]
         private static extern int CommDlgExtendedError();
 
-        // True when the process runs with administrator rights. This is the value
-        // that decides whether the WinUI picker can reach its broker, so the
-        // fallback records it once: a later log tells us which branch of #568 fired.
+        // Does the process run as administrator? This decides if the WinUI picker works, so the log says it once when the Win32 dialog takes over.
         private static bool isElevated()
         {
             try
@@ -371,10 +349,8 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                /* The caller alerts on a null result (#334 L1 honest-alert grammar).
-                 * ⚠ review MINOR-3: the TYPE, never ex.Message — an IOException or an
-                 * UnauthorizedAccessException embeds the full local path, and ixian.log is
-                 * shareable from DevPage (the handover-gate rule). */
+                /* The caller shows an alert for null. The type only, never ex.Message: the text of a file error holds the full path, and the log can
+                 * be shared. */
                 Logging.error("SFilePicker: the Win32 dialog chose a file we cannot open: " + ex.GetType().Name);
                 return null;
             }

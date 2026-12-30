@@ -53,8 +53,7 @@ namespace Spixi
         public static void setTag(string tag);
         public static void clearNotifications(int unreadCount);
         public static void clearRemoteNotifications(int unreadCount);
-        // #334 AND-15: trailing kind hint ("message" | "call") — Android routes
-        // "call" to the Incoming-calls channel; other platforms ignore it.
+        // `kind` ("message" or "call"): Android has a channel of its own for calls, iOS and the Mac give the row of a call an id of its own.
         public static void showLocalNotification(int messageId, string title, string message, string data, bool alert, int unreadCount, string kind = "message");
     }
 

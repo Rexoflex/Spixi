@@ -10,24 +10,19 @@ using System.Text.RegularExpressions;
 
 namespace SPIXI
 {
-    /* ★★ #1106 — SHARED MEDIA / FILES / LINKS for chat info (be-cutover CI6; session 1 part 5).
+    /* SHARED MEDIA, FILES AND LINKS for the chat info: one read of the history of a chat, off the UI thread, NEWEST FIRST, at most ItemCap items. 1:1
+     * chats and groups; the caller leaves bots out.
+     *   media = a FILE message whose name has the ending of an image (there is no type: the sender chooses the name); file  = any other file message;
+     *   link  = each address in a text message, found by LinkRule (the same rule as in the page's message-bubble.js). The address of an image is a
+     *   link here: the chat info fetches nothing from the net, because a fetch would tell the user's IP address.
+     * Deleted rows (an empty `message`) and all other kinds are left out.
      *
-     * WHAT: one off-UI-thread scan of a conversation's history, NEWEST FIRST, stopping at ItemCap items
-     * (Damir: "disk, capped"). 1:1 + groups; bots are excluded in v1 (the caller gates).
-     *   media = a FILE message whose name has an image extension (no MIME exists — the peer picks the name);
-     *   file  = any other file message;
-     *   link  = each URL in a text message, found by LinkRule (a port of the shell's message-bubble.js URL_RE —
-     *           in LinkRule.cs; the smoke parity pin derives both and compares them). Image / GIF URLs are links here: chat info
-     *           never fetches anything remote (#82 / C14 — a fetch would leak the IP).
-     * Deleted rows (#907: an empty `message`) and every non-text/non-file type are skipped.
-     *
-     * SECURITY (CLAUDE.md ★ "C# touches no risky parts"; docs/security-handover-gate.md §"#1106"):
-     *   · the WebView gets ids, kinds, labels, sizes, times and small data: thumbnails — NEVER a path;
-     *   · the WebView sends back ONLY "<message id>:<link index>" — C# resolves the target from ITS OWN last scan
-     *     (resolve), so no WebView string reaches a file op or a URL open;
-     *   · a file is opened only from a C#-recorded path that passes localPathOf (received → the vetted
-     *     SContacts Downloads-root rule; sent → an absolute path that exists);
-     *   · logs carry counts and milliseconds only — no URL, name, address or path. */
+     * What crosses to the page, and what comes back:
+     *   · the page gets ids, kinds, labels, sizes, times and small data: thumbnails, NEVER a path;
+     *   · the page sends back ONLY "<message id>:<link index>", and resolve() looks that up in the app's OWN last scan;
+     *   · a file is opened only from a path that the app wrote down and that localPathOf accepts (received: inside the Downloads folder, by the rule
+     *     of SContacts; sent: a full path that exists);
+     *   · the log has counts and milliseconds only. */
     public sealed class SharedItem
     {
         public string id = "";        // message id (hex)
@@ -42,10 +37,10 @@ namespace SPIXI
         [JsonIgnore] public string? path = null;   // C# ONLY — never serialized
         [JsonIgnore] public string? url = null;    // C# ONLY — the click target (https:// added to a scheme-less link)
         public string? thumb = null;  // data: URI (small local images only) or null
-        /* ★ #1166 V-3 (#1154): a RECEIVED file (not sent by me) — the 9th tuple field (append-only; an older shell reads 8
-         * and ignores it). The shell offers "Delete from this device" / "Show in Downloads" only for received + local. */
+        /* A file that a contact sent: the 9th field of the tuple (new fields go at the end). The page offers "Delete from this device" and "Show in
+         * Downloads" only for a received file that is here. */
         public bool received = false;
-        [JsonIgnore] public FriendMessage? message = null;   // C# ONLY — re-checked at delete time (the path can be reused, #46 r5 R5-3)
+        [JsonIgnore] public FriendMessage? message = null;   // C# ONLY: tested again before a delete, because a path can be used again
 
         /** The same item without its thumbnail (MemoryFlags.CacheTrim: resolve()'s cache needs no data: URI). Every other
          *  field is the same value; `message` is the same object. */
@@ -59,14 +54,14 @@ namespace SPIXI
 
     public static class SharedItems
     {
-        public const int ItemCap = 200;           // Damir (#1106): ~200, newest first
+        public const int ItemCap = 200;           // newest first
         public const int ScanCap = 4000;          // messages read per channel at most (the disk bound)
-        public const long ThumbMaxBytes = 64 * 1024;      // ★ G-6b: a file this small rides AS IS (no decode); a bigger one gets a real thumbnail
-        public const long ThumbSourceMax = 20L * 1024 * 1024;   // ★ G-6b (#46 r1 A2): never decode a file above this (the tile keeps its glyph)
-        public const int ThumbPx = 160;                   // ★ G-6b: the thumbnail's side (a 3-col tile is ~130 dp; ~10–15 KB at q60)
-        public const int ThumbMaxCount = 60;      // ★ G-6b: the previews made per scan; the rest show the glyph. ★ #1195: the shell shows 9 in place (SHARED_INLINE_MAX) and the "Show all" grid uses up to these 60 — a lazy rest is a later verb (BE)
-        public const long ThumbTotalMax = 1536 * 1024;   // (#46 r1 A7) the whole push stays a few MB at most after escaping
-        public const int JumpCap = 1000;          // Damir (#1106): the chat jump widens the window at most this far
+        public const long ThumbMaxBytes = 64 * 1024;      // a file this small goes as it is; a larger one gets a thumbnail
+        public const long ThumbSourceMax = 20L * 1024 * 1024;   // a file above this is never decoded (the tile keeps its icon)
+        public const int ThumbPx = 160;                   // the side of the thumbnail (a tile is about 130 dp wide; about 10 to 15 KB)
+        public const int ThumbMaxCount = 60;      // previews in one scan; the rest show the icon
+        public const long ThumbTotalMax = 1536 * 1024;   // all previews of one push together
+        public const int JumpCap = 1000;          // the jump into the chat makes its window at most this large
 
         private static readonly object cacheLock = new object();
         private static readonly Dictionary<string, List<SharedItem>> lastScan = new Dictionary<string, List<SharedItem>>();
@@ -82,7 +77,7 @@ namespace SPIXI
         }
 
 
-        /** (#46 r5 R5-2) the two pure rules live in FileMatch.cs (MSTest executes them); kept here as the callers' names. */
+        /** The two rules are in FileMatch.cs, where a test can run them; these are the names for the callers. */
         public static bool fileMatches(FriendMessage fm, string full) => FileMatch.matches(fm, full);
         public static bool parseFileHeader(string? msg, out string name, out ulong size) => FileMatch.parseFileHeader(msg, out name, out size);
 
@@ -98,7 +93,7 @@ namespace SPIXI
                 if (!fm.localSender)
                 {
                     string? full = SContacts.receivedMediaPathOfPublic(fm);
-                    return full != null && File.Exists(full) && fileMatches(fm, full) ? full : null;   // (#46 r4 R4-4) not another sender's later file
+                    return full != null && File.Exists(full) && fileMatches(fm, full) ? full : null;   // not the later file of another sender under the same name
                 }
                 // our own sent file: the absolute path the picker gave C# (a bare name is the legacy rebuild of a
                 // header — never resolved relative to anything)
@@ -106,8 +101,8 @@ namespace SPIXI
                 {
                     return fm.filePath;
                 }
-                /* ★ S9 #46 r3 MAJOR: a durable Sent copy recorded under an OLDER app root (iOS moves the container on an update)
-                 * resolves to the same leaf in TODAY's Sent folder — the receivedMediaPathOf re-root, for my own copies. */
+                /* Our own copy in the Sent folder, written down when the app folder had another path (iOS moves it at an update): the same file name
+                 * in the Sent folder of today. */
                 string? rerooted = SPIXI.PhotoRules.rerootSent(fm.filePath, Path.Combine(SPIXI.Meta.Config.spixiUserFolder, SPIXI.PhotoRules.SentFolderName));
                 return rerooted != null && File.Exists(rerooted) ? rerooted : null;
             }
@@ -117,13 +112,9 @@ namespace SPIXI
             }
         }
 
-        /* ★ #1190 (#1173 (3) + (4)): addFile's 16th argument for a file row — "1" / "0" / "" (FileRowRules.localArg on
-         * FileRowRules.localPathCase). The disk test is localPathOf's own (received → the Downloads-root rule + fileMatches;
-         * sent → an absolute path that exists). `pathCase` = the case word (the dev [P1] filelocal line) — never the path.
-         * FileSystem.CacheDirectory = Microsoft.Maui.Storage.FileSystem.CacheDirectory (MAUI Essentials, a static string). */
-        /* ★ #1190 (#46 r4 m1): localArgOf runs per file row on the UI thread (loadMessages: open, channel switch, load-more,
-         * a jump widening up to JumpCap rows, the previews toggle). The cache dir is a fixed string for the process — read
-         * ONCE (System.Lazy<T>, thread-safe by default; a throw → null = "unknown", FileRowRules' own null case). */
+        /* localArgOf gives the page the word for a file row: "1" = the file is here, "0" = it is not, "" = not known. `pathCase` = a word for the log
+         * line of a developer build, never the path. It runs on the UI thread for each file row of a load: so the cache folder, which does not
+         * change, is read one time (a failure = null = not known). */
         private static readonly Lazy<string?> cacheDirOnce = new Lazy<string?>(() =>
         {
             try { return Microsoft.Maui.Storage.FileSystem.CacheDirectory; } catch (Exception) { return null; }
@@ -140,8 +131,7 @@ namespace SPIXI
                 }
                 if (!fm.completed)
                 {
-                    /* ★ #1190 (#46 r4 m1): an offer / a transfer in flight (either direction) — the shell draws "0" only on a
-                     * COMPLETE row, so no disk check (FileRowRules.localArg answers "" for it too). */
+                    /* Not finished yet, in either direction: the page draws "0" on a finished row only, so the disk is not asked. */
                     pathCase = FileRowRules.CasePending;
                     return "";
                 }
@@ -153,13 +143,13 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                return "";   // unknown → the shell keeps today's row
+                return "";   // not known: the page shows the row as it is
             }
         }
 
-        /** ★ photo1a PO-5 (SpixiFlags.PhotoFewerFileChecks; PhotoOpenRules.localArgOnce, executed in csh): the SAME value and
-         *  case word as localArgOf(fm, out pathCase) above, plus `path` = the file localPathOf resolved for it (null = none, or
-         *  not looked at: an unfinished row) — so the row's size argument reads THAT path instead of resolving it again. */
+        /** For SpixiFlags.PhotoFewerFileChecks: the SAME value and word as localArgOf(fm, out pathCase), and `path` = the file that localPathOf found
+         *  (null = none, or not looked for: an unfinished row). The size of the row is then read from that path, and it is not looked for a second
+         *  time. */
         public static string localArgOf(FriendMessage fm, out string pathCase, out string? path)
         {
             path = null;
@@ -171,12 +161,12 @@ namespace SPIXI
             return PhotoOpenRules.localArgOnce(fm.localSender, fm.completed, fm.filePath, () => localPathOf(fm), () => cacheDirOnce.Value, out pathCase, out path);
         }
 
-        /* ★ G-6b (#1121): thumbnails made once per file version (path + size + write time), kept in memory for the
-         * process (bounded) — reopening chat info does not decode again. */
+        /* The thumbnails of this process, one for each version of a file (path, size, time of the last write): a second open of the chat info decodes
+         * nothing. */
         private static readonly object thumbLock = new object();
         private static readonly Dictionary<string, string?> thumbCache = new Dictionary<string, string?>(StringComparer.Ordinal);
         private static int thumbDrops = 0;   // a decode that began before a drop puts nothing back
-        private const int ThumbCacheMax = 200;   // (#46 r1 A5) ≤ 200 × ≤ 64 KB
+        private const int ThumbCacheMax = 200;   // at most 200 of at most 64 KB
 
         /** Every chat is gone: the last list of each chat and the thumbnails go. */
         internal static void clear()
@@ -198,7 +188,7 @@ namespace SPIXI
             }
         }
 
-        internal static byte[] readHead(string path)   // ★ #1166 V-3: ViewerImage reads the same 16 bytes
+        internal static byte[] readHead(string path)   // ViewerImage reads the same 16 bytes
         {
             byte[] head = new byte[16];
             using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
@@ -231,11 +221,10 @@ namespace SPIXI
                 {
                     return "data:" + mime + ";base64," + Convert.ToBase64String(File.ReadAllBytes(path));   // small: as is
                 }
-                /* ★ G-6b: a bigger photo (or HEIC / BMP / AVIF, which the WebView may not draw) → a real thumbnail, decoded
-                 * at a small size by the platform (Platforms/<os>/SThumbnail.cs) — never the whole file into the push.
-                 * (#46 r1 A2) The file is a CONTACT's and the decode runs in the app process, unasked: only a file whose
-                 * FIRST BYTES are one of the expected image formats reaches a platform decoder (the extension alone does
-                 * not), and never above ThumbSourceMax. */
+                /* A larger photo, or a format that the WebView may not draw (HEIC, BMP, AVIF): a small picture that the platform decodes
+                 * (Platforms/<os>/SThumbnail.cs), never the whole file. The file comes from a CONTACT and is decoded without a tap: so its FIRST
+                 * BYTES must be those of an image format that we know (the ending of the name is not enough), and it must not be larger than
+                 * ThumbSourceMax. */
                 if (fi.Length > ThumbSourceMax || Array.IndexOf(imageExts, ext) < 0 || !ImageSniff.looksLikeImage(readHead(fi.FullName)))
                 {
                     return null;
@@ -365,9 +354,9 @@ namespace SPIXI
             return disk;
         }
 
-        /** Off the UI thread. Newest first, at most ItemCap; remembered per conversation for resolve() — unless the caller passes
-         *  remember: false and writes the cache itself with remember(friend, items) (★ fixb3 #46 r1 S m-1: chat info's gated scans
-         *  write it on the main thread ONLY when their gate passes, so a slow OLDER scan cannot put a deleted history's items back). */
+        /** Off the UI thread. Newest first, at most ItemCap. The list is remembered for resolve(). With remember: false the caller does that itself
+         *  with remember(friend, items): the chat info does it on the main thread, only when its scan is still the newest one, so that a slow OLDER
+         *  scan cannot bring back items of a deleted history. */
         public static List<SharedItem> scan(Friend friend, bool remember = true)
         {
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
@@ -383,7 +372,7 @@ namespace SPIXI
                     FriendMessage fm = hist[i];
                     if (fm == null || fm.id == null || string.IsNullOrEmpty(fm.message))
                     {
-                        continue;   // a deleted row (#907) shows nothing
+                        continue;   // a deleted row
                     }
                     string id = Crypto.hashToString(fm.id);
                     if (fm.type == FriendMessageType.fileHeader)
@@ -393,9 +382,8 @@ namespace SPIXI
                             continue;
                         }
                         string? local = localPathOf(fm);
-                        /* ★ #1190 (#1173 (3), #1188 b): a RECEIVED file that was downloaded and is no longer on this device
-                         * (deleted from this device — #1154's own "Delete from this device", the Downloads page, the OS) is
-                         * DROPPED from Media / Files — not a dead glyph tile. The chat row says "… deleted from this device". */
+                        /* A RECEIVED file that was loaded and is not on this device any more is left out: it would be an icon that opens nothing. Its
+                         * row in the chat says that it was deleted. */
                         if (local == null && !fm.localSender && fm.completed
                             && FileRowRules.isDeletedReceived(fm.localSender, fm.completed, localArgOf(fm, out _)))
                         {
@@ -405,17 +393,16 @@ namespace SPIXI
                         {
                             id = id, channel = ch, kind = isImageName(name) ? "media" : "file", label = name,
                             size = size != 0 ? size : fm.fileSize, ts = fm.timestamp, local = local != null, path = local, depth = depth,
-                            received = !fm.localSender, message = fm,   // ★ #1166 V-3 (#1154)
+                            received = !fm.localSender, message = fm,
                         });
                     }
                     else if (fm.type == FriendMessageType.standard)
                     {
                         if (VoiceCodec.tryPeekInline(fm.message, out _))
                         {
-                            continue;   // ★ #1208: an inline voice text yields no link (its base64 is not text)
+                            continue;   // a voice message in the text: no link in it
                         }
-                        /* ★ #46 r1 C m-2 (#1198): links from the BODY — a reply's quote line holds the quoted text (a URL
-                         * there is the TARGET's link again, or one cut with "…"). (An edit keeps `timestamp`, #46 r2 MAJOR-1.) */
+                        /* The links of the text itself. The quoted line of a reply is taken out: its links belong to the quoted message. */
                         List<string> links = LinkRule.extract(ReplyQuote.stripForExcerpt(fm.message));
                         for (int k = 0; k < links.Count; k++)
                         {
@@ -431,7 +418,7 @@ namespace SPIXI
             }
             List<SharedItem> items = all.OrderByDescending(x => x.ts).ThenBy(x => x.n).Take(ItemCap).ToList();
             int thumbs = 0;
-            int tries = 0;   // (#46 r1 A5) a failed decode counts too — never 200 decodes before the push
+            int tries = 0;   // a decode that failed counts too
             long thumbBytes = 0;
             foreach (SharedItem it in items)
             {
@@ -461,11 +448,9 @@ namespace SPIXI
             return items;
         }
 
-        /** ★ fixb3 (#46 r1 S m-1): the cache write of scan(), for a caller that scanned with remember: false — the SAME key and the
-         *  SAME lock as scan's own write, so resolve() reads it the same way. ContactDetails calls it on the main thread right after
-         *  its scan gate passed, before the setSharedItems push: the cache then always holds the list the shell was last given.
-         *  The list must not change after this call (scan's thumbnails are done before it returns). Never throws (it runs inside a
-         *  main-thread callback): a null friend, address or list writes nothing. */
+        /** Writes the list that resolve() reads, for a caller that scanned with remember: false. ContactDetails calls it on the main thread right
+         *  after the test of its scan and before the push: so the stored list is always the one that the page got last. The list must not change
+         *  after this call. Never throws; a null friend, address or list writes nothing. */
         public static void remember(Friend friend, List<SharedItem> items)
         {
             try
@@ -488,22 +473,20 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                // the cache keeps its last list; resolve() answers from it as before (no log: this file logs counts only, #1106)
+                // the list of before stays, and resolve() answers from it (no log line: this file logs counts only)
             }
         }
 
         public static string toJson(List<SharedItem> items)
         {
-            // ★ #1166 V-3 (#1154): field 9 = received (1/0), APPENDED — an older shell reads the first 8
+            // The 9th field is `received` (1 / 0). New fields go at the end.
             return JsonConvert.SerializeObject(items.Select(x => new object?[] { x.id, x.n, x.kind, x.label, x.size, x.ts, x.local ? 1 : 0, x.thumb, x.received ? 1 : 0 }));
         }
 
-        /* ★ #1166 V-3 (#1154) "Delete from this device": the local copy of a RECEIVED file, resolved by C# from its OWN
-         * last scan (the item), re-checked NOW: the ViewerRules rule (received + a local path inside the Downloads root —
-         * TransferManager.isInsideDownloadsRoot, the purge rule) AND the file at that path is STILL this message's
-         * (fileMatches — a delete + a same-named download reuses the path). A SENT file — the picker's original — is never
-         * deleted. No WebView string reaches this method. Off the UI thread (the caller). true = deleted, false = refused;
-         * an IO failure THROWS (the caller logs the exception TYPE — this file logs counts only, the #1106 rule). */
+        /* "Delete from this device": the local copy of a RECEIVED file, from the app's OWN last scan and tested again NOW: it is received, its path
+         * is inside the Downloads folder (TransferManager.isInsideDownloadsRoot), and the file there is STILL the one of this message (fileMatches: a
+         * path is used again after a delete). A SENT file is the user's original and is never deleted. No text of the page comes here. Off the UI
+         * thread. true = deleted, false = refused; an error of the disk THROWS, and the caller logs its type. */
         public static bool deleteLocal(SharedItem? item)
         {
             if (item == null || item.message == null || item.message.localSender)
@@ -524,9 +507,9 @@ namespace SPIXI
             return true;
         }
 
-        /* ★ #1166 V-3 (#1154) "Show in Downloads": the Downloads list's own row key (the stored file NAME — the list is
-         * built from Directory.EnumerateFiles(downloadsPath) and keyed by Path.GetFileName) of a RECEIVED file whose local
-         * copy sits in the Downloads root; null = not shown there. Never a path. */
+        /* "Show in Downloads": the key of the row in the Downloads list, which is the NAME of the stored file, for a RECEIVED file whose copy is in
+         * the Downloads folder;
+         * null = not shown there. Never a path. */
         public static string? downloadsNameOf(SharedItem? item)
         {
             try

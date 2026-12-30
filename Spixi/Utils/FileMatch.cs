@@ -6,8 +6,7 @@ using System.IO;
 
 namespace SPIXI
 {
-    /** ★ #1106/#1107 (#46 r4 R4-1/R4-4, r5 R5-2): which file a file message wrote — pure rules, executed by
-     *  Spixi-UnitTests/FileMatchTests.cs. */
+    /** Which file a file message wrote. Rules only: Spixi-UnitTests/FileMatchTests.cs runs them. */
     public static class FileMatch
     {
         /** "uid:name[:size]" (the fileHeader message, SingleChatPage's own split). */
@@ -31,10 +30,10 @@ namespace SPIXI
             }
             return true;
         }
-        /** (#46 r4 R4-1/R4-4) Is the file at `full` the one this message wrote? A path is REUSED once a download is deleted
-         *  (`name.ext` again, not `name-1.ext`), so the path alone can point at another sender's later file. When the
-         *  message knows the size (its field, or the header's `uid:name:size`), the file on disk must have exactly it, or this
-         *  message must be the last one that wrote the name (SFileOwners): then the user edited the file, and it is still his. */
+        /** Is the file at `full` the one that this message wrote? A path is USED AGAIN once a download is deleted (`name.ext`, not `name-1.ext`), so
+         *  the path alone can lead to the later file of another sender. When the message knows the size (its field, or the header `uid:name:size`),
+         *  the file on the disk must have exactly that size, or this message must be the last one that wrote the name (SFileOwners): then the user
+         *  has edited the file, and it still belongs to the message. */
         public static bool matches(FriendMessage fm, string full)
         {
             ulong want = fm.fileSize;

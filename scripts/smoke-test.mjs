@@ -26944,7 +26944,8 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
       .filter(([needle, txt]) => (needle instanceof RegExp ? needle.test(txt) : txt.includes(needle)))
       .map((x) => x[2]);
     ok(stillThere.length === 0
-       && /⚠ #46 A6 — WHAT THIS DOES NOT CLAIM\. The old wording here ended "no stale carrier", which overclaims/.test(locP)
+       /* clean11 (comments only): SpixiLocalization.cs states what the version covers in plain words, with no record of the sentence that it replaced; the rule is the same */
+       && /It is about KEPT documents only\. A page that is open keeps the values that its document was made with/.test(locP) && !/no stale carrier/i.test(locP)
        && /★★ #46 A6 — WHY THIS CACHE IS SAFE, STATED CORRECTLY/.test(scpP)
        && /EVERY mutation of the dictionary bumps the version/.test(scpP)
        && /⚠ #46 A6 — CORRECTED\. This used to claim `slideIn: true` "has exactly ONE caller/.test(scpP)

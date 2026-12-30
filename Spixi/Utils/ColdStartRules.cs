@@ -1,6 +1,6 @@
 #if SPIXI_DEV_COEXIST
-/* ★ coldstart1 (#1680) — TEMPORARY, retire with the [P1] set. The PURE half of the developer-only cold-start marks
- * (`[P1] cold <token> t=<ms>`, Android dev builds only; P1Perf.cold / coldFlush / coldDraw are the platform half).
+/* The PURE half of the cold-start marks for developer builds
+ * (`[P1] cold <token> t=<ms>`, Android dev builds only; P1Perf.cold / coldFlush / coldDraw are the platform half). TEMPORARY, as the [P1] lines.
  *
  * Pure: no MAUI, no Android, no Core type, no I/O, no log sink, no Regex. The slots are claimed with Interlocked, so a
  * mark is one-shot per process. Before the flush a mark only STORES its Stopwatch stamp (the logger drops every line
@@ -147,7 +147,7 @@ internal static class ColdStartRules
      * After the flush `t=` is built from Stopwatch (CLOCK_MONOTONIC: it STOPS while the phone sleeps), anchored to the
      * process start once at the flush. So a mark is valid only in a COLD launch, where the activity follows the process
      * start at once; a process woken earlier by a push (and asleep since) can show a too-small `t=` for the activity and
-     * WebView marks. The walk reads COLD reps only. */
+     * WebView marks. */
     private static long msAt(double offset, long ts, long freq)
     {
         if (freq <= 0)

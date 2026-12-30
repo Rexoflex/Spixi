@@ -1,50 +1,32 @@
-/* ★★ P0 #1155 (session 5) — NO MESSAGE IS LOST WHEN A CHAT OPENS DURING CORE'S DELAYED WRITE.
+/* NO MESSAGE IS LOST WHEN A CHAT OPENS DURING THE DELAYED WRITE OF CORE.
  *
- * THE MECHANISM (verified in the tree, Ixian-Core @097341a):
- *  1. An arrival lands in Core's IN-MEMORY channel list and the excerpt at once (FriendList.addMessageWithType:
- *     `messages.Add` + `metaData.setLastMessage` + `saveMetaData`, FriendList.cs:325-345), but the list reaches disk
- *     LATER: `requestWriteMessages` only queues a request (LocalStorage.cs:638) and the storage thread writes it on its
- *     1 s tick once the request is ≥ 1 s old or idle ≥ 200 ms (LocalStorage.cs:168, :218-226) — up to ~2 s.
- *  2. Opening a chat calls `friend.getMessages(channel, window)` with window ≠ 100 (SingleChatPage.loadMessages, D-18
- *     #354), and that REPLACES the in-memory list with a disk read (Friend.cs:908-913, CORE-8). The unwritten arrival
- *     is dropped from the list; the writer later writes `friend.getMessages(channel)` = the NEW list → never on disk.
- *     Symptom (Damir 2026-10-03): 2 push messages → the chat shows msg 1, the excerpt shows msg 2, gone after reopen.
- *  3. A second Core path with the same end: a write request that arrives WHILE the writer writes that channel is
- *     removed with the old one (writePendingMessages copies the list, then `Remove(channel)` after the write,
- *     LocalStorage.cs:229-240) → the arrival stays memory-only until the next write of that channel, with no time
- *     bound. A time window alone cannot cover it — hence the DIRTY set below (no expiry). The writer holds `flushLock`
- *     for the whole write, so a request + flush issued during it is ALSO removed: every write below first DRAINS the
- *     running write (flush), then requests, then flushes (#46 r1 M1).
- *  4. (Core, same-second boundary, #46 r1 M-2) `receivedTimestamp` is whole SECONDS and `writeMessages` drops every
- *     on-disk row with ts >= the written list's first ts (LocalStorage.cs:694-695). A window whose first row shares a
- *     second with older rows (a push burst) deletes those older rows on its next write → trimSameSecondHead().
+ * How Core stores a message: 1. A new message is in Core's list IN MEMORY at once, with the excerpt (FriendList.addMessageWithType). The list goes to
+ *  the disk LATER: requestWriteMessages only asks for it, and the storage thread writes it up to about 2 s after that. 2. The open of a chat calls
+ *  `friend.getMessages(channel, window)` with a window that is not 100, and that REPLACES the list in memory by a read from the disk. A message that
+ *  is not written yet is not in the new list, and the writer then writes the new list. 3. A request that comes WHILE the writer writes that channel
+ *  is taken away together with the old one. So a limit of time is not enough: there is a list of the channels that are not on the disk (DIRTY), and
+ *  an entry stays until it is written. The writer holds `flushLock` for the whole write, so every write below first waits for the running one
+ *  (flush), then asks, then flushes. 4. `receivedTimestamp` has whole SECONDS, and writeMessages drops each row on the disk that is not older than
+ *  the first row of the list it writes. A window whose first row has the same second as older rows would delete them → trimSameSecondHead().
  *
- * THE GUARD (Spixi C# only, no Core change):
- *  - note()             — every message Spixi adds or updates (Node.addMessageWithType) marks (address, channel) DIRTY
- *                         (a generation number, so a note during a write keeps it dirty) and keeps it in a short
- *                         ledger (RECENT_MS).
- *  - beforeReread()     — before the replacing read, a DIRTY channel is drained + requested + flushed → the arrival is
- *                         ON DISK before the read. A clean channel costs nothing (no flush on the open path).
- *  - afterReread()      — the read REPLACED the list; any ledger message missing from it (landed in the orphaned list
- *                         DURING the read — CORE-8's race) is put back in receivedTimestamp order; an UPDATE noted in
- *                         the window replaces the stale disk copy by id. The channel is marked dirty + requested.
- *  - trimSameSecondHead() — (4): drop the head rows of a window that has older history so the first kept row is
- *                         strictly newer than every older row on disk.
- *  - afterPushBatch()   — after each push fetch and on low memory: every dirty channel, drained + requested + flushed.
- *  - recentAddresses()  — Node.onLowMemory does not free a chat with an arrival in the last RECENT_MS.
- *  - change()           — one row is changed in place (a payment request is answered): the row is looked up in the list that
- *                         Core holds NOW, noted as an update, written at once and looked up again.
+ * What this class does (in Spixi only, Core is not changed):
+ *  - note()             — every message that Spixi adds or changes (Node.addMessageWithType) marks (address, channel) DIRTY with a new number, so
+ *                         that a note during a write keeps the mark, and is kept in a short list (RECENT_MS).
+ *  - beforeReread()     — before the read that replaces the list, a DIRTY channel is written, so the message is ON THE DISK. A clean channel costs
+ *  nothing.
+ *  - afterReread()      — the list was REPLACED: a noted message that is not in it (it came DURING the read) is put back in the order of
+ *                         receivedTimestamp, and a noted CHANGE takes the place of the old copy with the same id. The channel is dirty then.
+ *  - trimSameSecondHead() — for 4: rows at the head of a window go, until the first one is newer than every older row on the disk.
+ *  - afterPushBatch()   — after each push fetch and at low memory: every dirty channel is written.
+ *  - recentAddresses()  — Node.onLowMemory does not free a chat that got a message in the last RECENT_MS.
+ *  - change()           — one row is changed in place (a payment request is answered): the row is looked up in the list that Core holds NOW, noted as
+ *                         an update, written at once and looked up again.
  *  - forgetMessage() / forgetAddress() / clear() — a local delete, a cleared history, a removed contact, a wipe.
- * Remaining (stated, only CORE-8 closes it): an arrival that fetched the OLD list before the read and adds to it AFTER
- * afterReread ran (µs); a low-memory free between Core's add and note() (µs, before the address is "recent"); a crash
- * within ~2 s of an arrival before any write; Core's own default reads (n = 100) at the same-second boundary (4); a head
- * run that growth cannot fit within 4 × want (a huge same-second push backlog — the trim then leaves the window as it
- * is); Core-only in-memory changes (remote reactions, read / received flags, Friend.cs:705/741/772/1038) undone by a
- * re-open within ~2 s (CORE-8; the Spixi-side ones — deletes, my reactions, "sent" — call markDirty).
+ * A change that Spixi makes in a list of Core by itself (a delete, an own reaction, "sent") has to call markDirty.
  *
- * PURE: generic over the message type; Core is reached only through IMessageWriter (adapter: CoreMessageWriter.cs).
- * scripts/csh executes it (ArrivalGuardTests.cs) against a model of Core's cache + delayed writer + flushLock.
- */
+ * PURE: generic over the message type; Core is reached only through IMessageWriter (adapter: CoreMessageWriter.cs). scripts/csh runs it
+ * (ArrivalGuardTests.cs) against a model of Core's list, its delayed writer and flushLock.
+ * */
 using System;
 using System.Collections.Generic;
 
@@ -281,8 +263,8 @@ namespace SPIXI
                     long order = orderOf(e.msg);
                     if (list.Count > 0 && order < orderOf(list[0]))
                     {
-                        continue;   // #46 r2 M1: older than the window's head = outside the window, not lost to the race
-                                    // (putting it back would undo trimSameSecondHead and let Core's write delete history)
+                        continue;   // older than the first row of the window: outside of it, not lost
+                                    // (to put it back would undo trimSameSecondHead)
                     }
                     int at = list.Count;
                     while (at > 0 && orderOf(list[at - 1]) > order)
@@ -323,8 +305,8 @@ namespace SPIXI
             }
         }
 
-        /** A change that is not a new message (a delete blanks the row in place): the channel must be written before the
-         *  next replacing read (#46 r3 m2 — a sender's delete followed by a quick open was undone by the read). */
+        /** A change that is not a new message (a delete empties the row in place): the channel must be written before the next read that replaces the
+         * list. */
         public void markDirty(string address, int channel)
         {
             lock (gate)

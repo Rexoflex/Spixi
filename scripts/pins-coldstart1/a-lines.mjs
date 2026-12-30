@@ -162,11 +162,11 @@ const BASE_LITERALS = '"page"@Spixi/Utils/P1Perf.cs×5';
  * P1_MEMBERS = each batch member of P1Perf.cs whole, from its doc comment to its closing brace (attribute line included);
  * COLDDRAWN_FIELD = the `#if ANDROID / private static int coldDrawn / #endif` field block; RULES_WHOLE = ColdStartRules.cs whole. */
 const BLOCK_PAGE_STARTED = '176fb38c24511ee879d93bdbcf7875b24c7404e371fd48e16ab284998686fa19';
-const P1_MEMBERS = { cold: 'fe539e68709a95252372ad28494dfd5d71f7e37bf72559a92bfe0161b48f76b9', coldFlush: '10cecd16f7cd0eaa142aac1ffa650f3fb53df46579b7b066737d63dc363d9eb5', coldDraw: 'e637eda059dea18a9348ecf85e0e9eb249c22f16b1883379ff1b8ac2e3091921', ColdDrawL: '6d67d350cff26511b18620a32aabb420d0da626f9ef9eb1ecf23ac80088fee4c' };
-const COLDDRAWN_FIELD = 'de748d93432172842c43e9492c0204c507b7055f26064a749779f4ba3e11cf4b';
-const RULES_WHOLE = 'e91e0cf144404e9fabd720691a24d89eecef0fe54833ac4599e83bef3e773f3b';
+const P1_MEMBERS = { cold: 'd71243c2591cad4ac1ecbd3229e8c72b89172eb4932751826cb81e81c940fec4', coldFlush: 'af62cc0ad118634ba005d4d125246f9977e00738ebef8d575b39fc9a722cefe1', coldDraw: '0fd273b177723fa61566241b1ccb9f8f40fd5acb21e6f4b56c964cedd88af6ca', ColdDrawL: '0d5bea6c8c02c64e08e6d06168f7db373eb11965b77bc299169a55492630767a' };   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved) (the doc comments of the members) */
+const COLDDRAWN_FIELD = '69eb5b5e66212d02ce3cb034ec12d9caf9efb7fb880abec820215341908b5ffa';   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was de748d934321… */
+const RULES_WHOLE = '4886e8ecf459ec5a0436a2fb3167333c604a6151f44ceb1cb0266d19c60031c3';   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was e91e0cf14440… */
 /* round 2 (B2-1): Spixi/Utils/P1Perf.cs WHOLE (same convention as RULES_WHOLE); a later edit of the file re-bases it after a look at the diff (#1596) */
-const P1_WHOLE = '5dcd04127a8b07618253f586fdc8de58c5b14542904ce4599e7817186158ca92';
+const P1_WHOLE = 'ca7166a8e5e37cefd5f669abe2f7a13c80779e2da2ebc9a1463c0f21ecb297ee';   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was 5dcd04127a8b… */
 /* `Conditional(` occurrences in the comment-masked tree: the three members of P1Perf.cs and nowhere else (computed on this tree, 2026-11-16) */
 const CONDITIONAL_COUNT = 3;
 /* round 2 (B2-2): the ONLY tail a removable mark / flush / draw line may carry (exact text, three spaces before the slashes) */

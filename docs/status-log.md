@@ -1208,3 +1208,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - ⚠ C# UNCOMPILED: `SingleChatPage.xaml.cs`, `LaunchPage.xaml.cs`.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-walkfix13.md`, with the next join.
   - Out of `CLAUDE.md`: `work/train13` (#3471) = train 12 (merged: 63) + eleven batches: `bub2`, `avatarheal`, `smooth1`, `selector2`, seven `clean`; walk `docs/walk-train13.md`; Smoke: 8843 · CSH 1604 · C# code lines 69,057 · switches 78; Last: `29-bub2`.
+- **2026-12-30 · lean2, double blocks of the chat page became one** (MC `lean2`; `work/lean2` on `work/walkfix13` @ `16d777eb`; #3531–#3533, L495). One function each for a failed send, the message of a payment verb, the hex test of the two media verbs, the first bytes of a file, the same id, the rail pane; members with no caller are gone; the behaviour is the same. SMOKE_TEXT, CSH 1605, C# code lines 68,894, switches 78. Review: three rounds, the app code 0 MAJOR in each.
+  - ⚠ C# UNCOMPILED: `SingleChatPage.xaml.cs`, `SingleChatPage.MediaOrigin.cs`, `HomePage.xaml.cs`, `ViewerImage.cs`.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-lean2.md`, with the next join.
+  - Out of `CLAUDE.md`: C# code lines 69,058; Last: `29-selector2`.

@@ -44,7 +44,7 @@ You need: Windows, A52s. Take a small text or PDF file that may go away.
 7. **A52s:** Hold your voice message of step 4 and tap **Delete**. **Windows:** Move the mouse on your voice message of step 5, press the three dots and click **Delete**.
    You should see: Both messages go, on both devices. The other messages stay.
 8. **A52s:** Send one photo to Windows (plus sign › **Photos**).
-   **Windows:** Click the photo to load it and wait until the picture is there.
+   **Windows:** If the photo is not there yet, click it to load it, and wait until the picture is there. If it opens in full screen, close it.
    **A52s:** Tap the photo in the chat.
    You should see: The photo in full screen. Go back with the back button of the phone.
 9. **Windows:** Make the window wide, so that the list and the chat stand side by side. Click **Account** at the left. Then click **Chats**.

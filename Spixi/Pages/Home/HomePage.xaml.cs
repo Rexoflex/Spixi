@@ -32,7 +32,7 @@ namespace SPIXI
     /* HomePage: the root page. Its WebView shows the home shell (index.html: the Chats, Wallet and Apps tabs and the
      * contacts); each other screen opens over it as an overlay with its own WebView. The map of this file, in its
      * order:
-     *   1. The state: the singleton, the latches of what this document got (rows, avatars), the pane widths.
+     *   1. The state: the singleton, the latches of what this document got (app/wallet rows, avatars), pane widths.
      *   2. The constructor (the divider, the start of the node), the pane layout (OnPageSizeChanged, the phone test),
      *      the column of the info pane and its motion, the divider.
      *   3. onNavigating: the words of the home shell.
@@ -4513,9 +4513,10 @@ namespace SPIXI
 
         /* "Land on the tab that I tapped", from Account: SettingsPage gets ixian:landtab:<id> from its shell and
          * passes the id here BEFORE it runs its own exit (in the same handler), so that the home document changes
-         * its tab while it is still covered. `id` is one word of a FIXED set (the three tab ids of the shell and
-         * `contacts`); each other value is dropped here, and the warning says only "other": no free text reaches
-         * the log or the push (the temporary [P1] line takes an id of [a-z0-9]{1,12} only). */
+         * its tab while it is still covered. `id` is one word of a FIXED set (`chats`, `wallet`, `apps`, `contacts`;
+         * not `account`); each other value is dropped here, and the warning has fixed words ("other" in the place of
+         * the value): no free text reaches the log or the push (the temporary [P1] line takes an id of [a-z0-9]{1,12}
+         * only). */
         private static readonly string[] LAND_TAB_IDS = { "chats", "wallet", "apps", "contacts" };
 
         public void landOnTab(string id)

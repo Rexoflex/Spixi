@@ -663,10 +663,11 @@ public partial class App : Application
             return false;
         }
         /* A present is ON ITS WAY from here until its lock is staging, shown in place or on a stack. A staged push says so at
-         * once (isLockStaging); a modal push is on no stack until it is done, and the staging ends with such a hand-over. In
-         * such a gap the latch is true and no lock is in reach, which is the state that the Windows sweep (at a window
-         * activation) and relockIfLost (at a resume) look for: without this stamp they would start a SECOND lock.
-         * LOCK_PRESENT_GRACE_SECONDS is well above the time limit of the staged push, so it covers that hand-over too. */
+         * once (isLockStaging), and until its lock is shown in place or its modal push is done. A plain modal push (each
+         * fallback of pushModalLoaded ends in one) is on no stack until it is done. In that gap the latch is true and no lock
+         * is in reach, which is the state that the Windows sweep (at a window activation) and relockIfLost (at a resume) look
+         * for: without this stamp they would start a SECOND lock. LOCK_PRESENT_GRACE_SECONDS is well above the time limit of
+         * the staged push. */
         lastLockPresentAt = DateTime.Now;
 
         try
@@ -726,10 +727,10 @@ public partial class App : Application
                 return;
             }
             /* AN AUTHORISE LOCK IS NOT AN APP LOCK. A Settings authorise lock has a Cancel, and on the desktop no resume lock
-             * stands behind it. So after the idle time the app lock goes ON TOP of it: a second lock is never shown in
-             * place: it is pushed as a modal, and the modal stack is above the page tree, so it covers an authorise lock that is a modal and
-             * one that is shown in place. The app lock has no Cancel; the lock under it is out of reach until the password
-             * is given.
+             * stands behind it. So after the idle time the app lock goes ON TOP of it. A second lock is never shown in
+             * place: it is pushed as a modal, and the modal stack is above the page tree, so it covers an authorise lock that
+             * is a modal and one that is shown in place. The app lock has no Cancel; the lock under it is out of reach until
+             * the password is given.
              * A STAGING lock still returns: it is on no stack, and it would then present ABOVE ours. Staging ends in about a
              * second; a later idle check locks.
              * WHICH lock is up is decided by the guards above, not by a field of the page: each app lock sets
@@ -879,7 +880,7 @@ public partial class App : Application
         bool ownIntentReturn = consumeOwnIntentSuppression();
 
         /* On Android the lock is on the screen already: it went up at the pause. This resume only decides if it is still
-         * NEEDED. `sinceUnlock` is read ONE time, here; both branches below use the ONE value `withinGrace`. */
+         * NEEDED. `sinceUnlock` is measured ONE time, here; both branches below use the ONE value `withinGrace`. */
         TimeSpan sinceUnlock = DateTime.Now - unlockedDate;
         /* The grace is measured from the moment the app went AWAY. The stamp is read ONE time and cleared at once, so that
          * each early return below leaves a clean stamp for the next cycle (this method returns from three places; the branch

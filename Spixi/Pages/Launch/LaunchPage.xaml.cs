@@ -483,7 +483,7 @@ namespace SPIXI
                         /* A NEW wallet has no live store. onLoad clears the store only when no wallet file is there, so a create over an
                          * old wallet file clears it here, before the navigation is posted (the same queue: this push runs first). */
                         Utils.sendUiCommand(this, "wipeLocalState");
-                        ChatMediaStore.wipe();   // ★ photo1a review round 1 (F2): a NEW account starts with no kept thumbnail or peaks of whatever was on this device before (a create over a stale wallet; never throws)
+                        ChatMediaStore.wipe();   // a new account starts with no thumbnail or voice peaks of an account that was on this device before; never throws
                         SAvatarHeal.clear();
                         IxianHandler.localStorage.nickname = nick;
                         IxianHandler.localStorage.writeAccountFile();
@@ -976,7 +976,7 @@ namespace SPIXI
                     return RestoreOutcome.Failed;
                 }
                 if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // over an old account: onLoad did not push it (a wallet file was there)
-                ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: the restored account starts with no kept thumbnail or peaks of whatever was on this device before (never throws; needs no wallet)
+                ChatMediaStore.wipe();   // the restored account starts with no thumbnail or voice peaks of an account that was on this device before; never throws, needs no wallet
                 SAvatarHeal.restored();
 
                 applyRestorePrefs(pass);   // verified above: only now the preferences change
@@ -1063,7 +1063,7 @@ namespace SPIXI
                     File.Move(source_path, target_filepath); BackupPage.forgetDate();
                 }
                 if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // as the account restore above
-                ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: as the account restore above — the restored wallet starts with nothing kept (never throws; needs no wallet)
+                ChatMediaStore.wipe();   // as the account restore above: nothing kept of an older account
                 SAvatarHeal.clear();
                 applyRestorePrefs(pass);   // verified above: only now the preferences change
                 pushNewAccountPageDefaults();   // the page defaults of a restored account (one push, before goHome)

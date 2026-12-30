@@ -196,8 +196,7 @@ namespace SPIXI
             {
                 caps += ",pushProvider";
             }
-            // The three Privacy switches. Tests read the order of the cap lines from the hints cap to the setCaps push
-            // (scripts/pins-s4/nav.mjs, scripts/pins-s11/a-cs.mjs): keep it.
+            // The three Privacy switches.
             caps += ",readReceipts,typing,hideOnline";
             // photoAutoDl: the Privacy row "Download photos automatically" (ixian:photoAutoDl:).
             caps += ",photoAutoDl";
@@ -207,7 +206,8 @@ namespace SPIXI
             {
                 caps += ",rate";
             }
-            // hints: the switch "Tips on the Chats screen" (ixian:hintsoff:).
+            // hints: the switch "Tips on the Chats screen" (ixian:hintsoff:). Tests read the order of the cap lines from
+            // here to the setCaps push (scripts/pins-s4/nav.mjs, scripts/pins-s11/a-cs.mjs): keep it.
             caps += ",hints";
             // photoPreviews: the Privacy row "Show photo previews in chats" (ixian:photoPreviews:).
             caps += ",photoPreviews";
@@ -416,9 +416,10 @@ namespace SPIXI
             else if (current_url.Equals("ixian:encpass", StringComparison.Ordinal))
             {
                 /* Change the wallet password on the page EncryptionPassword. Only a page with no `encpassInline` cap sends
-                 * this word. That the page of today does not send the word is no reason to delete this branch, or the
-                 * branches ixian:backup and ixian:downloads below. The new page covers this one exactly (column -1, this
-                 * page's own stage margin), and closeSublevelOverlays closes it with the Account. */
+                 * this word. A page that has not got its caps yet has none of them, so the page of today can send this
+                 * word, and ixian:backup and ixian:downloads below: do not delete the three branches. The new page covers
+                 * this one exactly (column -1, this page's own stage margin), and closeSublevelOverlays closes it with the
+                 * Account. */
                 pushPageLoaded(new EncryptionPassword(), 4000, null, -1, null,
                     getOverlayStageMargin(this), revealDelayMs: 0);   // load, then move in; a form gets nothing after its load, so it shows with no delay
             }
@@ -1240,8 +1241,8 @@ namespace SPIXI
         {
             // 0. The app's keys of the WebView store (spixi.* and the one key of the scanner), first: the push needs this
             // page alive. NO platform file separates one SPIXI SHELL from another, so this page clears the keys of all; a
-            // page with a store of its own would need its own step here. On Android and iOS the mini-app WebView keeps
-            // nothing (DomStorageEnabled off; a NonPersistentDataStore).
+            // page with a store of its own would need its own step here. On Android the mini-app WebView has DOM storage
+            // off (DomStorageEnabled), and on iOS its data store is in memory only (a NonPersistentDataStore).
             try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex.GetType().Name); }
 
             // 1. stop everything that holds files open

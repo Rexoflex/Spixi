@@ -14,15 +14,17 @@ namespace SPIXI
      * (CoreConfig.clientPresenceExpiration) plus cleanup. So it does not say that the contact is here now.
      *
      * shownOnline = friend.online AND the newest sighting is at most OnlineWindowSec old.
-     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds; for a contact of the friend list always a presence
-     *     timestamp: set in NetworkProtocol, and by Core's transactionSend for a payment contact that Core adds) or
-     *     the creation time of the newest message from them that reached us
-     *     (noteHeard — memory only, the same clock).
+     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds; for a contact of the
+     *     friend list always a presence timestamp: set in NetworkProtocol, and by Core's transactionSend for a payment
+     *     contact that Core adds) or the creation time of the newest message from them that reached us (noteHeard, the
+     *     same clock), or, for an accepted 1:1 contact, the sighting that this device keeps across restarts
+     *     (SSightingStore, 5-minute grain).
      *   · OnlineWindowSec = 150 = one keepalive (CoreConfig.clientKeepAliveInterval 100 s) + 50 s for a late or
      *     lost packet. The [PRESENCE] probe logs the gaps between keepalives.
-     * lastSeenEpoch = the newest sighting in LOCAL Unix seconds, 0 when none is known (after a restart, before the
-     * first keepalive: Core does not persist lastSeenTime; the UI then shows nothing). The accuracy is the keepalive
-     * cadence, about ±2 min. Never more precise in the UI. */
+     * lastSeenEpoch = the newest sighting in LOCAL Unix seconds, 0 when none is known (Core does not persist
+     * lastSeenTime: after a restart, before the first keepalive, only an accepted 1:1 contact has a kept sighting; for
+     * any other contact the UI shows nothing), and 0 when the presence is hidden. The accuracy is the keepalive cadence,
+     * about ±2 min. Never more precise in the UI. */
     public static class PresenceDisplay
     {
         public const long OnlineWindowSec = 150;

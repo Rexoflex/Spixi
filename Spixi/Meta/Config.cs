@@ -63,9 +63,10 @@ namespace SPIXI.Meta
                                                  // two more pushes: clearMessages, addMessages (one JSON batch with
                                                  // every row), messagesDone (SingleChatPage.loadMessages). A higher
                                                  // value makes the batch larger and the chat open slower (measure
-                                                 // before a change). Load-more fetches the next chunk with the same
-                                                 // constant (the older rows only: addMessages as a prepend, then
-                                                 // messagesDone).
+                                                 // before a change). Load-more grows the window by the same constant
+                                                 // and reads the whole window again; only the older rows cross
+                                                 // (addMessages as a prepend, then messagesDone). When the oldest row
+                                                 // of the shell is not in the new window, the load is a full one.
         public static ulong txConfirmationBlocks = 10; // Number of blocks until transaction is confirmed
 
         // Push notifications OneSignal AppID

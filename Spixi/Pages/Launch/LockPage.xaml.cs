@@ -83,7 +83,8 @@ namespace SPIXI
          * LockShellRules gives the behaviour without the hold. */
         private bool builtDeferred = false;
         /* True when App.OnResume said that this lock stays up (promptWindowOpens; with the switch on, for the pause lock only);
-         * never cleared. A load after that sends "1" (the hold with the 3 s limit), never "True". It never unlocks anything. */
+         * never cleared. A load after that sends "1" (the hold with the 3 s limit) or nothing (the prompt was started), never
+         * "True". It never unlocks anything. */
         private bool promptWindowOpened = false;
         /* True when releaseHold showed the form of this lock with no prompt to come; never cleared, and only releaseHold sets it. onLoad
          * passes it to the rule beside promptWindowOpened, so a reload of such a lock (a theme change makes the live page again)

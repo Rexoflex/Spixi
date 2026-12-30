@@ -3339,7 +3339,7 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
 | The keys under a lock on Windows | none. Two events of the MAUI window are heard (`Activated`, `ModalPopped`), for the keys only | **ours, safe:** no unlock, no lock and no read state hangs on them (pin k2) |
-| Delete account empties three folders more | file operations: deletes of the entries of `Chats`, `Voice`, `AppsStorage` below `Config.spixiUserFolder`; the names are constants, no name from a page or a peer; one log line with the type of an exception | **ours, safe:** csh `the_three_folders_are_emptied_and_nothing_beside_them`; no link is followed |
+| Delete account empties three folders more | file operations: deletes (`WipeRest.empty`: `FileSystemInfo.Delete`) of the entries of `Chats`, `Voice`, `AppsStorage` below `Config.spixiUserFolder`; the names are constants, no name from a page or a peer; one log line with the type of an exception | **ours, safe:** csh `the_three_folders_are_emptied_and_nothing_beside_them`; no link is followed |
 | Delete account pauses the two client managers | no new network use; two log lines with the type of an exception | **ours, safe:** `pins-revfix15/wipe-net-run.mjs`, pin w3 |
 | The rows of the iPhone's notification centre | reads `custom.a.fa` of a delivered row: the address of the writer, never logged, never sent on | **ours, safe:** it only decides if a row goes; pins n1, n2 |
 | The names in a group that hides its members | none; a name with the shape of an address is not shown | **ours, safe:** less is shown |

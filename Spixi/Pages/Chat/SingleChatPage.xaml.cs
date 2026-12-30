@@ -2612,7 +2612,8 @@ namespace SPIXI
                     sendPreparedNext = null;
                     if (sendPreparedStage < 2)
                     {
-                        withdrawSendFile(stream, copy.path);   // nothing stored: no transfer, no stream, no Sent copy
+                        withdrawTransfer(stream, "Send file");   // nothing stored: no transfer, no stream, no Sent copy
+                        deleteOwnMediaFile(copy.path);   // null = the path of the picker: kept
                     }
                     throw;
                 }
@@ -2632,10 +2633,10 @@ namespace SPIXI
             }
         }
 
-        /** A Send file that failed BEFORE Core stored the message: the transfer that stage 1
-         *  registered is removed (that disposes the stream), else the stream is closed; then
-         *  C#'s durable copy goes (null = the path of the picker: kept). */
-        private void withdrawSendFile(Stream? stream, string? copyPath)
+        /** A file send that failed BEFORE Core stored the message: the transfer that stage 1
+         *  registered is removed (that disposes the stream), else the stream is closed. Never
+         *  throws. `what` starts the log line. The caller deletes its own copy of the file. */
+        private void withdrawTransfer(Stream? stream, string what)
         {
             try
             {
@@ -2650,11 +2651,10 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                Logging.warn("Send file: the unsent transfer could not be removed (" + e.GetType().Name + ")");
+                Logging.warn(what + ": the unsent transfer could not be removed (" + e.GetType().Name + ")");
             }
             sendPreparedStage = 0;
             sendPreparedUid = null;
-            deleteOwnMediaFile(copyPath);
         }
 
         /** How far the last sendPreparedFile got: 0 nothing, 1 the transfer exists (it holds the
@@ -3571,20 +3571,7 @@ namespace SPIXI
                         sent++;   // Core holds the message — the file serves the peer
                         continue;
                     }
-                    try
-                    {
-                        if (sendPreparedStage == 1 && sendPreparedUid != null)
-                        {
-                            TransferManager.removeOutgoingTransfer(sendPreparedUid);
-                        }
-                        else
-                        {
-                            stream?.Dispose();
-                        }
-                    }
-                    catch (Exception)
-                    {
-                    }
+                    withdrawTransfer(stream, "Media");
                     fm = null;
                 }
                 if (fm == null)
@@ -8620,8 +8607,8 @@ namespace SPIXI
          *  C# makes (VoiceCodec.voiceFileName; a name that is taken gives the name of the next
          *  second, never an overwrite), then the file send. The file is KEPT: the sender's own
          *  row plays it. An Ogg over MaxOggBytes is never sent (a receiver would refuse it as
-         *  voice). A send that throws BEFORE Core holds the message takes its transfer back and
-         *  deletes the .ogg (withdrawVoiceFile); after that the file stays (it serves the peer). */
+         *  voice). A send that throws BEFORE Core holds the message takes its transfer back
+         *  (withdrawTransfer) and deletes the .ogg; after that the file stays (it serves the peer). */
         private bool sendVoiceFile(List<byte[]> packets, ref bool stored)
         {
             if (friend.bot || Utils.hidesParticipants(friend))
@@ -8687,7 +8674,8 @@ namespace SPIXI
                     stored = true;   // Core holds the file message: nothing is given back, the file serves the peer
                     throw;
                 }
-                withdrawVoiceFile(stream, path);   // nothing stored: no transfer, no stream, no .ogg stays
+                withdrawTransfer(stream, "Voice");   // nothing stored: no transfer, no stream, no .ogg stays
+                deleteOwnVoiceFile(path);   // a new try (➤ again) makes ONE new file and transfer
                 throw;
             }
             if (friend_message == null)
@@ -8702,32 +8690,6 @@ namespace SPIXI
                 enqueueVoiceInfo(Crypto.hashToString(friend_message.id), friend_message);
             }
             return true;
-        }
-
-        /** A voice file send that failed BEFORE Core stored the message: the transfer that stage
-         *  1 registered is removed (TransferManager.removeOutgoingTransfer disposes its stream),
-         *  else the stream is closed here; then the .ogg goes. A new try (➤ again) makes ONE new
-         *  file and transfer. */
-        private void withdrawVoiceFile(Stream? stream, string path)
-        {
-            try
-            {
-                if (sendPreparedStage == 1 && sendPreparedUid != null)
-                {
-                    TransferManager.removeOutgoingTransfer(sendPreparedUid);
-                }
-                else
-                {
-                    stream?.Dispose();
-                }
-            }
-            catch (Exception e)
-            {
-                Logging.warn("Voice: the unsent transfer could not be removed (" + e.GetType().Name + ")");
-            }
-            sendPreparedStage = 0;
-            sendPreparedUid = null;
-            deleteOwnVoiceFile(path);
         }
 
         /** Delete a .ogg that THIS page made in voiceFolder() (C#'s own path, never a value of the WebView). */

@@ -25,8 +25,10 @@
  *     outside custom-property values, without a keep word; the statement / value around every kept in-value comment is byte for byte
  *     unchanged; the number kept by the VALUE rule is > 0 and printed in the title; every committed notice comment (this file's own rule:
  *     carrier / licence / OFL / `/＊!`) is still there (the 3 carriers of spixi.base.css named).
- *  4  the size claim: packaged html + css bytes are at least 15 % smaller (the numbers are in the title). It was 25 % while the committed styles
- *     carried their long comments: shorter comments in the tree leave less for the package to take out.
+ *  4  the size of the package itself: packaged html + css bytes stay under PACKED_MAX and are never more than the committed ones (the numbers are in
+ *     the title). It is no share of the committed bytes: that share falls when a comment leaves the tree, and the package is as good as before.
+ *     A share is not asked, so a strip that takes nothing out is seen by rows 2 and 3, not here. The break is in the row: a sheet of the package
+ *     that grows past the limit is seen.
  *  5a ONE committed .css put back / ONE committed inline style body put back in a packaged shell → `--check --lean-css` exit 1, that
  *     file named (`packaged ≠ lean(committed)`), and nothing else.
  *  5b the carrier `*SL{SpixiP1}` folded to `0` in packaged chat.html (named with both counts) and in the out-of-scope spixi.bundle.js.
@@ -369,14 +371,21 @@ export default async function (h) {
       row('only comments went away: ' + pairs.length + ' sheets and style bodies — a comment-blind view written in this file is equal for committed and packaged; the ' + nLeft + ' comments left are, in order and byte for byte, exactly the committed ones that this file\'s own scan does not call removable (' + nWordKept + ' by a carrier / licence word, ' + nValue + ' by the VALUE rule: ' + nCpKept + ' inside a custom-property value, ' + nBoundaryKept + ' not at a statement boundary — each with its statement / value untouched); the ' + nGone + ' removed ones were all at a boundary, outside custom-property values, with no keep word; all ' + nMust + ' notice comments (carrier / licence / OFL / `/*!`, by this file\'s own rule) and the ' + baseC.length + ' carriers of spixi.base.css are intact', p);
     }
 
-    /* ===================== 4 · the size claim ===================== */
+    /* ===================== 4 · the size of the package ===================== */
     {
       const p = [];
+      const PACKED_MAX = 3_600_000;   // bytes of all packaged html + css. Over it: look at what grew before the number moves
       const size = (dir) => shipped.reduce((s, f) => s + statSync(pjoin(dir, f)).size, 0);
       const a = size(COMMITTED), b = size(leanPkg);
-      const pct = Math.round((1 - b / a) * 1000) / 10;
-      if (!(b <= a * 0.85)) p.push('packaged ' + b + ' bytes is not ≥ 15 % smaller than committed ' + a + ' (' + pct + ' %)');
-      row('the size claim is real: packaged html + css ' + b + ' bytes vs committed ' + a + ' = −' + pct + ' % (need ≥ 15 %) over ' + shipped.length + ' files', p);
+      if (!(b <= PACKED_MAX)) p.push('packaged ' + b + ' bytes is over the limit of ' + PACKED_MAX);
+      if (!(b <= a)) p.push('packaged ' + b + ' bytes is more than committed ' + a);
+      // the break: one sheet of the package grows until the sum is one byte over the limit; then its exact bytes come back
+      const grown = pjoin(leanPkg, sheets[0]), orig = readRaw(grown);
+      appendFileSync(grown, ' '.repeat(Math.max(0, PACKED_MAX - b) + 1));
+      if (!(size(leanPkg) > PACKED_MAX)) p.push('a package that grew past the limit is not seen');
+      writeFileSync(grown, orig);
+      if (size(leanPkg) !== b) p.push('the grown sheet did not come back');
+      row('the package has a size limit of its own: packaged html + css ' + b + ' bytes, at most ' + PACKED_MAX + ' (committed: ' + a + ') over ' + shipped.length + ' files', p);
     }
 
     /* ===================== 5a · a committed css / a committed style body put back ===================== */

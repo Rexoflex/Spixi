@@ -1,5 +1,4 @@
-/* c-history — lazy pagination spinner row (#86). Sits at the very top of the
-   message list while a history page loads. */
+/* c-history: the row with a spinner at the top of the messages while older ones are loaded. */
 
 .c-history-loading {
   display: flex;
@@ -16,5 +15,5 @@
 }
 @keyframes c-history-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .c-history-loading__spinner { animation-duration: 1600ms; } /* button-spinner parity */
+  .c-history-loading__spinner { animation-duration: 1600ms; } /* slower, like the spinner of a button */
 }

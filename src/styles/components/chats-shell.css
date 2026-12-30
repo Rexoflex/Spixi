@@ -1,6 +1,5 @@
-/* c-chats-shell — Chats flow shell scaffold: list container + empty state.
-   The contact-request row is its own component (contact-request.css, step 3).
-   Semantic tokens only. Spec: docs/chats-shell-spec.md. */
+/* c-chats: the list of chats with its empty state (docs/chats-shell-spec.md). A contact request has its own
+   file, contact-request.css. */
 
 .c-chats-list { display: flex; flex-direction: column; }
 
@@ -13,10 +12,9 @@
   line-height: var(--line-height-body-md);
 }
 
-/* ★ DT-1 A (Damir 2026-10-12, the "Spixi v1 Desktop Additions" render): the DESKTOP section heads — "Pinned · n" and
-   "Chats · n", only while at least one chat is pinned (chats-shell.js chatsRenderPlan; the host passes opts.sections on
-   desktop only, so a phone never builds one). A button: the chevron says the fold (down = open), the count is the
-   section's rows. Quiet label ink; it never competes with a row. */
+/* The heads "Pinned" and "Chats" with the number of their rows, on desktop only and only while a chat is pinned
+   (chatsRenderPlan in chats-shell.js). Each is a button, and its chevron shows if the part is open. Quieter
+   than any row. */
 .c-chats-section {
   display: flex;
   align-items: center;
@@ -34,7 +32,7 @@
   color: var(--text-neutral-02);
 }
 .c-chats-section svg { flex: none; color: var(--icon-neutral-02); }
-/* #46 r1 (A-7): the head is a full-width child of the scroller, which clips the global +2 px outline — draw it inside */
+/* The head fills the scroller, which would clip a ring outside it, so the ring is drawn inside. */
 .c-chats-section:focus-visible { outline-offset: calc(-1 * var(--outline-width-2)); border-radius: var(--radius-8); }
 .c-chats-section__count { font-weight: var(--font-weight-regular); }
 [dir="rtl"] .c-chats-section[aria-expanded="false"] svg { transform: scaleX(-1); }   /* the folded chevron points along the reading direction */

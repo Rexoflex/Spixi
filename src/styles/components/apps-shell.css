@@ -1,5 +1,5 @@
-/* c-apps-list — installed apps container. A column of rows (list) or a 2-up grid
-   of cards (grid), switched by [data-layout] set from state.layout (spec §2.1). */
+/* c-apps-list: the installed apps, one column of rows or a grid of cards with two columns; data-layout says
+   which. */
 
 .c-apps-list {
   display: flex;
@@ -24,9 +24,8 @@
 }
 .c-apps-list[data-layout="grid"] .c-apps-empty { grid-column: 1 / -1; }   /* empty spans both columns */
 
-/* NOTHING INSTALLED — the illustrated c-empty-state (not the no-search-match note).
-   The list grows to fill the scroller so the state sits optically centred instead of
-   hanging off the top; in grid layout it spans both tracks. */
+/* No app is installed: the list fills the scroller. The empty state itself stands at its top (empty-state.css).
+   In the grid it goes over both columns. */
 .c-apps-list[data-empty] {
   flex: 1;                 /* when the scroller is a flex column (demo shell) */
   min-height: 100%;        /* when it is a plain block scroller (home shell) */

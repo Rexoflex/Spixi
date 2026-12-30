@@ -1,17 +1,14 @@
-/* c-shared — SHARED MEDIA · FILES · LINKS (★★ #1106, session 1 part 5). Lives inside chat info's inset-grouped
-   language (the label outside, one --surface-card per group, 12 radius, rows full-bleed in the card) and in the
-   "See all" view. Every colour is a role token; the card pair carries hover/press (#878). */
+/* c-shared: the media, files and links of a chat, on the chat info page and in the "See all" view. On the info
+   page they look like its other groups: the label outside, one card, rows over its full width. */
 .c-shared { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* ★ G-6 (#1119, Damir picked render 1 — Telegram's shared media in our tokens): the kind chips switch the panel in
-   place; files and links keep the card + rows.
-   ★★ A4 (Damir #1132, G-6 option 3 "inset gallery"): the MEDIA panel no longer breaks out of the body's inline
-   padding — it is inset to the CARD column, 4 px gaps, every tile its own r8 (the .c-shared__tile default), no card
-   around it. The chips sit +12 px further from the danger card (chat-info.css). Reversal = the G-6 edge rule. */
+/* The chips change what is shown below them. Files and links are a card with rows; the media are a grid in line
+   with the cards, with 4px between the pictures and no card around it. */
 .c-shared__chips { display: flex; gap: var(--spacing-8); overflow-x: auto; scrollbar-width: none; }
 .c-shared__chips::-webkit-scrollbar { display: none; }
 .c-shared__chip { flex: none; }
-/* (#46 r2 R2-M2) a role=tab chip is SELECTED by aria-selected (no aria-pressed, r1 B7) — the chip's selected pair, here.
-   ★ S20G r1 B-3: + the See-all tab; every state names the ink (the generic .c-chip hover / press ink read 3.44 in dark) */
+/* These chips are tabs, so they are selected by aria-selected and not by aria-pressed, and the selected look of
+   a chip is repeated here. Every state names its ink: the general hover ink reads 3.44:1 on the hover fill in
+   dark. */
 .c-shared__chip[aria-selected="true"]:not(:disabled),
 .c-shared-list__tab[aria-selected="true"] {
   background: var(--surface-action-tonal-default);
@@ -33,7 +30,7 @@
   border-color: var(--outline-action-pressed);
   color: var(--text-chip-selected);
 }
-@supports (color: color-mix(in srgb, red, blue)) {   /* ★ S20G N-2: as chip.css */
+@supports (color: color-mix(in srgb, red, blue)) {   /* as in chip.css */
   .c-shared__chip[aria-selected="true"]:not(:disabled),
   .c-shared-list__tab[aria-selected="true"] {
     background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-action-tonal-default), var(--chip-lift-ink) 6%), var(--surface-action-tonal-default));
@@ -52,19 +49,16 @@
     border-color: color-mix(in srgb, var(--outline-action-pressed) 80%, transparent);
   }
 }
-.c-shared__chips > .c-chip { max-width: none; }   /* GATE 58: a SCROLLING chip row opts out of the chip cap (#841) */
+.c-shared__chips > .c-chip { max-width: none; }   /* a row that scrolls takes the limit of chip.css off */
 .c-shared__panel { display: flex; flex-direction: column; gap: var(--spacing-8); }
 .c-chat-info__body .c-shared[data-kind="media"] .c-shared__panel > .c-shared__grid {
   gap: var(--spacing-4);
   padding: 0;
 }
-/* (#46 r1 B6) the focus ring INSIDE the tile, above its neighbours — the tight gaps would hide the global ring.
-   ★ #1203 r1 (B-2): since #1203 the picture is position: absolute, and a positioned child paints OVER its parent's own
-   outline — keyboard focus on a PHOTO tile was invisible. The ring is now the tile's ::after: a later positioned box
-   above the picture (z-index 1 inside the tile's focus stacking context), the SAME 2 px at the same place (outline
-   offset -3 = 1 px to 3 px inside the edge → inset 1 px + a 2 px border), a border (not a box-shadow) so forced-colors
-   mode keeps it; pointer-events none (a tap still reaches the button). The tile's own outline is off so a glyph tile
-   does not draw two rings. */
+/* The focus ring is inside the tile, because the gaps are too narrow for the usual one. It is on ::after,
+   because the picture is positioned and would cover an outline of the tile. A border and not a shadow, so that
+   it also shows in forced colours. The own outline of the tile is off, or a tile with a glyph would have two
+   rings. */
 .c-shared__tile:focus-visible { outline: none; z-index: 1; }
 .c-shared__tile:focus-visible::after {
   content: '';
@@ -115,11 +109,8 @@
   padding: 0;
   cursor: pointer;
 }
-/* ★ #1203 (Damir, Android 2026-10-05: a TALL screenshot ran out of its grid cell, down over the next row). Mechanism:
-   `height: 100%` of a tile whose height comes only from `aspect-ratio` is a percentage of an INDEFINITE height → it
-   resolves to auto = the picture's natural height, and that content height feeds the grid row track, so a very tall
-   picture grew its row. The picture is now taken OUT of the flow (absolute, inset 0) — it can no longer size the tile;
-   the tile stays the 1 : 1 square and object-fit: cover crops it. */
+/* The picture is out of the flow, so it can never size its tile. With `height: 100%` in the flow a tall picture
+   would make its whole row higher, because the height of the tile comes only from aspect-ratio. */
 .c-shared__tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .c-shared__rows { display: flex; flex-direction: column; }
 .c-shared__row {
@@ -151,17 +142,15 @@
   .c-shared__row:hover, .c-shared__all:hover { background: var(--surface-card-hover); }
 }
 .c-shared__row:active, .c-shared__all:active { background: var(--surface-card-pressed); }
-/* ★ S20G NIT (#46 r1): the file tile's format tag stands on the ROW's ground — it follows the row into hover / pressed
-   (it kept --surface-card: a visible patch on the hovered row). Same media gate as the row's own hover. */
+/* The tag on the tile of a file has the ground of its row, also while the row is hovered or pressed. */
 @media (hover: hover) and (pointer: fine) {
   .c-shared__row--file:hover { --file-tile-ground: var(--surface-card-hover); }
 }
 .c-shared__row--file:active { --file-tile-ground: var(--surface-card-pressed); }
-/* ★ S20G Q-1 / B-5: the file type tile + the file name / meta type live in file-tile.css (contact_details links it). */
-/* chat info › Files: the Downloads row rhythm (tile + 14 gap, 12 block padding → 68 px), the card's own 12 px inline
-   padding kept so the tile lines up with the other chat-info rows. No row-to-row line: #968 (no lines between rows of
-   the same card on chat info) outranks the Downloads hairline. */
-.c-shared__row--file { gap: 14px; padding-block: var(--spacing-12); }   /* sanctioned: 14 = the Downloads row gap (the render) */
+/* The tile and the text of a file are in file-tile.css. */
+/* On the chat info page a file row has the rhythm of the Downloads page, but the inset of the card, so that the
+   tile lines up with the other rows. There is no line between the rows, as in every card of that page. */
+.c-shared__row--file { gap: 14px; padding-block: var(--spacing-12); }   /* sanctioned: 14, the gap of a row on the Downloads page */
 .c-shared__row--file .c-shared__row-text { gap: var(--spacing-2); }
 
 /* —— "See all" —— one structure: the phone takeover and the desktop pane */
@@ -190,9 +179,9 @@
   font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
-/* selected: with the chip, above (★ S20G r1 B-3) */
+/* The selected look is above, with the chip. */
 .c-shared-list__panel { flex: 1; overflow-y: auto; padding: 0 var(--spacing-16) var(--spacing-16); }
 .c-shared-list__panel > .c-shared__rows { background: var(--surface-card); border-radius: var(--radius-12); overflow: hidden; }
 .c-shared-list__panel > .c-shared__grid { padding: 0; }
-/* a glyph tile in "See all" sits on the SCREEN, not on a card — give it the card ground so it reads (render, #1106) */
+/* A tile with a glyph stands on the screen here and not on a card, so it needs the ground of a card to be seen. */
 .c-shared-list__panel .c-shared__tile[data-glyph] { background: var(--surface-card); }

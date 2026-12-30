@@ -1,8 +1,7 @@
-/* S20 F (#1378): formatted text in the bubble (msg-format.js) + the composer's Aa format bar (format-bar.js).
-   ★ S20F W-11 (#1409): inline code = an OUTLINE chip, no fill (the @-mention is the filled pill); the block keeps the
-   quote fill + a 3 px start rule. Rule ink: received --outline-fmt-code · sent --outline-on-hero.
-   The bar is a full ROW of the composer (its flex line), so the composer grows and the slot observer lifts the
-   log. Phone: UNDER the field — the system text menu floats above the selection. Desktop: above the field. */
+/* Formatted text in a bubble (msg-format.js) and the format bar of the composer (format-bar.js). Inline code
+   has an outline and no fill, because the filled pill is a mention; a block has the fill of a quote with a rule
+   at its start. The bar is a row of the composer. On a phone it is below the field, because the system menu for
+   a selection floats above; on desktop it is above the field. */
 .c-fmt-b { font-weight: var(--font-weight-semibold); }
 .c-fmt-i { font-style: italic; }
 .c-fmt-s { text-decoration: line-through; }
@@ -20,9 +19,9 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   overflow-wrap: anywhere;
-  white-space: break-spaces;   /* ★ S20G Q-4 (#1413 ①): the wrap space stays in the line (normal hangs it), so the outline never passes the text edge */
+  white-space: break-spaces;   /* the space at a line break stays in the line, so that the outline does not pass the edge of the text */
 }
-/* a block: as typed, WRAPS in the bubble — ★ S20G F-5 (b): was white-space: pre + a sideways scroll (overflow-x / overscroll / scrollbar) */
+/* A block shows the text as it was typed and wraps inside the bubble. */
 .c-fmt-pre {
   display: block;
   max-width: 100%;
@@ -108,7 +107,7 @@
 .c-fmtbar__btn[data-fmt="strike"] { text-decoration: line-through; }
 
 /* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* sanctioned-block: the fixed colours of the bar's art */
 /* ── the format bar and the code ── */
 /* the format bar: a full row */
 .c-fmtbar { border: 0; background: radial-gradient(200px 90px at 0 0, var(--nt-tint-a), transparent), radial-gradient(200px 90px at 100% 100%, var(--nt-tint-b), transparent), var(--nt-surface); box-shadow: inset 0 1px 0 var(--nt-top), 0 14px 30px -12px rgba(10, 14, 50, .45), 0 2px 6px rgba(10, 14, 50, .14); border-radius: 18px; padding: 4px; gap: 4px; transform-origin: 50% 100%; animation: fmt-in 220ms var(--easing-decelerate); }

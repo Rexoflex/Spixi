@@ -1,5 +1,4 @@
-/* c-attach — composer ⊕ attach sheet: 3-column tile grid (#87①).
-   Tiles = creation verbs; medallion recipe shared with app-icon/sysnotice. */
+/* c-attach: what the + of the composer opens, a grid with three columns. */
 
 .c-attach {
   display: grid;
@@ -51,14 +50,9 @@
   text-align: center;
 }
 
-/* ═══ ★ #705 (Session G, Damir): the TRAY — the grid UNDER the composer ═══════
-   In the document flow, directly after .c-composer, so the conversation shrinks
-   above it the way it does for the keyboard. The slot is a literal because it is
-   the keyboard's height class, not a layout token (sanctioned, one place).
-   ★★ S20 A (#1378, A1): NO HEIGHT TRANSITION. The tray takes its full height in the
-   frame it opens (data-open lands with data-tray-open) and the rise is a TRANSFORM
-   slide run by attach-sheet.js — a `height` transition re-laid out the whole log on
-   every frame (the slot observer → --composer-h → #messages::after). */
+/* ═══ The tray: the grid below the composer ═══ It is in the flow of the page, so the chat shrinks above it as
+   it does for the keyboard. It has no transition of its height: it takes the full height in one frame and rises
+   by a transform (attach-sheet.js), because a moving height would lay out the whole log on every frame. */
 .c-attach-tray {
   flex: none;
   height: 0;
@@ -67,26 +61,23 @@
   background: var(--surface-composer);
   border-top: var(--outline-width-1) solid var(--outline-neutral-01);
   padding-inline: var(--spacing-16);
-  /* ★ S20F W-9 (#1409): the slot's layer — the log's positioned internals (photo cells, stamps: z 1–3) painted OVER a
-     z-auto tray. Never isolation on #messages (message-menu.css: the lift must clear the scrim). */
+  /* Above the inner layers of the log (the photos and their stamps have z-index 1 to 3). Do not isolate
+     #messages instead: a lifted bubble must come above the dimming (message-menu.css). */
   position: relative;
   z-index: var(--z-10);
 }
-/* ★ Session AE: max(the keyboard slot, the tray's own tiles). `--tray-content-h` is measured and
-   published by attach-sheet.js at mount (publishTrayContentHeight); without it the slot alone
-   stands, as before. The slot: the keyboard's MEASURED height once one has been seen
-   (chat.html rememberKbSlot), the 268 literal until then — and 268 is SHORTER than two tile rows
-   plus the AND-45 nav-bar padding on a three-button phone, which is why this is a max(). */
+/* As high as the keyboard, or as its own tiles when they need more. The keyboard's height is measured once one
+   has been seen (rememberKbSlot in chat.html), and is 268px until then; attach-sheet.js publishes the height of
+   the tiles. On a phone with a navigation bar 268px is too low for two rows, hence max(). */
 .c-attach-tray[data-open] { height: max(var(--kb-slot-h, 268px), var(--tray-content-h, 0px)); } /* sanctioned: the keyboard-slot class */
-.c-attach-tray[data-instant] { transition: none; } /* #721: swapped with the keyboard, not animated */
+.c-attach-tray[data-instant] { transition: none; } /* changes places with the keyboard, without motion */
 .c-attach-tray .c-attach {
   gap: var(--spacing-12) var(--spacing-8);
-  padding: var(--spacing-8) 0 calc(var(--spacing-16) + var(--safe-bottom, 0px));   /* ★ Session Z: STAYS 16 while the sheets went to 24 (#884 ①) — the tray fills a FIXED keyboard-height slot with overflow hidden, so a bigger foot would be subtracted from its grid, not added below it (#46 loop, reviewer MINOR-10) */
+  padding: var(--spacing-8) 0 calc(var(--spacing-16) + var(--safe-bottom, 0px));   /* 16 and not the 24 of a sheet: the height of the tray is fixed, so a larger foot would take room from the grid */
 }
 .c-attach-tray .c-attach__medallion { width: 56px; height: 56px; }
-/* the tray owns the home-indicator inset while it is open — the composer above it
-   is no longer the bottom-most chrome. A DATA ATTRIBUTE the tray writes, not :has()
-   (topbar.css:252 — the house rule: nothing may silently break on a WebView without it). */
+/* While the tray is open it owns the inset of the home bar, because the composer is not the lowest part. The
+   tray writes the attribute; :has() would fail silently on an older WebView. */
 .c-composer[data-tray-open] { padding-block-end: var(--spacing-8); }
 @media (prefers-reduced-motion: reduce) {
   .c-attach-tray { transition: none; }

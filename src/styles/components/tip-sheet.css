@@ -1,7 +1,5 @@
-/* c-tipsheet — chat tipping, #26-lite (docs/tipping-spec.md, #138).
-   Requires chip.css (amount options are c-chips — #50 tonal selected).
-   Damir round 1: roomier sheet (gap 24, padded), amount options sized up to real
-   44px equal-width targets, extra clearance before the CTA (misclick guard). */
+/* c-tipsheet: the sheet for a tip (docs/tipping-spec.md). The amounts are chips, so chip.css must be linked.
+   There is room between them and the button, so that a missed tap does not pay. */
 
 .c-tipsheet {
   display: flex;
@@ -18,18 +16,13 @@
   line-height: var(--line-height-label-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
-  /* ★ #589 (Damir F5 2026-08-26): "a nick ellipsizes at the END, on overflow only."
-     The SENTENCE still wraps — the round-2 review showed that ellipsizing it whole ate
-     the verb in every locale that puts {name} first. Only the NAME truncates, below. */
+  /* The sentence wraps and only the name is cut: in many languages the name comes first, and cutting the
+     sentence would lose the verb. */
   overflow-wrap: anywhere;
 }
-/* the payee NAME inside the title: one line, ellipsized at its end. `inline-block` is
-   what gives it a box to overflow; `max-width: 100%` keeps it inside the title's line
-   box, which is what preserves the #569 anti-sideways-scroll guarantee. `vertical-align`
-   keeps the baseline aligned with the words around it. */
-/* ★★ #610 round 2: the ACTION, beside the name. One step back in weight AND in ink —
-   the pair is what makes the line parse as "who" then "what", and colour is the half
-   that survives a font whose 600 and 700 are close. */
+/* The name: one line with dots at its end. inline-block gives it a box that can overflow, and max-width keeps
+   it inside the title, so that the sheet cannot scroll sideways. */
+/* The words beside the name are one step lighter and quieter, so that the line reads as "who" and then "what". */
 .c-tipsheet__titleverb {
   font-weight: var(--font-weight-regular);
   color: var(--text-neutral-02);
@@ -41,14 +34,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* ★★ #610 (device evidence 12d): THE NAME AND THE VERB READ AS ONE STRING.
-     The de-de title renders "Testan…oo  Trinkgeld geben" — Damir read that as the
-     sheet repeating "tip user" beside the nickname, and he was right to: the name was
-     a bare span with no font properties of its own, so it inherited the title's size
-     and weight exactly, and nothing marked where the name ended and the action began.
-     English hid it because the verb leads there; de-de puts {name} first, so the sheet
-     opened with a name and buried the action after it.
-     One step of weight is enough to give the line a subject and a predicate. */
+  /* Bold, so that the name stands apart from the words. Some languages put the name first, and without this the
+     two would read as one string. */
   font-weight: var(--font-weight-bold);
 }
 .c-tipsheet__excerpt {
@@ -60,27 +47,12 @@
 }
 
 .c-tipsheet__chips { display: flex; flex-wrap: wrap; gap: var(--spacing-8); }
-/* amount options: c-chips sized UP to full 44px equal-width targets — money
-   choices deserve button-scale hits, not tag-scale (Damir round 1); the #50
-   tonal selected wash + outline vocabulary still carries the brand */
+/* The amounts are chips in the size of a button: 44px high and as wide as the row lets them be, because they
+   choose money. */
 .c-tipsheet__chips .c-chip {
-  /* ★★ #610 (device evidence 12c, de-de, iPhone 15): THE FOURTH CHIP WAS CUT OFF.
-     `flex: 1 1 0` makes every chip's hypothetical size ZERO, so four chips always "fit"
-     one line whatever their labels say — the `flex-wrap: wrap` above could never fire —
-     and `.c-chip` is `white-space: nowrap` with no `overflow`, so the label simply
-     painted outside its own box and off the screen edge. Three escapes, all closed.
-     In de-de "Benutzerdefiniert" is 17 characters against ~60px of room.
-     ⚠ It is a LAYOUT defect, not a translation-length one. A shorter German word would
-     only have hidden it, and the next locale would have found it again.
-     ⚠ ROUND 2 — WHAT THIS ACTUALLY DOES, measured, because the first version of this
-     comment claimed "English is unchanged" and that was FALSE. `flex-basis: auto` sizes
-     each chip to its CONTENT, so in English the row goes from four equal 84.3px chips to
-     74/74/86/103, and in de-de the long chip wraps to a second row and, alone on that
-     line with flex-grow, fills the full width. Both are inside the verdict's sanctioned
-     set ("the row needs to wrap, scroll, or drop to a 2×2") and neither can clip — but
-     it IS a deviation from the equal-width intent stated 14 lines above, and it is
-     Damir's call to keep or reverse, with the numbers in front of him. Reversing is one
-     declaration; the label ellipsis below then carries the German case instead. */
+  /* A basis of `auto` and not 0: with 0 all chips always "fit" one line, the row never wraps, and a long label
+     runs out of its chip and off the screen. So the chips are as wide as their words and share the rest of the
+     row; in some languages one of them takes a second line. */
   flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
@@ -89,14 +61,8 @@
   font-size: var(--font-size-body-lg);
   border-radius: var(--radius-12);
 }
-/* ★★ #610 round 2 (adversarial review): THE ELLIPSIS WAS INERT, and measurably so.
-   `overflow`/`text-overflow` were on `.c-chip`, which is `inline-flex` — blockified to
-   `flex` as a flex item — and `text-overflow` applies to a block container. The label is
-   its own `<span class="c-chip__label">` child (chip.js), and that child kept
-   `overflow: visible; text-overflow: clip` with `min-width: auto`, so it could not
-   shrink either. Measured with a 48-character label the chip clipped at BOTH ends
-   (`justify-content: center`) with no "…", losing the START of the word — worse than an
-   end truncation on an option label. The declarations belong here. */
+/* The dots belong here and not on the chip: the chip is a flex box, where text-overflow does nothing, and a
+   long label would be cut at both ends. */
 .c-tipsheet__chips .c-chip .c-chip__label {
   min-width: 0;
   overflow: hidden;
@@ -104,13 +70,12 @@
 }
 .c-tipsheet__chips .c-chip::after { content: none; }   /* real-size target — no hit-area extender needed */
 
-/* clearance before the money button: gap-24 + this margin ≈ 40px — a stray tap
-   below the chips lands on nothing (Damir round 1 misclick guard) */
+/* About 40px above the button, so that a tap just below the chips hits nothing. */
 .c-tipsheet > .c-button { margin-block-start: var(--spacing-16); }
 
 .c-tipsheet__customrow { display: flex; align-items: center; gap: var(--spacing-12); }
-/* ghost = space reserved, nothing shown: the sheet opens at its FULL size and
-   picking Custom never grows it (Damir round 2 — no reflow under the finger) */
+/* The room for the own amount is always kept, so that the sheet does not grow under the finger when it is
+   chosen. */
 .c-tipsheet__customrow[data-ghost] { visibility: hidden; }
 .c-tipsheet__custom {
   flex: 1; min-width: 0;
@@ -121,7 +86,7 @@
   background: var(--surface-neutral-02);
   color: var(--text-neutral-01);
   font-family: var(--font-primary);
-  font-size: var(--font-size-heading-md);                  /* money entry stays the hero (send parity) */
+  font-size: var(--font-size-heading-md);                  /* the amount is the largest text here, as in Send */
   line-height: var(--line-height-heading-md);
   font-weight: var(--font-weight-semibold);
 }

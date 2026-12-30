@@ -1,14 +1,9 @@
-/* ★ ON-1 (#1421 (4), #1422) — Sora latin-ext, the LAUNCH shell only.
-   The launch titles use --font-display (Sora) and now carry the user's name and the
-   translated slide titles; the bundled Sora face (base.css) is the Latin subset only, so
-   č š ž ć đ ė ą į ų ū fell back to a system font in the middle of a word. This is the
-   second face of the SAME family with a latin-ext unicode-range: the browser fetches it
-   only for those code points, the Latin file keeps everything else. Cyrillic and CJK stay
-   on the system font (decided).
-   Source: @fontsource-variable/sora 5.3.0, files/sora-latin-ext-wght-normal.woff2
-   (15.5 KB, SIL OFL 1.1 — src/assets/fonts/SORA-OFL.txt). Linked by src/shells/launch.html
-   ALONE (after base.css): the build inlines the font file of a linked sheet as a data: URI
-   (scripts/lib/inline.mjs), and every other shell must not carry the bytes. */
+/* The wider Latin letters of Sora (č š ž ć đ ė ą į ų ū) for the launch shell. The titles there hold the user's name and
+   translated text, and the Sora face in base.css has only the basic Latin set, so such a letter would change the font in
+   the middle of a word. The browser takes this file only for these letters. Cyrillic, Chinese and Japanese stay in the
+   system font. Source: @fontsource-variable/sora 5.3.0,
+   files/sora-latin-ext-wght-normal.woff2 (15.5 KB, SIL OFL 1.1 — src/assets/fonts/SORA-OFL.txt).
+   Link it only from src/shells/launch.html, after base.css: the build puts the font of a linked sheet into the page. */
 @font-face {
   font-family: 'Sora';
   src: url('../assets/fonts/sora-latin-ext-wght-normal.woff2') format('woff2'); /* plain 'woff2': Safari rejects 'woff2-variations' (the base.css note) */

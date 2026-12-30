@@ -1,12 +1,11 @@
-/* c-word-tip — ★ V1A-M (M2): the new-word tip on the Chats screen (word-tip.js). Damir's dial 2026-10-15 = style A, the
-   QUIET card: the card ground + a hairline outline, the info glyph in the info ink, body-sm text, a ✕ with a 44×44 hit
-   area (padding + negative margin — the card stays compact). Semantic tokens only. */
+/* c-word-tip: the tip about new words in the chat list (word-tip.js): a quiet card with a glyph, a text and a
+   ✕. The ✕ has a hit area of 44px by padding and a negative margin, so that the card stays low. */
 
 .c-word-tip {
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-8);
-  /* #46 r1 B-NIT-5: logical properties — the ✕ keeps the narrow side in RTL too */
+  /* logical, so that the ✕ keeps the narrow side in both text directions */
   margin-block: var(--spacing-4) var(--spacing-12);
   margin-inline: var(--spacing-16);
   padding-block: var(--spacing-12);
@@ -18,8 +17,7 @@
 }
 /* inside the empty Chats state (a centred column): full width of the column, its own side gutter */
 .c-empty-state > .c-word-tip { align-self: stretch; margin-inline: 0; }
-/* #46 r1 B-NIT-5: on desktop the rows and the request cards sit in an 8 px gutter (chatlist-item.css) — the tip under a
-   card takes the same inset, so its edges line up with the card above it */
+/* On desktop the rows of the list stand 8px from the edge, and the tip lines up with them. */
 :root[data-desktop] .c-chats-list > .c-word-tip { margin-inline: var(--spacing-8); }
 
 .c-word-tip__glyph {
@@ -42,7 +40,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;                      /* sanctioned: minimum touch target (the glass-card ✕ precedent) */
+  width: 44px;                      /* sanctioned: the smallest touch size */
   height: 44px;
   margin-block: calc(-1 * var(--spacing-12));
   padding: 0;
@@ -53,14 +51,14 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* hover guarded per #43 (AND-18 pointer: fine) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-word-tip__close:hover { background: var(--surface-interactive-hover); }
 }
 .c-word-tip__close:active { background: var(--surface-interactive-pressed); }
 
 /* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* sanctioned-block: the fixed colours of the tip's art */
 /* ── the word tip in the language of the tip card ── */
 .c-word-tip {
   align-items: center; gap: var(--spacing-12);

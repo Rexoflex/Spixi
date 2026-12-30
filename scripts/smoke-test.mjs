@@ -8089,7 +8089,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     ok(/\[data-chat-pattern='contours'\]::before,\n\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*-webkit-mask-size: 140px 112px;[^}]*\n  mask-size: 140px 112px;/.test(ssCss)
       && !/\[data-chat-pattern='matrix'\]/.test(stripCssComments(ssCss))
       && /-webkit-mask-size: 110px 191px;/.test(ssCss)
-      && /THE FIRST RENDER WAS WRONG/.test(ssCss),
+      && /an inline style on the face does\s+nothing/.test(ssCss),
       '★ E1, RE-CHECKED by #774, ★ #997 re-base: the contours override is 160×120 (the 320×240 tile at half, aspect kept) and no matrix override remains. Superseded: the matrix override stays 144px and stays its own value, separate from the doodles rule above it — the two never agreed for a reason (144 from the 288px matrix tile, 110×191 from the doodles tile\'s own aspect) and merging them would couple two unrelated tiles to one number. Background absorbed Opacity, so the row holds THREE tiles and the tile is 120×64: re-derived by render, six candidates, both themes, and 144px is the most legible of them. ⚠ The comment recording that the FIRST of those renders was wrong is asserted too — it set mask-size on the face, not on its ::before, so it photographed six identical tiles, and its answer (96px) was shipped for about an hour before the corrected strip reversed it. A value re-derived and returned to its old number is indistinguishable from a value nobody checked, unless the check is written down');
   }
   {
@@ -8918,7 +8918,7 @@ console.log('#343 — instant chrome, first-commit fade, message window');
     /* Scope the check to the RELEASE rule. The reduced-motion block below it legitimately
        names every pressable selector, because `transition: none` there is the point. */
     const releaseRule = baseCss.slice(
-      baseCss.indexOf('/* The release transition for the three families'),
+      baseCss.indexOf('/* The release transition for the families that declare none'),
       baseCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     ok(releaseRule.length > 100
       && !/html:root \.c-button|html:root \.c-chip|html:root \.c-bottomnav__item|html:root \.c-chatlist-item|html:root \.c-txlist-item|html:root \.c-settings__row/.test(releaseRule),
@@ -16998,17 +16998,16 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        shared sheet — so the measured numbers move to the file that DOES draw the code,
        and the pin follows them there. Keeping the docblock beside a retired card is how
        a comment outlives the thing it describes. */
-    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* ★ N86 ① (Damir 2026-08-25)');
+    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* The geometry of the QR code');
     ok(rcvDoc.length > 400 && /4\.51px per cell/.test(rcvDoc) && /18\.05px quiet zone/.test(rcvDoc)
        && /16\.44px quiet zone/.test(rcvDoc) && /R\(√2−1\) = 6\.63px/.test(rcvDoc),
       '★ PIN-G HALF 2 (#591 rebase): the MEASURED numbers live in wallet-receive.css, the ONE file that still draws a QR card — 4.51px per cell, 18.05px and 16.44px of quiet zone, R(√2−1) = 6.63px of diagonal depth');
     ok(rcvDoc.length > 400 && !/185\/45/.test(rcvDoc) && !/≈3\.8px/.test(rcvDoc)
        && !/≈4\.7px of DIAGONAL/.test(rcvDoc) && !/≈45-module grid/.test(rcvDoc),
       '★ PIN-G HALF 2 (#46 loop §5): and it carries NONE of the three retired wrong numbers');
-    ok(!/★ N86 ① \(Damir 2026-08-25\)/.test(infoCssQ),
+    ok(!/The geometry of the QR code|px per cell/.test(infoCssQ),
       '★ #591: chat-info.css carries NO geometry docblock — it draws no QR card, and a comment that outlives its subject is the drift PIN-G exists to catch');
-    ok(!/★ N86 ① \(Damir 2026-08-25\)/.test(setCssQ) && /Batch E \(d\)/.test(setCssQ)
-       && /chat-info\.css/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
+    ok(!/The geometry of the QR code|px per cell/.test(setCssQ) && /QR/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
       '★★ PIN-G HALF 2 (#149③, Batch E rebase): settings-shell.css carries NO second geometry docblock — only the supersession note naming where the geometry now lives. A re-grown hub copy is the two-surfaces drift returning in the place hardest to see');
     /* ★ #575 REBASE, rewritten in place: the hub no longer has a QR affordance at all
        — the address left the hero entirely and lives behind ONE row. The note that has
@@ -26197,7 +26196,7 @@ console.log('Session I ③: the premium pass token batch');
   ok(/box-shadow: var\(--bubble-elevation\);/.test(bub) && /box-shadow: inset 0 0 0 1px var\(--border-bubble-received\), inset 0 0 0 1px var\(--outline-hairline\), inset 0 1px 0 var\(--highlight-top\), var\(--bubble-elevation\);/.test(bub) && !/--bubble-elevation: none/.test(tok),
     '★ 1c (+ #989): the lift rides the bubble (sent) and rides BESIDE the #427 hairline hook and the #989 dark edge pair (received) — the hook is intact, and the token is never `none` (a shadow list with `none` in it is invalid CSS)');
   /* 1d = A #2160C2, reversible */
-  ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /was #1956b2/.test(rdF('src/styles/tokens.css')),
+  ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /#1956b2 is the next stronger step/.test(rdF('src/styles/tokens.css')),
     '★ 1d = A: sent blue #2160C2 in both tokens (white text 5.97:1, meta 5.05:1), #1956b2 kept in the comments as the reversal (#735⑥ "reversibly")');
   /* 1e = (a′) Roboto tuned */
   ok(val('bubble-tracking') === '-0.2px' && /letter-spacing: var\(--bubble-tracking, var\(--tracking-body-md\)\);/.test(bub) && /--bubble-meta-weight: var\(--font-weight-medium, 500\);/.test(light),
@@ -27912,8 +27911,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && selLight.length === 1 && selLight[0].value === 'var(--surface-action-default)'
        && tickDark.length === 1 && tickDark[0].value === 'var(--neutral-10)'
        && tickLight.length === 1 && tickLight[0].value === 'var(--neutral-10)'
-       && /the recorded 3\.82:1 was measured against pure #ffffff/.test(tok5)
-       && /--icon-select-check = --neutral-10 #f9fafb, which measures 3\.66:1/.test(tok5)
+       && /the tick --icon-select-check \(#f9fafb\) reads 3\.66:1 on it/.test(tok5)
        && !/#507af9 holds a white tick at 3\.82:1/.test(tok5),
       '★ #46 r2 C1 (④): the selected-message disc and its tick are pinned TOGETHER WITH THEIR MEASUREMENT — dark --surface-select-check = --primary-500 (#507af9) under --icon-select-check = --neutral-10 (#f9fafb) = 3.66:1, over the 3:1 non-text floor. The recorded 3.82:1 was measured against pure #ffffff, an ink that does not paint here; the corrected number is in the token comment and in this suite\'s tick pin, and both are asserted here so the next drift cannot leave one of the three behind. Light is the action blue under the same white, 6.68:1');
 
@@ -27936,7 +27934,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const poisonNew5 = (withoutDarkBlocks(poisoned5).match(roleRead5) || []).length;
     const poisonOld5 = (commentBlind5(poisoned5).match(roleRead5) || []).length;
     ok(poisoned5 !== notice5 && cleanNew5 === 2 && poisonNew5 === 2 && poisonOld5 < 2
-       && /the two literals became ONE role, `--surface-notice-card`/.test(notice5)
+       && /The card has a role of its own, `--surface-notice-card`/.test(notice5)
        && /the same role as the base card rule/.test(notice5),
       '★★ #46 r2 C1 (⑤) → #884 ③ THE COMMENT-BLINDNESS TRAP: the two --surface-notice-card reads in system-notice.css (the base notice card and the gradient-ground card, the role that replaced two sanctioned literals) survive the light-slice derivation even when a docblock in that file spells out `[data-theme="dark"]` — which fix agent C did, for the honest reason that a comment explaining theme coverage has to name the theme, and two GREEN pins went red against correct code. Asserted DIFFERENTIALLY: the comment-aware derivation keeps ' + poisonNew5 + '/2 on the poisoned copy and the old comment-blind one keeps ' + poisonOld5 + '/2, so this pin cannot pass by both being broken. ⚠ It reads RAW and strips nothing — the trap is the comment');
   }
@@ -35960,9 +35958,9 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
     ok(JSON.stringify(walk('/* sanctioned: a */\n.a { color: #fff; } /* note */\n.b { color: #000; }')) === '[3]' && JSON.stringify(walk('/* sanctioned: a */\n\n.a { color: #fff; }')) === '[]',
       '★ GATE 64 walk-up fixture: a sanctioned comment above rule A does NOT reach rule B across a code line with a trailing comment (B stays reported), and DOES reach A across a blank line');
   }
-  ok(/tokenise-candidate \(#884 ③ `--surface-scrim-art`/.test(readFileSync(join(root, 'src/styles/components/apps-details.css'), 'utf8'))
+  ok(/sanctioned: a scrim over the cover of an app, the same in both themes/.test(readFileSync(join(root, 'src/styles/components/apps-details.css'), 'utf8'))
      && !/#0c1a4a;|#ffffff;/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/system-notice.css'), 'utf8'))),
-    '★ GATE 64 (#884 ③): the deferred rows are NAMED as tokenise-candidates where they sit, and the one row Damir picked (the notice card) carries NO literal any more — it reads --surface-notice-card');
+    '★ GATE 64 (#884 ③): the scrim over the cover of an app is NAMED where it sits, and the one row Damir picked (the notice card) carries NO literal any more — it reads --surface-notice-card');
 }
 
 /* ══ GATE 65 — SESSION Z: THE #884 LIST, THE #882 DIALS, THE FLAG FONT (L15b) ═══════════

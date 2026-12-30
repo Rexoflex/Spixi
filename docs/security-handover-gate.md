@@ -3364,6 +3364,14 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `LaunchPage.pushNewAccountPageDefaults` writes the automatic download Off | one EXISTING native pref gets the fixed "off" at create and restore, beside the pictures switch | **ours, safe:** only toward less; pin `pins-fixb4/b-defaults` b3, b5. Accepted: an account that an earlier build made over the preferences of another one can still hold that one's "always"; Settings shows it |
 | `desktop-anchors.js`: where the menu stands | none: inline position only | **ours, safe:** pin `pins-walkfix13/a-menu` |
 
+## Session cleancss (`cleancss`, #3511–#3513) — comments of the styles; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `scripts/quality/css-equal.mjs` (new) | none in the app: it runs `git show` and `git diff` on the given range and compares CSS tokens; writes nothing | **ours, safe:** read only |
+| All CSS files of `src/styles` and the built pages | none: comments only (`quality/css-equal.mjs`) | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
 ## Session lean5 (`lean5`, #3541–#3542) — the Mac compiles three files of `Platforms/iOS`; nothing new
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|

@@ -1,4 +1,4 @@
-/* c-txlist-item — wallet transaction row (docs/tx-row-spec.md, #55; states #23/#43). */
+/* c-txlist-item: one transaction in the wallet (docs/tx-row-spec.md). */
 
 .c-txlist-item {
   display: flex;
@@ -13,32 +13,30 @@
   font-family: var(--font-secondary);
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
-  /* 5c-ii: the press fill is base.css's ::before layer (chatlist-item.css) */
+  /* The press fill is on the ::before layer (base.css). */
 }
-/* W4a (#348): selected = the CHAT-ROW treatment exactly, kept beside this row's hover so the lists cannot drift. */
+/* Selected: the same as a selected chat. It stands beside the hover of this row, so keep it equal to
+   chatlist-item.css. */
 .c-txlist-item[aria-current] {
   background-color: var(--surface-action-tonal-default);
-  --mark-ring: var(--surface-action-tonal-default);   /* S20: the face badge's ring follows the row */
+  --mark-ring: var(--surface-action-tonal-default);   /* the ring of the badge on the face follows the row */
 }
 @media (hover: hover) and (pointer: fine) {
-  /* ★ #353: no hover tint on a selected row (:not() is load-bearing); transition-free (B-4) */
+  /* A selected row takes no hover colour (hence :not()), and there is no transition. */
   .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-interactive-hover); }
-  /* ★ #1171: the hovered row survives a live re-render (wallet-shell carryRowHover; see chatlist-item.css). */
+  /* A row that is replaced under a still pointer keeps its hover (carryRowHover in chatlist-item.js;
+     wallet-shell.js calls it). */
   .c-txlist-item[data-hover]:not([aria-current]) { background-color: var(--surface-interactive-hover); }
   .c-txlist-item:hover:not([aria-current]), .c-txlist-item[data-hover]:not([aria-current]) { --mark-ring: var(--surface-interactive-hover); }
 }
 
-/* #228: desktop row rhythm = chat rows (#226/R3) */
+/* The height of a chat row on desktop. */
 :root[data-desktop] .c-txlist-item { padding-block: var(--spacing-8); }
 
-/* ★ fixb2 item 6 (Mission Control n-20261116-desktop-txrow-inset-shape; DT-1 A #1393): on the DESKTOP the hover / selected / pressed
-   paint of a WALLET transaction row is the chat row's INSET ROUNDED SHAPE, exactly (chatlist-item.css `:root[data-desktop]
-   .c-chatlist-item`: margin-inline spacing-8, margin-block 1px, radius-12 — the SAME tokens, so the two lists cannot drift; pinned by
-   scripts/pins-fixb2/f-txrow.mjs, which reads both rules). Scoped to the wallet list (`.c-wallet-txlist > …`): the chat-info card
-   keeps its rows full-bleed and square, clipped by the card (chat-info.css, #149①). The press layer is `border-radius: inherit`
-   (base.css), so it follows. width:auto lets the margins sit inside the column (the base `width: 100%` would overflow). The side
-   padding drops by the same 8 px (wallet-shell.css gives the rows spacing-16, S14 #1291) so the row CONTENT stays on the wallet
-   column's one 16 px line, level with the search pill. Phones: no rule outside :root[data-desktop] — rows stay full width. */
+/* On desktop the hover, selected and press colours of a wallet row have the inset round shape of a chat row:
+   the same tokens as in chatlist-item.css, so keep the two equal. Only in the wallet list; on the chat info
+   page a card clips the rows. width: auto leaves room for the margins, and the padding is smaller by the same
+   8px, so that the content stays in line with the search field. */
 :root[data-desktop] .c-wallet-txlist > .c-txlist-item {
   width: auto;
   margin-inline: var(--spacing-8);
@@ -60,12 +58,12 @@
   color: var(--icon-neutral-01);
 }
 .c-txlist-item[data-type="received"] .c-txlist-item__direction {
-  border-color: var(--outline-amount-positive);   /* ★ #1048 */
+  border-color: var(--outline-amount-positive);
   color: var(--text-amount-positive);
 }
 .c-txlist-item[data-type="failed"] .c-txlist-item__direction { color: var(--text-error); }
 
-/* ★ S20 J2 (#1440): the wallet face, an avatar or the wallet disc (its circle: .c-marked__dot, avatar.css) */
+/* The face: an avatar, or the disc of the wallet. The mark in its corner is .c-marked__dot (avatar.css). */
 .c-txlist-item__face { width: var(--size-target-min); height: var(--size-target-min); }
 .c-txlist-item__face .c-avatar__initials { font-size: 17px; }
 .c-txlist-item__wallet {
@@ -84,7 +82,7 @@
 }
 
 .c-txlist-item__name {
-  /* #277 → Session I (#735⑦): chat-row name parity */
+  /* The size and weight of a name in the chat list. */
   font-size: var(--tx-name-size);
   line-height: var(--line-height-body-lg);
   letter-spacing: var(--tracking-body-lg);
@@ -102,7 +100,7 @@
   min-width: 0;
   overflow: hidden;
 }
-/* #286: the badge may shrink, its label ellipsizes (narrow desktop pane) */
+/* The badge may shrink in a narrow pane; then its label takes the dots. */
 .c-txlist-item__meta .c-badge { min-width: 0; }
 .c-txlist-item__meta .c-badge__label {
   min-width: 0;
@@ -116,7 +114,7 @@
   line-height: var(--line-height-body-sm);
   letter-spacing: var(--tracking-body-sm);
   color: var(--text-neutral-02);
-  /* #288: min-width 0, or the #286 belt clips it mid-glyph */
+  /* Without this the badge would be cut in the middle of a letter. */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -152,8 +150,8 @@
   color: var(--text-neutral-02);
 }
 
-.c-txlist-item[data-type="received"] .c-txlist-item__amount { color: var(--text-amount-positive); }   /* ★ #1048 */
-/* S20 J2: the unit, 72 %, muted (received keeps its green) */
+.c-txlist-item[data-type="received"] .c-txlist-item__amount { color: var(--text-amount-positive); }
+/* The unit is smaller and quieter; on a received payment it keeps the green. */
 .c-txlist-item__unit { font-size: 0.72em; font-weight: var(--font-weight-regular); letter-spacing: 0; color: var(--text-neutral-02); }
 .c-txlist-item[data-type="received"] .c-txlist-item__unit { color: inherit; }
 .c-txlist-item[data-type="pending"] .c-txlist-item__amount { color: var(--text-neutral-02); }
@@ -164,7 +162,8 @@
   font-weight: var(--font-weight-regular);
 }
 
-/* ★ #1008 (U-04): too narrow for word + date → an icon-only chip; the label is VISUALLY hidden (still the name) */
+/* Too narrow for the word and the date: only the glyph of the badge shows. The label is hidden from the eye
+   only; it is still the name. */
 .c-txlist-item__meta[data-compact] .c-badge__label {
   position: absolute;
   width: 1px;

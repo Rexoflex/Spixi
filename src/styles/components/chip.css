@@ -1,5 +1,4 @@
-/* c-chip — mirrors Figma chip/{small,large} + code-first selected/disabled
-   (docs/chip-search-spec.md, DECISIONS #50). Semantic tokens only. */
+/* c-chip in two sizes, with a selected and a disabled state (docs/chip-search-spec.md). */
 
 .c-chip {
   display: inline-flex;
@@ -11,41 +10,31 @@
   background: var(--surface-neutral-01);
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
-  font-weight: var(--chip-weight);   /* ★ Session I (#735 P.S.) → #1148 (1): 500 (the token) */
+  font-weight: var(--chip-weight);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   white-space: nowrap;
   position: relative;
-  /* ★★ #841 / AND-44 (Damir's screenshot, group create): a member chip labelled
-     "Androoo 🗻🔥 Androoo Androoo Androoootururururuurru" ran off the screen edge and
-     took its remove × with it — the × was clipped away, so the member could not be
-     removed. A nick is network-supplied (#140 family), so the guard belongs here rather
-     than on any assumption about length.
-     THREE declarations, and all three are load-bearing: a flex item's automatic minimum
-     size is its MIN-CONTENT, and min-width beats max-width — so without `min-width: 0`
-     the cap below is inert against exactly the unbreakable label that causes this. The
-     cap is on the CHIP so the label ellipsizes while the × keeps its `flex: none` seat.
-     ⚠ THE DEFAULT IS DELIBERATE. A wrapping row must cap; a horizontal SCROLLER must
-     not, and the two scrollers opt out at their own definitions (.c-chats-header__filters,
-     .c-apps-discover__cats) rather than every wrapping row opting in — #838's lesson: a
-     new wrapping container then gets the safe behaviour for free, and a new scroller that
-     forgets to opt out shows a clipped label, not an unreachable control. */
+  /* A name in a chip comes from the network and can be very long; without a limit it would push the remove
+     button off the screen. `min-width: 0` is needed too, because the automatic minimum of a flex item is its
+     content and is stronger than max-width. The limit is on the chip, so the label takes the dots and the ×
+     keeps its place. A row that scrolls sideways must take the limit off again, as .c-chats-header__filters and
+     .c-apps-discover__cats do. */
   min-width: 0;
   max-width: 100%;
   /* 100ms intentional: micro-interaction, same rationale as chatlist row hover */
-  /* transform = the #343 press release; declared here so base.css never has to
-     out-specify (and therefore replace) this shorthand — see #346. */
+  /* transform is the end of a press (base.css). It stands here, because a rule in base.css that wins would
+     replace this whole shorthand. */
   transition: background-color var(--duration-100) var(--easing-standard),
               color var(--duration-100) var(--easing-standard),
               border-color var(--duration-100) var(--easing-standard),
               transform var(--duration-200) var(--easing-standard);
 }
 
-/* extended tap area (#50): chips are 26/30px visual (line-height + 8 padding
-   + 2 border), target must be 44 (--size-target-min); pseudo widens the hit
-   box vertically without visual change */
+/* The chip is 26 or 30px high, the touch area must be 44: the pseudo-element grows it up and down and changes
+   nothing that is seen. */
 .c-chip::after {
   content: '';
   position: absolute;
@@ -70,19 +59,15 @@
 }
 
 .c-chip__icon, .c-chip__dismiss { flex: none; }
-/* #841: the label is the ONLY part that gives. `white-space: nowrap` is inherited from
-   .c-chip, which is what makes the ellipsis render; min-width: 0 lets this inner flex
-   item shrink past its own min-content. Inert until something constrains the chip. */
+/* Only the label gives way: min-width: 0 lets it shrink, and nowrap comes from .c-chip. */
 .c-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* ★ #1361: a chip led by a face (contacts-shell.js adds the 24 px avatar + data-avatar); muted × */
+/* A chip with a 24px avatar in front (contacts-shell.js) has a quieter ×. */
 .c-chip > .c-avatar { flex: none; }
 .c-chip[data-avatar] { gap: 6px; padding-block: 3px; padding-inline: 3px var(--spacing-8); }
 .c-chip[data-avatar] .c-chip__dismiss { color: var(--icon-neutral-02); }
 
-/* count inside a filter chip (Damir 2026-07-09): a plain trailing NUMBER, sits
-   after the label via the chip's flex gap. Muted so the label stays primary; the
-   selected chip tints it with the chip text colour (inherits currentColor). */
+/* A plain number after the label, quieter than it; on a selected chip in full strength. */
 .c-chip__count { flex: none; opacity: 0.7; }
 .c-chip[aria-pressed="true"] .c-chip__count { opacity: 1; }
 
@@ -96,36 +81,19 @@
 .c-chip[data-readonly] .c-chip__icon { color: var(--icon-neutral-02); }
 .c-chip[data-readonly]::after { content: none; }   /* no expanded hit area — it's not a target */
 
-/* selected (toggle chips) — #50, Damir 2026-07-02: TONAL fill ("not too strong"),
-   action ink; pressed-on-unselected keeps its outline so the two stay distinct.
-   ★ I-2 (#358): the selected chip now carries an OUTLINE — a selected chip and a
-   tonal button both paint --surface-action-tonal-default, so "selected" and
-   "button" rendered identically (same disease as D-16 fix C, one ramp step
-   apart). The outline is a state ladder (default/hover/pressed). The border
-   SLOT already exists on every chip (--outline-width-1, transparent when
-   unused), so no layout shift — the #51 lesson.
-   ★ Loop r1 MAJOR-6: the selected PRESS keeps the DEFAULT fill — the old
-   tonal-pressed fill put the pressed outline at 2.31:1 in dark (200-on-500),
-   under the 1.4.11 bar exactly when the outline is doing its job. Press
-   feedback = outline default→pressed + ink + the #343 scale; the fill holds.
-   (Dial rider on the F5 checklist: say if the press wants its wash back.)
-   ★ Loop r1 MAJOR-7: every hover/active pair carries the SAME :not() chain —
-   the old ladder claimed "source order at equal specificity" while hover
-   out-specified active by one pseudo-class, so the pressed rung never painted
-   on a mouse. :not([data-readonly]) also stops display-tag chips (spans — they
-   match :active) from wearing the selected skin (loop r1 MINOR).
-   Contrast, non-text ≥3:1 (WCAG 1.4.11), smoke #358 — the plain (no color-mix) outline vs the fill:
-   light rest 600-on-100 = 4.73 · hover 700-on-200 = 6.28 · press 800-on-100 = 9.67
-   dark  rest 400-on-800 = 5.47 · hover 300-on-600 = 3.44 · press 200-on-800 = 8.62
-   ★ S20G N-2 (r1 B-4): the color-mix 60 % outline is measured vs the GROUND, ≥ 3 (pins-s20g/c-chip): light rest
-   3.50 white · 3.34 screen · 3.05 card; dark 3.87 screen · 3.49 card; hover ≥ 3.94, press ≥ 7.26. */
+/* Selected: a pale fill, the action ink and an outline, which tells it from a tonal button with the same fill.
+   The pressed state keeps the fill and changes only the outline, because the pressed outline on the pressed
+   fill is under 3:1 in dark. The outline on the fill reads 4.73 at rest, 6.29 hover, 9.68 pressed in light;
+   5.47, 3.44, 8.62 in dark. Hover and pressed have the same :not() chain, or hover would win over pressed.
+   :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {
   background: var(--surface-action-tonal-default);
   border-color: var(--outline-action-default);
-  color: var(--text-chip-selected);   /* ★ S20G N-2 */
+  color: var(--text-chip-selected);
   box-shadow: inset 0 1px 0 var(--highlight-chip-selected);
 }
-/* ★ S20G N-2 premium tonal (pick C): 6 % top lift, outline 60 % (vs the ground, see the header); no color-mix = the plain pair */
+/* A small light at the top and an outline of 60 %. It is measured against the ground of the page, not against
+   the fill: 3:1 or more. Without color-mix() the plain pair above stays. */
 @supports (color: color-mix(in srgb, red, blue)) {
   .c-chip[aria-pressed="true"] {
     background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-action-tonal-default), var(--chip-lift-ink) 6%), var(--surface-action-tonal-default));
@@ -133,7 +101,7 @@
   }
 }
 
-/* hover guarded per #43; :not(:disabled) — disabled elements still match :hover */
+/* Only a real pointer hovers. A disabled element still matches :hover, so :not(:disabled). */
 @media (hover: hover) and (pointer: fine) {
   .c-chip:not(:disabled):not([data-readonly]):hover {
     background: var(--surface-neutral-02);
@@ -142,7 +110,7 @@
   }
   .c-chip[aria-pressed="true"]:not(:disabled):not([data-readonly]):hover {
     background: var(--surface-action-tonal-hover);
-    border-color: var(--outline-action-hover);   /* I-2 (#358): ladder, not transparent */
+    border-color: var(--outline-action-hover);   /* a step of the outline, never transparent */
     color: var(--text-chip-selected);
   }
   @supports (color: color-mix(in srgb, red, blue)) {
@@ -160,8 +128,8 @@
   color: var(--text-action-pressed);
 }
 .c-chip[aria-pressed="true"]:not(:disabled):not([data-readonly]):active {
-  background: var(--surface-action-tonal-default);   /* r1 MAJOR-6: fill holds — see header */
-  border-color: var(--outline-action-pressed);       /* I-2 (#358): ladder, not transparent */
+  background: var(--surface-action-tonal-default);   /* the fill stays, see above */
+  border-color: var(--outline-action-pressed);       /* a step of the outline, never transparent */
   color: var(--text-chip-selected);
 }
 @supports (color: color-mix(in srgb, red, blue)) {
@@ -171,11 +139,10 @@
   }
 }
 
-/* disabled — code-first #50 */
 .c-chip:disabled {
   background: var(--surface-neutral-disabled);
   border-color: var(--outline-neutral-disabled);
   color: var(--text-neutral-on-disabled);
-  box-shadow: none;   /* ★ S20G r1: no N-2 top light when disabled */
+  box-shadow: none;   /* no light at the top when disabled */
   cursor: not-allowed;
 }

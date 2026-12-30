@@ -1,9 +1,6 @@
-/* c-wallet-send — one-screen send + review sheet (spec §3, #26/#135). */
+/* c-wallet-send: Send (the person, the amount) and the sheet that shows the payment before it goes out. */
 
-/* Max-confirm warning strip — the #150⑥ delete-confirm recipe, adapted text
-   ("Payments cannot be undone."). Same wash/glyph grammar as
-   .c-settings-danger__confirm-warn; promote to a shared atom if a third
-   surface adopts it (the .c-disc precedent). */
+/* The warning before sending everything. It has the look of .c-settings-danger__confirm-warn. */
 .c-wallet-send__max-warn {
   display: flex;
   align-items: center;
@@ -31,20 +28,13 @@
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-02);
 }
-.c-wallet-send__label:focus, .c-wallet-receive__asklabel:focus { outline: none; }   /* ★ #46 r3 NIT-4: a step-1 focus target after a touch (tabIndex -1), not a control */
+.c-wallet-send__label:focus, .c-wallet-receive__asklabel:focus { outline: none; }   /* a target for the focus after a tap on a phone, not a control */
 
 /* —— recipient picker —— */
 .c-wallet-send__picker { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* ★ W-j (Damir F5 2026-08-23): the row anatomy MOVED to contact-row.css — the rows
-   are the shared c-contact-row (directory grammar). `.c-wallet-send__contact` stays
-   on the element as an ALIAS for the pins; no layout of its own.
-   ★ F5-4 (#556) said FLAT; ★ #560 (Damir, screenshots 2026-08-25) SUPERSEDES it:
-   "straight contacts list" meant THE DIRECTORY LOOK — the same card the Contacts
-   screen uses (loop E-2 had flagged exactly this at source). The card returns,
-   SHAPE PARITY with .c-contacts__list (background / radius-16 / 4px inset /
-   elevation-1 — the #149③ anti-drift rule: one grammar, verbatim). The real
-   "extra paddings on the side" was the DOUBLE 16px — the takeover body AND the
-   component both padded; the shell now zeroes the inner one (home.html). */
+/* The rows are the shared ones of contact-row.css; `.c-wallet-send__contact` stays on them as a hook without a
+   layout. The card has the shape of .c-contacts__list, so keep the two alike. On the wallet page the
+   inset at the sides is that of the page: home.html takes the padding of this component off. */
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
@@ -56,7 +46,7 @@
 /* the address field keeps the in-card inset that aligns it with the rows */
 .c-wallet-send__list .c-wallet-send__addrfield { padding: var(--spacing-4) var(--spacing-8) var(--spacing-8); }
 .c-wallet-send__contacts { display: flex; flex-direction: column; }
-/* hidden live region (the receive screen's grammar): announces the pick */
+/* A hidden live region: it says who was chosen. */
 .c-wallet-send__live {
   position: absolute;
   width: 1px; height: 1px;
@@ -69,8 +59,6 @@
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;
 }
-/* #255: "Request pending" tag — kept for the old class; the shared row renders the
-   directory badge (.c-contact-row__badge) instead */
 .c-wallet-send__none {
   margin: 0;
   padding: var(--spacing-8) var(--spacing-12);
@@ -78,7 +66,7 @@
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
 }
-/* "Send to an address" — the shared glyph row (contact-row.css .c-contact-row__glyph, #136) */
+/* "Send to an address" is a row with a glyph (contact-row.css). */
 .c-wallet-send__addrfield { display: flex; flex-wrap: wrap; gap: var(--spacing-8); }
 .c-wallet-send__addrinput {
   flex: 1; min-width: 0;
@@ -93,7 +81,7 @@
 }
 .c-wallet-send__addrinput:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
-  outline-offset: 1px;                                   /* matches the apps-add input treatment (#51 text-field focus) */
+  outline-offset: 1px;                                   /* the focus ring of a text field */
   border-color: var(--outline-action-default);
 }
 .c-wallet-send__scan {
@@ -107,11 +95,11 @@
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) { .c-wallet-send__scan:hover { background: var(--surface-interactive-hover); } }
-.c-wallet-send__scan:active { background: var(--surface-interactive-pressed); }   /* #28 pressed wash */
+.c-wallet-send__scan:active { background: var(--surface-interactive-pressed); }
 .c-wallet-send__addrfield .c-button { flex-basis: 100%; }
-.c-wallet-send__addrfield .c-wallet-send__error { flex-basis: 100%; }   /* validation sits under ITS input (Damir bug, round 3) */
+.c-wallet-send__addrfield .c-wallet-send__error { flex-basis: 100%; }   /* the message stands below its own field */
 
-/* ★ S11 H (#1263): the step-2 chip — "To" (Send, keeps the old __picked hooks) and "From" (Request) */
+/* The chip with the person on step 2: "To" in Send, "From" in Request. */
 .c-wallet-send__picked, .c-wallet-receive__chip {
   display: inline-flex; align-items: center; gap: var(--spacing-8); align-self: center;
   max-width: 100%; min-height: var(--size-target-min); box-sizing: border-box;
@@ -120,7 +108,7 @@
 }
 button.c-wallet-send__picked, .c-wallet-receive__chip { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { button.c-wallet-send__picked:hover, .c-wallet-receive__chip:hover { background: var(--surface-interactive-hover); } }
-button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background: var(--surface-interactive-pressed); }   /* #28 */
+button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background: var(--surface-interactive-pressed); }
 .c-wallet-send__picked:focus-visible, .c-wallet-receive__chip:focus-visible { outline: var(--outline-width-2) solid var(--outline-action-default); outline-offset: 1px; }
 .c-wallet-send__chiplabel, .c-wallet-receive__chiplabel { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-wallet-send__pickedglyph {
@@ -139,7 +127,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 .c-wallet-send__chipchev, .c-wallet-receive__chipchev { flex: none; display: inline-flex; color: var(--icon-neutral-02); }
 
-/* ★ S11 H (#1263) step 2: the big amount fills the free space above the keypad bar */
+/* Step 2: the large amount fills the room above the keypad. */
 .c-wallet-send__section--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
 .c-wallet-send__amountbox, .c-wallet-receive__amountbox {
   flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -163,9 +151,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   line-height: var(--line-height-body-sm);
   color: var(--text-error);
 }
-.c-wallet-send__actions { display: flex; flex-direction: column; }   /* ★ Session J: the top margin is the shared .c-money-cta's (auto, base.css) — this class carried an 8 that beat it on source order */
+.c-wallet-send__actions { display: flex; flex-direction: column; }   /* the margin above comes from .c-money-cta (base.css) */
 
-/* —— review sheet (#26) —— */
+/* The sheet before the payment goes out. */
 .c-sendreview { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-sendreview__who { display: flex; align-items: center; gap: var(--spacing-12); }
 .c-sendreview__whotext { flex: 1; min-width: 0; }
@@ -179,7 +167,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
-  overflow-wrap: anywhere;                              /* full address at the decision moment (#99) */
+  overflow-wrap: anywhere;                              /* the full address, because this is where the user decides */
 }
 .c-sendreview__rows { display: flex; flex-direction: column; }
 .c-sendreview__row {
@@ -191,14 +179,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-sendreview__rowlabel { flex: none; color: var(--text-neutral-02); font-size: var(--font-size-body-md); }
 .c-sendreview__rowvalue { flex: 1; min-width: 0; text-align: end; color: var(--text-neutral-01); font-size: var(--font-size-body-md); }
 .c-sendreview__actions { display: flex; gap: var(--spacing-8); justify-content: flex-end; }
-.c-sendreview__actions .c-button { flex: 1 1 0; }       /* equal-width pair (#60) */
+.c-sendreview__actions .c-button { flex: 1 1 0; }       /* two buttons of equal width */
 
-/* ★ W-b (2026-08-24): on DESKTOP the takeover fills the whole pane, so the compose
-   stretched to the pane width (an 800px amount field). Cap the content column and
-   centre it — the same reading width the settings pane uses. Mobile is untouched. */
+/* On desktop the page fills the whole pane, so the content has a limit and is centred. */
 :root[data-desktop] .c-wallet-send { max-width: 560px; margin-inline: auto; width: 100%; box-sizing: border-box; }
 
-/* ★ S11 H (#1263) — amount-pad.js (Send AND Request): its rules live here — the W-h gate maps amount-pad → wallet-send */
+/* The large amount and the keypad (amount-pad.js), for Send and for Request. */
 .c-wallet-send__actions .c-amount-pad, .c-wallet-receive__bar .c-amount-pad { margin-block-end: var(--spacing-8); }
 .c-amount { display: flex; flex-direction: column; align-items: center; width: 100%; color: var(--text-neutral-01); outline: none; }
 .c-amount__row {
@@ -234,6 +220,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 @media (hover: hover) and (pointer: fine) { .c-amount-pad__key:hover { background: var(--surface-interactive-hover); } }
-.c-amount-pad__key:active { background: var(--surface-interactive-pressed); }   /* #28 */
+.c-amount-pad__key:active { background: var(--surface-interactive-pressed); }
 .c-amount-pad__key:focus-visible { outline: var(--outline-width-2) solid var(--outline-action-default); outline-offset: -2px; }
 .c-amount-pad__key:disabled { color: var(--text-neutral-disabled); cursor: default; }

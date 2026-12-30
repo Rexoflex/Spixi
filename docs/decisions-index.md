@@ -1564,6 +1564,13 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3502 | Computer: the menu of a message taller than the window stands beside the three dots or the pointer; everything else as before. |
 | #3503 | The review. |
 
+### Clean styles for the reviewer: the comments of `src/styles` (`cleancss`, 2026-12-30, #3511–#3513, L493, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3511 | Comments only, all CSS files; the proof is `scripts/quality/css-equal.mjs`; dead rules stay; generated words change in the generator. |
+| #3512 | 🟡 The size claim of the lean package: 15 %, was 25 %. |
+| #3513 | The review: two rounds, 0 MAJOR; the last points mended in the words of the reader. |
+
 ### One file for the iPhone and the Mac: player, clipboard image, thumbnail (`lean5`, 2026-12-30, #3541–#3542, L496, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|

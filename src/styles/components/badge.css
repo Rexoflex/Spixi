@@ -1,5 +1,5 @@
-/* c-badge — mirrors Figma badge type×weight (docs/tx-row-spec.md, DECISIONS #54).
-   tonal = {type}-inverse surface + {type} ink · solid = {type} surface + inverse ink. */
+/* c-badge (docs/tx-row-spec.md). tonal: the pale ground of the type with its ink; solid: the colour of the type
+   with the inverse ink. */
 
 .c-badge {
   display: inline-flex;

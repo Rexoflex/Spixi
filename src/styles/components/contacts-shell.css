@@ -1,6 +1,5 @@
-/* c-contacts — FAB picker · add-contact · group setup (docs/contacts-spec.md).
-   Reuses the settings card/row grammar (settings-shell.css precedent) with
-   LOCAL class names — merge-safety: settings files are untouched (PC batch). */
+/* c-contacts: the Contacts page, adding a contact and making a group (docs/contacts-spec.md). The cards and
+   rows look like those of the settings pages, but have class names of their own. */
 
 .c-contacts,
 .c-contacts-add,
@@ -16,19 +15,19 @@
 .c-contacts-group__body,
 .c-contacts-pending__body {
   flex: 1;
-  min-height: 0;                    /* flex-column scroll rule (#136①) */
+  min-height: 0;                    /* lets the flex column scroll */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-32);
 }
-/* scrolling flex column: children never shrink (#148③/#150① class) */
+/* The children of a scrolling flex column must never shrink. */
 .c-contacts__body > *,
 .c-contacts-add__body > *,
 .c-contacts-group__body > *,
 .c-contacts-pending__body > * { flex: none; }
 
-/* —— card group (settings §180 grammar) —— */
+/* —— A group of rows in a card —— */
 .c-contacts__group {
   display: flex;
   flex-direction: column;
@@ -36,7 +35,7 @@
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
   box-shadow: var(--elevation-1);
-  --surface-input: var(--surface-input-on-card);   /* #150③ */
+  --surface-input: var(--surface-input-on-card);   /* an input on a card takes its own colour */
 }
 
 /* —— picker: top action rows —— */
@@ -57,41 +56,24 @@
   font-size: var(--font-size-body-md);
   -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) and (pointer: fine) { .c-contacts__action:hover { background: var(--surface-card-hover); } }   /* ★ Session Z (#46 loop A-4): a card-hosted row hovers/presses on the CARD pair — the screen pair is the card's own colour */
+@media (hover: hover) and (pointer: fine) { .c-contacts__action:hover { background: var(--surface-card-hover); } }   /* the hover of a card; the general one equals the card */
 .c-contacts__action:active { background: var(--surface-card-pressed); }
 .c-contacts__action + .c-contacts__action {
-  border-top: var(--outline-width-1) solid var(--outline-on-card);   /* ★ Session Z (#46 loop A-7): -01 was 800-on-800 in dark, no line (#884 ⑤'s role) */
+  border-top: var(--outline-width-1) solid var(--outline-on-card);   /* the hairline inside a card */
 }
 .c-contacts__action-label { min-width: 0; }
 
-/* iOS-26: People/Groups filter chips (exclusive, chats-header #218 grammar).
-   Scrolls horizontally on narrow screens rather than wrapping the row. */
-/* ★ #841 OPT-OUT — this row SCROLLS horizontally (see the rule below), so its chips must
-   not cap at 100% of the visible width the way a wrapping row's do. Same deliberate
-   opposite as .c-chats-header__filters and .c-apps-discover__cats.
-   ⚠ FOUND BY GATE 58's OWN DERIVATION, not by reading: the first cut of that gate only
-   checked that existing opt-outs were JUSTIFIED, which is one direction. This row is a
-   chip-holding scroller that had no opt-out at all, and nothing would have said so —
-   the gate now derives the chip containers from the components and requires the two sets
-   to agree, so a scroller that forgets and a wrapping row that borrows both fail. */
+/* The filter chips. The row scrolls sideways and does not wrap, so a chip must keep its own width and not be
+   capped at 100 % (as in .c-chats-header__filters and .c-apps-discover__cats). */
 .c-contacts__kinds > .c-chip { max-width: none; }
-.c-contacts__kinds > .c-chip { flex: none; }   /* ★ S9 U-01 family: a scroller's chips keep their width (chip.css min-width:0 squeezed them; the row never scrolled) */
+.c-contacts__kinds > .c-chip { flex: none; }   /* a chip keeps its width; with the min-width: 0 of chip.css it would be squeezed and the row would never scroll */
 
 .c-contacts__kinds {
   display: flex;
   gap: var(--spacing-8);
-  /* ★★ #600 (row B4.1, Damir 2026-08-27): THE CHIP ROW WAS DRAGGABLE VERTICALLY and
-     ended up cut off at the top or the bottom.
-     Mechanism, and it is a spec rule rather than a bug in this file: when one axis of
-     `overflow` is not `visible`, the other's `visible` COMPUTES TO `auto`. So
-     `overflow-x: auto` alone makes this a scroll container on BOTH axes. It only
-     matters because something overflows the block axis — `.c-chip::after`, the 44px
-     extended tap area (chip.css), which hangs 7-8px below a 28-30px chip.
-     The fix is the chats-header's, which never had this defect for exactly this
-     reason: bottom padding deeper than the overhang, so the pseudo lands INSIDE the
-     padding box and `scrollHeight === clientHeight`.
-     ⚠ Not `overflow-y: hidden` — that clips hit-testing too, and would silently take
-     back the 44px target the pseudo exists to provide. */
+  /* The bottom padding must be deeper than the overhang of the chips' touch area (.c-chip::after): with
+     overflow-x: auto the other axis computes to auto too, and the row could be dragged up and down. Not
+     overflow-y: hidden, which would cut off that touch area. */
   padding-block: 0 var(--spacing-12);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -102,12 +84,8 @@
 .c-contacts__kinds > * { flex: none; }
 
 /* —— picker: contact rows —— */
-/* iOS-30 (Damir): the contacts list sits 16px inside the screen edge while the
-   chats list is full-bleed, so it read as "narrower" — an accident, not a
-   surface. Keeping the inset is the call; what was missing is the CARD that
-   justifies it. Same grammar as .c-contacts__group above (the actions card), so
-   the whole picker body is now one consistent card stack instead of a card
-   floating over loose rows. */
+/* The list stands in a card, like the actions above it, so that its inset from the edge of the screen looks
+   intended. */
 .c-contacts__list {
   display: flex;
   flex-direction: column;
@@ -130,25 +108,23 @@
   cursor: pointer;
   text-align: start;
   -webkit-tap-highlight-color: transparent;
-  /* 5c-ii (2026-08-24): the press fill MOVED to the compositor ::before layer in
-     base.css — see chatlist-item.css. State rules set background-COLOR only. */
+  /* The press fill is on the ::before layer (base.css); a state rule here sets only the background colour. */
 }
-@media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled):hover { background-color: var(--surface-card-hover); } }   /* ★ Session Z (#882 (a)): this row sits ON a --surface-card, and --surface-interactive-hover IS the card's colour (light 50 on 50, dark 800 on 800) — no hover at all. The card pair is one visible step (#878). */
-/* ★ #1171: a row re-built under a still pointer keeps its hover (chatlist-item.js carryRowHover) — the same fill as :hover */
+@media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled):hover { background-color: var(--surface-card-hover); } }   /* the hover of a card; the general one equals the card */
+/* A row that is replaced under a still pointer keeps its hover (carryRowHover in chatlist-item.js): the same
+   fill as :hover. */
 @media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled)[data-hover] { background-color: var(--surface-card-hover); } }
-/* 5c-i/ii: the :active fill mirror is REMOVED — see chatlist-item.css. */
-/* F7: dim only the avatar + name — the Pending badge and the reason sub-text
-   ("Can't be added to groups") must stay legible, they're the whole point of
-   a disabled row (explaining WHY it's blocked). */
+/* Only the avatar and the name of a disabled row are dimmed: the badge and the line below say why it is
+   disabled and must stay readable. */
 .c-contacts__row:disabled { cursor: default; }
 .c-contacts__row:disabled > .c-avatar,
 .c-contacts__row:disabled .c-contacts__name { opacity: var(--opacity-disabled); }
-/* ★ #1166 V-4: at the group cap (10) an unpicked row is disabled — its empty check circle dims with it, so the
-   circle does not read as tappable; the reason is the rule line above the list (aria-describedby). */
+/* When a group is full, the other rows are disabled and their empty circles are dimmed too, so that they do not
+   look as if they could be tapped. The line above the list says why. */
 .c-contacts__row[data-capped] .c-contacts__check { opacity: var(--opacity-disabled); }
 .c-contacts__col {
   flex: 1;
-  min-width: 0;                     /* nowrap children ellipsize (#140③ class) */
+  min-width: 0;                     /* lets the texts take their dots */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
@@ -183,17 +159,8 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  /* ICON ink, not a hairline OUTLINE token (Damir F5: "the circles are too muted
-     while unselected, and almost invisible"). The empty circle is the AFFORDANCE
-     ("this row can be picked"), not a card edge — and --outline-neutral-02 sits at
-     1.14:1 on --surface-card in light and 1.05:1 in dark, i.e. invisible. Stepping
-     inside the outline ladder does not fix it (outline-03 = 1.42/1.20,
-     outline-04 = 1.63/1.33 — all below the 3:1 non-text floor), so the step is one
-     rung UP into the muted-icon ladder: --icon-neutral-03 = 4.30:1 light /
-     5.69:1 dark. Same class of fix as the chat selection circle
-     (chat-select.css), one rung softer because this circle sits on a CARD next to
-     text rather than on the patterned chat canvas — visibly present, still
-     clearly unselected against the filled --surface-action-default + tick. */
+  /* The empty circle says "this row can be picked", so it takes an icon ink and not a hairline: the outline
+     steps are under 3:1 on a card, this ink reads 4.30:1 in light and 5.86:1 in dark. */
   border: var(--outline-width-2) solid var(--icon-neutral-03);
   color: transparent;
   transition: background-color var(--duration-200) var(--easing-standard),
@@ -230,8 +197,7 @@
   line-height: var(--line-height-body-md);
 }
 
-/* #265: multi-select rule line — says WHY the topbar ✓ is inert below 2 members
-   (the picker's own footer CTA was retired; the confirm lives in the topbar). */
+/* Why the check in the top bar does nothing yet: a group needs two members. */
 .c-contacts__minhint {
   margin: 0 0 var(--spacing-8);
   padding-inline: var(--spacing-4);
@@ -244,14 +210,9 @@
 .c-contacts__footer {
   flex: none;
   padding: var(--spacing-12) var(--spacing-16);
-  /* #314: same latent bug as the encpass footer (Damir's CTA screenshot) — the
-     Add-contact CTA sat on the iOS home indicator (launch-shell.css:281 pattern) */
-  /* ★★ #993 (N2b, office walk #991): the Create group button sat UNDER the iPhone keyboard.
-     WKWebView keeps the takeover full height, so the footer is lifted by the published
-     `--kb-inset` (home.html's walletKeyboardInset, the #608 lever) — a margin, so the scroll
-     body above (flex 1, min-height 0) gives up the room. The safe-area pad drops by the same
-     inset (the keyboard covers the home indicator), the launch-shell.css footer grammar.
-     Every term is inert at `--kb-inset: 0` (no keyboard, Android adjustResize, desktop). */
+  /* The bar with the button rises with the keyboard (--kb-inset): on iOS the page keeps its height. A margin,
+     so that the scrolling part above gives up the room. The inset of the home bar goes, because the keyboard
+     covers it. */
   margin-bottom: var(--kb-inset, 0px);
   padding-bottom: calc(var(--spacing-12) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
   border-top: var(--outline-width-1) solid var(--outline-neutral-01);
@@ -259,9 +220,10 @@
 }
 
 /* —— add-contact —— */
-/* ★ #1360 (direction A): settings ground · ONE card (label, field box, state line) · the lead as a caption */
+/* Add contact: the ground of the Account pages, one card (label, field, state line), and the introduction as a
+   caption. */
 .c-contacts-add { background: var(--surface-settings-ground); }
-/* desktop: the 640 cap of contact_new.html, here so the home takeover gets it too (★ #46 R2-NOTE5: the pane token) */
+/* The width of the column on desktop, for contact_new.html and for the page inside the home window. */
 .c-contacts-add > .c-contacts-add__body {
   width: 100%;
   max-width: var(--layout-pane-content-max);
@@ -367,7 +329,7 @@
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
 }
-.c-contacts-add__valid-glyph { color: var(--icon-success); flex: none; }   /* #145③ pair */
+.c-contacts-add__valid-glyph { color: var(--icon-success); flex: none; }   /* the success colour of a check */
 /* shared with the group name error + the pending profile (plain text); the glyph row is scoped to this screen */
 .c-contacts-add__error {
   margin: 0;
@@ -380,9 +342,9 @@
   align-items: flex-start;
   gap: var(--spacing-4);
 }
-.c-contacts-add__error-glyph { flex: none; margin-top: var(--spacing-2); }   /* ★ S20H F-C: the 16 px alert-square-rounded centred on the 20 px text line (the −2 px inset was alert-small's) */
-/* #435(b): the already-a-contact answer. Deliberately NEUTRAL, not an error tone —
-   an address you already know is a different outcome, not a failure. ★ #1360: ONE row, avatar · line · View contact. */
+.c-contacts-add__error-glyph { flex: none; margin-top: var(--spacing-2); }   /* centres the 16px glyph on the 20px line of text */
+/* "You already have this contact": neutral, because it is not an error. One row with the avatar, the line and
+   "View contact". */
 .c-contacts-add__known {
   display: flex;
   align-items: center;
@@ -397,7 +359,7 @@
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  overflow-wrap: anywhere;   /* ★ #46 R2-MINOR-1: a long unbroken peer nick wraps — never under View contact or past the card */
+  overflow-wrap: anywhere;   /* a long name without spaces wraps and never runs under the button */
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
@@ -416,16 +378,16 @@
 .c-contacts-add__note > svg { flex: none; margin-block-start: 1px; color: var(--icon-neutral-02); }
 
 /* —— group setup —— */
-/* ★★ #1361: settings ground + settings cards (overrides the shared rules above, group screen only) */
+/* New group: the ground and the cards of the Account pages, in place of the shared rules above. */
 .c-contacts-group { background: var(--surface-settings-ground); }
 .c-contacts-group .c-contacts__group {
   background: var(--surface-settings-card);
   box-shadow: var(--elevation-settings-card);
   --surface-input: var(--surface-input-on-settings-card);
 }
-/* #1362: the column caps at the pane content width, centred. The footer by padding (lock-shell.css grammar); the body by
-   capping its CARDS — a % padding resolves against the parent, so in the body it lost the scrollbar gutters and the cards
-   came out 620 px under a 640 px Create (measured on the built shell at 1200 px) */
+/* The column has the width of a pane and is centred. The footer does it with padding, the body by limiting its
+   cards: a padding in percent does not count the scrollbar gutters of the body, and the cards would be narrower
+   than the button. */
 .c-contacts-group__body > * {
   box-sizing: border-box;
   width: 100%;
@@ -440,7 +402,7 @@
    the footer's Create (measured on the built shell at 1200 px) — reserve it on both edges: one axis for both */
 @media (hover: hover) and (pointer: fine) { .c-contacts-group__body { scrollbar-gutter: stable both-edges; } }
 
-/* the hero = the #1358 identity card: the band, the photo cut into it */
+/* The head is the identity card of the address sheet: a band, with the photo cut into it. */
 .c-contacts-group .c-contacts-group__hero {
   position: relative;
   align-items: center;
@@ -567,7 +529,7 @@
 .c-contacts-group__rule[hidden] { display: none; }
 .c-contacts-group__rule > svg { flex: none; color: var(--icon-neutral-02); margin-block-start: 1px; }
 
-/* —— pending contact profile (minimal + cancel, Damir pick) —— */
+/* The page of a contact who has not answered yet: the name, the address and Cancel. */
 .c-contacts-pending__hero {
   align-items: center;
   gap: var(--spacing-8);
@@ -576,7 +538,7 @@
 }
 .c-contacts-pending__name {
   margin: 0;
-  min-width: 0;                     /* #140③ class */
+  min-width: 0;                     /* lets the name take its dots */
   max-width: 100%;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
@@ -600,9 +562,8 @@
   line-height: var(--line-height-body-sm);
 }
 
-/* blind-group row + switch (settings switch grammar, LOCAL copy — merge-safety.
-   ⚠ knob travel shares the #151 RTL caveat: translateX is not direction-aware;
-   fold into the whole-app RTL pass alongside .c-settings__switch-knob). */
+/* The row "blind group" with a switch of its own in the look of the settings. The knob moves with translateX,
+   which does not follow the text direction. */
 .c-contacts-group__blind {
   display: flex;
   align-items: center;
@@ -611,7 +572,7 @@
   padding: var(--spacing-8);
 }
 .c-contacts-group__blind-sub { white-space: normal; }   /* explainer wraps — never ellipsized */
-/* ★ #1361: the blind disc = hub violet (the .c-account .c-disc grammar, round) */
+/* the disc of the row is violet */
 .c-contacts-group__blind .c-disc[data-hub='8'] { background: var(--disc-hub-8); }
 .c-contacts-group__blind .c-disc[data-hub='8'] > svg { filter: var(--disc-hub-glyph-lift); }
 .c-contacts-group__switch {
@@ -619,9 +580,9 @@
   position: relative;
   width: 48px;
   height: 28px;
-  border: var(--outline-width-1) solid var(--outline-neutral-02);   /* ★ #1361: the settings switch's (was -01) */
+  border: var(--outline-width-1) solid var(--outline-neutral-02);   /* the border of the settings switch */
   border-radius: var(--radius-full);
-  background: var(--switch-track-off);   /* #148① shared pair */
+  background: var(--switch-track-off);   /* the shared track colour */
   cursor: pointer;
   transition: background-color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard);
@@ -643,7 +604,7 @@
   width: 22px;
   height: 22px;
   border-radius: var(--radius-full);
-  background: var(--switch-knob);        /* #148① shared pair */
+  background: var(--switch-knob);        /* the shared knob colour */
   box-shadow: var(--elevation-1);
   transition: transform var(--duration-200) var(--easing-standard);
 }
@@ -657,9 +618,7 @@
   .c-contacts-group__switch-knob { transition: none; }
 }
 
-/* F19: shared keyboard-focus ring — these rows/controls otherwise rely on the
-   UA default outline while the inputs above get an explicit token outline.
-   Same outline grammar as .c-contacts-add__input:focus-visible. */
+/* The same focus ring as the inputs above, in place of the outline of the browser. */
 .c-contacts__row:focus-visible,
 .c-contacts__action:focus-visible,
 .c-contacts-group__switch:focus-visible,
@@ -669,12 +628,8 @@
   outline-offset: 1px;
 }
 
-/* ★★ #863 — THE ADD-CONTACT CHOOSER SHEET (Figma 11751:1401). Mounted by createSheet, so
-   the surface, handle, radius and elevation are the c-sheet's own (overlay.css); this
-   is only the content. Every value is the design's, read through the token it names:
-   surface-menu sheet · 12px inset around the hero copy · 128px art · 24 between hero
-   and options · 8 between the two items · item = surface-neutral-02 card, radius-12,
-   16 pad, 12 gap, 40px surface-neutral-04 medallion, label/md + body/sm copy. */
+/* The sheet with the two ways to add a contact. createSheet gives the surface, the handle and the corners
+   (overlay.css); this is only the content: a drawing, a line of text and two cards. */
 .c-sheet--add-contact .c-sheet__title { text-align: center; }
 .c-contacts-addsheet {
   display: flex;
@@ -695,7 +650,7 @@
   align-items: center;
   justify-content: center;
 }
-.c-contacts-addsheet__art-img { width: 100%; height: 100%; }   /* ★ S11 B (#1262): the inline art (no load → no glyph-tile fallback rule) */
+.c-contacts-addsheet__art-img { width: 100%; height: 100%; }   /* the drawing is inline */
 .c-contacts-addsheet__lead {
   margin: 0;
   text-align: center;
@@ -713,20 +668,13 @@
 .c-contacts-addsheet__item {
   width: 100%;
   display: flex;
-  align-items: center;   /* ★ #1360 (was flex-start) */
+  align-items: center;
   gap: var(--spacing-12);
   padding: var(--spacing-16);
   border: 0;
   border-radius: var(--radius-12);
-  /* ★ Session X (walk V 1.7 "dark styles are off" · 3.2 "we need hover on the cards"):
-     the card rode --surface-neutral-02 + a neutral-01 top hairline + the generic hover.
-     In dark that is neutral-800 on a neutral-700 sheet (RECESSED), a hairline the same
-     tone as the card (invisible) and a hover the same tone as the card (invisible); in
-     light the hover was neutral-50 on a neutral-50 card — no hover on any pointer. The
-     sheet-card pair (tokens.css) lifts one step from the sheet in BOTH modes; hover = one
-     more step + elevation-2; pressed = the top step, shadow dropped. No hairline: a card
-     in dark lifts by tone, it does not outline (the same rule the brief's dark-mode read
-     states). ★ #1360: the medallion keeps its hub fill on hover (was the tonal tint). */
+  /* A card on a sheet: it lifts one step off the sheet in both themes, and hover and press are visible steps
+     (--surface-sheet-card* in tokens.css). No hairline: in dark a card lifts by its tone. */
   background: var(--surface-sheet-card);
   box-shadow: var(--elevation-1);
   color: var(--text-neutral-01);
@@ -756,7 +704,7 @@
   align-items: center;
   justify-content: center;
 }
-/* ★ #1360 (sheet A): the hub palette by kind — violet scan, blue pencil — white glyph + lift (the .c-account disc) */
+/* The colour tells the way: violet for scan, blue for typing, with a white glyph. */
 .c-contacts-addsheet__item[data-kind='scan'] .c-contacts-addsheet__medallion,
 .c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion {
   color: #fff;   /* sanctioned: white glyph on a hub gradient (base.css .c-disc) */
@@ -792,13 +740,14 @@
 }
 /* ART PACK: end */
 
-/* ★ ART PACK ADD-ON N1: the cards and the list of Contacts and New group, and the two choices of the Add contact sheet: the glass of the Account groups */
+/* The cards and the list of Contacts and New group, and the two choices of the sheet: the glass of the Account
+   groups. */
 .c-contacts__group:not(.c-contacts-pending__hero), .c-contacts__list, .c-contacts-addsheet__item {
   background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 
-/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+/* A switch that is off has a clear edge. */
 .c-contacts-group .c-contacts__group { --surface-settings-card: var(--nt-surface); }
 .c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 /* dark: the glass has the sheet's tone: a card */

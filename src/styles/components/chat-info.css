@@ -1,5 +1,5 @@
-/* c-chat-info — chat info takeover (docs/chat-info-spec.md, #141).
-   One surface for 1:1/group/bot; sections render by kind + capabilities. */
+/* c-chat-info: the info page of a contact, a group or a bot room (docs/chat-info-spec.md). One surface; the
+   sections depend on the kind and on what the reader may do. */
 
 .c-chat-info {
   display: flex;
@@ -9,34 +9,22 @@
 }
 .c-chat-info__body {
   flex: 1;
-  min-height: 0;                    /* the flex-column scroll rule (#136①) */
+  min-height: 0;                    /* lets the flex column scroll */
   display: flex;
   flex-direction: column;
-  gap: var(--screen-gap);                      /* ★ Session I canon: 12 (was 16) */
-  padding: var(--screen-pad) var(--spacing-16) var(--spacing-32);   /* ★ Session I canon: 12 top (was 16) */
+  gap: var(--screen-gap);
+  padding: var(--screen-pad) var(--spacing-16) var(--spacing-32);
 }
-/* #150①: children of a SCROLLING flex column are shrinkable — overflow:hidden
-   (#149①) dropped the payments section's min-height:auto floor to 0, so it
-   absorbed ALL the shrink and rendered as a clipped sliver (Damir). The #148③
-   settings guard, applied here too: never shrink. */
+/* The children of a scrolling flex column can shrink, and a card with overflow: hidden has no minimum height,
+   so it would take all the shrinking and end as a thin strip. Never let them shrink. */
 .c-chat-info__body > * { flex: none; }
-/* ★★ A4 (Damir #1132, G-6 option 3): the shared-items chips +12 px from the danger card (the 1:1 order: danger, then
-   shared — chat-info.js). A room places the section above the roster, so the rule does not reach it. */
+/* In a 1:1 chat the shared items stand after the danger card, with a little more space. */
 .c-chat-info__body > .c-chat-info__danger + .c-shared { margin-block-start: var(--spacing-12); }
 
-/* ★ Session Y (#875 P2/P3/P5/P8) — INSET-GROUPED SECTIONS.
-   #142 dividers → #148 one card PER ROW → now one card PER GROUP: a transparent
-   `__group` wrapper carries the label OUTSIDE (iOS grouped) and one `__card` that the
-   group's rows sit inside, separated by inset hairlines. Radius 12 — the ONE radius on
-   this screen (the tiles above use it too). NO elevation: in light the card's own tone
-   on the screen carries the lift; in dark a card lifts by tone and never outlines
-   (Apple HIG grouped backgrounds, Telegram/Signal in dark). Hero + action row stay on
-   the screen.
-   #150③ lives on: cards REASSIGN --surface-input (input === card in both modes made
-   fields invisible) — the #20 contextual-override precedent.
-   ⚠ The card is `overflow: hidden` so full-bleed row washes clip to its corners (the
-   #149① move, now for every group); the #150① never-shrink guard is on the WRAPPER
-   (`__body > *`), so the clip cannot collapse a section to a sliver. */
+/* Grouped sections: a transparent __group with the label outside, and one __card that holds the rows. The
+   ground, the light and the shadow of the card come from the glass rule at the end of this file. The card
+   clips, so that the washes of its full-width rows end at its corners. It assigns --surface-input again,
+   because an input has the colour of a card. */
 .c-chat-info__group {
   display: flex;
   flex-direction: column;
@@ -53,38 +41,15 @@
      Lists with a 40 avatar override it (member/shared: 12 + 40 + 12); tx rows 12 + 48 + 12. */
   --ci-hairline-inset: calc(var(--spacing-12) + 22px + var(--spacing-12));
 }
-/* ★ Session Z (#882 (a)): every row/option INSIDE a card hovers/presses on the CARD pair
-   (--surface-card-hover/-pressed, #878) — --surface-interactive-hover is the card's own colour
-   on both ramps (light 50/50 · dark 800/800), i.e. no hover; the hero address button stays on
-   the screen pair because it sits on the screen. The payments rows are a family this sheet
-   HOSTS from txlist-item.css (whose own hover is the screen pair, right for the wallet list)
-   — so the card-scoped override below is theirs (#46 loop A-3). */
-/* ★ THE HAIRLINE is a pseudo on every row after the first — a border cannot be inset.
-   ⚠ `::after`, NOT `::before`: base.css owns `::before` on `.c-txlist-item` (and the other
-   row families) for the 5c-ii compositor PRESS LAYER (`html:root .c-txlist-item::before`,
-   0,2,2). A `::before` hairline here loses that cascade on the payment rows — it inherits
-   the press layer's `opacity: 0; z-index: -1` (no line) while its own `height: 1px`
-   still lands and squashes the press fill to a sliver (#46 loop, Session Y MAJOR-1).
-   `::after` is free on every row family this sheet draws (verified: `content: none`).
-   ★ Session Z (#884 ⑤): the colour is the ROLE `--outline-on-card`, not a neutral step.
-   Session Y picked `--outline-neutral-03` because no single step works on both cards
-   (COMPUTED against the card from the resolved ramps; the suite recomputes them):
-     -01  light neutral-100 on the neutral-50 card 1.04:1 · dark neutral-800 on neutral-800 = 1.00 (no line)
-     -02  light neutral-200 1.137 · dark neutral-700 1.048 (the near-invisible class, #870)
-     -03  light neutral-300 1.423 · dark neutral-600 1.223
-   and Damir read the light 1.42 as "much too visible" on the Y walk. `--outline-on-card`
-   resolves per theme to the step that is right on THAT card: light neutral-200 (1.137,
-   a shade under iOS's ~1.30 separator on white), dark neutral-600 (1.187 — ink-600 on ink-800
-   after #884 ②; the 1.223 above was the grey step). The Account hub's in-card hairline reads
-   the same role (#882 (b) — its -01 was invisible in dark). */
-/* ★ Session AF (#949, Damir on the AE walk): the MEMBER roster (member-list + member-fill)
-   draws NO line between members — the card edge groups them; it was noise. The line ABOVE the
-   list (search field → first row, `.c-chat-info__card > .c-chat-info__member-list::after`)
-   stays: that separates two different families. (#968 widened this to every row family.) */
-/* ★ #968 (Damir, dial (c)): the rule is now "no line between rows of the SAME card"
-   everywhere on this surface — action rows, Groups in common and Payments join the roster.
-   What STAYS is the line where two different FAMILIES meet: a list container under the
-   search field or the payments toggle, and the "View all" button under the tx rows. */
+/* A row inside a card takes the hover and press colours of a card: the general hover colour equals the card.
+   The payment rows come from txlist-item.css, whose own hover is for the screen, so the override below is for
+   them. */
+/* The hairline is a pseudo element, because a border cannot be inset. ::after and not ::before: base.css uses
+   ::before of the row families for the press fill, and a hairline there would lose the cascade and squash that
+   fill. The colour is --outline-on-card, which is visible on a card in both themes. */
+/* There is no line between the rows of one list; the edge of the card groups them. A line stands only where two
+   kinds of content meet: above a list that follows the search field or the payments toggle, and above "View
+   all". */
 .c-chat-info__card > * + .c-chat-info__member-list,
 .c-chat-info__card > * + .c-chat-info__shared-list,
 .c-chat-info__card > * + .c-chat-info__txs-list,
@@ -110,10 +75,8 @@
 .c-chat-info__card > .c-chat-info__shared-list::after,
 .c-chat-info__card > .c-chat-info__txs-list::after,
 .c-chat-info__txs-list > .c-chat-info__txs-all::after { inset-inline-start: 0; }
-/* ★ #46 loop (Session Y MAJOR-2): the card clips (`overflow: hidden`) and its rows are
-   full-bleed, so base.css's 2px OUTSIDE focus ring (outline-offset: 2px) fell off the
-   card — on a single-row card (Leave group) the ring vanished entirely. Inside a card the
-   ring draws INSIDE the row. */
+/* The card clips and its rows are full width, so the usual focus ring outside a row would be cut off. Inside a
+   card the ring is drawn inside the row. */
 .c-chat-info__card :focus-visible { outline-offset: -2px; }
 .c-chat-info__member-list, .c-chat-info__shared-list { --ci-hairline-inset: calc(var(--spacing-12) + var(--size-avatar-40) + var(--spacing-12)); }
 .c-chat-info__txs-list { --ci-hairline-inset: calc(var(--spacing-12) + var(--size-avatar-48) + var(--spacing-12)); }
@@ -128,13 +91,7 @@
   margin: 0;
 }
 
-/* ★ Session Y (#875 P5): the section title sits OUTSIDE the card — label-sm, Medium,
-   --text-neutral-02, inset to the card's content edge (iOS grouped headers).
-   ★ Session Z (#884 ④, Damir on the Y walk: "not all caps"): SENTENCE CASE. The
-   `text-transform: uppercase` + the 0.4px positive tracking that uppercase needed are
-   gone; the label reads the label-sm token's own tracking like every other label. A
-   translated title ("Skupne skupine") also survives sentence case where an uppercase
-   transform of a non-Latin or accented string is a known screen-reader/ligature hazard. */
+/* The title of a section stands outside the card, in sentence case, in line with the content of the card. */
 .c-chat-info__label {
   margin: 0;
   padding-inline: var(--spacing-12);
@@ -145,27 +102,22 @@
   color: var(--text-neutral-02);
 }
 
-/* —— hero —— CENTERED identity block (Damir 2026-08-12 "premium" pass): the
-   left-aligned avatar+name row read like a list item, not a profile. Portrait
-   avatar, name, then the wire name / member count — the WhatsApp/Discord
-   register, and it gives the quick-action row a natural anchor underneath. */
+/* The head of the page: the avatar, the name and the line below it, centred. */
 .c-chat-info__hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-8);                        /* ★ Session I canon: hero tightened (was 12) */
-  padding-block: var(--spacing-4) 0;            /* was 8 / 4 */
+  gap: var(--spacing-8);
+  padding-block: var(--spacing-4) 0;
   text-align: center;
 }
 
-/* avatar.css tokenizes 24/40/48 (+ the old 64 hero); the 80 hero sizes inline
-   via avatar.js, so its initials + presence dot are pinned here (0.38× scale,
-   the avatar.css rule of thumb). */
+/* avatar.css has no size for the 80px avatar of this page (avatar.js sizes it), so its initials and its dot are
+   sized here, in the same proportion. */
 .c-chat-info__hero .c-avatar__initials { font-size: 30px; }
 .c-chat-info__hero .c-avatar__dot { width: 18px; height: 18px; }
-/* #334: real hero photo → full-size viewer. The button hugs the avatar circle
-   (radius-full) so the base.css :focus-visible ring draws round; state rides an
-   action ring — a photo face can't tint (#43 hover coverage, tokens only). */
+/* A photo opens the viewer. The button has the shape of the avatar, so that the focus ring is round; hover and
+   press are shown as a ring, because a photo cannot be tinted. */
 .c-chat-info__avatar-view {
   flex: none;
   display: inline-flex;
@@ -181,10 +133,9 @@
   .c-chat-info__avatar-view:hover { box-shadow: 0 0 0 var(--outline-width-2) var(--outline-action-hover); }
 }
 .c-chat-info__avatar-view:active { box-shadow: 0 0 0 var(--outline-width-2) var(--outline-action-pressed); }
-/* ★ S8 (#1231): the owner's camera badge on a group hero. The wrap is the positioning box (it hugs the 80 avatar);
-   the BUTTON is the 44 hit area, centred on the avatar's lower trailing rim; the 36 disc inside carries the look —
-   --surface-menu ground, a 2 px --surface-screen ring that cuts it from the photo, elevation-2 so it reads as a
-   control on both ramps. */
+/* The camera badge of a group's owner. The wrap is the box it is placed in, the button is the 44px hit area on
+   the lower edge of the avatar, and the 36px disc inside carries the look, with a ring in the screen colour
+   that cuts it from the photo. */
 .c-chat-info__avatar-wrap { position: relative; display: inline-flex; flex: none; }
 .c-chat-info__photo-badge {
   position: absolute;
@@ -219,7 +170,7 @@
 }
 .c-chat-info__photo-badge:active .c-chat-info__photo-badge-disc { background: var(--surface-card-pressed); }
 .c-chat-info__id {
-  min-width: 0;                     /* long names ellipsize, never blow out (③ lesson) */
+  min-width: 0;                     /* a long name takes the dots */
   width: 100%;                      /* centered hero: the column is the full row, so
                                        the ellipsis still has a box to clip against */
   display: flex;
@@ -234,20 +185,13 @@
   gap: var(--spacing-4);
   min-width: 0;
   max-width: 100%;
-  min-height: 44px;                 /* ★ B8: = the pencil's 44 — the row does not shrink while the editor hides it */
+  min-height: 44px;                 /* the height of the pencil button, so that the row does not shrink while the editor hides it */
 }
-/* ★ Session Z (#884 ⑥): the ghost mirrors the pencil — a 44 icon-only button is 44 wide
-   (`.c-button[data-icon-only][data-size="44"]`, button.css) — so the NAME is what the
-   row centres, not the name+pencil pair. It hides with the pencil while the editor is
-   open (the input then centres alone). The suite reads both widths from the sheets. */
+/* An invisible twin of the pencil (a 44px icon button, button.css), so that the name is centred and not the
+   name with the pencil. It hides with the pencil while the editor is open. */
 .c-chat-info__nick-ghost { flex: none; width: 44px; }
 .c-chat-info__name {
-  min-width: 0;                     /* flex item in name-row: without this its
-                                       min-width resolves to the NOWRAP content
-                                       width, so a long name/nickname (or RTL
-                                       string) never ellipsizes — it overflows
-                                       the hero and shoves the edit pencil off
-                                       screen (#140③ / #136① class) */
+  min-width: 0;                     /* without it the minimum is the width of the unwrapped text, so a long name would never get its dots and would push the pencil off the screen */
   font-size: var(--font-size-heading-sm);   /* centered hero carries one step more presence */
   line-height: var(--line-height-heading-sm);
   font-weight: var(--font-weight-semibold);
@@ -264,7 +208,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* ★ #1103: "last seen …" under the name (1:1, not online) — the sub-line's type and colour */
+/* "last seen …" under the name of a contact who is not online */
 .c-chat-info__presence {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
@@ -275,16 +219,9 @@
   max-width: 100%;
 }
 .c-chat-info__presence[hidden] { display: none; }
-/* ★ Session Y (#875 P7): THE ADDRESS UNDER THE NAME — the hero's last line. The #211
-   truncated form in the sub register, a 16px code glyph beside it (the sheet it opens IS
-   the QR). It is a <button> when a host wires the
-   sheet: reset the button box, keep a 32 min-height + padding, wash on press.
-   ★ Damir (Session Y, on four rendered variants): the TAPPABLE line is ACTION INK — blue
-   text + blue glyph, no ground (iOS Contacts' number, Telegram's @username: the oldest
-   "blue text is tappable" rule; no new string, one accent, the hero stays quiet). A host
-   that passes no handler renders a <span> and it stays --text-neutral-02: blue means
-   tappable, so a line that does nothing must not wear it. Bots carry the line too (a bot
-   HAS an address, #731); groups never do. */
+/* The address, the last line of the head: shortened, with a code glyph, because it opens the sheet with the QR
+   code. As a button it is blue; without a handler it is plain text in grey, because blue means that it can be
+   tapped. A bot has the line too, a group never. */
 .c-chat-info__hero-addr {
   display: inline-flex;
   align-items: center;
@@ -317,16 +254,15 @@ button.c-chat-info__hero-addr > svg { color: var(--icon-action-default); }
   button.c-chat-info__hero-addr:hover { background: var(--surface-interactive-hover); }
 }
 button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pressed); }
-/* N48 (#370): own owner-status chip under the hero sub (blind rooms). The hero
-   column is centered; the badge hugs its content and needs only breathing room. */
+/* The reader's own role in a room; it hugs its content. */
 .c-chat-info__self-role {
   margin-top: var(--spacing-8);
   align-self: center;
 }
-/* ★ B8 (#1084 = #1083 F6): the input = the name's size + line-height; the row keeps 44px while the pencil hides. */
+/* The editor of the nickname has the size of the name, so that the text does not jump. */
 .c-chat-info__nick-input {
   font: inherit;
-  font-size: var(--font-size-heading-sm);       /* ★ B8: = .c-chat-info__name (was heading-xs — one step smaller) */
+  font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
@@ -336,33 +272,19 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   padding: var(--spacing-2) var(--spacing-8);
   min-width: 0;
   width: 100%;
-  text-align: center;              /* ★ B8: the name it replaces is centred — the text no longer jumps to the left edge */
+  text-align: center;              /* centred like the name it replaces */
 }
-/* ★ #1080 F6 (Damir, walk ⑥: the nickname edit "a heavy blue double ring"): the field only EXISTS while
-   editing, and its 1px action border already says "you are typing here" — the app-wide 2px focus ring
-   (base.css :focus-visible, offset 2) drew a SECOND ring around it. One 1px ring now (the #252 Q10
-   desktop 1px grammar): the field's own action border, which keyboard users still see. */
+/* The field exists only while the user edits, and its 1px action border says so. The general focus ring would
+   draw a second ring around it. */
 .c-chat-info__nick-input:focus-visible { outline: none; }   /* the 1px --outline-action-default border above IS the ring */
 .c-chat-info__nick-error {
   font-size: var(--font-size-body-sm);
   color: var(--text-error);
 }
 
-/* —— address —— ★ #591 retired the CARD (→ the shared address sheet, #527);
-   ★ Session Y (#875 P7) retired the ROW too — the address is the hero's last line
-   (`__hero-addr`, above). No address rule lives in the body any more. */
-
-/* —— action row —— ★ Session Y (#876): FOUR EQUAL ROUNDED-RECTANGLE TILES, max.
-   The 48px tonal circle + label-underneath of 2026-08-12 (the wallet-banner grammar)
-   is retired on THIS screen: the button IS the tile — --surface-card, radius 12 (the
-   same surface and radius as the grouped cards below, one system), a 22px glyph on
-   the single accent, a 12px label INSIDE. Telegram's header buttons (tile = list block
-   colour, icon over label) and iOS Contacts' tile row are the reference. The wallet
-   hero keeps its circles (different surface, different job).
-   Equal widths: `flex: 1 1 0` with NO max-width cap (the #591 84px cap sized circles;
-   tiles fill the row). A lone tile (a room from the chat header: Mute alone) hugs.
-   Labels WRAP rather than truncate (the #591 ru-ru lesson: "Сообщ…" is unreadable, a
-   two-line label is merely tall) — ONE `__qa-label` rule, see the #591 note below. */
+/* The action row: at most four equal tiles with a glyph and a label inside, in the colour and radius of the
+   cards below. They share the width; a tile that stands alone hugs its content. A label wraps and is not cut,
+   because a cut word cannot be read in some languages. */
 .c-chat-info__money {
   display: flex;
   gap: var(--spacing-8);
@@ -397,61 +319,48 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 }
 .c-chat-info__qa-glyph {
   flex: none;
-  color: var(--icon-action-default);       /* the ONE accent on this screen (#875) */
+  color: var(--icon-action-default);       /* the one accent on this page */
 }
 .c-chat-info__qa-label {
   max-width: 100%;
-  /* ★ #591: WRAPS (see the note above). `overflow-wrap` only does anything once
-     wrapping is permitted, which is why it must live HERE and not in a second block
-     that a later `nowrap` would beat. */
+  /* the label wraps; overflow-wrap has an effect only while wrapping is allowed, so keep both here */
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: center;
 }
-/* ★ hover/pressed = ONE VISIBLE STEP from the tile's own ground (the #870 PROPERTY).
-   The #870 TOKENS are the sheet pair (a card on --surface-menu); a tile is a card on the
-   SCREEN, so tokens.css now carries the card pair beside it — `--surface-card-hover /
-   -pressed` (light 200/300 on the 50 card · dark 600/500 on the 800 card; measured
-   1.137/1.423 · 1.223/1.357). `--surface-card-raised` was NOT usable as the hover: 1.04
-   light / 1.048 dark, the invisible class. */
+/* Hover and pressed are one visible step from the tile. Not --surface-card-raised, which can hardly be told
+   from the card. */
 @media (hover: hover) and (pointer: fine) {
   .c-chat-info__qa:hover { background: var(--surface-card-hover); }
 }
 .c-chat-info__qa:active { background: var(--surface-card-pressed); }
 
-/* —— generic row —— ★ Session Y: rows live INSIDE a grouped card now. A row is
-   full-bleed (the card clips the wash to its corners), carries its own 12px inline
-   padding, and stacks with the inset hairline drawn by the card rule above. The switch
-   row and the address row are gone (Mute tile · hero address); `--row-h-nav` 48 is the
-   canon height (Session I), a member row 56, a tx row its own. */
+/* A row inside a card: full width, with its own padding of 12px; the card clips its wash. */
 .c-chat-info__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-8);
-  min-height: var(--row-h-nav);     /* ★ Session I canon: 48 (was 52 — #149② "44 target + disc breathing room") */
+  min-height: var(--row-h-nav);
   padding-inline: var(--spacing-12);
 }
-/* ★ Session Y (#875 P1): the ROW GLYPH — bare 22px, monochrome, no disc. Colour is a
-   ROLE: --icon-neutral-02 for every row, --icon-error under the destructive tone. */
+/* the glyph of a row has no disc; red only on a destructive row */
 .c-chat-info__row-glyph { flex: none; color: var(--icon-neutral-02); }
 
-/* setting row (#142: disappearing messages) — a tappable row: label · value · chevron */
+/* A row with a label, a value and a chevron (disappearing messages). */
 .c-chat-info__setting {
   width: 100%;
   border: 0;
   background: transparent;
-  border-radius: 0;                 /* ★ Session Y: full-bleed inside the card; the card clips */
+  border-radius: 0;                 /* full width in the card, which clips it */
   cursor: pointer;
   text-align: start;
   font: inherit;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
 }
-/* the disappearing-messages row is wrapped in its own group (one card, one row) so a
-   divider/hairline can only ever land on the CARD's children, never on the button — the
-   button keeps a tight border-box so its pressed/focus state stays on the row and never
-   bleeds up into a divider gap (Damir: tap area + pressed state were off) */
+/* This row has a group of its own, so that no line of a neighbour can fall on the button, and its pressed and
+   focus states stay on the row. */
 .c-chat-info__setting-section > .c-chat-info__card > .c-chat-info__setting { width: 100%; }
 @media (hover: hover) and (pointer: fine) {
   .c-chat-info__setting:hover { background: var(--surface-card-hover); }
@@ -464,7 +373,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   flex: none;
 }
 .c-chat-info__setting > svg:last-child { color: var(--icon-neutral-02); flex: none; }
-/* ★ S8 (#1204 b): the "Members (n)" jump row of a room > 11 (one card, one row — the setting-row grammar) */
+/* The row that jumps to the members of a large room. */
 .c-chat-info__members-jump > .c-chat-info__card > .c-chat-info__setting { width: 100%; }
 .c-chat-info__members { scroll-margin-block-start: var(--spacing-12); }   /* the jump lands the label below the body's top edge, not flush */
 .c-chat-info__members-jump-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -504,8 +413,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* fixed right-hand slot: the success check (checked) OR the loading spinner (in
-   flight) live HERE, so tapping never shifts the label (Damir) */
+/* A fixed place at the end for the check or the spinner, so that the label never moves. */
 .c-chat-info__sd-status {
   flex: none;
   width: 18px;
@@ -522,23 +430,17 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 .c-chat-info__row-label {
   display: flex;
   align-items: center;
-  gap: var(--spacing-12);          /* ★ Session Y: glyph 22 + 12 = the label edge (hairline inset) */
+  gap: var(--spacing-12);          /* glyph 22 + 12: the edge of the labels */
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* ★ Session J: same notch as the settings rows (tokens.css) */
+  font-weight: var(--row-title-weight);   /* the weight of the row titles in the settings */
 }
-/* ★ Session Y (#875): the notifications SWITCH (`__switch`, `__switch-knob`, the 56px
-   switch row) is RETIRED with its row — Mute is a tile in the action row. Rules deleted,
-   not left dangling: dead CSS ships inlined into every built shell (#591's rule). */
 @media (prefers-reduced-motion: reduce) {
-  /* #591: __qr-chevron left with the retired address card; Session Y: the switch too */
   .c-chat-info__txs-chevron { transition: none; }
 }
 
-/* —— shared media (flagged) —— ★ Session Y: a grouped section — the head (label +
-   See all) is the wrapper's first child, the strip sits inside the card with its own
-   padding (cards carry none; rows/strips do). */
+/* Shared media: the head stands outside the card, the strip inside with its own padding. */
 .c-chat-info__media-head {
   display: flex;
   align-items: center;
@@ -572,21 +474,19 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   object-fit: cover;
 }
 
-/* —— members —— ★ Session Y: the "Members (N)" label is outside; search + the roster
-   are the card's children (a hairline lands between them via the card rule). */
+/* Members: the search field and the list are the children of the card. */
 .c-chat-info__members .c-search-field { margin: var(--spacing-12) var(--spacing-12) var(--spacing-8); }
 .c-chat-info__member-list { display: flex; flex-direction: column; }
-/* ★ Session H: the incremental fill's skeleton tail — a transparent wrapper so its
-   skeleton rows stack exactly like real rows while real batches insert above it. */
+/* The rows that stand in while a long list is filled; real rows are put above them. */
 .c-chat-info__member-fill { display: flex; flex-direction: column; }
 .c-chat-info__member {
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  min-height: var(--row-h-member);  /* ★ Session I canon: 56 */
-  padding: var(--spacing-4) var(--spacing-12);   /* ★ Session Y: full-bleed in the card, 12 inline like every row */
+  min-height: var(--row-h-member);
+  padding: var(--spacing-4) var(--spacing-12);   /* full width in the card, 12px at the sides like every row */
   border: 0;
-  border-radius: 0;                 /* the card clips the wash to ITS corners (#149①, for every group now) */
+  border-radius: 0;                 /* the card clips the wash to its corners */
   background: transparent;
   text-align: start;
   cursor: pointer;
@@ -615,21 +515,17 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-size: var(--font-size-body-sm);
 }
 
-/* —— payments (#142: collapsed accordion — reveal grammar shared with Show QR) —— */
-/* #149① (Damir): tx rows run FULL-BLEED across the card — the press state spans edge
-   to edge instead of a floating inset rectangle. ★ Session Y: the card carries NO
-   padding any more, so the negative margins that cancelled it are gone; the card's
-   own `overflow: hidden` clips the rows to radius 12. */
+/* Payments: a section that folds open. */
+/* The payment rows run over the full width of the card, so that a press spans it from edge to edge. */
 .c-chat-info__txs-list {
   display: flex;
   flex-direction: column;
 }
 .c-chat-info__txs-list .c-txlist-item { border-radius: 0; }
 @media (hover: hover) and (pointer: fine) {
-  .c-chat-info__txs-list .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-card-hover); }   /* ★ Session Z (#46 loop A-3): the card pair for a card-hosted family */
+  .c-chat-info__txs-list .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-card-hover); }   /* the hover of a card, not of the screen */
 }
-/* the accordion toggle IS the group's title row — the row grammar (48, 12 inline,
-   glyph + label), Medium like every row title (--row-title-weight, Session J) */
+/* The toggle is the title row of the group and has the shape of a row. */
 .c-chat-info__txs-toggle {
   display: flex;
   align-items: center;
@@ -656,7 +552,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   transition: transform var(--duration-200) var(--easing-standard);
 }
 .c-chat-info__txs-toggle[aria-expanded='true'] > .c-chat-info__txs-chevron {
-  transform: rotate(180deg);        /* child combinator — the #137 M4 lesson */
+  transform: rotate(180deg);        /* the child combinator, so that no nested chevron turns with it */
 }
 .c-chat-info__txs-all {
   min-height: 44px;
@@ -672,18 +568,11 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   -webkit-tap-highlight-color: transparent;
 }
 
-/* —— destructive zone —— ★ Session Y (#875 P2/P4, #873): ONE grouped card, placed by
-   kind in chat-info.js (1:1 last · group/bot above the roster). #142's "separated,
-   bordered rows" and #618's "one card per row" are both superseded by the group card:
-   the rows are ordinary rows of THIS screen, the tier lives in the ROLE.
-   ⚠ It is a <button>, so every inherited button default has to be spelled out —
-   a half-reset button in a card is how one row ends up a pixel off from its
-   neighbours. */
+/* The destructive rows stand in one card; chat-info.js places it by the kind of the chat. They are ordinary
+   rows, and the colour of the words marks them. A row is a <button>, so every browser default is written out
+   here. */
 .c-chat-info__row--action {
-  /* ★★ V-14 (#46 loop 2026-08-29): TEN interactive rules in this file carry this kill
-   * and #618's new row did not — so on Android it painted its own :active wash AND a
-   * square platform rectangle over a rounded card. There is no global reset to fall
-   * back on: base.css and tokens.css contain zero occurrences. */
+  /* an own line, so that this row never shows the square tap highlight of Android */
   -webkit-tap-highlight-color: transparent;
   width: 100%;
   border: 0;
@@ -703,11 +592,8 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 .c-chat-info__row--action:active { background: var(--surface-card-pressed); }
 /* the chevron reads as chrome, like every other row's */
 .c-chat-info__row--action > svg { color: var(--icon-neutral-02); flex: none; }
-/* ★ #875 P4 — RED IS A ROLE, NOT A FILL. The irreversible row (Remove contact · Leave
-   group) sets its LABEL on --text-error and its glyph on --icon-error; nothing is
-   painted red. The reversible row (Delete history, tone "quiet") is every other row.
-   Contrast owed at build (#769): --text-error on --surface-card, both themes — the
-   suite computes it. */
+/* Red is a role and not a fill: a row that cannot be undone has a red label and glyph, and nothing is painted
+   red. A row such as "Delete history" looks like every other row. */
 .c-chat-info__row--action[data-tone="error"] .c-chat-info__row-label { color: var(--text-error); }
 .c-chat-info__row--action[data-tone="error"] .c-chat-info__row-glyph { color: var(--icon-error); }
 
@@ -717,29 +603,9 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-size: var(--font-size-body-sm);
 }
 
-/* ★ Session AF (#948): `.c-member__actions` MOVED to member-sheet.css. It lived here while
-   only chat-info opened the sheet with admin actions; the in-chat member sheet (chat.html,
-   which has not linked this file since #882 (c)) got no rule at all — Remove / Ban hugged
-   their labels side by side with no gap (Damir, AE walk). A component's classes belong in
-   the component's own stylesheet. */
-
-/* ★ A8 (Batch A 2026-08-24): skeleton rows while the roster / shared-groups pushes
-   land. Neutral wash, a slow shimmer (off under reduced motion), never interactive.
-
-   ★ #591 (Damir 2026-08-26): "it needs to have the EXACT same placement as the elements
-   here, and it needs to be more visible, a notch or 2."
-
-   TWO STEPS UP, not one: `--surface-neutral-02` is the same fill the cards on this
-   screen already paint, so a skeleton drawn in it was a shape the eye read as content
-   rather than as absence. `--surface-neutral-04` is two rungs of the ramp and reads as
-   a placeholder in both themes.
-
-   ⚠ PLACEMENT is the other half, and it is the half that matters more: a skeleton whose
-   boxes MOVE when the data lands is worse than no skeleton at all. The row itself is
-   already the real `.c-chat-info__member` (same min-height, padding, gap), so the two
-   things that could still shift are the line's HEIGHT and its BASELINE. The line is now
-   the real name's line-height, centred in the same box the text occupies, so the swap
-   is a colour change and nothing reflows. */
+/* Rows that stand in while the members or the shared groups load. They use the real row and the line height of
+   the name, so that nothing moves when the data comes. The grey is two steps from the card, so that it reads as
+   "not there yet" and not as content. The shimmer is off under reduced motion. */
 .c-chat-info__member--skeleton { cursor: default; pointer-events: none; }
 .c-chat-info__skeleton-avatar {
   flex: none;
@@ -758,14 +624,13 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 }
 @keyframes c-chat-info-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .c-chat-info__skeleton-avatar, .c-chat-info__skeleton-line { animation: none; } }
-/* ★ A4: the shared-groups strip (1:1) — the members-list grammar, group avatars */
-/* ★ Session Y: `__shared` is a grouped section (label outside, list in the card) */
+/* The groups that the reader shares with a contact, in the look of the member list. */
 .c-chat-info__shared-list { display: flex; flex-direction: column; }
 .c-chat-info__shared-row:disabled { cursor: default; }
 
-/* the cards and the action tiles in the glass of the Account groups (settings-shell.css), on the ground of Account; the tokens
-   carry the strength. The answer of a row and of a tile (--nt-hover / --nt-pressed) is one step up in dark, because the glass is
-   lighter than the flat card was. The ring of the photo badge and of the online dot follow the ground. */
+/* Cards and tiles have the glass of the Account groups (settings-shell.css) and the ground of Account; the
+   --nt-* tokens carry the strength. The hover and press of a row and a tile are a step stronger in dark,
+   because the glass is lighter than a flat card. */
 .c-chat-info { --surface-screen: var(--surface-settings-ground); }
 .c-chat-info__hero { --surface-interactive-hover: var(--nt-ground-hover); --surface-interactive-pressed: var(--nt-ground-pressed); }
 .c-chat-info__card, .c-chat-info__qa {

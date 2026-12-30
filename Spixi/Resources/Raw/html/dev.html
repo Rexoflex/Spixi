@@ -31,9 +31,8 @@
 <link rel="stylesheet" href="spixi.tokens.css">
 <link rel="stylesheet" href="spixi.base.css">
 <style data-src="../styles/components/button.css">
-/* c-button — mirrors Figma button/{32,44,56}/{default,destructive}, type=fill|tonal|outline|text.
-   Taxonomy: data-attributes mirror Figma names (DECISIONS.md #16).
-   Semantic tokens only — no primitives/keys. Width: hug by default, data-width="full" fills. */
+/* c-button: the sizes 32, 44 and 56, the types fill, tonal, outline and text, the intents default and
+   destructive, all as data attributes. As wide as its label; data-width="full" fills the row. */
 
 .c-button {
   /* intent-switched private palette (default = action) */
@@ -43,10 +42,9 @@
   --_tonal: var(--surface-action-tonal-default);
   --_tonal-hover: var(--surface-action-tonal-hover);
   --_tonal-pressed: var(--surface-action-tonal-pressed);
-  /* ★ #1052: the TONAL BUTTON's own palette (its surface + ink), AA in every state for the DEFAULT intent.
-     --_tonal above stays the shared tonal surface, which the outline/text :active states also paint.
-     ⚠ The destructive intent maps --_tb* to its existing tonal pair, which is NOT AA on hover/pressed
-     (no destructive tonal button exists today) — give it its own pair before using one. */
+  /* The tonal button has a fill and an ink of its own; --_tonal above is also what outline and text buttons
+     show while pressed. The destructive intent maps these to a pair that is not readable enough on hover and
+     press: give it its own pair before the first destructive tonal button. */
   --_tb: var(--surface-button-tonal-default);
   --_tb-hover: var(--surface-button-tonal-hover);
   --_tb-pressed: var(--surface-button-tonal-pressed);
@@ -55,12 +53,8 @@
   --_ink-hover: var(--text-action-hover);
   --_ink-pressed: var(--text-action-pressed);
   --_outline: var(--outline-action-default);
-  /* ★ #46 r2 C1: the ink that rides ON --_fill, intent-switched like every other member of
-     this private palette. It used to be --text-neutral-on-action hard-coded at the
-     [data-type="fill"] rule, which was right for the default intent and wrong for
-     destructive: in dark --surface-destructive-default WAS --error-300 #f49c92 (before #1018 made
-     it --error-600, white ink 6.36:1) and the white label measured 2.01:1 — the worst reading anywhere in the #46 audit, and the one row
-     the census missed. Default intent is unchanged at 6.68:1 on #3050bd (Damir, Session K). */
+  /* The ink on --_fill. It changes with the intent, because the white of the action blue does not fit every
+     fill. */
   --_on-fill: var(--text-neutral-on-action);
 
   display: inline-flex;
@@ -77,10 +71,8 @@
   -webkit-tap-highlight-color: transparent;
   text-decoration: none;
   white-space: nowrap;
-  /* `transform` is the #343 press release (base.css sets data-pressed="control" →
-     scale(0.97); this animates the way back). It lives HERE, not in base.css: a
-     base.css rule strong enough to win would REPLACE this whole shorthand — that is
-     the #346 clobber that killed the morph width below. */
+  /* `transform` is the end of a press (base.css). It stands here, because a rule in base.css that wins would
+     replace this whole shorthand. */
   transition: background-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard),
@@ -98,11 +90,7 @@
 }
 
 .c-button[data-intent="destructive"] {
-  /* ★ #46 r2 C1: dark #131415 on --error-300 #f49c92 = 8.80:1 (was #f9fafb at 2.01:1);
-     light #f9fafb on --error-600 #b12525 = 6.36:1, unchanged. State steps hold on the same
-     ink: dark hover #f1786e 6.72:1 / pressed #e34540 4.56:1.
-     Reversal: delete the --_on-fill declaration below and the destructive fill falls back
-     to the base palette (--text-neutral-on-action), i.e. back to 2.01:1 in dark. */
+  /* White on red: 6.36:1 in light, 7.26:1 in dark. */
   --_on-fill: var(--text-neutral-on-destructive);
   --_fill: var(--surface-destructive-default);
   --_fill-hover: var(--surface-destructive-hover);
@@ -125,7 +113,7 @@
 .c-button[data-size="44"] { height: 44px; padding-inline: var(--spacing-20); font-size: var(--font-size-label-sm); }
 .c-button[data-size="32"] { height: 32px; padding-inline: var(--spacing-12); font-size: var(--font-size-label-sm); }
 
-/* width behavior (instance-level, not a variant — DECISIONS.md #12) */
+/* The width is a choice of the place and not a variant. */
 .c-button[data-width="full"] { display: flex; width: 100%; }
 
 /* types */
@@ -141,7 +129,7 @@
 
 .c-button[data-type="text"] { background: transparent; color: var(--_ink); }
 
-/* hover guarded per DECISIONS #43 (no sticky hover on touch WebViews) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-button[data-type="fill"]:hover { background: var(--_fill-hover); }
   .c-button[data-type="tonal"]:hover { background: var(--_tb-hover); }
@@ -155,8 +143,7 @@
 .c-button[data-type="outline"]:active { color: var(--_ink-pressed); border-color: var(--_ink-pressed); background: var(--_tonal); }
 .c-button[data-type="text"]:active { color: var(--_ink-pressed); background: var(--_tonal); }
 
-/* disabled — loading buttons are ALSO disabled now (audit r2: keyboard could
-   re-fire a processing Pay) but must keep their type surface, not the grey */
+/* A loading button is disabled too, so that a key cannot send twice, but it keeps its colours. */
 .c-button:disabled { cursor: not-allowed; }
 .c-button:disabled:not([data-loading])[data-type="fill"],
 .c-button:disabled:not([data-loading])[data-type="tonal"] { background: var(--surface-action-disabled); color: var(--text-neutral-on-disabled); }
@@ -179,12 +166,11 @@
   .c-button__spinner { animation-duration: 1600ms; } /* keep visible motion, slower */
 }
 
-/* success morph (DECISIONS.md #29) — overrides any type while active */
+/* The change to "done" covers every type while it is shown. */
 .c-button[data-success] {
   background: var(--surface-success) !important;
-  /* ★ #46 r2 C1: the morph fill is GREEN, never the action blue — in dark --success-300
-     #91c69b took the on-action white at 1.87:1. --text-neutral-on-success = 9.45:1 dark /
-     5.98:1 light. The !important is the morph overriding any intent, and stays. */
+  /* The ink for the green: 5.98:1 in light, 9.45:1 in dark; the white of the action fill is not readable on the
+     pale green of the dark theme. */
   color: var(--text-neutral-on-success) !important;
   border-color: transparent !important;
   pointer-events: none;
@@ -205,21 +191,16 @@
 
 </style>
 <style data-src="../styles/components/topbar.css">
-/* c-topbar — app top bar. Variants: root (logo/title left) · view (back + title).
-   Region tokens: surface/text/icon-topbar — hero screens override via .screen--hero
-   (DECISIONS.md #20). Height: --layout-bar-top. */
+/* c-topbar: the top bar. Variants: root (mark or title at the start), view (back and title), chat. Its colours
+   are the region tokens; a page with .screen--hero sets them again. */
 
 .c-topbar {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  /* iOS edge-to-edge (iOS-1/3/4): the bar OWNS the status-bar region — its surface
-     paints under the OS status bar and the content row sits below it. env() resolves
-     0 everywhere else (Windows/desktop; Android keeps native insets for now), and
-     WKWebView only populates it for a WebView actually touching the screen top —
-     desktop panes / phone-frame demos are untouched. border-box: grow the fixed
-     height by the same inset so the row keeps --layout-bar-top. */
-  height: calc(var(--layout-bar-top) + var(--safe-top, 0px));   /* ★ AND-7: Android's env() is cutout-only — --safe-top carries the real inset */
+  /* The bar owns the area of the status bar: its colour goes up under it and the content row sits below. The
+     height grows by the same inset, so the row keeps --layout-bar-top. Where no inset is reported it is 0. */
+  height: calc(var(--layout-bar-top) + var(--safe-top, 0px));   /* --safe-top holds the real inset; env() alone is not enough on Android */
   padding-top: var(--safe-top, 0px);
   padding-inline: var(--spacing-8);
   background: var(--surface-topbar);
@@ -243,63 +224,43 @@
   letter-spacing: var(--tracking-heading-sm);
 }
 
-/* root variant: logotype (mark + wordmark). Wordmark inherits the base title's
-   heading-sm — ALL screen titles are heading-sm (Damir 2026-07-02, #58): the
-   wordmark must fit the 28px mark, not overpower it. Only ink/weight/layout differ. */
+/* The root variant with mark and wordmark. The wordmark has the size of every screen title, so that it fits the
+   28px mark. */
 .c-topbar[data-variant="root"] { padding-inline: var(--spacing-16); }
 .c-topbar[data-variant="root"] .c-topbar__title {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
   font-weight: var(--font-weight-bold);
-  /* iOS-47 (#314): the display face moved OFF the title — it hit ANY root-variant
-     title text (the Apps tab rendered "Apps" in Sora) while #226/B1 reserves Sora
-     for the WORDMARK alone. The wordmark span rule below carries it. */
+  /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
+     below. */
 }
-/* ★ I-5 (Damir, 2026-08-15): ONLY THE LOGOTYPE KEEPS THE ACCENT.
-   The accent ink used to sit on the root VARIANT, and root is what every tab screen
-   uses — so Apps, Wallet and Account all inherited a brand colour meant for the
-   wordmark alone. Pushed screens use the `view` variant, which has no colour rule, so
-   those were already correct.
-   ★ The fix REMOVES a colour rather than adding one. A plain root title now inherits
-   --text-topbar from .c-topbar, which resolves to the same primitives as
-   --text-neutral-01 (neutral-950 light / neutral-100 dark, tokens.css) — exactly what
-   Damir asked for — AND it keeps working inside the Wallet hero, where --text-topbar
-   correctly becomes --text-on-hero. Hard-setting --text-neutral-01 here would have
-   given the right colour on four screens and broken the fifth.
-   The flag is set by topbar.js's logotype branch; see the note there for why not :has(). */
-/* ★ L18 (Damir, 2026-08-31): the ink is now a ROLE, --text-logotype — brand blue in
-   light (byte-identical: the role aliases --text-action-default) and neutral-01 in
-   dark. The theme answer lives in tokens.css; a [data-theme] selector here is the
-   shape #421 retired (tokens.css states the rule). */
+/* Only the logotype has a colour of its own, --text-logotype; topbar.js sets the mark data-logotype. A plain
+   root title inherits --text-topbar, which follows the page. Do not set a fixed text colour here. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-logotype] { color: var(--text-logotype); }
 .screen--hero .c-topbar[data-variant="root"] .c-topbar__title { color: var(--text-topbar); }
 
 .c-topbar__logo { display: block; flex: none; } /* inline SVG, currentColor from title */
 
-/* M16 title-state: the wordmark span can carry a LONG connectivity string
-   ("Connecting to Ixian Platform..." and longer in de/fr) — as a flex child it
-   hard-clips at the container edge without its own min-width:0 + ellipsis
-   (the container's text-overflow doesn't reach into flex children). */
+/* The span can hold a long connection text. As a flex child it needs its own min-width: 0 and ellipsis; those
+   of the container do not reach into it. */
 .c-topbar[data-variant="root"] .c-topbar__title > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* iOS-47: Sora scoped to the WORDMARK class alone (topbar.js logo branch) —
-   plain root titles (Apps; desktop Chats) render the system face, per #226/B1 */
+/* The display face is for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
 }
-/* iOS-48 (#314): while the title carries the CONNECTIVITY state (M16 swap) it is
-   UI text, not the wordmark — system face, regular contrast handled by ink. */
+/* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
+   UI font. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
 }
-/* iOS-48: animated ellipsis — three dots stepping so the state reads as LIVE.
-   Opacity keyframes on static glyphs (no text mutation → no aria-live spam; the
-   dots container is aria-hidden). Reduced motion: dots hold steady. */
+/* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
+   reader stays quiet. Under reduced motion the dots stand still. */
 .c-topbar__dots { display: inline; }
 .c-topbar__dots span {
   animation: topbar-dot 1.2s infinite;
@@ -315,37 +276,17 @@
   .c-topbar__dots span { animation: none; opacity: 1; }
 }
 
-/* ★ N19 (#428, Damir's dial 2026-08-19): the CONNECTING line — an animated gradient
-   sweeping along the bar's bottom edge.
-   ⚠ CONNECTING-ONLY, and that was the dial, not a shortcut. The alternative on the
-   table was a shared loading affordance, and #417 measured why not: during a
-   community-bot join essentially NOTHING reaches the shell (`n=0`), so a general
-   loading line would sit still through the exact 90 seconds it was hired for. The
-   connectivity state is different — C# pushes it (showWarning, xaml:1760/1781), the
-   shells already recognise it (M16/#59, CONNECTIVITY_TEXTS) and already render it as
-   a title-state. This is that same state's visual half, driven by the SAME attribute,
-   so the two can never disagree.
-   The attribute is set on the BAR by the shells beside the existing title swap
-   (home.html setChatsTitleState · chat.html applyConnectivity). It rides ::after
-   rather than border-image: the bar is `position: sticky` (a positioned value), so
-   the pseudo-element's containing block is the bar itself, and an absolutely
-   positioned strip cannot disturb the bar's height the way a thicker border would —
-   the height is `--layout-bar-top + --safe-top` and full bleed made that arithmetic
-   load-bearing (★ AND-7).
-   `inset-inline: 0` is the house logical grammar (media-bubble/reactions); the block
-   axis stays physical because `bottom` is correct in both writing directions.
-   The sweep is a moving background-position on an oversized gradient — one
-   compositable property, no layout, no repaint of the bar.
-   Reduced motion: the line HOLDS as a solid action-tinted rule. It must not vanish —
-   it is state, not decoration, and the title's own dots follow the same rule above. */
+/* The "connecting" line: a gradient that runs along the lower edge of the bar. It shows the state of the
+   connection and nothing else; home.html and chat.html set data-connecting-bar together with the text. It is on
+   ::after, because a thicker border would change the height of the bar. Only the background position moves.
+   Under reduced motion the line stands still but stays, because it is a state and not decoration. */
 .c-topbar[data-connecting-bar]::after {
   content: '';
   position: absolute;
   inset-inline: 0;
   bottom: 0;
   height: var(--outline-width-2);
-  /* ★ S11 A (#1262, Damir's pick B "blue to violet, one strip"): the sweep blends brand blue → indigo → violet
-     (tokens.css region A). The geometry, the animation and the reduced-motion rule below are unchanged. */
+  /* brand blue, indigo, violet (tokens.css) */
   background-image: linear-gradient(
     90deg,
     transparent 0%,
@@ -372,26 +313,22 @@
   }
 }
 
-/* view variant — secondary screens (app details, add, discover). Hairline below so the
-   sticky bar reads against the scrolling content, same language as the chat bar (Damir). */
+/* The view variant: a hairline below, so that the bar stands off the content that scrolls under it. */
 .c-topbar[data-variant="view"] {
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
 [data-theme="dark"] .c-topbar[data-variant="view"] { border-bottom-color: var(--outline-neutral-02); }
 
-/* chat variant — identity block (Damir 2026-07-03: name label-md, sub body-sm text-02).
-   Hairline below (not shadow — matches bottomnav/composer language) so the bar
-   reads against white incoming bubbles on the canvas. */
+/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar, so that the
+   bar stands off the white bubbles. */
 .c-topbar[data-variant="chat"] {
   gap: var(--spacing-12);
   padding-inline-end: var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* dark (audit r2): neutral-900 bar + neutral-800 hairline both vanish on the
-   primary-900 gradient top — one step up so the boundary reads in dark too */
+/* One step stronger in dark: the usual hairline is only 1.11:1 on the bar, this one 1.23:1. */
 [data-theme="dark"] .c-topbar[data-variant="chat"] { border-bottom-color: var(--outline-neutral-02); }
-/* identity wrap — plain div normally; BUTTON when tappable (bot channel
-   selector / chat info, #86). Internal gap mirrors the chat-variant bar gap. */
+/* A plain div, or a button where a tap opens something (the channels, the chat info). */
 .c-topbar__identity-wrap {
   flex: 1;
   min-width: 0;
@@ -449,19 +386,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-topbar__actions { display: flex; align-items: center; gap: var(--spacing-4); }
 
-/* TEXT action (topbar.js `actions[].text`) — a labelled action, not a bare glyph.
-   Apps' lone "+" did not say what it did (Damir 2026-08-12); the label does.
-   Grammar: tonal size-32 pill so it reads as an action inside the 56px bar without
-   competing with the title. It hugs its label, so a long locale (de "App hinzufügen")
-   grows the pill and the TITLE yields — hence min-width:0 on the actions row too. */
-/* ★ The 62% cap lives on the ACTIONS ROW, not on the button. A percentage max-width
-   resolves against the containing block — and the button's containing block is the
-   shrink-to-fit actions row, i.e. the button's own width. That self-reference cut the
-   pill to 62% of its natural size and rendered "A…" on a 390px phone with room to
-   spare (caught in screenshot review). The row's containing block is the BAR, which
-   has a definite width, so the cap means what it says. A CLASS, not :has() — nothing
-   else in this stylesheet relies on :has() and a WebView without it would silently
-   drop the cap. */
+/* An action with a word and not only a glyph: a 32px tonal pill. It hugs its label; when a language needs a
+   long word, the title gives way, so the row of actions has min-width: 0. */
+/* The limit of 62 % stands on the row and not on the button: a percentage refers to the container, and the
+   container of the button is a row that is as wide as the button itself, which would cut the label. A class and
+   not :has(), which an older WebView would ignore. */
 .c-topbar__actions--text { min-width: 0; max-width: 62%; }
 .c-topbar .c-button.c-topbar__action--text {
   position: relative;
@@ -469,9 +398,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;
   max-width: 100%;
 }
-/* …and the TARGET is still 44px tall (§5b) even though the pill is drawn at 32: the
-   house hit-expander (c-splitpaste__dismiss / c-composer__attach precedent) grows the
-   pressable box block-wise only, so it never overlaps the neighbouring action. */
+/* Drawn at 32px, but the touch area is 44px high. It grows only up and down, so it never covers the next
+   action. */
 .c-topbar .c-button.c-topbar__action--text::after {
   content: '';
   position: absolute;
@@ -491,19 +419,15 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   color: var(--text-topbar);
 }
 
-/* bar buttons: ink via the button's private vars ONLY — a direct `color:` here
-   out-cascades button.css's :hover color (later sheet, equal specificity) and
-   freezes the ink. Rest ink = topbar region token; hover/pressed step to the
-   action ink for a visible affordance (Damir 2026-07-02, #49) */
+/* The ink goes only through the private variables of the button: a plain `color` here comes later than
+   button.css and would freeze the hover colour. At rest the ink of the bar, then the action ink. */
 .c-topbar .c-button[data-type="text"] {
   --_ink: var(--icon-topbar);
   --_ink-hover: var(--icon-action-hover);
   --_ink-pressed: var(--icon-action-pressed);
 }
-/* hero surfaces: ink stays pinned — blue action ink would clash with the gradient.
-   Backgrounds pinned too: button.css's neutral hover wash / tonal pressed fill are
-   near-white in light theme = invisible white-on-white icon on the hero gradient.
-   On-hero wash values match the demo's; token candidates at next Figma sync (#49) */
+/* On a hero the ink and the washes are fixed: the action blue would clash with the gradient, and the usual
+   washes are nearly white there. */
 .screen--hero .c-topbar .c-button[data-type="text"] {
   --_ink-hover: var(--icon-topbar);
   --_ink-pressed: var(--icon-topbar);
@@ -513,43 +437,35 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .screen--hero .c-topbar .c-button[data-type="text"]:active { background: var(--surface-wash-on-hero-pressed); }
 
-/* ★ N19 (#428): while the state is live the sweep IS the bottom border — the bar's
-   own hairline under it would read as a second line.
-   ⚠ THE PLACEMENT AND THE SECOND SELECTOR ARE BOTH LOAD-BEARING. This rule has to
-   sit AFTER the view/chat variant blocks above, which set the `border-bottom`
-   SHORTHAND at equal specificity (source order decides), and it needs the
-   [data-theme="dark"] twin because the dark overrides are (0,3,0) and would
-   otherwise out-specify a (0,2,0) reset — i.e. the hairline would keep painting in
-   dark only. Written the first time as one low-specificity rule high up in the file,
-   where it silently lost to all four. Pinned in smoke against computed style. */
+/* While the connecting line runs it is the lower border; the hairline of the bar would look like a second line.
+   This rule must stand after the variants above, which set the border with the same weight, and it needs the
+   dark twin, because the dark rules above weigh more. */
 .c-topbar[data-connecting-bar],
 [data-theme="dark"] .c-topbar[data-connecting-bar] { border-bottom-color: transparent; }
 
 </style>
 <style data-src="../styles/components/settings-shell.css">
-/* c-settings — Account hub + danger screen (docs/settings-shell-spec.md,
-   #146 build · #147 premium round: centered QR-forward hero, tinted icon
-   discs [--disc-* pairs], group CARDS on --surface-settings-card (#1007), theme preview tiles,
-   danger tone split). Sub-screens (settings-screens.js) reuse the row/section
-   grammar defined here; their own classes live in settings-screens.css. */
+/* c-settings: the Account page and the "Delete data" page (docs/settings-shell-spec.md): the head with the
+   avatar and the name, the icon discs, the group cards, the theme tiles. The subscreens (settings-screens.js)
+   use the rows and sections from here; their own classes stand in settings-screens.css. */
 
 .c-settings,
 .c-settings-danger {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--surface-settings-ground);   /* ★ #1007: grey ground (light) — was --surface-screen */
+  background: var(--surface-settings-ground);
 }
 .c-settings__body {
   flex: 1;
-  min-height: 0;                    /* flex-column scroll rule (#136①) */
+  min-height: 0;                    /* lets the flex column scroll */
   display: flex;
   flex-direction: column;
-  gap: var(--screen-gap);                      /* ★ Session I canon: 12 (was 16) */
-  padding: var(--screen-pad) var(--spacing-16) var(--spacing-32);   /* ★ Session I canon: 12 top (was 16) */
+  gap: var(--screen-gap);
+  padding: var(--screen-pad) var(--spacing-16) var(--spacing-32);
 }
-/* #148: children of a SCROLLING flex column are shrinkable by default — the
-   56px CTA was compressing under overflow (Damir screenshot). Never shrink. */
+/* The children of a scrolling flex column can shrink, and the big button would be squeezed. Never let them
+   shrink. */
 .c-settings__body > *,
 .c-settings-danger__body > * { flex: none; }
 
@@ -581,13 +497,13 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   padding-inline: var(--spacing-4);
 }
 
-/* —— identity hero: CENTERED + QR-FORWARD (#147) —— */
+/* The head: the avatar and the name, centred. */
 .c-settings__hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-8);
-  padding-top: var(--spacing-4);    /* ★ Session I canon: hero tightened (was 8) */
+  padding-top: var(--spacing-4);
 }
 .c-settings__avatar {
   flex: none;
@@ -612,7 +528,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   border-radius: var(--radius-full);
   background: var(--surface-action-default);
   color: var(--text-neutral-on-action);
-  border: 2px solid var(--surface-settings-ground);   /* sanctioned: ring cut against the hub ground (#1007 moved it off --surface-screen), badge-ring precedent (#48) */
+  border: 2px solid var(--surface-settings-ground);   /* sanctioned: the ring that cuts the badge from the avatar, in the colour of the ground of the page */
 }
 .c-settings__avatar:disabled .c-settings__avatar-edit { display: none; }
 .c-settings__name-row {
@@ -622,15 +538,13 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   gap: var(--spacing-4);
   min-width: 0;
   max-width: 100%;
-  min-height: 44px;                 /* ★ B8: = the pencil's 44 — the row does not shrink while the editor hides it */
+  min-height: 44px;                 /* the height of the pencil button, so that the row does not shrink while the editor hides it */
 }
-/* ★ Session Z (#884 ⑥): the ghost mirrors the pencil — a 44 icon-only button is 44 wide
-   (`.c-button[data-icon-only][data-size="44"]`, button.css) — so the NAME is what the
-   row centres, not the name+pencil pair. It hides with the pencil while the editor is
-   open (the input then centres alone). The suite reads both widths from the sheets. */
+/* An invisible twin of the pencil (a 44px icon button, button.css), so that the name is centred and not the
+   name with the pencil. It hides with the pencil while the editor is open. */
 .c-settings__nick-ghost { flex: none; width: 44px; }
 .c-settings__name {
-  min-width: 0;                     /* nowrap flex item — the #140③ class */
+  min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
   font-weight: var(--font-weight-semibold);
@@ -639,11 +553,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* ★ B8 (#1084 = #1083 F6): the input = the name's size + line-height; the row keeps 44px while the pencil hides. */
+/* The editor of the nickname has the size of the name, so that the text does not jump. */
 .c-settings__nick-input {
   font: inherit;
   font-size: var(--font-size-heading-xs);
-  line-height: var(--line-height-heading-xs);   /* ★ B8: = .c-settings__name */
+  line-height: var(--line-height-heading-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
   background: var(--surface-input);
@@ -654,10 +568,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   width: 100%;
   text-align: center;
 }
-/* ★ #1080 F6 (Damir, walk ⑥: the nickname edit "a heavy blue double ring"): the field only EXISTS while
-   editing, and its 1px action border already says "you are typing here" — the app-wide 2px focus ring
-   (base.css :focus-visible, offset 2) drew a SECOND ring around it. One 1px ring now (the #252 Q10
-   desktop 1px grammar): the field's own action border, which keyboard users still see. */
+/* The field exists only while the user edits, and its 1px action border says so. The general focus ring would
+   draw a second ring around it. */
 .c-settings__nick-input:focus-visible { outline: none; }   /* the 1px --outline-action-default border above IS the ring */
 .c-settings__nick-error {
   font-size: var(--font-size-body-sm);
@@ -665,26 +577,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   text-align: center;
 }
 
-/* QR — history of this block, kept visible (never deleted):
-   · #147 put the code on the hub; N86 ② (Damir) moved it behind a "Show QR" reveal
-     ("quite overpowering" in dark mode) and N86 ① dropped the 12px card padding
-     with the full measured-geometry argument (encoder-verified cell/quiet-zone
-     table, the radius-vs-quiet-zone corner arithmetic).
-   · ★ Batch E (d) (#557, Damir 2026-08-22 / #551) then removed the hub's OWN card
-     entirely: the row opens `openAddressSheet` — ONE address surface (#443/#453),
-     no second QR construction to drift (#149③'s defect class, retired here).
-   The N86 ① measured-geometry docblock + card now live in chat-info.css ONLY
-   (that surface keeps its inline reveal); the sheet's card geometry lives in
-   wallet-receive.css (.c-addr-sheet__qrcard — padding 0 per F5-5 ①, width by
-   min(), the same `quiet = 4` encoder floor pinned in qr.js). Re-measure THERE
-   if the payload or the encoder changes. */
-/* ★ Batch E (d) (#557, Damir 2026-08-22 / #551): the hub renders NO QR card of its
-   own any more — the `.c-settings__qr` box is GONE. The "Show QR" row opens
-   `openAddressSheet` (wallet-receive.css owns that surface: .c-addr-sheet__qrcard,
-   padding 0 per F5-5 ①, the same measured-geometry rules the docblock above pins).
-   The row keeps N86's affordance position (under the address, action-tinted) and
-   the chevron is a STATIC chevron-right — it opens a dialog, it discloses nothing
-   in place, so the aria-expanded rotation went with the box. */
+/* This page draws no QR code of its own: the "Show QR" row opens the shared address sheet, whose card and
+   geometry stand in wallet-receive.css. The chevron does not turn, because the row opens a dialog and nothing
+   folds out. */
 .c-settings__qr-toggle {
   display: flex;
   align-items: center;
@@ -720,10 +615,10 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-01);
-  word-break: break-all;            /* FULL address — truth stays whole (#99) */
+  word-break: break-all;            /* the full address: it is what the user compares */
   text-align: start;
 }
-.c-settings__copy {                 /* 32px icon button (#145④) */
+.c-settings__copy {                 /* looks 32px; the hit area is larger, see below */
   flex: none;
   position: relative;
   width: 32px;
@@ -745,21 +640,18 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .c-settings__copy:active { background: var(--surface-interactive-pressed); }
 
-/* —— groups: CARD surfaces (#147 — flat hairline rows read utilitarian) —— */
+/* The groups are cards. */
 .c-settings__groupwrap { display: flex; flex-direction: column; }
 .c-settings__group {
   display: flex;
   flex-direction: column;
-  background: var(--surface-settings-card);   /* ★ #1007: WHITE in light (was --surface-card #EDF0F2) */
+  background: var(--surface-settings-card);
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-settings-card);   /* ★ #1068: the softer Account-card shadow (light); dark = elevation-1 */
-  --surface-input: var(--surface-input-on-settings-card);   /* #150③ → #1007: an input on the white card takes the grey */
+  box-shadow: var(--elevation-settings-card);   /* softer than --elevation-1 in light */
+  --surface-input: var(--surface-input-on-settings-card);   /* an input on the white card takes the grey */
 }
-/* ★ Session AF (#949, Damir on the AE walk): NO hairline between rows of the same card — the
-   card's own edge groups them and the line inside was noise. (It was the #884 ⑤ /
-   #882 (b) `--outline-on-card` border-top on `.c-settings__section + .c-settings__section`.)
-   Separation between GROUPS is the card gap + the section label, unchanged. */
+/* No line between the rows of a card: its edge groups them. Groups are parted by the space and the label. */
 
 /* —— rows: disc · label · value · chevron —— */
 .c-settings__row {
@@ -768,7 +660,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-8);
-  min-height: var(--row-h-nav);     /* ★ Session I canon: 48 (was 52 "44 target + disc breathing room"); switch rows 56 below */
+  min-height: var(--row-h-nav);
   padding: var(--spacing-4) var(--spacing-8);
   border: 0;
   background: transparent;
@@ -778,13 +670,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font: inherit;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
-  /* 5c-ii (2026-08-24): the press fill MOVED to the compositor ::before layer in
-     base.css — see chatlist-item.css. State rules set background-COLOR only. */
+  /* The press fill is on the ::before layer (base.css); a state rule here sets only the background colour. */
 }
 .c-settings__row--static { cursor: default; }
-/* ★ S19 F9 (#1371): the row a moment sent the user to (openScreen('privacy') → the auto-download row) flashes once — the
-   wallet just-sent wash (wallet-shell.css c-wallet-txflash, #136): raw 2s sanctioned like that one (no token this long);
-   explicit reduced-motion escape per the same precedent. */
+/* The row that a link from another place leads to flashes once, like a new payment in the wallet. sanctioned:
+   2s, no token is this long; no flash under reduced motion. */
 @keyframes c-settings-rowflash {
   0% { background-color: var(--surface-action-tonal-default); }
   100% { background-color: transparent; }
@@ -792,9 +682,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-settings__row[data-flash] { animation: c-settings-rowflash 2s var(--easing-standard) both; }
 @media (prefers-reduced-motion: reduce) { .c-settings__row[data-flash] { animation: none; } }
 @media (hover: hover) and (pointer: fine) {
-  .c-settings__row:not(.c-settings__row--static):hover { background-color: var(--surface-card-hover); }   /* ★ Session Z (#882 (a)): this row sits ON a --surface-card, and --surface-interactive-hover IS the card's colour (light 50 on 50, dark 800 on 800) — no hover at all. The card pair is one visible step (#878). */
+  .c-settings__row:not(.c-settings__row--static):hover { background-color: var(--surface-card-hover); }   /* the hover of a card: --surface-interactive-hover equals the card */
 }
-/* 5c-i/ii: the :active fill mirror is REMOVED — see chatlist-item.css. */
 .c-settings__row-label {
   display: flex;
   align-items: center;
@@ -802,9 +691,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* ★ Session J: one notch over the sub (tokens.css) */
+  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
 }
-.c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* ★ Session J: the sub does NOT inherit the title's Medium */
+.c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
   margin-inline-start: auto;
   color: var(--text-neutral-02);
@@ -813,19 +702,12 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .c-settings__row > svg:last-child { color: var(--icon-neutral-02); flex: none; }
 
-/* tinted icon disc: PROMOTED to base.css as .c-disc (#148 — shared with
-   chat-info/contact for one consistent treatment) */
-
 /* stacked (two-line) rows — backup nudge, quiet danger rows */
 .c-settings__row-label--stack {
   flex-direction: column;
   align-items: flex-start;
-  /* N59 → N59b (Damir screenshot, 2026-08-17): the disc now centres against the
-     title+sub GROUP, not against the title line alone. The first cut pulled the
-     sub up under a title that stayed centred in the 32px disc box — the text
-     block read bottom-weighted ("dragging down, uncentered"). The disc leaves
-     the flow (absolute, centred on the whole label); the stack carries the
-     gutter; the sub needs no pull-up — the dead space is gone at the source. */
+  /* The disc is centred on the title and the second line together, so it is taken out of the flow (absolute,
+     centred on the whole label), and the label keeps the space for it. */
   position: relative;
   padding-inline-start: calc(32px + var(--spacing-12));
   gap: 0;
@@ -847,29 +729,21 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   color: var(--text-neutral-02);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  /* ★ #712 (Damir on device, 2026-08-30): the sub-label WRAPS. It was a single
-     ellipsised line, and on a phone "Message text is never shown in notific…" and
-     "Off: messages arrive when Spixi check…" cut the sentence exactly where the
-     meaning was. A sub-label is an explanation; an explanation that ends in "…" is
-     not one. Two or three lines cost nothing in a stacked row. */
+  /* The second line wraps and is never cut: it is an explanation, and the end of the sentence often holds the
+     point. */
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 100%;
   min-width: 0;
 }
-.c-settings__row--backup { min-height: var(--row-h-switch); }   /* ★ Session I canon: the two-line backup row shares the 56 */
-.c-settings__row[data-row="switch"] { min-height: var(--row-h-switch); }   /* ★ Session I canon: a row that carries a switch is 56 */
-.c-settings__row[data-row="stacked"] { min-height: var(--row-h-stacked); }   /* ★ Session J: a nav row with a sub-line (the third height; Damir's pick) */
-/* ★ S20G R-1 (Damir "yes unify"; supersedes S9 toggle layout B and the S20F W-2 hub-only override, #1408/#1409):
-   ONE switch-row geometry for EVERY switch row (hub App lock / Confirm payments, Privacy, Notifications, the dev
-   rows): the base flex row — label | switch, align-items centre — so the switch is centred on the WHOLE title +
-   description block, as iOS / Android settings do. A stacked label is the N59b block every stacked row uses (title +
-   sub one flex column, the disc absolute-centred on it); the description stops at the switch column (the 8 px row
-   gap), so the switch's 44 px tap layer (::after −8 px) ends at the gap — clear of the text. A switch row WITHOUT a
-   description is the same one-line row as before. The builders (authSwitchRow, switchRow) stamp `data-stack` on a
-   switch row WITH a description, so its height is keyed by the attribute, never by :has() (the #875 rule). The new
-   group's Blind row (contacts-shell.css) is the same geometry: a flex row, centred. */
-.c-account .c-settings__row[data-row="switch"][data-stack] { min-height: calc(var(--row-h-stacked) + 6px); }   /* sanctioned: +6 = the account stacked-row step — the hub's 66 (S20F W-2), now every switch row with a description */
+.c-settings__row--backup { min-height: var(--row-h-switch); }   /* two lines, so the height of a switch row */
+.c-settings__row[data-row="switch"] { min-height: var(--row-h-switch); }
+.c-settings__row[data-row="stacked"] { min-height: var(--row-h-stacked); }   /* a navigation row with a second line */
+/* One geometry for every row with a switch: the label and the switch, centred on each other, so the switch
+   stands in the middle of the title and its description. The description ends at the gap before the switch,
+   clear of its 44px touch area. The builders (authSwitchRow, switchRow) set data-stack on a row with a
+   description, so the height needs no :has(). */
+.c-account .c-settings__row[data-row="switch"][data-stack] { min-height: calc(var(--row-h-stacked) + 6px); }   /* sanctioned: +6 is the step of a stacked row in the Account pages */
 .c-settings__backup-badge { flex: none; }
 
 /* —— switch (chat-info parity) —— */
@@ -880,7 +754,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   height: 28px;
   border: var(--outline-width-1) solid var(--outline-neutral-02);
   border-radius: var(--radius-full);
-  background: var(--switch-track-off);   /* #148: dedicated pair — neutral-03 vanished on card surfaces */
+  background: var(--switch-track-off);   /* a colour of its own; a neutral step vanishes on a card */
   cursor: pointer;
   transition: background-color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard);
@@ -903,7 +777,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   width: 22px;
   height: 22px;
   border-radius: var(--radius-full);
-  background: var(--switch-knob);        /* #148: on-action ink went near-black in dark — invisible knob */
+  background: var(--switch-knob);        /* a colour of its own; the ink for action fills is not made for a card */
   box-shadow: var(--elevation-1);
   transition: transform var(--duration-200) var(--easing-standard);
 }
@@ -911,12 +785,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   transform: translateX(20px);
 }
 
-/* —— option sheet (language & friends — sd-sheet grammar, #145③ slot) —— */
+/* The sheet with options (language and others). The place for the check is fixed, so a label never moves. */
 .c-settings__opts { display: flex; flex-direction: column; gap: var(--spacing-4); }
-/* #148⑥: long pickers scroll inside a taller sheet (search joins later) */
-/* #965: the list keeps its cap on desktop (a centred dialog); a phone opens the sheet
-   TALL instead (overlay.css .c-sheet[data-tall]) and the list fills it. Its NATIVE
-   scrollbar is hidden — the drawn indicator (.c-scrollind) is the always-visible one. */
+/* On desktop the list is limited in height (a centred dialog); a phone opens the sheet tall (overlay.css,
+   .c-sheet[data-tall]) and the list fills it. The native scrollbar is hidden, because the drawn one
+   (.c-scrollind) is always visible. */
 .c-settings__opts--scroll {
   max-height: min(56vh, 480px);     /* sanctioned: tall-sheet clearance */
   overflow-y: auto;
@@ -933,10 +806,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   inset-inline-end: 0;
   width: 4px;                       /* sanctioned: indicator width */
   border-radius: var(--radius-full);
-  /* ★ fixb1 item 6 (#1648, 🟡 dial — Damir judges at the walk): the thumb took an ICON ink, so it read as the other theme;
-     now the outline family of the app's scroll bars (light: neutral-300 on neutral-100).
-     The tokens re-point under data-theme, so a live theme change follows.
-     Dark: the sheet re-points the track to neutral-700, so the thumb takes outline-neutral-04 (1.33 : 1; neutral-03 gave 1.13). */
+  /* The track of the drawn scrollbar takes the outline colours, like every other scrollbar, so it follows a
+     change of the theme. */
   background: var(--outline-neutral-01);
   display: none;
 }
@@ -951,13 +822,12 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 /* a wider invisible grab area, so a finger can catch a 4 px thumb */
 .c-scrollind__thumb::before { content: ''; position: absolute; inset: 0 -10px; }
-[data-theme="dark"] .c-scrollind__thumb { background: var(--outline-neutral-04); }   /* ★ fixb1 item 6: dark thumb = the dragged thumb's token (no lighter outline step); ★ #46 r1 (O-S-1): the same specificity as the drag rule below, so the later drag rule wins, and any dark subtree matches */
+[data-theme="dark"] .c-scrollind__thumb { background: var(--outline-neutral-04); }   /* in a dark sheet the track is lighter, so the thumb takes the stronger step (1.33:1; neutral-03 gives 1.13). It has the weight of the drag rule below, so that the drag rule wins */
 .c-scrollind__thumb[data-drag] { cursor: grabbing; background: var(--outline-neutral-04); }
 /* a frame exists only in a long picker SHEET, and on a phone that sheet is always tall */
 :root:not([data-desktop]) .c-settings__opts-frame { flex: 1 1 auto; min-height: 0; }
 :root:not([data-desktop]) .c-settings__opts-frame > .c-settings__opts--scroll { max-height: none; height: 100%; }
-/* ★ L15 (2026-08-31): the slot holds either the platform's emoji or a PNG. The width
-   is the same 28px it always was, so no row moves on any platform. */
+/* The place of the flag has one width for an emoji and for a picture, so no row moves. */
 .c-settings__opt-flag {
   flex: none;
   display: flex;
@@ -966,11 +836,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   width: 28px;                      /* sanctioned: flag slot */
   line-height: 1;
 }
-/* ★ L15: ONE box, two fillings. The emoji is a glyph so it is sized by font-size and
-   needs no border; the PNG is a picture and gets the hairline, because several of the
-   flags are mostly WHITE (jp, id) and without an edge they read as a hole in a light
-   sheet. The two are deliberately NOT made to look identical — each is the best version
-   of itself on the platform that gets it. */
+/* A flag is an emoji, or a picture where the device cannot draw flag emoji. The picture has a hairline, because
+   some flags are mostly white and would look like a hole in a light sheet. */
 .c-flag { display: block; }
 .c-flag--emoji {
   font-size: 20px;                  /* sanctioned: emoji flag optical size */
@@ -988,9 +855,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
 }
-/* ★ S9 L (#1246 L = A): the language note — a tinted card ABOVE the list, outside the
-   radiogroup; the link is a real button (verb, not a URL). On a phone the long picker's
-   frame keeps filling the tall sheet: the box passes the flex column through. */
+/* The note about the languages: a tinted card above the list and outside the radio group. Its link is a real
+   button. On a phone the box passes the flex column through, so that the list still fills the tall sheet. */
 .c-settings__opts-box { display: flex; flex-direction: column; min-height: 0; }
 :root:not([data-desktop]) .c-sheet[data-tall] .c-settings__opts-box { flex: 1 1 auto; }
 .c-settings__opts-note {
@@ -1049,7 +915,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .c-settings__opt:active { background: var(--surface-interactive-pressed); }
 .c-settings__opt-label {
-  flex: 1;                          /* #148⑥: keeps the check slot pinned right when a flag leads */
+  flex: 1;                          /* keeps the check at the end when a flag stands before the label */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1069,8 +935,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
-/* ★ S10 F7 (#1254, Damir pick C): the rich row — a 40 px avatar slot, the label over a sub line, the selected row
-   tinted. Only rows built with o.avatar / o.sub carry the modifier; every other picker is unchanged. */
+/* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
+   o.avatar or o.sub have it. */
 .c-settings__opt--rich {
   gap: var(--spacing-12);
   min-height: 64px;                 /* sanctioned: 40 px avatar + 2 × 12 px */
@@ -1088,8 +954,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   background: var(--surface-action-tonal-default);
   color: var(--icon-action-default);
 }
-/* ★ S10 #46 r1 (R3-16): on the tinted SELECTED row the disc would be the row's own token and vanish — it takes the
-   screen ground instead (disc/row 1.41 light · 1.32 dark; the action glyph on it 6.7 / 7.2 : 1, pins-s10/d-from). */
+/* On the tinted selected row the disc would have the colour of the row and vanish, so it takes the ground of
+   the page (1.41:1 in light, 1.32:1 in dark). */
 .c-settings__opt--rich[aria-checked='true'] .c-settings__opt-glyph { background: var(--surface-screen); }
 .c-settings__opt-text {
   flex: 1;
@@ -1109,11 +975,10 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-weight: var(--font-weight-regular);
 }
 
-/* —— ★ #1353 THE theme picker (createThemePicker; Damir 12:57, picked A on docs/renders/theme-picker) ——
-   ONE picker for Account › Theme (sheet + desktop pane) and Chat appearance › Theme: three portrait mini phones with a
-   real chat inside; System = the light chat with the dark one clipped over it on the diagonal; picked = the blue rim + a
-   white check in a blue disc on the corner (#1342) and the name in the action ink. The faces are FIXED paints — a
-   preview shows its OWN mode (#147, the --preview-* pair); the bubble and sent paints are pictures of today's chat. */
+/* The theme picker (createThemePicker), one for Account → Theme and for Chat appearance: three small phones
+   with a chat inside. "System" is the light chat with the dark one cut over it on the diagonal. The selected
+   one has a blue rim, a white check in a blue disc and its name in the action ink. The faces have fixed
+   colours, because a preview shows its own mode. */
 .c-theme-sheet { --theme-pick-gap: var(--surface-settings-ground); }
 .c-sheet .c-theme-sheet { --theme-pick-gap: var(--surface-sheet); }
 .c-theme-sheet__lead {
@@ -1167,16 +1032,16 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   position: absolute;
   inset: 0;
   --pf-bg: var(--preview-light-surface);
-  --pf-card: #FFFFFF;                  /* sanctioned: today's light received bubble, as a picture */
+  --pf-card: #FFFFFF;                  /* sanctioned: a picture of the light received bubble */
   --pf-line: var(--preview-light-line);
-  --pf-sent: #2160C2;                  /* sanctioned: today's blue, as a picture */
+  --pf-sent: #2160C2;                  /* sanctioned: a picture of the blue bubble */
   background: var(--pf-bg);
 }
 .c-theme-pick__face[data-face='dark'] {
   --pf-bg: var(--preview-dark-surface);
-  --pf-card: #1E2023;                  /* sanctioned: today's dark received bubble, as a picture */
+  --pf-card: #1E2023;                  /* sanctioned: a picture of the dark received bubble */
   --pf-line: #2A2D31;                  /* sanctioned: a header line on the dark picture */
-  --pf-sent: #1A4A96;                  /* sanctioned: today's dark-step blue, as a picture */
+  --pf-sent: #1A4A96;                  /* sanctioned: a picture of the blue bubble in dark */
 }
 .c-theme-pick__tile[data-mode='system'] .c-theme-pick__face[data-face='dark'] { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 [dir='rtl'] .c-theme-pick__tile[data-mode='system'] .c-theme-pick__face[data-face='dark'] { clip-path: polygon(0 0, 100% 100%, 0 100%); }
@@ -1241,7 +1106,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
 .c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
-.c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the in-flight spinner's slot (the old .c-settings__opt-status grammar) */
+.c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
 .c-theme-pick__tile:focus-visible .c-theme-pick__mini { outline: 2px solid var(--outline-focus); outline-offset: 6px; }
@@ -1273,7 +1138,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-settings__avatar-option[data-destructive] { color: var(--text-error); }
 .c-settings__avatar-option[data-destructive] svg { color: currentColor; }
 
-/* —— danger screen (#147 tone split) —— */
+/* The "Delete data" page. */
 .c-settings-danger__body {
   flex: 1;
   min-height: 0;
@@ -1282,14 +1147,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   gap: var(--spacing-16);
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-32);
 }
-/* N5 — the Delete-data screen is RESPONSIVE (Damir, master-worklist). The hub
-   keeps its one-line truncating subtitles (the I-11 row-rhythm dial), but on
-   THIS screen the sub lines are the safety copy ("Messages go from this
-   device…") — they must WRAP, never truncate. Scoped to the danger body so no
-   hub row changes. No min-width work is needed: .c-settings__row-label already
-   ships min-width:0 (the #140③ class, :235-241) and the other flex hops sit on
-   the COLUMN axis — 341-next C1's shrink theory was half-stale (loop rounds
-   B-NIT-6 + re-review MINOR-1). */
+/* On this page the second lines are the safety text ("Messages go from this device…"), so they must wrap and
+   never be cut. */
 .c-settings-danger__body .c-settings__row-sub {
   white-space: normal;
   overflow: visible;
@@ -1305,38 +1164,38 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   flex-direction: column;
   gap: var(--spacing-4);
   padding: var(--spacing-12);
-  padding-inline-start: calc(var(--spacing-12) - var(--outline-width-1));   /* ★ #1356: the border eats 1 px — the glyph box lands on the rows' disc column (x 28 at 360 px) */
+  padding-inline-start: calc(var(--spacing-12) - var(--outline-width-1));   /* the border takes 1px, so that the glyphs stand in line with the discs of the rows */
   border: var(--outline-width-1) solid var(--outline-neutral-01);
   border-radius: var(--radius-12);
-  background: var(--surface-settings-card);   /* ★ #1007: the danger screen shares the grey ground — its cards go white too */
+  background: var(--surface-settings-card);
   cursor: pointer;
   text-align: start;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
 }
 @media (hover: hover) and (pointer: fine) {
-  .c-settings-danger__card:hover { background: var(--surface-card-hover); }   /* ★ Session Z (#46 loop A-4): the card IS --surface-card — the screen pair was its own colour */
+  .c-settings-danger__card:hover { background: var(--surface-card-hover); }   /* the hover of a card; the general one equals the card */
 }
 .c-settings-danger__card:active { background: var(--surface-card-pressed); }
 .c-settings-danger__card-title {
   display: flex;
   align-items: center;
-  gap: var(--spacing-16);   /* ★ #1356: the rows' disc → label gap */
+  gap: var(--spacing-16);   /* the space between disc and label in a row */
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
   font-weight: var(--font-weight-semibold);
 }
-/* ★ #1356 (Damir 14:11 "texts are not aligned … create a padding around it"): the bare 20 px glyph sits in a 30 px box — the
-   size of the rows' disc above — so the title and the line under it start where the rows' texts start. */
+/* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
+   the texts of the rows start. */
 .c-settings-danger__card-title svg { color: currentColor; flex: none; box-sizing: content-box; padding: 5px; }   /* sanctioned: (30 − 20) / 2 — the disc's box */
 .c-settings-danger__card-sub {
-  padding-inline-start: calc(30px + var(--spacing-16));   /* sanctioned: ★ #1356 under the 30 px glyph box + the gap (was 20px + 12) */
+  padding-inline-start: calc(30px + var(--spacing-16));   /* sanctioned: the 30px box of the glyph and the gap */
   color: var(--text-neutral-02);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
 }
-/* the standing irreversibility strip (#150⑥) — every delete confirm wears it */
+/* The strip "this cannot be undone" on every delete question. */
 .c-settings-danger__confirm-warn {
   display: flex;
   align-items: center;
@@ -1360,28 +1219,17 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   .c-settings__switch, .c-settings__switch-knob { transition: none; }
 }
 
-/* #443's hand-built explainer body RETIRED by ★ Batch E (d) (#557, loop C-7): the
-   "What is this address?" action opens openAddressSheet now — the sheet carries
-   the explainer (.c-addr-sheet__info, wallet-receive.css). Dead rules removed;
-   they shipped inlined into every shell. */
-
-/* #453: the address explainer is a text action UNDER the address chip, not a third icon
-   inside it. Centred with the QR and the chip above it. */
+/* "What is this address?" is a text button under the address, not a third icon in it. */
 .c-settings__addrinfo { align-self: center; }
 
-/* ★ #712: the push-provider note reads as a paragraph under its row, not as a row.
-   ★ #1050: it is the FOOTNOTE of the OneSignal card now — inside that card's wrap (no flex gap
-   there), 8 below the card edge (the same 8 it had under the shared card: 12 gap − 4), inset
-   16 from the card edge (the #712 value — it lines up near the row's disc, not its label);
-   the grouped-list footer pattern. */
+/* The note about the push service is a footnote of its card: 8px below the card and 16px from its side. */
 .c-settings-notifs__push-note {
   margin-block-start: var(--spacing-8);
   padding-inline: var(--spacing-16);
 }
 
-/* ★ #978 (#970) — Declined requests (the un-block path). The note and the empty line are the
-   row-sub role (body-sm, neutral-02) on the screen's own inline padding; a row is the static
-   settings row with the address (truncated canon, #211) and a 32 outline Unblock. */
+/* Declined requests: the note and the empty line have the look of a second line; a row is a plain row with the
+   shortened address and an Unblock button. */
 .c-settings__ignored-note,
 .c-settings__ignored-empty {
   margin: 0;
@@ -1399,23 +1247,13 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .c-settings__ignored-row .c-button { flex: none; }
 
-/* ★ fixb1 item 5 (#1539, #1647): the header address rules (.c-settings__addr / -addr-text / -addr-cap / -addr-ask /
-   -addr-btn, #1007 / #1091 / #1012 / #1013) left with the controls; the header is the photo and the name only. */
-/* r1 NIT: the nickname field in the hero sat on the grey ground in its own grey — it takes the
-   card's surface there (white in light; dark = the same neutral-800 it had) */
+/* the nickname field stands on the grey ground, so it takes the colour of a card there */
 .c-settings__hero { --surface-input: var(--surface-settings-card); }
 
-/* ★ #1076 (Damir 2026-09-30, "colours a bit off, darker … spacing between rows bigger"; picks:
-   B · rounded square, Account screen ONLY, amber instead of yellow, more saturated lime).
-   ★ #1080 F2 (walk A.7 FAIL, Damir: "all Account screens, just not the user/contact avatars"):
-   the scope was the hub LIST only (.c-settings--hub); "Account screen only" meant the Account
-   AREA. Scope = `.c-account`, carried by the hub root AND by the <body> of the three shells that
-   ARE Account (settings.html · downloads.html · settings_backup.html), so every sublevel
-   (Notifications, Privacy, Delete data, Declined, Downloads, Backup, Language, Theme, Chat
-   appearance, How to use, About…) and every sheet those shells open get the same discs, row
-   heights and 16 gap. Avatars are .c-avatar, never .c-disc, so no avatar is touched. chat-info,
-   contact details, the Contacts takeover (home.html) and the scan card keep the #1017/#1031
-   discs and today's row heights. */
+/* The Account pages have their own disc: a rounded square in the brighter pairs (--disc-hub-*), roomier rows
+   and a wider gap. The scope is .c-account, on the root of the hub and on the <body> of settings.html,
+   downloads.html and settings_backup.html, so every subscreen and sheet of them has it too. Avatars are not
+   discs. The info pages and the contacts keep the round disc. */
 .c-account .c-disc {
   width: 30px;
   height: 30px;
@@ -1424,10 +1262,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   box-shadow: none;
 }
 .c-account .c-disc > svg { width: 20px; height: 20px; filter: var(--disc-hub-glyph-lift); }
-/* ★ S20H F-C (#1454): two OPTICAL fixes, measured as the ink box on the 24 grid (the icon audit). `wallet` draws 17.5 units
-   where the hub's other glyphs draw 19.5 → ×1.11 (Confirm payments only — the same file is the nav icon). Tabler's
-   `user-cancel` sits 2 units right of and 0.5 below centre (ink y 2.25–22.75) (the person left, the badge right) → moved back by its own
-   box (2 / 24 = 8.33 %, 0.5 / 24 = 2.08 %), so it holds at any size. */
+/* Two optical corrections, measured as the ink on the 24px grid. "wallet" is drawn smaller than its neighbours
+   (17.5 of 19.5), so it is scaled by 1.11. Tabler's "user-cancel" stands 2 to the right and 0.5 below the
+   centre, so it is moved back by a share of its own box, which holds at any size. */
 .c-account .c-disc[data-glyph='wallet'] > svg { transform: scale(1.11); }
 .c-account .c-disc[data-glyph='user-cancel'] > svg { transform: translate(-8.33%, -2.08%); }
 .c-account .c-disc[data-hue='primary'] { --disc-grad: var(--disc-hub-7); }
@@ -1457,46 +1294,40 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-account .c-settings__row-top { gap: var(--spacing-16); }
 .c-account .c-settings__row-label--stack { padding-inline-start: calc(30px + var(--spacing-16)); }
 .c-account .c-settings__row-sub { margin-top: 2px; }
-/* ★ #1080 F4 (Damir, walk ②, picked N · neutral): the Account rows' hover / pressed on DESKTOP are one
-   quiet neutral step (tokens.css --surface-account-row-*). (0,4,0) beats the base (0,3,0) hover. The
-   press sweep (base.css ::before) reads --surface-press-row*; on desktop Account it is halved.
-   The selected row lives in settings.html (body[data-pane], the only place a row is "current"). */
+/* With a mouse the hover of the Account rows is one quiet neutral step (--surface-account-row-* in tokens.css).
+   On desktop the press fill, which reads --surface-press-row*, is about half as strong here. The selected row
+   has its rule in settings.html. */
 @media (hover: hover) and (pointer: fine) {
-  .c-account .c-settings__row:not(.c-settings__row--static):not([aria-current="true"]):hover { background-color: var(--surface-account-row-hover); }   /* a SELECTED row keeps its selected tone under the mouse (#46 r1) */
+  .c-account .c-settings__row:not(.c-settings__row--static):not([aria-current="true"]):hover { background-color: var(--surface-account-row-hover); }   /* a selected row keeps its tone under the mouse */
 }
 :root[data-desktop] .c-account {
-  --surface-press-row: rgba(13, 17, 24, 0.03);         /* sanctioned: the press overlay's own alpha family (tokens.css --surface-press-row), halved for desktop Account (#1080 F4) */
+  --surface-press-row: rgba(13, 17, 24, 0.03);         /* sanctioned: the press ink of tokens.css (--surface-press-row) at a lower strength for the desktop Account pages */
   --surface-press-row-hover: rgba(13, 17, 24, 0.05);   /* sanctioned: same */
 }
 :root[data-desktop][data-theme="dark"] .c-account {
   --surface-press-row: rgba(237, 240, 242, 0.03);      /* sanctioned: same */
   --surface-press-row-hover: rgba(237, 240, 242, 0.05);/* sanctioned: same */
 }
-/* ★ #1080 F4 (#46 r1): the Downloads file rows are Account rows too — same height step and the same
-   quiet hover (settings-app.css paints the generic interactive hover at (0,1,0)). */
+/* The file rows of Downloads have the height and the hover of an Account row. */
 .c-account .c-settings-dl__open { min-height: calc(var(--row-h-nav) + 8px); }
 @media (hover: hover) and (pointer: fine) {
   .c-account .c-settings-dl__open:hover { background-color: var(--surface-account-row-hover); }
 }
-/* ★ #1080 F4 (#46 r1): a SELECTED Account row presses neutral, one step past its selected tone —
-   base.css presses [aria-current] rows in the action-tonal family, which would flash blue here. */
+/* A selected Account row presses one neutral step past its tone; base.css would press it in the action tone, a
+   flash of blue. */
 html:root .c-account .c-settings__row[aria-current][data-pressed="row"]::before,
 html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: var(--surface-account-row-pressed);
 }
-/* ★ #1080 F2: the two ART discs (About's logo, Contributors' heart) are 64px hero tiles, not row
-   icons — they keep their size and take the same squircle at scale (9/30 of 64 ≈ 19). Without this
-   the (0,2,0) row rule above would shrink them to 30. */
+/* The two large discs (the logo of About, the heart of Contributors) keep their size and take the same shape in
+   proportion; without this the row rule above would shrink them. */
 .c-account .c-disc.c-settings-about__logo,
 .c-account .c-disc.c-settings-contrib__art-disc { width: 64px; height: 64px; border-radius: 19px; }
 .c-account .c-disc.c-settings-about__logo > svg,
 .c-account .c-disc.c-settings-contrib__art-disc > svg { width: 32px; height: 32px; }
 
-/* ★ S10 P4 (#1254) → ★ S11 A2 (#1263): the "Message preview" card is an inline segmented control now (the Text size
-   grammar) — it takes the plain section padding, so the single-row padding rule that stood here is gone. */
-
-/* ★ S17 E (#1337, option A): the Delete data tiles — the disc wears the KIND's gradient (tokens.css --dd-tile-*) under the
-   shared disc shade; the glyph stays white (the disc grammar) */
+/* The tiles of "Delete data": the disc takes the gradient of its kind of data, with the shared shade and a
+   white glyph. */
 .c-disc[data-dd-tile='history'] { --disc-grad: var(--dd-tile-history); }
 .c-disc[data-dd-tile='downloads'] { --disc-grad: var(--dd-tile-downloads); }
 
@@ -1514,15 +1345,13 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings__groupwrap:not(:first-child) > .c-settings__label:first-child, .c-settings__group + .c-settings__label { margin-block-start: var(--spacing-12); }
 /* ART PACK: end */
 
-/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+/* A switch that is off has a clear edge. */
 .c-settings__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 
 </style><!-- shared body/note grammar -->
 <style data-src="../styles/components/settings-app.css">
-/* c-settings "App" screens (settings-app.js, spec §9b): Downloads · Developer
-   (log) · Contributors. Row/section/disc/group grammar comes from
-   settings-shell.css; screen-specific classes live here. Semantic tokens only;
-   logical properties (RTL-safe); hovers guarded. */
+/* The pages Downloads, Developer, Contributors and About of the settings (settings-app.js). The rows, sections
+   and discs come from settings-shell.css. Logical properties, so that it is right from right to left too. */
 
 .c-settings-dl,
 .c-settings-dev,
@@ -1532,19 +1361,18 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--surface-settings-ground);   /* ★ #1013 (r2 m3): the sublevels take the hub's ground — #1007's white card on the old #F9FAFB ground read 1.04:1 (dark unchanged: ground = surface-screen) */
+  background: var(--surface-settings-ground);   /* the ground of the Account page, so that the white cards stand off it */
 }
 
-/* —— downloads —— ★ S17 E (#1336): the premium screen, a port of downloads-contributors-render.html (dc.css) ——
-   summary card · filter chips · day groups (a photo grid + file rows) · select mode with a floating bar. The per-row
-   chat / trash buttons are gone (select mode carries the actions). */
+/* Downloads: a summary card, filter chips, groups by day (photos in a grid, other files in rows) and a
+   selection mode with a floating bar, which carries the actions. */
 .c-settings-dl { position: relative; }
 .c-settings-dl > .c-settings__body { gap: 0; padding-block-end: var(--spacing-32); }
 .c-settings-dl[data-selecting] > .c-settings__body { padding-block-end: 104px; }   /* sanctioned: room under the floating bar */
 .c-settings-dl__search { margin-block: var(--spacing-4) var(--spacing-12); }
 .c-settings-dl__search[hidden] { display: none; }
 
-/* the bar's Select / Cancel: plain accent text (the render's "tbtn"), the 44 px target kept */
+/* Select and Cancel in the bar: plain text in the accent, with a target of 44px */
 .c-settings-dl__selbtn {
   flex: none;
   min-width: 44px;                  /* sanctioned: minimum touch target */
@@ -1556,7 +1384,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: transparent;
   color: var(--text-action-default);
   font: inherit;
-  font-size: 15px;                  /* sanctioned: the render's bar action */
+  font-size: 15px;                  /* sanctioned: the bar action */
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1565,8 +1393,8 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 
 /* the summary card: count + size, a storage bar by kind, the delete-all action */
 .c-settings-dl__sum {
-  padding: var(--spacing-16) 18px 14px;   /* sanctioned: the render's card inset */
-  border-radius: 22px;              /* sanctioned: the render's summary radius */
+  padding: var(--spacing-16) 18px 14px;   /* sanctioned: the card inset */
+  border-radius: 22px;              /* sanctioned: the summary radius */
   background: var(--surface-settings-card);
   box-shadow: var(--elevation-settings-card);
 }
@@ -1574,7 +1402,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-dl__sum-top { display: flex; align-items: baseline; gap: var(--spacing-8); flex-wrap: wrap; }
 .c-settings-dl__count {
   color: var(--text-neutral-01);
-  font-size: 26px;                  /* sanctioned: the render's summary figure */
+  font-size: 26px;                  /* sanctioned: the summary figure */
   line-height: 1.15;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.5px;
@@ -1583,7 +1411,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-dl__bar {
   display: flex;
   gap: 2px;
-  height: 10px;                     /* sanctioned: the render's storage bar */
+  height: 10px;                     /* sanctioned: the storage bar */
   margin: var(--spacing-12) 0 10px;
   border-radius: 5px;
   overflow: hidden;
@@ -1607,7 +1435,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   flex-wrap: wrap;
   gap: 6px 14px;
   color: var(--text-neutral-02);
-  font-size: 13px;                  /* sanctioned: the render's legend */
+  font-size: 13px;                  /* sanctioned: the legend */
   line-height: 1.4;
 }
 .c-settings-dl__legend > span::before {
@@ -1629,7 +1457,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-dl__clear {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;                 /* sanctioned: minimum touch target (the render's text action, 44 tall) */
+  min-height: 44px;                 /* sanctioned: the smallest touch size */
   margin: var(--spacing-2) calc(-1 * var(--spacing-8)) -10px;
   padding: 0 var(--spacing-8);      /* room for the hover beside the words; the margin takes it back */
   border: 0;
@@ -1661,7 +1489,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;                     /* sanctioned: the render's chip */
+  height: 34px;                     /* sanctioned: the chip */
   padding: 0 14px;
   border: 0;
   border-radius: 17px;
@@ -1675,21 +1503,20 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* the chip is 34 px tall (the render); its hit box reaches the 44 px touch minimum without growing the row */
+/* The chip is 34px high; its hit area is 44px and does not make the row higher. */
 .c-settings-dl__chip { position: relative; }
 .c-settings-dl__chip::after { content: ""; position: absolute; inset: -5px 0; }
 .c-settings-dl__chip[aria-pressed="true"] { background: var(--surface-action-default); color: var(--text-neutral-on-action); box-shadow: none; }
 .c-settings-dl__chip:focus-visible { border-radius: 17px; }
 @media (hover: hover) and (pointer: fine) {
-  .c-settings-dl__chip:not([aria-pressed="true"]):hover { background: var(--surface-card-hover); }   /* the card pair (#882) */
+  .c-settings-dl__chip:not([aria-pressed="true"]):hover { background: var(--surface-card-hover); }   /* the hover of a card */
 }
-/* ★ S18 D1 (S17 walk DL-SCREEN, Damir 17:17: "From: TempestNova777Tempest…" ran off the screen): the From chip SHRINKS into
-   the room the kind chips leave (flex-shrink + min-width 0 — the row never scrolls a long name past the edge), capped at 70 %;
-   the LABEL is the text carrier and clips with an ellipsis (text-overflow only acts on a block's own text, and the chip itself
-   must not clip: its ::after reaches the 44 px hit box). The full name rides `title` and the accessible name (settings-app.js). */
+/* The From chip shrinks into the room that the other chips leave, up to 70 % of the row, so a long name never
+   leaves the screen. Its label is the part that clips: the chip itself must not, because its ::after reaches
+   out to the 44px touch area. The full name is in the title and in the spoken name (settings-app.js). */
 .c-settings-dl__from-btn { flex: 0 1 auto; min-width: 0; margin-inline-start: auto; max-width: 70%; white-space: nowrap; color: var(--text-action-default); }
 .c-settings-dl__from-btn[hidden] { display: none; }
-.c-settings-dl__from-btn[data-reserved] { visibility: hidden; }   /* ★ S20F W-12: laid out until phase 2 answers — the list does not move */
+.c-settings-dl__from-btn[data-reserved] { visibility: hidden; }   /* keeps its place until the senders are known, so that the list does not move */
 .c-settings-dl__from-btn svg { flex: none; }
 .c-settings-dl__from-label { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-settings-dl__from { white-space: nowrap; }
@@ -1717,7 +1544,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--spacing-4);
-  border-radius: 18px;              /* sanctioned: the render's grid radius */
+  border-radius: 18px;              /* sanctioned: the grid radius */
   overflow: hidden;
 }
 :root[data-desktop] .c-settings-dl__grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }   /* a wide pane: more, smaller cells (3 columns are a phone's grid) */
@@ -1731,7 +1558,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   padding: 0;
   border: 0;
   background: var(--surface-neutral-02);
-  color: #fff;                      /* sanctioned: white glyph and badge ink on the tone (the type tile grammar) */
+  color: #fff;                      /* sanctioned: a white glyph on a strong colour */
   cursor: pointer;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
@@ -1760,7 +1587,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(10, 20, 60, 0) 30%, rgba(10, 20, 60, .28) 100%);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  background: linear-gradient(180deg, rgba(10, 20, 60, 0) 30%, rgba(10, 20, 60, .28) 100%);   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-dl__th-glyph {
   position: relative;
@@ -1769,7 +1596,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   height: auto;
   max-width: 44px;
   opacity: .95;
-  filter: drop-shadow(0 2px 4px rgba(10, 20, 60, .3));   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  filter: drop-shadow(0 2px 4px rgba(10, 20, 60, .3));   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-dl__th-tag {
   position: absolute;
@@ -1778,7 +1605,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   inset-inline-start: 6px;
   padding: 1px 6px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, .85);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  background: rgba(255, 255, 255, .85);   /* sanctioned: a fixed ink, lift or scrim on a picture */
   color: #1b2340;                   /* sanctioned: dark ink on the white tag */
   font-size: 9px;
   line-height: 1.4;
@@ -1792,9 +1619,9 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   inset-block-end: 6px;
   padding: 2px 7px;
   border-radius: var(--radius-full);
-  background: rgba(0, 0, 0, .42);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
-  color: #fff;   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
-  font-size: 11px;                  /* sanctioned: the render's size badge */
+  background: rgba(0, 0, 0, .42);   /* sanctioned: a fixed ink, lift or scrim on a picture */
+  color: #fff;   /* sanctioned: a fixed ink, lift or scrim on a picture */
+  font-size: 11px;                  /* sanctioned: the size badge */
   line-height: 1.4;
   font-weight: var(--font-weight-semibold);
   -webkit-backdrop-filter: blur(4px);
@@ -1804,7 +1631,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 
 /* other files: rows on one card, a hairline between them */
 .c-settings-dl__files {
-  border-radius: 20px;              /* sanctioned: the render's files card */
+  border-radius: 20px;              /* sanctioned: the files card */
   overflow: hidden;
   background: var(--surface-settings-card);
   box-shadow: var(--elevation-settings-card);
@@ -1839,20 +1666,20 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   text-align: start;
   font: inherit;
   -webkit-tap-highlight-color: transparent;
-  /* ★ D-16 r3: the file row is in the CANONICAL press family (the fill rides base.css's ::before layer) */
+  /* The press fill of a file row is on the ::before layer (base.css). */
   transition: background-color var(--duration-100) var(--easing-standard);
 }
 @media (hover: hover) and (pointer: fine) {
   .c-settings-dl__open:hover { background-color: var(--surface-interactive-hover); }
   .c-settings-dl__th:hover > .c-settings-dl__th-img { filter: brightness(1.04); }
 }
-/* ★ S20G Q-1: the type tile (.c-file-tile + __tag) and the name / meta type (.c-file-name / .c-file-meta) moved to
-   file-tile.css — ONE look for these rows and chat info › Files; the tag sits on this card's own ground. */
+/* The tile of the file type and the name and size are in file-tile.css, shared with the files of a chat. The
+   tag on the tile stands on the ground of this card. */
 .c-settings-dl { --file-tile-ground: var(--surface-settings-card); }
 .c-settings-dl__meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
 .c-settings-dl__row[data-highlight] .c-settings-dl__open { background-color: var(--surface-action-tonal-default); }
 
-/* select mode: check marks (hidden until selecting), the picked cell shrinks, the floating bar rises */
+/* Selection mode: check marks, a selected photo gets smaller, the floating bar comes up. */
 .c-settings-dl__ck {
   position: absolute;
   z-index: 2;
@@ -1863,10 +1690,10 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border: 2px solid #fff;   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  border: 2px solid #fff;   /* sanctioned: a fixed ink, lift or scrim on a picture */
   border-radius: 50%;
-  background: rgba(0, 0, 0, .25);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
-  color: #fff;   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  background: rgba(0, 0, 0, .25);   /* sanctioned: a fixed ink, lift or scrim on a picture */
+  color: #fff;   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-dl__ck > svg { width: 15px; height: 15px; opacity: 0; }
 .c-settings-dl__files .c-settings-dl__ck { position: static; flex: none; order: -1; border-color: var(--text-neutral-02); background: transparent; }
@@ -1885,7 +1712,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   padding: 10px 10px 10px 18px;
   border-radius: 22px;
   background: var(--surface-settings-card);
-  box-shadow: 0 16px 34px -12px rgba(10, 14, 50, .5), 0 0 0 1px var(--outline-on-card);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  box-shadow: 0 16px 34px -12px rgba(10, 14, 50, .5), 0 0 0 1px var(--outline-on-card);   /* sanctioned: a fixed ink, lift or scrim on a picture */
   transform: translateY(calc(100% + 40px));
   visibility: hidden;
   transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .32s;
@@ -1897,7 +1724,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 44px;                     /* sanctioned: minimum touch target (the render's 40, raised) */
+  height: 44px;                     /* sanctioned: the smallest touch size */
   padding: 0 14px;
   border: 0;
   border-radius: 22px;
@@ -1930,21 +1757,18 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 
 /* —— developer log —— */
 
-/* the ONE sanctioned flex child of the settings scroll body: the log pane
-   fills the screen and scrolls itself (double-class beats the #148
-   `> * { flex:none }` guard without !important) */
+/* The log is the one child of this scrolling page that may grow: it fills the screen and scrolls itself. Two
+   classes, to beat the rule `> * { flex: none }` of the page. */
 .c-settings-dev__log.u-scroll {
   flex: 1 1 auto;
-  /* ★ fixb4 item 6 (mechanism doc § 6): the switch cards above the log (Flash · Container on Android · Release flags) are taller
-     than the screen, and this is the body's ONLY shrinkable child — `min-height: 0` let flexbox squeeze it to its own padding
-     (half a row). A FLOOR instead: it still fills the body when there is room; below that the body scrolls to it and the log
-     scrolls itself. vh is safe here: the screen has no text field, so no keyboard resizes it. */
+  /* A minimum height, because the cards above are taller than the screen and this is the only child that can
+     shrink. vh is safe here: the page has no text field, so no keyboard changes the height. */
   min-height: 60vh;
   margin: 0;
   padding: var(--spacing-12);
-  background: var(--surface-settings-card);   /* ★ #1013 (r3): the hub card pair on the hub ground (dark = --surface-card, unchanged) */
+  background: var(--surface-settings-card);   /* the card colour of the Account pages */
   border-radius: var(--radius-16);
-  box-shadow: var(--elevation-settings-card);   /* ★ #1068: the Account card family's softer shadow */
+  box-shadow: var(--elevation-settings-card);   /* the softer shadow of the Account cards */
   color: var(--text-neutral-02);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;  /* no mono token yet — flag at DS pass */
   font-size: var(--font-size-body-sm);
@@ -1961,8 +1785,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   flex-wrap: wrap;                  /* two 44s survive narrow frames */
 }
 
-/* —— contributors —— ★ S17 E (#1336): the thank-you screen, a port of downloads-contributors-render.html (dc.css) ——
-   a warm full-bleed header (the heart), "Thank you", the names as chips with initial discs, the credits as rows. */
+/* Contributors: a full-width header with the heart, "Thank you", the names as chips and the credits as rows. */
 .c-settings-contrib__band {
   --ct-hdr-h: 220px;
   position: relative;
@@ -1978,7 +1801,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-contrib__thanks {
   margin: 0 0 6px;
   color: var(--text-neutral-01);
-  font-size: 26px;                  /* sanctioned: the render's heading */
+  font-size: 26px;                  /* sanctioned: the heading */
   line-height: 1.2;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.5px;
@@ -1990,7 +1813,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   line-height: 1.45;
 }
 .c-settings-contrib__card {
-  border-radius: 24px;              /* sanctioned: the render's names card */
+  border-radius: 24px;              /* sanctioned: the names card */
   background: var(--surface-settings-card);
   box-shadow: var(--elevation-settings-card);
 }
@@ -2010,7 +1833,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-8);
-  height: 40px;                     /* sanctioned: the render's name chip */
+  height: 40px;                     /* sanctioned: the name chip */
   padding: 0 14px 0 5px;
   border-radius: 20px;
   background: var(--surface-input);   /* the screen's input fill (neutral-02) — the card here is not a .c-settings__group, so no on-card swap */
@@ -2032,13 +1855,13 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   height: 30px;
   border-radius: 50%;
   background: var(--dc-av-0);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3);   /* sanctioned: a fixed ink, lift or scrim on a picture */
   color: #fff;                      /* sanctioned: white initial on the disc gradient */
   font-size: 13px;
   line-height: 1;
   font-style: normal;
   font-weight: var(--font-weight-bold);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, .2);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .2);   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-contrib__initial[data-tone="1"] { background: var(--dc-av-1); }
 .c-settings-contrib__initial[data-tone="2"] { background: var(--dc-av-2); }
@@ -2059,7 +1882,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   height: 6px;
   margin: -3px;
   pointer-events: none;
-  border-radius: 50%;   /* ★ #1357: a round dot (the four-point star read as the AI mark) — the set's bokeh dot */
+  border-radius: 50%;   /* a round dot */
   background: var(--dc-spk-0);
   animation: ct-spark .7s ease-out forwards;
 }
@@ -2068,8 +1891,8 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-contrib__spark[data-tone="3"] { background: var(--dc-spk-3); }
 @keyframes ct-spark { from { transform: translate(0, 0) scale(.4); opacity: 1; } to { transform: translate(var(--x), var(--y)) scale(1.6); opacity: 0; } }
 
-/* ★ #502 — asset credits: rows (a list of facts), the label above its FULL source, a licence pill */
-.c-settings-contrib__credits-title { margin: 22px 0 0; }   /* ★ #1040: the hub's section-label grammar, its own margin */
+/* Credits for the assets: a label above its full source, and a pill with the licence. */
+.c-settings-contrib__credits-title { margin: 22px 0 0; }   /* the look of a section label, with its own margin */
 .c-settings-contrib__credits {
   margin: 0;
   padding: 0;
@@ -2102,7 +1925,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   height: 40px;
   border-radius: 12px;
   background: var(--dl-tile-other);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);   /* sanctioned: a fixed ink, lift or scrim on a picture */
   color: #fff;                      /* sanctioned: white glyph on the tile gradient */
 }
 .c-settings-contrib__tile[data-credit="creditSounds"] { background: var(--dc-tile-sounds); }
@@ -2138,14 +1961,10 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   .c-settings-contrib__chip, .c-settings-contrib__chip.is-burst { animation: none; }
 }
 
-/* —— about —— ★ S12 B (#1267, design "B, hero card-led") */
-/* the hero card: it IS a settings card (`.c-settings__group` — the surface + its shadow, no outline; this rule
-   follows settings-shell.css, so the radius, padding and ground below win); every colour of the art comes from the
-   --ab-* tokens (tokens.css, per theme).
-   ★ S13 B (Damir's pick, "Banner hero"): the card wears the glass-card surface + highlight; a band in the hint-art
-   gradient (★ S14 #1288: now the launcher-blue --ab-band-* pair) runs edge to edge across its top carrying the art's orbit, satellites and sparkles (aboutHeroArt
-   { tile: false }), and the app icon overlaps the band's lower edge inside a surface-coloured ring (the "cut-out").
-   No backdrop-filter anywhere: every layer is an opaque gradient, so an old WebView paints the same card. */
+/* About. */
+/* The hero is a settings group (the class is needed by the script), and this file loads after
+   settings-shell.css, so the values below win. The colours of the art are the --ab-* tokens. No
+   backdrop-filter: every layer is a gradient, so an old WebView paints the same. */
 .c-settings-about__hero {
   position: relative;
   display: flex;
@@ -2153,13 +1972,11 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   align-items: center;
   gap: var(--spacing-4);
   text-align: center;
-  /* ★ S17 B (#1332): no card any more — the identity (icon · name · tagline · version) sits on the screen ground under
-     the full-bleed header (kit-render.html "About · full-bleed header"); was the glass card of S13 / S14 */
+  /* The identity (icon, name, tagline, version) stands on the ground of the page, below the full-width header. */
   padding: 0 var(--spacing-20) var(--spacing-8);
 }
-/* ★ S17 B (#1332): the band IS the full-bleed header now — ~234 px under the status bar (its inset added), edge to edge
-   past the body's inline padding, the Glass art in two layers (illo.css .il.ab-l fills it); the ground is in the art
-   (the --ab-band-* pair + a deep stop, three drifting light fields, a sheen, a top scrim) */
+/* The header: about 234px plus the inset of the status bar, over the full width. The art fills it in two layers
+   (.il.ab-l in illo.css). */
 .c-settings-about__band {
   --ab-hdr-h: 234px;
   position: relative;
@@ -2197,20 +2014,16 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   justify-content: center;
   inline-size: 84px;
   block-size: 84px;
-  margin-block-start: -42px;   /* ★ S17 B (#1332): centred on the header's lower edge (was -46px into the 128 px band) */
+  margin-block-start: -42px;   /* centred on the lower edge of the header */
   margin-block-end: var(--spacing-8);
   border-radius: var(--radius-24);
-  /* ★ S14 (#1288): the REAL launcher ground (appicon.svg, Damir's #689 CSS layered the same way: the radial from the
-     top-right corner over #0076E1); no gloss — the launcher icon has none. Physical corner on purpose: an icon does
-     not mirror in RTL */
+  /* The ground of the real launcher icon (appicon.svg): a light from the top right corner over #0076E1, no
+     gloss. A physical corner on purpose: an icon is not mirrored in a right-to-left language. */
   background:
     radial-gradient(141.42% 141.42% at 100% 0%, var(--ab-icon-light) 13.13%, var(--ab-icon-deep) 100%),
     var(--ab-icon-ground);
   color: var(--ab-mark);
-  /* the cut-out ring in the card's own surface, a 1 px highlight hairline round it (so the ring reads as a rim, not a
-     hole, on the dark card), then the soft brand glow */
-  /* ★ S17 B (#1332): the cut-out ring is the SCREEN ground now (the identity sits on it, no card); was the glass
-     card's surface + a highlight hairline */
+  /* A ring in the ground of the page that cuts the icon from the header, and a soft glow. */
   box-shadow: 0 0 0 5px var(--surface-settings-ground), 0 14px 26px -10px var(--ab-tile-shadow);
 }
 .c-settings-about__appicon svg { inline-size: 46px; block-size: 46px; }
@@ -2235,7 +2048,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: var(--font-size-body-md);
   line-height: var(--line-height-body-md);
 }
-/* the version chip: ★ S14 (#1288, Damir) a FILLED chip — no edge, no glow; the number in the accent ink */
+/* The version chip is filled and has no edge. */
 .c-settings-about__version {
   margin: var(--spacing-12) 0 0;
   padding: var(--spacing-4) var(--spacing-12);
@@ -2250,9 +2063,9 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-accent);
   font-weight: var(--font-weight-semibold);
 }
-/* ONE entrance (the glass-card precedent): the band's gradient drifts into place while the icon settles .92 → 1;
-   createSettingsAbout sets `data-held` after it (or its backstop), so a re-layout never replays it; reduced motion =
-   static */
+/* One entrance: the gradient of the band drifts into place while the icon grows from .92 to 1.
+   createSettingsAbout then sets `data-held`, so that a new layout does not play it again. Under reduced motion
+   nothing moves. */
 .c-settings-about__appicon { animation: about-icon-in var(--duration-300) var(--easing-decelerate) both; }
 @keyframes about-icon-in {
   from { transform: scale(.92); }
@@ -2262,7 +2075,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 @media (prefers-reduced-motion: reduce) {
   .c-settings-about__appicon { animation: none; }
 }
-/* a labelled group: the label sits on the ground above its card (the hub's section-label grammar) */
+/* A group with a label: the label stands on the ground above its card. */
 .c-settings-about__group { margin-block-start: var(--spacing-4); }
 .c-settings-about__legal {
   text-align: center;
@@ -2275,7 +2088,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  min-height: var(--row-h-nav);       /* ★ Session I canon: 48 (was 52, settings-row parity #149②) */
+  min-height: var(--row-h-nav);
   width: 100%;
   padding: var(--spacing-8) var(--spacing-12);
   border: 0;
@@ -2300,9 +2113,8 @@ button.c-settings-links__row:active { background: var(--surface-interactive-pres
 .c-settings-links__row--static { flex-direction: column; align-items: flex-start; gap: var(--spacing-2); }
 .c-settings-about__fact { align-items: center; }
 
-/* ★ Item 6 (#400): the How-to community row. Once taken it reads as done and stops responding — a disabled
-   button already leaves the tab order, so nothing extra is needed for a11y. ★ S12 B (#1267): the reference draws
-   the label in the row ink — the tile carries the row's colour now (was the action colour). */
+/* The row "Join the community". After it was used it reads as done and does nothing; a disabled button is no
+   stop of the Tab key. */
 button.c-settings-howto__join:disabled {
   cursor: default;
   background: transparent;
@@ -2316,8 +2128,8 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   gap: var(--spacing-2);
 }
 .c-settings-links__label { font-weight: var(--row-title-weight); overflow-wrap: anywhere; }
-/* ★ S12 B (r1 R2 NIT): a label that sits straight in a row (the dev-seed rows, the static link rows) still takes the
-   free width, so the trailing chevron stays at the edge; in the tiled rows the text column carries flex: 1 */
+/* A label that stands directly in a row takes the free width, so that the chevron stays at the end; in the rows
+   with a tile the text column does that. */
 .c-settings-links__row > .c-settings-links__label { flex: 1; }
 .c-settings-links__sub {
   color: var(--text-neutral-02);
@@ -2334,7 +2146,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   user-select: text;
 }
 
-/* —— how to use —— ★ S12 B (#1267, design "A, calm expandable list") */
+/* How to use Spixi. */
 .c-settings-howto__intro { text-align: start; }
 .c-settings-howto__progress {
   display: flex;
@@ -2410,11 +2222,9 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   line-height: var(--line-height-body-md);
 }
 
-/* —— ★ S17 B (#1332): the top bar floats over the full-bleed header ——
-   The bar leaves the flow (absolute over the body), so the body — and the header, its first child — starts at the top
-   of the screen, under the status bar. Over the header the bar is transparent with white ink (the region tokens are
-   re-assigned in scope: the .screen--hero precedent, #20) and "About" 22 px bold; once the header has scrolled under it
-   (createSettingsAbout sets data-solid) the bar takes its own surface and ink again. */
+/* The top bar floats over the full-width header, so that the header starts under the status bar. Over the
+   header the bar is transparent with white ink (the region tokens are assigned again in this scope). When the
+   header has scrolled under it, createSettingsAbout sets data-solid, and the bar takes its own colours. */
 .c-settings-about--hdr, .c-settings-contrib--hdr { position: relative; }
 .c-settings-about--hdr > .c-topbar,
 .c-settings-contrib--hdr > .c-topbar {
@@ -2432,7 +2242,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-settings-contrib--hdr > .c-topbar:not([data-solid]) .c-topbar__title {
   font-size: 22px;
   font-weight: var(--font-weight-bold);
-  text-shadow: 0 1px 2px rgba(0, 20, 70, .25);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  text-shadow: 0 1px 2px rgba(0, 20, 70, .25);   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-about--hdr > .c-settings__body,
 .c-settings-contrib--hdr > .c-settings__body { padding-block-start: 0; }
@@ -2448,8 +2258,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   overflow: visible;
 }
 
-/* —— ★ S17 A/B (#1333): the "What's new" row and its "New" badge —— */
-.c-settings-about__new {   /* the tonal accent badge (badge.css grammar, #54) */
+/* The row "What's new" and its badge. */
+.c-settings-about__new {   /* the tonal accent badge, as in badge.css */
   flex: none;
   padding: var(--spacing-2) var(--spacing-8);
   border-radius: var(--radius-8);
@@ -2480,8 +2290,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 
 </style>
 <style data-src="../styles/components/overlay.css">
-/* Overlay layer: scrim + c-sheet + c-modal (docs/overlays-spec.md, DECISIONS #56).
-   Overlays position inside their HOST (shell root / demo phone), not the viewport. */
+/* The overlay layer: scrim, bottom sheet and dialog (docs/overlays-spec.md). An overlay is placed inside its
+   host, not the viewport. */
 
 [data-overlay-open] { overflow: hidden; } /* host scroll lock while an overlay is up */
 
@@ -2489,41 +2299,29 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   z-index: var(--z-40);
-  /* the OVERLAY backdrop role — not --surface-scrim, which carries near-white ink on
-     media tiles and the call stage (tokens.css). Halved in light, #557 values in dark. */
+  /* The backdrop has its own token: --surface-scrim carries white ink on media and calls. */
   background: var(--surface-scrim-overlay);
   opacity: 0;
   transition: opacity var(--duration-200) var(--easing-standard);
 }
 .c-scrim[data-open] { opacity: 1; }
-/* ★ Batch E (b) (#557, Damir 2026-08-22): the MOBILE scrim is one level deeper
-   (0.6 → 0.7) — the lifted message (#506②) reads better against the darker
-   ground. Desktop keeps 0.6 for its centred dialogs; anchored desktop menus
-   stay wash-free (#268, [data-dt-clear] below). */
+/* On phones the scrim is a step darker, so that a raised message or row reads better above it. */
 :root:not([data-desktop]) .c-scrim { background: var(--surface-scrim-deep); }
 
-/* —— bottom sheet (z-44) ————————————————————————————————————————————————
-   ⚠ #506②: this used to be z-40 and sat above its scrim by SOURCE ORDER alone.
-   That stopped being enough once a long-pressed message is promoted to z-42: an
-   explicit number is the only thing that keeps the menu above the message it is
-   acting on when the two overlap at the bottom of the log. Still below the modal
-   (z-50), the call bar (z-60) and toasts (z-70). */
+/* The bottom sheet, z-44: above the scrim (z-40) and above a raised message (z-42), so that the menu always
+   covers the message it acts on. Below dialogs (z-50), the call bar (z-60) and toasts (z-70). */
 .c-sheet {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   z-index: var(--z-44);
   max-width: var(--layout-content-max);
   margin-inline: auto;
-  background: var(--surface-sheet);   /* ★ #1030 (walk P.18): the sheet ground (dark one rung under the menu surface) */
+  background: var(--surface-sheet);   /* the ground of sheets, in dark one step below the menu surface */
   border-radius: var(--radius-24) var(--radius-24) 0 0;
   box-shadow: var(--elevation-3);
   padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);
-  /* ★ Session Z (#884 ①, Damir on the Y walk: every sheet "feels too low", "maybe even
-     32px"): the foot is spacing-24 (was 16) ABOVE the safe region — the same 24 the
-     desktop dialog already used (`:root[data-desktop] .c-sheet` below), so one number
-     serves both presentations. Picked over 32: on a 3-button Android bar the sheet now
-     also carries the 48 px bar under it (AND-45), and 32 + 48 read as an empty shelf
-     (the two variants were rendered; 24 is his pick). The keyboard variant mirrors it. */
+  /* 24px above the safe area, the same as in the desktop dialog; the rule for the open keyboard below repeats
+     it. */
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
   transform: translateY(100%);
   transition: transform var(--duration-200) var(--easing-accelerate);
@@ -2534,33 +2332,19 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   transition-timing-function: var(--easing-decelerate);
 }
 
-/* ★★ #608 (device row 5a, iPhone 15) — THE SHEET RISES FOR THE KEYBOARD.
-   A bottom sheet is `bottom: 0` of its host, and on iOS the host does NOT shrink under
-   the soft keyboard: the whole sheet sat behind it. On the tip sheet only the title row
-   stayed visible — the amount chips, the custom-amount field the sheet had just FOCUSED
-   itself, and the button that commits the payment were all underneath, on a surface with
-   no scroll and no cap, so nothing could reach them. That is also why the keyboard read
-   as having "no way out": the scrim you would tap to dismiss it was under the keyboard
-   too.
-   Three declarations, and every one of them is INERT at `--kb-inset: 0` — no keyboard,
-   no change, anywhere in the app:
-     · the sheet sits on top of the keyboard instead of behind it;
-     · the home-indicator pad is given back while the keyboard covers that strip anyway
-       (the same max() the chat composer uses), so the sheet does not float twice;
-     · it is capped and scrollable, so a sheet taller than the space that is left can
-       still be read to the end rather than being clipped at both ends.
-   ⚠ Mobile only. A desktop dialog is centred, has no soft keyboard, and is scoped
-   separately further down this file. */
+/* The sheet rises for the keyboard. On iOS the host does not shrink, so a sheet at the bottom would stand
+   behind it. It stands on --kb-inset, gives back the inset of the home bar that the keyboard covers, and is
+   limited in height and scrolls, so that all of it can be reached. With --kb-inset at 0 nothing changes. Phones
+   only: a desktop dialog is centred. */
 :root:not([data-desktop]) .c-sheet {
   bottom: var(--kb-inset, 0px);
-  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* ★ Session Z #884 ①: 24, as the resting sheet */
-  /* #918 (AND-33): the cap clears the status bar too — a sheet taller than a landscape
-     viewport rose to y=0 under it; the anchored menu already subtracted --safe-top. */
+  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* 24, as in the resting sheet */
+  /* The limit leaves the status bar free, too. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* #965: a long picker opens just below the top bar on a phone; its list scrolls. */
+/* A long picker opens just below the top bar on a phone, and its list scrolls. */
 :root:not([data-desktop]) .c-sheet[data-tall] {
   top: calc(var(--layout-bar-top) + var(--safe-top, 0px));
   display: flex;
@@ -2573,41 +2357,15 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   display: flex;
   flex-direction: column;
 }
-/* —— #46 loop MAJOR-3: A CLOSING SHEET MUST NOT TAKE TAPS ————————————————————
-   The sheet is z-44 and every scrim is z-40, so a sheet paints above a scrim that
-   opens LATER. dismissOverlay does not remove the sheet at once: it drops
-   data-open, starts the exit transition, and removes on transitionend with a
-   400 ms timeout fallback. For that window the sheet is still in the DOM, still
-   above the new scrim, and still sliding.
-   The house pattern is "close the sheet, then open the modal". A second quick tap
-   in that window lands on the sheet, at a row the finger did not choose, because
-   the sheet has moved down. Tap Delete twice fast and you get Tip. This rule kills
-   that path: no data-open, no hit-testing.
-   ⚠ The descendant selector is part of the fix, not decoration. pointer-events
-   INHERITS, so one descendant with `pointer-events: auto` would re-open the hole.
-   ⚠ The `html:root` prefix is the base.css grammar for a rule that must beat every
-   component file on specificity (0,3,1). Do not lower it.
-   ⚠ The SCRIM keeps its hit-testing on purpose. A tap over the closing sheet now
-   falls to the closing scrim, which swallows it. Make the scrim dead too and the
-   same tap reaches the screen behind the overlay.
-   ⚠ This rule is also live in the OPEN window, between append and the two-rAF
-   data-open. Nothing is lost there, but the REASON differs by surface — do not
-   write "the sheet is off-screen", which is true on one surface only:
-     · mobile: the sheet sits at translateY(100%), below the host.
-     · desktop, centred dialog: `:root[data-desktop] .c-sheet` is
-       transform: translate(-50%, calc(-50% + 16px)) with opacity 0 — CENTRED, and
-       fully inside the host.
-     · desktop, [data-dt-anchor] dropdown: transform: none, opacity 0, sitting at
-       its anchor. It transitions opacity only.
-   The one property all three share is that the user cannot SEE the sheet, so the
-   user cannot aim at it. An opacity-0 element still hit-tests, so on desktop this
-   rule closes a hole rather than leaving one — which is more than the mobile case
-   needed. Focus is not affected: pointer-events does not change focusability, so
-   the open-time focus move and the exit focus restore both still work. */
+/* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
+   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. Keep
+   the html:root prefix and the `*` selectors: the rule must weigh more than any component rule, or a child with
+   pointer-events: auto opens the hole again. The scrim keeps its taps, so that nothing reaches the page behind.
+   The rule also holds before an overlay is open. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),
-html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSING modal's action re-entered `fire` on a second tap — same hole, same rule */
+html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would run its action again */
   pointer-events: none;
 }
 
@@ -2624,31 +2382,23 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-sheet__content { color: var(--text-neutral-01); }
 
 /* —— modal (z-50) —— */
-/* ★★ #1018 (Damir's dark sweep, 2026-09-28: "the bottom sheet is a bit off"): a card INSIDE a sheet
-   or a dialog painted the SCREEN card tones (--surface-card / --surface-neutral-02 = neutral-800 in
-   dark) on the neutral-700 sheet — every info block, address chip and list card looked SUNK into
-   the sheet. Inside an overlay those two roles resolve to the sheet-card tone, which LIFTS (neutral-600,
-   Session X's rule). Light is value-identical: sheet-card, neutral-02 and surface-card are all
-   neutral-50 there. Scoped here, so no component carries a [data-theme] selector. */
+/* A card inside a sheet or dialog takes the card tone of a sheet, which lifts off it; in dark the tones of the
+   screen would look sunk. Set here, so that no component needs a theme selector. */
 .c-sheet,
 .c-modal {
   --surface-neutral-02: var(--surface-sheet-card);
   --surface-card: var(--surface-sheet-card);
-  /* ★ #1024 (Opus r2): the card's own hover/pressed pair must follow it, or a card-hosted row in a
-     dark sheet hovers to its own tone (neutral-600 on neutral-600). Light moves 200/300 → 100/200,
-     the sheet-card pair Session X set for cards on a sheet. */
+  /* The hover and press colours of a card must follow, or a row in a card would hover to the card's own colour. */
   --surface-card-hover: var(--surface-sheet-card-hover);
   --surface-card-pressed: var(--surface-sheet-card-pressed);
-  /* ★ #1035 (#46 auditor C, MAJOR): the other roles that equalled the dark sheet once it moved to 800 —
-     the menu dividers, the send-review row lines, the address chip, an in-sheet search field, row and
-     text-button hover/pressed, and the settings card. Light is value-identical (tokens.css) — for the ROOT
-     values: an ancestor that overrode one of these above a sheet would be reset here (none does today). A
-     derived pin requires EVERY dark token equal to the sheet ground to be remapped here or allow-listed. */
+  /* The other tones that equal the dark sheet and would vanish on it: lines, fields, hover and press, the
+     settings card. In light the values are the same as outside. A token whose dark value equals the sheet must
+     be mapped here. */
   --outline-neutral-01: var(--outline-sheet-01);
   --surface-input: var(--surface-input-sheet);
   --surface-interactive-hover: var(--surface-interactive-hover-sheet);
   --surface-interactive-pressed: var(--surface-interactive-pressed-sheet);
-  --surface-settings-card: var(--surface-settings-card-sheet);   /* ★ #1036 (r2 n2): light value-identical (was the sheet-card, #edf0f2 for #ffffff) */
+  --surface-settings-card: var(--surface-settings-card-sheet);
 }
 .c-modal {
   position: absolute;
@@ -2657,7 +2407,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   z-index: var(--z-50);
   width: calc(100% - 2 * var(--spacing-24));
   max-width: 360px; /* dialog max — token candidate at next Figma sync */
-  background: var(--surface-sheet);   /* ★ #1030: a dialog shares the sheet ground (the #1018 card remap is scoped to both) */
+  background: var(--surface-sheet);   /* a dialog has the ground of a sheet */
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
@@ -2694,9 +2444,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
-  /* rich `content` slots carry no trailing margin (only __body does) — without this the
-     last content line sat flush against the buttons (Damir screenshot, install modal).
-     Collapses with __body's margin-block-end so plain modals keep their 24 gap. */
+  /* The content slot has no margin at its end (only __body has), so without this its last line would touch the
+     buttons. It collapses with the margin of __body. */
   margin-block-start: var(--spacing-24);
   /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
   position: sticky;
@@ -2706,25 +2455,19 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   background: inherit;
   box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
 }
-.c-modal__actions .c-button { flex: 1 1 0; } /* equal-width pair (spec ②). ⚠ NO min-width:0 here — loop r2 R2-1: with flex-basis 0 a used min of 0 makes every item's hypothetical size 0, so the wrap above could NEVER fire; min-width:auto (the label's min-content) is what trips it. Measured in Chrome: with auto, the long confirm wraps to its own full row; with 0 it spilled 43px past its button */
+.c-modal__actions .c-button { flex: 1 1 0; } /* two equal buttons. No min-width: 0 here: with a flex-basis of 0 the row would never wrap, and a long label would run out of its button; with `auto` it gets a row of its own */
 
-/* ═════════ DESKTOP presentation (:root[data-desktop] — Batch C, #256 M6) ═════════
-   Bottom sheets read poorly on desktop → they PRESENT as centered dialogs; three
-   surfaces stay contextual (the demo grammar, desktop.html:205-237/:302-305/
-   :320-328, Damir-approved 2026-07-06c/d): the bot channel selector (chat.html's
-   hand-rolled top-anchored panel — NOT a c-sheet, already matches), right-click
-   context menus ([data-dt-anchor="menu"], positioned by desktop-anchors.js at the
-   pointer/source row) and the composer ⊕ attach grid ([data-dt-anchor="up"],
-   popover above the trigger). PRESENTATION-ONLY: the #56 stack/host/dismissal
-   grammar, the #205 a11y wiring and the money sheet's JS-side locks
-   (lightDismiss/escDismiss:false) are untouched. Modals need no change. */
+/* Desktop: a sheet is shown as a centred dialog. Two kinds stay at their place: the right-click menus
+   ([data-dt-anchor="menu"], placed by desktop-anchors.js) and the attach popover above the composer
+   ([data-dt-anchor="up"]). Only the look changes; the stack, the ways to close and the focus rules are the
+   same. */
 :root[data-desktop] .c-sheet {
   left: 50%; right: auto; top: 50%; bottom: auto;
   width: min(480px, 92%);
   max-height: 76%;
   overflow-y: auto;
   border-radius: var(--radius-24);
-  /* the top 8px was the drag-handle's seat — a dialog title needs real air */
+  /* no handle here, so the title needs the space */
   padding: var(--spacing-24);
   padding-bottom: var(--spacing-24);   /* drop the mobile safe-area pad */
   transform: translate(-50%, calc(-50% + var(--spacing-16)));
@@ -2737,7 +2480,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   opacity: 1;
   transition-timing-function: var(--easing-decelerate);
 }
-/* ★ fixb2 item 5: the 76 % cap left 12 % free each side in a short window; centred sheets may grow to a 24 px margin, never past 608 px (sanctioned; = 76 % of 800: hosts >= 800 unchanged) */
+/* In a short window a centred sheet may grow to 24px from the edges, up to 608px (sanctioned: 76 % of a window
+   of 800px, so taller windows are not affected). */
 :root[data-desktop] .c-sheet:not([data-dt-anchor]) {
   max-height: max(76%, min(calc(100% - 2 * var(--spacing-24)), 608px));
 }
@@ -2752,27 +2496,16 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   padding: var(--spacing-12) var(--spacing-16) var(--spacing-16);  /* dropdowns stay tighter than dialogs */
   transform: none;
   transition: opacity var(--duration-200) var(--easing-decelerate);
-  /* Q2 review (#268 loop): with the wash gone (below), elevation was the ONLY
-     separation — and in LIGHT mode --surface-menu == --surface-screen (both
-     neutral-10), so a white dropdown over the white chats list read as loose
-     text. A hairline restores the edge. ★ #1035: dark needs it too now — the dropdown is a
-     sheet, 800 on the 900 screen (1.108), and there is no scrim (#268): the border IS the edge.
-     Art dial: drop the border and re-dial the elevation instead. */
+  /* The border is the edge of a dropdown: it has no backdrop, and in light its colour equals the screen, in
+     dark it is only 1.11:1 off. */
   border: 1px solid var(--outline-neutral-03);
 }
 :root[data-desktop] .c-sheet[data-dt-anchor][data-open] { transform: none; }
 /* right-click context menu: rounded on all corners, source row highlighted */
-:root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }   /* ★ Session I (sheet 6 + Damir's Windows walk: "quite substantial") — was min-width 260, padding 12/16/16 */
-/* ★ Batch E (c) (#557, Damir 2026-08-22): #268 STANDS (no wash) and the source
-   highlight is RETUNED — the SELECTED tint read as a selection state on the
-   right-clicked row. It now rides the #519 press wash (--surface-press-row-hover,
-   the alpha recipe that lands one perceptual level on EVERY ground — the plain
-   press step is invisible on a card, the 5c-iii lesson), so the row reads as
-   "held", not "chosen".
-   ⚠ loop E-4 (r2): :not([aria-current]) is LOAD-BEARING — this (0,3,0) shorthand
-   would otherwise REPLACE the OPEN conversation's tonal selected paint (0,2,0)
-   in the desktop split view, visually deselecting the row under its own menu.
-   The selected row keeps its tonal; the wash marks only unselected sources. */
+:root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }
+/* The row that a right-click menu belongs to takes the press wash, which reads as "held"; the selected tint
+   would read as "chosen". :not([aria-current]) is needed: without it this rule would beat the paint of the open
+   chat's row, and the chat would look deselected under its own menu. */
 :root[data-desktop] [data-dt-ctx-source]:not([aria-current]) { background: var(--surface-press-row-hover); border-radius: var(--radius-12); }
 /* attach/share grid: popover RISING above the composer ⊕ (bottom-anchored) */
 :root[data-desktop] .c-sheet[data-dt-anchor="up"] {
@@ -2781,44 +2514,30 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   transform: none;
 }
 :root[data-desktop] .c-sheet[data-dt-anchor="up"][data-open] { transform: none; }
-/* #268 (Damir 2026-07-12): anchored CONTEXTUAL menus (right-click dropdown +
-   composer ⊕ popover) get NO backdrop wash on desktop — the menu + source-row
-   highlight are the affordance; a full-viewport dim reads modal. desktop-anchors.js
-   tags the sheet's own scrim [data-dt-clear]; the ELEMENT stays (outside-click
-   dismissal + the #56 stack/a11y grammar untouched) — it's just invisible.
-   Centered sheets-as-dialogs and modals keep their wash. */
-/* ★ Session K: the rule is no longer desktop-scoped — the apps ⋯ dropdown clears its wash on
-   mobile too (Damir: "shouldn't dim at all"). The tag keeps its name; one grammar. */
+/* A menu at a row or at the composer has no dim: the menu and the marked row say enough. desktop-anchors.js
+   marks the scrim with data-dt-clear; the element stays, because a click on it closes the menu. Dialogs keep
+   their dim. */
+/* Phones use it too, for the menu of an app row. */
 .c-scrim[data-dt-clear],
-:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector out-specifies the mobile deep wash (line 19, (0,3,0)) */
+:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector beats the darker scrim of phones */
 
-/* ═════════ MOBILE anchored dropdown (Batch E (a), #557, Damir 2026-08-22) ═════════
-   The message menu + the chats-row menu present as a DROPDOWN anchored to the
-   pressed row (desktop-anchors.js anchorSheetToRow sets the tag + inline
-   left/top/width). Placement prefers ABOVE the row, so the menu can never cover
-   the message it acts on — the 4.1 fix, structural. Everything else about the
-   overlay is UNCHANGED: same z-44 (above the z-42 lifted row, #506②), same scrim
-   (one level deeper here, (b) above), same focus/Esc/stack grammar, and the
-   `:not([data-open])` pointer-events rule still covers the fade windows.
-   Enter/exit = FADE IN PLACE (the desktop [data-dt-anchor] rule): a panel that
-   slid from the bottom edge to mid-screen would point at the wrong origin. */
+/* Phones: the menus of a message and of a chat row are dropdowns at the pressed row (anchorSheetToRow in
+   desktop-anchors.js sets the mark and the place), above the row when there is room, so that the menu does not
+   cover its message. The layer, the scrim, the focus and the ways to close are those of a sheet. */
 :root:not([data-desktop]) .c-sheet[data-m-anchor] {
   left: auto; right: auto; bottom: auto;
   margin: 0;
   max-width: none;
   border-radius: var(--radius-16);
   padding: var(--spacing-8) var(--spacing-12) var(--spacing-12);
-  /* ★ loop E-1 (r2): the dropdown must never leave the SAFE region or outgrow the
-     host — a menu taller than the screen with the body scroll locked is
-     unreachable UI, and a clamp to y=8 puts the react row under the Dynamic
-     Island (the #288 inset class). The height cap makes the menu its own
-     scroller; the JS clamp (anchorSheetToRow) keeps top ≥ safe-top + 8. */
+  /* The menu stays inside the safe area and never gets taller than the screen: it scrolls. The page behind is
+     locked, so a part outside could not be reached. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--safe-bottom, 0px) - 2 * var(--spacing-8));
   overflow-y: auto;
-  /* ★ #1067: grow out of the pressed message (origin set in desktop-anchors.js); compositor-only */
+  /* grows out of the pressed row (the origin is set in desktop-anchors.js); only properties of the compositor */
   transform: scale(0.92);
   opacity: 0;
-  /* ★ #1071: times the CLOSE (the open, mirrored) */
+  /* the curve of closing: the opening, mirrored */
   transition: opacity var(--duration-200) var(--easing-standard-mirror),
               transform var(--duration-200) var(--easing-standard-mirror);
 }
@@ -2827,41 +2546,26 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   transition-timing-function: var(--easing-standard);
 }
 :root:not([data-desktop]) .c-sheet[data-m-anchor] .c-sheet__handle { display: none; }
-/* ★ #1071: its scrim moves with it */
+/* its scrim moves with it */
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim] { transition-timing-function: var(--easing-standard-mirror); }
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim][data-open] { transition-timing-function: var(--easing-standard); }
 
-/* ★★ #993 (F1): an overlay ROOT takes focus on a pointer open (overlay.js) so the first row shows no
-   ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
-   stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
+/* An overlay takes the focus itself when it opens by touch or mouse, so that its first row shows no ring. The
+   container shows none either: it is not a stop of the Tab key. (0,2,0) beats the ring of base.css. */
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
 </style><!-- overlay stack (scrim) for the incoming-call overlay -->
 <style data-src="../styles/components/avatar.css">
-/* c-avatar — photo or deterministic gradient placeholder (DECISIONS.md #34, #364).
-   N1 rework (supersedes #37): JS stamps the anchor INDEX (data-hue 0..11);
-   the 12 gradients below are hand-tuned per anchor and serve BOTH themes
-   (the c-disc #170 grammar — vivid fill + white ink, mode-agnostic).
-   ★ #1001: the #364 floor is RELAXED FOR AVATARS ONLY (Damir): white initials sit at
-   ≈ 2.3–3.3:1 on these pairs (Telegram's own: 1.7–3.1). A soft text-shadow carries the
-   small sizes and the sunflower anchor instead. Every OTHER white-on-colour surface keeps
-   the 4.5:1 floor.
+/* c-avatar: a photo, or a gradient with the initials. avatar.js writes the index of the colour (data-hue 0 to
+   11), and one pair of colours serves both themes. White initials read only about 2.3 to 3.3:1 on these pairs;
+   that is accepted here because the name stands beside the avatar, and a soft shadow helps the small sizes.
+   `.c-idhue` gives the same colours to other elements, so that one person has one colour everywhere. */
 
-   ★ #591: the same 12 anchors are now reusable OFF an avatar, via `.c-idhue`. The
-   contact-details cover is a person's identity colour behind their photo, and it must
-   be the SAME colour their gradient avatar would have been — two sources for one
-   identity is how they drift apart. Each selector gains one alternative; the values are
-   untouched, and `.c-disc[data-hue]` cannot collide because its hues are NAMES
-   ('accent', 'info', …) and these are indices. */
-
-/* sanctioned-block: IDENTITY HUES ARE DATA, not a theme role — the index is hashed from the
-   address (identityIndex) and the twelve anchors are the palette itself; a token per stop
-   would be twelve names for twelve numbers nobody else reads. One pair serves both themes (#1001). */
-/* ★★ #1001 (D-10, Damir 2026-09-28): the TELEGRAM-CLOSE palette — one palette for BOTH
-   themes, stop 1 = top, stop 2 = bottom (180°). The index → family mapping is unchanged
-   (identityIndex), so every contact keeps its colour FAMILY. Supersedes the #364 hsl()
-   recipe and Session I's three re-tuned anchors (1/2/3). Reversal values: git history. */
+/* sanctioned-block: the colours of a person are data and not a role of the theme: the index comes from the
+   address (identityIndex), and these twelve pairs are the palette. */
+/* The first colour is the top, the second the bottom. Do not change the order: the index of each contact would
+   then give another colour. */
 .c-avatar[data-hue="0"], .c-idhue[data-hue="0"]  { --av-c1: #FC797D; --av-c2: #D95029; } /* red */
 .c-avatar[data-hue="1"], .c-idhue[data-hue="1"]  { --av-c1: #F78445; --av-c2: #CB6300; } /* orange */
 .c-avatar[data-hue="2"], .c-idhue[data-hue="2"]  { --av-c1: #E6B816; --av-c2: #DC8400; } /* sunflower */
@@ -2882,15 +2586,11 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   justify-content: center;
   flex: none;
   border-radius: var(--radius-full);
-  /* B5 (#231): container border DROPPED — gradient placeholders go borderless
-     (Telegram-class, lighter list rhythm); the hairline moves to the PHOTO img
-     only (below) so a light photo still separates from a light surface. Outer
-     size unchanged (border-box) → photo and gradient variants render the same
-     footprint + identical circular mask. */
-  /* N1 (#364): white ink in BOTH themes — the anchor gradients are dark enough
-     everywhere (≥ 4.5:1 computed). Literal #fff on purpose, exactly like
-     c-disc (base.css): a theme-flipping token here re-breaks dark mode. */
-  color: #fff; /* sanctioned: initials/glyph over the gradient — mode-agnostic white (N1), c-disc precedent */
+  /* A gradient has no border. The hairline is only on the photo (below), so that a light photo stands off a
+     light surface. The outer size is the same for both. */
+  /* White in both themes: the gradient does not change with the theme, so the ink must not either. A literal on
+     purpose. */
+  color: #fff; /* sanctioned: white initials on a gradient that is the same in both themes */
   overflow: visible;
 }
 
@@ -2898,10 +2598,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    Initials scale ≈ 0.38 × avatar size. */
 .c-avatar[data-size="24"] { width: var(--size-avatar-24); height: var(--size-avatar-24); }
 .c-avatar[data-size="24"] .c-avatar__initials { font-size: 9px; }
-/* ★ Session K (walk J2 T1, the group-sender avatar at --bubble-avatar-size): the three
-   sheet sizes get their initials step — the 0.375 ratio the 48 → 18 pair set. 28 / 32 / 36
-   are sized inline by createAvatar (no --size-avatar token for them, by design: the bubble
-   token is the one home). */
+/* The initials at the sizes of the avatar beside a group message: 0.375 of the disc, as at every size. 28 and
+   36 have no size token; createAvatar sizes them inline. */
 .c-avatar[data-size="28"] .c-avatar__initials { font-size: 11px; }
 .c-avatar[data-size="32"] { width: var(--size-avatar-32); height: var(--size-avatar-32); }
 .c-avatar[data-size="32"] .c-avatar__initials { font-size: 12px; }
@@ -2910,33 +2608,24 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-avatar[data-size="40"] .c-avatar__initials { font-size: 15px; }
 .c-avatar[data-size="48"] { width: var(--size-avatar-48); height: var(--size-avatar-48); }
 .c-avatar[data-size="48"] .c-avatar__initials { font-size: 18px; }
-/* W2 (#302): 64 = the chat-info HERO. It has rendered at that size since #142 but
-   had no rule here at all, so it fell through to avatar.js's inline width/height
-   fallback and its initials kept the base font-size instead of the 0.38× scale.
-   Sizing stays inline — no --size-avatar-64 token exists yet (flag at the next
-   Figma mirror); this pins the initials scale and the hero-scale presence dot. */
+/* 64 has no size token (createAvatar sizes it inline); its initials and its dot are set here. */
 .c-avatar[data-size="64"] .c-avatar__initials { font-size: 24px; }
 .c-avatar[data-size="64"] .c-avatar__dot { width: 16px; height: 16px; }
-/* ★ Session I (sheet 2b = D): the HEROES had no initials rule at all — chat info, contact
-   details and Account render at 80, the launch avatar at 96, and every one of them fell
-   through to the base font-size, so a hero disc carried a list-sized letter. That was
-   a visible part of "our avatars seem a bit off". 0.375× (the 48 → 18 ratio). */
+/* The large avatars at the head of a page (80) and in the launch (96): the initials at 0.375 of the disc. */
 .c-avatar[data-size="80"] .c-avatar__initials { font-size: 30px; }
 .c-avatar[data-size="80"] .c-avatar__dot { width: 18px; height: 18px; }
 .c-avatar[data-size="96"] .c-avatar__initials { font-size: 36px; }
 .c-avatar[data-size="96"] .c-avatar__dot { width: 20px; height: 20px; }
 
 .c-avatar[data-placeholder] {
-  /* ★ #1001: a plain two-stop vertical gradient — the Session I specular veil (a 22% white
-     radial at the top-left) is REMOVED; the new pairs carry their own depth top → bottom.
-     Fallbacks = anchor 7 (blue): a stale bundle that never stamps data-hue still paints a
-     legible gradient instead of a transparent disc. */
+  /* A plain gradient from top to bottom. The fallback is the blue pair, so that an avatar without data-hue is
+     never transparent. */
   /* sanctioned-block: the two hex fallbacks are hue 7's anchors for a row that carries no
      data-hue — the palette's own value, never a theme role. */
   background-image: linear-gradient(180deg, var(--av-c1, #2CB1FF), var(--av-c2, #3480EC));
 }
-/* ★ #1001: the relaxed floor's compensation — a soft shadow under the initials at the three
-   small sizes, and at EVERY size for the lightest anchor (2, sunflower). */
+/* The shadow that helps the white initials: at the three small sizes, and at every size on the lightest pair
+   (2, sunflower). */
 /* sanctioned-block: a black-alpha text shadow is a legibility aid over DATA colours, mode-agnostic. */
 .c-avatar[data-size="24"] .c-avatar__initials,
 .c-avatar[data-size="28"] .c-avatar__initials,
@@ -2947,7 +2636,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   width: 100%;
   height: 100%;
   border-radius: var(--radius-full);
-  border: var(--outline-width-1) solid var(--outline-neutral-02); /* B5 (#231): photos-only hairline */
+  border: var(--outline-width-1) solid var(--outline-neutral-02); /* the hairline is for photos only */
   object-fit: cover;
 }
 
@@ -2961,26 +2650,22 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 .c-avatar__dot {
   position: absolute;
-  inset-inline-end: 0; /* RTL-logical (audit) */
+  inset-inline-end: 0; /* logical, so it is right in both text directions */
   inset-block-end: 0;
   width: 12px;  /* sanctioned: dot scale is avatar-relative, not a size token */
   height: 12px;
   border-radius: var(--radius-full);
   background: var(--surface-presence-online);
-  /* ring = surface-screen: shows a mismatched halo on hover/selected row surfaces —
-     known + accepted for now; proper fix needs a design decision (audit LOW) */
+  /* The ring has the colour of the screen, so on a hovered or selected row it shows as a pale halo. Known and
+     accepted. */
   border: var(--outline-width-2) solid var(--surface-screen);
 }
 
-/* ★ V1A-M M3 — the GROUP EMOJI avatar (avatar.js renderPlaceholder, behind v1Flag('groupavatars')).
-   A group whose name starts or ends with an emoji wears it on the same gradient disc, in place of the
-   `users` glyph. Centred by the disc's own inline-flex; the disc box is fixed, so there is no layout
-   shift between the glyph and the emoji. Scale ≈ 0.52 × the disc, read from --c-avatar-px: the size token
-   per known data-size below (the list equals AV_EMOJI_SIZES in avatar.js); any other size stamps its own px
-   on the span. The colour emoji fonts come first so a platform text font never draws a monochrome glyph.
-   sanctioned-block: 28 / 36 / 44 / 64 / 80 have no --size-avatar-* token (by design, avatar.css above and
-   createAvatar's inline width/height fallback) — each px literal IS the disc's own size, the same number
-   createAvatar writes inline; a token per step would be five names for five numbers nobody else reads. */
+/* sanctioned-block: a group whose name starts or ends with an emoji wears it on the disc in place of the group
+   glyph (renderPlaceholder in avatar.js). It is about 0.52 of the disc, read from --c-avatar-px. The list of
+   sizes equals AV_EMOJI_SIZES in avatar.js; a literal here is the size that createAvatar writes inline, and any
+   other size is written on the span. The colour emoji fonts come first, so that no text font draws a plain
+   glyph. */
 .c-avatar[data-size="24"] { --c-avatar-px: var(--size-avatar-24); }
 .c-avatar[data-size="28"] { --c-avatar-px: 28px; }   /* sanctioned: no token — the disc's own px (see above) */
 .c-avatar[data-size="32"] { --c-avatar-px: var(--size-avatar-32); }
@@ -2996,11 +2681,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-40); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-32); }
 
-/* ★ #46 r1 C-1: the emoji never paints outside its disc. The name is peer-made: a sequence the platform
-   font lacks renders as 2–3 glyphs side by side, and the row's own name text is clipped while the disc is
-   `overflow: visible` (for the presence dot). So the SPAN clips: no wider than the disc, one line, hidden
-   overflow. line-height 1.25 (not 1) gives the colour-emoji fonts' ascent + descent (≈ 1.17–1.25 em) room
-   inside that clip, so a normal emoji is never cut at the top or bottom. */
+/* The emoji never leaves its disc. The name comes from another person, and an emoji that the font does not know
+   is drawn as several glyphs side by side, while the disc itself does not clip (its dot stands out). So the
+   span clips. The line height of 1.25 leaves room for the full height of a colour emoji. */
 .c-avatar__emoji {
   display: block;
   max-width: 100%;
@@ -3045,15 +2728,13 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 .c-toast {
   position: absolute;
-  /* ★ S10 F5 (#1254): centred by symmetric insets + auto margins (not left 50% + translateX): a long text wraps inside
-     16 px gutters on a phone, and the card never runs off-screen on either side (RTL-symmetric) */
+  /* Centred by two equal insets and auto margins, not by left 50 % and a transform: so a long text wraps inside
+     16px at each side and never runs off the screen. */
   left: 16px;
   right: 16px;
   margin-inline: auto;
   width: max-content;
-  /* #314: + the safe-area inset — the iOS bottom bar is 64px + env() tall
-     (bottomnav.css:12); without the env() term the toast's lower edge sat
-     BEHIND the nav on notched iPhones. env = 0 everywhere else (#282 grammar). */
+  /* Above the bottom bar, which is higher by the inset of the home bar. */
   bottom: calc(var(--layout-bar-bottom) + var(--safe-bottom, 0px) + var(--spacing-16));
   transform: translateY(var(--spacing-8));
   z-index: var(--z-70);
@@ -3090,7 +2771,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  -webkit-line-clamp: 4;   /* ★ S10 F5: 4 lines (a mediaError sentence was cut at 2) */
+  -webkit-line-clamp: 4;   /* four lines, so that a whole error sentence fits */
   -webkit-box-orient: vertical;
 }
 

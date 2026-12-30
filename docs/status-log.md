@@ -1199,7 +1199,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - NEXT SESSION: by Mission Control. Owed: the compile. No walk, no card. A branch that changes `SingleChatPage.xaml.cs` after this one re-bases the three values that hold its raw text (`pins-histcs/a-path` `onLoadMoreBody`; `pins-honesttick/b-cs` `SCP_LINES`, `scp`).
   - `CLAUDE.md` is not changed: the four numbers are those of the base.
 - **2026-12-30 · Merge train 13** (MC `train13`; `work/train13` on `work/train12` @ `d9fc1a71`, pull request 63 merged since; #3471–#3474, L489; rulings 3262, 3362). `bub2`, `avatarheal`, `smooth1`, `selector2`, `clean8`, `clean2`, `clean3`, `clean4`, `clean6`, `clean9` and `clean10` in one branch: one build and one walk. No feature, and no line of C# code by the train; comments, test tools and the leftovers of one class in the pages (#3472). Not in it: the format bar (after the launch).
-  - Baselines on the branch: @@SMOKE@@ · CSH `pass=1604 fail=0` · app C# code lines 69,057 · switches 78 · verbs 202.
+  - Baselines on the branch: `smoke test CLEAN — 8843 pass` (one full run, alone) · CSH `pass=1604 fail=0` · app C# code lines 69,057 · switches 78 · verbs 202.
   - ⚠ C# UNCOMPILED on the joined tree: 24 files with code, 121 with comments only (the handoff § 0). Alone, `bub2`, `avatarheal`, `clean4` and `clean8` are green on five targets.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-train13.md`.
   - Trains 11 and 12 are merged (pull requests 62 and 63) and walked on 29 and 30 December, so their walk sheets are no longer named in `CLAUDE.md`; still owed of them: the card LOOK-IN (in the spare part of the new sheet), HERMES, and the Apple cards.

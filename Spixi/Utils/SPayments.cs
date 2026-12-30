@@ -18,22 +18,17 @@ using System.Threading.Tasks;
 namespace SPIXI
 {
     /// <summary>
-    /// W5/W6 (#523/#524/#525) — the ONE money hand-off helper for the redesigned shells.
-    /// The WebView only PROPOSES a payment. This class re-parses the proposal, shows a
-    /// NATIVE confirm built from ITS OWN parse, runs the optional payment auth (PA1),
-    /// and only then signs and broadcasts through the SAME sanctioned path the legacy
-    /// pages use (Node.sendTransactionFrom). Every outcome is answered with a push —
-    /// the shell never resolves a money action on its own.
-    /// SECURITY.md: no key, no password and no signature crosses the bridge here.
+    /// The ONE helper for money between a page and the app. The page only PROPOSES a payment. This class reads the proposal again, shows a NATIVE
+    /// confirm made from ITS OWN reading, asks for the fingerprint or the device code when the user has turned that on, and only then signs and
+    /// sends, through Node.sendTransactionFrom. Each outcome goes back to the page with a push: the page never settles a payment by itself. No key,
+    /// no password and no signature crosses the bridge here (SECURITY.md).
     /// </summary>
     public static class SPayments
     {
         public const string PAYMENT_AUTH_PREF = "paymentauth";
 
-        // One native confirm at a time, app-wide. A second signSend/payRequest while
-        // one confirm is open answers 'fail' (with the default copy) instead of
-        // stacking dialogs. ★ Loop fix: the latch SELF-HEALS after 120 s — a lost
-        // alert must never wedge every later money action until an app restart.
+        // One native confirm at a time in the whole app: a second request while one is open gets 'fail' and no second dialog. The latch opens by
+        // itself after 120 s, so that a dialog that got lost does not stop all later payments until the app starts again.
         private static int confirmInFlight = 0;
         private static long confirmInFlightSince = 0;
 
@@ -63,43 +58,19 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// ★ W-g (Batch W, loop r1 B-1/C-1): where the "Confirm payments" gate can ACT.
-        /// confirmAndAuth skips Plugin.Fingerprint on WinUI (the LockPage:382 rule), so
-        /// there the toggle is a no-op switch — SettingsPage withholds the cap + the seed.
-        /// ONE predicate for both sites. MacCatalyst is NOT gated here: whether Touch ID
-        /// answers IsAvailableAsync there is a device fact for the Mac session, not a
-        /// source fact. The runtime residual (a device with nothing enrolled →
-        /// IsAvailableAsync false → the explicit native confirm stands) is documented,
-        /// not gated: it is async device state, and the native confirm is still the wall.
+        /// Can the switch "Confirm payments" do something here? Not on Windows: confirmAndAuth does not use Plugin.Fingerprint there. SettingsPage
+        /// asks this for the row and for its first value. A Mac answers yes; confirmAndAuth asks the device itself at each payment. The native
+        /// confirm comes in every case.
         /// </summary>
         public static bool paymentAuthSupported()
         {
             return Device.RuntimePlatform != Device.WinUI;
         }
 
-        /// <summary>
-        /// W6 — `ixian:feeQuery:&lt;addr&gt;:&lt;amount&gt;` →
-        /// `setSendQuote(addr, amount, fee, balance, maxAmount, error)`.
-        /// Amount "0" = balance + Max quote (fee slot empty → the review stays gated).
-        /// error: '' | 'address'. Nothing is broadcast; the estimation signs a
-        /// DISCARDED tx — the same mechanism the legacy pages use.
-        /// </summary>
-        /* ★★ L1 (#640) — THE PEER-SCOPED PAYMENT REQUEST, IN ONE PLACE.
-         *
-         * This method was `SingleChatPage.onSendRequestFromChat` and is UNCHANGED
-         * except that it now takes its page and its friend as arguments. It moved
-         * because contact details grew the same Request action when the legacy
-         * WalletReceivePage was deleted, and a second copy of a money guard is the
-         * V-8 pattern: two homes for one rule, and they drift.
-         *
-         * The W8 grammar: `ixian:sendrequest:<addr>:<amount>`, ONE recipient, and the
-         * address MUST be the peer whose surface is open. A request is a chat MESSAGE
-         * — nothing is signed and nothing is broadcast here (SECURITY.md).
-         *
-         * ★ Every rejection is SURFACED (#268 FIX-3) by a native alert, and the sheet hears it. The
-         * recipient list of a page is no boundary: only a 1:1 person who accepted, in both directions
-         * (`approved` = I accepted, `state` = we are connected), gets a request. FAIL CLOSED on the type.
-         */
+        /* A PAYMENT REQUEST TO ONE CONTACT: `ixian:sendrequest:<addr>:<amount>`. The chat page and the contact page use this one method, so the rule
+         * stands one time. There is ONE recipient, and it must be the contact whose page is open. A request is a chat MESSAGE: nothing is signed and
+         * no payment is sent here. Each refusal of an address or an amount shows a native alert, and the sheet of the page hears it. Only a 1:1
+         * contact who accepted, in both directions (`approved` = we accepted, `state` = we are connected), can get a request. */
         public static void handleSendRequest(SpixiContentPage page, Friend friend, string payload)
         {
             // the sheet says "Requested" only after "ok"; at "fail" an alert has said why, so no second text
@@ -169,24 +140,24 @@ namespace SPIXI
             }
         }
 
-        /* ★ S14 (#1286): the over-balance answer pushed to a WebView. It must carry NO
-         * balance and no number derived from it: `ixian:signSend:<peer>:<huge>` (or a tip)
-         * would otherwise read the exact balance with one call, before any native confirm.
-         * The existing title key ("Insufficient Balance") — no new string. Native alerts
-         * (displaySpixiAlert) may still name both numbers: the user sees those, a script does not. */
+        /* The answer to a WebView when the amount is more than the balance. ⚠ It must hold NO balance and no number that is made from it: a page must
+         * not learn the balance by asking for a payment. A native alert may name the numbers: the user sees it, a script does not. */
         public static string insufficientText()
         {
             return SpixiLocalization._SL("wallet-error-balance-title");
         }
 
-        /* ★ S15 (#1294 (b), Damir 2026-10-10): the TIP's over-balance line. S14 dropped the r4 sentence (it carried the
-         * balance) and with it the hint that the FEE counts too; this restores the hint with NO number. One new string
-         * (en-us; the #564 `??` fallback for the languages that do not carry it yet). */
+        /* The same for a tip, with the hint that the FEE counts too, and with NO number. The English text is for the languages that do not have the
+         * string. */
         public static string insufficientTipText()
         {
             return SpixiLocalization._SL("wallet-error-balance-fee-text") ?? "The amount plus the network fee is more than your available balance.";
         }
 
+        /// <summary> `ixian:feeQuery:&lt;addr&gt;:&lt;amount&gt;` → `setSendQuote(addr, amount, fee, balance, maxAmount, error)`. Amount "0" = the
+        /// balance and the largest possible amount; the fee is empty then. error: '' or 'address'. Nothing is sent: the estimate signs a transaction
+        /// and drops it.
+        /// </summary>
         public static void handleFeeQuery(SpixiContentPage page, string payload)
         {
             try
@@ -200,9 +171,8 @@ namespace SPIXI
                 string amountStr = payload.Substring(sep + 1);
                 string balance = "";
                 try { balance = Node.getAvailableBalance().ToString(); } catch (Exception) { }
-                // ★ Loop MAJOR fix: a quote is ALWAYS answered. A silent drop stranded
-                // the compose on "Calculating network fee…" forever (the shell dedupes
-                // the ask). An invalid address answers with error:'address'.
+                // A question for the fee must get an answer, for a bad address too (error:'address'): the page shows "Calculating network fee…" until
+                // one comes and does not ask again.
                 if (!ExtendedAddress.Validate(addr))
                 {
                     Utils.sendUiCommand(page, "setSendQuote", addr, amountStr, "", balance, "", "address");
@@ -217,8 +187,8 @@ namespace SPIXI
                 }
                 else
                 {
-                    // amount 0 = the balance + Max quote: the Max button needs a REAL
-                    // ceiling (the two-iteration solve), not balance − a guessed fee.
+                    // Amount 0 = the balance and the "Max" quote: the real largest amount (two steps of the estimate), not the balance minus a
+                    // guessed fee.
                     maxAmount = estimateMaxAmount(addr);
                 }
                 Utils.sendUiCommand(page, "setSendQuote", addr, amountStr, fee, balance, maxAmount, "");
@@ -229,8 +199,8 @@ namespace SPIXI
             }
         }
 
-        // Fee ladder (W6): the exact per-amount estimate; on failure the dust-limit
-        // estimate; on failure "" — the shell keeps the review GATED (no invented fee).
+        // The fee: the exact estimate for this amount; when that fails, the estimate at the dust limit; when that fails, "": the page then does not
+        // let the user go on.
         private static string estimateFee(string addr, IxiNumber amount)
         {
             try
@@ -274,23 +244,16 @@ namespace SPIXI
             }
         }
 
-        /// <summary>
-        /// W5 — `ixian:signSend:&lt;addr&gt;:&lt;amount&gt;` → native confirm (+ auth) → sign +
-        /// broadcast → `signSendResult(status, info)`. status: ok | cancel | fail.
+        /// <summary> `ixian:signSend:&lt;addr&gt;:&lt;amount&gt;` → native confirm (and the fingerprint) → sign and send → `signSendResult(status,
+        /// info)`. status: ok | cancel | fail. `expectedRecipient` is for a page with a fixed recipient: the chat page and the contact page give
+        /// their contact, and a payload with any other address is refused. The home page can send to ANY address and gives null. The native confirm
+        /// shows the recipient, the amount and the fee in every case.
         /// </summary>
-        /* ★ Session H review (auditor B MINOR-4 / gate sweep): `expectedRecipient` scopes a
-         * PEER-LOCKED surface. contact_details.html and chat.html both compose with
-         * lockedRecipient (the peer is fixed in the UI), so their C# handlers pass the
-         * page's peer and any other address in the payload is refused before parsing —
-         * the same shape handleSendRequest has carried since L1. HomePage (quickscan /
-         * wallet Send) legitimately composes to ANY address and passes null. The native
-         * confirm (recipient shown, amount, fee) still stands behind every path; this is
-         * defence in depth against a compromised chat WebView proposing a swap. */
         public static async void handleSignSend(SpixiContentPage page, string payload, Address? expectedRecipient = null)
         {
             if (!acquireConfirm())
             {
-                // a confirm is already open — say so, never silently (loop fix)
+                // a confirm is open already: the page hears it
                 Utils.sendUiCommand(page, "signSendResult", "fail", "");
                 return;
             }
@@ -307,7 +270,7 @@ namespace SPIXI
                 }
                 if (expectedRecipient != null && !(new ExtendedAddress(addr)).PaymentAddress.SequenceEqual(expectedRecipient))
                 {
-                    // a peer-locked surface proposed a DIFFERENT recipient — refuse, never reinterpret
+                    // a page with a fixed recipient named ANOTHER one: refused, never changed
                     Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("global-invalid-address-text"));
                     return;
                 }
@@ -320,12 +283,9 @@ namespace SPIXI
 
                 ExtendedAddress to = new ExtendedAddress(addr);
                 bool friendSend = false;
-                // ★ Loop MAJOR fix: a bare base58 address to a CONTACT rides OfflineTag —
-                // the flag every legacy chat-originated send carries, and the ONLY thing
-                // that produces the sent-funds chat bubble + the P2P notify
-                // (Node.cs:751-763 fires per extended address). A user-pasted extended
-                // form keeps its own flags; friend sends skip the network resolve
-                // (legacy parity: SingleChatPage:480 never resolved).
+                // The plain address of a CONTACT gets the flag OfflineTag: only then the sent payment stands in the chat, and the contact hears of it
+                // (Node, for each extended address). An extended address that the user has pasted keeps its own flags. A payment to a contact is not
+                // looked up on the net.
                 if (to.Flag == AddressPaymentFlag.Primary && FriendList.getFriend(to.PaymentAddress) != null)
                 {
                     to = new ExtendedAddress(to.PaymentAddress, AddressPaymentFlag.OfflineTag, null);
@@ -336,7 +296,7 @@ namespace SPIXI
                     to = await CoreStreamProcessor.resolveExtendedAddress(0, to);
                     if (to == null)
                     {
-                        // resolve can answer null on connect failure (loop MINOR fix)
+                        // null when no connection can be made
                         Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("global-invalid-address-text"));
                         return;
                     }
@@ -346,19 +306,12 @@ namespace SPIXI
                 IxiNumber availableBalance = Node.getAvailableBalance();
                 if (amount + fee > availableBalance)
                 {
-                    Utils.sendUiCommand(page, "signSendResult", "fail", insufficientText());   // ★ S14 (#1286): no balance in the text
+                    Utils.sendUiCommand(page, "signSendResult", "fail", insufficientText());   // no balance in the text
                     return;
                 }
 
-                /* ★ HANDOVER SWEEP I-3 — THE CONFIRM NAMES THE ADDRESS THAT IS PAID.
-                 * The dialog used to be built from `addr`, the payload slice, while an
-                 * End2End address is REPLACED above by resolveExtendedAddress with a
-                 * payment address that comes off the network. The two strings differ on
-                 * exactly that path, and the transaction is built from `to`
-                 * (Node.prepareTransactionFrom puts to.PaymentAddress in the toList), so
-                 * the user could approve one address and pay another.
-                 * The display is now derived from the SAME value that is signed. For a
-                 * bare base58 address the string is unchanged. */
+                /* The dialog shows the address that is PAID: made from `to`, the same value that the transaction is made from. An End2End address is
+                 * replaced above by resolveExtendedAddress, so `addr` of the payload can be another text. ⚠ Never show `addr` here. */
                 bool ok = await confirmAndAuth(page, to.PaymentAddress.ToString(), amount, fee);
                 if (!ok)
                 {
@@ -371,8 +324,7 @@ namespace SPIXI
                 Transaction transaction = Node.sendTransactionFrom(from, to, amount, null);
                 if (transaction == null)
                 {
-                    // the legacy send page's own guard class (WalletSend2Page, deleted with
-                    // ★★ L1 #640) — never dereference a failed send
+                    // no transaction was made: say so, and do not use the null
                     Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("wallet-error-amount-text"));
                     return;
                 }
@@ -380,9 +332,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                // ★ Sweep G-3: no ex.Message. This try builds an ExtendedAddress from the
-                // payload, and Ixian-Core's Address ctor formats the whole base58 into its
-                // exception text (Address.cs, "Invalid address was specified …").
+                // The type only, never ex.Message: the Address class of Ixian-Core puts the whole address into its text.
                 Logging.error("SPayments.signSend failed: " + ex.GetType().Name);
                 try { Utils.sendUiCommand(page, "signSendResult", "fail", textAfterThrow(sendBegan)); } catch (Exception) { }
             }
@@ -440,11 +390,9 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// W5 — pay an incoming payment request IN PLACE: the WalletContactRequestPage
-        /// onSend body, extracted, plus the null guard that page lacks. The caller
-        /// (SingleChatPage) resolves the FriendMessage; the card flips through the
-        /// normal updateRequestFundsStatus push. `payRequestResult` answers cancel/fail
-        /// so the card's Pay latch can release.
+        /// Pays a payment request of a contact IN the chat. The chat page finds the message; the card changes through the usual
+        /// updateRequestFundsStatus push. `payRequestResult` answers in every case (ok, cancel, fail, gone), so that the button of the card works
+        /// again.
         /// </summary>
         public static async void handlePayRequest(SingleChatPage page, Friend friend, FriendMessage? requestMsg, string msgIdHex)
         {
@@ -457,10 +405,8 @@ namespace SPIXI
             List<PendingTransaction>? before = null;   // Core's queue at the start of the send
             try
             {
-                // ★ Batch W loop r1 A-1: an UNPAYABLE request is "gone", never "cancel".
-                // "cancel" is reserved for the user backing out of the native confirm —
-                // the shell renders it as a SILENT re-enable, which for these five cases
-                // was a permanent silent no-op on Confirm & send.
+                // A request that cannot be paid is "gone". "cancel" = the native confirm or the fingerprint step did not end with a yes: the page
+                // then lets the button be pressed again and says nothing.
                 if (requestMsg == null || !isOpenRequest(requestMsg))
                 {
                     // unknown / own / already paid or declined — nothing to pay
@@ -479,14 +425,11 @@ namespace SPIXI
                 IxiNumber availableBalance = Node.getAvailableBalance();
                 if (amount + fee > availableBalance)
                 {
-                    Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "fail", insufficientText());   // ★ S14 (#1286): no balance in the text
+                    Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "fail", insufficientText());   // no balance in the text
                     return;
                 }
 
-                // ★ Sweep A-9 / I-2: this path used to pass the bare nickname, so the
-                // one dialog that guards signing named a peer-chosen string and showed no
-                // address at all. It passes the address that is paid — the same `to` the
-                // transaction below is built from — and confirmAndAuth adds the nickname.
+                // The address that is paid, from the same `to` as the transaction below; confirmAndAuth adds the name of the contact.
                 bool ok = await confirmAndAuth(page, to.PaymentAddress.ToString(), amount, fee);
                 if (!ok)
                 {
@@ -496,7 +439,7 @@ namespace SPIXI
                 // The row that Core holds now: a load can have replaced the list while the dialog was open.
                 if (CoreMessageWriter.arrivals.openRow(rowsWith(friend, requestMsg.id), requestMsg.id, isOpenRequest) == null)
                 {
-                    // settled while the confirm was open (remote decline echo / double path) — "gone" (loop r1 A-1)
+                    // it was settled while the confirm was open (paid or declined on another way, or deleted): "gone"
                     Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "gone", "");
                     return;
                 }
@@ -514,7 +457,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.error("SPayments.payRequest failed: " + ex.GetType().Name);   // sweep G-3: no ex.Message — an address ctor error carries the token
+                Logging.error("SPayments.payRequest failed: " + ex.GetType().Name);   // the type only: the text of the exception can hold the address
                 try
                 {
                     /* A send that broke after Core had queued the payment: the payment is known and goes out, so the request takes it
@@ -539,19 +482,11 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// ★★ DECLINE, on the CARD (Damir's decision 3, 2026-08-29: "Decline lives on the
-        /// card only, and the outcome shows on both sides").
-        ///
-        /// This body is `WalletContactRequestPage.onDecline`, extracted verbatim plus the
-        /// null and state guards that page lacked, so the native page can go. It SENDS A
-        /// MESSAGE and spends nothing: a `requestFundsResponse` carrying the request's id
-        /// and NO txid is what tells the asker "no". The local copy is prefixed `::`,
-        /// which is the settled marker every reader already understands, and the card
-        /// flips through the ordinary `updateRequestFundsStatus` push.
-        ///
-        /// Idempotent by construction: a request already answered (message starts with
-        /// ':') is left alone, so a double tap cannot send a second response or overwrite
-        /// a txid that is already recorded.
+        /// DECLINE, on the card in the chat. It sends a MESSAGE and spends nothing: a `requestFundsResponse` with the id of the request and NO
+        /// transaction id tells the asker "no". Our own copy gets `::` in front, the mark for "settled" that every reader knows, and the card changes
+        /// through the usual updateRequestFundsStatus push.
+        /// A request that has an answer already (its message starts with ':') is not touched: a second tap sends no second answer and does not write
+        /// over a transaction id.
         /// </summary>
         public static void declineRequest(SingleChatPage page, Friend friend, FriendMessage? requestMsg, string msgIdHex)
         {
@@ -576,18 +511,10 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// ★★ V-2 (#46 loop, 2026-08-29) — THE TIP'S NATIVE WALL.
-        /// A tip is a payment: the WebView composes the amount and C# signs and
-        /// broadcasts it. It had NO native confirm at all — no dialog and no auth step —
-        /// which is a CLAUDE.md ground-rule breach on its own, and it is why the paste
-        /// defect (V-1) was silent on this surface: the button label was the user's last
-        /// look at the number.
-        /// D-10 removed the old tip alert deliberately, because that alert was a REPORT
-        /// of a payment already made. This is the opposite: a wall BEFORE the broadcast.
-        /// Same dialog, same numbers, same PA1 auth step and the same in-flight latch as
-        /// Send and Pay. Damir, 2026-08-29: the native dialog IS the tip's review step.
-        /// Returns false when the user cancels, when another confirm holds the latch, or
-        /// when the dialog cannot be shown — the caller broadcasts nothing on false.
+        /// The native confirm for a TIP. A tip is a payment: the page gives the amount, and the app signs and sends it. So it has the same dialog
+        /// BEFORE it is sent, with the same numbers, the same fingerprint step and the same latch as Send and Pay. ⚠ Do not take it out: the page has
+        /// no other review step for a tip. Returns false when the user cancels, when another confirm is open, or when the dialog cannot be shown: the
+        /// caller then sends nothing.
         /// </summary>
         public static async Task<bool> confirmTip(SpixiContentPage page, string addr, IxiNumber amount, IxiNumber fee)
         {
@@ -597,7 +524,7 @@ namespace SPIXI
             }
             try
             {
-                return await confirmAndAuth(page, addr, amount, fee);   // sweep A-9: confirmAndAuth composes the recipient block
+                return await confirmAndAuth(page, addr, amount, fee);   // confirmAndAuth makes the lines for the recipient
             }
             finally
             {
@@ -606,19 +533,10 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// The NATIVE confirm + the PA1 auth step. The dialog shows the recipient, the
-        /// amount and the fee from C#'s OWN parse — never WebView-composed text beyond
-        /// the values this class validated. Existing lang keys only.
+        /// The NATIVE confirm, then the fingerprint step. The dialog shows the recipient, the amount and the fee from the app's OWN reading, never a
+        /// text of the page. It takes the ADDRESS that is signed and makes the lines for the recipient itself, so no caller can leave the address
+        /// out. recipientDisplay puts the name of the contact above it, cleaned and shortened by displayName.
         /// </summary>
-        /* ★ HANDOVER SWEEP A-9 / I-2 — THE RECIPIENT LINE IS BUILT HERE.
-         * This method takes the ADDRESS, not a display string, and composes the
-         * recipient block itself. No call site can leave the address out.
-         * handlePayRequest used to pass a bare nickname, so on that one path the dialog
-         * named a payee and showed no address at all.
-         * Every caller passes C#'s own base58 rendering of the value that is signed.
-         * recipientDisplay puts the contact nickname above it, sanitised and clamped by
-         * displayName, so peer text cannot forge a line, cannot reorder the dialog and
-         * cannot push the fee line out of view. */
         private static async Task<bool> confirmAndAuth(SpixiContentPage page, string address, IxiNumber amount, IxiNumber fee)
         {
             string title = SpixiLocalization._SL("wallet-send2-confirm-title");   // "You are about to send"
@@ -626,18 +544,16 @@ namespace SPIXI
                 + SpixiLocalization._SL("wallet-send2-info") + " "
                 + Utils.amountToLocalizedDisplayString(fee) + " "
                 + SpixiLocalization._SL("wallet-send2-feeinfo");
-            // Loop MAJOR fix: route via displaySpixiAlert. Overlay-presented pages
-            // (#225: every conversation) are NOT in the navigation tree, and a direct
-            // DisplayAlert on an unattached page is LOST (SpixiContentPage:2536 rule).
+            // Through displaySpixiAlert: a page that is shown as an overlay (every chat) is NOT in the navigation tree, and a DisplayAlert on such a
+            // page never appears.
             bool ok = false;
             try
             {
 #if WINDOWS
-                /* ★ fixb2 item 4 (#1633): on Windows Enter alone must not send. Switch ON (and the alert drop of Session
-                 * Safety on — FixB2Rules.useSafeDialog): SConfirm's safe-default dialog — the same title, body and button
-                 * texts; Cancel is the default (Close) button; ONLY the send (Primary) button is yes; Esc, a closed dialog,
-                 * a second dialog and every error are Cancel. Switch OFF = the old call. ONLY this dialog changes: nothing
-                 * signed or sent, no text, not the auth step below, not the order confirm → auth → send. */
+                /* On Windows, Enter alone must not send. With both switches on (PayConfirmSafeDefault and NativeConfirm, see
+                 * FixB2Rules.useSafeDialog), SConfirm's dialog has the same title, text and buttons, and Cancel is the default button; ONLY the send
+                 * button is a yes: Esc, a closed dialog, a second dialog and each error are Cancel. Else the usual dialog. Nothing else depends on
+                 * it: not what is signed, not the fingerprint step below, not the order confirm → fingerprint → send. */
                 var alertTask = FixB2Rules.useSafeDialog(SpixiFlags.PayConfirmSafeDefault, SpixiFlags.NativeConfirm)
                     ? SConfirm.askPlainSafeWinAsync(title, body,
                     SpixiLocalization._SL("wallet-send2-confirm"),
@@ -667,14 +583,14 @@ namespace SPIXI
             }
             if (Device.RuntimePlatform == Device.WinUI)
             {
-                return true;   // Plugin.Fingerprint is skipped on WinUI — the app-lock rule (LockPage:382)
+                return true;   // Plugin.Fingerprint is not used on Windows, as for the app lock
             }
             try
             {
                 bool available = await CrossFingerprint.Current.IsAvailableAsync(true);
                 if (!available)
                 {
-                    return true;   // no auth hardware → the explicit native confirm stands
+                    return true;   // the device has no such check now: the native confirm stands
                 }
                 var dialogConfig = new AuthenticationRequestConfiguration("SPIXI", title)
                 {
@@ -703,11 +619,8 @@ namespace SPIXI
             }
         }
 
-        // nickname + the FULL address when the target is a contact; the bare address
-        // otherwise. The address is ALWAYS shown — that is the confirm's whole point.
-        // ★ Sweep A-9: that sentence is now ENFORCED, not claimed (#772). confirmAndAuth
-        // is the only caller and it always passes an address, so the return value always
-        // ends with the address. The nickname is peer text and goes through displayName.
+        // The name and the FULL address for a contact, else the address alone. The address is ALWAYS there: that is what the confirm is for. The name
+        // comes from the contact and goes through displayName.
         private static string recipientDisplay(string addr)
         {
             try
@@ -715,7 +628,7 @@ namespace SPIXI
                 Friend? f = FriendList.getFriend(new Address(addr));
                 if (f != null && !String.IsNullOrEmpty(f.nickname) && f.nickname != addr)
                 {
-                    // the ONE peer-controlled value in this dialog — bounded to one line
+                    // the ONE value in this dialog that a contact chooses: cut to one line
                     string nick = displayName(f.nickname);
                     if (nick.Length > 0)
                     {
@@ -727,26 +640,14 @@ namespace SPIXI
             return addr;
         }
 
-        /* ★ HANDOVER SWEEP A-9 / I-2 — THE ONE SANITISER FOR PEER TEXT IN A MONEY DIALOG.
-         *
-         * `Friend.nickname` is written verbatim from peer bytes (Ixian-Core
-         * CoreStreamProcessor → FriendList.setNickname): no length bound, no character
-         * filter, and no sanitiser exists anywhere in Spixi/Utils. It is the only value
-         * in the native confirm that a peer controls, so it is reduced to ONE short line:
-         *   · the character test is a WHITELIST by Unicode category, so an unknown
-         *     character is dropped and never admitted. That removes line and paragraph
-         *     separators, every control character, and the bidirectional overrides that
-         *     can reverse the address printed under it.
-         *   · runs of whitespace collapse to one space, so a nickname cannot pad the
-         *     dialog and push the fee line out of view.
-         *   · the result is clamped to NICKNAME_DISPLAY_MAX characters.
-         * Because no line break can survive, the nickname always renders as one line and
-         * the address line below it can be neither forged nor displaced. The clamp is
-         * also shorter than the shortest wallet address — the smallest address version is
-         * 33 bytes, about 45 base58 characters (Ixian-Core Address.addressVersionLengths)
-         * — so a nickname cannot render a complete address either.
-         * ⚠ This is DISPLAY ONLY. Nothing here reaches a transaction: the amount, the fee
-         * and the recipient are computed elsewhere and are untouched. */
+        /* CLEANS THE NAME OF A CONTACT FOR THE PAYMENT DIALOG. The contact chooses `Friend.nickname`, and Core stores it as it comes. Here it becomes
+         * ONE short line:
+         *   · only characters of the Unicode categories in isDisplaySafe stay, so a line break, a control character or a change of the writing
+         *   direction goes;
+         *   · several spaces become one;
+         *   · at most NICKNAME_DISPLAY_MAX characters, which is shorter than any address (about 45 characters).
+         * So the name stays above the address and cannot look like one. For the DISPLAY only: the amount, the fee and the recipient come from
+         * elsewhere. */
         private const int NICKNAME_DISPLAY_MAX = 32;
 
         private static string displayName(string nick)
@@ -786,15 +687,9 @@ namespace SPIXI
             return display;
         }
 
-        // The whitelist. A character is kept only when its Unicode category is named
-        // here; anything else — control, format, line and paragraph separator, private
-        // use, unassigned — is refused. Marks are kept because they carry accents and
-        // Indic vowel signs. A space is refused here on purpose: displayName turns it
-        // into the collapsed separator instead.
-        // ⚠ Surrogates are kept so that emoji outside the basic plane survive. A
-        // non-BMP FORMAT character therefore also survives, because its two halves are
-        // surrogates. That residual is bounded and harmless here: it cannot produce a
-        // line break, and the clamp bounds how many characters can enter the dialog.
+        // The characters that stay: those of the Unicode categories that are named here. All others go (control, format, line and paragraph
+        // separators, private use, not assigned). Marks stay: they carry accents and the vowel signs of Indic scripts. A space is not in the list on
+        // purpose: displayName makes the one separator from it. Surrogates stay, so that emoji live.
         private static bool isDisplaySafe(char c)
         {
             switch (char.GetUnicodeCategory(c))

@@ -20,30 +20,8 @@ using View = Android.Views.View;
 
 namespace Spixi;
 
-/* ★★ L17 (2026-08-31): THE LAUNCHER ICON CAME FROM HERE, NOT FROM MauiIcon.
- *
- * This attribute pointed at "@mipmap/ic_launcher" — a COMMITTED adaptive icon set
- * (Platforms/Android/Resources/mipmap-anydpi-v26/ic_launcher.xml → drawable/
- * ic_launcher_background.xml, a 192dp vector filled #FF154576, plus ic_launcher_foreground)
- * that predates the redesign. Meanwhile Spixi.csproj's MauiIcon generates @mipmap/appicon
- * on every build, and NOTHING referenced it. So editing appicon.svg changed the iOS,
- * Windows and Mac icons and could not touch Android at all.
- *
- * ⚠ It cost Damir two clean rebuilds before anyone read this line. He cleared the
- * resizetizer cache and uninstalled, on my instructions, and correctly reported the
- * launcher "still old" — it was not stale, it was a different icon.
- *
- * ★ Pointed at the generated pair now, so the csproj is the ONE source for every platform.
- *
- * ★★ SESSION D (#679): DAMIR CONFIRMED THE NEW ICON ON A DEVICE, AND THE OLD SET IS NOW
- * DELETED — sixteen files, the whole committed adaptive set this attribute used to name:
- * the two anydpi-v26 adaptive XMLs, the round/square PNG pair across six densities, and
- * the two drawable vectors they composed. This file was their only consumer.
- * ⚠ THE REASON TO DELETE RATHER THAN LEAVE THEM: a committed launcher set sitting beside a
- * generated @mipmap/appicon is two icons where the build only ever shows you one, and the
- * cost of that ambiguity has already been paid — twice, in clean rebuilds, by the person
- * who could see the wrong icon and could not see why. A smoke pin holds both halves now:
- * this attribute points at the generated pair, and the old set is gone from the tree. */
+/* The launcher icon is the pair that the build makes from MauiIcon in Spixi.csproj (@mipmap/appicon, @mipmap/appicon_round), so one SVG source
+ * gives the icon of each platform. Do not commit a launcher icon set beside it: the build shows only one of the two, and nothing says which. */
 [Activity(Label = "Spixi",
     Icon = "@mipmap/appicon",
     RoundIcon = "@mipmap/appicon_round",
@@ -63,58 +41,27 @@ public class MainActivity : MauiAppCompatActivity
 {
     public const int PickImageId = 1000;
     public const int SaveFileId = 1001;
-    public const int PickImagesId = 1002;   // ★ S9 (#1244): the chat's multi-photo pick (SFilePicker.PickImagesAsync)
+    public const int PickImagesId = 1002;   // the chat's multi-photo pick (SFilePicker.PickImagesAsync)
     /** The file that the open "Save as" picker is for, and who hears the end. Static: the answer can reach an activity that the system made again. */
     public static (string path, TaskCompletionSource<string>? end) SaveFile { get; set; }
 
     public TaskCompletionSource<SpixiImageData?> PickImageTaskCompletionSource { set; get; }
-    /* ★ S9 #46 r1 m-9: STATIC — the result reaches whichever MainActivity instance the system delivers it to (a recreated
-     * activity included), so the chat's pick (and its mediaBusy) can never wait on a dead instance's field. */
+    /* Static: the answer can reach an activity that the system made again. The pick of the chat then still ends, and its page does not stay busy. */
     public static TaskCompletionSource<System.Collections.Generic.List<SpixiImageData>>? PickImagesTaskCompletionSource { set; get; }
     public static int PickImagesMax { set; get; } = 10;
     internal static MainActivity Instance { get; private set; }
     public static Thickness? Insets = null;
 
-    /* ★ AND-7 (#396/#401) FULL BLEED. The top system-bar inset, in CSS pixels
-     * (device-independent), for the WebView shells to pad THEMSELVES with.
-     *
-     * Why this exists: the window already draws edge-to-edge
-     * (SetDecorFitsSystemWindows(false), below) and both bars are transparent, but the
-     * InsetsListener then padded the ROOT CONTENT VIEW down by the status-bar height —
-     * so every page, WebView included, started BELOW the status bar and the visible
-     * strip was the root background. #391 made that strip MATCH each screen; Damir's
-     * ask is for it not to EXIST ("full bleed to the top", named for the wallet hero
-     * and the launch gradient). So the top padding is gone and the inset travels into
-     * the shells instead, where the iOS-#282 chrome already knows what to do with it.
-     * Android's env(safe-area-inset-top) cannot carry it — it reports the display
-     * CUTOUT only, which is why the #282 chrome reads 0 here.
-     *
-     * Physical px ÷ density: Android insets are physical pixels, CSS px are DIPs. (The
-     * old Android-15 modal branch in SpixiContentPage divided by a hardcoded 3 for the
-     * same reason — that hack goes with this change.) */
+    /* The height of the top system bar in CSS pixels (Android gives physical pixels: divided by the density). The window draws from edge to edge and
+     * the root view has no top padding, so each shell pads itself with this value: *SL{AndroidInsetTop} for its first frame, `setInsetTop` when it
+     * changes. env(safe-area-inset-top) cannot carry it: on Android it reports the display cutout only. */
     public static double TopInsetDip = 0;
 
-    /* ★ AND-45 (Session Y, Damir 2026-09-18 — "the transparent notch below the composer";
-     * #872 ① recipe, #875 reopened by his word). THE BOTTOM HALF OF THE SAME MOVE. The
-     * InsetsListener padded the root content view by max(ime, navBar), which painted a
-     * root-coloured band under every shell where the gesture pill sits. Now the root pads
-     * the IME LEG ONLY (the AND-16/#334 keyboard mechanism — adjustResize shrinking the
-     * content view through this padding — is untouched), and the NAVIGATION-BAR inset
-     * travels into the shells as *SL{AndroidInsetBottom} + a `setInsetBottom` push, where
-     * base.css folds it into `--safe-bottom` beside env(safe-area-inset-bottom) (which
-     * Android reports as 0). The composer, the bottom nav, every sheet and toast then pad
-     * THEMSELVES and paint their own surface under the transparent bar — the iOS-#282 rule,
-     * on Android, at the bottom.
-     * ⚠ The published value is the NAV-BAR inset and NOTHING ELSE — constant across a
-     * keyboard round. The root view pads the part of the keyboard that rises ABOVE the
-     * bar (ime − navBar), the shells pad the bar; the two legs add up to the IME height
-     * with the keyboard up and to the bar with it down, so no push is needed when the
-     * IME moves (the #46 loop on this batch: an effective "0 while the keyboard is up"
-     * value had to be PUSHED through the bridge one to three frames after the root
-     * re-laid out — a visible one-bar jump of the composer on every open and close — and
-     * a mini-app page captured the 0 at its chrome pass and kept it). It changes only
-     * when the system bar itself does (gesture ⇄ 3-button, rotation), and then it is
-     * pushed to every live shell. */
+    /* The height of the navigation bar in CSS pixels, for the shells (*SL{AndroidInsetBottom} and a `setInsetBottom` push); base.css puts it into
+     * `--safe-bottom`. So the composer, the bottom navigation, sheets and toasts paint their own surface under the transparent bar.
+     * ⚠ It is the navigation bar and nothing else, and it stays the same while the keyboard is up: the root view pads the part of the keyboard above
+     * the bar (InsetsListener), the shells pad the bar, and the two add up. So nothing is pushed when the keyboard moves; a value that followed the
+     * keyboard would reach the page some frames after the new layout, and the composer would jump. */
     public static double BottomInsetDip = 0;
     private static string lastBottomPublished = "";
 
@@ -138,13 +85,9 @@ public class MainActivity : MauiAppCompatActivity
         }
     }
 
-    /* ★ #922 (Session AC, the landscape rail): the SIDE insets, published like the bottom one —
-     * carriers (*SL{AndroidInsetLeft}/{AndroidInsetRight}) for the first frame + a `setInsetSides`
-     * push to every live shell when they change. They change on ROTATION (the 3-button bar moves to
-     * a side edge; a display cutout lands left or right depending on the rotation direction) and
-     * they are keyboard-independent by construction (system bars only, never the IME). The root is
-     * NOT padded by them (the app draws edge-to-edge) — the shells consume them: the landscape rail
-     * pads its inline-start by --safe-left, the views their inline-end by --safe-right. */
+    /* The side insets (a 3-button bar or a display cutout on a side edge, after a rotation), published like the bottom one: *SL{AndroidInsetLeft} /
+     * *SL{AndroidInsetRight} for the first frame, `setInsetSides` to each live shell when they change. The keyboard is not in them. The root view is
+     * not padded by them; the shells use `--safe-left` and `--safe-right`. */
     public static double LeftInsetDip = 0, RightInsetDip = 0;
     private static string lastSidesPublished = "";
 
@@ -172,20 +115,9 @@ public class MainActivity : MauiAppCompatActivity
         }
     }
 
-    // Publish the inset as a generatePage carrier (*SL{AndroidInsetTop}). Same grammar
-    // as *SL{SpixiThemeName} and *SL{LaunchBootView}: it lands in the FIRST FRAME of
-    // every document, so no shell ever paints one frame under the status bar.
-    /* ★ #924 (walk AC.7/AC.8, Damir 2026-09-23): the TOP inset is now pushed LIVE, exactly
-     * like the bottom (AND-45) and the sides (#922). AND-7 baked it as a carrier only and
-     * logged the residual — "a rotation while a page is on screen is not covered" — which
-     * was acceptable while nobody rotated. #918/#922 made rotation a feature, and on a
-     * phone with a display cutout the status bar is ~48 dp in PORTRAIT (it clears the
-     * punch-hole) and ~24 dp in LANDSCAPE: the wallet tools row and the apps topbar kept
-     * padding by the portrait value after the turn (his screenshot: a 60 dp band where
-     * 12 + 24 was expected). The listener already fires on every inset change, so the
-     * push rides it with the same "changed value only" latch as the other two. The
-     * per-page re-push in SpixiContentPage.applyPlatformPageChrome stays: it heals a
-     * document that was not live at the time of the change. */
+    /* The top inset, published like the bottom one: *SL{AndroidInsetTop} is in the first frame of each document, so no shell paints a frame under the
+     * status bar; `setInsetTop` goes to each live shell when the value changes (the status bar has another height after a rotation on a phone with a
+     * cutout). SpixiContentPage.applyPlatformPageChrome sends it again for each page: that covers a document that was not live at the change. */
     private static string lastTopPublished = "";
 
     internal static void publishTopInset(double dip, bool pushLive)
@@ -207,17 +139,12 @@ public class MainActivity : MauiAppCompatActivity
             lastTopPublished = v;
         }
     }
-    /* ★ S9 A-FLASH C1 (#1205, Damir's clip: cold start = the blue splash, then the home shell's WHITE boot cover, then
-     * home). The cover (home.html `.app-boot`) was on glass the moment the splash exited.
-     * ★ #46 r1 (MINOR-4): r0 skipped the content view's DRAW (a pre-draw listener answering false) — that can stop
-     * Chromium's frames too, so rAF / transitionend might never run and every hold would end at the cap. Now the content
-     * keeps drawing UNDERNEATH a NATIVE overlay added on top of the decor view at create: the activity's own window
-     * splash drawable (`@layout/splash_screen`: #175595 + the splash bitmap — exactly what shows between the system
-     * splash and the first content frame), falling back to the plain #175595. It is removed (instantly) when home.html
-     * has REMOVED its cover and sends `ixian:bootDropped` (HomePage → releaseBootHold("dropped")), or at BootHoldCapMs
-     * ("cap"). ONCE per process, and only when App chose HomePage as the boot root (no lock, no first run, no retry —
-     * their shells send nothing); a re-created activity is never covered. On the decor view, so MAUI's SetContentView
-     * cannot drop it. Android only. Main thread. */
+    /* The boot hold: a native cover over the first frames of the content at a cold start. home.html starts with a cover of its own (`.app-boot`);
+     * without this one the user would see the splash, then that cover, then the home page. It shows the ground of the splash and goes away at once
+     * when home.html has removed its cover (`ixian:bootDropped` → releaseBootHold("dropped")), or after BootHoldCapMs ("cap").
+     * One time in a process, and only when App made HomePage the first page: the other first pages send no `bootDropped`. It lies ON TOP of the
+     * content, which goes on drawing. Do not stop the draw of the content instead: Chromium's frames can stop with it, and the page then never says
+     * that its cover is gone. It is on the decor view, so SetContentView of MAUI does not remove it. Main thread. */
     private const int BootHoldCapMs = 1500;
     private static bool bootHoldUsed = false;
     private static BootCover? bootHold = null;
@@ -238,11 +165,9 @@ public class MainActivity : MauiAppCompatActivity
             View cover = new View(this);
             if (OperatingSystem.IsAndroidVersionAtLeast(31))
             {
-                /* ★ #46 r2 (M1): on Android 12+ the launch screen is the SYSTEM splash — windowSplashScreenBackground +
-                 * windowSplashScreenAnimatedIcon (values-v31 / values-night-v31), NOT the layer-list below (a stale drawable
-                 * there, SPlatformUtils). Its icon geometry (the system's icon view size and adaptive mask) is not something
-                 * this code can reproduce exactly, and a mark at another size would be a new jump — so the cover is the
-                 * SAME background colour only, read from the theme (light #175595 / night #13171b). */
+                /* From Android 12 the system draws the splash (windowSplashScreenBackground and the icon of values-v31). The size and the mask of its
+                 * icon cannot be copied here exactly, and a mark of another size would jump: so the cover is the background colour of the theme, with
+                 * no mark. */
                 cover.SetBackgroundColor(splashBackgroundColor());
             }
             else
@@ -272,7 +197,7 @@ public class MainActivity : MauiAppCompatActivity
         }
     }
 
-    /** ★ #46 r2 (M1): the theme's windowSplashScreenBackground (API 31+; follows the night qualifier), else #175595. */
+    /** The windowSplashScreenBackground of the theme (API 31 and newer; it follows the night qualifier), else #175595. */
     private Android.Graphics.Color splashBackgroundColor()
     {
         try
@@ -291,7 +216,7 @@ public class MainActivity : MauiAppCompatActivity
         return Android.Graphics.Color.ParseColor("#175595");
     }
 
-    /** ★ S9 A-FLASH C1: remove the cover — `why` = "dropped" (home removed its own cover) or "cap". Idempotent; main thread. */
+    /** Removes the cover. `why`: "dropped" (home.html removed its own cover) or "cap" (the time is over). A second call does nothing. Main thread. */
     internal static void releaseBootHold(string why)
     {
         BootCover? hold = bootHold;
@@ -338,16 +263,12 @@ public class MainActivity : MauiAppCompatActivity
         }
     }
 
-    /* ★ S14 (#1280): ONE back path on every Android version.
-     * Android 16 + targetSdk 36 = predictive back: the system asks the OnBackPressedDispatcher, never Activity.OnBackPressed.
-     * MAUI 10.0.71 MauiAppCompatActivity enables its own callback only while Window.CanConsumeBackNavigation (a modal or a
-     * nav stack > 1). Our overlays live on HomePage, so that callback was disabled, the system default ran and the task went
-     * home (log android-s14-backswipe.txt: TYPE_RETURN_TO_HOME, no app code ran).
-     * Fix: this callback is ALWAYS enabled and runs MAUI's own pipeline (the AndroidLifecycle.OnBackPressed delegates =
-     * Window.BackButtonClicked → page.OnBackButtonPressed, what MauiAppCompatActivity.HandleBackNavigation runs). Not handled →
-     * MoveTaskToBack (13c #1277), never Finish. LifecycleEventServiceExtensions.InvokeLifecycleEvents is internal, so the public
-     * ILifecycleEventService.InvokeEvents with the same key (typeof(TDelegate).Name = "OnBackPressed") is used.
-     * ⚠ The price: an always-enabled callback means no system back-to-home preview animation on the chats list. */
+    /* One way for "back" on each Android version. With predictive back (Android 16, targetSdk 36) the system asks the OnBackPressedDispatcher, not
+     * Activity.OnBackPressed, and MAUI enables its own callback only while it has a modal page or more than one page in the stack. The overlays of
+     * HomePage are neither. So this callback is always enabled and runs MAUI's own handlers (AndroidLifecycle.OnBackPressed →
+     * page.OnBackButtonPressed) through the public ILifecycleEventService.InvokeEvents; the key of the event is the name of the delegate type.
+     * Not handled → the task goes to the background, and the activity is not finished. The price: the chats list has no system preview animation of
+     * "back to home". */
     private sealed class SpixiBackCallback : AndroidX.Activity.OnBackPressedCallback
     {
         private readonly MainActivity activity;
@@ -381,10 +302,8 @@ public class MainActivity : MauiAppCompatActivity
                     route = "background";
                     if (!activity.MoveTaskToBack(true))
                     {
-                        /* #46 fix r1 (R1 NIT-5): the task did not move (refused) → the framework default, so back is never a no-op
-                         * on the Launch root: this callback steps aside for ONE dispatch (the dispatcher then runs the
-                         * ComponentActivity fallback = Activity.onBackPressed; MAUI's callback is disabled here — nothing consumed
-                         * the back), and is enabled again before this returns. The only Enabled write in this file. */
+                        /* The task did not move: the framework default runs, so "back" always does something. This callback is off for that one
+                         * dispatch, else it would get the same "back" again, and it is on again before the method returns. */
                         route = "default";
                         Enabled = false;
                         try
@@ -413,9 +332,8 @@ public class MainActivity : MauiAppCompatActivity
         }
     }
 
-    /* ★ S14 (#1280): the legacy key path (Android ≤ 15, no predictive back) lands here. MAUI's override would run
-     * HandleBackNavigation and then base → the dispatcher → our callback = the handlers twice. Route it to the dispatcher
-     * only, so every back goes through SpixiBackCallback exactly once. */
+    /* The key path of older Android versions (no predictive back). The base method would run MAUI's handlers and then the dispatcher, which runs them
+     * again through SpixiBackCallback. Straight to the dispatcher: each "back" is handled one time. */
     [Obsolete]
 #pragma warning disable 809
     public override void OnBackPressed()
@@ -424,10 +342,8 @@ public class MainActivity : MauiAppCompatActivity
         OnBackPressedDispatcher.OnBackPressed();
     }
 
-    /* ★ perfb1 P-12 (WarmOnIdle): the TIME of the last touch (System.Environment.TickCount64, ms) for the hidden-WebView warm
-     * gate (SpixiContentPage.inputIdleWaitMs → WarmIdleRules). ONE long and nothing else: no position, no log, no
-     * allocation. Written and read on the UI thread; every touch of the window passes here before a view sees it.
-     * #46 r1 S-10: `internal` with a `private set` — only this class writes it; the gate reads it (same assembly). */
+    /* The time of the last touch (TickCount64, ms). The warm-up of a hidden WebView waits until the user has not touched the screen for a while
+     * (SpixiContentPage.inputIdleWaitMs → WarmIdleRules). Only the time: no position and no log. Written and read on the UI thread. */
     internal static long lastTouchMs { get; private set; }
 
     public override bool DispatchTouchEvent(MotionEvent? e)
@@ -438,14 +354,13 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnCreate(Bundle? bundle)
     {
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn);   // ★ coldstart1 (#1680)
-        /* The theme "System" follows a change that came while there was no activity (#3181). MAUI reads the theme of the phone when it makes the Application,
-         * then only in OnConfigurationChanged of an activity: a process that a push started at night was still dark in the morning. Here MAUI reads it again;
-         * a change raises its own event, and the handler in App.xaml.cs does what it always does: it pushes the theme. The pages that exist hold documents of
-         * the old theme, and the views of this activity load them after this point: so the documents are made again here. The same after a theme that was
-         * pushed while the activity before this one was in front. No push since the documents were made: nothing is made again.
-         * It stands before `Instance`: the handler also paints the system bars of Instance, and this activity has no window content yet. With no activity
-         * before this one that step paints nothing; setEdgeToEdge below paints the bars. */
+        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn);
+        /* The theme "System" follows a change that came while there was no activity. MAUI reads the theme of the phone when it makes the Application,
+         * then only in OnConfigurationChanged of an activity: a process that a push started at night would still be dark in the morning. Here MAUI
+         * reads it again; a change raises its own event, and the handler in App.xaml.cs pushes the theme. The pages that exist hold documents of the
+         * old theme, and the views of this activity load them after this point: so the documents are made again here. No push since the documents
+         * were made: nothing is made again. It stands before `Instance`: the handler also paints the system bars of Instance, and this activity has
+         * no window content yet. With no activity before this one that step paints nothing; setEdgeToEdge below paints the bars. */
         IPlatformApplication.Current?.Application?.ThemeChanged();
         if (UIHelpers.documentsHaveOldTheme)
         {
@@ -454,20 +369,17 @@ public class MainActivity : MauiAppCompatActivity
         Instance = this;
 
         base.OnCreate(bundle);
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActBase);   // ★ coldstart1 (#1680)
+        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActBase);
 
-        // ★ S14 (#1280): our back callback, added AFTER MAUI's (base.OnCreate) so the dispatcher asks it first. See SpixiBackCallback.
-        // No managed field: the dispatcher holds the Java callback, and the Android GC bridge keeps its managed peer alive with it.
+        // Added after base.OnCreate, where MAUI adds its callback: the dispatcher asks the last one first. No field is needed: the dispatcher holds
+        // the Java callback, and that keeps the managed object alive.
         OnBackPressedDispatcher.AddCallback(this, new SpixiBackCallback(this));
 
-        // ★ Session Safety (S-4, P34; #46 r1): prune the Share staging folder (<cache>/share/: entries older than an hour) —
-        // once per process, never throws.
+        // Removes old copies from the Share folder (<cache>/share/, older than an hour). One time in a process; never throws.
         SFileOperations.sweepShareFolder(this);
 
 #if DEBUG
-        // #334: make the app's WebViews visible to chrome://inspect (Debug builds
-        // only) — the AND-16/20 keyboard measurement + AND-18/19 inspection need
-        // console access; nothing in the tree enabled this before.
+        // The app's WebViews are visible in chrome://inspect (Debug builds only).
         Android.Webkit.WebView.SetWebContentsDebuggingEnabled(true);
 #endif
 
@@ -480,20 +392,14 @@ public class MainActivity : MauiAppCompatActivity
 
         Window?.SetStatusBarColor(Android.Graphics.Color.Transparent);
         Window?.SetNavigationBarColor(Android.Graphics.Color.Transparent);
-        /* ★ AND-45 (Session Y, the #46 loop): a TRANSPARENT nav-bar colour is not a transparent
-         * bar on API 29+ — the OS enforces contrast by default and paints its own translucent
-         * scrim under a fully transparent bar in 3-button mode, so the shell's surface under it
-         * would still be banded. The shells now paint their own surface there (`--safe-bottom`),
-         * and SPlatformUtils.setEdgeToEdge picks the glyph tone from that surface, so the OS
-         * scrim is switched off. */
+        /* From API 29 the system paints its own translucent layer under a transparent navigation bar with 3 buttons. The shells paint their own
+         * surface there (`--safe-bottom`), and SPlatformUtils.setEdgeToEdge picks the tone of the buttons for it: so that layer is off. */
         if (OperatingSystem.IsAndroidVersionAtLeast(29) && Window != null)
         {
             Window.NavigationBarContrastEnforced = false;
         }
 
-        // AND-6 (#334): bar icon appearance (light/dark) now lives in
-        // SPlatformUtils.setEdgeToEdge() below, theme-driven — the hardcoded
-        // white icons here were unreadable over the light surface.
+        // The tone of the bar icons (light or dark) follows the theme: SPlatformUtils.setEdgeToEdge below.
 
         var rootView = FindViewById(Android.Resource.Id.Content);
 
@@ -504,9 +410,9 @@ public class MainActivity : MauiAppCompatActivity
         }
         // End of edge-to-edge setup
 
-        SPIXI.P1Perf.coldDraw(this);   // ★ coldstart1 (#1680)
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActHold);   // ★ coldstart1 (#1680)
-        startBootHold(rootView);   // ★ S9 A-FLASH C1 (#1205)
+        SPIXI.P1Perf.coldDraw(this);
+        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActHold);
+        startBootHold(rootView);
 
         if (ContextCompat.CheckSelfPermission(Instance, Manifest.Permission.Camera) != Permission.Granted)
         {           
@@ -516,52 +422,20 @@ public class MainActivity : MauiAppCompatActivity
         }
         Permissions.RequestAsync<Permissions.StorageWrite>();
 
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActOut);   // ★ coldstart1 (#1680)
+        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActOut);
         handleNotificationIntent(Intent);
 #if SPIXI_DEV_COEXIST
-        if (bundle == null)   // ★ perfb1toggle (#1595): a fresh creation only — a re-created activity gets the same launch intent again
+        if (bundle == null)   // a new activity only: one that the system makes again gets the same launch intent
         {
             readPerfB1Extra(Intent);   // store only, acts at the next start
         }
 #endif
     }
 
-    /* ★ #454 — the pause hook for the app lock. See App.lockOnPause for the whole
-     * reasoning; in one line: the lock has to be the last frame the app DRAWS, because
-     * the frame Android restores on the way back is on screen before any managed code
-     * runs, and no resume-time cover can get in front of it.
-     *
-     * OnPause, not OnStop. MAUI's Application.OnSleep is raised from OnStop, by which
-     * point the window is already going away — that is exactly why #442's cover was
-     * added to the view tree and never painted. OnPause still has a live, drawing
-     * window.
-     *
-     * Before base.OnPause() so the swap is queued as early as the platform allows.
-     * Guarded and self-contained: with the app lock disabled it does nothing at all. */
-    /* ★ #461 (Damir on device): the residual flash IS the task snapshot.
-     *
-     * #454 made the LIVE view tree show the lock at pause, and that helped — "faster and
-     * smoother" — but the chat list still appeared for a moment on the way back. The
-     * discriminator was one look at the task switcher: its thumbnail showed the CHAT
-     * LIST. That thumbnail and the flash are the SAME PICTURE. Android captures the
-     * window when the task goes to the background and draws that capture during the
-     * app-open animation, before the app draws anything at all. No managed code runs
-     * early enough to get in front of it — the same wall #442 hit from the other side.
-     *
-     * ⚠ The question was framed badly when it was asked: "blank the recents thumbnail"
-     * was offered as a SEPARATE cosmetic item to the resume flash, and Damir reasonably
-     * declined it to keep screenshots. They are ONE item. Declining the thumbnail keeps
-     * the flash.
-     *
-     * `setRecentsScreenshotEnabled(false)` is API 33+ and stops the system taking that
-     * capture at all — WITHOUT blocking screenshots, which is what FLAG_SECURE would
-     * have cost. Damir's phone is Android 14. Below 33 nothing is applied: FLAG_SECURE is
-     * the only lever there, and it is not a trade he chose.
-     *
-     * Only while the app lock is ON, and applied symmetrically so turning the lock off
-     * gives the thumbnail back. Called from OnResume and on the way into OnPause, so it
-     * stays in step with the preference — including when the user enables the lock in
-     * Settings and backgrounds the app with no resume in between. */
+    /* With the app lock on, the system takes no picture of the window for the app switcher. It draws the same picture in the animation back into the
+     * app, before any code of the app runs, so no cover of ours can stand in front of it.
+     * SetRecentsScreenshotEnabled is there from API 33. It does not stop the user's own screenshots; FLAG_SECURE would. Set in both directions, at
+     * each resume and at each pause: the lock can be turned on in Settings with no resume before the next pause. */
     private void applyRecentsPrivacy()
     {
         if (!OperatingSystem.IsAndroidVersionAtLeast(33))
@@ -581,11 +455,11 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnResume()
     {
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ResumeIn);   // ★ coldstart1 (#1680)
+        SPIXI.P1Perf.cold(SPIXI.ColdMark.ResumeIn);
         base.OnResume();
-        applyRecentsPrivacy();   // #461: keep it in step with the lock preference
-        /* ★ S16 (#1311 (a)): the [THEME] resume line — a flip while backgrounded shows here as req ≠ baked or cfg ≠ req, with
-         * or without a later `[THEME] event`. Enum names + fixed words only. */
+        applyRecentsPrivacy();   // in step with the setting of the app lock
+        /* A log line for the theme: `req` = the theme that MAUI has, `baked` = the theme of the documents, then the night mode of the phone. A change
+         * that came in the background shows here as a difference. Names of enums and fixed words only. */
         try
         {
             Logging.info("[THEME] resume req=" + Microsoft.Maui.Controls.Application.Current?.RequestedTheme
@@ -595,35 +469,14 @@ public class MainActivity : MauiAppCompatActivity
         catch (Exception)
         {
         }
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ResumeOut);   // ★ coldstart1 (#1680)
+        SPIXI.P1Perf.cold(SPIXI.ColdMark.ResumeOut);
     }
 
-    /* ★ F3 — the lock's deferred auth is released HERE, from OnPostResume, and through a
-     * REAL post.
-     *
-     * ⚠ THE FIRST CUT OF THIS FIX DID NOT WORK, and the audit caught it before the device
-     * did — which would have been the FOURTH no-op fix on this surface. It used
-     * `MainThread.BeginInvokeOnMainThread` from `OnResume`, and that method SHORT-CIRCUITS
-     * when it is already on the main thread:
-     *     if (IsMainThread) { action(); } else { PlatformBeginInvokeOnMainThread(action); }
-     * `OnResume` is always on the main thread, so the "post" executed inline, still inside
-     * handleResumeActivity — the prompt fired microseconds later than before and nothing
-     * observable changed. A posting helper that silently does not post is exactly the
-     * lifecycle-edge trap that cost #442 and #460.
-     *
-     * TWO real guarantees now, and they are independent:
-     *   ① `OnPostResume` is the canonical "resume has completed" edge, and it is where
-     *      androidx dispatches the Lifecycle to RESUMED (ReportFragment.onActivityPostResumed).
-     *      That matters specifically here: androidx.biometric commits a fragment, and the
-     *      device-credential path (Damir's PATTERN) launches ConfirmDeviceCredential — a
-     *      separate ACTIVITY — which is dropped or deferred from a host that is not resumed.
-     *   ② `View.Post` on the decor view ALWAYS enqueues to the view's handler; unlike
-     *      MainThread it has no already-on-thread shortcut, so the work genuinely runs on a
-     *      later message.
-     *
-     * `lifecycle=` is logged with it so the next device round PROVES the mechanism instead
-     * of inferring it: it must now read RESUMED. If it reads STARTED, this is wrong again
-     * and the log says so immediately. */
+    /* The question for the fingerprint or the pattern of a held lock starts here, not in OnResume. It needs a host that is RESUMED
+     * (androidx.biometric commits a fragment, the device credential opens an activity of its own). Inside OnPostResume the lifecycle may not say
+     * RESUMED yet; the work that is posted here runs after it does.
+     * ⚠ View.Post always queues the work for a later message. MainThread.BeginInvokeOnMainThread does not: called on the main thread, it runs the
+     * action at once, inside the resume. The `lifecycle=` word in the log must say RESUMED. */
     protected override void OnPostResume()
     {
         base.OnPostResume();
@@ -661,16 +514,13 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnPause()
     {
-        // #461: before the capture the system is about to take.
+        /* Before base.OnPause: the system takes its picture of the window after it, and the lock has to be the last frame that the app draws
+         * (App.lockOnPause). OnPause, not OnStop (where MAUI raises Application.OnSleep): at OnStop the window does not draw any more. */
         applyRecentsPrivacy();
         try
         {
-            /* ★ AUDIT MINOR-4: OnPause is not the same event as "the user left the app".
-             * ResizeableActivity and SupportsPictureInPicture are both on, and in either
-             * of those a pause means the user tapped the OTHER pane — Spixi is still
-             * visible, so presenting a lock there would put one on screen while they
-             * are looking at it, on every tap. Rotation and theme changes are already
-             * safe: ConfigurationChanges above absorbs them without a pause. */
+            /* In a split screen and in picture-in-picture a pause says only that the user touched the other app: Spixi is still on the screen, so no
+             * lock. A rotation or a change of the theme brings no pause: ConfigurationChanges (at the class) takes it. */
             if (Build.VERSION.SdkInt >= BuildVersionCodes.N
                 && (IsInMultiWindowMode || IsInPictureInPictureMode))
             {
@@ -696,7 +546,7 @@ public class MainActivity : MauiAppCompatActivity
             {
                 Android.Net.Uri uri = intent.Data;
 
-                // ★ S9 (V-14 / #1200): a content uri's PATH is not a file — it is never handed on (the avatar callers read the stream)
+                // The path of a content uri is not a file: it is not handed on, the callers read the stream.
                 SpixiImageData spixi_img_data = new SpixiImageData() { name = Path.GetFileName(uri.Path), path = "", stream = ContentResolver.OpenInputStream(uri) };
 
                 // Set the Stream as the completion of the Task
@@ -709,9 +559,9 @@ public class MainActivity : MauiAppCompatActivity
         }
         else if (requestCode == PickImagesId)
         {
-            /* ★ S9 (#1244): the multi-photo pick. One content-resolver stream per picked uri for the first PickImagesMax items
-             * (a uri that cannot be opened → an entry with no stream: the caller reports `decode`); an EMPTY entry per extra
-             * item (the caller reports `tooMany`). The uri's path is never kept. Cancel → an empty list. Never throws. */
+            /* The multi-photo pick: one entry for each picked photo. The first PickImagesMax have a stream (none when the uri cannot be opened: the
+             * caller reports `decode`); the ones above it have none (the caller reports `tooMany`). The path of a uri is not kept. Cancelled = an
+             * empty list. Never throws. */
             System.Collections.Generic.List<SpixiImageData> picked = new System.Collections.Generic.List<SpixiImageData>();
             try
             {
@@ -769,8 +619,8 @@ public class MainActivity : MauiAppCompatActivity
             }
             else
             {
-                /* ★ S11 G3 (#1263 MINOR-8): the copy runs OFF the UI thread (a 20 MB photo or a backup must not stall the
-                 * frame); the path is read here, on the main thread, before the task starts. */
+                /* The copy runs off the UI thread: a large photo or a backup must not stop the screen. The path is read here, on the main thread,
+                 * before the task starts. */
                 _ = Task.Run(() =>
                 {
                     bool saved = SaveFileToUri(uri, filePath);
@@ -841,27 +691,21 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnNewIntent(intent);
 
-        /* ★ NOTIF-3 (Damir: tapping a notification is slow and shows the chat list first).
-         * The old body was `await Task.Delay(500)` and then the handler — a blind, fixed
-         * wait chosen for the worst case, paid on EVERY tap. It is replaced by a bounded
-         * retry that fires as soon as the app can actually take the navigation, so the
-         * common case (the app is warm and HomePage exists) costs one UI tick instead of
-         * half a second. */
+        // No fixed wait: tryNavigateToChat asks HomePage at once. It tries again for some seconds while there is no HomePage or a page lies over it,
+        // and for as long as a lock is up. After that the timer of HomePage goes on.
         MainThread.BeginInvokeOnMainThread(() => handleNotificationIntent(intent));
 #if SPIXI_DEV_COEXIST
-        readPerfB1Extra(intent);   // ★ perfb1toggle (#1595): the same store as OnCreate; no restart, no navigation
+        readPerfB1Extra(intent);   // stores only, as in OnCreate
         SPIXI.MemProbe.onIntent(intent);   // the [P1] mem line of the adb script (the memtag extra); log only, no navigation
 #endif
     }
 
 #if SPIXI_DEV_COEXIST
-    /* ★ perfb1toggle (#1595, dev build only): the adb walk sets the four switches of batch 1a by ONE string extra on the
-     * launch intent (the name: PerfB1ExtraRules.ExtraName). This activity is exported, so any app on the phone can send it:
-     * SpixiFlags.storePerfB1Extra stores only with dev mode on and the exact CANON, and logs one fixed line; nothing here
-     * logs, keeps or forwards the value. A hostile intent can throw at unparcel (a foreign Parcelable in the extras), so the
-     * read is caught whole and does nothing. Store only: no restart, no navigation, no flag of this process changes.
-     * One-shot (#46 r1 S-app-1 / B-4): Android hands the SAME launch intent to a re-created activity and to a launch from
-     * Recents, so OnCreate reads only when `bundle == null` and an intent marked LaunchedFromHistory is never read. */
+    /* Developer build only: a test script sets four switches by one string extra on the launch intent (its name: PerfB1ExtraRules.ExtraName). This
+     * activity is exported, so the value is input from outside: SpixiFlags.storePerfB1Extra stores it only in developer mode and only in its exact
+     * form, and nothing here logs, keeps or forwards it. To read an extra can throw (a class that this app does not know): the whole read is caught.
+     * It only stores: no restart, no navigation, no switch of this process changes. Android gives the same launch intent to an activity that it makes
+     * again and to a start from Recents: so OnCreate reads it only with `bundle == null`, and an intent marked LaunchedFromHistory is not read. */
     private static void readPerfB1Extra(Intent? intent)
     {
         try
@@ -882,11 +726,8 @@ public class MainActivity : MauiAppCompatActivity
     }
 #endif
 
-    /* ★ NOTIF-3: how long to keep trying, and how often. The retry exists for the cold
-     * case only — HomePage is not constructed yet because the user is still on the lock or
-     * the launch flow. `App.startingScreen` remains the backstop for anything longer than
-     * this window, exactly as before, so the ceiling is a giving-up point for the FAST
-     * path and never a deadline for the navigation itself. */
+    /* The tries of tryNavigateToChat: one each NOTIF_NAV_RETRY_MS, for at most NOTIF_NAV_MAX_MS (HomePage is not there yet, or a page lies over it).
+     * After that App.startingScreen still holds the chat: HomePage opens it at its timer, or drops it when the contact stays unknown. */
     private const int NOTIF_NAV_RETRY_MS = 100;
     private const int NOTIF_NAV_MAX_MS = 5000;
 
@@ -897,21 +738,10 @@ public class MainActivity : MauiAppCompatActivity
             string? chatId = intent.Extras.GetString("fa");
             if (!string.IsNullOrEmpty(chatId))
             {
-                /* ★ NOTIF-3 — the real finding, and it is not a routing bug.
-                 *
-                 * `App.startingScreen` is a POLLED GLOBAL: it was read by
-                 * `HomePage.updateScreen()`, which runs on a 1 Hz timer. So a tap could
-                 * sit for up to a full second after the 500 ms delay above with the chat
-                 * list on screen, doing nothing, before the tick noticed. That is the
-                 * "slow, and it shows the chat list first" Damir reported.
-                 *
-                 * The global STAYS — it is the pre-login backstop (AND-1 #329: a tap
-                 * before the user has unlocked must not construct HomePage, and the
-                 * post-login construction consumes it) and iOS sets it too. What changes
-                 * is that the app no longer WAITS for a poll to notice: it drives the
-                 * navigation the moment a HomePage exists. Setting the global first keeps
-                 * the two paths idempotent — whichever gets there first clears it, and
-                 * `updateScreen` re-reads "" and does nothing. */
+                /* App.startingScreen holds the chat until a page can open it: a tap can come before the user has unlocked, when there is no HomePage
+                 * yet. HomePage.updateScreen reads it at its timer (every 2 seconds) and clears it; iOS sets it too. The chat must not wait for that
+                 * timer: so the tries below call updateScreen themselves. Set first, so the two ways cannot open it two times: the first one clears
+                 * it, the second one finds "". */
                 App.startingScreen = chatId;
                 tryNavigateToChat(0);
             }
@@ -922,23 +752,15 @@ public class MainActivity : MauiAppCompatActivity
     {
         try
         {
-            // Nothing left to do: the poll, a previous retry, or the post-login
-            // construction already consumed it.
+            // Opened already: by the timer or by an earlier try.
             if (App.startingScreen == "")
             {
                 return;
             }
 
-            /* ⚠ AUDIT MINOR: do NOT drive the navigation while a lock is on screen.
-             * `updateScreen()` CONSUMES App.startingScreen before it navigates
-             * (HomePage:2490), and `pushPageLoaded` fails closed while a modal overlay is up
-             * — so firing here would clear the deep link and drop the chat, leaving the user
-             * on the chat list after unlocking. Returning without consuming keeps the
-             * address for the next tick, which is the behaviour the user expects. This is
-             * cheaper than it looks: the retry below re-checks every 100 ms.
-             * ⚠ Presentation-only, and it does NOT touch the lock: it reads two existing
-             * predicates and decides whether to navigate. The lock is log-only this batch. */
-            // The lock of a pause is a modal page of its own. While a lock is up the tries go on and do not count (one a second after the first 50): the user can take his time.
+            /* Not while a lock or another modal page is up: SpixiContentPage.pushPageLoaded opens no page under it. The address stays, and the tries
+             * go on. The lock of a pause is a modal page of its own (isAppLockActive). While a lock is up the tries do not count (one a second after
+             * the first 50): an unlock can take a while. This only reads the state of the lock. */
             bool locked = SpixiContentPage.isLockStaging() || (Microsoft.Maui.Controls.Application.Current as App)?.isAppLockActive == true;
             if (locked || SpixiContentPage.hasModalOverlay())
             {
@@ -956,17 +778,14 @@ public class MainActivity : MauiAppCompatActivity
             HomePage? home = HomePage.InstanceOrNull();
             if (home != null)
             {
-                // updateScreen() consumes App.startingScreen and performs the navigation.
-                // Called directly rather than waited for: same code path, no 1 Hz wait.
+                // updateScreen() reads App.startingScreen and opens the chat. Called here and not left to the timer: the same code path, no wait.
                 home.updateScreen();
                 return;
             }
 
             if (elapsedMs >= NOTIF_NAV_MAX_MS)
             {
-                // Give up on the fast path only. App.startingScreen is still set, so the
-                // page consumes it whenever it is finally built — the pre-#NOTIF-3
-                // behaviour, unchanged.
+                // The tries end here. App.startingScreen is still set: HomePage opens the chat when it is there.
                 return;
             }
 
@@ -1001,40 +820,28 @@ public class MainActivity : MauiAppCompatActivity
             {
                 if (v is ViewGroup vg)
                 {
-                    /* ★ AND-7 (#401): NO TOP PADDING. The page tree — and therefore every
-                     * WebView — now reaches y=0, so the launch gradient, the wallet hero
-                     * and each shell's own topbar surface paint under the status bar.
-                     * The inset is published below and consumed in CSS.
-                     *
-                     * ⚠ The IME leg of the bottom padding is deliberately KEPT. The Android
-                     * keyboard behaviour was measured and settled in #334/AND-16 on exactly
-                     * this mechanism (adjustResize shrinks innerHeight because this padding
-                     * shrinks the content view). ★ AND-45 (Session Y) moved ONLY the nav-bar
-                     * leg into CSS (`--safe-bottom`, a CONSTANT the shells add themselves), so
-                     * the root pads the keyboard's height ABOVE the bar: with the keyboard up
-                     * root (ime − navBar) + shell (navBar) = ime, with it down 0 + navBar. The
-                     * bottom chrome sits at the same screen edge in both states and nothing
-                     * is pushed on a keyboard round. (An IME inset always covers the bar;
-                     * Math.Max is the belt for a ROM that reports otherwise.) */
+                    /* No top padding: the page tree starts at the top edge of the screen, and each shell paints its own surface under the status bar
+                     * with the inset that is published below.
+                     * The bottom padding is the part of the keyboard ABOVE the navigation bar: it makes the content view smaller, and so the
+                     * innerHeight of the page. The shells add the bar themselves (`--safe-bottom`, the same with and without the keyboard): (ime −
+                     * bar) + bar = ime. So the bottom of the page stays right and nothing is pushed when the keyboard moves. Math.Max is for a system
+                     * that reports a keyboard lower than the bar. */
                     int imeLeg = imeInsets.Bottom > 0 ? Math.Max(0, imeInsets.Bottom - sysInsets.Bottom) : 0;
                     vg?.SetPadding(0, 0, 0, imeLeg);
                 }
 
                 Insets = new Thickness(sysInsets.Left, sysInsets.Top, sysInsets.Right, Math.Max(imeInsets.Bottom, sysInsets.Bottom));
 
-                // ★ AND-7: the AUTHORITATIVE value — it replaces the bootstrap estimate
-                // MainApplication registered before the MAUI app existed.
+                // The real value. MainApplication gave an estimate before there was a window.
                 float density = 1f;
                 try { density = v?.Resources?.DisplayMetrics?.Density ?? 1f; }
                 catch (Exception) { density = 1f; }
                 if (density <= 0f) density = 1f;
                 publishTopInset(sysInsets.Top / density, true);
-                // ★ AND-45 (Session Y): the nav-bar inset, keyboard-independent (see publishBottomInset).
+                // The navigation bar without the keyboard (see BottomInsetDip).
                 publishBottomInset(sysInsets.Bottom / density, true);
-                // ★ #922: the side insets (a side-edge nav bar / a cutout in landscape), pushed live on change.
-                // ★ #926 (r-review MINOR-7): SystemBars() does NOT include the display cutout, and with
-                // target SDK 35 the window draws into a landscape cutout — so the "cutout lands left or
-                // right" case #922 described was never published. Max of the bar and the cutout, per side.
+                // The sides: the bar or the display cutout, the larger one. SystemBars() does not hold the cutout, and the window draws into it in
+                // landscape.
                 int cutLeft = 0, cutRight = 0;
                 try
                 {

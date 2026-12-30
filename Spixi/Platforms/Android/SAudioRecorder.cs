@@ -14,8 +14,9 @@ namespace Spixi
     : Java.Lang.Object
     , AudioManager.IOnAudioFocusChangeListener
     {
-        /* ★★ #1208 (S7): a VOICE MESSAGE listener (recorder or player) — a loss of focus (another app, a phone call) is the
-         * platform's interrupt: the clip stops (a recording is kept). null = the CALL listener, unchanged below. */
+        /* Set for a VOICE MESSAGE (recorder or player): when another app or a phone call takes the focus, the voice message stops, and a recording is
+         * kept.
+         * null = the listener of a call. */
         private readonly Action? onVoiceLoss;
 
         public AudioFocusListener()
@@ -61,14 +62,14 @@ namespace Spixi
         private AudioFocusRequestClass focusRequest = null;
 
         bool running = false;
-        volatile bool muted = false;   // ★ #1074: zero the PCM, keep the frames flowing
+        volatile bool muted = false;   // the microphone data is set to zero, the frames go on
 
-        /* ★★ #1208 (S7): this instance records a VOICE MESSAGE (startVoiceMessage) — the MIC source, no echo canceller,
-         * media focus, Opus at voiceBitrate with the VOIP application. false = a call (start), byte for byte as before. */
+        /* This instance records a VOICE MESSAGE (startVoiceMessage): the plain microphone source, no echo canceller, the media focus, Opus at
+         * voiceBitrate with the VOIP application. false = a call (start). */
         bool voiceMode = false;
-        volatile bool voiceFlushing = false;   // ★ #46 r1 A M6: true only inside a voice clip's stop()
+        volatile bool voiceFlushing = false;   // true only inside stop() of a voice message
         int voiceBitrate = 0;
-        volatile Action<int>? voiceLevel = null;   // ★ S8 picks (#1239): the live mic level — voice mode only (setOnVoiceLevel)
+        volatile Action<int>? voiceLevel = null;   // the live level of the microphone, for a voice message only
         Action? voiceInterrupted = null;
 
         public void setMuted(bool is_muted)
@@ -76,7 +77,7 @@ namespace Spixi
             muted = is_muted;
         }
 
-        /* ★ S8 picks (#1239): the rec bar's live wave. Read on the capture thread only in the voice mode (tapVoiceLevel). */
+        /* The live wave of the recording bar. Read on the capture thread, for a voice message only (tapVoiceLevel). */
         public void setOnVoiceLevel(Action<int>? on_level)
         {
             voiceLevel = on_level;
@@ -119,9 +120,9 @@ namespace Spixi
                 return;
             }
             running = true;
-            voiceMode = false;   // ★ #1208: a call — every branch below is the call's own
+            voiceMode = false;   // a call
 
-            // #573 (review MINOR-8): GetSystemService takes any Context — the Activity is not required.
+            // GetSystemService takes the context of the process: no activity is needed.
             AudioManager am = (AudioManager)SPlatformUtils.appContext().GetSystemService(Context.AudioService);
             if (Build.VERSION.SdkInt < BuildVersionCodes.O)
             {
@@ -165,9 +166,9 @@ namespace Spixi
             senderThread.Start();
         }
 
-        /* ★★ #1208 (S7) — record a VOICE MESSAGE. The MIC source (VOICE_COMMUNICATION would switch the phone into its call
-         * audio path), a TRANSIENT-EXCLUSIVE media focus request (other apps' playback pauses; a loss → onInterrupted), Opus
-         * at `bitrate` with the VOIP application. No echo canceller (nothing plays while a clip records). */
+        /* Records a VOICE MESSAGE. The plain microphone source: VOICE_COMMUNICATION would switch the phone into the sound path of a call. It asks for
+         * the media focus for itself alone: the sound of other apps pauses, and a loss of the focus calls onInterrupted. No echo canceller: nothing
+         * plays during a recording. */
         public void startVoiceMessage(int bitrate, Action? onInterrupted)
         {
             if (running)
@@ -182,7 +183,7 @@ namespace Spixi
 
             AudioManager am = (AudioManager)SPlatformUtils.appContext().GetSystemService(Context.AudioService);
             focusListener = new AudioFocusListener(() => voiceInterrupted?.Invoke());
-            AudioFocusRequest focusResult;   // ★ 7b (#1224 (4)): the answer is honoured below (#1210 (4): it was ignored)
+            AudioFocusRequest focusResult;   // the answer is tested below
             if (Build.VERSION.SdkInt < BuildVersionCodes.O)
             {
 #pragma warning disable CS0618 // Type or member is obsolete
@@ -203,8 +204,8 @@ namespace Spixi
             }
             if (focusResult != AudioFocusRequest.Granted)
             {
-                /* ★ 7b (#1224 (4)): another app / a phone call holds the audio — recording now would capture silence. Nothing
-                 * has started (no AudioRecord, no encoder, no thread): give the request back and refuse (VoiceClips → busy). */
+                /* Another app or a phone call has the sound: a recording would be silence. Nothing has started yet, so the request is given back and
+                 * the start is refused (VoiceClips says "busy"). */
                 releaseVoiceFocusRequest(am);
                 running = false;
                 voiceMode = false;
@@ -229,12 +230,12 @@ namespace Spixi
             senderThread.Start();
         }
 
-        /** ★ 7b (#1224 (4)): a voice start that was NOT granted focus — abandon the request and drop the listener. */
+        /** For a start that did not get the focus: gives the request back and drops the listener. */
         private void releaseVoiceFocusRequest(AudioManager am)
         {
             try
             {
-                if (Build.VERSION.SdkInt < BuildVersionCodes.O)   // ★ 7b #46 r1 (A-NIT2): the API-26 call only on API 26+ (stop()'s shape, CA1416)
+                if (Build.VERSION.SdkInt < BuildVersionCodes.O)   // the request object is there from Android 8
                 {
                     if (focusListener != null)
                     {
@@ -265,7 +266,7 @@ namespace Spixi
             buffer = new byte[bufferSize];
 
             audioRecorder = new AudioRecord(
-                // Hardware source of recording. ★ #1208: a voice message records from the plain MIC (see startVoiceMessage).
+                // Hardware source of recording. A voice message uses the plain microphone (see startVoiceMessage).
                 voiceMode ? AudioSource.Mic : AudioSource.VoiceCommunication,
                 // Frequency
                 sampleRate,
@@ -278,7 +279,7 @@ namespace Spixi
             );
             audioRecorder.StartRecording();
 
-            if (!voiceMode && AcousticEchoCanceler.IsAvailable)   // ★ #1208: a call only — nothing plays during a voice clip
+            if (!voiceMode && AcousticEchoCanceler.IsAvailable)   // a call only: nothing plays during a voice message
             {
                 echoCanceller = AcousticEchoCanceler.Create(audioRecorder.AudioSessionId);
             }
@@ -343,7 +344,7 @@ namespace Spixi
         {
             if (voiceMode)
             {
-                // ★ #1208: a voice message — VoiceCodec.BitrateBps with the VOIP application (#1208 (2): 30 s ≈ 54 000 chars inline)
+                // A voice message: VoiceCodec.BitrateBps with the VOIP application.
                 audioEncoder = new OpusEncoder(sampleRate, voiceBitrate, channels, Concentus.Enums.OpusApplication.OPUS_APPLICATION_VOIP, this);
                 audioEncoder.start();
                 return;
@@ -358,9 +359,9 @@ namespace Spixi
             {
                 return;
             }
-            voiceFlushing = voiceMode;   // ★ #46 r1 A M6: a voice clip keeps the frames still encoded during stop()
+            voiceFlushing = voiceMode;   // the frames that the encoder still has in work go into the voice message
             running = false;
-            voiceLevel = null;   // ★ S8 picks #46 r1 A NIT-3: the level callback goes with the session (like voiceInterrupted)
+            voiceLevel = null;   // the callback ends with the recording
 
             if (echoCanceller != null)
             {
@@ -417,17 +418,17 @@ namespace Spixi
             bufferSize = 0;
             if (voiceMode)
             {
-                flushVoiceTail();   // ★ #46 r1 A M6: the last buffered packets reach the clip (a call drops them, as before)
+                flushVoiceTail();   // the last packets go into the voice message; a call drops them
             }
             voiceFlushing = false;
             lock (outputBuffers)
             {
                 outputBuffers.Clear();
             }
-            voiceInterrupted = null;   // ★ #1208: the voice clip's interrupt callback goes with the session
+            voiceInterrupted = null;   // the callback ends with the recording
 
 
-            // #573 (review MINOR-8): GetSystemService takes any Context — the Activity is not required.
+            // GetSystemService takes the context of the process: no activity is needed.
             AudioManager am = (AudioManager)SPlatformUtils.appContext().GetSystemService(Context.AudioService);
             if (Build.VERSION.SdkInt < BuildVersionCodes.O)
             {
@@ -456,8 +457,8 @@ namespace Spixi
             }
         }
 
-        /** ★ #46 r1 A M6: a VOICE clip's stop() hands the packets still waiting in outputBuffers (below the 150-byte batch)
-         *  to the callback ONCE — VoiceClips' generation check puts them into the ending clip. A call never comes here. */
+        /** At stop() of a voice message the packets that still wait in outputBuffers (less than one batch of 150 bytes) go to the callback ONE time.
+         *  VoiceClips knows by its generation that they belong to the recording that ends. Not for a call. */
         private void flushVoiceTail()
         {
             byte[]? tail = null;
@@ -557,24 +558,24 @@ namespace Spixi
                 {
                     if (muted)
                     {
-                        Array.Clear(shortsBuffer, 0, num_bytes);   // ★ #1074: silence, not a gap
+                        Array.Clear(shortsBuffer, 0, num_bytes);   // silence, not a gap
                     }
                     audioEncoder.encode(shortsBuffer, 0, num_bytes);
-                    tapVoiceLevel(shortsBuffer, num_bytes);   // ★ S8 picks (#1239): voice mode only
+                    tapVoiceLevel(shortsBuffer, num_bytes);   // for a voice message only
                 }
                 else
                 {
                     if (muted)
                     {
-                        Array.Clear(buffer, 0, num_bytes);   // ★ #1074: silence, not a gap
+                        Array.Clear(buffer, 0, num_bytes);   // silence, not a gap
                     }
                     audioEncoder.encode(buffer, 0, num_bytes);
                 }
             }
         }
 
-        /** ★ S8 picks (#1239): a VOICE MESSAGE's buffer → its level (0–100) → VoiceClips. The PCM is only READ (after the
-         *  encoder got it); a call (voiceMode false) never comes past the first line. Nothing is logged. */
+        /** The level (0–100) of one buffer of a voice message, for VoiceClips. It only reads the data, after the encoder got it; a call returns at
+         *  the first test. Nothing is logged. */
         private void tapVoiceLevel(short[] pcm, int count)
         {
             Action<int>? on_level = voiceLevel;
@@ -647,7 +648,7 @@ namespace Spixi
 
         public void onEncodedData(byte[] data)
         {
-            if (!running && !voiceFlushing)   // ★ #46 r1 A M6: during a voice clip's stop() the encoder's last frames still count
+            if (!running && !voiceFlushing)   // during stop() of a voice message the last frames of the encoder still count
             {
                 return;
             }

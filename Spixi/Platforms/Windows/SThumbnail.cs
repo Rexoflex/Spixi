@@ -6,14 +6,11 @@ using Windows.Storage.Streams;
 
 namespace Spixi
 {
-/* ★ G-6b (#1121, Damir 2026-10-02: "media tiles but empty tiles, so I don't know which file is which"). SharedItems sent the WHOLE
- * original as the tile image and only when it was ≤ 300 KB — a phone photo (1–5 MB) never had a preview. This makes a
- * real SMALL thumbnail: a square centre crop, about maxPx on a side, JPEG. The decode is BOUNDED (the full-size bitmap is
- * never built — the audit A-11 hazard ResizeImage still has), so 60 big photos cannot exhaust memory. Called OFF the UI
- * thread (SharedItems.scan runs on Task.Run). The path is C#'s own (the received-media rule) — never a WebView value.
- * Fail-soft: anything unexpected → null (the tile keeps its glyph). SharedItems checks the file's first bytes before
- * calling this (#46 r1 A2). EXIF rotation: applied on iOS / Mac (CreateThumbnailWithTransform); NOT on Android / Windows (a
- * known limit — a portrait photo can show sideways on those tiles, #46 r1 A9). */
+/* Small pictures, made off the UI thread. makeJpeg: the preview for a tile, a square from the middle, about maxPx on a side, JPEG. The decode is
+ * bounded: the bitmap in full size is never made, so many large photos cannot use up the memory. The path comes from the app (its own file, or the
+ * one that the picker gave), never from a page. ⚠ The caller tests the size and the first bytes of the file (ImageSniff.looksLikeImage) before it
+ * calls. Anything unexpected = null (the tile keeps its icon). The EXIF rotation is not applied to a tile here (iOS and Mac apply it), so a photo can
+ * lie on its side on a tile. */
     public static class SThumbnail
     {
         public static byte[]? makeJpeg(string path, int maxPx)
@@ -67,17 +64,13 @@ namespace Spixi
             return bytes;
         }
 
-        private const int MaxLongSide = 2048;   // ★ #1166 V-3: the viewer image's ceiling (Android's makeJpeg guard)
+        private const int MaxLongSide = 2048;   // the largest long edge of a viewer picture
 
-        /* ★ #1166 V-3 (#1144 / #1145 (1)): the VIEWER image — the in-app full-screen viewer shows a picture of a LOCAL file
-         * (ViewerImage.dataUriOf is the only caller; it sniffs the first bytes and caps the source at 20 MB first). Mirrors
-         * makeJpeg: the decoder is asked for the SCALED frame (BitmapTransform — WIC scales while decoding, the makeJpeg
-         * grammar), the long edge ≤ maxEdge (≤ MaxLongSide), the aspect ratio KEPT (no crop); the EXIF orientation is read
-         * from the frame's System.Photo.Orientation and applied by ViewerRules.orientBgra (the decode itself IGNORES the
-         * flag, as makeJpeg does — so the scaled size is unambiguous); JPEG q82; streams disposed. Called OFF the UI thread
-         * (a thread-pool caller — no sync context to deadlock). The path is C#'s own. Fail-soft: anything → null.
-         * ★ S9 (#1244): ALSO the photo encoder of the chat's media send (maxEdge 2048 = PhotoRules.MaxEdge = MaxLongSide):
-         * the encoder gets raw pixels (SetPixelData) and no property set but the quality, so it writes NO EXIF / GPS. */
+        /* The picture for the full-screen viewer, and the encoder of the photos that the chat sends. As makeJpeg, with these differences: the whole
+         * picture (no crop), the long edge is ≤ maxEdge (≤ MaxLongSide), and the EXIF rotation is applied: read from System.Photo.Orientation, done
+         * by ViewerRules.orientBgra (the decode ignores it, so the size that is asked for is clear). JPEG q82. The encoder gets bare pixels and no
+         * property but the quality, so no EXIF and no place leaves with a photo. Not on the UI thread: the caller is a thread of the pool, so the
+         * wait below cannot block itself. The path and the test of the file: as makeJpeg. Anything unexpected = null. */
         public static byte[]? makeViewerJpeg(string path, int maxEdge)
         {
             try

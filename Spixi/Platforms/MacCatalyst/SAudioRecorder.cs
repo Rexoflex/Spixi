@@ -16,21 +16,20 @@ namespace Spixi
 
         private AVAudioConverter audioConverter = null;
         private AVAudioEngine audioRecorder = null;
-        // ★ E-W1 (Mac walk crash 2026-10-01: SIGSEGV in -[AVAudioNode dealloc] → AVAudioClock → RemoveRenderObserver):
-        // the InputNode wrapper must be released BEFORE the engine (see SAudioPlayer). Held once, disposed in stop().
+        // The object of the InputNode is released in stop() BEFORE the engine (see SAudioPlayer).
         private AVAudioInputNode inputNode = null;
         private IAudioEncoder audioEncoder = null;
 
         bool running = false;
-        volatile bool muted = false;   // ★ #1074: zero the PCM, keep the frames flowing
+        volatile bool muted = false;   // the microphone data is set to zero, the frames go on
 
-        /* ★★ #1208 (S7): this instance records a VOICE MESSAGE (startVoiceMessage) — PlayAndRecord with DefaultToSpeaker
-         * (never the receiver afterwards; other audio is interrupted, not mixed), Opus at voiceBitrate with the VOIP
-         * application, an interruption observer. false = a call (start), byte for byte as before. */
+        /* This instance records a VOICE MESSAGE (startVoiceMessage): PlayAndRecord with DefaultToSpeaker (the output is not left on the ear speaker,
+         * and the sound of other apps is interrupted, not mixed), Opus at voiceBitrate with the VOIP application, and an observer for interruptions.
+         * false = a call (start). */
         bool voiceMode = false;
-        volatile bool voiceFlushing = false;   // ★ #46 r1 A M6: true only inside a voice clip's stop()
+        volatile bool voiceFlushing = false;   // true only inside stop() of a voice message
         int voiceBitrate = 0;
-        volatile Action<int>? voiceLevel = null;   // ★ S8 picks (#1239): the live mic level — voice mode only (setOnVoiceLevel)
+        volatile Action<int>? voiceLevel = null;   // the live level of the microphone, for a voice message only
         Action? voiceInterrupted = null;
         NSObject? voiceInterruptionObserver = null;
 
@@ -39,7 +38,7 @@ namespace Spixi
             muted = is_muted;
         }
 
-        /* ★ S8 picks (#1239): the rec bar's live wave. Read on the capture thread only in the voice mode (tapVoiceLevel). */
+        /* The live wave of the recording bar. Read on the capture thread, for a voice message only (tapVoiceLevel). */
         public void setOnVoiceLevel(Action<int>? on_level)
         {
             voiceLevel = on_level;
@@ -74,7 +73,7 @@ namespace Spixi
                 return;
             }
             running = true;
-            voiceMode = false;   // ★ #1208: a call — initRecorder / initOpusEncoder take the call's own branches
+            voiceMode = false;   // a call
 
             lock (outputBuffers)
             {
@@ -88,8 +87,8 @@ namespace Spixi
             recordThread.Start();
         }
 
-        /* ★★ #1208 (S7) — record a VOICE MESSAGE (see the fields). A throw leaves `running` set, exactly like start(codec):
-         * the caller (VoiceClips) disposes the instance on any failure. */
+        /* Records a VOICE MESSAGE (see the fields). When it throws, `running` stays set, as in start(codec): the caller (VoiceClips) disposes the
+         * instance at any failure. */
         public void startVoiceMessage(int bitrate, Action? onInterrupted)
         {
             if (running)
@@ -137,8 +136,8 @@ namespace Spixi
             }
             if (voiceMode)
             {
-                // ★ #1208: a voice message — no mixing (other audio pauses), and DefaultToSpeaker so the session never leaves
-                // the receiver as the output route
+                // A voice message: no mixing (the sound of other apps pauses), and DefaultToSpeaker, so that the output is not left on the ear
+                // speaker.
                 AVAudioSession.SharedInstance().SetCategory(AVAudioSessionCategory.PlayAndRecord, AVAudioSessionCategoryOptions.DefaultToSpeaker);
             }
             else
@@ -149,11 +148,8 @@ namespace Spixi
 
             audioRecorder = new AVAudioEngine();
 
-            // ★ A1 (office walk #1084, ixian.log 20:25:22): AVAudioEngine REFUSES a tap whose
-            // format differs from the input node's hardware format ("Failed to create tap due to
-            // format mismatch, <1 ch, 16000 Hz, Int16>") — so every Mac call threw at start and
-            // ended at 0:00. Same shape as Platforms/iOS/SAudioRecorder.cs: tap in the hardware
-            // format, convert to the codec's 16 kHz Int16 with AVAudioConverter.
+            // AVAudioEngine refuses a tap whose format is not the one of the microphone (the input node). So the tap has the format of the
+            // microphone, and an AVAudioConverter makes the 16 kHz Int16 of the codec, as in Platforms/iOS/SAudioRecorder.cs.
             desiredFormat = new AVAudioFormat(AVAudioCommonFormat.PCMInt16, sampleRate, (uint)channels, false);
             inputNode = audioRecorder.InputNode;
             recordingFormat = inputNode.GetBusOutputFormat(0);
@@ -165,7 +161,7 @@ namespace Spixi
             // it is invalid. Throw a clear reason instead of an ObjC exception inside the tap.
             if (recordingFormat == null || recordingFormat.SampleRate <= 0 || recordingFormat.ChannelCount == 0)
             {
-                inputNode?.Dispose();   // ★ E-W1: never leave the node wrapper to the GC after a failed start
+                inputNode?.Dispose();   // after a failed start too: the node must not be left to the garbage collector
                 inputNode = null;
                 throw new Exception("No usable microphone input format: " + recordingFormat);
             }
@@ -184,7 +180,7 @@ namespace Spixi
 
         private void onDataAvailable(AVAudioPcmBuffer buffer, AVAudioTime when)
         {
-            var conv = audioConverter;   // #46 r1 m3: one read — stop() may dispose + null the field on another thread
+            var conv = audioConverter;   // read one time: stop() can dispose it and set the field to null on another thread
             if (!running || conv == null || buffer == null || buffer.FrameLength == 0)
             {
                 return;
@@ -254,7 +250,7 @@ namespace Spixi
 
         private void initOpusEncoder()
         {
-            // ★ #1208: a voice message encodes at VoiceCodec.BitrateBps; a call keeps 24 000 (both VOIP)
+            // A voice message has VoiceCodec.BitrateBps, a call 24 000; both use the VOIP application.
             audioEncoder = new OpusEncoder(sampleRate, voiceMode ? voiceBitrate : 24000, channels, Concentus.Enums.OpusApplication.OPUS_APPLICATION_VOIP, this);
             audioEncoder.start();
         }
@@ -265,15 +261,15 @@ namespace Spixi
             {
                 return;
             }
-            voiceFlushing = voiceMode;   // ★ #46 r1 A M6: a voice clip keeps the frames still encoded during stop()
+            voiceFlushing = voiceMode;   // the frames that the encoder still has in work go into the voice message
             running = false;
-            voiceLevel = null;   // ★ S8 picks #46 r1 A NIT-3: the level callback goes with the session (like voiceInterrupted)
+            voiceLevel = null;   // the callback ends with the recording
 
             if (voiceMode)
             {
-                // ★ #1208: the observer goes first (a deactivation must not call back into a finished clip); the session is
-                // released at the END, after the engine stopped (a session with running I/O refuses to deactivate), with
-                // NotifyOthersOnDeactivation so paused music can resume
+                // The observer goes first: the end of the session must not call back into a voice message that is over. The session is released at
+                // the END, after the engine has stopped (a session with running sound cannot be ended), with NotifyOthersOnDeactivation, so that
+                // paused music goes on.
                 voiceInterruptionObserver?.Dispose();
                 voiceInterruptionObserver = null;
                 voiceInterrupted = null;
@@ -295,7 +291,7 @@ namespace Spixi
                 {
 
                 }
-                inputNode?.Dispose();   // ★ E-W1: before the engine
+                inputNode?.Dispose();   // before the engine
                 inputNode = null;
                 audioRecorder.Dispose();
                 audioRecorder = null;
@@ -316,7 +312,7 @@ namespace Spixi
 
             if (voiceMode)
             {
-                flushVoiceTail();   // ★ #46 r1 A M6: the last buffered packets reach the clip (a call drops them, as before)
+                flushVoiceTail();   // the last packets go into the voice message; a call drops them
             }
             voiceFlushing = false;
             lock (outputBuffers)
@@ -335,8 +331,8 @@ namespace Spixi
             }
         }
 
-        /** ★ #46 r1 A M6: a VOICE clip's stop() hands the packets still waiting in outputBuffers (below the 150-byte batch)
-         *  to the callback ONCE — VoiceClips' generation check puts them into the ending clip. A call never comes here. */
+        /** At stop() of a voice message the packets that still wait in outputBuffers (less than one batch of 150 bytes) go to the callback ONE time.
+         *  VoiceClips knows by its generation that they belong to the recording that ends. Not for a call. */
         private void flushVoiceTail()
         {
             byte[]? tail = null;
@@ -417,10 +413,10 @@ namespace Spixi
                 {
                     if (muted)
                     {
-                        Array.Clear(buffer, offset, size);   // ★ #1074: silence, not a gap
+                        Array.Clear(buffer, offset, size);   // silence, not a gap
                     }
                     audioEncoder.encode(buffer, offset, size);
-                    tapVoiceLevel(buffer, offset, size);   // ★ S8 picks (#1239): voice mode only
+                    tapVoiceLevel(buffer, offset, size);   // for a voice message only
                 }
                 catch (Exception e)
                 {
@@ -429,8 +425,8 @@ namespace Spixi
             }
         }
 
-        /** ★ S8 picks (#1239): a VOICE MESSAGE's buffer → its level (0–100) → VoiceClips. The PCM is only READ (after the
-         *  encoder got it); a call (voiceMode false) never comes past the first line. Nothing is logged. */
+        /** The level (0–100) of one buffer of a voice message, for VoiceClips. It only reads the data, after the encoder got it; a call returns at
+         *  the first test. Nothing is logged. */
         private void tapVoiceLevel(byte[] pcm, int offset, int size)
         {
             Action<int>? on_level = voiceLevel;
@@ -482,7 +478,7 @@ namespace Spixi
 
         public void onEncodedData(byte[] data)
         {
-            if (!running && !voiceFlushing)   // ★ #46 r1 A M6: during a voice clip's stop() the encoder's last frames still count
+            if (!running && !voiceFlushing)   // during stop() of a voice message the last frames of the encoder still count
             {
                 return;
             }

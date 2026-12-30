@@ -14,10 +14,8 @@ namespace Spixi
         private AVAudioEngine audioEngine = null;
         private AVAudioPlayerNode audioPlayer = null;
         private AVAudioFormat inputAudioFormat = null;
-        // ★ E-W1 (Mac walk crash 2026-10-01: SIGSEGV in -[AVAudioNode dealloc] → AVAudioClock → RemoveRenderObserver):
-        // every AVAudioEngine.OutputNode / MainMixerNode read makes a managed wrapper that holds a retain; if the GC
-        // releases it AFTER the engine is gone, the IO node's destructor touches the freed engine. Hold them once and
-        // dispose them in stop() BEFORE the engine.
+        // Each read of AVAudioEngine.OutputNode or MainMixerNode makes a .NET object that holds the node. They are kept here and released in stop()
+        // BEFORE the engine: when the garbage collector frees one after the engine, the node uses the engine that is gone, and the app ends.
         private AVAudioOutputNode outputNode = null;
         private AVAudioMixerNode mainMixer = null;
 
@@ -35,9 +33,9 @@ namespace Spixi
         private AVAudioUnitTimePitch timePitchNode;
         private long totalFramesWritten = 0;
 
-        /* ★★ #1208 (S7): this instance plays a VOICE MESSAGE (startVoiceMessage) — the Playback category (the loudspeaker
-         * or a headset; PlayAndRecord's default route is the receiver), no preferred-rate change, no catch-up, and an
-         * interruption observer. false = a call (start), byte for byte as before. */
+        /* This instance plays a VOICE MESSAGE (startVoiceMessage): the Playback category (the loudspeaker or a headset; the usual output of
+         * PlayAndRecord is the ear speaker), the sample rate of the device is not changed, no catch-up, and an observer for interruptions. false = a
+         * call (start). */
         private bool voiceMode = false;
         private Action? voiceInterrupted = null;
         private NSObject? voiceInterruptionObserver = null;
@@ -59,15 +57,14 @@ namespace Spixi
             }
 
             running = true;
-            voiceMode = false;   // ★ #1208: a call — initPlayer / onDecodedData take the call's own branches
+            voiceMode = false;   // a call
 
             initPlayer();
             initDecoder(codec);
         }
 
-        /* ★★ #1208 (S7) — play a VOICE MESSAGE: Opus 16 kHz mono through the same engine graph, the Playback category
-         * (loudspeaker; other audio is interrupted, not mixed), no catch-up (VoiceClips paces the writes); an audio session
-         * interruption (a phone call, another app) → onInterrupted. */
+        /* Plays a VOICE MESSAGE: Opus, 16 kHz mono, in the Playback category (the loudspeaker; the sound of other apps is interrupted, not mixed). No
+         * catch-up: VoiceClips writes in real time. An interruption of the audio session (a phone call, another app) calls onInterrupted. */
         public void startVoiceMessage(Action? onInterrupted)
         {
             if (running)
@@ -81,7 +78,7 @@ namespace Spixi
             voiceInterrupted = onInterrupted;
 
             initPlayer();
-            setVolume(1.0f);   // ★ #1208: the system volume alone sets the level (initPlayer scales the node by it for a call)
+            setVolume(1.0f);   // the volume of the system alone sets the level (for a call initPlayer also scales the node by it)
             initDecoder("opus");
             try
             {
@@ -105,8 +102,8 @@ namespace Spixi
             NSError error = new NSError();
             if (voiceMode)
             {
-                // ★ #1208: a voice message — Playback = the loudspeaker (no receiver route), the hardware rate is left alone
-                // (the engine's mixer converts the 16 kHz input)
+                // A voice message: Playback = the loudspeaker. The sample rate of the device stays as it is; the mixer of the engine converts the 16
+                // kHz input.
                 AVAudioSession.SharedInstance().SetCategory(AVAudioSessionCategory.Playback, (AVAudioSessionCategoryOptions)0);
                 AVAudioSession.SharedInstance().SetActive(true);
             }
@@ -188,9 +185,9 @@ namespace Spixi
             totalFramesWritten = 0;
             if (voiceMode)
             {
-                // ★ #1208: the observer goes first (a deactivation must not call back into a finished clip); the session is
-                // released at the END, after the engine stopped (a session with running I/O refuses to deactivate), with
-                // NotifyOthersOnDeactivation so paused music can resume
+                // The observer goes first: the end of the session must not call back into a voice message that is over. The session is released at
+                // the END, after the engine has stopped (a session with running sound cannot be ended), with NotifyOthersOnDeactivation, so that
+                // paused music goes on.
                 voiceInterruptionObserver?.Dispose();
                 voiceInterruptionObserver = null;
                 voiceInterrupted = null;
@@ -235,7 +232,7 @@ namespace Spixi
 
                 }
 
-                // ★ E-W1: release our node wrappers while the engine is still alive
+                // The node objects go while the engine is still there.
                 outputNode?.Dispose();
                 outputNode = null;
                 mainMixer?.Dispose();
@@ -318,7 +315,7 @@ namespace Spixi
 
             if (voiceMode)
             {
-                // ★ #1208: no catch-up — VoiceClips writes at real time, so every buffer plays at 1×
+                // No catch-up: VoiceClips writes in real time.
                 timePitchNode.Rate = 1.0f;
                 audioPlayer.ScheduleBuffer(buffer, () =>
                 {

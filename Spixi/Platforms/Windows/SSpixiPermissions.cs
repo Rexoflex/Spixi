@@ -8,7 +8,7 @@ namespace Spixi
 
         }
 
-        // #334 AND-11: no runtime mic gate on Windows — always granted.
+        // Windows has no question for the microphone here: always yes.
         public static bool hasAudioRecordingPermissions()
         {
             return true;

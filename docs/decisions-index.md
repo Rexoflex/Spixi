@@ -1543,6 +1543,12 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
 | #3474 | The review. |
 
+### Clean C# for the reviewer: the comments of `Platforms/`, `Spixi-PushService/` and twelve shared files (`clean11`, 2026-12-30, #3481–#3482, L490, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3481 | Comments only, proved by the token stream; the same function in several platform files has the same words, the one difference in its own sentence; two tails that a check reads keep their words. |
+| #3482 | The review: clean at round 3 (MAJOR 5, 1, 0); two NIT recorded. |
+
 ### revfix15 (2026-12-30, #3491–#3494, L491, P187) — in force when Damir merges
 | # | Rule |
 |---|---|

@@ -8,23 +8,14 @@ using UserNotifications;
 namespace OneSignalNotificationServiceExtension
 {
     /// <summary>
-    /// ★ #919/#915 (Session AC) — the iOS Notification Service Extension, brought to parity
-    /// with Android's SNotificationServiceExtension (#510) as far as iOS allows
-    /// (docs/ios-nse-spec.md §2): the Spixi gate runs BEFORE OneSignal sees the content.
+    /// The Notification Service Extension of the iPhone, the counterpart of Android's SNotificationServiceExtension as far as iOS allows
+    /// (docs/ios-nse-spec.md): the gate of Spixi runs BEFORE OneSignal sees the content.
     ///
-    ///   Suppress → the content is emptied and delivered by THIS class, without OneSignal
-    ///              (a muted push earns no delivery receipt, and OneSignal must not re-add
-    ///              media or buttons to a row that is meant to be blank);
-    ///   Neutral  → no readable sender: our own words, delivered the same way;
-    ///   Show     → the thread id and (opt-in) the name are applied, then OneSignal's own
-    ///              handler runs — it adds attachments, action buttons and the confirmed-
-    ///              delivery receipt (office findings §11: without this extension "Delivered"
-    ///              only ever meant "APNs accepted"), and it calls contentHandler itself.
-    ///
-    /// ⚠ UNCOMPILED here — the first compile is the iPhone build at the office. The API names
-    /// are the ones the shipped OneSignalSDK.DotNet 6.x binding exposes
-    /// (NotificationServiceExtension.DidReceiveNotificationExtensionRequest /
-    /// ServiceExtensionTimeWillExpireRequest, docs/ios-nse-spec.md §3).
+    ///   Suppress → the content is emptied and delivered by THIS class, without OneSignal (which would send a delivery receipt and could add pictures
+    ///              or buttons to a row that is meant to be empty);
+    ///   Neutral  → no sender that we can read: our own words, delivered the same way;
+    ///   Show     → the thread id and, when the user wants it, the name are set; then OneSignal's own handler runs: it adds attachments and buttons,
+    ///              sends the delivery receipt, and calls contentHandler itself.
     /// </summary>
     [Register("NotificationService")]
     public class NotificationService : UNNotificationServiceExtension
@@ -54,7 +45,7 @@ namespace OneSignalNotificationServiceExtension
             }
             catch (Exception)
             {
-                verdict = new SpixiPushGate.Verdict(SpixiPushGate.Action.Show, null, null);   // fail open
+                verdict = new SpixiPushGate.Verdict(SpixiPushGate.Action.Show, null, null);   // an error shows the push
             }
 
             if (verdict.action != SpixiPushGate.Action.Show)
@@ -67,21 +58,17 @@ namespace OneSignalNotificationServiceExtension
             }
 
             SpixiPushGate.apply(BestAttemptContent, verdict);
-            /* ★ #975 (office fix round, iO.5) — THE THREAD SURVIVES ONESIGNAL. The walk showed no
-             * grouping while the name, applied in the SAME apply() call, did show — so the thread id
-             * is set here and lost downstream (OneSignal builds the content it finally delivers).
-             * The handler OneSignal receives is a WRAPPER: it compares the thread on the content that
-             * actually reaches the system with the one the gate applied, re-applies it on a mutable
-             * copy when it is missing or different, logs the comparison as one fixed word (never
-             * the thread value — it IS the sender's address), and delivers exactly ONCE (the
-             * TimeWillExpire belt calls the same wrapper; the first delivery wins). */
+            /* THE THREAD ID MUST REACH THE SYSTEM. OneSignal builds the content that it delivers in the end, and the thread id that apply() has set
+             * can get lost there. So OneSignal gets a WRAPPER for the handler: it compares the thread id of the final content with the one of the
+             * gate, sets it again on a copy when it is missing or different, and writes the result as one fixed word (never the id: it IS the address
+             * of the sender). It delivers ONE time only: TimeWillExpire calls the same wrapper, and the first delivery wins. */
             Action<UNNotificationContent> wrapped = threadKeeper(verdict.thread, contentHandler);
             ContentHandler = wrapped;
             NotificationServiceExtension.DidReceiveNotificationExtensionRequest(request, BestAttemptContent, wrapped);
         }
 
-        /// <summary>★ #975: the final-content wrapper (see the call site). Never throws into iOS:
-        /// a failed re-apply delivers the content as it arrived.</summary>
+        /// <summary>The wrapper for the final content (see the call). Never throws into iOS: when the thread id cannot be set again, the content goes
+        /// on as it came.</summary>
         static Action<UNNotificationContent> threadKeeper(string? want, Action<UNNotificationContent> final)
         {
             int delivered = 0;

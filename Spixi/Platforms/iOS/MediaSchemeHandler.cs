@@ -4,7 +4,7 @@ using WebKit;
 
 namespace Spixi.Platforms.iOS
 {
-    /* THE MEDIA ORIGIN ON iOS AND THE MAC (#1642): the handler of the scheme "spixi-media" of ONE WKWebView. WebKit hands it
+    /* THE MEDIA ORIGIN ON iOS AND THE MAC: the handler of the scheme "spixi-media" of ONE WKWebView. WebKit hands it
      * every request of that scheme made inside that WebView and nothing else; a custom scheme has no network behind it.
      * The answer is the bytes that MediaGrants holds for the WebView's own MAUI element under exactly this URL, else a 404 with
      * no body. No file is read (the bytes are C#'s own JPEG, held by the grant) and there is no log line.

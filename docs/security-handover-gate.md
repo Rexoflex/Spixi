@@ -3335,6 +3335,14 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
 
+## Session clean11 (`clean11`, #3481–#3482) — comments of `Platforms/`, `Spixi-PushService/` and twelve shared files; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| 57 C# files: comments only | none: no code token changed (`quality/token-equal.mjs`: `RESULT EQUAL`; the two files of the iPhone extension by their token lists) | **ours, safe** |
+| `RestoreMoves.cs`: the lines with `Directory.Delete` (`apply`) and `Directory.CreateDirectory` (`keepPrevious`) | none: only the comment at the end of the two lines is new; the calls, their paths and their order are those of before | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
 ## Session revfix15 (`revfix15`, #3491–#3494) — the keys under the lock, Delete account, the notices, three small rules (P187)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
@@ -3361,5 +3369,3 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 |---|---|---|
 | `SAudioPlayer.cs`, `SClipboardImage.cs`, `SThumbnail.cs`: the files of `Platforms/MacCatalyst` are gone, the target in `Spixi.csproj` names those of `Platforms/iOS` | none: the C# tokens of each pair were the same, so the decode of a picture, its limit from the header, the read of the clipboard with its cap, and the sound session are those of before on the Mac | **ours, safe** |
 | `scripts/lib/mac-uses-phone-file.mjs` (new, test code) and the checks that use it | none: it reads the project file and looks for the two paths; the row that guards the readers of the clipboard still walks each C# file of the app | **ours, safe** |
-
-Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

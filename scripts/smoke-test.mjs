@@ -16447,7 +16447,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const pdi = pushCs.indexOf('e.PreventDefault();');
     const docStart = pdi > 0 ? pushCs.lastIndexOf('/*', pdi) : -1;
     const doc = docStart >= 0 ? pushCs.slice(docStart, pdi) : '';
-    ok(doc.length > 400 && /MAJOR-6/.test(doc)
+    ok(doc.length > 400 && /native form without an argument/.test(doc)   // re-anchored by clean11: the comment gives the finding without its batch mark; the rule is unchanged
        && (/EXTERNAL_CALLBACKS_TIMEOUT/.test(doc) || /30_000L/.test(doc))
        && /bounded/i.test(doc)
        && /AndroidNotificationsManager/.test(doc)
@@ -26940,11 +26940,12 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
       .filter(([needle, txt]) => (needle instanceof RegExp ? needle.test(txt) : txt.includes(needle)))
       .map((x) => x[2]);
     ok(stillThere.length === 0
-       && /⚠ #46 A6 — WHAT THIS DOES NOT CLAIM\. The old wording here ended "no stale carrier", which overclaims/.test(locP)
+       /* clean11 (comments only): SpixiLocalization.cs states what the version covers in plain words, with no record of the sentence that it replaced; the rule is the same */
+       && /It is about KEPT documents only\. A page that is open keeps the values that its document was made with/.test(locP) && !/no stale carrier/i.test(locP)
        /* ★ RE-BASE (comments of SpixiContentPage.cs made short): that file now states each TRUE fact in plain words, with no
           record of the sentence it replaced. The tests of scpP below read the new words; a retired sentence of that file must
           stand ZERO times (before: one time, inside the quotation of its correction). The rule is the same: the false
-          statement is gone and the true one stands. SpixiLocalization.cs and App.xaml.cs: as before. */
+          statement is gone and the true one stands. App.xaml.cs: as before. */
        && /Why the cache is safe: EVERY change of the dictionary counts its version up, and a new version makes every cached entry stale/.test(scpP)
        && /one duration and one curve for every screen that slides in, by its flag or by the phone rule/.test(scpP)
        && /only a document that still matches the LIVE dictionary is fresh/.test(scpP)

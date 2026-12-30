@@ -16,7 +16,7 @@ namespace Spixi
             }
         }
 
-        // #334 AND-11: synchronous check so VoIPManager can GATE the accept.
+        // The answer now, for the test at the accept of a call: the question above returns while the dialog of the system is still open.
         public static bool hasAudioRecordingPermissions()
         {
             try

@@ -6,15 +6,9 @@ using System.Runtime.InteropServices;
 namespace Spixi
 {
     /// <summary>
-    /// ★ #980 (M2, the office Mac 2026-09-24: "the left-pane divider is not resizable on Catalyst").
-    /// D1's GESTURES are cross-platform MAUI (PanGestureRecognizer + a double-tap on a BoxView,
-    /// HomePage), so the drag itself is not WinUI-only — what WAS WinUI-only is the ↔ cursor
-    /// (#242, UIElement.ProtectedCursor), and #242's own finding on Windows was that without it the
-    /// 10 px transparent grip reads as not resizable ("no cursor change, hard to catch"). This is the
-    /// Mac half: while the pointer is over the grip the AppKit resize cursor is pushed, and popped
-    /// when it leaves. UIKit on the Mac has no resize cursor, so this talks to NSCursor through the
-    /// Objective-C runtime. Push/pop are paired by a flag so a lost exit cannot leak a cursor.
-    /// ⚠ UNCOMPILED here; fail-soft (one log line naming the exception TYPE).
+    /// The ↔ cursor over the divider between the panes of HomePage: without it nothing says that the thin grip can be dragged. UIKit on the Mac has
+    /// no such cursor, so this calls NSCursor of AppKit through the Objective-C runtime. It is pushed while the pointer is over the grip and popped
+    /// when it leaves; a flag keeps the two in pairs. An error writes one log line with its type.
     /// </summary>
     public static class SMacCursor
     {
@@ -25,8 +19,7 @@ namespace Spixi
         private static extern void msgSendVoid(IntPtr receiver, IntPtr selector);
 
         private static bool pushed = false;
-        /// ★ #983 (review r1, NIT-7): whether the pointer is over the grip — a pan that ends while
-        /// it still is must keep the ↔ (the old code popped it until the pointer re-entered).
+        /// Is the pointer over the grip? A drag that ends there keeps the cursor.
         public static bool hovered = false;
 
         public static void pushResizeLeftRight()

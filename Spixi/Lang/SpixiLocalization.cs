@@ -27,8 +27,8 @@ namespace SPIXI.Lang
             "sr-sp"
         };
 
-        /** ★ S9 A3 #1246: the app's language codes, read-only (Utils.openTranslationReport checks a WebView-sent code
-         *  against this list before it builds the report mail link). */
+        /** The language codes of the app, read-only. Utils.openTranslationReport accepts only a code of this list from a page, before it makes the
+         * address of the mail. */
         public static IReadOnlyList<string> getLanguageCodes()
         {
             return languages.AsReadOnly();
@@ -37,65 +37,34 @@ namespace SPIXI.Lang
         private static bool loaded = false;
         private static string language = "en-us";
         private static Dictionary<string, string> localizedStrings = new Dictionary<string, string>();
-        /* ★ Session K — THE DICTIONARY VERSION. Every mutation of what `*SL{}` resolves to
-         * (a language load, a custom string) bumps it. `generatePage` keys its localized-HTML
-         * cache on (file, version): a chat open re-localizes nothing when nothing changed,
-         * and any carrier write invalidates EVERY entry by construction — no per-key
-         * bookkeeping.
-         *
-         * ⚠ #46 A6 — WHAT THIS DOES NOT CLAIM. The old wording here ended "no stale carrier",
-         * which overclaims: the version guarantees only that no CACHED DOCUMENT survives a
-         * carrier change. A carrier written AFTER a live document was generated (SettingsPage
-         * writing SpixiThemeName without reloading settings.html, the runtime
-         * devMode toggle, the authoritative AndroidInsetTop from the insets listener) is
-         * pre-existing live-document staleness that the shells' own push paths fix — this
-         * cache neither causes it nor repairs it. See generatePage's docblock.
-         *
-         * ★ #46 A5 — MEMORY MODEL. DEFECT: a plain `int` bumped with `++` (a non-atomic
-         * read-modify-write) and read with a plain load, while the readers are page
-         * constructors on whichever thread builds them. PREVENTS: two concurrent bumps
-         * collapsing into one — a version that never changes for the second mutation leaves
-         * every cached document keyed to a dictionary that no longer exists — and a reader
-         * parked on a register-cached version that never observes the bump at all.
-         * REVERSAL: change `Interlocked.Increment(ref dictionaryVersion)` back to
-         * `dictionaryVersion++` and `Volatile.Read` back to a bare field read; the cache then
-         * has no ordering guarantee between the mutation and the readers that key on it, and
-         * a lost bump serves stale localized HTML for the rest of the process. The field is
-         * deliberately NOT declared `volatile` — that would make every `ref` pass here
-         * CS0420 ("a reference to a volatile field will not be treated as volatile"), which
-         * is precisely the guarantee Interlocked already provides. */
+        /* The version of the dictionary. Each change of what `*SL{}` gives (a language was loaded, a custom string was set) counts it up.
+         * generatePage keeps its finished documents by (file, version): with no change a page is not translated again, and a change makes every kept
+         * document old at once. It is about KEPT documents only. A page that is open keeps the values that its document was made with; it hears of a
+         * change by a push of its own (theme, developer mode, insets).
+         * Pages are made on several threads: so Interlocked for the count and Volatile for the read. A plain `++` can lose one of two changes, and
+         * the pages would then use old documents until the app ends. */
         private static int dictionaryVersion = 0;
         public static int getDictionaryVersion() { return System.Threading.Volatile.Read(ref dictionaryVersion); }
-        /* ★ AND-7 (#401): AndroidInsetTop is SEEDED here, not only registered by
-         * MainActivity. Every shell head carries the carrier now, and an unknown *SL{}
-         * key is not silently empty — localizeHtml LOGS an error for it (both `Unknown localization key` sites) on
-         * every page load. Seeding "0" means iOS, MacCatalyst and Windows resolve the
-         * carrier cleanly to the value that is already correct for them (their chrome
-         * reads env(safe-area-inset-top), which the platform populates), and only
-         * Android ever overwrites it. */
+        /* AndroidInsetTop is here with "0", and MainActivity writes the real value on Android. Every page has this key in its head, and a key that is
+         * not known is an error in the log at each load. On iOS, Mac and Windows "0" is right: the pages read env(safe-area-inset-top) there. */
         private static Dictionary<string, string> customStrings = new Dictionary<string, string>()
         {
             { "AndroidInsetTop", "0" },
-            // ★ AND-45 (Session Y): same seeding rule for the bottom — iOS/Mac/Windows resolve to 0
-            // and read env(safe-area-inset-bottom) through `--safe-bottom`; only Android overwrites it.
+            // The same for the bottom: "0" on iOS, Mac and Windows, where `--safe-bottom` reads env(safe-area-inset-bottom).
             { "AndroidInsetBottom", "0" },
-            // ★ #922 (Session AC, the landscape rail): the SIDE insets — a display cutout or the
-            // 3-button navigation bar on a side edge in landscape. Same seeding rule: 0 everywhere
-            // but Android, where MainActivity overwrites them (iOS reads env(safe-area-inset-left/right)).
+            // The same for the sides: a display cutout or the bar with three buttons, in landscape. Android writes them.
             { "AndroidInsetLeft", "0" },
             { "AndroidInsetRight", "0" },
-            // ★ #922: the platform, as a compile-time constant (no DeviceInfo at static-init time). The
-            // shells read it into `data-platform` and use it ONLY for platform CONVENTIONS (Material's
-            // rail-in-landscape vs the HIG's tab bar) — never for a capability, which stays a probe (L15).
+            // The platform, fixed at compile time. The pages put it into `data-platform` and use it ONLY for the customs of a platform (a rail or a
+            // tab bar in landscape), never for what a device CAN do: that is tested.
             { "SpixiPlatform", PLATFORM_NAME },
-            // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: the shells' `data-p1` carrier.
-            // Seeded in every build (an unknown *SL key logs an error); "1" only in a dev build.
+            // `data-p1` for the pages: "1" writes the [P1] timing lines, in developer builds only. Temporary: it goes with the [P1] lines.
             { "SpixiP1", P1_FLAG }
         };
 #if SPIXI_DEV_COEXIST
-        private const string P1_FLAG = "1";   // ★ P-1 (#1127) — TEMPORARY
+        private const string P1_FLAG = "1";
 #else
-        private const string P1_FLAG = "0";   // ★ P-1 (#1127) — TEMPORARY
+        private const string P1_FLAG = "0";
 #endif
 #if ANDROID
         private const string PLATFORM_NAME = "android";
@@ -113,11 +82,8 @@ namespace SPIXI.Lang
         {
             loaded = false;
 
-            // N4 (#379, loop r1 MINOR-3): remember the RESOLVED file code, not the
-            // requested one. A variant culture (it-ch, de-at, pt-pt) prefix-resolves
-            // to a shipped file, but storing the raw request made getCurrentLanguage()
-            // return a code the Utils.cs culture gate and the pickers do not know:
-            // translated UI + en-convention amounts + a raw-code picker row.
+            // The code of the FILE that was loaded, not the one that was asked for: "it-ch" gets the file it-it. getCurrentLanguage() gives this one,
+            // because the number format in Utils and the language list of the settings know only the codes of the files.
             string resolved_lang = lang;
             Stream? file_stream = null;
             try
@@ -159,13 +125,8 @@ namespace SPIXI.Lang
 
             bool success = true;
 
-            // N65 (#385): the parse must never fail SILENTLY and must never throw out
-            // of here. Both used to happen: a malformed line returned false with no
-            // log line at all (the caller in SettingsPage then did nothing, said
-            // nothing), and a DUPLICATE key made Dictionary.Add throw straight out of
-            // loadLanguage — through the WebView Navigating handler that calls it —
-            // leaking the open stream on the way. Every failure now names the file and
-            // the line, so one ixian.log answers "did the pick fail, and where".
+            // A bad file must never fail SILENTLY and must never throw out of here: a WebView event calls this. Each failure names the file and the
+            // line in the log.
             int line_number = 0;
             try
             {
@@ -204,9 +165,7 @@ namespace SPIXI.Lang
             }
             finally
             {
-                // N65 (#385, review NIT-5): the close belongs in a finally. Leaving it
-                // after the catch means a throw from the logging call above still leaks
-                // the very stream this batch set out to stop leaking.
+                // In a finally: the streams are closed also when the log line above throws.
                 try { sr.Close(); sr.Dispose(); } catch (Exception) { }
                 try { file_stream.Close(); file_stream.Dispose(); } catch (Exception) { }
             }
@@ -225,28 +184,23 @@ namespace SPIXI.Lang
             loaded = true;
             localizedStrings = localized_strings;
             language = resolved_lang;
-            System.Threading.Interlocked.Increment(ref dictionaryVersion);   // ★ Session K: every cached localized document is stale now · #46 A5: atomic
+            System.Threading.Interlocked.Increment(ref dictionaryVersion);   // every kept document is old now
 
             return true;
         }
 
         public static void addCustomString(string key, string value)
         {
-            /* ★ #926 (r-review MAJOR-1 on #922–#924): an UNCHANGED value must not bump the
-             * dictionary version. The insets listener calls this four times per event (top,
-             * bottom, left, right) and fires on every keyboard open/close; each bump threw
-             * away Session K's localized-document cache, so the next generatePage — the
-             * spare chat warmed in the `chats-after-close` window #799/#864 measure — ran
-             * the 640 KB localizeHtml again on the UI thread. Same value → nothing changes,
-             * the version stays, the cache stays. */
+            /* A value that has NOT changed must not count up the version: the insets listener of Android calls this for all four sides at each move
+             * of the keyboard, and every kept document would be made again, on the UI thread. */
             if (customStrings.TryGetValue(key, out string? existing) && existing == value
-                && localizedStrings.TryGetValue(key, out string? live) && live == value)   // r2 NIT-2: both dictionaries already hold it
+                && localizedStrings.TryGetValue(key, out string? live) && live == value)   // both dictionaries have it already
             {
                 return;
             }
             customStrings.AddOrReplace(key, value);
             localizedStrings.AddOrReplace(key, value);
-            System.Threading.Interlocked.Increment(ref dictionaryVersion);   // ★ Session K: a carrier changed — see getDictionaryVersion · #46 A5: atomic
+            System.Threading.Interlocked.Increment(ref dictionaryVersion);   // a value in the documents changed: see getDictionaryVersion
         }
 
         public static string getLocalizedString(string key)
@@ -272,33 +226,11 @@ namespace SPIXI.Lang
             return language;
         }
 
-        /* ★★ #46 A1 (MAJOR, measured on Windows 2026-09-03) — THE WRITE IS NOW REPORTABLE.
-         *
-         * DEFECT: this returned `void`. A missing source logged `Logging.error` and returned
-         * WITHOUT WRITING; a throw part-way through the copy left a HALF-WRITTEN file behind
-         * and propagated out of a page constructor. `generatePage` therefore had no way to
-         * distinguish "wrote it" from "did not", and fell back to
-         * `File.Exists(localized_file_path)` — which is TRUE for an `ll_*.html` that a
-         * PREVIOUS build left in `Documents\Spixi\html`, a folder that survives every wipe.
-         *
-         * PREVENTS, precisely: (a) marking a stale previous-build document "fresh" for the
-         * rest of the process, which serves a completely normal-LOOKING but wrong page — the
-         * observed symptom was a LIGHT Account pane under a dark system theme; and (b) a
-         * never-deployed page yielding a bare `ERR_FILE_NOT_FOUND`. Session K's version map
-         * made this worse, not better: it cut the error line from once per open to once per
-         * (file, dictionary version) per process, quieting exactly the failure that fails
-         * silently.
-         *
-         * CONTRACT: `true` ONLY after the writer has flushed and closed — i.e. only when a
-         * complete document is on disk. `false` after the existing missing-source
-         * `Logging.error`, and `false` from the catch, because a HALF-WRITTEN file must never
-         * count as written. Existing callers that ignore the return value stay valid.
-         *
-         * REVERSAL: change the return type back to `void`, delete the try/catch, and delete
-         * the three `return` values. Every caller still compiles (they discard the value),
-         * and `generatePage` is forced back onto `File.Exists` — i.e. straight back to
-         * serving a previous build's document as if it were this build's, and back to
-         * throwing an IO exception out of a page constructor on the UI thread. */
+        /* Writes the translated document of a page. true = a WHOLE document is on the disk: only after the writer has flushed and closed. false = the
+         * source is missing, or the copy failed.
+         * ⚠ The caller must use this answer and not File.Exists: the target can be there from an earlier version of the app, because its folder lives
+         * longer than an update, and an old document looks quite normal. generatePage counts a document as new only at true.
+         * It does not throw: the constructor of a page calls it on the UI thread. */
         public static bool localizeHtml(string html_file_path, string localized_file_path)
         {
             if(!File.Exists(html_file_path))
@@ -306,13 +238,10 @@ namespace SPIXI.Lang
                 Logging.error("HTML File doesn't exist: " + html_file_path);
                 return false;
             }
-            /* ★ r3 R3-6: `?` because null is the DECLARED state on both — the finally below
-             * and the `sr = null` / `sw = null` hand-offs after a successful close both depend
-             * on it (Spixi.csproj:20 is <Nullable>enable</Nullable>; CS8600 otherwise). */
+            /* `?`: both are null after a good close, and the finally below reads that. */
             StreamReader? sr = null;
             StreamWriter? sw = null;
-            /* ★ #46 r2 R2-7: did THIS CALL truncate the target? Only then may the catch delete
-             * it. See the catch. */
+            /* Has THIS CALL emptied the target? Only then the catch may delete it. */
             bool truncatedTarget = false;
             try
             {
@@ -356,31 +285,11 @@ namespace SPIXI.Lang
             catch (Exception ex)
             {
                 Logging.error("localizeHtml failed writing " + Path.GetFileName(localized_file_path) + ": " + ex.GetType().Name);
-                /* ★ #46 r2 (pin pass): DELETE the partial file — BUT ONLY THE ONE THIS CALL
-                 * TRUNCATED (r2 R2-7). A throw part-way through the copy leaves a TRUNCATED
-                 * ll_*.html behind, and the finally below closes it — so it exists.
-                 * generatePage then reads `stalePresent = File.Exists(...)` as true and, if the
-                 * stream fallback also fails, serves that URL on the "a previous build's
-                 * complete document beats a blank app" argument. That argument does NOT cover a
-                 * half-written document: it is not a previous build's, it is this run's garbage,
-                 * and the two are indistinguishable on disk. Removing it collapses the case to
-                 * "nothing there", which the fallback ladder already handles honestly with a
-                 * page that names the file.
-                 * ⚠ R2-7 — THE GUARD IS `truncatedTarget`, NOT `File.Exists`. Exactly one throw
-                 * in this try happens BEFORE `File.CreateText` returns: `File.OpenText(
-                 * html_file_path)`, taken after `File.Exists` above already said the source is
-                 * there — a sharing violation, an AV lock, a TOCTOU delete. In that case the
-                 * writer was never opened and the target is untouched; deleting on File.Exists
-                 * alone destroyed a STANDING, COMPLETE previous-build `ll_` file. generatePage
-                 * would then read `stalePresent` false and serve the built-in error page
-                 * instead of the working document rung ② exists to serve — this catch turning a
-                 * transient read failure into a permanent one. `File.CreateText` either returns
-                 * with the target created/truncated or throws without touching it, so the flag
-                 * is set on the line after it and means exactly what it says.
-                 * REVERSAL: drop the delete and a mid-copy failure can render half a screen —
-                 * the worst outcome in the ladder, because it looks like a layout bug rather
-                 * than a build one. Drop the `truncatedTarget` guard and a locked SOURCE file
-                 * deletes a good target. */
+                /* DELETE the half document, BUT ONLY WHEN THIS CALL HAS EMPTIED THE TARGET. generatePage can fall back to a document of an earlier
+                 * version, and on the disk a half one looks the same: half a page would be shown.
+                 * ⚠ The test is `truncatedTarget`, NOT `File.Exists`. When the SOURCE cannot be opened (another program holds it), the target was not
+                 * touched and is a whole document of before: it must stay. File.CreateText either returns with an empty target or throws without
+                 * touching it, so the flag stands right behind it. */
                 try
                 {
                     if (sw != null) { try { sw.Close(); sw.Dispose(); } catch (Exception) { } sw = null; }
@@ -403,15 +312,8 @@ namespace SPIXI.Lang
         public static string localizeHtml(Stream stream)
         {
             StreamReader sr = new StreamReader(stream);
-            /* AND-2 (#330, first Android run 2026-08-11): `lines += line` was
-             * QUADRATIC — each += recopies the whole accumulated document, and the
-             * redesigned shells are ~22,000 lines / ~1.3MB, so one page load did
-             * gigabytes of memory copying ON THE UI THREAD: the 30s+ splash hang
-             * and the language-change ANR, both this loop (language re-runs
-             * generatePage). Legacy pages were small enough to hide it; the file
-             * overload below always streamed (linear), which is why only Android —
-             * the sole consumer of this overload — ever hurt. StringBuilder =
-             * linear, same output byte-for-byte. */
+            /* A StringBuilder: a document can be a megabyte, and `lines += line` copies all of it again at each line. On Android each page comes this
+             * way, on the UI thread. */
             var lines = new System.Text.StringBuilder(
                 stream.CanSeek ? (int)Math.Min(stream.Length + (stream.Length / 4), int.MaxValue / 2) : 1 << 21);
             while (!sr.EndOfStream)

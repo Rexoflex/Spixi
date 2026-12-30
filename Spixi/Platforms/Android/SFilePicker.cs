@@ -23,8 +23,7 @@ namespace Spixi
             // Get the MainActivity instance
             MainActivity activity = MainActivity.Instance;
 
-            // #334 AND-21: our own picker intent pauses the app — don't trip the
-            // resume lock on the way back (one-shot, time-bounded in App).
+            // Our own picker pauses the app: the app lock must not come up on the way back (one time, and only for a short time: see App).
             App.noteOwnIntentRoundTrip();
 
             try
@@ -36,7 +35,7 @@ namespace Spixi
             }
             catch (Exception)
             {
-                App.clearOwnIntentStamp();   // loop MINOR-4: no round-trip → no suppression
+                App.clearOwnIntentStamp();   // nothing was opened: the lock works as always
                 throw;
             }
 
@@ -49,8 +48,7 @@ namespace Spixi
 
         public static async Task<SpixiImageData?> PickFileAsync()
         {
-            // #334 AND-21: same one-shot suppression as PickImageAsync — the file
-            // picker round-trip is the exact flow Damir hit ("unlock to send a file").
+            // As in PickImageAsync: the lock must not come up after our own picker.
             App.noteOwnIntentRoundTrip();
             FileResult? fileData;
             try
@@ -59,17 +57,15 @@ namespace Spixi
             }
             catch (Exception)
             {
-                App.clearOwnIntentStamp();   // loop MINOR-4: no round-trip → no suppression
+                App.clearOwnIntentStamp();   // nothing was opened: the lock works as always
                 throw;
             }
             if (fileData == null)
                 return null; // User canceled file picking
 
-            /* ★ Session Safety (S-3, P33 — H-8): FileName is the document provider's DISPLAY_NAME (free text; the other three
-             * platforms already take Path.GetFileName). Flag ON: the base name only (SafetyRules.safeBaseName — both
-             * separators, no control / bidi characters), so all four platforms agree; it is shown / sent, never a path C#
-             * writes (AppNewPage names its own temp file). A null name stays null (#46 r1: LaunchPage shows
-             * `pickedName ?? filepath`). Flag OFF: the provider's name as before. */
+            /* FileName is the DISPLAY_NAME of the document provider: free text. With the switch on, only the base name is taken
+             * (SafetyRules.safeBaseName: no separators, no control or bidi characters); it is shown and sent, and no path that the app writes is made
+             * from it. A null name stays null: LaunchPage then shows the path. */
             string? picked_name = SPIXI.SpixiFlags.SafePick && fileData.FileName != null ? SPIXI.SafetyRules.safeBaseName(fileData.FileName) : fileData.FileName;
             SpixiImageData spixi_img_data = new SpixiImageData() { name = picked_name, path = fileData.FullPath, stream = await fileData.OpenReadAsync() };
 
@@ -77,11 +73,10 @@ namespace Spixi
             return spixi_img_data;
         }
 
-        /* ★ S9 (#1244, CONTRACT §1b `ixian:sendmedia`): the chat's PHOTO pick — several images in one go. ACTION_GET_CONTENT
-         * image/* with EXTRA_ALLOW_MULTIPLE (no storage permission; Android 13+ routes it to the system photo picker). The
-         * result (MainActivity.OnActivityResult, PickImagesId) opens a content-resolver stream per uri for the first `max`
-         * items — the uri's path is NEVER kept (V-14 / #1200: it is not a file) — and adds an empty entry per extra item, so
-         * the caller can say `tooMany`. Cancel → an empty list. */
+        /* The photo pick of a chat (`ixian:sendmedia`): several images at once, with ACTION_GET_CONTENT and EXTRA_ALLOW_MULTIPLE (no storage
+         * permission). The answer comes to MainActivity.OnActivityResult (PickImagesId): a stream for each of the first `max` photos, an entry
+         * without a stream for each one above it, so that the caller can say `tooMany`. The path of a uri is not kept: it is not a file. Cancelled =
+         * an empty list. */
         public static Task<List<SpixiImageData>> PickImagesAsync(int max)
         {
             Intent intent = new Intent(Intent.ActionGetContent);
@@ -92,11 +87,11 @@ namespace Spixi
             MainActivity activity = MainActivity.Instance;
             TaskCompletionSource<List<SpixiImageData>> tcs = new TaskCompletionSource<List<SpixiImageData>>();
             MainActivity.PickImagesMax = max;
-            // ★ #46 r1 m-9: an older pick that never got its result is answered (empty) — its caller's busy flag is released
+            // an older pick that never got its answer ends here with an empty list, so that its caller is not busy for ever
             MainActivity.PickImagesTaskCompletionSource?.TrySetResult(new List<SpixiImageData>());
             MainActivity.PickImagesTaskCompletionSource = tcs;   // set BEFORE the start: the result can never find it unset
 
-            App.noteOwnIntentRoundTrip();   // #334 AND-21: our own picker intent must not trip the resume lock
+            App.noteOwnIntentRoundTrip();   // our own picker: the lock must not come up on the way back
             try
             {
                 activity.StartActivityForResult(Intent.CreateChooser(intent, "Select Pictures"), MainActivity.PickImagesId);
@@ -110,12 +105,7 @@ namespace Spixi
             return tcs.Task;
         }
 
-        /* ★ S9 (#1244, `ixian:camera`): one photo from the camera — MAUI MediaPicker.CapturePhotoAsync (ACTION_IMAGE_CAPTURE
-         * into MAUI's own FileProvider temp file; the manifest's <queries> names the intent). The camera permission is asked
-         * FIRST (so the system dialog does not use up the own-intent stamp), a refusal throws PermissionException (the caller
-         * pushes `cameraDenied`). The captured file holds the camera's EXIF (GPS): it is read into memory (≤ cap + 1 bytes)
-         * and DELETED at once — the encoder works from C#'s own copy. Cancel → null. */
-        /** ★ #46 r1 (shell auditor): the Camera tile only on a device that has a camera. */
+        /** The camera button shows only on a phone that has a camera. */
         public static bool CameraAvailable()
         {
             try
@@ -128,6 +118,10 @@ namespace Spixi
             }
         }
 
+        /* One photo from the camera (`ixian:camera`), with MAUI's CapturePhotoAsync; the <queries> of the manifest name its intent. The permissions
+         * are asked FIRST: a dialog of the system would use up the note that keeps the lock away. A refusal throws PermissionException (the page
+         * hears `cameraDenied`, or `storageDenied` for the storage). The file of the camera holds EXIF data (the place too): it is read into memory
+         * (at most cap + 1 bytes) and DELETED at once. Cancelled = null. */
         public static async Task<SpixiImageData?> CapturePhotoAsync(long cap)
         {
             if (!MediaPicker.Default.IsCaptureSupported)
@@ -143,8 +137,8 @@ namespace Spixi
             {
                 throw new PermissionException("camera");
             }
-            /* ★ #46 r1 m-8: on Android ≤ 12 MAUI's CaptureAsync ALSO asks StorageWrite (MediaPicker.android.cs) — asked here,
-             * BEFORE the own-intent stamp, so its system dialog cannot use the stamp up; a refusal is the camera's refusal. */
+            /* Up to Android 12 MAUI's CaptureAsync also asks for StorageWrite. It is asked here, before the note for the lock; a refusal has its own
+             * answer. */
             if (!OperatingSystem.IsAndroidVersionAtLeast(33))
             {
                 PermissionStatus storage = await Permissions.CheckStatusAsync<Permissions.StorageWrite>();
@@ -154,7 +148,7 @@ namespace Spixi
                 }
                 if (storage != PermissionStatus.Granted)
                 {
-                    throw new PermissionException(SPIXI.PhotoRules.StorageDeniedMarker);   // ★ #46 r2 n2 → storageDenied
+                    throw new PermissionException(SPIXI.PhotoRules.StorageDeniedMarker);   // the page hears `storageDenied`
                 }
             }
             App.noteOwnIntentRoundTrip();
@@ -173,7 +167,7 @@ namespace Spixi
                 return null;
             }
             string tmp = shot.FullPath;
-            // ★ #46 r1 m-6: the read (and the delete of the camera's EXIF-carrying temp file) runs OFF the UI thread
+            // The read and the delete of the camera's file run off the UI thread.
             return await Task.Run(() =>
             {
                 try

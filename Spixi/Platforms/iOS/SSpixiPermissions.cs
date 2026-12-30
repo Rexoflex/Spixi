@@ -16,9 +16,8 @@ namespace Spixi
             }
         }
 
-        // #334 AND-11: synchronous check so VoIPManager can GATE the accept.
-        // Undetermined counts as NOT granted — the gate fires the request and
-        // keeps the call ringing; a second Accept tap lands after the grant.
+        // The answer now, for the test at the accept of a call: the question above returns while the dialog of the system is still open.
+        // "Not asked yet" counts as no: the question is asked, the call goes on ringing, and a second tap on Accept comes after the answer.
         public static bool hasAudioRecordingPermissions()
         {
             try

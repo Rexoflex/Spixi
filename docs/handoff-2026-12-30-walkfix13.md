@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/walkfix13` on `work/train13` @ `209d6fa5` (#3501–#3503, L492, no packet). Not merged, not walked.
-- Numbers: NUMBERS
+- Numbers: `smoke test CLEAN — 8851 pass` (8843 + 8; one full run, alone, at `8a3d632d`; behind it only this line and the one of the status log) · CSH `pass=1605 fail=0` · app C# code lines 69,058 (+1) · switches 78 · verbs 202 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff MISSING 0 · MSBuild harness: every scenario held, `--fake` and `--real` · deliberate breaks 24 of 24, and two of older batches that this one touched, each red for its reason · `looks.mjs`: all 160 rows right.
 - ⚠ C# UNCOMPILED: `SingleChatPage.xaml.cs` (one argument out of one call), `LaunchPage.xaml.cs` (one new line). `S11ChatRules.cs` compiles in the C# harness. `SAutoDownload.cs` and `PageDefaultsRules.cs`: comments only.
 
 ## 1 · What is built

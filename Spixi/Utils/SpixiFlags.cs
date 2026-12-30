@@ -1,8 +1,8 @@
 /* The runtime switches of the app; the old path stays the fallback behind each one. Read ONCE at start (the App()
- * constructor, right after the logger is up and before anything uses them). A row of the Developer page
- * (`ixian:devflash:<name>:<0|1>`) stores the int preference; it acts at the NEXT start, and a stored 0 acts ONLY while the
- * "devMode" preference is on (S16PassRules.effectiveFlag): a user who leaves dev mode gets the defaults back. The
- * preferences go with the wipe (Preferences.Clear). */
+ * constructor, right after the logger is up and before anything uses them). Each key is an int preference: absent = 1 =
+ * ON, but for DefaultAppLockOnKey. Some have a row on the Developer page (`ixian:devflash:<name>:<0|1>`), which stores the
+ * value. It acts at the NEXT start, and a stored 0 acts ONLY while the "devMode" preference is on
+ * (S16PassRules.effectiveFlag): a user who leaves dev mode gets the defaults back. The preferences go with the wipe. */
 using IXICore.Meta;
 using Microsoft.Maui.Storage;
 using System;
@@ -11,188 +11,178 @@ namespace SPIXI
 {
     public static class SpixiFlags
     {
-        public const string SecureWalletPassKey = "flagSecureWalletPass";   // int pref; absent = default (1)
-        public const string MediaInputGateKey = "flagMediaInputGate";       // int pref; absent = default (1)
-        public const string S17BridgeKey = "flagS17Bridge";                 // int pref; absent = default (1) — ★ S17 (#1338/#1339, P26)
-        public const string S17MomentsKey = "flagS17Moments";               // int pref; absent = default (1) — ★ S17 F (#1340, P28)
-        public const string S20FileSizeKey = "flagS20FileSize";             // int pref; absent = default (1) — ★ S20 E (#1376, P29)
-        public const string S20GKey = "flagS20G";                           // int pref; absent = default (1) — ★ S20G F-1 + P0 (P30)
-        public const string V1IxiHelpKey = "flagV1IxiHelp";                 // int pref; absent = default (1) — ★ V1A-M M1 (P31)
-        public const string V1HintsKey = "flagV1Hints";                     // int pref; absent = default (1) — ★ V1A-M M2 (P31)
-        public const string S20AddrHelpKey = "flagS20AddrHelp";             // int pref; absent = default (1) — ★ S20I (P32)
-        public const string SafeAppIdKey = "flagSafeAppId";                 // int pref; absent = default (1) — ★ Safety S-2 (P33)
-        public const string SafeStorageKey = "flagSafeStorage";             // int pref; absent = default (1) — ★ Safety S-1 (P33)
-        public const string SafePickKey = "flagSafePick";                   // int pref; absent = default (1) — ★ Safety S-3 (P33)
-        public const string NativeConfirmKey = "flagNativeConfirm";         // int pref; absent = default (1) — ★ Safety S-5 (P35)
-        public const string HistoryLockKey = "flagHistoryLock";             // int pref; absent = default (1) — ★ Safety S-6 (P36)
-        public const string WinAppMarkerKey = "flagWinAppMarker";           // int pref; absent = default (1) — ★ Safety O-02 (P37)
-        public const string WarmOnIdleKey = "flagWarmOnIdle";               // int pref; absent = default (1) — ★ perfb1 P-12 (P38)
-        public const string SpareRearmKey = "flagSpareRearm";               // int pref; absent = default (1) — ★ perfb1 P-11 switch 1 (P39)
-        public const string SpareKeepShortSleepKey = "flagSpareKeepShortSleep";   // int pref; absent = default (1) — ★ perfb1 P-11 switch 2 (P40); ON by default since ★ fixb1 item 7
-        public const string PhoneNoEmptyDetailKey = "flagPhoneNoEmptyDetail";     // int pref; absent = default (1) — ★ perfb1 P-13 (P41)
-        public const string ConfirmSafeDefaultKey = "flagConfirmSafeDefault";     // int pref; absent = default (1) — ★ fixb1 item 1 (P50)
-        public const string DividerHoverLineKey = "flagDividerHoverLine";         // int pref; absent = default (1) — ★ fixb1 item 4 (P51)
-        public const string PayConfirmSafeDefaultKey = "flagPayConfirmSafeDefault";           // int pref; absent = default (1) — ★ fixb2 item 4
-        public const string MiniAppConfirmSafeDefaultKey = "flagMiniAppConfirmSafeDefault";   // int pref; absent = default (1) — ★ fixb2 item 4
-        public const string PhotoMediaAfterPaintKey = "flagPhotoMediaAfterPaint";   // int pref; absent = default (1) — ★ photo1a PO-1 (P65)
-        public const string PhotoFewerFileChecksKey = "flagPhotoFewerFileChecks";   // int pref; absent = default (1) — ★ photo1a PO-5 (P66)
-        public const string PhotoThumbStoreKey = "flagPhotoThumbStore";             // int pref; absent = default (1) — ★ photo1a PO-3 (P67)
-        public const string VoicePeaksStoreKey = "flagVoicePeaksStore";             // int pref; absent = default (1) — ★ photo1a PO-6 (P68)
-        public const string DefaultAppLockOnKey = "flagDefaultAppLockOn";           // int pref; absent = 0 (OFF); a stored 1 acts only in dev mode — ★ defaultsb item 1
-        public const string DefaultPayConfirmOnKey = "flagDefaultPayConfirmOn";     // int pref; absent = default (1) — ★ defaultsb item 3
-        public const string LockDelayOneMinuteKey = "flagLockDelayOneMinute";       // int pref; absent = default (1) — ★ defaultsb item 2
+        public const string SecureWalletPassKey = "flagSecureWalletPass";
+        public const string MediaInputGateKey = "flagMediaInputGate";
+        public const string S17BridgeKey = "flagS17Bridge";
+        public const string S17MomentsKey = "flagS17Moments";
+        public const string S20FileSizeKey = "flagS20FileSize";
+        public const string S20GKey = "flagS20G";
+        public const string V1IxiHelpKey = "flagV1IxiHelp";
+        public const string V1HintsKey = "flagV1Hints";
+        public const string S20AddrHelpKey = "flagS20AddrHelp";
+        public const string SafeAppIdKey = "flagSafeAppId";
+        public const string SafeStorageKey = "flagSafeStorage";
+        public const string SafePickKey = "flagSafePick";
+        public const string NativeConfirmKey = "flagNativeConfirm";
+        public const string HistoryLockKey = "flagHistoryLock";
+        public const string WinAppMarkerKey = "flagWinAppMarker";
+        public const string WarmOnIdleKey = "flagWarmOnIdle";
+        public const string SpareRearmKey = "flagSpareRearm";
+        public const string SpareKeepShortSleepKey = "flagSpareKeepShortSleep";
+        public const string PhoneNoEmptyDetailKey = "flagPhoneNoEmptyDetail";
+        public const string ConfirmSafeDefaultKey = "flagConfirmSafeDefault";
+        public const string DividerHoverLineKey = "flagDividerHoverLine";
+        public const string PayConfirmSafeDefaultKey = "flagPayConfirmSafeDefault";
+        public const string MiniAppConfirmSafeDefaultKey = "flagMiniAppConfirmSafeDefault";
+        public const string PhotoMediaAfterPaintKey = "flagPhotoMediaAfterPaint";
+        public const string PhotoFewerFileChecksKey = "flagPhotoFewerFileChecks";
+        public const string PhotoThumbStoreKey = "flagPhotoThumbStore";
+        public const string VoicePeaksStoreKey = "flagVoicePeaksStore";
+        public const string DefaultAppLockOnKey = "flagDefaultAppLockOn";   // absent = 0 = OFF; a stored 1 acts only in dev mode
+        public const string DefaultPayConfirmOnKey = "flagDefaultPayConfirmOn";
+        public const string LockDelayOneMinuteKey = "flagLockDelayOneMinute";
 
-        /** ★ perfb1: the four keys in PerfB1Rules.DevSwitchNames order (DevPage `ixian:devflash:<name>:<0|1>`). */
+        /** The four keys in the order of PerfB1Rules.DevSwitchNames (the Developer page: `ixian:devflash:<name>:<0|1>`). */
         public static readonly string[] PerfB1DevKeys = { WarmOnIdleKey, SpareRearmKey, SpareKeepShortSleepKey, PhoneNoEmptyDetailKey };
 
-        /** L8: the wallet password lives in SecureStorage (WalletPassStore). OFF = the legacy plaintext preference. */
+        /** ON: the wallet password is kept in SecureStorage (WalletPassStore). OFF: in the app's preferences, the old place. */
         public static bool SecureWalletPass { get; private set; } = true;
 
-        /** F3/F4: the state gate on voicerec:start + pasteImage. OFF = exactly the old behaviour. */
+        /** ON: the voice recorder and the paste of a picture act only for the chat that is on the screen, with the app in front
+         *  and no lock. OFF: they act without that question. */
         public static bool MediaInputGate { get; private set; } = true;
 
-        /** ★ S17 (#1338 What's new · #1339 the About / Contributors bar ink, P26): the setWhatsNew push, the
-         *  ixian:whatsnew:done + ixian:topsurface:* verbs and their caps. OFF = exactly the old behaviour (no push, no cap,
-         *  the verbs are ignored, the page surface decides the bar ink). */
+        /** ON: "What's new" (cap `whatsnew`, the push setWhatsNew, ixian:whatsnew:done) and the bar colour that the open part
+         *  of the Settings page asks for (cap `topsurface`, ixian:topsurface:). OFF: no cap, no push, the verbs do nothing, and
+         *  the surface of the page decides the bar colour. */
         public static bool S17Bridge { get; private set; } = true;
 
-        /** ★ S17 F (#1340, P28): the Moment sheets — the `moments` cap, the setMoments / momentAnswer pushes, the
-         *  ixian:moment:* verbs and the one-shot `ixian:openPrivacy` on a chat page. OFF = exactly the old behaviour. */
+        /** ON: the Moment sheets (cap `moments`, the pushes setMoments and momentAnswer, the verbs ixian:moment:) and the
+         *  one-time ixian:openPrivacy of a chat page. OFF: no cap, no push, the verbs do nothing. */
         public static bool S17Moments { get; private set; } = true;
 
-        /** ★ S20 E (#1376, P29): addFile arg 20 = the file size in BOTH directions (S11MediaRules.fileSizeArg: the received
-         *  header size, the outgoing transfer's size, one stat of the C#-resolved sent copy). OFF = offerSizeArg (received
-         *  offers only — the old behaviour). */
+        /** ON: the file size in addFile (argument 20) is given for received AND sent files (S11MediaRules.fileSizeArg: the size
+         *  in the header, or the size of my transfer or copy). OFF: only for a received offer (offerSizeArg). */
         public static bool S20FileSize { get; private set; } = true;
 
-        /** ★ S20G (P30): ONE flag for all the S20G C# — F-1 (opening Account closes the open conversation first, so a chat
-         *  under Account never counts as displayed: HomePage.onSettings) and P0 (a restore keeps the contact list it
-         *  replaces in a dated folder and asks first when the device still holds contacts: LaunchPage, RestoreMoves).
-         *  OFF = exactly the old behaviour. (The delete-account wipe of the kept folders is NOT behind it: privacy.) */
+        /** ON: Account closes the open chat first, so that a chat under it never counts as seen (HomePage.onSettings); a restore
+         *  asks first when the device still has contacts, and keeps the replaced list in a dated folder (LaunchPage). OFF: the
+         *  chat stays open; no question about the contacts; the replaced list is deleted, unless an old account is replaced or
+         *  lies in the stash. The wipe of the account deletes the kept folders with both. */
         public static bool S20G { get; private set; } = true;
 
-        /** ★ V1A-M M1 (P31): the "What is IXI?" moment — the `ixihelp` cap on home (with S17Moments) and the
-         *  `ixian:moment:ixihelp` ask (V1AMRules). OFF = no cap; the ask is ignored (nothing answered, nothing logged). */
+        /** ON: the moment "What is IXI?" (the cap `ixihelp` on Home, with S17Moments; ixian:moment:ixihelp; V1AMRules).
+         *  OFF: no cap, and the ask gets no answer. */
         public static bool V1IxiHelp { get; private set; } = true;
 
-        /** ★ V1A-M M2 (P31): the word tips — the `wordtips` cap on home and `ixian:hint:done:<word id>` (V1AMRules,
-         *  S11HintRules.WordIds). OFF = no cap; every word-id hint verb is ignored. */
+        /** ON: the word tips (the cap `wordtips` on Home; ixian:hint:done:<word id>; V1AMRules, S11HintRules.WordIds).
+         *  OFF: no cap, and a hint verb with a word id does nothing. */
         public static bool V1Hints { get; private set; } = true;
 
-        /** ★ S20I (P32): the "How people find you" moment — the `addrhelp` cap on Settings (with S17Moments) and the
-         *  `ixian:moment:addrhelp` ask (S20IRules). OFF = no cap; the ask is ignored (nothing answered, nothing logged). */
+        /** ON: the moment "How people find you" (the cap `addrhelp` on Settings, with S17Moments; ixian:moment:addrhelp;
+         *  S20IRules). OFF: no cap, and the ask gets no answer. */
         public static bool S20AddrHelp { get; private set; } = true;
 
-        /* ★ Session Safety (#1312 rule 1, SafetyRules.cs, docs/safety-mechanisms.md): one flag per fix; OFF = the old path.
-         * S-4 (the Android share folders) has no flag: provider_paths.xml is read at install. */
-        /** S-2 (P33): a mini-app id must pass SafetyRules.isSafeAppId (MiniApp ctor → "" = refused everywhere an empty id is);
-         *  an install deletes only a folder it created. OFF = the id as written, the old error-path delete. */
+        /* The safety switches: the rules are in SafetyRules.cs, the reasons in docs/safety-mechanisms.md. The share folders of
+         * Android have no switch, because provider_paths.xml is read at the install. */
+        /** ON: the id of a mini app must pass SafetyRules.isSafeAppId, else the app has no id and is refused; a failed install
+         *  deletes only a folder that it made. OFF: the id as it is written. */
         public static bool SafeAppId { get; private set; } = true;
-        /** S-1 (P33): a storage table must pass SafetyRules.isSafeTableName and stay inside the app's folder. OFF = as before. */
+        /** ON: the name of a storage table of a mini app must pass SafetyRules.isSafeTableName, and the table stays inside the
+         *  folder of the app. OFF: the name as it is given. */
         public static bool SafeStorage { get; private set; } = true;
-        /** S-3 (P33): Add app names its temp file in C#; the Android picker keeps the base name only. OFF = as before. */
+        /** ON: C# names the temporary file of "Add app", and the Android picker keeps only the base name of a picked file.
+         *  OFF: both take the name of the picked file. */
         public static bool SafePick { get; private set; } = true;
-        /** S-5 (P35): a native OK / Cancel before removecontact · removehistory · leave · kick · ban on chat and chat info
-         *  (Safety Dials q1 = A; home keeps its page sheet). OFF = they act at once, as before. */
+        /** ON: a native OK / Cancel comes before a contact or a history is removed, a room is left and a member is kicked or
+         *  banned, in a chat and in chat info (Home has the question of its own page). OFF: the action runs at once. */
         public static bool NativeConfirm { get; private set; } = true;
-        /** S-6 (P36): ixian:deleteh and ixian:deleted wait for LockPage(true) success, as ixian:deletea does. OFF = at once. */
+        /** ON: ixian:deleteh (all histories) and ixian:deleted (all downloads) run only after the lock page accepted the user,
+         *  as ixian:deletea does. OFF: at once. */
         public static bool HistoryLock { get; private set; } = true;
-        /** O-02 (P37): the Windows WebView handler reads ClassId="miniapp" and drops privileges for the mini app (DevTools,
-         *  permission requests, new windows). OFF = the mini app is treated like every other WebView, as before. */
+        /** Windows. ON: the WebView of a mini app (ClassId "miniapp") gets no DevTools, no device permission, no new window and
+         *  no download. OFF: it has the settings of every other WebView. */
         public static bool WinAppMarker { get; private set; } = true;
 
-        /* ★ perfb1 (Speed batch 1a, #1312 rule 1 / #1478, PerfB1Rules.cs): one flag per change; OFF = the old path. */
-        /** P-12 (P38): the spare warm waits for a quiet time with no touch (WarmIdleRules). OFF = exactly the old behaviour. */
+        /* The switches for speed: the names and the log line are in PerfB1Rules.cs. */
+        /** Android. ON: a hidden page is prepared only after a quiet time with no touch (WarmIdleRules). OFF: with no such wait. */
         public static bool WarmOnIdle { get; private set; } = true;
-        /** P-11 switch 1 (P39): the spare chat page is armed again after a drop. OFF = exactly the old behaviour. */
+        /** ON: the spare chat page is prepared again after a drop that made it stale or at sleep (SpareRearmRules).
+         *  OFF: a drop asks for no new one. */
         public static bool SpareRearm { get; private set; } = true;
-        /** P-11 switch 2 (P40): the spare chat page is kept over a short sleep (Android). ★ fixb1 item 7: ON by default —
-         *  absent = ON, a stored 0 turns it off only in dev mode (S16PassRules.effectiveFlag, the rule of the other three).
-         *  The start value stays `false`: before init runs, the old path. OFF = exactly the old behaviour. */
+        /** Android. ON: the spare chat page is kept over a short sleep of the app (SpareKeepRules). OFF: it is dropped when the
+         *  app goes to the background. `false` until init() has run, and again after leaveDevMode(). */
         public static bool SpareKeepShortSleep { get; private set; } = false;
-        /** P-13 (P41): the phone "no empty detail" change. OFF = exactly the old behaviour. */
+        /** ON: a phone builds the empty detail page only when the window gets wide (EmptyDetailRules). OFF: at the start. */
         public static bool PhoneNoEmptyDetail { get; private set; } = true;
 
-        /* ★ fixb1 (Fix batch 1, #1312 rule 1 / #1478, FixB1Rules.cs): one flag per change; OFF = the old path. */
-        /** Item 1 (P50), Windows only: SConfirm shows its own ContentDialog with Cancel as the default (Close) button, so
-         *  Enter cancels; only the Primary (OK) result is OK. OFF = exactly the old behaviour (MAUI DisplayAlert). */
+        /* The next two: the rules are in FixB1Rules.cs. */
+        /** Windows. ON: SConfirm shows its own dialog with Cancel as the default button, so Enter cancels; only OK is a yes.
+         *  OFF: the alert of MAUI. */
         public static bool ConfirmSafeDefault { get; private set; } = true;
-        /** Item 4 (P51), Windows + Mac only: the 2 px accent line in the pane divider grip on hover and for the whole drag.
-         *  OFF = no line, exactly the old behaviour. */
+        /** Windows and Mac. ON: a 2 px accent line in the divider of the panes, on hover and for the whole drag. OFF: no line. */
         public static bool DividerHoverLine { get; private set; } = true;
 
-        /* ★ fixb2 (Fix batch 2, #1312 rule 1 / #1478, FixB2Rules.cs): one flag per call-site family. Both ACT only on Windows
-         * (only `#if WINDOWS` code reads them); init reads them and writes their [FLAGS] line on EVERY platform — on iPhone,
-         * Mac and Android the values change nothing. The safe dialog needs TWO things on: the call site's own switch AND
-         * NativeConfirm (FixB2Rules.useSafeDialog: with the alert drop of Session Safety off, nothing keeps a MAUI alert
-         * away from the dialog). Either one OFF = the old path. */
-        /** Item 4, acts on Windows only: the payment send confirm (SPayments.confirmAndAuth) is SConfirm's safe-default
-         *  dialog — Cancel is the default (Close) button, so Enter cancels; only the Primary (send) result is yes. ON takes
-         *  effect only while NativeConfirm is on too. OFF — this switch or NativeConfirm — = exactly the old behaviour (MAUI
-         *  DisplayAlert through displaySpixiAlert). */
+        /* The next two act on Windows only: init() reads and logs them on every platform, but only `#if WINDOWS` code asks for
+         * them. The safe dialog needs its own switch AND NativeConfirm (FixB2Rules.useSafeDialog), because only NativeConfirm
+         * keeps an alert of MAUI away from an open dialog. */
+        /** ON: the question before a payment (SPayments.confirmAndAuth) is the dialog of SConfirm with Cancel as the default
+         *  button: Enter cancels, only the send button is a yes. OFF, or NativeConfirm OFF: the alert of MAUI. */
         public static bool PayConfirmSafeDefault { get; private set; } = true;
-        /** Item 4, acts on Windows only: the three mini-app confirms (MiniAppPage.handleAction) the same way, under the same
-         *  two conditions. OFF — this switch or NativeConfirm — = exactly the old behaviour (MAUI DisplayAlert through
-         *  displaySpixiAlert). */
+        /** ON: the three questions of a mini app (MiniAppPage.handleAction) are that same dialog.
+         *  OFF, or NativeConfirm OFF: the alert of MAUI. */
         public static bool MiniAppConfirmSafeDefault { get; private set; } = true;
-        /* ★ photo1a (Photo open 1a, PhotoOpenRules.cs / ChatMediaStore.cs): one flag per change; OFF = the old path, byte
-         * for byte. The start value is `false` (before init runs: the old path); init sets the effective value. */
-        /** PO-1 (P65): the thumbnail, waveform and offer-preview jobs of a chat open start at the shell's paint signal (or the
-         *  present's 400 ms backstop), not at messagesDone; each push is built off the main thread. OFF = exactly the old path. */
+        /* The media of a chat (PhotoOpenRules.cs, ChatMediaStore.cs). The next four are `false` until init() has run: a page
+         * that comes earlier takes the old path. */
+        /** ON: the thumbnails, voice waves and offer previews of a chat that opens start when the page has painted (at the
+         *  latest 400 ms after the load has ended), and each push is built off the main thread. OFF: they start at messagesDone. */
         public static bool PhotoMediaAfterPaint { get; private set; } = false;
-        /** PO-5 (P66): one file-check pass per file row, the 1:1 avatar resolved once per load, the preferences read once per
-         *  load; the arguments that reach the shell are byte-identical. OFF = exactly the old path. */
+        /** ON: a load checks the file of a row one time, and reads the avatar of a 1:1 chat and the two picture preferences one
+         *  time. OFF: again for each use. The page gets the same arguments with both. */
         public static bool PhotoFewerFileChecks { get; private set; } = false;
-        /** PO-3 (P67): the 320 px chat thumbnail is kept in the app cache (ChatMediaStore) and the memory cache is a true
-         *  LRU of 128 entries. Android only (ChatMediaStore.platformOn). OFF = exactly the old path. */
+        /** Android. ON: the 320 px picture of a chat row is also kept in the cache folder of the app (ChatMediaStore), and the
+         *  memory cache drops the entry that was not used for the longest time (128 entries). OFF: the memory cache alone. */
         public static bool PhotoThumbStore { get; private set; } = false;
-        /** PO-6 (P68): a voice message's duration + 40 peaks are kept in the app cache (ChatMediaStore). Android only.
-         *  OFF = exactly the old path. */
+        /** Android. ON: the length and the 40 peaks of a voice message are kept in the cache folder of the app (ChatMediaStore).
+         *  OFF: they are kept in memory only. */
         public static bool VoicePeaksStore { get; private set; } = false;
-        /* ★ defaultsb (Defaults batch, ruling 1750, DefaultsRules.cs): one flag per change; OFF = the old path. The start value
-         * is `false` (before init runs: the old path); init sets the effective value. No Developer-screen control. An
-         * existing account is not touched by any of the three: no reader of `lockenabled` / `paymentauth` changes. */
-        /** Item 1: OFF by default (DefaultsRules.appLockSwitch: ON only in dev mode with a stored 1; a store build is
-         *  always OFF). OFF = exactly the old path: a NEW account (LaunchPage: the create body, applyRestorePrefs) has the
-         *  key removed there (absent = App lock Off). ON: a NEW account is written with App lock On (`lockenabled = true`). */
+        /* What a NEW account starts with, and the time of the lock (DefaultsRules.cs). The next three are `false` until init()
+         * has run. An account that is already there keeps its settings. No row on the Developer page. */
+        /** ON: an account that is made or restored gets App lock On (`lockenabled = true`). OFF: LaunchPage removes the key, and
+         *  absent = App lock Off. OFF by default: ON only in dev mode with a stored 1 (DefaultsRules.appLockSwitch). */
         public static bool DefaultAppLockOn { get; private set; } = false;
-        /** Item 3: a NEW account is written with Confirm payments On (`paymentauth = true`) where
-         *  SPayments.paymentAuthSupported() (not on Windows). OFF = exactly the old path: nothing is written. */
+        /** ON: an account that is made or restored gets Confirm payments On (`paymentauth = true`) where
+         *  SPayments.paymentAuthSupported() (not on Windows). OFF: nothing is written. */
         public static bool DefaultPayConfirmOn { get; private set; } = false;
-        /** Item 2: the no-auth window of App.OnResume is 60 s (DefaultsRules.withinGrace). It only says whether a lock that
-         *  is already on screen needs an authentication; nothing unlocks by it. OFF = exactly the old path: 5 s. */
+        /** The time away after which App.OnResume asks for an authentication again (DefaultsRules.withinGrace). ON: 60 s.
+         *  OFF: 5 s. It only says whether a lock that is already on the screen needs one; nothing unlocks by it. */
         public static bool LockDelayOneMinute { get; private set; } = false;
 
-        /* ★ photo1b (Chat shell batch, #1641 / #1742, contract-photo1b § 4): five switches for the CHAT SHELL's new paths. Each
-         * one adds ITS cap word to the chat page's setCaps text (SingleChatPage, one line); the shell reads bridge.cap('<word>')
-         * at the moment it decides, and a cap absent = exactly the OLD path. Same rule as every switch above: absent = ON, a
-         * stored 0 acts ONLY while dev mode is on (S16PassRules.effectiveFlag), read ONCE (readPhoto1b, the last call of init).
-         * The start value of each property is `false` (the SpareKeepShortSleep pattern): before init has run, the chat page
-         * gets no cap = the old path; init then sets the real value. NO dev-page toggle (none of Fix batch 2's switches has
-         * one either): a stored 0 is set the way the others are, e.g. by a dev build writing the preference. The five keys are
-         * the ONLY new storage; nothing else is logged but the one [FLAGS] photo1b line (fixed words + 0|1). */
-        public const string PhotoTileLiteKey = "flagPhotoTileLite";                 // int pref; absent = default (1) — ★ photo1b PO-4 (cap photoTileLite)
-        public const string VoiceWaveLiteKey = "flagVoiceWaveLite";                 // int pref; absent = default (1) — ★ photo1b PO-6 shell (cap voiceWaveLite)
-        public const string HistoryInsertOnlyKey = "flagHistoryInsertOnly";         // int pref; absent = default (1) — ★ photo1b HV-1 (cap olderInsert)
-        public const string HistoryAnchorOneTaskKey = "flagHistoryAnchorOneTask";   // int pref; absent = default (1) — ★ photo1b HV-3 (cap olderAnchor1)
-        public const string FadeFromBandKey = "flagFadeFromBand";                   // int pref; absent = default (1) — ★ photo1b HV-4 (cap fadeBand)
+        /* Five switches of the chat page. ON: the cap word of the switch is in the setCaps text of the page (SingleChatPage),
+         * and the page asks bridge.cap('<word>') at the moment it decides. No word = the old path. They are `false` until init()
+         * has run, so an earlier page gets no word. readPhoto1b reads them. No row on the Developer page. */
+        public const string PhotoTileLiteKey = "flagPhotoTileLite";   // cap photoTileLite
+        public const string VoiceWaveLiteKey = "flagVoiceWaveLite";   // cap voiceWaveLite
+        public const string HistoryInsertOnlyKey = "flagHistoryInsertOnly";   // cap olderInsert
+        public const string HistoryAnchorOneTaskKey = "flagHistoryAnchorOneTask";   // cap olderAnchor1
+        public const string FadeFromBandKey = "flagFadeFromBand";   // cap fadeBand
 
-        /** PO-4: the lighter photo tile (cap `photoTileLite`). OFF = exactly the old tile. Start value false = the old path until init. */
+        /** ON: the lighter tile of a picture. OFF: the old tile. */
         public static bool PhotoTileLite { get; private set; } = false;
-        /** PO-6 (shell half): the lighter voice row (cap `voiceWaveLite`). OFF = exactly the old row. Start value false until init. */
+        /** ON: the lighter row of a voice message. OFF: the old row. */
         public static bool VoiceWaveLite { get; private set; } = false;
-        /** HV-1: an older page is inserted, not the whole log rebuilt (cap `olderInsert`). OFF = the full render. Start value false until init. */
+        /** ON: a page of older messages is inserted above the others. OFF: the whole log is drawn again. */
         public static bool HistoryInsertOnly { get; private set; } = false;
-        /** HV-3: the scroll anchor is taken and restored in one task (cap `olderAnchor1`). OFF = the old two-push anchor. Start value false until init. */
+        /** ON: the scroll place is taken and put back in one task. OFF: in two pushes. */
         public static bool HistoryAnchorOneTask { get; private set; } = false;
-        /** HV-4: the composer fade pass walks the visible band only (cap `fadeBand`). OFF = the old full walk. Start value false until init. */
+        /** ON: the fade of the rows behind the message field starts its walk at the field. OFF: at the newest row. */
         public static bool FadeFromBand { get; private set; } = false;
 
-        /** The cap words of the five switches, in the ORDER of the chat page's text (the same order as photo1bFlagsLine). Private: the tests reach the words through photo1bChatCaps. */
+        /** The cap words of the five switches, in the ORDER of the text of the chat page (and of photo1bFlagsLine). */
         private static readonly string[] Photo1bCapWords = { "photoTileLite", "voiceWaveLite", "olderInsert", "olderAnchor1", "fadeBand" };
 
         /** The one start line: `[FLAGS] photo1b tilelite=<0|1> voicelite=<0|1> olderinsert=<0|1> olderanchor=<0|1> fadeband=<0|1>`
-         *  (fixed words and 0|1 only; written on EVERY build — it is the BUILD row of the walk). */
+         *  (fixed words and 0|1 only; written in EVERY build). */
         public static string photo1bFlagsLine(bool tileLite, bool voiceLite, bool olderInsert, bool olderAnchor, bool fadeBand)
         {
             return "[FLAGS] photo1b tilelite=" + (tileLite ? "1" : "0") + " voicelite=" + (voiceLite ? "1" : "0")
@@ -212,10 +202,8 @@ namespace SPIXI
         /** The caps text SingleChatPage appends (`caps += SpixiFlags.Photo1bChatCaps;`): the five switches as they stand now. */
         public static string Photo1bChatCaps => photo1bChatCaps(PhotoTileLite, VoiceWaveLite, HistoryInsertOnly, HistoryAnchorOneTask, FadeFromBand);
 
-        /** Read ONCE, the last call of init(): the five int preferences, absent = ON, a stored 0 acts only in dev mode. A read that
-         *  throws keeps the defaults (all ON — the flags only ever turn OFF on purpose); it logs NOTHING of its own: no warn,
-         *  no error. When the preference store fails, init's own read usually threw first and its one warn is the only warn; if
-         *  only THIS read threw, nothing says so but the [FLAGS] photo1b line (all ON). This block writes that one line and no other. */
+        /** Read ONCE, by init(): the five preferences, absent = ON, a stored 0 acts only in dev mode. A read that throws keeps
+         *  all five ON and logs nothing of its own; the [FLAGS] photo1b line is the only line from here. */
         private static void readPhoto1b()
         {
             bool dev = false;
@@ -242,21 +230,21 @@ namespace SPIXI
             Logging.info(photo1bFlagsLine(PhotoTileLite, VoiceWaveLite, HistoryInsertOnly, HistoryAnchorOneTask, FadeFromBand));
         }
 
-        /* ★ fixb4 (Fix batch 4, items 3 + 4; ruling 1750, PageDefaultsRules.cs; contract-fixb4 § 3): one switch per default, OFF =
-         * the old path (no push, the WebView store as the create / restore left it). Same rule as the blocks above: absent = ON, a
-         * stored 0 acts ONLY in dev mode (S16PassRules.effectiveFlag), read ONCE (readFixb4, right after readPhoto1b in init), start
-         * value `false` until init. No Developer-screen control. An existing account is not touched: only the three new-account
-         * sites of LaunchPage read these two. */
-        public const string DefaultMediaTapKey = "flagDefaultMediaTap";             // int pref; absent = default (1) — ★ fixb4 item 3
-        public const string DefaultListCompactKey = "flagDefaultListCompact";       // int pref; absent = default (1) — ★ fixb4 item 4
+        /* What the pages of a NEW account start with (PageDefaultsRules.cs). Only LaunchPage asks for them, when an account is
+         * made or restored; an account that is already there keeps its settings. `false` until init() has run. No row on the
+         * Developer page. */
+        public const string DefaultMediaTapKey = "flagDefaultMediaTap";
+        public const string DefaultListCompactKey = "flagDefaultListCompact";
 
-        /** Item 3: a NEW account's launch shell writes `spixi.media.autoload = 'off'` (P1 Off = tap to load). OFF = the old path. */
+        /** ON: a new account starts with "Load pictures and GIFs" Off, a tap loads (`spixi.media.autoload = 'off'`).
+         *  OFF: nothing is written. */
         public static bool DefaultMediaTapToLoad { get; private set; } = false;
-        /** Item 4: a NEW account on the desktop writes `spixi.chat.listdensity = 'compact'` (A9 Compact). OFF = the old path. */
+        /** ON: on the desktop a new account starts with the compact chats list (`spixi.chat.listdensity = 'compact'`).
+         *  OFF: nothing is written. */
         public static bool DefaultListCompact { get; private set; } = false;
 
-        /** Read ONCE, right after readPhoto1b: the two int preferences, absent = ON, a stored 0 acts only in dev mode. A read that
-         *  throws keeps the defaults (both ON) and logs nothing of its own; the one [FLAGS] fixb4 line is the block's only line. */
+        /** Read ONCE, by init(), right after readPhoto1b: the two preferences, absent = ON, a stored 0 acts only in dev mode. A
+         *  read that throws keeps both ON and logs nothing of its own; the [FLAGS] fixb4 line is the only line from here. */
         private static void readFixb4()
         {
             bool dev = false;
@@ -277,16 +265,10 @@ namespace SPIXI
             Logging.info(PageDefaultsRules.flagsLine(DefaultMediaTapToLoad, DefaultListCompact));
         }
 
-        /** ★ perfb1 #46 r1 B-1 / S-5: leaving dev mode (HomePage `ixian:disableDevMode`, which also removes the four
-         *  PerfB1DevKeys) turns SpareKeepShortSleep off in THIS process — it falls to the old path (the drop at sleep) until
-         *  the next start. ★ fixb1 item 7: the switch is ON by default now; leaving dev mode removes the keys, so the NEXT
-         *  start has it ON again (the default), and in this process it stays on the old path (fail to the old path). The
-         *  other three ON flags need nothing: a stored 0 acts only in dev mode at the NEXT start (S16PassRules.effectiveFlag)
-         *  and the keys are removed, so the next start has the defaults; until then a flag that is off only keeps the old
-         *  path. Two callers: (1) that HomePage
-         *  branch, called BEFORE its dropSpareChat("devmode"), so a kept spare goes with the drop; (2) the account wipe
-         *  (SettingsPage.wipeEverything), right after the preference wipe and WalletPassStore.clear() — there a spare was already
-         *  dropped at the wipe's first step with the word `stop` (IxianHandler.shutdown() → HomePage.stop() → dropSpareChat("stop")). */
+        /** Dev mode ends: SpareKeepShortSleep goes to the old path in THIS process. The next start has the default again,
+         *  because each caller also removes the stored key of this switch. The other switches need nothing: until the next start
+         *  a switch that is OFF only keeps the old path. Two callers: HomePage (`ixian:disableDevMode`), BEFORE it drops the
+         *  spare chat page, so that a kept spare goes with it; and the wipe of the account (SettingsPage.wipeEverything). */
         public static void leaveDevMode()
         {
             SpareKeepShortSleep = false;
@@ -311,14 +293,14 @@ namespace SPIXI
             AvatarHealFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;
-            int vi = 1, vh = 1;   // ★ V1A-M M1 / M2
-            int ah = 1;           // ★ S20I
-            int xi = 1, xs = 1, xp = 1, xc = 1, xh = 1, xw = 1;   // ★ Session Safety
-            int pw = 1, pr = 1, pk = 1, pn = 1;   // ★ perfb1 (pk: absent = 1 since ★ fixb1 item 7)
-            int fc = 1, fd = 1;                   // ★ fixb1 items 1 / 4
-            int fp = 1, fm = 1;                   // ★ fixb2 item 4
-            int qa = 1, qf = 1, qt = 1, qv = 1;   // ★ photo1a PO-1 / PO-5 / PO-3 / PO-6
-            int da = 0, dp = 1, dl = 1;           // ★ defaultsb items 1 / 3 / 2 (da: absent = 0)
+            int vi = 1, vh = 1;   // V1IxiHelp, V1Hints
+            int ah = 1;   // S20AddrHelp
+            int xi = 1, xs = 1, xp = 1, xc = 1, xh = 1, xw = 1;   // SafeAppId, SafeStorage, SafePick, NativeConfirm, HistoryLock, WinAppMarker
+            int pw = 1, pr = 1, pk = 1, pn = 1;   // WarmOnIdle, SpareRearm, SpareKeepShortSleep, PhoneNoEmptyDetail
+            int fc = 1, fd = 1;   // ConfirmSafeDefault, DividerHoverLine
+            int fp = 1, fm = 1;   // PayConfirmSafeDefault, MiniAppConfirmSafeDefault
+            int qa = 1, qf = 1, qt = 1, qv = 1;   // PhotoMediaAfterPaint, PhotoFewerFileChecks, PhotoThumbStore, VoicePeaksStore
+            int da = 0, dp = 1, dl = 1;   // DefaultAppLockOn (absent = 0), DefaultPayConfirmOn, LockDelayOneMinute
             try
             {
                 dev = Preferences.Default.Get("devMode", false);
@@ -403,16 +385,15 @@ namespace SPIXI
             DefaultPayConfirmOn = S16PassRules.effectiveFlag(dev, dp);
             LockDelayOneMinute = S16PassRules.effectiveFlag(dev, dl);
             Logging.info(DefaultsRules.flagsLine(DefaultAppLockOn, DefaultPayConfirmOn, LockDelayOneMinute));
-            readPhoto1b();   // ★ photo1b (contract-photo1b § 4): the five chat-shell switches, their own read + [FLAGS] line
-            readFixb4();   // ★ fixb4 (contract-fixb4 § 3): the two new-account page defaults, their own read + [FLAGS] line
+            readPhoto1b();   // the five switches of the chat page, with a [FLAGS] line of their own
+            readFixb4();   // the two page defaults of a new account, with a [FLAGS] line of their own
         }
 
 #if SPIXI_DEV_COEXIST
-        /** ★ perfb1toggle (#1595, dev build only): the adb walk's launch intent extra (PerfB1ExtraRules.ExtraName; MainActivity
-         *  reads it in OnCreate and OnNewIntent). Dev mode on AT THIS MOMENT and the exact CANON → the four ints are stored
-         *  through PerfB1DevKeys and ONE fixed line is logged; anything else stores and logs nothing. Store only: the switches
-         *  act at the NEXT start (init runs once); no flag of this process changes. Fail closed: a throw stores no more and
-         *  logs nothing (the launcher activity is exported — the value comes from any app on the phone). */
+        /** Developer build only: an extra of the launch intent (PerfB1ExtraRules.ExtraName, read by MainActivity) sets the four
+         *  switches of PerfB1DevKeys. Only while dev mode is on, and only in the exact form of PerfB1ExtraRules.parse: then the
+         *  four values are stored and ONE fixed line is logged; anything else stores and logs nothing. The values act at the
+         *  NEXT start; no switch of this process changes. */
         internal static bool storePerfB1Extra(string? value)
         {
             try
@@ -438,18 +419,16 @@ namespace SPIXI
 #endif
     }
 
-    /* ★ histcs (History C#, DECISIONS #1860–#1874, contract-histcs § 2) — mechanisms docs/histcs-mechanisms.md. P-28 (an
-     * older page is read and built on a pool thread, switch LoadMoreOffUi) and HV-5 (the first older page holds 50 rows,
-     * switch FirstOlderPage50), one switch each (#1478); both OFF = SingleChatPage.onLoadMore, byte for byte. The pure
-     * rules of the path live here too, so the csh harness runs them over this file (no MAUI type, no Core type: System,
-     * System.Threading and System.Globalization only). Log text: fixed words + integers only (the handover-gate log rule). */
+    /* Two switches of "load older messages" in a chat (docs/histcs-mechanisms.md): LoadMoreOffUi and FirstOlderPage50. With
+     * both OFF the path is SingleChatPage.onLoadMore. The pure rules of the new path stand here too, so that the test harness
+     * runs them with this file: no MAUI type and no Core type in them. The log text: fixed words and numbers only. */
     public static class HistcsFlags
     {
-        public const string LoadMoreOffUiKey = "flagLoadMoreOffUi";        // int pref; absent = default (1) — P-28 (P90)
-        public const string FirstOlderPage50Key = "flagFirstOlderPage50";  // int pref; absent = default (1) — HV-5 (P91)
-        /** P-28: an older page is read and built on a pool thread. OFF = onLoadMore on the UI thread (the old path). */
+        public const string LoadMoreOffUiKey = "flagLoadMoreOffUi";
+        public const string FirstOlderPage50Key = "flagFirstOlderPage50";
+        /** ON: a page of older messages is read and built on a pool thread. OFF: on the UI thread (onLoadMore). */
         public static bool LoadMoreOffUi { get { ensureRead(); return offUi; } }
-        /** HV-5: the first older page holds 50 rows (no step over 100). OFF = the old step. */
+        /** ON: the first page of older messages has 50 rows. OFF: 100. */
         public static bool FirstOlderPage50 { get { ensureRead(); return firstPage50; } }
         private static bool offUi = false;
         private static bool firstPage50 = false;
@@ -457,9 +436,8 @@ namespace SPIXI
         private static readonly object readLock = new object();
         private static int flagsLineTaken = 0;   // 1 once the [FLAGS] histcs line was handed out (takeFlagsLine)
 
-        /* ★ histcs: read LAZILY, once per process, at the first use (the first chat load) — NOT from SpixiFlags.init(): init's
-         * last statements are held by the pins and csh tests of six other batches, and a parallel batch appends there too. The
-         * value cannot change inside the process afterwards (a stored 0 acts at the next start, as every other switch). */
+        /* Read at the first use (the first chat that loads), once for each process, NOT by SpixiFlags.init(). The values cannot
+         * change in the process after that. */
         internal static void ensureRead()
         {
             if (System.Threading.Volatile.Read(ref readDone) != 0)
@@ -479,7 +457,7 @@ namespace SPIXI
          *  only while devMode is on (S16PassRules.effectiveFlag); a throw keeps both ON. Logs NOTHING. */
         internal static void read()
         {
-            // ★ histcs HV-0: no log line on any path (the [FLAGS] histcs line is written once, at the first load-more).
+            // No log line on any path: the [FLAGS] histcs line is written once, at the first load of older messages.
             bool dev = false;
             int lo = 1, fp = 1;
             try
@@ -511,7 +489,7 @@ namespace SPIXI
         }
     }
 
-    /** ★ histcs P-28: why an older page pushed nothing (None = it is kept). */
+    /** Why a page of older messages pushed nothing (None = it is kept). */
     internal enum OlderDrop { None = 0, Busy, Closed, Channel, Load, Anchor }
 
     internal static class HistoryOlderRules
@@ -550,12 +528,12 @@ namespace SPIXI
             return "chat older drop why=" + w;
         }
 
-        /** The window after one load-more: show + step; ONLY when firstPage50 is false, a result of exactly 100 steps once more
-         *  (+ step) — the base onLoadMore's arithmetic, unchanged, when false. */
+        /** The window after one load of older messages: show + step. ONLY with firstPage50 false, a result of exactly 100 takes
+         *  one more step: the count that onLoadMore makes. */
         public static uint nextShow(uint show, uint step, bool firstPage50)
         {
-            // ★ histcs HV-5: loadMessages never asks Core for 100 (window = want + 1, and its loop steps over 100) — the step
-            // only made the first older page 100 rows (mechanisms § 6). OFF keeps it.
+            // Core answers a read of exactly 100 from its memory, so onLoadMore steps over that number. loadMessages does that by
+            // itself; the step here only makes the first older page 100 rows long. OFF keeps it.
             uint r = show + step;
             if (!firstPage50 && r == 100)
             {
@@ -584,7 +562,7 @@ namespace SPIXI
             }
             if (!noLoadSince || !noneInFlight)
             {
-                return OlderDrop.Load;   // ★ histcs P-28: another load's clearMessages would wipe or double the older rows
+                return OlderDrop.Load;   // the clearMessages of another load would wipe the older rows or draw them twice
             }
             if (!sameAnchor)
             {
@@ -598,10 +576,10 @@ namespace SPIXI
          *  schedule itself → busy.leave(owner), onFail(e), returns false. Returns true when scheduled. */
         public static bool schedule(OlderBusy busy, object owner, Action<Action> schedule, Action body, Action<Exception> onFail, Action after)
         {
-            // ★ histcs #46 r1 (S-3): every leave names its owner — the page may have freed the guard already at its pushes
-            // (olderPushed), and a NEWER page that entered since must not be freed by this page's final leave.
-            // ★ histcs P-28: the guard frees on EVERY path (a guard left busy kills load-more for the page's life), and only
-            // after the job has ended. A throw of onFail is swallowed too: nothing escapes onto the pool or the UI thread.
+            // Each leave names its owner: the page can have freed the guard already at its pushes (olderPushed), and a newer page
+            // that entered since must not be freed by this one. The guard is freed on EVERY path and only after the job has ended:
+            // a guard that stays busy ends "load older" for the life of the page. A throw of onFail is swallowed too: nothing
+            // escapes onto the pool or the UI thread.
             Action run = () =>
             {
                 try
@@ -650,9 +628,9 @@ namespace SPIXI
         }
     }
 
-    /** The busy guard: one older page at a time. Interlocked; never blocks. ★ histcs #46 r1 (S-3): OWNER-aware — a page frees it
-     *  as soon as its pushes are out (the shell's next request may start while the page's media tail runs), and a stale leave
-     *  of that page (its task's final leave) never frees a NEWER owner. */
+    /** The busy guard: one older page at a time. Interlocked; never blocks. It knows its OWNER: a page frees it as soon as its
+     *  pushes are out (the next request may start while the media of the page still load), and the later leave of the task of
+     *  that page then frees no NEWER owner. */
     internal sealed class OlderBusy
     {
         private object? owner = null;   // null = free; else the token of the older page that runs
@@ -673,13 +651,12 @@ namespace SPIXI
         }
     }
 
-    /** The push gate of one chat page (mechanisms § 4). */
+    /** The push gate of one chat page (docs/histcs-mechanisms.md, section 4). */
     internal sealed class OlderPushGate
     {
-        /* ★ histcs P-28: `started` / `finished` count every OTHER loadMessages (not the older page's own). The older page holds
-         * the gate from its check to its last push, so another load starts wholly before its check (→ drop) or wholly after
-         * its pushes (its clearMessages wipes and re-draws). Lock order: Core's list lock → gate; nothing waits for the UI
-         * thread under it. */
+        /* `started` / `finished` count every OTHER loadMessages (not the older page's own). The older page holds the gate from its
+         * check to its last push, so another load starts wholly before its check (→ drop) or wholly after its pushes (its
+         * clearMessages wipes and draws again). Lock order: Core's list lock → gate; nothing waits for the UI thread under it. */
         private readonly object gate = new object();
         private long started = 0;
         private long finished = 0;
@@ -777,25 +754,21 @@ namespace SPIXI
         }
     }
 
-    /* ★ lockb (Lock batch, ruling #1825 (1)–(3), DECISIONS #1915–#1934, contract docs/contract-lockb.md § 3) — mechanisms
-     * docs/lockb-mechanisms.md. Three switches, one per change (#1478); all three OFF = the base behaviour:
-     *   HoldWhileDeferred   — item 1: the pause lock holds its form while the deferred prompt waits (the existing push
-     *                         setAuthPending "True" / "1") and is popped with no animation;
-     *   NoAlertNoCredential — item 2: no "Authentication Failed" alert when the prompt returns NotAvailable or Denied;
-     *   SecondClock         — item 3: the no-auth window is measured with a second clock the user cannot set too (Android).
-     * Absent = ON; a stored 0 acts only while devMode is on (S16PassRules.effectiveFlag); read LAZILY, once per process, at the
-     * first use — NOT from SpixiFlags.init() (L269: init's tail is held by the pins of other batches). Log text: fixed words and
-     * 0|1 only (the handover-gate log rule). */
+    /* Three switches of the app lock (docs/lockb-mechanisms.md). Absent = ON; a stored 0 acts only while devMode is on
+     * (S16PassRules.effectiveFlag). Read at the first use, once for each process, NOT by SpixiFlags.init(). The log text: fixed
+     * words and 0|1 only. */
     public static class LockbFlags
     {
-        public const string HoldWhileDeferredKey = "flagLockHoldWhileDeferred";       // int pref; absent = default (1) — item 1
-        public const string NoAlertNoCredentialKey = "flagLockNoAlertNoCredential";   // int pref; absent = default (1) — item 2
-        public const string SecondClockKey = "flagLockSecondClock";                   // int pref; absent = default (1) — item 3
-        /** Item 1. OFF = the base: no hold push, the animated pop. */
+        public const string HoldWhileDeferredKey = "flagLockHoldWhileDeferred";
+        public const string NoAlertNoCredentialKey = "flagLockNoAlertNoCredential";
+        public const string SecondClockKey = "flagLockSecondClock";
+        /** Android. ON: a pause lock whose prompt still waits holds its password form back (the push setAuthPending "True" / "1"), and goes
+         *  away with no animation after an unlock. OFF: no such push (the page shows the form after 3 s), and the usual animation. */
         public static bool HoldWhileDeferred { get { ensureRead(); return hold; } }
-        /** Item 2. OFF = the base: the alert after every not-authenticated prompt. */
+        /** ON: no "Authentication Failed" alert when the prompt answers NotAvailable or Denied. OFF: the alert after every prompt
+         *  that did not authenticate. The password form opens with both. */
         public static bool NoAlertNoCredential { get { ensureRead(); return noAlert; } }
-        /** Item 3. OFF = the base: the wall clock alone. */
+        /** Android. ON: the time away is measured with a second clock too (LockClockRules). OFF: with the wall clock alone. */
         public static bool SecondClock { get { ensureRead(); return clock; } }
         private static bool hold = false;
         private static bool noAlert = false;
@@ -1006,8 +979,8 @@ namespace SPIXI
         public static string flagsLine(int b) => "[FLAGS] macscan native=" + (b & 1);
     }
 
-    /** The switch of the Sent sweep after the forget of the undo and of the two pendingDeletion re-adds (#1966 (3)). Absent = ON;
-     *  a stored 0 acts only in dev mode; read once per process, at the first use. */
+    /** The switch of the Sent sweep in SentSweepOnForget. ON: after the local data of a contact is forgotten, the sweep of the
+     *  Sent folder runs too. OFF: no sweep there. Absent = ON; a stored 0 acts only in dev mode; read once per process, at the first use. */
     public static class QuoteBox2Flags
     {
         public const string SweepOnForgetKey = "flagSweepOnForget";
@@ -1138,7 +1111,7 @@ namespace SPIXI
             if (System.Threading.Interlocked.CompareExchange(ref state, b, -1) == -1)
             {
 #if SPIXI_DEV_COEXIST
-                MemoryFlagsLine.state(b);   // dev build only (R5)
+                MemoryFlagsLine.state(b);   // developer builds only
 #endif
             }
             return System.Threading.Volatile.Read(ref state);

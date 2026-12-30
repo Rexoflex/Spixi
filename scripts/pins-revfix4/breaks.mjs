@@ -73,7 +73,7 @@ const BREAKS = [
   s('signs-in-the-text', CHAT, "String(x == null ? '' : x).replace(HELD_SIGNS, '').trim()", "String(x == null ? '' : x).trim()", 'S7'),
   s('close-loses-all', CHAT, '      back.push(s.text);\n', '', 'S7'),
   s('other-chat', CHAT, 'sends = []; early = []; heldSaved = false; }   // a held text', '}   // a held text', 'S8'),
-  s('cs-clear-first', PAGE, '            // store the message and display it\n            /* ★ #46 r2 NIT: the target', '            Utils.sendUiCommand(this, "clearInput");\n            /* ★ #46 r2 NIT: the target', 'C3'),
+  s('cs-clear-first', PAGE, '            // store the message and display it\n            /* The target of a reply is remembered', '            Utils.sendUiCommand(this, "clearInput");\n            /* The target of a reply is remembered', 'C3'),
   s('cs-own-time', PAGE, 'selectedChannel, str, true, null, 0, true, true, spixi_msg_bytes', 'selectedChannel, str, true, null, Clock.getNetworkTimestamp(), true, true, spixi_msg_bytes', 'C3'),
   s('cs-refusal-goes-on', PAGE, 'SpixiLocalization._SL("global-dialog-ok"));\n                            return;\n', 'SpixiLocalization._SL("global-dialog-ok"));\n', 'C3'),
   s('cs-failed-store-accepted', PAGE, '            if (friend_message == null)\n            {\n                if (replyMessageId != null)', '            Utils.sendUiCommand(this, "clearInput");\n            if (friend_message == null)\n            {\n                if (replyMessageId != null)', 'C3'),

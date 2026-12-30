@@ -1193,3 +1193,8 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: smoke 8812 rows, all green, one full run, alone (no new row) · CSH 1583 · app C# code lines 68,803 (±0) · switches 77 · MSBuild harness 127 held.
   - ⚠ C# UNCOMPILED: `HomePage.xaml.cs`, `EmptyDetail.xaml.cs` (comments only; the token proof is by the compiler's lexer).
   - NEXT SESSION: by Mission Control. Owed: the compile at the next join; the three NIT of the brief § 5. `CLAUDE.md` is not changed (the numbers are the same).
+- **2026-12-29 · Session Clean 10** (MC `clean10`; `work/clean10` on `work/bub2` @ `75752018`; #3461–#3462, L488, no packet). The comments of the chat page (`Spixi/Pages/Chat/SingleChatPage.xaml.cs`, and one block of `SingleChatPage.Seen.cs`) say what the code does, why, and the one warning; no history; a map of the file at the class head. WORDS only: `token-equal` says `RESULT EQUAL` for each of the 10 WORDS commits and for the whole branch. The file: 10,551 → 9,863 lines; comment lines of the app 22,470 → 21,783. Review: CLEAN at round 4 (`docs/review-brief-clean10.md` § 5).
+  - Baselines on the branch: smoke 8812 rows, `smoke test CLEAN`, one full run, alone, on the last tree · CSH `pass=1583 fail=0` · app C# code lines 68,803 · switches 77 (all four as the base).
+  - ⚠ C# UNCOMPILED: comments only (`SingleChatPage.xaml.cs`, `SingleChatPage.Seen.cs`).
+  - NEXT SESSION: by Mission Control. Owed: the compile. No walk, no card. A branch that changes `SingleChatPage.xaml.cs` after this one re-bases the three values that hold its raw text (`pins-histcs/a-path` `onLoadMoreBody`; `pins-honesttick/b-cs` `SCP_LINES`, `scp`).
+  - `CLAUDE.md` is not changed: the four numbers are those of the base.

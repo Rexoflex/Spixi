@@ -1528,3 +1528,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #3451 | Comments only, proved by the token stream; a map at the class head; the nine hook lines and three comments that a check reads keep their words; two checks read code in place of a comment word. |
 | #3452 | The review: clean at round 4 (MAJOR 1, 0, 0, 0); three NIT recorded. |
+
+### Clean C# for the reviewer: the comments of the chat page (`clean10`, 2026-12-29, #3461–#3462, L488, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3461 | The comments of `SingleChatPage.xaml.cs` say what, why and the one warning; a map of the file; no code token changed; hook lines and one file-write tail are not touched; pins that read comment words have new anchors. |
+| #3462 | The review: CLEAN at round 4; cost over the target. |

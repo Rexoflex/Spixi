@@ -240,7 +240,7 @@ export default async function (h) {
     // ★ coldstart1 (#1680, #1596): re-based after a look at the diff — the only change in OnCreate is 5 inserted mark lines (ActIn, ActBase, coldDraw, ActHold, ActOut); nothing else moved (base 92c0f7a9…); round 1 (F1): the coldDraw line now passes `this` (`SPIXI.P1Perf.coldDraw(this);`, the decor is read inside the dev body) — the only change since the first re-base, read over `git diff Spixi/Platforms/Android/MainActivity.cs`
     // re-based by small1 (P177) after its diff: the head of OnCreate, where MAUI reads the theme again (pins-small1 t1); was 34da99dbc5e5…
     // re-based for memtour: the one MemProbe.onIntent line in OnNewIntent's dev group (NI_FROZEN and the onNewIntent shape; was 96273af7…, read over `git diff Spixi/Platforms/Android/MainActivity.cs`: one added line, nothing else moved)
-    const OC_FROZEN = 'a19c2c1dded7e1570498fd965c97e09345e76fcb6ca96f2955d5d97c8ddcb408',   /* re-based (small2, P180) after its diff: the documents are made again after a pushed theme; was c3aba7d244ed… */ NI_FROZEN = '59bf55f8e91dc7f4a9feaeafaab981a7f5192c9165adade87eb7dba995f4265a';
+    const OC_FROZEN = '9cd5d142e01a5f8ca17279090a6cbadfca2281858563605f1a6c71a5d79f70c1' /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was a19c2c1dded7… */,   /* re-based (small2, P180) after its diff: the documents are made again after a pushed theme; was c3aba7d244ed… */ NI_FROZEN = 'd393f9c24bba069d8579ec9d1b8fd289eeb39f3a9b1d9e424b09451b84631aaf' /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was 59bf55f8e91d… */;
     const c = {
       onCreateBody: sha(oc) === OC_FROZEN,
       onNewIntentBody: sha(ni) === NI_FROZEN,
@@ -259,7 +259,7 @@ export default async function (h) {
 
   /* ── 6: FA PATH — the body of handleNotificationIntent is byte-identical to the base (a964790) ── */
   {
-    const FROZEN = '655d8e53f631fd590594d16f22e5c5980a52e19f3d388f264f942937cd87a3f0';   // a964790, computed from `git show HEAD:Spixi/Platforms/Android/MainActivity.cs` before the edit
+    const FROZEN = '28fe1824d616228b87f2ba566f23959c39bd593f8d3ea8615ec4cedc92113669' /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was 655d8e53f631… */;   // a964790, computed from `git show HEAD:Spixi/Platforms/Android/MainActivity.cs` before the edit
     const hn = span(MA, 'void handleNotificationIntent(Intent? intent)');
     const got = hn.end > 0 ? createHash('sha256').update(MAraw.slice(hn.start, hn.end), 'utf8').digest('hex') : 'absent';
     const fa = {

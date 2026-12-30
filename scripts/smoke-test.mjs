@@ -16451,7 +16451,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const pdi = pushCs.indexOf('e.PreventDefault();');
     const docStart = pdi > 0 ? pushCs.lastIndexOf('/*', pdi) : -1;
     const doc = docStart >= 0 ? pushCs.slice(docStart, pdi) : '';
-    ok(doc.length > 400 && /MAJOR-6/.test(doc)
+    ok(doc.length > 400 && /native form without an argument/.test(doc)   // re-anchored by clean11: the comment gives the finding without its batch mark; the rule is unchanged
        && (/EXTERNAL_CALLBACKS_TIMEOUT/.test(doc) || /30_000L/.test(doc))
        && /bounded/i.test(doc)
        && /AndroidNotificationsManager/.test(doc)

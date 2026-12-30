@@ -6,60 +6,20 @@ using System;
 namespace Spixi
 {
     /// <summary>
-    /// ★★ #503 — THE LANE THAT BACKGROUND AND KILLED-APP PUSHES ACTUALLY TAKE.
+    /// The way of a push while Spixi is in the background or closed. The listener `WillDisplay` (SPushService.handleNotificationReceived) is called
+    /// only while the app is in front; for all other pushes the SDK draws the notification itself, and this class is its only hook into that.
     ///
-    /// Damir's Android pass failed 2.4, 2.5 and 2.6: the global master OFF still notified,
-    /// two chats produced four ungrouped rows, and a muted 1:1 notified. #493 had already
-    /// moved the OneSignal handler registration into the Application, and the log proves it
-    /// worked — `[NOTIFDIAG] OneSignal handlers registered in the Application (#493)` lands
-    /// before `MainActivity created`. But in 3,422 lines there is no `raw push suppressed`
-    /// and no `cold push posted as a Spixi row`: the handler registers and never fires.
+    /// The SDK runs both ways in one function: this extension first, for each push, then the listener when the app is in front.
+    /// `PreventDefault(true)` here ends that function, so the listener runs only for a push that this class did not prevent.
     ///
-    /// ★ `WillDisplay` is a FOREGROUND LIFECYCLE LISTENER. It could not have fired for a
-    /// killed app at ANY registration time. Our own manifest has said so since #334 —
-    /// `com.onesignal.NotificationAccentColor.DEFAULT`, commented *"accent for OneSignal
-    /// SDK-rendered notifications (background…)"* — there is a separate path where the SDK
-    /// draws the notification itself, in native code, and this class is the only hook into
-    /// it. Every gate was green and the lane did nothing, because it was hooked to the
-    /// wrong event.
+    /// ⚠ `PreventDefault(true)`, with the argument: the SDK then drops its row at once. Without it the SDK waits for a later call of display(), which
+    /// never comes here, until its time-out.
     ///
-    /// ⚠ VERIFIED, NOT ASSUMED (#495: no unverifiable API names). The interface, its one
-    /// method and the event's members were read out of the SHIPPING binding for the pinned
-    /// version — `OneSignalSDK.DotNet` 6.2.3 → `core-release.aar` →
-    /// `com.onesignal.notifications.INotificationServiceExtension`, and the Core binding's
-    /// Metadata.xml maps `com.onesignal.notifications` to `Com.OneSignal.Android.Notifications`
-    /// while removing only the `.internal` sub-packages. The shape also matches the SDK's own
-    /// `examples/android-service-ext` sample.
+    /// The decision is not here: SPushService.decidePush makes it for both ways, by the id of the notification.
     ///
-    /// ★★ `PreventDefault(true)`, AND THE ARGUMENT IS NOT OPTIONAL POLISH. In the SDK's
-    /// generation processor the no-argument `preventDefault()` sets `isPreventDefault` and
-    /// then makes the SDK **wait on the notification's display waiter** — the "I will call
-    /// display() myself later" contract — so a handler that suppresses and never calls
-    /// display leaves a coroutine parked until it times out. `preventDefault(true)` sets
-    /// `discard`, which returns immediately. We post our own row (or deliberately post
-    /// nothing), so discard is the honest one. This is not in the documentation; it is in
-    /// the bytecode.
-    ///
-    /// ★★ #46 LOOP, ROUND 2 — THE ORDERING IS NO LONGER OPEN. IT WAS READ AT SOURCE.
-    /// `nuget.org` is 403, but the OneSignal Android SDK is open source and
-    /// `raw.githubusercontent.com` answers, so `NotificationGenerationProcessor.kt` was read
-    /// directly. ONE call to `processNotificationData` drives BOTH lanes: this extension
-    /// first, then the foreground listener — and the foreground listener only when the app is
-    /// in the foreground. **But a `PreventDefault(true)` here makes `processHandlerResponse`
-    /// return null, which ENDS the function, so the foreground lane never runs after a
-    /// discard.** Both lanes fire only when this one did NOT prevent, which is the return of a
-    /// row that could not be posted below.
-    ///
-    /// ⚠ THE DECISION ITSELF IS NOT HERE. It lives in `SPushService.decidePush`, shared with
-    /// the foreground listener, so the mute, the global master and the one-row-per-chat id
-    /// can never disagree between foreground and background — and it is keyed on the
-    /// notification id, so a repeat is a no-op rather than a second fetch and a second row.
-    ///
-    /// ⚠ THE REGISTERED NAME AND THE MANIFEST MUST MATCH. `[Register]` fixes the Java class
-    /// name; `AndroidManifest.xml` names the same class in the
-    /// `com.onesignal.NotificationServiceExtension` meta-data. Change one and the SDK simply
-    /// never finds the class — silently, with no error anywhere. A smoke pin asserts they
-    /// agree.
+    /// ⚠ THE REGISTERED NAME AND THE MANIFEST MUST MATCH. `[Register]` gives the name of the Java class, and AndroidManifest.xml names the same class
+    /// in the meta-data `com.onesignal.NotificationServiceExtension`. When only one of them changes, the SDK does not find the class and says
+    /// nothing.
     /// </summary>
     [Register("com/ixilabs/spixi/SpixiNotificationServiceExtension")]
     [Preserve(AllMembers = true)]
@@ -85,14 +45,8 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                /* A push callback must never throw. Falling through with fa == null gives
-                 * our neutral row, the same fail-open direction shouldDisplayRawPush takes:
-                 * a push we cannot read is not one we may drop.
-                 *
-                 * ★ item 6 (#46 loop, round 2): the message comes out of a `JSONObject` read of
-                 * wire data, so it can carry line breaks into `ixian.log`. Same shape as m8,
-                 * lower value, closed the same way. See `SPIXI.Utils.logSafe` (O-25 moved it
-                 * out of the Android-only slice). */
+                /* A callback of the SDK must never throw. With fa == null the push gets our neutral row: one that we cannot read is not one that we
+                 * may drop. The message comes from a read of data from outside: SPIXI.Utils.logSafe cleans it before it goes into the log. */
                 Logging.warn("SpixiNotificationServiceExtension: could not read the push: " + SPIXI.Utils.logSafe(ex.Message));
             }
 
@@ -100,30 +54,11 @@ namespace Spixi
             {
                 SPushService.PushAction action = SPushService.decidePush(notificationId, ref fa, "service-extension");
 
-                /* ★★ MAJOR-4 AND MAJOR-5 (#46 loop, 2026-08-22). POST OUR ROW BEFORE THE
-                 * DISCARD, NOT AFTER IT.
-                 *
-                 * `PreventDefault(true)` cannot be undone. The old order discarded the SDK's
-                 * row first and posted ours second, so a throw inside `showLocalNotification`
-                 * — the channel create, the Intent, the PendingIntent or Notify, all of which
-                 * run for the first time on a cold push process — left the user with NO row at
-                 * all. The old fallback could not rescue that case, because it called the same
-                 * method that had just thrown. It also keyed its row on `fa.GetHashCode()`, a
-                 * SECOND id scheme: `String.GetHashCode` is randomised for each process, so
-                 * the same sender gave a different id in each process life. That stacks rows,
-                 * which is the NOTIF-4 defect #495 exists to prevent, and
-                 * `cancelNotification` could never reach such a row.
-                 *
-                 * The new order removes all three defects and needs no fallback. If our row
-                 * does not post, we do not discard, and the SDK posts its own row. A push can
-                 * no longer be lost to our own formatting.
-                 *
-                 * ⚠ ROUND 2, ON TIME. `postOurPushRow` runs INSIDE the SDK's 30 s
-                 * `EXTERNAL_CALLBACKS_TIMEOUT`, together with the fetch that `decidePush` may
-                 * have done. If the whole callback overruns that budget the SDK posts its own
-                 * row anyway — it sets `wantsToDisplay = true` before calling us — and our row
-                 * lands beside it. That is why the fetch inside
-                 * `SPushService.decidePushUncached` now waits for nothing. */
+                /* OUR ROW FIRST, THEN THE DISCARD. `PreventDefault(true)` cannot be taken back: in the other order an error while our row is made
+                 * (the channel, the intent, Notify) would leave the user with no row. When ours does not post, there is no discard, and the SDK posts
+                 * its own.
+                 * ⚠ All of this runs inside the 30 s that the SDK gives to this callback, with the fetch that decidePush may have made. When it takes
+                 * longer, the SDK posts its own row beside ours. That is why decidePush waits for no lock. */
                 bool silent = string.IsNullOrEmpty(notificationEvent?.Notification?.Body) && SPIXI.Meta.SNotificationPrefs.pushSender(fa) == null;
                 if (action == SPushService.PushAction.PostOurs && (silent || !SPushService.postOurPushRow(fa)))
                 {
@@ -135,10 +70,8 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                /* ★ handover sweep O-24: this `try` wraps the code that handles the push `fa`,
-                 * which is the SENDER'S WALLET ADDRESS, and `IXICore.Address` formats the
-                 * offending string into its own exception message. The raw exception object
-                 * must not reach the log. Log the TYPE and a sanitised message. */
+                /* Not the exception itself: this code handles the address of the sender, and IXICore.Address puts the text that it was given into its
+                 * message. The log gets the type and a cleaned text. */
                 Logging.error("SpixiNotificationServiceExtension failed: "
                     + ex.GetType().Name + ": " + SPIXI.Utils.logSafe(ex.Message));
             }

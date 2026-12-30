@@ -26,9 +26,8 @@ namespace Spixi
         private PlaybackCatchupController playbackCatchupController = new PlaybackCatchupController();
         private long totalFramesWritten = 0;
 
-        /* ★★ #1208 (S7): this instance plays a VOICE MESSAGE (startVoiceMessage) — USAGE_MEDIA (the loudspeaker, or a
-         * headset; VOICE_COMMUNICATION is the earpiece), a transient media focus request, the media volume keys, no
-         * catch-up. false = a call (start), byte for byte as before. */
+        /* This instance plays a VOICE MESSAGE (startVoiceMessage): as media (the loudspeaker or a headset; the usage of a call is the earpiece), with
+         * the media focus and the media volume keys, and no catch-up. false = a call (start). */
         private bool voiceMode = false;
         private AudioFocusListener? voiceFocusListener = null;
         private AudioFocusRequestClass? voiceFocusRequest = null;
@@ -55,7 +54,7 @@ namespace Spixi
             }
 
             running = true;
-            voiceMode = false;   // ★ #1208: a call — initPlayer / onDecodedData take the call's own branches
+            voiceMode = false;   // a call
 
             this.codec = codec;
 
@@ -63,9 +62,9 @@ namespace Spixi
             initDecoder();
         }
 
-        /* ★★ #1208 (S7) — play a VOICE MESSAGE: Opus 16 kHz mono, USAGE_MEDIA (loudspeaker), media focus
-         * (GAIN_TRANSIENT — other playback pauses; a loss → onInterrupted), the activity's volume keys on the music stream
-         * while it plays (restored at stop), no catch-up (VoiceClips paces the writes). */
+        /* Plays a VOICE MESSAGE: Opus, 16 kHz mono, as media (the loudspeaker). It asks for the media focus: the sound of other apps pauses, and a
+         * loss of the focus calls onInterrupted. The volume keys of the activity change the media volume until stop(). No catch-up: VoiceClips writes
+         * in real time. */
         public void startVoiceMessage(Action? onInterrupted)
         {
             if (running)
@@ -117,7 +116,7 @@ namespace Spixi
             Logging.info("Final buffer size " + bufferSize);
 
             // Prepare player
-            // ★ #1208: a voice message plays as MEDIA (the loudspeaker); a call keeps VOICE_COMMUNICATION (the earpiece)
+            // A voice message plays as media (the loudspeaker), a call as voice communication (the earpiece).
             AudioAttributes aa = voiceMode
                 ? new AudioAttributes.Builder()
                                      .SetContentType(AudioContentType.Speech)
@@ -137,13 +136,13 @@ namespace Spixi
 
             audioPlayer = new AudioTrack(aa, af, bufferSize, AudioTrackMode.Stream, 0);
 
-            // #573 (review MINOR-8): activity-only member — a headless process has none.
+            // With no activity there are no volume keys to set.
             MainActivity? volActivityVoiceCall = MainActivity.Instance;
             if (volActivityVoiceCall != null)
             {
                 if (voiceMode)
                 {
-                    // ★ #1208: the volume keys move the MEDIA volume while a voice message plays; stop() puts the old stream back
+                    // The volume keys change the media volume while a voice message plays; stop() sets the old stream again.
                     voicePrevVolumeStream = volActivityVoiceCall.VolumeControlStream;
                     volActivityVoiceCall.VolumeControlStream = Android.Media.Stream.Music;
                 }
@@ -238,13 +237,13 @@ namespace Spixi
 
             totalFramesWritten = 0;
 
-            // #573 (review MINOR-8): activity-only member — a headless process has none.
+            // With no activity there are no volume keys to set.
             MainActivity? volActivityNotificationDefault = MainActivity.Instance;
             if (volActivityNotificationDefault != null)
             {
                 if (voiceMode)
                 {
-                    // ★ #1208: back to the stream the activity had before the clip (a call keeps its own reset below)
+                    // Back to the stream from before the voice message.
                     volActivityNotificationDefault.VolumeControlStream = voicePrevVolumeStream ?? Android.Media.Stream.NotificationDefault;
                     voicePrevVolumeStream = null;
                 }
@@ -255,7 +254,7 @@ namespace Spixi
             }
             if (voiceMode)
             {
-                abandonVoiceFocus();   // ★ #1208
+                abandonVoiceFocus();
             }
 
             if (audioPlayer != null)
@@ -284,7 +283,7 @@ namespace Spixi
             bufferSize = 0;
         }
 
-        /** ★ #1208: give back the voice message's media focus (other apps' playback resumes). */
+        /** Gives the media focus of the voice message back: the sound of other apps goes on. */
         private void abandonVoiceFocus()
         {
             try
@@ -375,7 +374,7 @@ namespace Spixi
 
             if (voiceMode)
             {
-                // ★ #1208: no catch-up — VoiceClips writes at real time, so every frame plays at 1×
+                // No catch-up: VoiceClips writes in real time.
                 audioPlayer.Write(data, 0, data.Length);
                 return;
             }

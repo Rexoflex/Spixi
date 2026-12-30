@@ -7,18 +7,16 @@ using System.Threading.Tasks;
 
 namespace Spixi
 {
-    /* ★ S9 (#1156 / #1244, CONTRACT §1b `ixian:pasteImage`): read ONE image from the system clipboard — only when the user
-     * pasted into the composer and the shell saw an `image/*` TYPE (the shell never reads the bytes). The first clip item
-     * whose content uri has an image MIME type is read through the content resolver, bounded to cap + 1 bytes (a longer
-     * source is visible to the caller as > cap → `tooBig`). No path is kept; nothing else on the clipboard is touched.
-     * null = no image (→ `clipboardEmpty`). Main thread (the verb handler). Logs exception TYPES only. Never throws. */
+    /* Reads ONE image from the clipboard (`ixian:pasteImage`): only when the user pasted into the message field and the page saw an image type there;
+     * the page never reads the bytes. It takes the first item with a content uri of an image type and reads at most cap + 1 bytes of it. No path is
+     * kept, and nothing else on the clipboard is read. null = no image (the page hears `clipboardEmpty`). Called on the main thread. The log gets the
+     * type of an exception only. Never throws. */
     public static class SClipboardImage
     {
-        /** ★ #46 r1 NIT: the "above the cap" answer — no cap-sized buffer is ever allocated for it (the caller tests the reference). */
+        /** The answer "larger than the cap", without a buffer of that size: the caller compares the reference. */
         public static readonly byte[] TooBig = new byte[1];
 
-        /* ★ #46 r1 m-6: the clip (a uri + its MIME type) is read on the calling (UI) thread; the content-resolver STREAM is read
-         * OFF it (Task.Run), bounded by readBounded(…, cap). */
+        /* The clip (a uri and its type) is read on the calling thread, the stream of the image off the UI thread. */
         public static async Task<byte[]?> readAsync(long cap)
         {
             try

@@ -3280,3 +3280,11 @@ Surface counts: verbs **+0** (one name more in the table of the existing Develop
 | The stores that go with the account | `Chats/*.held` (`ag4`), `file_owners` (`revfix6`), the three sets behind `SPeerRows` (`clean1`) | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session clean11 (`clean11`, #3481–#3482) — comments of `Platforms/`, `Spixi-PushService/` and twelve shared files; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| 57 C# files: comments only | none: no code token changed (`quality/token-equal.mjs`: `RESULT EQUAL`; the two files of the iPhone extension by their token lists) | **ours, safe** |
+| `RestoreMoves.cs`: the lines with `Directory.Delete` (`apply`) and `Directory.CreateDirectory` (`keepPrevious`) | none: only the comment at the end of the two lines is new; the calls, their paths and their order are those of before | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

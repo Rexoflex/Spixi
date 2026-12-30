@@ -772,7 +772,7 @@ export const esco = {
   permissions: "Permisos",
   photo: "Foto",
   photoAutoDlAlways: "Siempre",
-  photoAutoDlHint: "Fotos de hasta 10 MB, solo mientras “Cargar imágenes y GIF” esté activado.",
+  photoAutoDlHint: "Fotos de hasta 10 MB.",
   photoAutoDlOff: "Desactivado",
   photoAutoDlTitle: "Descargar fotos automáticamente",
   photoAutoDlWifi: "Solo con Wi-Fi",

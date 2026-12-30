@@ -63,6 +63,6 @@ export default async function (h) {
       got[name] = !r ? 'no menu' : bx === null ? r.left + ',' + r.top : (r.left >= bx + 36 || r.right <= bx || r.top >= 366 || r.bottom <= 330) + ' ' + (r.left >= 0 && r.right <= w && r.top >= 0 && r.bottom <= H);
       s.W.close();
     }
-    ok(['wide', 'mine', 'narrow'].every((k) => got[k] === 'true true') && got.click.startsWith('300,'), 'bub2 (L6): the menu never stands on the button that opened it — ' + J(got));
+    ok(['wide', 'mine', 'narrow'].every((k) => got[k] === 'true true') && got.click === '308,340', 'bub2 (L6): the menu never stands on the button that opened it — ' + J(got));
   }
 }

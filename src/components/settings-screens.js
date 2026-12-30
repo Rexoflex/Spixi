@@ -1008,9 +1008,9 @@ export function createPrivacy({
     onToggle: onMediaAutoload,
   }));
 
-  /* ★ S11 C (#1262, Damir: Privacy, default OFF): "Download photos automatically" — Off · Wi-Fi only · Always, a value
-     row (the Message-preview grammar: a stacked nav row → the house option sheet). The sub says the two limits. The
-     handler exists only with the exe's cap (the W-g rule). data-pref + setAutoDl = the in-place echo (settings.html). */
+  /* "Download photos automatically": Off (the default) · Wi-Fi only · Always, a value row that opens the house option
+     sheet. The sub says the size limit. It works alone: the row above is about pictures from the web, not about the
+     photos of a contact. The handler exists only with the exe's cap; data-pref + setAutoDl = the in-place echo (settings.html). */
   if (onPhotoAutoDl) {
     const autoOpts = [
       { value: 'off', label: strings.photoAutoDlOff || 'Off' },
@@ -1040,7 +1040,7 @@ export function createPrivacy({
     top.append(disc, document.createTextNode(autoTitle));
     const sub = document.createElement('span');
     sub.className = 'c-settings__row-sub';
-    sub.textContent = strings.photoAutoDlHint || 'Photos up to 10 MB, only while “Load pictures and GIFs” is on.';
+    sub.textContent = strings.photoAutoDlHint || 'Photos up to 10 MB.';
     lab.append(top, sub);
     const val = document.createElement('span');
     val.className = 'c-settings__row-value';

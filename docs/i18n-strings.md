@@ -1203,7 +1203,7 @@ Summary: **1161** keys · **168** map to a legacy id · **993** new · legacy di
 | `patternStyle` | Background | text/label | short |  | — |
 | `patternStyleContours` | Waves | label | short |  | — |
 | `photoAutoDlAlways` | Always | label | short |  | — |
-| `photoAutoDlHint` | Photos up to 10 MB, only while “Load pictures and GIFs” is on. | text | long |  | — |
+| `photoAutoDlHint` | Photos up to 10 MB. | text | short |  | — |
 | `photoAutoDlOff` | Off | label | short |  | — |
 | `photoAutoDlTitle` | Download photos automatically | label | medium |  | — |
 | `photoAutoDlWifi` | Wi-Fi only | label | short |  | — |

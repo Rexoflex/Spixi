@@ -450,12 +450,13 @@ namespace SPIXI
         }
 
         /** THE decision. An incoming offer is downloaded without a tap only when ALL hold: the user chose Wi-Fi only
-         *  (and the device is on Wi-Fi) or Always · "Load pictures and GIFs" is on · it is a photo · its size is known
-         *  and ≤ 10 MB · the contact passes the manual path's checks. Default OFF → never. */
-        public static bool shouldAutoDownload(string? setting, long sizeBytes, bool isPhoto, bool onWifi, bool loadPicturesOn, bool contactOk)
+         *  (and the device is on Wi-Fi) or Always · it is a photo · its size is known and ≤ 10 MB · the contact passes
+         *  the manual path's checks. Default OFF → never. "Load pictures and GIFs" is not asked: that setting is about
+         *  pictures from the web, and this photo comes from the contact. */
+        public static bool shouldAutoDownload(string? setting, long sizeBytes, bool isPhoto, bool onWifi, bool contactOk)
         {
             string s = normalizeAutoDownload(setting);
-            if (s == AutoOff || !loadPicturesOn || !isPhoto || !contactOk)
+            if (s == AutoOff || !isPhoto || !contactOk)
             {
                 return false;
             }

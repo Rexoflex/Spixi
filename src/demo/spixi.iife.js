@@ -5691,13 +5691,14 @@ function keepInPlace(row, change) {
  *   Right-click (contextmenu) on an element matching `rows` records the
  *   pointer; the NEXT `.c-sheet` mounting into `host` that contains a
  *   `.c-msgmenu` (message menu AND chats-row menu both use it) within 600ms is
- *   tagged [data-dt-anchor="menu"], positioned at the pointer horizontally and
- *   ABOVE the source row when it fits (#589 — else below, else clamped; the
- *   same rule the mobile path has carried since #557 4.1, so a menu never
- *   covers what it acts on), and the source row highlights ([data-dt-ctx-source]) until
- *   the sheet leaves the DOM. A menu opened any OTHER way (long-press,
- *   keyboard) has no recent contextmenu → presents as the centered dialog,
- *   deliberately (the demo's 600ms rule).
+ *   tagged [data-dt-anchor="menu"] and placed: horizontally at the pointer;
+ *   vertically ABOVE the source row when it fits, else below it, so a menu does
+ *   not cover what it acts on. Beside a message that is taller than the window,
+ *   or has no room above and below, it stands at the height of the pointer. The
+ *   source row highlights
+ *   ([data-dt-ctx-source]) until the sheet leaves the DOM. A menu opened any
+ *   OTHER way (long-press, keyboard) has no recent contextmenu → presents as
+ *   the centered dialog, deliberately (the 600ms rule).
  *
  * anchorSheetAbove(sheet, trigger, { host, width }) → sheet
  *   Tags an already-open sheet as [data-dt-anchor="up"] — a popover rising
@@ -5770,44 +5771,23 @@ function attachContextMenuAnchors({ host = document.body, rows = '.c-bubble-row,
         const rr = ctx.row.getBoundingClientRect();
         n.style.width = CTX_MENU_W + 'px';
         n.style.left = Math.round(Math.max(8, Math.min(ctx.x - fr.left, (fr.width || 1e4) - CTX_MENU_W - 8))) + 'px';
-        /* ★★ #589 (Damir F5 2026-08-26): "the desktop right-click menu often covers
-         * the selected row". It did — this always dropped from the row's BOTTOM edge
-         * and never flipped, so on any row in the lower half of the window the menu
-         * opened over the rows below and, once clamped, over the source row itself.
-         * The clamp was the tell: `fr.height - 420` is a GUESSED menu height, and a
-         * menu taller or shorter than 420 was placed wrong in opposite directions.
-         *
-         * The MOBILE path (anchorSheetToRow, below) has preferred ABOVE since #557
-         * 4.1 precisely so a menu can never cover what it acts on. Same rule here,
-         * measured rather than guessed. The horizontal anchor is unchanged — the
-         * pointer, which is the desktop convention.
-         *
-         * ⚠ Measure AFTER the width lands: the width is what decides how the labels
-         * wrap, and the wrap is what decides the height. Measuring first would size
-         * the flip against a box this function is about to change. */
-        const CTX_GAP = 4;
+        /* The height: above the row, else below it, so that the menu does not cover what it acts on. A message that is taller than the
+         * window, or that leaves no room above and below, has its menu at the height of the pointer, beside it (beside the three dots
+         * when they opened it). Another row with no room has its menu at the lower edge. Always inside the window.
+         * The menu is measured after its width is set: the width decides how its lines wrap, and so its height. A menu that cannot be
+         * measured (a page without layout) goes below the row. */
+        const gap = 4, minTop = 8;
         const mh = n.offsetHeight || 0;
-        const rowTop = rr.height ? rr.top : ctx.y;
-        const rowBottom = rr.height ? rr.bottom : ctx.y;
-        const minTop = 8;
-        const maxBottom = (fr.height || 1e4) - 8;
-        const aboveTop = rowTop - fr.top - CTX_GAP - mh;
-        let ctxTop;
-        if (mh && aboveTop >= minTop) {
-          ctxTop = aboveTop;                                  // preferred: ABOVE the source row
-        } else {
-          ctxTop = rowBottom - fr.top + CTX_GAP;              // below
-          /* ⚠ An unmeasurable menu takes the below-placement with NO upper clamp — which
-             is NOT what the old line did (it clamped unconditionally at a guessed
-             `fr.height - 420`). It is unreachable in a browser: at this point the sheet
-             is appended, sized, and only `opacity: 0`, never `display: none`, so
-             offsetHeight is a real box. jsdom reports 0 for everything, and there every
-             branch collapses to `minTop` anyway. Stated so it is not read as a promise. */
-          if (mh && ctxTop + mh > maxBottom) ctxTop = Math.max(minTop, maxBottom - mh);
-        }
-        ctxTop = Math.round(Math.max(minTop, ctxTop));
+        const maxTop = (fr.height || 1e4) - 8 - mh;
+        const above = (rr.height ? rr.top : ctx.y) - fr.top - gap - mh;
+        const below = (rr.height ? rr.bottom : ctx.y) - fr.top + gap;
+        const noRoom = mh > 0 && above < minTop && below > maxTop;
+        const atPointer = mh > 0 && ctx.row.classList.contains('c-bubble-row') && (noRoom || rr.height > fr.height);
+        const spot = ctx.button || (atPointer ? { left: ctx.x, right: ctx.x, top: ctx.y, bottom: ctx.y } : null);
+        const wanted = atPointer ? Math.min(maxTop, spot.top - fr.top) : noRoom ? maxTop : mh && above >= minTop ? above : below;
+        const ctxTop = Math.round(Math.max(minTop, wanted));
         n.style.top = ctxTop + 'px';
-        if (ctx.button) clearOfButton(n, ctx.button, fr, ctxTop, mh);
+        if (spot) clearOf(n, spot, fr, ctxTop, mh);
         ctx.row.dataset.dtCtxSource = '';
         open = { sheet: n, row: ctx.row };
         ctx = null;
@@ -5829,13 +5809,13 @@ function buttonAt(row, x, y) {
   const r = b && b.getBoundingClientRect();
   return r && r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? r : null;
 }
-/* Beside a message that is taller than the free room the menu is clamped into the window, and there it could stand on the button that
-   opened it: a second click would run a line of the menu. It goes to the side of the button with room for it; in a pane too narrow for
-   that, above or below the button, where it scrolls. */
-function clearOfButton(menu, button, fr, top, height) {
-  const b = { l: button.left - fr.left, r: button.right - fr.left, t: button.top - fr.top, b: button.bottom - fr.top };
+/* Moves the menu off what opened it (the three dots, or the point of a right click), so that a second click at the same place closes
+   the menu and runs no line of it. It goes to the side with room for it; in a pane too narrow for that, above or below, where it
+   scrolls. */
+function clearOf(menu, spot, fr, top, height) {
+  const b = { l: spot.left - fr.left, r: spot.right - fr.left, t: spot.top - fr.top, b: spot.bottom - fr.top };
   const left = parseFloat(menu.style.left) || 0, w = menu.offsetWidth || CTX_MENU_W, gap = 8;
-  if (top >= b.b || top + height <= b.t || left >= b.r || left + w <= b.l) return;
+  if (top > b.b || top + height < b.t || left > b.r || left + w < b.l) return;
   const sides = [b.l - gap - w, b.r + gap].filter((x) => x >= gap && x + w <= fr.width - gap);
   if (sides.length) {
     menu.style.left = Math.round(sides.reduce((a, x) => (Math.abs(x - left) < Math.abs(a - left) ? x : a))) + 'px';
@@ -34081,9 +34061,9 @@ function createPrivacy({
     onToggle: onMediaAutoload,
   }));
 
-  /* ★ S11 C (#1262, Damir: Privacy, default OFF): "Download photos automatically" — Off · Wi-Fi only · Always, a value
-     row (the Message-preview grammar: a stacked nav row → the house option sheet). The sub says the two limits. The
-     handler exists only with the exe's cap (the W-g rule). data-pref + setAutoDl = the in-place echo (settings.html). */
+  /* "Download photos automatically": Off (the default) · Wi-Fi only · Always, a value row that opens the house option
+     sheet. The sub says the size limit. It works alone: the row above is about pictures from the web, not about the
+     photos of a contact. The handler exists only with the exe's cap; data-pref + setAutoDl = the in-place echo (settings.html). */
   if (onPhotoAutoDl) {
     const autoOpts = [
       { value: 'off', label: strings.photoAutoDlOff || 'Off' },
@@ -34113,7 +34093,7 @@ function createPrivacy({
     top.append(disc, document.createTextNode(autoTitle));
     const sub = document.createElement('span');
     sub.className = 'c-settings__row-sub';
-    sub.textContent = strings.photoAutoDlHint || 'Photos up to 10 MB, only while “Load pictures and GIFs” is on.';
+    sub.textContent = strings.photoAutoDlHint || 'Photos up to 10 MB.';
     lab.append(top, sub);
     const val = document.createElement('span');
     val.className = 'c-settings__row-value';

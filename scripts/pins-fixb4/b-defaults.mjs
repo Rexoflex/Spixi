@@ -40,8 +40,8 @@
  *                       `if (args != null)` and inside `if (PageDefaultsRules.mirrorLoadPicturesOff(args))`; the string
  *                       `photoAutoDlLoadPictures` is in SAutoDownload.cs only (code, comments masked). LIMIT: a source pin — a write through another name
  *                       (an alias, reflection, Preferences.Default.Set with a key built from pieces) is not seen; the RULE's
- *                       truth table runs in PageDefaultsTests.mirror_load_pictures_off; that the auto-download then stays off
- *                       is the walk's row (SAutoDownload / SingleChatPage are not compiled in the harness)
+ *                       truth table runs in PageDefaultsTests.mirror_load_pictures_off. Beside it the helper sets the automatic
+ *                       download of photos Off: a new or restored account starts with no choice of an account before it
  *   c1 rules          — PageDefaultsRules.cs has no using, no Preferences, no sendUiCommand, no `ixian:`, no `[` attribute, no
  *                       thread / timer / clock word; its PushName is "setNewAccountDefaults"
  *   d1 flags          — SpixiFlags: `readFixb4();` is called ONCE, directly after `readPhoto1b();` in init, outside every `#if`; the
@@ -181,7 +181,7 @@ export default async function (h) {
   ok(b2.noneInOthers && b2.table && b2.helperHasFlags,
     '★ fixb4 b2 (#1750): nothing else sends or reads the page defaults — proceed, onLoad, onNavigating and applyRestorePrefs hold no call; across Spixi/**/*.cs the rules, the two switches and the push name are used only in the helper (no start, update or migration path) — ' + JSON.stringify(b2));
 
-  const HELPER_WANT = '{ try { bool desktop = Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.WinUI || Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.MacCatalyst; string[]? args = PageDefaultsRules.newAccountArgs(SpixiFlags.DefaultMediaTapToLoad, SpixiFlags.DefaultListCompact, desktop); Logging.info(PageDefaultsRules.logLine(args)); if (args != null) { Utils.sendUiCommand(this, PageDefaultsRules.PushName, args[0], args[1]); if (PageDefaultsRules.mirrorLoadPicturesOff(args)) { SAutoDownload.loadPictures = false; } } } catch (Exception ex) { Logging.warn("[DEFAULTS] new account page failed (" + ex.GetType().Name + ")"); } }';
+  const HELPER_WANT = '{ try { bool desktop = Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.WinUI || Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.MacCatalyst; string[]? args = PageDefaultsRules.newAccountArgs(SpixiFlags.DefaultMediaTapToLoad, SpixiFlags.DefaultListCompact, desktop); Logging.info(PageDefaultsRules.logLine(args)); if (args != null) { Utils.sendUiCommand(this, PageDefaultsRules.PushName, args[0], args[1]); if (PageDefaultsRules.mirrorLoadPicturesOff(args)) { SAutoDownload.loadPictures = false; SAutoDownload.setting = S11ChatRules.AutoOff; } } } catch (Exception ex) { Logging.warn("[DEFAULTS] new account page failed (" + ex.GetType().Name + ")"); } }';
   const b3 = { body: norm(helper.text) === HELPER_WANT };
   if (!b3.body) b3.got = norm(helper.text).slice(0, 600);
   ok(b3.body,
@@ -205,7 +205,7 @@ export default async function (h) {
     const s2 = (c.match(/photoAutoDlLoadPictures/g) || []).length; if (s2) keyStr[short] = s2;   // comments masked, strings kept
   }
   const hN = norm(helper.text);
-  const guardAt = hN.indexOf('if (args != null) {'), ruleAt = hN.indexOf('if (PageDefaultsRules.mirrorLoadPicturesOff(args)) { SAutoDownload.loadPictures = false; }');
+  const guardAt = hN.indexOf('if (args != null) {'), ruleAt = hN.indexOf('if (PageDefaultsRules.mirrorLoadPicturesOff(args)) { SAutoDownload.loadPictures = false; SAutoDownload.setting = S11ChatRules.AutoOff; }');
   const b5 = {
     /* ★ re-based for the media word in the Settings page: the Settings verb's one write of the mirror moved, unchanged, from SettingsPage.xaml.cs to its partial SettingsPage.MediaWord.cs (writeLoadPictures); rule unchanged (two writers, once each) */
     writers: sorted(writers) === sorted({ 'LaunchPage.xaml.cs': 1, 'SettingsPage.MediaWord.cs': 1 }),

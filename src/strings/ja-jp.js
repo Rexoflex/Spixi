@@ -772,7 +772,7 @@ export const jajp = {
   permissions: "権限",
   photo: "写真",
   photoAutoDlAlways: "常に",
-  photoAutoDlHint: "10 MB までの写真。「画像と GIF を読み込む」がオンのときのみ。",
+  photoAutoDlHint: "10 MB までの写真。",
   photoAutoDlOff: "オフ",
   photoAutoDlTitle: "写真を自動ダウンロード",
   photoAutoDlWifi: "Wi-Fi 接続時のみ",

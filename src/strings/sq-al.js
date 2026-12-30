@@ -772,7 +772,7 @@ export const sqal = {
   permissions: "Lejet",
   photo: "Foto",
   photoAutoDlAlways: "Gjithmonë",
-  photoAutoDlHint: "Fotot deri në 10 MB, vetëm kur „Ngarko fotot dhe GIF-et“ është aktiv.",
+  photoAutoDlHint: "Fotot deri në 10 MB.",
   photoAutoDlOff: "Joaktiv",
   photoAutoDlTitle: "Shkarko fotot automatikisht",
   photoAutoDlWifi: "Vetëm me Wi-Fi",

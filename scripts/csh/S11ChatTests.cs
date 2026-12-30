@@ -94,19 +94,44 @@ public class S11ChatTests
     public void auto_download_decision()
     {
         const long MB = 1024 * 1024;
-        Assert.IsTrue(S11ChatRules.shouldAutoDownload("always", 2 * MB, true, false, true, true), "always · photo · 2 MB · mobile data");
-        Assert.IsTrue(S11ChatRules.shouldAutoDownload("wifi", 2 * MB, true, true, true, true), "wifi only · on Wi-Fi");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("wifi", 2 * MB, true, false, true, true), "wifi only · NOT on Wi-Fi");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("off", 2 * MB, true, true, true, true), "off");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload(null, 2 * MB, true, true, true, true), "unset = off (the default)");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 2 * MB, true, true, false, true), "Load pictures off → never");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 2 * MB, false, true, true, true), "not a photo → never");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 2 * MB, true, true, true, false), "contact not ok → never");
-        Assert.IsTrue(S11ChatRules.shouldAutoDownload("always", 10 * MB, true, true, true, true), "exactly 10 MB is in");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 10 * MB + 1, true, true, true, true), "one byte over the cap");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 0, true, true, true, true), "an unknown size (0) is never auto");
-        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", -5, true, true, true, true), "a negative size");
+        Assert.IsTrue(S11ChatRules.shouldAutoDownload("always", 2 * MB, true, false, true), "always · photo · 2 MB · mobile data");
+        Assert.IsTrue(S11ChatRules.shouldAutoDownload("wifi", 2 * MB, true, true, true), "wifi only · on Wi-Fi");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload("wifi", 2 * MB, true, false, true), "wifi only · NOT on Wi-Fi");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload("off", 2 * MB, true, true, true), "off");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload(null, 2 * MB, true, true, true), "unset = off (the default)");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 2 * MB, false, true, true), "not a photo → never");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 2 * MB, true, true, false), "contact not ok → never");
+        Assert.IsTrue(S11ChatRules.shouldAutoDownload("always", 10 * MB, true, true, true), "exactly 10 MB is in");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 10 * MB + 1, true, true, true), "one byte over the cap");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", 0, true, true, true), "an unknown size (0) is never auto");
+        Assert.IsFalse(S11ChatRules.shouldAutoDownload("always", -5, true, true, true), "a negative size");
         Assert.AreEqual(10L * 1024 * 1024, S11ChatRules.AutoDownloadMaxBytes);
+    }
+
+    /** The answers from the word of the Settings page to the decision: the bit for "Load pictures and GIFs" (0 or 1) changes none of them. */
+    [TestMethod]
+    public void auto_download_works_alone()
+    {
+        const long MB = 1024 * 1024;
+        bool contact = S11ChatRules.contactOkForAuto(false, false, false, true, false, false);
+        bool unknown = S11ChatRules.contactOkForAuto(false, false, false, false, false, false);
+        bool botRoom = S11ChatRules.contactOkForAuto(true, true, false, true, false, true);
+        bool wifi = S11ChatRules.unmeteredProfiles(new[] { "WiFi" });
+        bool mobile = S11ChatRules.unmeteredProfiles(new[] { "Cellular" });
+        foreach (string bit in new[] { "0", "1" })
+        {
+            string pictures = " (pictures " + bit + ")";
+            Assert.IsTrue(S11ChatRules.parseAutoDownloadVerb("always:" + bit, out string always, out bool on) && on == (bit == "1"), "the word is stored" + pictures);
+            Assert.IsTrue(S11ChatRules.parseAutoDownloadVerb("wifi:" + bit, out string wifiOnly, out _), "the word is stored" + pictures);
+            Assert.IsTrue(S11ChatRules.parseAutoDownloadVerb("off:" + bit, out string off, out _), "the word is stored" + pictures);
+            Assert.IsTrue(S11ChatRules.shouldAutoDownload(always, 2 * MB, true, mobile, contact), "Always, on mobile data" + pictures);
+            Assert.IsTrue(S11ChatRules.shouldAutoDownload(wifiOnly, 2 * MB, true, wifi, contact), "Wi-Fi only, on Wi-Fi" + pictures);
+            Assert.IsFalse(S11ChatRules.shouldAutoDownload(wifiOnly, 2 * MB, true, mobile, contact), "Wi-Fi only, on mobile data" + pictures);
+            Assert.IsFalse(S11ChatRules.shouldAutoDownload(off, 2 * MB, true, wifi, contact), "Off" + pictures);
+            Assert.IsFalse(S11ChatRules.shouldAutoDownload(always, 10 * MB + 1, true, wifi, contact), "too large" + pictures);
+            Assert.IsFalse(S11ChatRules.shouldAutoDownload(always, 2 * MB, true, wifi, unknown), "an unknown contact" + pictures);
+            Assert.IsFalse(S11ChatRules.shouldAutoDownload(always, 2 * MB, true, wifi, botRoom), "a bot room" + pictures);
+        }
     }
 
     [TestMethod]

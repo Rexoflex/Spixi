@@ -775,7 +775,7 @@ export const enUS = {
   permissions: "Permissions",
   photo: "Photo",
   photoAutoDlAlways: "Always",
-  photoAutoDlHint: "Photos up to 10 MB, only while “Load pictures and GIFs” is on.",
+  photoAutoDlHint: "Photos up to 10 MB.",
   photoAutoDlOff: "Off",
   photoAutoDlTitle: "Download photos automatically",
   photoAutoDlWifi: "Wi-Fi only",

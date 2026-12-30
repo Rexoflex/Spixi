@@ -53,7 +53,7 @@ const BREAKS = [
   l('no-colour', AS, 'tile.dataset.action', 'tile.dataset.kind', 'L4'),
   l('a-pale-sign', TOK, '--attach-app-ink: #a3266a;', '--attach-app-ink: #c2568f;', 'L4'),
   l('a-narrow-invite', RE, "if (bubble.offsetWidth < need) bubble.style.minWidth", 'bubble.style.minWidth', 'L5'),
-  l('the-menu-on-its-button', DA, 'if (ctx.button) clearOfButton(', 'if (false) clearOfButton(', 'L6'),
+  l('the-menu-on-its-button', DA, 'if (spot) clearOf(', 'if (false) clearOf(', 'L6'),
   c('save-on-the-iphone', IO, 'PhotoCaps = ",sharePhotos"', 'PhotoCaps = ",savePhoto,sharePhotos"', 'C1'),
   c('gallery-on-android-9', AN, 'Build.VERSION.SdkInt >= BuildVersionCodes.Q;', 'true;', 'C1'),
   c('a-path-of-the-page', PH, 'return SharedItems.localPathOf(fm);', 'return System.IO.Path.Combine("x", name);', 'C2'),

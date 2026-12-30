@@ -771,7 +771,7 @@
   "permissions": "权限",
   "photo": "照片",
   "photoAutoDlAlways": "始终",
-  "photoAutoDlHint": "不超过 10 MB 的照片，仅在“加载图片和 GIF”开启时。",
+  "photoAutoDlHint": "不超过 10 MB 的照片。",
   "photoAutoDlOff": "关闭",
   "photoAutoDlTitle": "自动下载照片",
   "photoAutoDlWifi": "仅限 Wi-Fi",

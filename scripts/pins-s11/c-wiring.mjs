@@ -134,7 +134,7 @@ export default async function (h) {
         && whole(bodyOf(SC, 'private static void autoDownloadNow(Friend friend, FriendMessage fm, int channel)'), `{ try {
           if (!ReferenceEquals(FriendList.getFriend(friend.walletAddress), friend) || friend.getMessage(channel, fm.id) == null) { return; }
           long size = fm.fileSize > (ulong)long.MaxValue ? long.MaxValue : (long)fm.fileSize;
-          bool go = S11ChatRules.shouldAutoDownload(SAutoDownload.setting, size, SharedItems.isImageName(fm.filePath ?? ""), onUnmeteredNetwork(), SAutoDownload.loadPictures, autoDownloadContactOk(friend, fm));
+          bool go = S11ChatRules.shouldAutoDownload(SAutoDownload.setting, size, SharedItems.isImageName(fm.filePath ?? ""), onUnmeteredNetwork(), autoDownloadContactOk(friend, fm));
           if (!go || SharedItems.localPathOf(fm) != null || TransferManager.getIncomingTransfer(fm.transferId) != null) { return; }
           S11AutoAdmit admit = autoLedger.offer(friend.walletAddress.ToString(), fm.transferId, size, Environment.TickCount64, id => TransferManager.getIncomingTransfer(id) != null, new AutoOffer(friend, fm, channel));
           if (admit == S11AutoAdmit.Queued) { Logging.info("Media: an automatic download waits for a free slot"); armAutoRecheck(); return; }
@@ -155,6 +155,6 @@ export default async function (h) {
         return S11ChatRules.unmeteredProfiles(names); } catch (Exception) { return false; } }`),
     };
     ok(Object.values(r).every(Boolean),
-      '★ S11 C (#1262) photo auto-download wiring: SettingsPage grants photoAutoDl, seeds + echoes it, stores the verb only through the exact grammar; StreamProcessor hands every stored INCOMING offer to the hook, which returns at once while Off (the default), decides on the main thread through shouldAutoDownload (photo name · size · Wi-Fi/Ethernet · Load pictures mirror · approved contact) and accepts through onAcceptFile or its twin acceptOfferClosed (the same checks + TransferManager calls, same order, no UI) · ★ S11 C2 (#1263): the hook, the contact rule (a room = bot || Group; never a bot room) and the network read are pinned WHOLE; the in-flight + per-chat limit sits before the accept — ' + JSON.stringify(r));
+      '★ S11 C (#1262) photo auto-download wiring: SettingsPage grants photoAutoDl, seeds + echoes it, stores the verb only through the exact grammar; StreamProcessor hands every stored INCOMING offer to the hook, which returns at once while Off (the default), decides on the main thread through shouldAutoDownload (photo name · size · Wi-Fi/Ethernet · approved contact) and accepts through onAcceptFile or its twin acceptOfferClosed (the same checks + TransferManager calls, same order, no UI) · ★ S11 C2 (#1263): the hook, the contact rule (a room = bot || Group; never a bot room) and the network read are pinned WHOLE; the in-flight + per-chat limit sits before the accept — ' + JSON.stringify(r));
   });
 }

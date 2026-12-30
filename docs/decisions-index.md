@@ -1542,3 +1542,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3472 | The leftovers of `u-tabular`, the recorded comment words, the test tools, the values; no limit raised. |
 | #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
 | #3474 | The review. |
+
+### Two mends after the walk of train 13 (`walkfix13`, 2026-12-30, #3501–#3503, L492, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3501 | The automatic download of photos asks its own setting only; "Load pictures and GIFs" is about pictures from the web; a new or restored account starts with both off. |
+| #3502 | Computer: the menu of a message taller than the window stands beside the three dots or the pointer; everything else as before. |
+| #3503 | The review. |

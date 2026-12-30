@@ -6428,17 +6428,12 @@ console.log('missing-bits Batch C — desktop overlay grammar + form panes (M6/M
     'M6: desktop-anchors no-ops without data-desktop (mobile untouched)');
   ok(/CTX_FRESH_MS = 600/.test(anchors) && /\.c-msgmenu/.test(anchors),
     'M6: only a just-right-clicked .c-msgmenu sheet anchors (long-press keeps the dialog)');
-  /* ★★ #589 (Damir F5 2026-08-26): "the desktop right-click menu often covers the
-     selected row." It dropped from the row's BOTTOM edge and never flipped, and its
-     only bound was `fr.height - 420` — a GUESSED menu height, which places a menu
-     taller or shorter than 420 wrong in opposite directions. The MOBILE path has
-     preferred ABOVE since #557 4.1 for exactly this reason. Pinned as the property:
-     the placement is MEASURED, it prefers above, and the guess is gone. */
+  /* the menu is measured and goes above the row first, so that it does not cover the row; the places themselves run in
+     pins-walkfix13/a-menu.mjs */
   ok(/const mh = n\.offsetHeight \|\| 0;/.test(anchors)
-     && /const aboveTop = rowTop - fr\.top - CTX_GAP - mh;/.test(anchors)
-     && /if \(mh && aboveTop >= minTop\) \{/.test(anchors)
-     && !/fr\.height \|\| 1e4\) - 420/.test(anchors),
-    '★★ #589: the desktop context menu is MEASURED and prefers ABOVE the source row — a menu that flips above the row can never cover the row it acts on, and the 420px guess is gone');
+     && /const above = \(rr\.height \? rr\.top : ctx\.y\) - fr\.top - gap - mh;/.test(anchors)
+     && /: mh && above >= minTop \? above : below;/.test(anchors),
+    '★★ #589: the desktop context menu is MEASURED and prefers ABOVE the source row — a menu that flips above the row can never cover the row it acts on');
   /* ⚠ BOTH indices asserted positive first — the same `-1 < positive` trap this batch
      documents for the contacts pin, which I then repeated here in the mirror direction:
      deleting the width assignment made indexOf return -1 and the pin went green. */
@@ -37302,6 +37297,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
 
   /* ── S9: the Developer row is CAP-gated on the persisted devMode, and the verb refuses without it */
   const devBranch = methodAD(setPAD, 'private void openDevPage()');   // re-based (clean8): the work of ixian:dev is the method openDevPage, called from its branch (pins-clean8/a-chain)
+for (const m of ['a-menu', 'b-photos']) await (await import(new URL('./pins-walkfix13/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the menu beside a message taller than the window; photos that come by themselves, and pictures from the web that do not
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)

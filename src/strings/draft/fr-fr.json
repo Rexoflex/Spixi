@@ -474,7 +474,7 @@
   "permissions": "Autorisations",
   "photo": "Photo",
   "photoAutoDlAlways": "Toujours",
-  "photoAutoDlHint": "Photos jusqu’à 10 Mo, uniquement si « Charger les images et les GIF » est activé.",
+  "photoAutoDlHint": "Photos jusqu’à 10 Mo.",
   "photoAutoDlOff": "Désactivé",
   "photoAutoDlTitle": "Télécharger les photos automatiquement",
   "photoAutoDlWifi": "Wi-Fi uniquement",

@@ -16,6 +16,7 @@ Base `work/train13` @ `209d6fa5`. No new verb, push, key or switch.
 
 ## 2 · Accepted before the review
 - An account of before with "Always" and the pictures switch off starts to load photos after the update: that is the choice "Always".
+- An account that an earlier build created or restored over the preferences of another one can hold an "Always" that its user did not pick; the pictures switch alone held it back. It loads photos after the update, and Settings shows "Always". Rare; C# cannot tell it from a choice, and a reset would undo real choices.
 - The tip "Download photos automatically?" asks what it asked before, "Load pictures and GIFs" too.
 - "Taller than the window" counts also with one end of the message in view (#3502).
 - Right to left (no language of the app): the three dots stand on the outer side of the bubble and lie half outside the row. Not of this batch.
@@ -26,4 +27,9 @@ Base `work/train13` @ `209d6fa5`. No new verb, push, key or switch.
 - The places of a short message and of the menu of the chats list (windows of 360 to 1000 px): equal to the base, but for a short message in a window of 420 px, where neither place has room: 8 px beside the pointer.
 
 ## 4 · Rounds
-ROUNDS
+Round 1 (one reader, the whole batch and the translations): 0 MAJOR, 1 MINOR, 2 NIT.
+- MINOR: the write "Off" covers only accounts that are made after the update. Recorded in part 2 and in the gate row; no code can tell the two cases apart.
+- NIT: two older sentences in `P135` and in `docs/renders/whats-new/MOMENTS.md`, mended.
+- The reader compared the old and the new place of the menu in 41,472 cases: the chats list never differs, and a message with room does not differ in any position that the app makes. The 14 texts are right.
+
+No line of code changed after round 1, so there was no round 2. Clean: 0 MAJOR, the one MINOR recorded. Cost: 164,056 sub-agent tokens (target: under 250,000).

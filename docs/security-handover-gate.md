@@ -3340,7 +3340,7 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 |---|---|---|
 | `S11ChatRules.shouldAutoDownload` does not ask the copy of "Load pictures and GIFs" | the verb `ixian:photoAutoDl:<off\|wifi\|always>:<0\|1>`, its two prefs and the push as before. No web request: the photo comes on the path of the tap (`acceptFile`), only by the choice of the user, from an approved contact, up to 10 MB, within the limits of before | **ours, safe:** csh `S11ChatTests.auto_download_works_alone`, `auto_download_decision`; pin `pins-s11/c-wiring` |
 | Pictures from the web: a GIF, a picture from a link, the icon of a mini app | none changed: `mediaAutoloadOn()` gates them and the small preview of an offer | **ours, safe:** pin `pins-walkfix13/b-photos` F2 |
-| `LaunchPage.pushNewAccountPageDefaults` writes the automatic download Off | one EXISTING native pref gets the fixed "off" at create and restore, beside the pictures switch | **ours, safe:** only toward less; pin `pins-fixb4/b-defaults` b3, b5 |
+| `LaunchPage.pushNewAccountPageDefaults` writes the automatic download Off | one EXISTING native pref gets the fixed "off" at create and restore, beside the pictures switch | **ours, safe:** only toward less; pin `pins-fixb4/b-defaults` b3, b5. Accepted: an account that an earlier build made over the preferences of another one can still hold that one's "always"; Settings shows it |
 | `desktop-anchors.js`: where the menu stands | none: inline position only | **ours, safe:** pin `pins-walkfix13/a-menu` |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

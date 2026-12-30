@@ -1542,3 +1542,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3472 | The leftovers of `u-tabular`, the recorded comment words, the test tools, the values; no limit raised. |
 | #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
 | #3474 | The review. |
+
+### Clean C# for the reviewer: the comments of `Node`, `SpixiFlags` and `StreamProcessor` (`clean13`, 2026-12-30, #3551–#3552, L497, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3551 | The comments of the three files say what, why and the one warning; each switch says what ON and OFF do; no code token changed; the hook lines and the log words are not touched; two block anchors of the pins moved with their comments. |
+| #3552 | The review: the rounds and the verdict are in the brief § 5. |

@@ -1,8 +1,8 @@
-/* ★ S16 (#1312 rule 1): the runtime flags for the larger S16 changes — the old path stays the fallback behind each one.
- * Read ONCE at start (App() constructor, right after the logger is up and before anything uses them). A dev toggle
- * (DevPage `ixian:devflash:<securepass|mediagate>:<0|1>`) stores the int preference; it acts at the NEXT start, and a
- * stored 0 acts ONLY while the "devMode" preference is on (S16PassRules.effectiveFlag; the S11ChatRules.effectiveContainer
- * precedent) — a user who leaves dev mode gets the defaults back. Both preferences go with the wipe (Preferences.Clear). */
+/* The runtime switches of the app; the old path stays the fallback behind each one. Read ONCE at start (the App()
+ * constructor, right after the logger is up and before anything uses them). A row of the Developer page
+ * (`ixian:devflash:<name>:<0|1>`) stores the int preference; it acts at the NEXT start, and a stored 0 acts ONLY while the
+ * "devMode" preference is on (S16PassRules.effectiveFlag): a user who leaves dev mode gets the defaults back. The
+ * preferences go with the wipe (Preferences.Clear). */
 using IXICore.Meta;
 using Microsoft.Maui.Storage;
 using System;
@@ -34,12 +34,10 @@ namespace SPIXI
         public const string DividerHoverLineKey = "flagDividerHoverLine";         // int pref; absent = default (1) — ★ fixb1 item 4 (P51)
         public const string PayConfirmSafeDefaultKey = "flagPayConfirmSafeDefault";           // int pref; absent = default (1) — ★ fixb2 item 4
         public const string MiniAppConfirmSafeDefaultKey = "flagMiniAppConfirmSafeDefault";   // int pref; absent = default (1) — ★ fixb2 item 4
-        /* ★ photo1a (Photo open 1a, #1478: one switch per change; DECISIONS #1715–#1734; packets P65–P68) */
         public const string PhotoMediaAfterPaintKey = "flagPhotoMediaAfterPaint";   // int pref; absent = default (1) — ★ photo1a PO-1 (P65)
         public const string PhotoFewerFileChecksKey = "flagPhotoFewerFileChecks";   // int pref; absent = default (1) — ★ photo1a PO-5 (P66)
         public const string PhotoThumbStoreKey = "flagPhotoThumbStore";             // int pref; absent = default (1) — ★ photo1a PO-3 (P67)
         public const string VoicePeaksStoreKey = "flagVoicePeaksStore";             // int pref; absent = default (1) — ★ photo1a PO-6 (P68)
-        /* ★ defaultsb (Defaults batch, Damir's ruling 1750; #1478: one switch per change) */
         public const string DefaultAppLockOnKey = "flagDefaultAppLockOn";           // int pref; absent = 0 (OFF); a stored 1 acts only in dev mode — ★ defaultsb item 1
         public const string DefaultPayConfirmOnKey = "flagDefaultPayConfirmOn";     // int pref; absent = default (1) — ★ defaultsb item 3
         public const string LockDelayOneMinuteKey = "flagLockDelayOneMinute";       // int pref; absent = default (1) — ★ defaultsb item 2

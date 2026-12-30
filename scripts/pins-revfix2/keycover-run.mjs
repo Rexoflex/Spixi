@@ -16,7 +16,7 @@ for (const plat of ['WINDOWS', 'ANDROID', 'APPLE']) {
   const out = (r.stdout || '') + (r.stderr || '');
   const lines = out.split('\n').filter((l) => /RED|KEYCOVER|error|Unhandled/.test(l)).slice(0, 8);
   console.log(plat + '\n' + lines.join('\n'));
-  if (r.status !== 0 || !/KEYCOVER pass=32 fail=0/.test(out)) bad++;
+  if (r.status !== 0 || !/KEYCOVER pass=34 fail=0/.test(out)) bad++;
   rmSync(dir, { recursive: true, force: true });
 }
 process.exit(bad ? 1 : 0);

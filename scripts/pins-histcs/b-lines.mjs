@@ -142,7 +142,7 @@ const B2_MARK = '/* Load-more sends ONLY the older slice.';   /* as in a-path: t
 
 /* FROZEN from the base 338d30f4 (counted over the comment-masked code of SingleChatPage.xaml.cs with this module's mask; see the header) */
 const BASE = {
-  logging: 186, p1line: 8, sendUi: 87, ixianLiterals: 104, taskRun: 17, literalPushCalls: 86, mainPost: 22,   // mainPost: `MainThread.BeginInvokeOnMainThread(` (★ #46 r3)   // re-based (revfix12, P172): 190 → 189, one warn of onLoad stands in SingleChatPage.Seen.cs now · the Save of a photo (three warns, one P1 line, the push savePhotoFailed) stands in SingleChatPage.Photos.cs (pins-s12/d-save, pins-bub2/a-cs)
+  logging: 183, p1line: 8, sendUi: 87, ixianLiterals: 104, taskRun: 17, literalPushCalls: 86, mainPost: 22,   // mainPost: `MainThread.BeginInvokeOnMainThread(` (★ #46 r3)   // 183: the row of a payment verb and the transfer of a failed send have one log line each for all their callers · re-based (revfix12, P172): 190 → 189, one warn of onLoad stands in SingleChatPage.Seen.cs now · the Save of a photo (three warns, one P1 line, the push savePhotoFailed) stands in SingleChatPage.Photos.cs (pins-s12/d-save, pins-bub2/a-cs)
   loadMessages: { logging: 4, p1line: 1, sendUi: 7 },
   pushNames: ['addApp', 'addChannelToSelector', 'addContact', 'addMessages', 'addReactions', 'callRefused', 'cancelInviteResult', 'chatBack', 'clearApps', 'clearInput', 'clearMessages',
     'deleteMessage', 'fileNotice', 'hideBackButton', 'jumpToMessage', 'leaveGroupResult', 'mediaDropped', 'mediaError', 'mediaPicked', 'messagesDone', 'onChatScreenLoaded', 'onChatScreenReady',

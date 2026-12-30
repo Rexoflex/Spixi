@@ -20828,7 +20828,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       const rAt = scpD.indexOf('private void onDeclineRequest(string msg_id)');
       const rBody = rAt > 0 ? scpD.slice(rAt, rAt + 900) : '';
       ok(rAt > 0 && /friend\.bot \|\| friend\.type == FriendType\.Group/.test(rBody)
-         && /SPayments\.declineRequest\(this, friend, msg, msg_id\);/.test(rBody)
+         && /SPayments\.declineRequest\(this, friend, rowOfHex\(msg_id, "onDeclineRequest"\), msg_id\);/.test(rBody)
          && /ixian:declineRequest:/.test(scpD),
         '★★ DECISION 3: the verb is routed and it carries the SAME group/bot refusal as its Pay twin — a request that landed in a group cannot be declined there either, and it says "gone" rather than pretending');
       const chatD = rdf('src/shells/chat.html');
@@ -20840,7 +20840,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     {
       const vAt = scpD.indexOf('public void onViewPayment(string msg_id)');
       const vBody = vAt > 0 ? scpD.slice(vAt, vAt + 1600) : '';
-      ok(vAt > 0 && /FriendMessage\? msg = null;/.test(vBody)
+      ok(vAt > 0 && /FriendMessage\? msg = rowOfHex\(msg_id, "onViewPayment"\);/.test(vBody)
+         && /private FriendMessage\? rowOfHex\(string msg_id, string verb\)\s*\{\s*try\s*\{\s*return friend\.getMessages\(selectedChannel\)\.Find\([^;]*\);\s*\}\s*catch \(Exception ex\)\s*\{[^{}]*return null;\s*\}\s*\}/.test(scpD)
          && /if \(msg == null\)\s*\n\s*\{[\s\S]{0,160}?return;/.test(vBody)
          && vBody.indexOf('if (msg == null)') < vBody.indexOf('msg.type == FriendMessageType.sentFunds'),
         '★★ QUEUE ITEM 15: onViewPayment\'s Find was UNGUARDED and every line below dereferenced it. A message id that is not in this channel — a canceled request whose card is still on screen, a stale push — returned null. The guard comes BEFORE the first read, and stringToHash can throw on a malformed id too');
@@ -29126,7 +29127,7 @@ console.log('★★ Session P — the pre-warm + the batch transport');
       && /present t=` 300\/409 ms -> 113\/152 ms/.test(dialDoc),
       '★★ Session P L1·10 THE DIAL (#802, 2026-09-06): CHAT_SPARE_ENABLED = ' + spareFlag + ' is the FIRST statement of the one method both triggers funnel through — the whole body is that gate plus the post, so `false` stops all of #800 without touching a guard, a log or another pin — and the RAW docblock carries BOTH sides of the trade as measured numbers, not adjectives (paired dumpsys inside one process: WebViews 3 -> 4 costs +19.7 / +11.0 MB PSS; buys tap=0ms on 10/10 opens and present 300/409 -> 113/152 ms). A dial whose price is not written beside it gets flipped on a feeling (#294); the exact figures are pinned so a later edit cannot quietly restate them, and the identifier appears EXACTLY twice in code (declaration + gate) so no second, unpinned read can drift in');
     const firstPaint = parseInt((hpP.match(/private const int CHAT_SPARE_WARM_AFTER_FIRST_PAINT_MS = (\d+);/) || [])[1] || '0', 10);
-    const accountDelay = parseInt((hpP.match(/await Task\.Delay\((\d+)\);\s*\n\s*bool wide = rightContent\.IsVisible;/) || [])[1] || '0', 10);
+    const accountDelay = parseInt((hpP.match(/await Task\.Delay\((\d+)\);\s*\n\s*bool railPane = rightContent\.IsVisible/) || [])[1] || '0', 10);
     ok(firstPaint > accountDelay && accountDelay > 0
       /* ★ #1166 P-03 re-base: clearChatsDone rides the ONE addChats push (sendBatchOrRows' `after`) — same order */
       && /sendBatchOrRows\("addChats", chatsBatch, new\[\] \{ "clearChats", "clearRequests" \}, new\[\] \{ "clearChatsDone" \}\);[\s\S]{0,1200}?warmAccountAfterFirstPaint\(\);\s*\n\s*warmChatSpareAfterFirstPaint\(\);/.test(hpP),
@@ -37758,7 +37759,10 @@ console.log('Office fix round (#974–#981)');
       if (!(un > 0 && send > 0 && un < send)) unlistMisses.push(f.split('/').pop());
     }
   }
-  ok(siteOk(dec) && siteOk(undo) && /if \(friend == null\)\s*\{\s*return;/.test(undo)
+  ok(siteOk(dec) && siteOk(undo)
+     /* a page with no friend never reaches the branch: the branch of the blank page stands before it and takes every verb */
+     && scp.indexOf('else if (friend == null && !current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))') > 0
+     && scp.indexOf('else if (friend == null && !current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))') < scp.indexOf('else if (current_url.StartsWith("ixian:undorequest"))')
      && /catch \(Exception ex\)\s*\{\s*Logging\.error\("ixian:undorequest: the removal threw: " \+ ex\.GetType\(\)\.Name\);\s*\}/.test(undo)
      && /finally\s*\{[^{}]*UIHelpers\.shouldRefreshContacts = true;\s*\}/.test(dec)
      /* ★ #986 (r4 MINOR-1): the REMOVE set is asserted again (r3 computed it and dropped the check) */

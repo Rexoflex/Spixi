@@ -429,7 +429,7 @@ export default async function (h) {
     onlyFour: incs(SCP.m) === 4 && incs(refresh) === 1 && incs(heldRows) === 1 && incs(noteBody) === 1 && !/fileDeleteGen\s*(\+\+|--|=[^=]|\+=|-=)/.test(SCP.m.replace(/private static int fileDeleteGen = 0;/, '')),
     noteStatic: norm(noteBody) === '{ Interlocked.Increment(ref fileDeleteGen); }' && /public static void noteFileDeleted\(\)/.test(SCP.m),
     noteCalls: noteCallSites === 'Spixi/Pages/Chat/SingleChatPage.xaml.cs:0,Spixi/Pages/Downloads/DownloadsPage.xaml.cs:1,Spixi/Pages/Settings/SettingsPage.xaml.cs:3'
-      && /File\.Delete\(path\);\s*SingleChatPage\.noteFileDeleted\(\);/.test(body(SET, 'private void onNavigating(object sender, WebNavigatingEventArgs e)'))
+      && /File\.Delete\(path\);\s*SingleChatPage\.noteFileDeleted\(\);/.test(body(SET, 'private void deleteDownload(string file_name)'))   /* clean8: the work of ixian:deleteDownload: stands in this method (pins-clean8/a-chain: the branch is its one call) */
       && /File\.Delete\(path\);\s*SingleChatPage\.noteFileDeleted\(\);/.test(DL.m) && count(norm(onDelDl), 'SingleChatPage.noteFileDeleted();') === 2
       && /File\.Delete\(file\);\s*SingleChatPage\.noteFileDeleted\(\);\s*file_count\+\+;/.test(norm(onDelDl))
       && norm(onDelDl).lastIndexOf('SingleChatPage.noteFileDeleted();') > norm(onDelDl).indexOf('catch (Exception e)') && norm(onDelDl).endsWith('SingleChatPage.noteFileDeleted(); }'),

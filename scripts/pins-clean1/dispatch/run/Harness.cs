@@ -27,8 +27,7 @@ public abstract class PageStub
         return (rec < 0 ? "no word" : "word " + rec) + (e.Cancel ? " · cancelled" : " · NOT cancelled (the page loads it)") + " · shared verbs asked " + globals.Count + "x" + (globals.Count == 1 ? " with " + Harness.show(globals[0]) : "") + thrown;
     }
 }
-namespace OldSide { public partial class ContactDetails : PageStub { } }
-namespace NewSide { public partial class ContactDetails : PageStub { } }
+// The two page classes (OldSide, NewSide) and Sides.Old() / Sides.New() are written by ../gen for the class that is proved.
 
 public static class Harness
 {
@@ -55,7 +54,7 @@ public static class Harness
 
     public static int Main(string[] args)
     {
-        var o = new OldSide.ContactDetails(); var n = new NewSide.ContactDetails();
+        PageStub o = Sides.Old(), n = Sides.New();
         List<string> ins = inputs(); int rows = 0, diff = 0; var table = new List<string>();
         bool icu = "ixian:enable\u00adNotifications".StartsWith("ixian:enableNotifications", false, CultureInfo.GetCultureInfo("en-US"));
         Console.WriteLine("## " + ins.Count + " addresses · " + Words.OldCount + " words before, " + Words.NewCount + " now · comparison by culture is " + (icu ? "ON (ICU)" : "OFF: the run proves less") );

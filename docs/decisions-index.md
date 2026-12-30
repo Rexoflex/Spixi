@@ -1491,3 +1491,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3441 | 🟡 The bar opens: one list (`title-panel.js`) for threads and channels; phone: bar and list are one piece; computer: a card. |
 | #3442 | 🟡 First page of a thread, no security notice in a thread; the line about the main chat waits until the page is seen; "App invite"; the torch; 12 agent texts. |
 | #3443 | The review. |
+
+### Clean C# for the reviewer: Settings and Backup (`clean8`, 2026-12-29, #3421–#3423, L484, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3421 | Comments of `SettingsPage` say what, why and the one warning; the work of 8 words of its `onNavigating` in named methods (the chain stays); `backupAccount()` answers one of three words, no flag. |
+| #3422 | 🟡 `ixian:changepass:` and the branches with a `return` stay in the chain. The proofs: `dispatch-run --class SettingsPage`, `backup-run`, pin `pins-clean8/a-chain`. A refused backup has no walk step. |
+| #3423 | The review. |

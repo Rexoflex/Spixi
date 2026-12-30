@@ -10,10 +10,11 @@ export default async function (h) {
   const a = {};
   const head = 'else if (current_url.Equals("ixian:rating:yes", StringComparison.Ordinal))';
   const i = sp.indexOf(head);
-  /* the branch body, brace-matched (it has its own inner else-if) */
+  /* the body of the work, brace-matched (it has its own inner else-if) */
   let body = '';
-  if (i >= 0) {
-    const open = sp.indexOf('{', i + head.length);
+  const work = 'private void openStorePage()', w = sp.indexOf(work);   /* clean8: the work of the word stands in this method (pins-clean8/a-chain: the branch is its one call) */
+  if (i >= 0 && w >= 0) {
+    const open = sp.indexOf('{', w + work.length);
     let depth = 0, k = open;
     for (; k < sp.length; k++) { if (sp[k] === '{') depth++; else if (sp[k] === '}' && --depth === 0) break; }
     body = sp.slice(open + 1, k);

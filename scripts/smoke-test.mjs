@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
+import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { macUsesPhoneFile } from './lib/mac-uses-phone-file.mjs'; import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
  * #309b, #315. Reproduced deliberately: converting exactly those three source files to
@@ -38663,16 +38663,17 @@ console.log('★★ #1028+ — the overnight finalization');
     const walkCs = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walkCs(d + '/' + e.name) : (/\.cs$/.test(e.name) ? [d + '/' + e.name] : []));
     /* ★ #1035 (auditor A, m5): the read APIs of every platform — MAUI, WinRT, Android, UIKit (an assignment to
        UIPasteboard.General.String is a WRITE and is allowed) */
-    /* ★ S9 A1 re-base (#1156 / #1244, CONTRACT §1b): ONE sanctioned reader family — the four Platforms/<os>/SClipboardImage.cs
-       (an IMAGE, bounded), reached ONLY from SingleChatPage's `ixian:pasteImage` branch of onPickPhotos. + DataForPasteboardType
+    /* ★ S9 A1 re-base (#1156 / #1244, CONTRACT §1b): ONE sanctioned reader family — the three Platforms/<os>/SClipboardImage.cs
+       (an IMAGE, bounded; the Mac compiles the iPhone file), reached ONLY from SingleChatPage's `ixian:pasteImage` branch of onPickPhotos. + DataForPasteboardType
        (the UIKit typed read) in the reader set. Every other C# file still reads nothing. */
     const readers = walkCs('Spixi').filter((f) => /\bGetTextAsync\s*\(|\bClipboard\.GetContent\s*\(|\bPrimaryClip(Description)?\b|\bDataForPasteboardType\s*\(|UIPasteboard\.General\.(String|Strings|Url|Urls|Image|Images)\b(?!\s*=[^=])/.test(stripCode(rdO(f))));
-    const imageReaders = ['Android', 'iOS', 'MacCatalyst', 'Windows'].map((o) => 'Spixi/Platforms/' + o + '/SClipboardImage.cs');
+    const imageReaders = ['Android', 'iOS', 'Windows'].map((o) => 'Spixi/Platforms/' + o + '/SClipboardImage.cs');
     const otherReaders = readers.filter((f) => !imageReaders.includes(f));
     const pasteCalls = walkCs('Spixi').map((f) => [f, (stripCode(rdO(f)).match(/\bSClipboardImage\.readAsync\(/g) || []).length]).filter((x) => x[1] > 0);
     const scpPick = stripCode(rdO('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
     const pasteAt = scpPick.indexOf('else if (route == PhotoRules.RoutePaste)');
     const readAt = scpPick.indexOf('SClipboardImage.readAsync(');
+    r.macUsesPhoneFile = macUsesPhoneFile(root, 'SClipboardImage.cs');
     r.imageReadOnlyOnPaste = imageReaders.every((f) => readers.includes(f))
       && pasteCalls.length === 1 && pasteCalls[0][0] === 'Spixi/Pages/Chat/SingleChatPage.xaml.cs' && pasteCalls[0][1] === 1
       && pasteAt > 0 && readAt > pasteAt
@@ -38684,8 +38685,8 @@ console.log('★★ #1028+ — the overnight finalization');
       && (scpPick.match(/PhotoRules\.RoutePaste/g) || []).length === 2;
     /* ⓘ CONTENT reads only: a PRESENCE check (HasStrings — the #993 M5 add-contact diagnostic, ContactNewPage) reads
        no text and is not a leak; it retires with the freeze's diagnostic sweep. */
-    r.writeOnly = otherReaders.length === 0;   // ★ S9 A1 re-base: no reader outside the four SClipboardImage files
-    /* ★ S9 #46 r1 (tests auditor): the four SClipboardImage files are exempt ONLY for the IMAGE read APIs (Android
+    r.writeOnly = otherReaders.length === 0;   // ★ S9 A1 re-base: no reader outside the three SClipboardImage files
+    /* ★ S9 #46 r1 (tests auditor): the three SClipboardImage files are exempt ONLY for the IMAGE read APIs (Android
        PrimaryClip → a content uri, WinRT GetContent → PNG / Bitmap, UIKit DataForPasteboardType / Image). A TEXT read stays
        forbidden there too, and each one bounds what it reads by the cap. */
     const textRead = /\bGetTextAsync\s*\(|\bCoerceToText\s*\(|\.Text\b|StandardDataFormats\.(Text|Html|Rtf|WebLink|ApplicationLink|Uri)\b|\b(?:UIPasteboard\.General|pb)\.(String|Strings|Url|Urls)\b(?!\s*=[^=])/;
@@ -38694,7 +38695,7 @@ console.log('★★ #1028+ — the overnight finalization');
       && /SFilePicker\.readBounded\(src, cap\)/.test(imgSrc['Spixi/Platforms/Android/SClipboardImage.cs'])
       && (imgSrc['Spixi/Platforms/Windows/SClipboardImage.cs'].match(/return await readBounded\(src, cap\);/g) || []).length === 2
       && /long left = cap \+ 1;/.test(imgSrc['Spixi/Platforms/Windows/SClipboardImage.cs'])
-      && ['iOS', 'MacCatalyst'].every((o) => /if \(\(long\)d\.Length > cap\)\s*\{\s*return TooBig;\s*\}\s*return d\.ToArray\(\);/.test(imgSrc['Spixi/Platforms/' + o + '/SClipboardImage.cs']));
+      && /if \(\(long\)d\.Length > cap\)\s*\{\s*return TooBig;\s*\}\s*return d\.ToArray\(\);/.test(imgSrc['Spixi/Platforms/iOS/SClipboardImage.cs']);
     /* the decoder refuses before it decodes: alphabet, cap, UTF-8 strict */
     const dec = cs.slice(cs.indexOf('public static string? decodeCopyPayload'), cs.indexOf('public static string? decodeCopyPayload') + 1600);
     r.decoder = /payload\.Length > NATIVE_COPY_MAX \* 4 \+ 4/.test(dec) && /c == '-' \|\| c == '_' \|\| c == '='/.test(dec)
@@ -38702,7 +38703,7 @@ console.log('★★ #1028+ — the overnight finalization');
     /* the legacy empty `ixian:copy` stub is gone (one copy verb, not a no-op beside it) */
     r.stubGone = !/"ixian:copy"/.test(stripCode(rdO('Spixi/Pages/Home/HomePage.xaml.cs')));
     ok(Object.values(r).every((v) => v === true),
-      '★★ #1028 security gate: the C# copy verb refuses a mini-app WebView before anything else, takes a ≤16-digit token and a base64url payload (alphabet + cap + strict UTF-8 checked BEFORE the clipboard), answers nativeCopyResult on both outcomes, logs only an exception TYPE (the decoder logs nothing), is refused in the background and rate-limited (#1035), and no C# file reads clipboard CONTENT except the four SClipboardImage files (an image, reached only from ixian:pasteImage — S9) — ' + JSON.stringify(r) + ' readers: ' + JSON.stringify(readers));
+      '★★ #1028 security gate: the C# copy verb refuses a mini-app WebView before anything else, takes a ≤16-digit token and a base64url payload (alphabet + cap + strict UTF-8 checked BEFORE the clipboard), answers nativeCopyResult on both outcomes, logs only an exception TYPE (the decoder logs nothing), is refused in the background and rate-limited (#1035), and no C# file reads clipboard CONTENT except the three SClipboardImage files (an image, reached only from ixian:pasteImage — S9; the Mac compiles the iPhone file) — ' + JSON.stringify(r) + ' readers: ' + JSON.stringify(readers));
   }
   {
     /* ★ fixb1 item 5 (#1539, #1647) RE-BASE of #1028 P.11: the Account header Copy is gone (the sheet's own Copy keeps its ✓ — pins-fixb1/e-header (the Copy walk) and the #527 audit m1 rows of this file, pins-fixb1/e-header walks it); the hub has no Copy control */
@@ -40632,10 +40633,8 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
        && /if \(recordingFormat == null \|\| recordingFormat\.SampleRate <= 0 \|\| recordingFormat\.ChannelCount == 0\)/.test(init)
        && (mac.match(/\brecordingFormat\s*=[^=]/g) || []).length === 1,   /* #46 r1 m-4: ONE assignment in the file — any other puts the tap back in a fixed format */
       '★★ A1 (office walk #1084, log 20:25:22 "Failed to create tap due to format mismatch, <1 ch, 16000 Hz, Int16>"): the Mac recorder taps the mic in the INPUT NODE\'s own format (GetBusOutputFormat(0)) and converts to the codec\'s 16 kHz Int16 with AVAudioConverter — AVAudioEngine refuses any other tap format, so every Mac call ended at 0:00. The converter input is ONE-SHOT per tap (a second pull says NoDataNow — handing the same buffer again would DUPLICATE audio when macOS delivers a buffer smaller than the output), the output is sized from the frames that arrived, and a 0 Hz / 0 ch input (no mic) throws a clear reason. tap format arg: ' + (tap && tap[2]));
-    const strip1 = (t) => t.replace(/^﻿/, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-    const iosP = strip1(rdX('Spixi/Platforms/iOS/SAudioPlayer.cs')), macP = strip1(rdX('Spixi/Platforms/MacCatalyst/SAudioPlayer.cs'));
-    ok(iosP === macP && !/GC\.Collect/.test(macP),
-      '★ A1: the Mac PLAYER is the iOS player, code-identical (only a comment differs) — the old Mac copy ran GC.Collect() + WaitForPendingFinalizers() in every buffer callback (~50 per second of a call) and had no playback catch-up');
+    ok(macUsesPhoneFile(root, 'SAudioPlayer.cs') && !/GC\.Collect/.test(stripCode(rdX('Spixi/Platforms/iOS/SAudioPlayer.cs'))),
+      '★ A1: the Mac compiles the iPhone player (Spixi.csproj), and no buffer callback of it runs GC.Collect()');
   }
 
   /* —— B1 + B15: the Mac idiom and the fetch background mode —— */
@@ -41861,16 +41860,15 @@ console.log('#1101–#1107 — session 1');
 
   /* —— E-W1 (#1114 (1), Mac walk crash: SIGSEGV in -[AVAudioNode dealloc] → AVAudioClock → RemoveRenderObserver) ——
    * Every AVAudioEngine IO-node read hands back a managed wrapper holding a retain. If the GC releases that wrapper
-   * AFTER the engine is disposed, the IO node's destructor touches the freed engine. The rule, all 4 Apple files:
+   * AFTER the engine is disposed, the IO node's destructor touches the freed engine. The rule, all 3 Apple files (the Mac compiles the iPhone player):
    * the node is read ONCE into a field, and stop() disposes that field BEFORE the engine's Dispose(). */
   {
     const spec = [
-      ['Spixi/Platforms/MacCatalyst/SAudioPlayer.cs', 'audioEngine', ['outputNode', 'mainMixer'], ['OutputNode', 'MainMixerNode']],
       ['Spixi/Platforms/iOS/SAudioPlayer.cs', 'audioEngine', ['outputNode', 'mainMixer'], ['OutputNode', 'MainMixerNode']],
       ['Spixi/Platforms/MacCatalyst/SAudioRecorder.cs', 'audioRecorder', ['inputNode'], ['InputNode']],
       ['Spixi/Platforms/iOS/SAudioRecorder.cs', 'audioRecorder', ['inputNode'], ['InputNode']],
     ];
-    const r = {};
+    const r = { macUsesPhoneFile: macUsesPhoneFile(root, 'SAudioPlayer.cs') };
     for (const [pth, eng, fields, props] of spec) {
       const s = stripCode(rdS2(pth));
       const stopAt = s.indexOf('public void stop()');
@@ -41887,14 +41885,11 @@ console.log('#1101–#1107 — session 1');
           && new RegExp(fields[i] + ' = ' + eng + '\\.' + p + ';').test(s));
     }
     /* the per-buffer render-time read goes through the held field, never back through the engine */
-    for (const pth of ['Spixi/Platforms/MacCatalyst/SAudioPlayer.cs', 'Spixi/Platforms/iOS/SAudioPlayer.cs']) {
-      const s = stripCode(rdS2(pth));
-      r['held:' + pth.split('/')[2]] = /var outNode = outputNode;\s*using \(var lastRenderTime = outNode\?\.LastRenderTime\)/.test(s);
-    }
+    r.held = /var outNode = outputNode;\s*using \(var lastRenderTime = outNode\?\.LastRenderTime\)/.test(stripCode(rdS2('Spixi/Platforms/iOS/SAudioPlayer.cs')));
     /* (#46 r1 m7) the Mac recorder's "no usable microphone" throw releases the node wrapper first */
     r.failedStart = /inputNode\?\.Dispose\(\);\s*inputNode = null;\s*throw new Exception\("No usable microphone input format: " \+ recordingFormat\);/.test(stripCode(rdS2('Spixi/Platforms/MacCatalyst/SAudioRecorder.cs')));
     ok(Object.values(r).every(Boolean),
-      '★ E-W1 (#1114 (1), Mac + iPhone crash after calls — SIGSEGV in -[AVAudioNode dealloc]): in all 4 Apple audio files the IO-node wrappers (OutputNode · MainMixerNode · InputNode) are read ONCE into a field and stop() disposes them BEFORE the engine — a GC-released wrapper after the engine is gone was the crash — ' + JSON.stringify(r));
+      '★ E-W1 (#1114 (1), Mac + iPhone crash after calls — SIGSEGV in -[AVAudioNode dealloc]): in all 3 Apple audio files (the Mac compiles the iPhone player) the IO-node wrappers (OutputNode · MainMixerNode · InputNode) are read ONCE into a field and stop() disposes them BEFORE the engine — a GC-released wrapper after the engine is gone was the crash — ' + JSON.stringify(r));
   }
 
   /* —— G-1 (session 2): PresentHold — the platform's own "drawn" signal, one frame after it, a cap, fixed words —— */
@@ -42361,19 +42356,19 @@ console.log('#1101–#1107 — session 1');
     const si = stripCode(rdS2('Spixi/Utils/SharedItems.cs'));
     const and = stripCode(rdS2('Spixi/Platforms/Android/SThumbnail.cs'));
     const ios = stripCode(rdS2('Spixi/Platforms/iOS/SThumbnail.cs'));
-    const mac = stripCode(rdS2('Spixi/Platforms/MacCatalyst/SThumbnail.cs'));
     const win = stripCode(rdS2('Spixi/Platforms/Windows/SThumbnail.cs'));
     const sig = /public static byte\[\]\? makeJpeg\(string path, int maxPx\)/;
     const r = {
-      everyPlatform: [and, ios, mac, win].every((t) => sig.test(t) && /catch \(Exception\)\s*\{\s*return null;\s*\}/.test(t)),
+      macUsesPhoneFile: macUsesPhoneFile(root, 'SThumbnail.cs'),
+      everyPlatform: [and, ios, win].every((t) => sig.test(t) && /catch \(Exception\)\s*\{\s*return null;\s*\}/.test(t)),
       /* bounded: the full-size bitmap is never built */
       androidBounds: /new BitmapFactory\.Options \{ InJustDecodeBounds = true \}/.test(and) && /InSampleSize = sample/.test(and)
         && /while \(\(bounds\.OutWidth \/ \(sample \* 2\) >= maxPx && bounds\.OutHeight \/ \(sample \* 2\) >= maxPx\)\s*\|\| Math\.Max\(bounds\.OutWidth, bounds\.OutHeight\) \/ sample > MaxLongSide\)\s*\{\s*sample \*= 2;\s*\}/.test(and)
         && /private const int MaxLongSide = 2048;/.test(and)   /* (#46 r1 A4 / M8) both sides bounded */
         && and.indexOf('InJustDecodeBounds = true') < and.indexOf('InSampleSize = sample') && !/DecodeByteArray|ReadAllBytes/.test(and),
-      appleBounds: [ios, mac].every((t) => /CGImageSource\.FromUrl\(url\)/.test(t) && /MaxPixelSize = maxPx \* 2,/.test(t) && /src\.CreateThumbnail\(0, opts\)/.test(t) && !/ReadAllBytes|UIImage\.FromFile/.test(t)),
+      appleBounds: /CGImageSource\.FromUrl\(url\)/.test(ios) && /MaxPixelSize = maxPx \* 2,/.test(ios) && /src\.CreateThumbnail\(0, opts\)/.test(ios) && !/ReadAllBytes|UIImage\.FromFile/.test(ios),
       windowsScaled: /ScaledWidth = sw,/.test(win) && /ScaledHeight = sh,/.test(win) && /decoder\.GetPixelDataAsync\(/.test(win) && /Math\.Min\(1\.0, \(double\)maxPx \/ Math\.Min\(w, h\)\)/.test(win),
-      local: ![and, ios, mac, win].some((t) => /http|NSUrl\.FromString|HttpClient|WebClient/i.test(t)),
+      local: ![and, ios, win].some((t) => /http|NSUrl\.FromString|HttpClient|WebClient/i.test(t)),
       wired: /byte\[\]\? jpeg = Spixi\.SThumbnail\.makeJpeg\(fi\.FullName, ThumbPx\);/.test(si) && /public const int ThumbPx = 160;/.test(si)
         && /public const int ThumbMaxCount = 60;/.test(si) && /public const long ThumbSourceMax = 20L \* 1024 \* 1024;/.test(si)
         && /if \(fi\.Length > ThumbSourceMax \|\| Array\.IndexOf\(imageExts, ext\) < 0 \|\| !ImageSniff\.looksLikeImage\(readHead\(fi\.FullName\)\)\)/.test(si),

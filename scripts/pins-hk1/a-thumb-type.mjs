@@ -10,16 +10,17 @@
  * It does NOT use the shared stripCode: it masks comments itself (`mask` below — comments become spaces, newlines
  * stay), so every reported `file:line` is the line of the RAW file. Strings are kept as they are; the code inside an
  * interpolation hole (`$"{…}"`) is read as code. What it holds (3 checks):
- *   1 + 2 — each SThumbnail file: the header-size read `… props = src.GetProperties(0);` is typed in a spelling that
+ *   1 — the SThumbnail file of the iPhone: the header-size read `… props = src.GetProperties(0);` is typed in a spelling that
  *           compiles — `CoreGraphics.CGImageProperties` (with or without `?`), the same with `global::` in front, or
  *           `var` — the guard after it still reads props.PixelWidth / props.PixelHeight through PhotoRules.pixelsOk,
  *           the file has no bare `CGImageProperties`, and nothing in it is declared `ImageIO.CGImageProperties`.
- *   3     — the sweep, cases derived from the tree (#771): EVERY .cs file (any letter case of the extension) under
+ *   2 — the Mac compiles that same file (Spixi.csproj; Platforms/MacCatalyst has none of that name).
+ *   3 — the sweep, cases derived from the tree (#771): EVERY .cs file (any letter case of the extension) under
  *           `Spixi/` and `Spixi-PushService/` (bin / obj skipped) in which both namespaces are in scope uses the name
  *           only qualified, and no file declares anything as `ImageIO.CGImageProperties`. "In scope" = a `using X;`
  *           or `using global::X;` in the file, a `global using X;` anywhere in the same project, a
  *           `<Using Include="X" />` item in the project file, or (CoreGraphics only) `<ImplicitUsings>enable` there —
- *           the Apple SDKs' implicit usings carry CoreGraphics. The sweep must find the two SThumbnail files (never
+ *           the Apple SDKs' implicit usings carry CoreGraphics. The sweep must find the SThumbnail file (never
  *           vacuous). A UTF-8 BOM at the start of a file is dropped before the read (128 of the 268 files have one).
  * Known limits (#46 r1 P-6, r2 n1 / n2):
  *   · raw string literals (`"""…"""`, `$$"""…"""`) are read as ordinary text, so a quote count inside one can shift
@@ -31,6 +32,8 @@
  *   · a dangling symlink under the swept folders makes the read throw (ENOENT) — the smoke stops loudly, it does not pass.
  * The pin reads text: it cannot prove that the line compiles — the next iPhone / Mac build does.
  * Deliberate breaks: docs/review-brief-hk1.md § 5 (B1–B5 of the build, M1–M6 of #46 round 1, the round-2 reader's breaks). */
+import { macUsesPhoneFile } from '../lib/mac-uses-phone-file.mjs';
+
 export default async function (h) {
   const { ok, root, readFileSync, readdirSync, existsSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');   // BOM off, CRLF → LF
@@ -84,7 +87,7 @@ export default async function (h) {
   const lineOf = (t, i) => t.slice(0, i).split('\n').length;
   const hits = (f, t, re) => [...t.matchAll(re)].map((m) => f + ':' + lineOf(t, m.index));
 
-  /* ── 1 + 2: the two files ── */
+  /* ── 1: the file · 2: the Mac compiles it ── */
   const TYPE = '(?:var|(?:global::)?CoreGraphics\\.CGImageProperties\\s*\\??)';   // `?` optional: both spellings compile
   const READ = new RegExp('(?<![\\w.])' + TYPE + '\\s+props\\s*=\\s*src\\.GetProperties\\(0\\)\\s*;');
   const GUARD = new RegExp(READ.source + '\\s*if\\s*\\(\\s*props\\s*!=\\s*null\\s*&&\\s*!SPIXI\\.PhotoRules\\.pixelsOk\\(\\s*props\\.PixelWidth\\s*\\?\\?\\s*0\\s*,\\s*props\\.PixelHeight\\s*\\?\\?\\s*0\\s*\\)\\s*\\)\\s*\\{\\s*return\\s+null\\s*;\\s*\\}');
@@ -99,11 +102,10 @@ export default async function (h) {
       imageIoTyped: hits(f, t, IO_TYPED),
     };
   };
-  for (const [os, f] of [['iOS', 'Spixi/Platforms/iOS/SThumbnail.cs'], ['Mac', 'Spixi/Platforms/MacCatalyst/SThumbnail.cs']]) {
-    const r = one(f);
-    ok(r.bothImported && r.readCompiles && r.oneRead && r.guardKept && r.bare.length === 0 && r.imageIoTyped.length === 0,
-      '★ HK1 SThumbnail (' + os + '): the header-size read names its type in a spelling that compiles — `CoreGraphics.CGImageProperties? props = src.GetProperties(0);` (with or without `?`; or `global::CoreGraphics.…`; or `var`) — because the file imports CoreGraphics AND ImageIO and the bare name does not compile on ' + os + ' (ambiguous, office walk #1459); it is the ONE read, the pixelsOk guard still follows it, and nothing is declared as `ImageIO.CGImageProperties` — ' + JSON.stringify(r));
-  }
+  const r = one('Spixi/Platforms/iOS/SThumbnail.cs');
+  ok(r.bothImported && r.readCompiles && r.oneRead && r.guardKept && r.bare.length === 0 && r.imageIoTyped.length === 0,
+    '★ HK1 SThumbnail: the header-size read names its type in a spelling that compiles — `CoreGraphics.CGImageProperties? props = src.GetProperties(0);` (with or without `?`; or `global::CoreGraphics.…`; or `var`) — because the file imports CoreGraphics AND ImageIO and the bare name does not compile (ambiguous, office walk #1459); it is the ONE read, the pixelsOk guard still follows it, and nothing is declared as `ImageIO.CGImageProperties` — ' + JSON.stringify(r));
+  ok(macUsesPhoneFile(root, 'SThumbnail.cs'), '★ HK1 SThumbnail (Mac): the Mac compiles the iPhone file, so the same read stands in both builds');
 
   /* ── 3: the sweep — both projects, scope per project ── */
   const walk = (dir, out) => {
@@ -134,14 +136,14 @@ export default async function (h) {
   }
   const sweep = {
     projects,
-    findsBoth: inScope.includes('Spixi/Platforms/iOS/SThumbnail.cs') && inScope.includes('Spixi/Platforms/MacCatalyst/SThumbnail.cs'),
+    findsIt: inScope.includes('Spixi/Platforms/iOS/SThumbnail.cs'),
     bare,
     imageIoTyped: ioTyped,
   };
-  const good = sweep.findsBoth && projects.length === 2 && bare.length === 0 && ioTyped.length === 0;
+  const good = sweep.findsIt && projects.length === 2 && bare.length === 0 && ioTyped.length === 0;
   /* #46 r2 n7: the file counts change with every new .cs file, so they stay OUT of a green row's name (a stable name);
      a red row carries them, with the list of files that have both namespaces in scope */
   if (!good) { sweep.files = counts; sweep.bothInScope = inScope; }
   ok(good,
-    '★ HK1 sweep: no .cs file under Spixi/ or Spixi-PushService/ that has both CoreGraphics and ImageIO in scope (a using in the file, a global using in the project or its project file, implicit usings) uses the bare name `CGImageProperties` (write `CoreGraphics.CGImageProperties`), and no file declares anything as `ImageIO.CGImageProperties`; the sweep sees the two SThumbnail files — ' + JSON.stringify(sweep));
+    '★ HK1 sweep: no .cs file under Spixi/ or Spixi-PushService/ that has both CoreGraphics and ImageIO in scope (a using in the file, a global using in the project or its project file, implicit usings) uses the bare name `CGImageProperties` (write `CoreGraphics.CGImageProperties`), and no file declares anything as `ImageIO.CGImageProperties`; the sweep sees the SThumbnail file — ' + JSON.stringify(sweep));
 }

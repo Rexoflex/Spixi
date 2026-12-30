@@ -1,3 +1,4 @@
+// The Mac compiles this file too (Spixi.csproj, target SpixiMacUsesAppleWebViewHandler): a change here changes both.
 using CoreGraphics;
 using Foundation;
 using ImageIO;

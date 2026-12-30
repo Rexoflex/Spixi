@@ -4,6 +4,8 @@
  * captured at the Location impl, the C# answers are executeUiCommand pushes); the C# guards (MAUI-bound, nothing can
  * execute them here) are pinned on stripCode source; the pure rules they call are EXECUTED by scripts/csh
  * (ViewerRulesTests.cs). Deliberate breaks (#802): see the hand-back. */
+import { macUsesPhoneFile } from '../lib/mac-uses-phone-file.mjs';
+
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -269,17 +271,17 @@ export default async function (h) {
       viResultCap: /if \(jpeg == null \|\| !ViewerRules\.viewerJpegOk\(jpeg\.Length, MaxJpegBytes\)\)/.test(vi) && /return "data:image\/jpeg;base64," \+ Convert\.ToBase64String\(jpeg\);/.test(vi),
       viNoLog: !/Logging\./.test(vi),
     });
-    /* the four platform decoders: the viewer entry exists, bounded, q82 */
+    /* the platform decoders (the Mac compiles the iPhone file): the viewer entry exists, bounded, q82 */
     const and = cs('Spixi/Platforms/Android/SThumbnail.cs');
     const ios = cs('Spixi/Platforms/iOS/SThumbnail.cs');
-    const mac = cs('Spixi/Platforms/MacCatalyst/SThumbnail.cs');
     const win = cs('Spixi/Platforms/Windows/SThumbnail.cs');
     const sig = /public static byte\[\]\? makeViewerJpeg\(string path, int maxEdge\)/;
     Object.assign(r, {
-      allFour: [and, ios, mac, win].every((t) => sig.test(t)),
+      macUsesPhoneFile: macUsesPhoneFile(root, 'SThumbnail.cs'),
+      allPlatforms: [and, ios, win].every((t) => sig.test(t)),
       androidBounded: /int sample = SPIXI\.PhotoRules\.decodeSample\(longSide, maxEdge\);/.test(and)   /* ★ S9 A1 re-base (#1244): the sample keeps the decode ≥ maxEdge, < 2 × maxEdge (PhotoRules.decodeSample, csh S9MediaTests) */ && /InJustDecodeBounds = true/.test(and.slice(and.indexOf('makeViewerJpeg')))
         && /applyOrientation\(m, exifOrientation\(path\)\);/.test(and) && /Compress\(Bitmap\.CompressFormat\.Jpeg!, 82, ms\)/.test(and),
-      appleBounded: [ios, mac].every((t) => /MaxPixelSize = Math\.Min\(maxEdge, MaxLongSide\),/.test(t) && /CreateThumbnailWithTransform = true,/.test(t.slice(t.indexOf('makeViewerJpeg'))) && /AsJPEG\(0\.82f\)/.test(t)),
+      appleBounded: /MaxPixelSize = Math\.Min\(maxEdge, MaxLongSide\),/.test(ios) && /CreateThumbnailWithTransform = true,/.test(ios.slice(ios.indexOf('makeViewerJpeg'))) && /AsJPEG\(0\.82f\)/.test(ios),
       windowsBounded: /ScaledWidth = sw,\s*ScaledHeight = sh,/.test(win.slice(win.indexOf('makeViewerAsync'))) && /SPIXI\.ViewerRules\.orientBgra\(raw, \(int\)sw, \(int\)sh, orientation, out int ow, out int oh\)/.test(win)
         && /new BitmapTypedValue\(0\.82, Windows\.Foundation\.PropertyType\.Single\)/.test(win),
     });

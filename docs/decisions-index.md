@@ -1557,3 +1557,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3501 | The automatic download of photos asks its own setting only; "Load pictures and GIFs" is about pictures from the web; a new or restored account starts with both off. |
 | #3502 | Computer: the menu of a message taller than the window stands beside the three dots or the pointer; everything else as before. |
 | #3503 | The review. |
+
+### One file for the iPhone and the Mac: player, clipboard image, thumbnail (`lean5`, 2026-12-30, #3541–#3542, L496, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3541 | The Mac compiles `SAudioPlayer.cs`, `SClipboardImage.cs` and `SThumbnail.cs` of `Platforms/iOS`; a change of one of them changes both; the checks ask that the Mac compiles the iPhone file. |
+| #3542 | The review. |

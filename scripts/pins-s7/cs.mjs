@@ -64,6 +64,8 @@
  *   onVoicePlay: drop the no-row `pushVoiceState(idHex, "error", …)`                    → r1 play gates (+ V7/V8 verbs)
  *   isVoiceFileRow: drop the fileSize fallback                                          → V3 voice file */
 // ★ photo1a re-base (2026-11-17): r1 waveform gates C# `thrown` (★ photo1a #46 r7 (2026-11-18): the store is BACK — the call is `voiceInfoFor(job.fm, job.id, job.gen, out notYet, out _)`, switch OFF = voiceInfoOf; a throw still answers `error` once) · `unsent` (the PO-1 builtCmd branch sits between the unchanged re-check and the OLD statements) — same claims, new shape.
+import { macUsesPhoneFile } from '../lib/mac-uses-phone-file.mjs';
+
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -129,7 +131,7 @@ export default async function (h) {
   const APP = stripCode(rd('Spixi/App.xaml.cs'));
   const PLAT = ['Android', 'iOS', 'MacCatalyst', 'Windows'];
   const recOf = (p) => stripCode(rd('Spixi/Platforms/' + p + '/SAudioRecorder.cs'));
-  const plyOf = (p) => stripCode(rd('Spixi/Platforms/' + p + '/SAudioPlayer.cs'));
+  const plyOf = (p) => stripCode(rd('Spixi/Platforms/' + (p === 'MacCatalyst' ? 'iOS' : p) + '/SAudioPlayer.cs'));   // the Mac compiles the iPhone player (macPlayer below)
   /* the page's voice section: from its first constant to the end of askCapabilitiesOnce */
   const secAt = SCP.indexOf('private const int VoiceInfoQueueMax = 128;');
   const askAt = SCP.indexOf('private void askCapabilitiesOnce()');
@@ -369,9 +371,10 @@ export default async function (h) {
     });
     const noCatchup = PLAT.every((p) => /if\s*\(\s*voiceMode\s*\)\s*\{/.test(bodyOf(plyOf(p), p === 'Windows' ? 'public void onDecodedData(byte[] data)' : p === 'Android' ? 'public void onDecodedData(short[] data)' : 'public void onDecodedData(float[] data)')));
     const platOk = PLAT.every((p) => per[p].rec && per[p].ply);
-    ok(own && iface && platOk && andMedia && andRec && apple && noCatchup,
+    const macPlayer = macUsesPhoneFile(root, 'SAudioPlayer.cs');
+    ok(macPlayer && own && iface && platOk && andMedia && andRec && apple && noCatchup,
       'playback media mode C#: VoiceClips makes its OWN SAudioRecorder / SAudioPlayer (never Instance(), never start(codec)) and starts them with startVoiceMessage (VoiceCodec.BitrateBps); every platform implements both, start(codec) resets the voice mode and the call keeps 24 000 (Android: RESTRICTED_LOWDELAY + VOICE_COMMUNICATION); a voice clip plays as Android USAGE_MEDIA / the iOS + Mac Playback category (the loudspeaker), with no catch-up — '
-      + JSON.stringify({ own, iface, per, andMedia, andRec, apple, noCatchup }));
+      + JSON.stringify({ macPlayer, own, iface, per, andMedia, andRec, apple, noCatchup }));
   });
 
   /* ———— bounded: the recorder batches, the waveform decode, the playback and the kept store all have a ceiling ———— */

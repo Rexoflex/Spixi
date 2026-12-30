@@ -107,7 +107,7 @@ You need: Windows.
    Then: Close the browser.
 2. **Windows:** Go to **Account** › **Backup**. Read the date above the button. Press **Back up now**. A window of Windows asks for the place. Press Cancel there.
    You should see: The button still says **Back up now**. The date did not change. No message comes.
-   If it is different: It says **Backed up**, or a message comes: mark Fail and write the words.
+   If it is different: The BUTTON says **Backed up**, or a message comes: mark Fail and write the words.
 3. **Windows:** Go to **Account** › **How to use Spixi**. Click the second step, then the fifth.
    You should see: One opens while the other one closes. It glides, it does not jump.
 4. **Windows:** Go to **Apps**, click the three dots of an app, then **App details**. Press the Tab key until **Advanced** has a frame. Press the Enter key, then the Space key.
@@ -211,13 +211,14 @@ You need: Windows, A52s.
    **A52s:** Hold that first photo in the chat, tap **Delete**, then **Delete** in the question.
    You should see: Windows: the open photo goes by itself, and the other photo of the two is there.
    If it is different: Say if the photo stayed, and if it is still in the chat after you close it.
+   Then: Put **Download photos automatically** back to your old value on both devices.
 5. **A52s:** Send two small files (a text or a PDF) to Windows.
-   **Windows:** Download both in the chat: the round button with the arrow down. Go to **Account** › **Downloads**. Click the first file with the left button.
-   You should see: A program of Windows opens that file.
+   **Windows:** Download both in the chat: the round button with the arrow down. Go to **Account** › **Downloads**. Click one of the two files that you just downloaded with the left button.
+   You should see: A program of Windows opens it.
    Then: Close the program.
 6. **Windows:** Click the same file with the right button: it is marked, and a bar comes. Press **Show in chat**.
    You should see: The chat with the A52s, at the message of that file.
-7. **Windows:** Go to **Account** › **Downloads**. Click the other file with the right button and press **Delete** in the bar. In the question **Delete this file?** press **Delete**. Open the chat with the A52s.
+7. **Windows:** Go to **Account** › **Downloads**. Click the other one of these two files with the right button and press **Delete** in the bar. In the question **Delete this file?** press **Delete**. Open the chat with the A52s.
    You should see: Only that file leaves the list. The other files stay. In the chat the message of that file no longer shows the file as saved on this PC.
    If it is different: Another file left the list, or the list is empty: mark Fail and write what you see.
 
@@ -288,7 +289,7 @@ You need: Windows, A52s.
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step start
    ```
    You should see: The line `spixiUserFolder = SpixiWalkT13A`. Then the welcome screen of Spixi.
-   If it is different: Red text: do what it says. Your test account opens: close Spixi, do the last step of ACC-3 and tell the main chat.
+   If it is different: Red text: do what it says. It says N/A: run the line of this card with `-Step start`, then go on with Part 4. Your test account opens: close Spixi, do the last step of ACC-3 and tell the main chat.
 2. **Windows:** Click **Create new account**. Name AH Walk, a photo that you know again (photo 1), password P1 (10 characters or more: write it down). Click **Create my account**.
    You should see: AH Walk opens.
 3. **Windows:** Go to **Account** › **My address**: the QR code shows.
@@ -459,7 +460,7 @@ You need: Windows, A52s, Ubuntu on the PC.
    You should see: The list goes up, and the messages of that thread come up a little into their place. The back button closes only the list. You are still in the chat.
 5. **A52s:** Tap the name, then **Main chat**. Go up to the start of the chat.
    You should see: The card about encryption is there, as before.
-6. **Windows:** Open the chat of the agent and click the name. Click **Main chat**. Click the name again, then click a message beside the card. Press the Tab key until the name has a blue frame, then the Enter key, the arrow down key two times, then the Enter key.
+6. **Windows:** Open the chat of the agent and click the name. Click **Main chat**. Click the name again, then click a message beside the card. The keys need the main chat and two threads here too. It has fewer: click **New thread**, write a word and send it, until there are two. Then go to **Main chat**. Press the Tab key until the name has a blue frame, then the Enter key, the arrow down key two times, then the Enter key.
    You should see: A card with round corners under the name. The chat beside it does not get dark. A click beside it closes it. With the keys: the frame starts on **Main chat** and goes down two rows. After Enter that thread is there and the frame is on the name.
 7. **Windows:** Make the window as narrow as it goes and click the name. Then make it wide. Go to **Chats** and click **Agents** over the list.
    You should see: The card has a small space on both sides, and no text is cut at its edge. In the wide window: the grey answers and the message field have one line on the left and on the right. The list shows the agent.
@@ -483,7 +484,7 @@ You need: A52s, Windows.
 
 1. **A52s:** Open a thread of the agent, not the main chat. Press the plus button, then **App invite**, and pick an app. Wait 10 seconds. Go back with the back button.
    You should see: The app opens. Then the same thread again. After about one second the line **Added to your main chat.** comes and stays for more than 3 seconds.
-   If it is different: No line comes: mark Fail and name the device. That is important for us.
+   If it is different: No line comes: mark Fail and name the device. That is important for us. There is no app on this device: skip it and write it in the note.
 2. **A52s:** Tap the name at the top.
    You should see: The row **Main chat** says **App invite**.
 3. **Windows:** Do steps 1 and 2 there too.
@@ -585,6 +586,7 @@ Result: Pass / Fail / N/A · note:
 
 | What | Why |
 |---|---|
+| HERMES of train 12 | it needs your real agent; still owed, no part of this train |
 | LOOK-IN of train 12 | not walked yet: it stands in the part "If you have time" |
 | the rest of M-FONT (the font of the phone) and of AGENT (Working, Stop) | walked and passed with train 12, on 29 December |
 | smooth1 S-OPEN steps 3 and 4 (Payments in Chat info, Paste link in Add app) | the same function as the steps of the guide; a test of the page holds each place |

@@ -773,9 +773,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style><!-- c-callin rides the overlay stack -->
 <style data-src="../styles/components/call-screen.css">
-/* ★ #1074 (call premium) — the shared call backdrop + e2e chip, and c-callscreen, the
-   EXPANDED in-call view (Damir's pick B/F). Dark call ground in both themes (tokens.css
-   §4 --call-*). Phone: full screen. Desktop: a centered card over a dim.            */
+/* The ground of every call page with the chip for encryption, and c-callscreen, the large view of a call. Dark
+   in both themes (--call-* in tokens.css). On a phone the whole screen, on desktop a card in the centre over a
+   dimmed page. */
 
 /* ——— the caller's colour behind the ring and the call screen ——— */
 .c-callbg {
@@ -785,7 +785,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   background: var(--call-ground);
   pointer-events: none;
 }
-/* identity hue: --av-c1/--av-c2 come from .c-idhue[data-hue] (avatar.css, #591) */
+/* the colour of the person (.c-idhue in avatar.css) */
 .c-callbg::before {
   content: '';
   position: absolute;
@@ -795,7 +795,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
     radial-gradient(circle at 20% 92%, color-mix(in srgb, var(--av-c2) 30%, transparent), transparent 55%);
   filter: blur(40px);
 }
-/* a real photo: the photo itself, heavily blurred and dimmed (the Telegram/iOS grammar) */
+/* With a photo: the photo itself, strongly blurred and dimmed. */
 .c-callbg__img {
   position: absolute;
   inset: -10%;
@@ -803,7 +803,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   height: 120%;
   object-fit: cover;
   filter: blur(48px) saturate(1.1) brightness(0.6);
-  opacity: 0.35;    /* #46 r1 MINOR-3: a bright photo must not wash out the white ink */
+  opacity: 0.35;    /* a bright photo must not take the contrast from the white ink */
 }
 /* a scrim at the foot keeps the controls on a steady ground whatever the colour */
 .c-callbg::after {
@@ -843,12 +843,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   padding: calc(var(--safe-top, 0px) + var(--spacing-12)) calc(var(--safe-right, 0px) + var(--spacing-20)) calc(var(--safe-bottom, 0px) + var(--spacing-32)) calc(var(--safe-left, 0px) + var(--spacing-20));
 }
 .c-callscreen__card > :not(.c-callbg) { position: relative; }   /* content above the backdrop */
-/* ★ #1080 F10 (walk C.12, Damir picked B of a rendered 2-way): the card ↔ full call screen switch is no
-   longer instant — the expanded view FADES IN with a slight scale (0.96 → 1) over the call ground (phone)
-   or the scrim (desktop), on the house curve; the way back is the minimised card's own fade-in
-   (callbar.css, data-open). CSS only — the stage geometry is C#'s and snaps as before. data-open is set
-   two frames after mount (call-screen.js, with a backstop); reduced motion shows it at once. The true
-   "grow" (A) is the post-freeze follow-up: it needs a transparent phone stage and C# sequencing. */
+/* The change from the small call card to this page fades in with a slight growth; the way back is the entrance
+   of the small card (callbar.css). data-open is set two frames after the mount (call-screen.js). The size of
+   the native stage belongs to C# and changes at once. Under reduced motion the page is there at once. */
 .c-callscreen__card {
   opacity: 0;
   transform: scale(0.96);
@@ -964,13 +961,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 :root[data-desktop] .c-callscreen__controls .c-callctl { width: 52px; height: 52px; }
 :root[data-desktop] .c-callscreen__end { width: 120px; height: 52px; }
 
-/* ★ E-W5 (#1114 (5), the Mac walk: a SQUARE behind the BIG ring card, not behind the mini card). The desktop cards
-   clip with `overflow: hidden` + `border-radius: 24px`, and macOS WebKit does not apply that rounded clip to a
-   COMPOSITED descendant — the backdrop's `filter: blur()` layers (.c-callbg::before, .c-callbg__img, inset −20 % /
-   −10 %) are composited, so their square corners paint past the card's round ones. The mini card has no backdrop,
-   which matches. The backdrop now clips ITSELF with a clip-path (WebKit applies a clip-path to composited content as
-   a mask on that layer) and takes the card's radius. On the backdrop, not the card: a clip-path on the card would
-   also cut the card's own box-shadow. Desktop only (the phone ring is full-screen, no corners). */
+/* On desktop the ground clips itself. The card has overflow: hidden and round corners, but WebKit on the Mac
+   does not clip a layer with a blur by them, and its square corners would show. A clip-path does it, on the
+   ground and not on the card, where it would cut the shadow of the card. */
 :root[data-desktop] .c-callin__card > .c-callbg,
 :root[data-desktop] .c-callscreen__card > .c-callbg {
   border-radius: inherit;
@@ -979,11 +972,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style>
 <style data-src="../styles/components/call-overlay.css">
-/* c-callin — incoming call (★ #1074 premium, Damir's pick A/E). The caller's colour
-   behind them (c-callbg, call-screen.css), the e2e chip, a large avatar with a ring
-   pulse, the quiet row (Silence · Message), then Decline / Accept. Dark call ground in
-   both themes (tokens.css §4 --call-*). Call layer (z-60, above modals like the card it
-   hands over to). Phone: full screen. Desktop: a centered card (the stage is full-window). */
+/* c-callin: the page of an incoming call: the colour of the caller as the ground (call-screen.css), the chip
+   for encryption, a large avatar with a pulse, Silence and Message, then Decline and Accept. Dark in both
+   themes (--call-* in tokens.css). It lies above every modal. On a phone the whole screen, on desktop a card. */
 
 .c-callin {
   position: absolute;
@@ -1150,8 +1141,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   :root:not([data-desktop]) .c-callin__name { font-size: var(--font-size-heading-md); line-height: var(--line-height-heading-md); }
 }
 
-/* ═════ DESKTOP (#264 → #1074): a centered card over a dim — the phone halves
-   composition reads stretched in a wide window. The stage is full-window. */
+/* ═════ Desktop: a card in the centre over a dimmed page, because the phone layout would be stretched in a wide
+   window. */
 :root[data-desktop] .c-callin {
   align-items: center;
   justify-content: center;
@@ -1176,7 +1167,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 /* ——— decline with a message (a c-sheet above the ring) ———
    The ring is z-60, above the overlay scrim; the sheet rides above the ring and the
    ring dims itself while it is open (call-overlay.js sets [data-sheet]). */
-/* one class, loaded after overlay.css — wins the tie by source order; `.c-sheet` itself keeps ONE z-index everywhere (#506②) */
+/* One class, and this sheet comes after overlay.css, so it wins by order; `.c-sheet` keeps one z-index
+   everywhere. */
 .c-declinemsg-sheet { z-index: calc(var(--z-60) + 2); }
 .c-callin[data-sheet] .c-callin__card::after {
   content: '';
@@ -1252,12 +1244,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style>
 <style data-src="../styles/components/callbar.css">
-/* c-callbar — the MINIMISED in-call CARD (★ #1074, Damir's pick D1: the dark call ground
-   in both app themes; "below the top bar … a call card, not a full-bleed strip").
-   Production: the native CallPage stage IS the card (a rounded Border below the app's
-   top bar, CallPage.applyStageLayout), and call.html makes this element fill it edge to
-   edge. Standalone (demos): it floats as a rounded card under the host's top bar.
-   z-60: ABOVE modals — an active call never hides (DESIGN_SYSTEM.md §2). */
+/* c-callbar: the small card of a running call, dark in both themes. In the app the native stage is the card
+   (applyStageLayout in CallPage), and call.html lets this element fill it. In a demo it floats below the top
+   bar. It lies above every modal, because a running call must never be hidden. */
 
 .c-callbar {
   position: absolute;
@@ -1290,8 +1279,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   width: min(380px, calc(100% - 2 * var(--spacing-16)));
 }
 
-/* identity region: avatar + name / state line. A BUTTON only when onReturn (expand)
-   is wired (audit #257); otherwise inert. */
+/* The person and the state. A button only where a tap opens the call page (onReturn). */
 .c-callbar__main {
   flex: 1;
   min-width: 0;
@@ -1345,7 +1333,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 /* the round call controls (shared with c-callscreen) */
 .c-callctl {
   flex: none;
-  width: 44px;    /* #46 r1 MINOR-4: 44px touch target */
+  width: 44px;    /* a touch target of 44px */
   height: 44px;
   display: grid;
   place-items: center;

@@ -1,9 +1,6 @@
-/* c-callbar — the MINIMISED in-call CARD (★ #1074, Damir's pick D1: the dark call ground
-   in both app themes; "below the top bar … a call card, not a full-bleed strip").
-   Production: the native CallPage stage IS the card (a rounded Border below the app's
-   top bar, CallPage.applyStageLayout), and call.html makes this element fill it edge to
-   edge. Standalone (demos): it floats as a rounded card under the host's top bar.
-   z-60: ABOVE modals — an active call never hides (DESIGN_SYSTEM.md §2). */
+/* c-callbar: the small card of a running call, dark in both themes. In the app the native stage is the card
+   (applyStageLayout in CallPage), and call.html lets this element fill it. In a demo it floats below the top
+   bar. It lies above every modal, because a running call must never be hidden. */
 
 .c-callbar {
   position: absolute;
@@ -36,8 +33,7 @@
   width: min(380px, calc(100% - 2 * var(--spacing-16)));
 }
 
-/* identity region: avatar + name / state line. A BUTTON only when onReturn (expand)
-   is wired (audit #257); otherwise inert. */
+/* The person and the state. A button only where a tap opens the call page (onReturn). */
 .c-callbar__main {
   flex: 1;
   min-width: 0;
@@ -91,7 +87,7 @@
 /* the round call controls (shared with c-callscreen) */
 .c-callctl {
   flex: none;
-  width: 44px;    /* #46 r1 MINOR-4: 44px touch target */
+  width: 44px;    /* a touch target of 44px */
   height: 44px;
   display: grid;
   place-items: center;

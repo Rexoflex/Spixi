@@ -1,8 +1,6 @@
-/* c-callin — incoming call (★ #1074 premium, Damir's pick A/E). The caller's colour
-   behind them (c-callbg, call-screen.css), the e2e chip, a large avatar with a ring
-   pulse, the quiet row (Silence · Message), then Decline / Accept. Dark call ground in
-   both themes (tokens.css §4 --call-*). Call layer (z-60, above modals like the card it
-   hands over to). Phone: full screen. Desktop: a centered card (the stage is full-window). */
+/* c-callin: the page of an incoming call: the colour of the caller as the ground (call-screen.css), the chip
+   for encryption, a large avatar with a pulse, Silence and Message, then Decline and Accept. Dark in both
+   themes (--call-* in tokens.css). It lies above every modal. On a phone the whole screen, on desktop a card. */
 
 .c-callin {
   position: absolute;
@@ -169,8 +167,8 @@
   :root:not([data-desktop]) .c-callin__name { font-size: var(--font-size-heading-md); line-height: var(--line-height-heading-md); }
 }
 
-/* ═════ DESKTOP (#264 → #1074): a centered card over a dim — the phone halves
-   composition reads stretched in a wide window. The stage is full-window. */
+/* ═════ Desktop: a card in the centre over a dimmed page, because the phone layout would be stretched in a wide
+   window. */
 :root[data-desktop] .c-callin {
   align-items: center;
   justify-content: center;
@@ -195,7 +193,8 @@
 /* ——— decline with a message (a c-sheet above the ring) ———
    The ring is z-60, above the overlay scrim; the sheet rides above the ring and the
    ring dims itself while it is open (call-overlay.js sets [data-sheet]). */
-/* one class, loaded after overlay.css — wins the tie by source order; `.c-sheet` itself keeps ONE z-index everywhere (#506②) */
+/* One class, and this sheet comes after overlay.css, so it wins by order; `.c-sheet` keeps one z-index
+   everywhere. */
 .c-declinemsg-sheet { z-index: calc(var(--z-60) + 2); }
 .c-callin[data-sheet] .c-callin__card::after {
   content: '';

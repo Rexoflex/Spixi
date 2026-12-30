@@ -259,21 +259,16 @@
 
 </style>
 <style data-src="../styles/components/topbar.css">
-/* c-topbar — app top bar. Variants: root (logo/title left) · view (back + title).
-   Region tokens: surface/text/icon-topbar — hero screens override via .screen--hero
-   (DECISIONS.md #20). Height: --layout-bar-top. */
+/* c-topbar: the top bar. Variants: root (mark or title at the start), view (back and title), chat. Its colours
+   are the region tokens; a page with .screen--hero sets them again. */
 
 .c-topbar {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  /* iOS edge-to-edge (iOS-1/3/4): the bar OWNS the status-bar region — its surface
-     paints under the OS status bar and the content row sits below it. env() resolves
-     0 everywhere else (Windows/desktop; Android keeps native insets for now), and
-     WKWebView only populates it for a WebView actually touching the screen top —
-     desktop panes / phone-frame demos are untouched. border-box: grow the fixed
-     height by the same inset so the row keeps --layout-bar-top. */
-  height: calc(var(--layout-bar-top) + var(--safe-top, 0px));   /* ★ AND-7: Android's env() is cutout-only — --safe-top carries the real inset */
+  /* The bar owns the area of the status bar: its colour goes up under it and the content row sits below. The
+     height grows by the same inset, so the row keeps --layout-bar-top. Where no inset is reported it is 0. */
+  height: calc(var(--layout-bar-top) + var(--safe-top, 0px));   /* --safe-top holds the real inset; env() alone is not enough on Android */
   padding-top: var(--safe-top, 0px);
   padding-inline: var(--spacing-8);
   background: var(--surface-topbar);
@@ -297,63 +292,43 @@
   letter-spacing: var(--tracking-heading-sm);
 }
 
-/* root variant: logotype (mark + wordmark). Wordmark inherits the base title's
-   heading-sm — ALL screen titles are heading-sm (Damir 2026-07-02, #58): the
-   wordmark must fit the 28px mark, not overpower it. Only ink/weight/layout differ. */
+/* The root variant with mark and wordmark. The wordmark has the size of every screen title, so that it fits the
+   28px mark. */
 .c-topbar[data-variant="root"] { padding-inline: var(--spacing-16); }
 .c-topbar[data-variant="root"] .c-topbar__title {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
   font-weight: var(--font-weight-bold);
-  /* iOS-47 (#314): the display face moved OFF the title — it hit ANY root-variant
-     title text (the Apps tab rendered "Apps" in Sora) while #226/B1 reserves Sora
-     for the WORDMARK alone. The wordmark span rule below carries it. */
+  /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
+     below. */
 }
-/* ★ I-5 (Damir, 2026-08-15): ONLY THE LOGOTYPE KEEPS THE ACCENT.
-   The accent ink used to sit on the root VARIANT, and root is what every tab screen
-   uses — so Apps, Wallet and Account all inherited a brand colour meant for the
-   wordmark alone. Pushed screens use the `view` variant, which has no colour rule, so
-   those were already correct.
-   ★ The fix REMOVES a colour rather than adding one. A plain root title now inherits
-   --text-topbar from .c-topbar, which resolves to the same primitives as
-   --text-neutral-01 (neutral-950 light / neutral-100 dark, tokens.css) — exactly what
-   Damir asked for — AND it keeps working inside the Wallet hero, where --text-topbar
-   correctly becomes --text-on-hero. Hard-setting --text-neutral-01 here would have
-   given the right colour on four screens and broken the fifth.
-   The flag is set by topbar.js's logotype branch; see the note there for why not :has(). */
-/* ★ L18 (Damir, 2026-08-31): the ink is now a ROLE, --text-logotype — brand blue in
-   light (byte-identical: the role aliases --text-action-default) and neutral-01 in
-   dark. The theme answer lives in tokens.css; a [data-theme] selector here is the
-   shape #421 retired (tokens.css states the rule). */
+/* Only the logotype has a colour of its own, --text-logotype; topbar.js sets the mark data-logotype. A plain
+   root title inherits --text-topbar, which follows the page. Do not set a fixed text colour here. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-logotype] { color: var(--text-logotype); }
 .screen--hero .c-topbar[data-variant="root"] .c-topbar__title { color: var(--text-topbar); }
 
 .c-topbar__logo { display: block; flex: none; } /* inline SVG, currentColor from title */
 
-/* M16 title-state: the wordmark span can carry a LONG connectivity string
-   ("Connecting to Ixian Platform..." and longer in de/fr) — as a flex child it
-   hard-clips at the container edge without its own min-width:0 + ellipsis
-   (the container's text-overflow doesn't reach into flex children). */
+/* The span can hold a long connection text. As a flex child it needs its own min-width: 0 and ellipsis; those
+   of the container do not reach into it. */
 .c-topbar[data-variant="root"] .c-topbar__title > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* iOS-47: Sora scoped to the WORDMARK class alone (topbar.js logo branch) —
-   plain root titles (Apps; desktop Chats) render the system face, per #226/B1 */
+/* The display face is for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
 }
-/* iOS-48 (#314): while the title carries the CONNECTIVITY state (M16 swap) it is
-   UI text, not the wordmark — system face, regular contrast handled by ink. */
+/* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
+   UI font. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
 }
-/* iOS-48: animated ellipsis — three dots stepping so the state reads as LIVE.
-   Opacity keyframes on static glyphs (no text mutation → no aria-live spam; the
-   dots container is aria-hidden). Reduced motion: dots hold steady. */
+/* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
+   reader stays quiet. Under reduced motion the dots stand still. */
 .c-topbar__dots { display: inline; }
 .c-topbar__dots span {
   animation: topbar-dot 1.2s infinite;
@@ -369,37 +344,17 @@
   .c-topbar__dots span { animation: none; opacity: 1; }
 }
 
-/* ★ N19 (#428, Damir's dial 2026-08-19): the CONNECTING line — an animated gradient
-   sweeping along the bar's bottom edge.
-   ⚠ CONNECTING-ONLY, and that was the dial, not a shortcut. The alternative on the
-   table was a shared loading affordance, and #417 measured why not: during a
-   community-bot join essentially NOTHING reaches the shell (`n=0`), so a general
-   loading line would sit still through the exact 90 seconds it was hired for. The
-   connectivity state is different — C# pushes it (showWarning, xaml:1760/1781), the
-   shells already recognise it (M16/#59, CONNECTIVITY_TEXTS) and already render it as
-   a title-state. This is that same state's visual half, driven by the SAME attribute,
-   so the two can never disagree.
-   The attribute is set on the BAR by the shells beside the existing title swap
-   (home.html setChatsTitleState · chat.html applyConnectivity). It rides ::after
-   rather than border-image: the bar is `position: sticky` (a positioned value), so
-   the pseudo-element's containing block is the bar itself, and an absolutely
-   positioned strip cannot disturb the bar's height the way a thicker border would —
-   the height is `--layout-bar-top + --safe-top` and full bleed made that arithmetic
-   load-bearing (★ AND-7).
-   `inset-inline: 0` is the house logical grammar (media-bubble/reactions); the block
-   axis stays physical because `bottom` is correct in both writing directions.
-   The sweep is a moving background-position on an oversized gradient — one
-   compositable property, no layout, no repaint of the bar.
-   Reduced motion: the line HOLDS as a solid action-tinted rule. It must not vanish —
-   it is state, not decoration, and the title's own dots follow the same rule above. */
+/* The "connecting" line: a gradient that runs along the lower edge of the bar. It shows the state of the
+   connection and nothing else; home.html and chat.html set data-connecting-bar together with the text. It is on
+   ::after, because a thicker border would change the height of the bar. Only the background position moves.
+   Under reduced motion the line stands still but stays, because it is a state and not decoration. */
 .c-topbar[data-connecting-bar]::after {
   content: '';
   position: absolute;
   inset-inline: 0;
   bottom: 0;
   height: var(--outline-width-2);
-  /* ★ S11 A (#1262, Damir's pick B "blue to violet, one strip"): the sweep blends brand blue → indigo → violet
-     (tokens.css region A). The geometry, the animation and the reduced-motion rule below are unchanged. */
+  /* brand blue, indigo, violet (tokens.css) */
   background-image: linear-gradient(
     90deg,
     transparent 0%,
@@ -426,26 +381,22 @@
   }
 }
 
-/* view variant — secondary screens (app details, add, discover). Hairline below so the
-   sticky bar reads against the scrolling content, same language as the chat bar (Damir). */
+/* The view variant: a hairline below, so that the bar stands off the content that scrolls under it. */
 .c-topbar[data-variant="view"] {
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
 [data-theme="dark"] .c-topbar[data-variant="view"] { border-bottom-color: var(--outline-neutral-02); }
 
-/* chat variant — identity block (Damir 2026-07-03: name label-md, sub body-sm text-02).
-   Hairline below (not shadow — matches bottomnav/composer language) so the bar
-   reads against white incoming bubbles on the canvas. */
+/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar and the
+   composer, so that the bar stands off the white bubbles. */
 .c-topbar[data-variant="chat"] {
   gap: var(--spacing-12);
   padding-inline-end: var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* dark (audit r2): neutral-900 bar + neutral-800 hairline both vanish on the
-   primary-900 gradient top — one step up so the boundary reads in dark too */
+/* One step stronger in dark: the usual hairline equals the bar. */
 [data-theme="dark"] .c-topbar[data-variant="chat"] { border-bottom-color: var(--outline-neutral-02); }
-/* identity wrap — plain div normally; BUTTON when tappable (bot channel
-   selector / chat info, #86). Internal gap mirrors the chat-variant bar gap. */
+/* A plain div, or a button where a tap opens something (the channels, the chat info). */
 .c-topbar__identity-wrap {
   flex: 1;
   min-width: 0;
@@ -503,19 +454,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-topbar__actions { display: flex; align-items: center; gap: var(--spacing-4); }
 
-/* TEXT action (topbar.js `actions[].text`) — a labelled action, not a bare glyph.
-   Apps' lone "+" did not say what it did (Damir 2026-08-12); the label does.
-   Grammar: tonal size-32 pill so it reads as an action inside the 56px bar without
-   competing with the title. It hugs its label, so a long locale (de "App hinzufügen")
-   grows the pill and the TITLE yields — hence min-width:0 on the actions row too. */
-/* ★ The 62% cap lives on the ACTIONS ROW, not on the button. A percentage max-width
-   resolves against the containing block — and the button's containing block is the
-   shrink-to-fit actions row, i.e. the button's own width. That self-reference cut the
-   pill to 62% of its natural size and rendered "A…" on a 390px phone with room to
-   spare (caught in screenshot review). The row's containing block is the BAR, which
-   has a definite width, so the cap means what it says. A CLASS, not :has() — nothing
-   else in this stylesheet relies on :has() and a WebView without it would silently
-   drop the cap. */
+/* An action with a word and not only a glyph: a 32px tonal pill. It hugs its label; when a language needs a
+   long word, the title gives way, so the row of actions has min-width: 0. */
+/* The limit of 62 % stands on the row and not on the button: a percentage refers to the container, and the
+   container of the button is a row that is as wide as the button itself, which would cut the label. A class and
+   not :has(), which an older WebView would ignore. */
 .c-topbar__actions--text { min-width: 0; max-width: 62%; }
 .c-topbar .c-button.c-topbar__action--text {
   position: relative;
@@ -523,9 +466,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;
   max-width: 100%;
 }
-/* …and the TARGET is still 44px tall (§5b) even though the pill is drawn at 32: the
-   house hit-expander (c-splitpaste__dismiss / c-composer__attach precedent) grows the
-   pressable box block-wise only, so it never overlaps the neighbouring action. */
+/* Drawn at 32px, but the touch area is 44px high. It grows only up and down, so it never covers the next
+   action. */
 .c-topbar .c-button.c-topbar__action--text::after {
   content: '';
   position: absolute;
@@ -545,19 +487,15 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   color: var(--text-topbar);
 }
 
-/* bar buttons: ink via the button's private vars ONLY — a direct `color:` here
-   out-cascades button.css's :hover color (later sheet, equal specificity) and
-   freezes the ink. Rest ink = topbar region token; hover/pressed step to the
-   action ink for a visible affordance (Damir 2026-07-02, #49) */
+/* The ink goes only through the private variables of the button: a plain `color` here comes later than
+   button.css and would freeze the hover colour. At rest the ink of the bar, then the action ink. */
 .c-topbar .c-button[data-type="text"] {
   --_ink: var(--icon-topbar);
   --_ink-hover: var(--icon-action-hover);
   --_ink-pressed: var(--icon-action-pressed);
 }
-/* hero surfaces: ink stays pinned — blue action ink would clash with the gradient.
-   Backgrounds pinned too: button.css's neutral hover wash / tonal pressed fill are
-   near-white in light theme = invisible white-on-white icon on the hero gradient.
-   On-hero wash values match the demo's; token candidates at next Figma sync (#49) */
+/* On a hero the ink and the washes are fixed: the action blue would clash with the gradient, and the usual
+   washes are nearly white there. */
 .screen--hero .c-topbar .c-button[data-type="text"] {
   --_ink-hover: var(--icon-topbar);
   --_ink-pressed: var(--icon-topbar);
@@ -567,15 +505,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .screen--hero .c-topbar .c-button[data-type="text"]:active { background: var(--surface-wash-on-hero-pressed); }
 
-/* ★ N19 (#428): while the state is live the sweep IS the bottom border — the bar's
-   own hairline under it would read as a second line.
-   ⚠ THE PLACEMENT AND THE SECOND SELECTOR ARE BOTH LOAD-BEARING. This rule has to
-   sit AFTER the view/chat variant blocks above, which set the `border-bottom`
-   SHORTHAND at equal specificity (source order decides), and it needs the
-   [data-theme="dark"] twin because the dark overrides are (0,3,0) and would
-   otherwise out-specify a (0,2,0) reset — i.e. the hairline would keep painting in
-   dark only. Written the first time as one low-specificity rule high up in the file,
-   where it silently lost to all four. Pinned in smoke against computed style. */
+/* While the connecting line runs it is the lower border; the hairline of the bar would look like a second line.
+   This rule must stand after the variants above, which set the border with the same weight, and it needs the
+   dark twin, because the dark rules above weigh more. */
 .c-topbar[data-connecting-bar],
 [data-theme="dark"] .c-topbar[data-connecting-bar] { border-bottom-color: transparent; }
 

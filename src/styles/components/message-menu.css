@@ -1,23 +1,20 @@
-/* c-msgmenu — message context menu content (batch 3, §5b sheet-based).
-   Rendered inside c-sheet (overlay.css owns the sheet/scrim); this file owns
-   only the menu content: quick-react row + action list. */
+/* c-msgmenu: the content of the message menu, the row of quick reactions and the list of actions. The sheet and
+   the scrim around it are in overlay.css. */
 
-.c-msgmenu { display: flex; flex-direction: column; gap: var(--menu-gap); }   /* ★ Session I (sheet 6): 4, was spacing-8 */
+.c-msgmenu { display: flex; flex-direction: column; gap: var(--menu-gap); }
 
 .c-msgmenu__reacts {
   display: flex;
   justify-content: space-between;
   gap: var(--spacing-4);
-  padding: var(--spacing-2) var(--spacing-8) var(--spacing-4);   /* ★ Session I (sheet 6): was 4 / 8 / 8 */
+  padding: var(--spacing-2) var(--spacing-8) var(--spacing-4);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* ★★ L2 (#641): the delivery detail — a quiet caption, not a control. It sits
-   between the react row and the actions, so it reads as information about the
-   message the menu belongs to. `--spacing-8` matches the react row's own inset
-   and the border below it separates it from the actions the same way. */
+/* The delivery detail of the message: a quiet line of information between the emoji row and the actions, not a
+   control. */
 .c-msgmenu__detail {
   margin: 0;
-  padding: 0 var(--spacing-8) var(--spacing-4);   /* ★ Session I (sheet 6): was 8 below */
+  padding: 0 var(--spacing-8) var(--spacing-4);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   letter-spacing: var(--tracking-body-sm);
@@ -26,7 +23,7 @@
 }
 
 .c-msgmenu__react {
-  width: var(--menu-row-h);            /* ★ Session I (sheet 6): 40, was --size-target-min 44 */
+  width: var(--menu-row-h);
   height: var(--menu-row-h);
   display: flex;
   align-items: center;
@@ -45,9 +42,9 @@
   .c-msgmenu__react:hover { background: var(--surface-interactive-hover); transform: scale(1.12); }
 }
 .c-msgmenu__react:active { background: var(--surface-interactive-pressed); }
-/* ★ S8 (#1232, #46 r1 X6): one reaction per person, not removable (Core). Once I reacted the row holds ONLY my emoji,
-   pressed AND aria-disabled: the tonal ground, no hover / scale / press feedback, default cursor. No opacity / filter
-   (the stacking-context gate). */
+/* A person has one reaction, and it cannot be taken back. After it the row holds only that emoji, pressed and
+   aria-disabled: the tonal ground, no hover, scale or press, the default cursor. No opacity or filter here:
+   either makes a stacking context. */
 .c-msgmenu__react[aria-pressed="true"] { background: var(--surface-action-tonal-default); }
 .c-msgmenu__react[aria-disabled="true"] { cursor: default; }
 @media (hover: hover) and (pointer: fine) {
@@ -55,14 +52,14 @@
   .c-msgmenu__react[aria-pressed="true"]:hover { background: var(--surface-action-tonal-default); }
 }
 .c-msgmenu__react[aria-disabled="true"]:active { background: transparent; }
-.c-msgmenu__react[aria-pressed="true"]:active { background: var(--surface-action-tonal-default); }   /* ★ X6: mine (pressed AND aria-disabled, no scale via the rule above) keeps its ground */
+.c-msgmenu__react[aria-pressed="true"]:active { background: var(--surface-action-tonal-default); }   /* my own reaction keeps its ground */
 
 .c-msgmenu__list { display: flex; flex-direction: column; }
 .c-msgmenu__item {
   display: flex;
   align-items: center;
-  gap: var(--menu-row-gap);            /* ★ Session I (sheet 6): 10, was spacing-12 */
-  min-height: var(--menu-row-h);       /* ★ Session I (sheet 6): 40 (TG's row), was --size-target-min 44 — §5b's 44 TARGET survives: the rows are stacked edge to edge inside the sheet, so a finger on a 40 row still lands on a 40+ slop of the same list (no gap between rows), and the sheet's own padding closes the ends */
+  gap: var(--menu-row-gap);
+  min-height: var(--menu-row-h);       /* the rows stand edge to edge, so a finger always lands on one of them */
   padding: 0 var(--spacing-8);
   border: 0;
   border-radius: var(--radius-12);
@@ -82,13 +79,12 @@
 }
 .c-msgmenu__item:active { background: var(--surface-interactive-pressed); }
 
-/* destructive group last, error ink (§5b) */
+/* The destructive actions come last, in red. */
 .c-msgmenu__item[data-destructive] { color: var(--text-error); }
 .c-msgmenu__item[data-destructive] svg { color: var(--icon-error); }
 
-/* —— delete-chat modal content (row-menu openDeleteFlow, redesigned after F5):
-   peer avatar + name header (no mistake WHO) + the delete-option checkboxes.
-   Rendered inside c-modal (overlay.css owns the dialog chrome). —— */
+/* The question "Delete chat": the avatar and the name of the other side, so that it is clear whose chat goes,
+   and the options to tick. It stands in a c-modal (overlay.css). */
 .c-delete-chat { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-delete-chat__peer {
   display: flex;
@@ -113,10 +109,8 @@
   line-height: var(--line-height-body-md);
   color: var(--text-neutral-02);
 }
-/* ★ A7 (Damir, Batch A 2026-08-24): the option rows are the GROUP-CREATION checkbox
-   grammar — a pressable row with the trailing 24px select circle (the contacts-shell
-   pickerRow recipe, --icon-neutral-03 ring, filled --surface-action-default on
-   aria-checked) — not the off-brand native <input type=checkbox>. */
+/* An option is a row that can be pressed, with a round 24px check at its end, as in "New group"; not the
+   checkbox of the browser. */
 .c-delete-chat__opts { display: flex; flex-direction: column; }
 .c-delete-chat__opt {
   display: flex;
@@ -138,8 +132,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .c-delete-chat__opt:disabled { cursor: default; }
-/* loop r1: the fixed-on "Delete chat" row is a STATEMENT of what happens, not an inert
-   control — its label keeps full ink (dimming it read 2.57:1); the static circle says fixed */
+/* The row "Delete chat" that is always on says what will happen, so its label keeps the full ink (dimmed it
+   reads 2.57:1). The circle does not move and shows that it is fixed. */
 .c-delete-chat__opt-label { flex: 1; min-width: 0; }
 .c-delete-chat__check {
   flex: none;
@@ -167,9 +161,8 @@
   outline-offset: 1px;
 }
 
-/* ★ A5 (Damir's shape, Batch A): the REMOVE-CONTACT bottom sheet — peer header, the
-   honest body, the shared-groups strip (multi-select "leave first" rows) and the two
-   actions. Rendered inside c-sheet (overlay.css owns the sheet chrome). */
+/* The sheet "Remove contact": the head with the person, the text, the shared groups that can be left first, and
+   two buttons. It stands in a c-sheet (overlay.css). */
 .c-remove-contact { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-remove-contact__groups {
   display: flex; flex-direction: column; gap: var(--spacing-4);
@@ -216,144 +209,32 @@
   line-height: var(--line-height-body-sm);
   color: var(--text-error);
 }
-/* REMOVE-CONTACT SPEC 2 (Damir, 2026-08-28): "Keep contact" and "Leave 1 & remove"
-   read as different KINDS of thing rather than as two choices. They are the HOUSE
-   two-button footer now, byte-identical to .c-modal__actions: equal width, wrap, and
-   NO min-width:0 — with flex-basis 0 a used min of 0 makes every item's hypothetical
-   size 0, so the wrap could never fire and the long label spilled past its button
-   instead of dropping to its own full-width row. The 2:1 override that made the CTA
-   double-width is gone with it; that WAS the size difference. */
+/* Two equal buttons that wrap, as in .c-modal__actions. No min-width: 0: with a flex-basis of 0 the row would
+   never wrap, and a long label would run out of its button. */
 .c-remove-contact__actions { display: flex; flex-wrap: wrap; gap: var(--spacing-8); justify-content: flex-end; }
 .c-remove-contact__actions .c-button { flex: 1 1 0; }
 
-/* —— #506② / iOS-62: the long-pressed message is PROMOTED above the scrim ————
-   Damir on device: "you cannot see what you are acting on." #492 shipped the cheap
-   half — a ring on a bubble left UNDER the scrim — and the device killed it:
-   measured 2.01:1 against the bubble beneath --surface-scrim (rgba(17,18,19,.6))
-   versus 5.98:1 above it. No colour survives a 60% wash, so this is not a tint that
-   needs tuning; the node has to come out from under the scrim. That is the §5b
-   anchored presentation, and it is what iMessage does.
-
-   ⚠ The ROW lifts, not the bubble. Reactions overlap the bubble corner by design
-   (#65) and the avatar and sender label belong to the same message — lifting the
-   bubble alone would leave its own reactions stranded behind the scrim, which is a
-   worse version of the bug being fixed.
-
-   ⚠ PRECONDITION — A RULE FOR EVERY STYLESHEET, NOT AN OBSERVATION ABOUT THIS ONE.
-   No ancestor between the lifted row and the host may create a stacking context.
-   The row lifts to z-42 to clear the z-40 scrim. A stacking context on an ancestor
-   caps the lift inside that ancestor, and the row drops back under the scrim.
-   The failure is SILENT: nothing logs, and the ring still paints.
-   The ancestors today are `.c-chat-canvas` (position:relative, z-index auto,
-   overflow:hidden) and the scroller from `.c-chat-canvas > *` (position:relative
-   only). Overflow alone creates no stacking context. Both still CLIP the lifted row
-   to their own box, which is correct: the message stays inside the log.
-   ⚠ Do NOT add any of these to `.c-chat-canvas`, to the scroller (`.messages`,
-   `.u-scroll`), or to any ancestor of them. Each one creates a stacking context on
-   its own: `z-index` other than auto, `transform`, `translate`, `rotate`, `scale`,
-   `perspective`, `filter`, `-webkit-filter`, `backdrop-filter`, `clip-path`,
-   `mask-image` (or the `mask` shorthand), `opacity` below 1, `mix-blend-mode`,
-   `isolation: isolate`, `contain: paint|layout|strict|content`,
-   `content-visibility: auto|hidden`, `view-transition-name`, `position: sticky` and
-   `position: fixed`.
-   `translate`, `rotate` and `scale` are the easy ones to miss. They are the
-   individual transform properties. They read like plain geometry, and they cost the
-   same stacking context a `transform` shorthand does.
-   ⚠ This rule has been broken once. `chat-flow.css` had
-   `.c-chat-canvas[data-flow] { z-index: 0; }` for the Live flow canvas, which
-   killed the lift for that one pattern style (#46 loop MAJOR-2). The flow canvas
-   now paints by TREE ORDER at z-index auto and needs no context. Add a new one and
-   you repeat the defect.
-   ⚠ THE ONE THAT LOOKS SAFE AND IS NOT. `message-bubble.css:29` puts
-   `opacity: var(--chat-pattern-opacity)` on `.c-chat-canvas::before`, and
-   `chat-pattern.css:56` puts `mask-image` on the same pseudo-element. A pseudo-
-   element carries its own box, so both of those are correct where they stand: the
-   HOST keeps z-index auto and the lift still clears the scrim.
-   Move either declaration up onto `.c-chat-canvas` — an editor "tidying the layer",
-   or making the whole canvas dim — and the host becomes a stacking context. The
-   long-press lift then dies silently on EVERY pattern style, not one. If the tile
-   needs to fade, fade the pseudo-element, never the host.
-
-   ⚠ pointer-events: none is NOT decoration. With the row above the scrim, a tap on
-   the highlighted message would hit the MESSAGE instead of the scrim, and light
-   dismiss — every other overlay's way out — would stop working on the one element
-   the user is looking at. Dead to hit-testing, the tap falls through to the scrim
-   exactly as it did before the lift. The lifted message is a picture, like
-   iMessage's snapshot; the menu is what is interactive. */
+/* A long-pressed message is raised above the scrim (z-42 over z-40), because under it nothing can be seen. The
+   row is raised and not the bubble, so that its reactions and its avatar come along. No ancestor inside the
+   chat may make a stacking context (z-index, transform, filter, opacity, mask, isolation, contain, sticky …):
+   the row would silently stay under the scrim. The pattern may use opacity and a mask, because it is on
+   ::before. The row takes no pointer, so a tap on it reaches the scrim and closes the menu. */
 [data-menu-lift] {
   position: relative;
   z-index: var(--z-42);
   pointer-events: none;
-  /* ★ Session AE (#940): a row inside the composer's band carries an INLINE per-row mask
-     (chat.html composerFadePass — the fade behind the composer). The pressed message must be
-     crisp above the scrim, so the lift drops it; !important because the mask is an inline
-     style, which no ordinary declaration outranks. `none` is not a stacking declaration
-     (PIN-B exempts it) and the lift's own z-index already makes this row a context. */
+  /* A row near the composer has an inline mask (composerFadePass in chat.html). The raised message must be
+     whole, and only !important beats an inline style. */
   -webkit-mask-image: none !important;
   mask-image: none !important;
 }
 
-/* ★★ #589 (Damir F5 2026-08-26) — THE LIFTED ROW IS NOT PROMINENT IN DARK MODE.
-   And the audit found the reason is older and larger than the report.
-
-   THE GROUND HAS ALWAYS BEEN DEAD CODE. #572 put `background: --surface-screen` on
-   `.c-swipe`, but `.c-swipe__content` (chats-swipe.css) is a positioned child that
-   FILLS the wrapper and already paints that same `--surface-screen`, opaquely. A
-   positioned child paints above its parent's background, so the wrapper's ground was
-   never visible — and painting the list's own colour is exactly the "same colour as
-   the list" Damir is looking at. Every ordinary mobile row is wrapped (home.html
-   passes pin + mute), so this is the normal case, not an edge.
-
-   ⚠ MY FIRST FIX LANDED AT THE SAME DEAD ALTITUDE — a `z-index: -1` wash on
-   `.c-swipe`, still under that opaque child. It would have changed nothing visible,
-   which is worse than the bug it answered, because the pin would have gone green.
-
-   FIXED BY MOVING THE PAINT TO THE ELEMENT THAT SHOWS, and by making it ONE OPAQUE
-   TOKEN rather than a translucent wash. `--surface-neutral-02` is the neutral raised
-   fill, one perceptual level off `--surface-screen` in BOTH themes
-   (neutral-50 / neutral-800). Damir asked for "the neutral press fill"; the literal
-   press token is an ALPHA (`--surface-press-row-hover`) and it cannot be used here —
-   above a 0.7 scrim a translucent row reads as the dim itself, which is the whole
-   reason the ground exists. This is the same neutral, one level, opaque.
-
-   ⚠ It also removes a defect the wash version would have introduced: the row's own
-   press layer (`base.css .c-chatlist-item::before`, 0.05) is still filling when the
-   long press opens the menu, so a second 0.10 wash composited to ~0.15 for the first
-   several hundred milliseconds — a lift whose colour depends on how fast the menu
-   opened. One opaque paint has no such coupling.
-
-   ⚠ NOT a tonal fill, and that part of the old note stands: tonal reads as SELECTED,
-   the reading Batch E (c) removed on desktop for the same reason.
-
-   ★★ AND THE GROUND ALONE IS NOT ENOUGH IN DARK — the round-2 review measured it and
-   it is the point Damir actually raised. A scrim is BLACK: over the light list it
-   drops the surroundings to ~#575859 and one neutral step then reads at 6.2:1, but
-   over the dark list it can barely darken what is already near-black, so the same
-   step measures 1.10:1. For calibration, `--surface-pinned` composites to 1.15 in
-   dark and N56 shipped that as "a very light wash". A third one-token attempt would
-   land in the same place.
-   So the lifted row also takes the RING — the same 5.98:1 recipe `[data-menu-target]`
-   already uses on a lifted message (#492), which is scrim-independent because it does
-   not rely on the ground underneath. One recipe, two surfaces. */
-
-/* ★ #572 ③ (the E-3 dial) — THE CHAT ROW variant of the same lift.
-   `data-menu-lift="row"` is set by chats-row-menu.js on the `.c-swipe` wrapper
-   (its comment carries the stacking check for that chain). The rule above already
-   gives it the layer; a chat row needs TWO things a message row must not have:
-
-   ⚠ AN OPAQUE GROUND. `.c-chatlist-item` is `background: transparent`
-   (chatlist-item.css:11). Above a 0.7 scrim a transparent row reads as the dim
-   itself — the exact "I cannot see what I am acting on" this fixes. A message row
-   stays transparent on purpose: only the BUBBLE should show, never a plate around
-   it. That is why the selector matches the value and not the bare attribute.
-
-   ⚠ ITS OWN RADIUS. The row is full-bleed inside the list; standing alone above the
-   scrim it must read as one card, the same radius the desktop press wash uses. */
-/* The WRAPPER keeps a ground of its own, and the review is why: `openChatRowMenu`
-   closes an open swipe drawer BEFORE it lifts, and `.c-swipe__content` springs back
-   over a 200ms transform. During that motion the region between the two action panels
-   is the WRAPPER — so dropping its paint showed a translucent band of scrim through a
-   row that is supposed to be lifted above it. It costs one declaration to keep. */
+/* A chat row (set by chats-row-menu.js on the .c-swipe wrapper) also needs a solid ground, because the row
+   itself is transparent and would look like the dim behind it. The ground is a neutral step: a tonal one would
+   say "selected". It also needs corners of its own. A message row stays transparent, so that only its bubble
+   shows. */
+/* Both elements are painted: the content covers the wrapper, but while an open swipe drawer springs back, the
+   wrapper shows between the panels. */
 :root:not([data-desktop]) .c-swipe[data-menu-lift="row"] {
   background-color: var(--surface-lift-row);
   border-radius: var(--radius-12);
@@ -362,92 +243,35 @@
   background: var(--surface-lift-row);
   border-radius: var(--radius-12);
 }
-/* ⚠ review MINOR-7: the lift falls back to the ROW itself when the swipe wrapper is
-   parked — a handshaking row is never wrapped (chats-shell.js), and neither is a row
-   with pin and mute both off. On that element the ground would out-specify the row's
-   own state fills, which is what the note above forbids: `--surface-pinned` (0,2,0)
-   and the `[aria-current]` tonal would both lose to a (0,3,0) shorthand. Guarded, so
-   a stateful row keeps its own paint and simply lifts without a new ground. */
-/* the UNWRAPPED fallback (a handshaking row; pin and mute both off) — the row is
-   the lift target itself and is transparent, so it takes the same paint directly. */
+/* A row without the swipe wrapper is raised itself and takes the same paint. A pinned or selected row keeps its
+   own ground, which this rule would beat. */
 :root:not([data-desktop]) .c-chatlist-item[data-menu-lift="row"]:not([data-pinned]):not([aria-current]) {
   background-color: var(--surface-lift-row);
   border-radius: var(--radius-12);
 }
-/* ⚠ THERE IS NO PRESS WASH HERE, and an earlier draft of this batch said there was.
-   The lift is an opaque ground plus a ring (above). The note below is what that
-   replaced, kept because half of it still holds. What was wrong: the scrim alone does
-   NOT isolate the row when the row's ground is the same colour as the list beneath it,
-   and in dark it barely isolates it at all. What is still true, and is why the ground
-   is the NEUTRAL step and not a tonal one: a TONAL fill reads as SELECTED, the reading
-   Batch E (c) removed on desktop for the same reason. Desktop keeps
-   `[data-dt-ctx-source]` and its own value; it has no scrim.
-   ⚠ The ground goes on the WRAPPER, never on `.c-chatlist-item`. The row keeps its
-   own state fills — `--surface-pinned`, the press sweep, `[aria-current]` — and
-   those are alpha layers that need something opaque behind them. Painting the item
-   instead would either lose the state or lose the ground. */
 
-/* ★★ #605 (Damir, 2026-08-27 — D2): THE RING ON THE CHAT ROW IS REMOVED.
-   His words: "it's not looking good, and it gets cut off on the sides. It's not
-   appropriate for a chat app and this action." The clipping identifies this ring and
-   not the message one: `.c-swipe` is full-bleed in the list and the scroller's
-   computed `overflow-x` cut the 5px spread at both screen edges. A message bubble
-   sits inside `.c-bubble-row`'s 16px inline padding and cannot be clipped, so the
-   message ring is UNTOUCHED here — flagged for Damir rather than assumed.
-
-   ⚠ THE RING WAS THE ONLY THING WORKING IN DARK, so it does not leave alone.
-   What replaces it is elevation and a genuinely lighter ground, and — the part that
-   actually matters — the row now really does escape the scrim on every platform
-   (chats-row-menu.js, the ghost). Measured on the tokens, in dark:
-     row against the UNDIMMED list          ΔL* 4.0   (the 1.10:1 the last round measured)
-     row against the DIMMED field, escaped  ΔL* 9.0
-     …and with the ground one step lighter  ΔL* 10.7
-   WCAG ratios are near 1 for all three because both colours are near-black and the
-   +0.05 flare term dominates — which is why the ratio was the wrong instrument for
-   this surface, and why the fix is the LAYER plus the step, not a colour. */
+/* A raised chat row has a shadow and no ring: the row is as wide as the list, so the edges of the screen would
+   cut a ring. */
 :root:not([data-desktop]) .c-swipe[data-menu-lift="row"],
 :root:not([data-desktop]) .c-chatlist-item[data-menu-lift="row"] {
   box-shadow: var(--elevation-3);
 }
 
-/* The ring, unchanged from #492 — it was never the wrong ring, only the wrong
-   layer. Above the scrim it reads at its measured 5.98:1.
-   ⚠ NO border-radius here. `inherit` would take the PARENT's radius and square off
-   every bubble the moment it is pressed; the box-shadow already follows whatever
-   radius the bubble itself carries. box-shadow rather than `border` because a
-   border would change the box and reflow the bubble under the user's finger. */
+/* The ring of a raised message (5.98:1 above the scrim). A shadow and not a border, because a border would move
+   the text. No border-radius here: the shadow follows the corners of the bubble. */
 [data-menu-target] {
-  box-shadow: 0 0 0 2px var(--brand-400), 0 0 0 5px rgba(118, 157, 255, 0.28); /* sanctioned: tokenise-candidate (#884 ③ `--surface-selected-wash` = primary-400 at alpha, Damir deferred) */
+  box-shadow: 0 0 0 2px var(--brand-400), 0 0 0 5px rgba(118, 157, 255, 0.28); /* sanctioned: tokenise-candidate `--surface-selected-wash`: primary-400 at a low strength */
   transition: box-shadow 120ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-menu-target] { transition: none; }
 }
 
-/* ★★ #606 (rows A2.1 / A2.2 / 12 / 15 — the FOURTH round, and the first with an iOS
-   device): THE LIFT IS NOW A GHOST, and it does not depend on winning a z-index race.
-   The three earlier rounds all raised `z-index` on the row and all were measured on
-   Android. On iOS the row does not lift at all, and on one row it sits BEHIND the dim.
-   The scrim is a child of `document.body`; the row is a descendant of a composited,
-   async-scrolled overflow container (`#chat-scroll`, and WKWebView's own scroll view
-   is disabled, so every `.u-scroll` is a real iOS scroller). Whether WebKit will hoist
-   a descendant out of that layer to clear a sibling of its scroller is exactly the
-   thing three rounds assumed and none proved.
-   So stop asking. `liftPressedRow` now also paints a positioned COPY of the row as a
-   SIBLING of the scrim — the same technique a native context menu uses, where the
-   pressed view is snapshotted. A sibling cannot lose a stacking contest to its
-   sibling, on any engine.
-   ★ It is purely ADDITIVE: the `data-menu-lift` hoist stays exactly as it is, the
-   ghost is opaque and covers the original pixel for pixel, and if the row cannot be
-   measured no ghost is made and the behaviour is today's. Nothing regresses on
-   Android; iOS gains the lift it never had.
-   ⚠ Geometry is set INLINE by the JS, deliberately: a `position: fixed` written here
-   would be a second declared value on a `[data-menu-lift]` rule, and the cascade pin
-   that keeps this whole family honest asserts one value per property across every
-   rule that matches. */
+/* The raised row is also painted as a copy beside the scrim (liftPressedRow in chats-row-menu.js). On iOS a row
+   inside a scroller cannot rise above an element outside of it, but a copy beside the scrim always can. The
+   script sets position and size inline; do not declare them here. */
 [data-menu-ghost] {
   margin: 0;
-  /* the ghost is a picture of a row, never a target — the scrim below it takes the
-     light-dismiss tap, exactly as it does for the hoisted original. */
+  /* the copy is a picture and never a target: a tap reaches the scrim */
   pointer-events: none;
 }

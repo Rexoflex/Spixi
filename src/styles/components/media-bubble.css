@@ -1,17 +1,17 @@
-/* c-mbubble — media tile (GIF/image) bubble (Damir 2026-07-03, #66 gap).
-   Tile takes the full bubble width; height from sender aspect-ratio, capped.
-   Preview = sender-embedded blurred thumb (P2P: no server unfurl). */
+/* c-mbubble: a picture in a bubble. The tile has the full width of its anchor, and the sender's sizes give the
+   height, up to a limit. The preview is a small blurred picture that the sender put into the message; nothing
+   is fetched from a server. */
 
 .c-mbubble {
   position: relative;
   display: block;
-  /* width lives on the ANCHOR (audit r4: the tile's 75% went cyclic against
-     the shrink-wrapped anchor and collapsed to ~0) */
+  /* The width is on the anchor: a percentage here would refer to an element that hugs this one, and collapse to
+     almost nothing. */
   width: 100%;
-  /* the 4:3 placeholder box before load / before sender dims (Damir F5 2026-07-08); the inline aspect-ratio overrides it */
+  /* 4:3 until the picture or the sizes are there; an inline aspect-ratio replaces it. */
   aspect-ratio: 4 / 3;
-  /* the card rail, never past ~half the scroll area (a portrait GIF ran under the composer, F5 2026-07-08) */
-  max-height: min(var(--layout-card-max), 45vh); /* #337: card rail — not the 680 desktop bubble raise */
+  /* Never higher than about half of the chat, or a tall picture would run under the composer. */
+  max-height: min(var(--layout-card-max), 45vh); /* the width of a card, not of a desktop text bubble */
   min-height: 96px;                     /* dimension-less messages still get a tile */
   padding: 0;
   border: 0;
@@ -19,7 +19,7 @@
   overflow: hidden;
   background: var(--surface-neutral-02);
   box-sizing: border-box;
-  /* ★ N81 (#422) → N82(b) (#427): the received hairline — transparent in both themes, kept as the one-line reversal hook */
+  /* the hairline of all received surfaces; transparent in both themes */
   box-shadow: inset 0 0 0 1px var(--border-bubble-received);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -40,21 +40,20 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  /* contain: the whole frame, never cropped (Damir F5 2026-07-08); the tile is sized to the natural aspect */
+  /* the whole picture, never cropped: the tile has the shape of the picture */
   object-fit: contain;
   opacity: 0;
   transition: opacity var(--duration-200) var(--easing-standard);
 }
 .c-mbubble[data-state="loaded"] .c-mbubble__img { opacity: 1; }
 
-/* reactions overlap-anchor: tile has overflow:hidden, so overhang pills
-   anchor to this wrapper instead (audit r3) */
+/* The anchor of the reactions: the tile clips, so pills that stand out hang on this wrapper. */
 .c-mbubble-anchor {
   position: relative;
   display: block;
-  /* the anchor is the flex item now — it carries the bubble width rule so
-     the tile's percentage has a definite base (audit r4) */
-  width: min(var(--bubble-max-pct), var(--layout-card-max)); /* #337: card rail (fixed-width anchor) */
+  /* The anchor is the flex item and carries the width of a bubble, so that the tile's percentage has a fixed
+     base. */
+  width: min(var(--bubble-max-pct), var(--layout-card-max)); /* the width of a card */
 }
 
 /* what a tap does (play / download / retry / the spinner), in the round button on a scrim (message-bubble.css .c-round) */
@@ -80,7 +79,7 @@
   animation: c-mbubble-spin 800ms linear infinite; /* sanctioned: continuous progress indicator (mirrors button spinner) */
 }
 @keyframes c-mbubble-spin { to { transform: rotate(360deg); } }
-/* parity with the button spinner's reduced-motion treatment (audit r3) */
+/* slower under reduced motion, like the spinner of a button */
 @media (prefers-reduced-motion: reduce) {
   .c-mbubble__spinner { animation-duration: 1600ms; }
 }
@@ -106,7 +105,7 @@
   padding: var(--spacing-2) var(--spacing-8);
   border-radius: var(--radius-full);
   background: var(--surface-scrim);
-  color: var(--text-on-scrim); /* mode-less (audit r3) */
+  color: var(--text-on-scrim); /* the same in both themes, like the scrim */
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   font-weight: var(--font-weight-semibold);
@@ -124,26 +123,25 @@
   font-weight: var(--font-weight-regular);
 }
 
-/* Sent remote-media tiles carry a 2px border in the outgoing-bubble colour so an
-   outgoing GIF/image reads as "yours", matching the sent bubble (Damir 2026-07-08). */
+/* My own picture has a border in the colour of a sent bubble, so that it reads as mine. */
 .c-bubble-row[data-direction="sent"] .c-mbubble {
   border: 2px solid var(--surface-bubble-sent);
-  /* ★ N81 (#422 MINOR-1): no incoming hairline on the sent side (it painted inside the 2px border) */
+  /* no hairline of a received surface inside that border */
   box-shadow: none;
 }
 
-/* iOS-17 (#283): the tile can be narrower than the anchor (fitTile) — hug the sent row's outer edge */
+/* A tile can be narrower than its anchor; it stays at the outer edge of a sent row. */
 .c-bubble-row[data-direction="sent"] .c-mbubble { margin-inline-start: auto; }
 
-/* ★★ A5 #1124 (#1133 (3)): an IMAGE FILE tile with no picture stands on the incoming bubble ground + its lift */
+/* A picture file without a picture yet stands on the ground of a received bubble, with its lift. */
 .c-mbubble[data-file] {
   background: var(--surface-bubble-received);
   color: var(--text-bubble-received);
-  /* ★ #1148 (2) edge per side: received = the incoming ground + the #989 outer hairline + lift; ★ #1151: 3px */
+  /* A received tile: the ground of the bubble as the edge, the hairline outside it and the lift. */
   border: 3px solid var(--surface-bubble-received);
   box-shadow: 0 0 0 1px var(--outline-hairline), var(--bubble-elevation);
 }
-/* my tile: the outgoing edge — the sent 3px frame (#1151; restated beside its pair) + the lift, no hairline */
+/* My tile: the edge in the colour of a sent bubble and the lift, no hairline. */
 .c-bubble-row[data-direction="sent"] .c-mbubble[data-file] { border: 3px solid var(--surface-bubble-sent); box-shadow: var(--bubble-elevation); }
 .c-mbubble[data-file]:disabled { cursor: default; }     /* transferring: no tap (the card's rule) */
 .c-mbubble[data-file]:not([data-file="offer"]) .c-mbubble__overlay { display: none; }   /* past the offer the face says what a tap does */
@@ -159,11 +157,11 @@
   text-align: center;
   pointer-events: none;
 }
-/* ★ #1147 (5): a quiet tile (data-quiet) hides its face; the picture or, after PHOTO_QUIET_MS, the face fades in */
+/* A quiet tile (data-quiet) hides its face; the picture fades in, or after PHOTO_QUIET_MS the face does. */
 .c-mbubble[data-file] .c-mbubble__file { transition: opacity var(--duration-200) var(--easing-standard); }
 .c-mbubble[data-quiet] .c-mbubble__file { opacity: 0; }
-/* ★ 7b (#1221) the grey ground: a layer under the img. #46 r2 m1+m2: shown on a QUIET tile only (quiet holds through
-   loaded); never-quiet = #1133 (3) white; quiet expiry fades it out with the face in. */
+/* The grey ground: a layer under the picture, only on a quiet tile. When the quiet time ends, it fades out
+   while the face comes in. */
 .c-mbubble[data-file]::before {
   content: "";
   position: absolute;
@@ -174,27 +172,28 @@
   transition: opacity var(--duration-200) var(--easing-standard);
 }
 .c-mbubble[data-file][data-quiet]::before,
-.c-mbubble[data-file="progress"][data-state="loaded"]::before { opacity: 1; }   /* #46 r3: my sending photo drops quiet at load — keep the ground under its fade */
-/* #46 r1 B-6: the face stays UNDER the fading picture, then hides at the fade's end */
-.c-mbubble[data-file] .c-mbubble__img { z-index: 1; object-fit: cover; }   /* #46 r1 B-m2: cover (no sliver) */
+.c-mbubble[data-file="progress"][data-state="loaded"]::before { opacity: 1; }   /* my picture that is being sent loses data-quiet when it has loaded; keep the ground under its fade */
+/* The face stays under the picture while that fades in, and hides at the end of the fade. */
+.c-mbubble[data-file] .c-mbubble__img { z-index: 1; object-fit: cover; }   /* cover, so that no thin edge stays free */
 .c-mbubble[data-state="loaded"] .c-mbubble__file {
   visibility: hidden;
   transition: visibility 0s linear var(--duration-200);
 }
-/* #46 r2 R2-1: MY sending photo keeps the face ON the picture, on a scrim (mode-less on-scrim inks) */
+/* On my picture that is being sent the face stays on top, on a scrim, with inks that are the same in both
+   themes. */
 .c-mbubble[data-file="progress"][data-state="loaded"] .c-mbubble__file {
   visibility: visible;
-  transition: opacity var(--duration-200) var(--easing-standard);   /* #1147 (5): from quiet, the scrim face fades in with the picture (was none: no fade existed) */
+  transition: opacity var(--duration-200) var(--easing-standard);   /* the face on the scrim fades in with the picture */
   z-index: 1;   /* above the picture (same layer, later in the tile); the stamp follows it, so it stays on top */
-  background: var(--surface-scrim-strong);   /* ★★ #1193 (#1168 A): darker, mode-less 0.72 (was --surface-scrim 0.6); on-scrim text over a white photo ≈ 7.2:1 (pins-s6/live) */
+  background: var(--surface-scrim-strong);   /* the darker scrim: its text reads 7.2:1 even over a white photo */
   color: var(--text-on-scrim);
 }
 .c-mbubble[data-file="progress"][data-state="loaded"] .c-mbubble__ring > .c-fbubble__icon { visibility: hidden; }
-/* #46 r3 R3-m1: a RE-BUILT tile whose picture this document already showed (media-bubble.js data-seen) shows it at
-   once — no fade from 0, no face lingering under it; the first show keeps both */
+/* A tile that is built again and whose picture was already shown (data-seen, media-bubble.js) shows it at once,
+   without a fade. */
 .c-mbubble[data-seen] .c-mbubble__img,
 .c-mbubble[data-seen][data-state="loaded"] .c-mbubble__file { transition: none; }
-/* #46 r3 R3-M1: the ring on the scrim takes the on-scrim ink — the accent reads < 3:1 on a dark scrim */
+/* the ring takes the ink for a scrim: the accent reads under 3:1 there */
 .c-mbubble[data-file="progress"][data-state="loaded"] .c-mbubble__ring { color: var(--icon-on-scrim); }
 .c-mbubble__cap {
   max-width: 100%;
@@ -218,7 +217,7 @@
   line-height: var(--line-height-body-xs);
   color: var(--text-neutral-02);
 }
-.c-mbubble[data-file="progress"][data-state="loaded"] .c-mbubble__hint { color: var(--text-on-scrim); }   /* #46 r2 R2-1: on the picture */
+.c-mbubble[data-file="progress"][data-state="loaded"] .c-mbubble__hint { color: var(--text-on-scrim); }   /* on the picture */
 /* B: the progress ring (.c-ring) around the document tile */
 .c-mbubble__ring {
   position: relative;
@@ -236,7 +235,7 @@
   background: transparent;
   color: var(--text-neutral-02);
 }
-/* the SENT tile's stamp: time + the delivery tick on one pill (#1028's grammar on the card) */
+/* The stamp of a sent tile: the time and the tick on one pill. */
 .c-mbubble__stamp {
   position: absolute;
   bottom: var(--spacing-4);
@@ -259,8 +258,8 @@
 }
 .c-mbubble__time, .c-mbubble__stamp { z-index: 2; }   /* above the face, also when that is a scrim */
 
-/* ★ #1170: the group head ABOVE a tile — the text row's .c-bubble__sender, indented by the bubble padding; a file card
-   sits in a column (the card rail) under it */
+/* The name of the sender above a tile in a group, in line with the text of a bubble. A file card stands in a
+   column under it. */
 .c-bubble__sender--tile {
   padding-inline: var(--bubble-pad-x);
   margin-bottom: var(--spacing-4);
@@ -271,14 +270,14 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  /* #46 r1 m2: a definite width (the card rail), so reactions.js measureOverlapFloor can grow a short card for its pills */
+  /* a fixed width, so that a short card can grow for its reactions (measureOverlapFloor in reactions.js) */
   width: min(var(--bubble-max-pct), var(--layout-card-max));
   max-width: 100%;
 }
 .c-tile-col > .c-fbubble { max-width: 100%; }
 
-/* ★★ S9 (#1244) → S11 G (#1263 a): the photo group = a MOSAIC (≤ 10) in rows of 1–4 on a 12-column grid; the ratio +
-   row heights come inline from media-bubble.js mosaicGeometry (sanctioned runtime geometry) */
+/* A group of photos is a mosaic of up to 10 in rows of 1 to 4, on a grid of 12 columns. The proportions come
+   inline from mosaicGeometry in media-bubble.js. */
 .c-mgrid-col { display: block; }
 .c-bubble-row[data-direction="sent"] .c-mgrid-col { margin-inline-start: auto; }
 .c-mgrid-box {
@@ -335,7 +334,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-mgrid .c-mbubble__ring > .c-fbubble__icon { display: none; }   /* the ring alone reads at cell size; the % sits under it */
 .c-mgrid > .c-mgrid__cell:not(:last-child) .c-mbubble__time,
 .c-mgrid > .c-mgrid__cell:not(:last-child) .c-mbubble__stamp { display: none; }
-/* ★ S11 G (#1263 a): past MOSAIC_MAX a passive "+N" label over the last cell (never a button or an event target) */
+/* With more photos a "+N" lies over the last cell; it is a label and never a target. */
 .c-mgrid__more {
   position: absolute;
   inset: 0;
@@ -413,7 +412,7 @@ div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
 }
 .c-mgrid .c-mbubble__time,
 .c-mgrid .c-mbubble__stamp { z-index: 3; }
-/* ★ S11 G (#1263 a): ONE button beside the album (a flex item: after it received, before it sent), never on the photos */
+/* One menu button beside the album (after a received one, before a sent one), never on the photos. */
 :root[data-desktop] .c-mgrid-row > .c-bubble-row__more {
   position: relative;
   left: auto;

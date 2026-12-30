@@ -205,21 +205,16 @@
 
 </style>
 <style data-src="../styles/components/topbar.css">
-/* c-topbar — app top bar. Variants: root (logo/title left) · view (back + title).
-   Region tokens: surface/text/icon-topbar — hero screens override via .screen--hero
-   (DECISIONS.md #20). Height: --layout-bar-top. */
+/* c-topbar: the top bar. Variants: root (mark or title at the start), view (back and title), chat. Its colours
+   are the region tokens; a page with .screen--hero sets them again. */
 
 .c-topbar {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  /* iOS edge-to-edge (iOS-1/3/4): the bar OWNS the status-bar region — its surface
-     paints under the OS status bar and the content row sits below it. env() resolves
-     0 everywhere else (Windows/desktop; Android keeps native insets for now), and
-     WKWebView only populates it for a WebView actually touching the screen top —
-     desktop panes / phone-frame demos are untouched. border-box: grow the fixed
-     height by the same inset so the row keeps --layout-bar-top. */
-  height: calc(var(--layout-bar-top) + var(--safe-top, 0px));   /* ★ AND-7: Android's env() is cutout-only — --safe-top carries the real inset */
+  /* The bar owns the area of the status bar: its colour goes up under it and the content row sits below. The
+     height grows by the same inset, so the row keeps --layout-bar-top. Where no inset is reported it is 0. */
+  height: calc(var(--layout-bar-top) + var(--safe-top, 0px));   /* --safe-top holds the real inset; env() alone is not enough on Android */
   padding-top: var(--safe-top, 0px);
   padding-inline: var(--spacing-8);
   background: var(--surface-topbar);
@@ -243,63 +238,43 @@
   letter-spacing: var(--tracking-heading-sm);
 }
 
-/* root variant: logotype (mark + wordmark). Wordmark inherits the base title's
-   heading-sm — ALL screen titles are heading-sm (Damir 2026-07-02, #58): the
-   wordmark must fit the 28px mark, not overpower it. Only ink/weight/layout differ. */
+/* The root variant with mark and wordmark. The wordmark has the size of every screen title, so that it fits the
+   28px mark. */
 .c-topbar[data-variant="root"] { padding-inline: var(--spacing-16); }
 .c-topbar[data-variant="root"] .c-topbar__title {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
   font-weight: var(--font-weight-bold);
-  /* iOS-47 (#314): the display face moved OFF the title — it hit ANY root-variant
-     title text (the Apps tab rendered "Apps" in Sora) while #226/B1 reserves Sora
-     for the WORDMARK alone. The wordmark span rule below carries it. */
+  /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
+     below. */
 }
-/* ★ I-5 (Damir, 2026-08-15): ONLY THE LOGOTYPE KEEPS THE ACCENT.
-   The accent ink used to sit on the root VARIANT, and root is what every tab screen
-   uses — so Apps, Wallet and Account all inherited a brand colour meant for the
-   wordmark alone. Pushed screens use the `view` variant, which has no colour rule, so
-   those were already correct.
-   ★ The fix REMOVES a colour rather than adding one. A plain root title now inherits
-   --text-topbar from .c-topbar, which resolves to the same primitives as
-   --text-neutral-01 (neutral-950 light / neutral-100 dark, tokens.css) — exactly what
-   Damir asked for — AND it keeps working inside the Wallet hero, where --text-topbar
-   correctly becomes --text-on-hero. Hard-setting --text-neutral-01 here would have
-   given the right colour on four screens and broken the fifth.
-   The flag is set by topbar.js's logotype branch; see the note there for why not :has(). */
-/* ★ L18 (Damir, 2026-08-31): the ink is now a ROLE, --text-logotype — brand blue in
-   light (byte-identical: the role aliases --text-action-default) and neutral-01 in
-   dark. The theme answer lives in tokens.css; a [data-theme] selector here is the
-   shape #421 retired (tokens.css states the rule). */
+/* Only the logotype has a colour of its own, --text-logotype; topbar.js sets the mark data-logotype. A plain
+   root title inherits --text-topbar, which follows the page. Do not set a fixed text colour here. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-logotype] { color: var(--text-logotype); }
 .screen--hero .c-topbar[data-variant="root"] .c-topbar__title { color: var(--text-topbar); }
 
 .c-topbar__logo { display: block; flex: none; } /* inline SVG, currentColor from title */
 
-/* M16 title-state: the wordmark span can carry a LONG connectivity string
-   ("Connecting to Ixian Platform..." and longer in de/fr) — as a flex child it
-   hard-clips at the container edge without its own min-width:0 + ellipsis
-   (the container's text-overflow doesn't reach into flex children). */
+/* The span can hold a long connection text. As a flex child it needs its own min-width: 0 and ellipsis; those
+   of the container do not reach into it. */
 .c-topbar[data-variant="root"] .c-topbar__title > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* iOS-47: Sora scoped to the WORDMARK class alone (topbar.js logo branch) —
-   plain root titles (Apps; desktop Chats) render the system face, per #226/B1 */
+/* The display face is for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
 }
-/* iOS-48 (#314): while the title carries the CONNECTIVITY state (M16 swap) it is
-   UI text, not the wordmark — system face, regular contrast handled by ink. */
+/* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
+   UI font. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
 }
-/* iOS-48: animated ellipsis — three dots stepping so the state reads as LIVE.
-   Opacity keyframes on static glyphs (no text mutation → no aria-live spam; the
-   dots container is aria-hidden). Reduced motion: dots hold steady. */
+/* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
+   reader stays quiet. Under reduced motion the dots stand still. */
 .c-topbar__dots { display: inline; }
 .c-topbar__dots span {
   animation: topbar-dot 1.2s infinite;
@@ -315,37 +290,17 @@
   .c-topbar__dots span { animation: none; opacity: 1; }
 }
 
-/* ★ N19 (#428, Damir's dial 2026-08-19): the CONNECTING line — an animated gradient
-   sweeping along the bar's bottom edge.
-   ⚠ CONNECTING-ONLY, and that was the dial, not a shortcut. The alternative on the
-   table was a shared loading affordance, and #417 measured why not: during a
-   community-bot join essentially NOTHING reaches the shell (`n=0`), so a general
-   loading line would sit still through the exact 90 seconds it was hired for. The
-   connectivity state is different — C# pushes it (showWarning, xaml:1760/1781), the
-   shells already recognise it (M16/#59, CONNECTIVITY_TEXTS) and already render it as
-   a title-state. This is that same state's visual half, driven by the SAME attribute,
-   so the two can never disagree.
-   The attribute is set on the BAR by the shells beside the existing title swap
-   (home.html setChatsTitleState · chat.html applyConnectivity). It rides ::after
-   rather than border-image: the bar is `position: sticky` (a positioned value), so
-   the pseudo-element's containing block is the bar itself, and an absolutely
-   positioned strip cannot disturb the bar's height the way a thicker border would —
-   the height is `--layout-bar-top + --safe-top` and full bleed made that arithmetic
-   load-bearing (★ AND-7).
-   `inset-inline: 0` is the house logical grammar (media-bubble/reactions); the block
-   axis stays physical because `bottom` is correct in both writing directions.
-   The sweep is a moving background-position on an oversized gradient — one
-   compositable property, no layout, no repaint of the bar.
-   Reduced motion: the line HOLDS as a solid action-tinted rule. It must not vanish —
-   it is state, not decoration, and the title's own dots follow the same rule above. */
+/* The "connecting" line: a gradient that runs along the lower edge of the bar. It shows the state of the
+   connection and nothing else; home.html and chat.html set data-connecting-bar together with the text. It is on
+   ::after, because a thicker border would change the height of the bar. Only the background position moves.
+   Under reduced motion the line stands still but stays, because it is a state and not decoration. */
 .c-topbar[data-connecting-bar]::after {
   content: '';
   position: absolute;
   inset-inline: 0;
   bottom: 0;
   height: var(--outline-width-2);
-  /* ★ S11 A (#1262, Damir's pick B "blue to violet, one strip"): the sweep blends brand blue → indigo → violet
-     (tokens.css region A). The geometry, the animation and the reduced-motion rule below are unchanged. */
+  /* brand blue, indigo, violet (tokens.css) */
   background-image: linear-gradient(
     90deg,
     transparent 0%,
@@ -372,26 +327,22 @@
   }
 }
 
-/* view variant — secondary screens (app details, add, discover). Hairline below so the
-   sticky bar reads against the scrolling content, same language as the chat bar (Damir). */
+/* The view variant: a hairline below, so that the bar stands off the content that scrolls under it. */
 .c-topbar[data-variant="view"] {
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
 [data-theme="dark"] .c-topbar[data-variant="view"] { border-bottom-color: var(--outline-neutral-02); }
 
-/* chat variant — identity block (Damir 2026-07-03: name label-md, sub body-sm text-02).
-   Hairline below (not shadow — matches bottomnav/composer language) so the bar
-   reads against white incoming bubbles on the canvas. */
+/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar and the
+   composer, so that the bar stands off the white bubbles. */
 .c-topbar[data-variant="chat"] {
   gap: var(--spacing-12);
   padding-inline-end: var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* dark (audit r2): neutral-900 bar + neutral-800 hairline both vanish on the
-   primary-900 gradient top — one step up so the boundary reads in dark too */
+/* One step stronger in dark: the usual hairline equals the bar. */
 [data-theme="dark"] .c-topbar[data-variant="chat"] { border-bottom-color: var(--outline-neutral-02); }
-/* identity wrap — plain div normally; BUTTON when tappable (bot channel
-   selector / chat info, #86). Internal gap mirrors the chat-variant bar gap. */
+/* A plain div, or a button where a tap opens something (the channels, the chat info). */
 .c-topbar__identity-wrap {
   flex: 1;
   min-width: 0;
@@ -449,19 +400,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-topbar__actions { display: flex; align-items: center; gap: var(--spacing-4); }
 
-/* TEXT action (topbar.js `actions[].text`) — a labelled action, not a bare glyph.
-   Apps' lone "+" did not say what it did (Damir 2026-08-12); the label does.
-   Grammar: tonal size-32 pill so it reads as an action inside the 56px bar without
-   competing with the title. It hugs its label, so a long locale (de "App hinzufügen")
-   grows the pill and the TITLE yields — hence min-width:0 on the actions row too. */
-/* ★ The 62% cap lives on the ACTIONS ROW, not on the button. A percentage max-width
-   resolves against the containing block — and the button's containing block is the
-   shrink-to-fit actions row, i.e. the button's own width. That self-reference cut the
-   pill to 62% of its natural size and rendered "A…" on a 390px phone with room to
-   spare (caught in screenshot review). The row's containing block is the BAR, which
-   has a definite width, so the cap means what it says. A CLASS, not :has() — nothing
-   else in this stylesheet relies on :has() and a WebView without it would silently
-   drop the cap. */
+/* An action with a word and not only a glyph: a 32px tonal pill. It hugs its label; when a language needs a
+   long word, the title gives way, so the row of actions has min-width: 0. */
+/* The limit of 62 % stands on the row and not on the button: a percentage refers to the container, and the
+   container of the button is a row that is as wide as the button itself, which would cut the label. A class and
+   not :has(), which an older WebView would ignore. */
 .c-topbar__actions--text { min-width: 0; max-width: 62%; }
 .c-topbar .c-button.c-topbar__action--text {
   position: relative;
@@ -469,9 +412,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;
   max-width: 100%;
 }
-/* …and the TARGET is still 44px tall (§5b) even though the pill is drawn at 32: the
-   house hit-expander (c-splitpaste__dismiss / c-composer__attach precedent) grows the
-   pressable box block-wise only, so it never overlaps the neighbouring action. */
+/* Drawn at 32px, but the touch area is 44px high. It grows only up and down, so it never covers the next
+   action. */
 .c-topbar .c-button.c-topbar__action--text::after {
   content: '';
   position: absolute;
@@ -491,19 +433,15 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   color: var(--text-topbar);
 }
 
-/* bar buttons: ink via the button's private vars ONLY — a direct `color:` here
-   out-cascades button.css's :hover color (later sheet, equal specificity) and
-   freezes the ink. Rest ink = topbar region token; hover/pressed step to the
-   action ink for a visible affordance (Damir 2026-07-02, #49) */
+/* The ink goes only through the private variables of the button: a plain `color` here comes later than
+   button.css and would freeze the hover colour. At rest the ink of the bar, then the action ink. */
 .c-topbar .c-button[data-type="text"] {
   --_ink: var(--icon-topbar);
   --_ink-hover: var(--icon-action-hover);
   --_ink-pressed: var(--icon-action-pressed);
 }
-/* hero surfaces: ink stays pinned — blue action ink would clash with the gradient.
-   Backgrounds pinned too: button.css's neutral hover wash / tonal pressed fill are
-   near-white in light theme = invisible white-on-white icon on the hero gradient.
-   On-hero wash values match the demo's; token candidates at next Figma sync (#49) */
+/* On a hero the ink and the washes are fixed: the action blue would clash with the gradient, and the usual
+   washes are nearly white there. */
 .screen--hero .c-topbar .c-button[data-type="text"] {
   --_ink-hover: var(--icon-topbar);
   --_ink-pressed: var(--icon-topbar);
@@ -513,15 +451,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .screen--hero .c-topbar .c-button[data-type="text"]:active { background: var(--surface-wash-on-hero-pressed); }
 
-/* ★ N19 (#428): while the state is live the sweep IS the bottom border — the bar's
-   own hairline under it would read as a second line.
-   ⚠ THE PLACEMENT AND THE SECOND SELECTOR ARE BOTH LOAD-BEARING. This rule has to
-   sit AFTER the view/chat variant blocks above, which set the `border-bottom`
-   SHORTHAND at equal specificity (source order decides), and it needs the
-   [data-theme="dark"] twin because the dark overrides are (0,3,0) and would
-   otherwise out-specify a (0,2,0) reset — i.e. the hairline would keep painting in
-   dark only. Written the first time as one low-specificity rule high up in the file,
-   where it silently lost to all four. Pinned in smoke against computed style. */
+/* While the connecting line runs it is the lower border; the hairline of the bar would look like a second line.
+   This rule must stand after the variants above, which set the border with the same weight, and it needs the
+   dark twin, because the dark rules above weigh more. */
 .c-topbar[data-connecting-bar],
 [data-theme="dark"] .c-topbar[data-connecting-bar] { border-bottom-color: transparent; }
 
@@ -3336,25 +3268,22 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 
 </style>
 <style data-src="../styles/components/file-tile.css">
-/* c-file-tile — the FILE TYPE TILE + the file name / meta type (★ S20G Q-1, #1414 queue, Damir): ONE look for the
-   Downloads rows (settings-app.js; settings.html + downloads.html) and chat info › Files (shared-items.js;
-   contact_details.html). Builder: createKindTile (file-tile.js). Moved verbatim from settings-app.css (S17 E #1336, the
-   render's values).
-   ★ S20G B-5 (#46 r1): its own sheet — settings / downloads linked all of shared-items.css (+9–10 KB dead) for it.
-   The tag's ground is the card the tile sits on: --surface-card by default, the settings card under Downloads, and the
-   row's hover / pressed ground in chat info (--file-tile-ground, set by the host). */
+/* c-file-tile: the tile with the type of a file, and the lines for its name and details, for the Downloads page
+   and the files on the chat info page (createKindTile in file-tile.js). The tag needs the ground that the tile
+   stands on: --surface-card by default; the page sets --file-tile-ground where it is another, also for hover
+   and press. */
 .c-file-tile {
   position: relative;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;                      /* sanctioned: the render's type tile */
+  width: 44px;                      /* sanctioned: the size of the tile */
   height: 44px;
   border-radius: 13px;
   background: var(--dl-tile-other);
   color: #fff;                      /* sanctioned: white glyph on the kind gradient */
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25);   /* sanctioned: a light at the top of the tile */
 }
 .c-file-tile[data-kind="image"] { background: var(--dl-tile-image); }
 .c-file-tile[data-kind="pdf"] { background: var(--dl-tile-pdf); }
@@ -3374,8 +3303,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   border-radius: 6px;
   background: var(--file-tile-ground, var(--surface-card));
   color: var(--text-neutral-01);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);   /* sanctioned: the render's own value (downloads-contributors-render.html / kit-render.html) — a picture ink, a lift or a scrim on art */
-  font-size: 9px;                   /* sanctioned: the render's format tag */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .2);   /* sanctioned: a small shadow on the tile */
+  font-size: 9px;                   /* sanctioned: the tag with the format */
   line-height: 1.4;
   font-style: normal;
   font-weight: var(--font-weight-bold);
@@ -3383,7 +3312,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 .c-file-name {
   color: var(--text-neutral-01);
-  font-size: 15.5px;                /* sanctioned: the render's row name */
+  font-size: 15.5px;                /* sanctioned: the name of a file */
   line-height: 1.3;
   font-weight: var(--row-title-weight);
   white-space: nowrap;
@@ -3392,19 +3321,18 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 .c-file-meta {
   color: var(--text-neutral-02);
-  font-size: 13.5px;                /* sanctioned: the render's row meta */
+  font-size: 13.5px;                /* sanctioned: the line with the details */
   line-height: 1.35;
 }
 
 </style><!-- ★ S20G Q-1 / B-5: the shared file type tile (.c-file-tile) + name / meta type of the Downloads rows (createKindTile) — its own sheet, not all of shared-items.css -->
 <style data-src="../styles/components/typed-bubbles.css">
-/* Typed message cards (payment · mini app · call) + file bubble + unread divider. One card grammar: the lead (a face or an
-   app's sign with the small circle) · the words · a round button or a row of buttons. */
+/* The cards in a chat for a payment, a mini app and a call; a file; the mark of unread messages. Every card has
+   the same parts: the face or the sign at the start, the words, and a round button or a row of buttons. */
 
 .c-tcard {
-  /* #337 (W4 ride-along): card rail = --layout-card-max, NOT the text-bubble
-     token — the 680px desktop bubble raise must not stretch fixed-width cards */
-  /* ★ #591: cards hug their content; the rail is the cap */
+  /* The width of a card, not of a text bubble: the wide limit of desktop bubbles must not stretch a card. */
+  /* a card hugs its content, up to this width */
   width: fit-content;
   max-width: min(var(--bubble-max-pct), var(--layout-card-max));
   padding: var(--spacing-12);
@@ -3414,13 +3342,12 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   --mark-out: var(--spacing-4);
   background: var(--surface-bubble-received);
   color: var(--text-bubble-received);
-  /* Edge + lift (N81 #422 → N82(b) #427 → Session J #747 → #989): the #427 hook (transparent),
-     the #989 dark hairline + top highlight (transparent in light), then the Session I lift. */
+  /* In this order: the hairline of all received surfaces (transparent), the dark theme's hairline and top light
+     (transparent in light), the lift. */
   box-shadow: inset 0 0 0 1px var(--border-bubble-received), inset 0 0 0 1px var(--outline-hairline), inset 0 1px 0 var(--highlight-top), var(--bubble-elevation);
 }
-/* SENT cards (#265 → #989 → #1003): BOTH themes draw a tinted fill + a 1px tinted hairline
-   (tokens --border-card-sent [0 in both] / --surface-card-sent / --outline-card-sent); light's
-   2px outgoing-colour border (#265) is retired by #1003. The lift stays (Session J A3/A4). */
+/* A sent card: a tinted fill with a 1px tinted hairline in both themes (--surface-card-sent,
+   --outline-card-sent), and the lift. */
 .c-bubble-row[data-direction="sent"] .c-tcard,
 .c-bubble-row[data-direction="sent"] .c-fbubble {
   border: var(--border-card-sent);
@@ -3482,8 +3409,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard .c-marked__dot[data-tone="bad"] { background: var(--error-600); color: var(--text-neutral-on-destructive); }
 .c-bubble-row[data-call-outcome="missed"] .c-tcard__title { color: var(--text-error); }
 
-/* amount (payment), tone-driven · S20 J1 (#1440); only the number is struck (declined / canceled). #46 r1 MINOR-4 (the #1013
-   r2 M1): a long amount WRAPS ("IXI" first, then the number) and never leaves the bubble */
+/* The amount, coloured by its state. Only the number is struck through (declined, canceled). A long amount
+   wraps, "IXI" first and then the number, and never leaves the bubble. */
 .c-tcard__amount {
   font-family: var(--font-primary);
   font-weight: var(--font-weight-bold);
@@ -3493,16 +3420,16 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   overflow-wrap: anywhere;
   min-width: 0;
 }
-/* ★ #1004 (D-03, Damir 2026-09-28): a pending amount is NOT a warning — orange read as an error.
-   The status (chip / quiet foot) carries "pending"; the number stays the primary ink. Was --text-warning. */
+/* A pending amount keeps the plain ink, because a warning colour would look like an error; the state line says
+   "pending". */
 .c-tcard__amount[data-long="1"] { font-size: 19px; }   /* sanctioned: a long number stays in one piece beside the face, also on a 320 px phone */
 .c-tcard__amount[data-tone="pending"] { color: var(--text-neutral-01); }
-.c-tcard__amount[data-tone="positive"] { color: var(--text-amount-positive); }   /* ★ #1048 */
+.c-tcard__amount[data-tone="positive"] { color: var(--text-amount-positive); }
 .c-tcard__amount[data-tone="neutral"] { color: var(--text-neutral-01); }
 .c-tcard__amount[data-tone="void"] { color: var(--text-neutral-02); }
 .c-tcard__amount[data-strike] .c-tcard__num { text-decoration: line-through; text-decoration-thickness: 2px; }
 .c-tcard__unit { font-size: var(--tcard-unit-size); font-weight: var(--font-weight-semibold); letter-spacing: 0; }
-/* done = a small tick after the time; a payment that completes while the chat is open draws it once (#1009, 400 ms) */
+/* Paid: a small tick after the time. A payment that completes while the chat is open draws it once. */
 .c-tcard__tick { display: inline-flex; color: var(--icon-success); }
 @keyframes c-tcard-check-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .c-tcard[data-live-complete] .c-tcard__tick svg { animation: c-tcard-check-wipe calc(var(--duration-200) * 2) var(--easing-standard) both; }
@@ -3511,21 +3438,20 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard[data-kind="payment"] > .c-tcard__row { align-items: flex-start; }
 .c-tcard__amount[data-tone="void"] ~ .c-tcard__sub .c-tcard__subtext { text-decoration: line-through; }
 
-/* ★ #1020: a card with buttons is wide enough for two of them side by side */
+/* A card with buttons is wide enough for two of them side by side. */
 .c-tcard[data-acts] { min-width: min(var(--bubble-max-pct), var(--tcard-stack-min-acts)); }
 .c-tcard__actions {
   display: flex;
-  flex-wrap: wrap;            /* ★ Session J: a button that cannot fit beside its neighbour takes the next row, whole */
+  flex-wrap: wrap;            /* a button that does not fit beside its neighbour takes the next row, whole */
   gap: var(--spacing-8);
   margin-top: var(--spacing-12);
   position: relative;   /* over the Details layer */
 }
-/* r2 B4 → ★ Session J: no ellipsis — a button keeps its label's width and the row WRAPS (de-de "App starten") */
+/* A label is never cut: a button keeps its width, and the row wraps. */
 .c-tcard__actions .c-button { flex: 1 1 auto; }
-/* ★ #1020: TWO actions sit side by side, equal width (secondary · primary) — actionsRow stamps
-   data-width="full" (button.css: width 100%), which forced every pair onto two rows however wide
-   the card. `flex-basis: 0` + `width: auto` share the row; each button's min-content (its label)
-   is still its floor, so a pair too long for one row still wraps, whole (Session J). */
+/* Two actions stand side by side with equal width. actionsRow marks them data-width="full", which button.css
+   makes 100 % wide, so a pair would always take two rows. A flex-basis of 0 shares the row, and the label stays
+   the minimum. */
 .c-tcard__actions .c-button[data-width="full"] { width: auto; flex: 1 1 0; min-width: max-content; }
 .c-tcard__actions .c-button .c-button__label { white-space: nowrap; }
 
@@ -3546,21 +3472,21 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-medallion);   /* #989 */
+  background: var(--surface-medallion);
   color: var(--icon-medallion);
   flex: none;
 }
 .c-tcard__app-icon img { width: 100%; height: 100%; object-fit: cover; }
-/* ★★ #1020: the no-icon app is a MONOGRAM on the identity gradient (the avatar treatment) */
+/* An app without an icon shows its first letter on the gradient of an avatar. */
 .c-tcard__app-icon.c-tcard__app-icon--mono {
   background: linear-gradient(180deg, var(--av-c1, #2CB1FF), var(--av-c2, #3480EC));   /* sanctioned: the avatar fallback pair (avatar.css) */
-  color: #fff;   /* sanctioned: a white initial on the identity gradient (avatar grammar) */
+  color: #fff;   /* sanctioned: a white letter on a gradient, as on an avatar */
 }
 .c-tcard__app-initial {
   font-size: var(--font-size-label-lg);
   line-height: 1;
   font-weight: var(--font-weight-bold);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the #1001 avatar initials shadow */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
 /* an open invite: the cover in the colours of the app (its picture's, else its name's: .c-idhue), the sign on it */
 .c-tcard[data-cover] { --tcard-sign: 54px; padding-top: 0; }
@@ -3591,7 +3517,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-tcard__cover > .c-tcard__app-icon.c-tcard__app-icon--mono { background: #fff; color: color-mix(in srgb, var(--av-c2), #000 25%); }   /* sanctioned: a white sign, the letter in the app's colour */
 .c-tcard__cover .c-tcard__app-initial { font-size: 26px; text-shadow: none; }
 .c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; font-weight: var(--font-weight-bold); }
-/* ★ B2 (#533 ①): an invite that is over reads quiet */
+/* An invite that is over is quiet. */
 .c-tcard[data-void] .c-tcard__app-icon { opacity: var(--opacity-disabled); }
 .c-tcard[data-void] .c-tcard__app-name { color: var(--text-neutral-02); }
 
@@ -3601,7 +3527,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   align-items: center;
   gap: var(--spacing-12);
   width: var(--fbubble-width);   /* one width for every state; one height too, while the line and the time stand side by side */
-  max-width: min(var(--bubble-max-pct), var(--layout-card-max)); /* #337: card rail */
+  max-width: min(var(--bubble-max-pct), var(--layout-card-max)); /* the width of a card */
   padding: var(--spacing-8) var(--spacing-12);
   border: 0;
   border-radius: var(--radius-16);
@@ -3614,23 +3540,22 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-family: var(--font-secondary);
   -webkit-tap-highlight-color: transparent;
 }
-/* ★★ #1021 (Damir 2026-09-28: "premiumize the file transfer"): the DOCUMENT TILE — a 40×44
-   squircle on the disc/avatar palette by file family (#1017 tokens, 180° gradient, white label),
-   the extension in small caps. Hover/press darken the lead — no colour swap. */
+/* The tile of a document: 40 × 44, in the colour of its kind of file, with the extension in white. Hover and
+   press darken it; the colour stays. */
 .c-fbubble__icon {
   position: relative;
-  width: 40px;             /* 40 sanctioned: the document tile (#1021) — the avatar-40 width, a page's taller aspect */
+  width: 40px;             /* 40 sanctioned: the width of an avatar, in the taller shape of a page */
   height: 44px;            /* 44 sanctioned: the document tile's height */
   border-radius: var(--radius-8);
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--disc-grad-neutral);
-  color: #fff;             /* sanctioned: a white label on a palette gradient (the c-disc grammar) */
+  color: #fff;             /* sanctioned: a white label on a gradient */
   flex: none;
   transition: filter var(--duration-100) var(--easing-standard);
 }
-/* ★★ #1031: a uniform 25% shade under the family gradient keeps the white 11px label ≥ 4.5:1 (code 4.52 = the floor) */
+/* A shade of 25 % under the gradient keeps the small white label at 4.5:1 or more. */
 .c-fbubble__icon { background: var(--tile-shade), var(--disc-grad-neutral); }
 .c-fbubble__icon[data-kind="pdf"]     { background: var(--tile-shade), var(--disc-grad-11); }   /* rose */
 .c-fbubble__icon[data-kind="doc"]     { background: var(--tile-shade), var(--disc-grad-7); }    /* blue */
@@ -3640,20 +3565,20 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-fbubble__icon[data-kind="video"]   { background: var(--tile-shade), var(--disc-grad-10); }   /* pink */
 .c-fbubble__icon[data-kind="code"]    { background: var(--tile-shade), var(--disc-grad-6); }    /* cyan */
 .c-fbubble__ext {
-  max-width: 36px;         /* ★ #1022 (r1 N4): a wide 4-letter extension from a peer clips inside the 40px tile */
+  max-width: 36px;         /* a long extension from the other side is cut inside the tile */
   overflow: hidden;
   white-space: nowrap;
-  font-size: 11px;         /* sanctioned: the extension label on the tile (#1021) — below the type ramp by design */
+  font-size: 11px;         /* sanctioned: the extension on the tile, smaller than every text size on purpose */
   line-height: 1;
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.02em;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the #1001 avatar initials shadow */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
 .c-fbubble__icon > svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }   /* sanctioned: same shadow for the no-extension glyph */
 @media (hover: hover) and (pointer: fine) {
-  .c-fbubble:not(:disabled):hover .c-fbubble__lead { filter: brightness(0.96); }   /* ★ S9 H-16 f (#1247): darken on hover — the white label stays ≥ 4.5:1 (1.06 dropped it to 4.09:1) */
+  .c-fbubble:not(:disabled):hover .c-fbubble__lead { filter: brightness(0.96); }   /* darker and not lighter, so that the white label keeps 4.5:1 */
 }
-.c-fbubble:not(:disabled):active .c-fbubble__lead { filter: brightness(0.92); } /* audit: no pressed feedback */
+.c-fbubble:not(:disabled):active .c-fbubble__lead { filter: brightness(0.92); }
 .c-fbubble:disabled { cursor: default; } /* progress state */
 .c-round.c-fbubble__lead { margin-block: 2px; }   /* the round button (40) stands in the place of the sign (44) */
 .c-fbubble__foot { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: var(--spacing-8); }   /* the time goes under a line that is too long for both */
@@ -3676,11 +3601,11 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-fbubble__size, .c-fbubble__go { display: inline-block; }
 .c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-semibold); }
 
-/* ★ #1190 (#1173 (4)): my file not on this device — the compact card, no tap feedback */
+/* My file that is not on this device: a compact card that does not answer to a tap. */
 .c-fbubble[data-unavailable] { cursor: default; }
 .c-fbubble[data-unavailable]:active .c-fbubble__lead,
 .c-fbubble[data-unavailable]:hover .c-fbubble__lead { filter: none; }
-/* ★ #1190 (#1173 (3), #1188 b): a received file deleted from this device — italic grey, not a control */
+/* A received file that was deleted from this device: grey, in italics, not a control. */
 .c-fbubble--gone {
   width: auto;
   align-items: baseline;
@@ -3704,7 +3629,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   line-height: var(--line-height-body-xs);
   color: var(--text-neutral-02);
 }
-/* ★★ #1028 (P.22): a SENT file's time + tick = one stamp (the text bubble's meta grammar) */
+/* The time and the tick of a sent file form one stamp, as in a text bubble. */
 .c-fbubble__stamp {
   flex: none;
   margin-inline-start: auto;
@@ -3715,11 +3640,9 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-fbubble[data-state="progress"] .c-status-icon:not([data-tone="failed"]) { display: none; }   /* on its way: the ring speaks for the file, the tick comes when it is there (a delivered or read one is in the name at once: fileNameAria) */
 .c-fbubble__stamp .c-status-icon { flex: none; color: var(--text-neutral-02); }
 .c-fbubble__stamp .c-status-icon[data-tone="read"] { color: var(--icon-success); }
-.c-fbubble__stamp .c-status-icon[data-tone="failed"] { color: var(--icon-error); }   /* ★ #1045 (#46 r3): a failed file reads red like every failed status (was the stamp's grey) */
-/* ★ A8 (#1126, Damir: "time and status reduced opacity in file bubbles and app as well, so READ is noticeable —
-   same as the outgoing bubbles"): the text bubble's A9 / #1041 rule on the file stamp, the received file's lone
-   time and the typed / app card time — 0.7 on the CHILDREN (a box opacity would cap the read tick), READ and
-   FAILED stay 1.0. Reversal = delete these three rules. */
+.c-fbubble__stamp .c-status-icon[data-tone="failed"] { color: var(--icon-error); }   /* red, like every failed state */
+/* The time and the state are quieter than the content, as in a text bubble; "read" and "failed" stay at full
+   strength. The opacity stands on the children, because a child can never be more opaque than its parent. */
 .c-fbubble__stamp > *,
 .c-fbubble__foot > .c-fbubble__time,
 .c-fbubble--gone > .c-fbubble__time,
@@ -3730,9 +3653,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-fbubble__stamp .c-status-icon[data-tone="read"],
 .c-fbubble__stamp .c-status-icon[data-tone="failed"] { opacity: 1; }
 
-/* —— unread marker: a centred pill (★ fixb2 item 1, Damir #1629 + #1639: the same pill on EVERY platform) ——
-   The day pill's shape (.c-datesep__pill): radius-full, its padding, label-xs, a full 1px border; no bar across the pane.
-   Keeps the class (the JS and the tests find it) and its OWN glass roles (#1080 F16). SUPERSEDES pick B (full-bleed). */
+/* The mark "unread messages": a centred pill with the shape of the day pill and glass colours of its own. The
+   script and the tests find it by its class. */
 .c-unread-divider {
   display: flex;
   align-items: center;
@@ -3745,7 +3667,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   margin: var(--spacing-12) auto;      /* auto inline margins centre it in the message column, with or without a scroll bar */
   padding: var(--spacing-2) var(--spacing-12);
   border-radius: var(--radius-full);
-  background: var(--surface-unread-strip);   /* ★ #1080 F16: its own role (light = the glass; dark lifts) */
+  background: var(--surface-unread-strip);   /* a role of its own: in light the glass of the day pill, in dark brighter */
   -webkit-backdrop-filter: blur(var(--blur-chat-glass)) saturate(160%);
   backdrop-filter: blur(var(--blur-chat-glass)) saturate(160%);
   border: var(--outline-width-1) solid var(--outline-unread-strip);
@@ -3765,8 +3687,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 
 
-/* #334 — file-send CANCEL (own un-accepted offer; sibling of the bubble button,
-   sits left of the sent bubble under flex-end). Quiet text control, action ink. */
+/* Cancel for a file that the other side has not taken yet: quiet text beside the bubble. */
 .c-bubble-row > .c-fbubble__cancel {
   align-self: center;
   border: 0;
@@ -3816,12 +3737,12 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 /* the row over it is a picture: a tap anywhere on it, the face too, is the layer's */
 .c-tcard__hit ~ .c-tcard__row { pointer-events: none; }
 .c-tcard__hit:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 0; }
-/* the answer to the pointer: the label gets the strong ink, no ground moves (#1012) */
+/* The answer to the pointer: the label gets the strong ink, and no ground moves. */
 .c-tcard__hit:active ~ .c-tcard__row .c-tcard__label { color: var(--text-neutral-01); }
 @media (hover: hover) and (pointer: fine) { .c-tcard__hit:hover ~ .c-tcard__row .c-tcard__label { color: var(--text-neutral-01); } }
 
-/* ★ S20F W-3 (#1443 · #1444): every in-bubble control on the chat accent (tokens.css --chat-accent*); destructive keeps
-   red, disabled the disabled tokens. Outside the guard: today's blue. */
+/* Every control inside a bubble follows the accent of the chat (--chat-accent* in tokens.css). A destructive
+   one stays red, a disabled one keeps its own colours. Without color-mix() they stay blue. */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-tcard .c-button:not([data-intent="destructive"]) {
     --_fill: var(--chat-accent-fill);

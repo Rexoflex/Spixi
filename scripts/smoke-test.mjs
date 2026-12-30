@@ -27938,7 +27938,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const poisonNew5 = (withoutDarkBlocks(poisoned5).match(roleRead5) || []).length;
     const poisonOld5 = (commentBlind5(poisoned5).match(roleRead5) || []).length;
     ok(poisoned5 !== notice5 && cleanNew5 === 2 && poisonNew5 === 2 && poisonOld5 < 2
-       && /the two literals became ONE role, `--surface-notice-card`/.test(notice5)
+       && /The card has a role of its own, `--surface-notice-card`/.test(notice5)
        && /the same role as the base card rule/.test(notice5),
       '★★ #46 r2 C1 (⑤) → #884 ③ THE COMMENT-BLINDNESS TRAP: the two --surface-notice-card reads in system-notice.css (the base notice card and the gradient-ground card, the role that replaced two sanctioned literals) survive the light-slice derivation even when a docblock in that file spells out `[data-theme="dark"]` — which fix agent C did, for the honest reason that a comment explaining theme coverage has to name the theme, and two GREEN pins went red against correct code. Asserted DIFFERENTIALLY: the comment-aware derivation keeps ' + poisonNew5 + '/2 on the poisoned copy and the old comment-blind one keeps ' + poisonOld5 + '/2, so this pin cannot pass by both being broken. ⚠ It reads RAW and strips nothing — the trap is the comment');
   }

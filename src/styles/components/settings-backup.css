@@ -1,25 +1,22 @@
-/* c-settings-backup — Backup screen (backup-ux-spec §3.2 / settings-shell-spec §5, #146).
-   Hero art = token-styled placeholder; .c-settings-backup__art is the
-   illustration-#6 swap slot. */
+/* c-settings-backup: the backup page (docs/backup-ux-spec.md). */
 
 .c-settings-backup {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--surface-settings-ground);   /* ★ #1013 (r3 NIT-1): Backup joins the other sublevels — the hub ground (dark = surface-screen, unchanged) */
+  background: var(--surface-settings-ground);
 }
 .c-settings-backup__body {
   flex: 1;
-  min-height: 0;                    /* flex-column scroll rule (#136①) */
+  min-height: 0;                    /* lets the flex column scroll */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-32);
 }
-/* #148③: scrolling flex column — children are shrinkable by default, which
-   crushed the 56px CTA under overflow (Damir screenshot). Never shrink. */
+/* The children of a scrolling flex column must never shrink, or the button is crushed. */
 .c-settings-backup__body > * { flex: none; }
-/* the CTA lives INSIDE the hero panel now (#148③) — full width there */
+/* The button is inside the panel and fills it. */
 .c-settings-backup__hero > .c-settings-backup__cta { width: 100%; }
 
 .c-settings-backup__live {
@@ -31,9 +28,7 @@
   margin: 0;
 }
 
-/* —— hero PANEL (#148③ premium pass): the promise + status + CTA live on ONE
-   raised card — the screen leads with a composed moment, not a stack of
-   fragments. Art = placeholder composition (illustration-#6 swap slot). —— */
+/* —— The panel: the promise, the state and the button on one raised card. The art slot takes a drawing. —— */
 .c-settings-backup__hero {
   display: flex;
   flex-direction: column;
@@ -41,18 +36,17 @@
   text-align: center;
   gap: var(--spacing-12);
   padding: var(--spacing-24) var(--spacing-16) var(--spacing-16);
-  background: var(--surface-settings-card);   /* ★ #1013 (r3): the hub card pair on the hub ground (dark = --surface-card, unchanged) */
+  background: var(--surface-settings-card);
   border-radius: var(--radius-24);
-  box-shadow: var(--elevation-settings-card);   /* ★ #1068: the Account card family's softer shadow */
-  --surface-input: var(--surface-input-on-settings-card);   /* #150③ → #1013 (r4): the status pill sits on the WHITE panel — on-card is also white in light */
+  box-shadow: var(--elevation-settings-card);
+  --surface-input: var(--surface-input-on-settings-card);   /* an input on a card takes its own colour */
 }
 .c-settings-backup__art {
   position: relative;
   width: 128px;                     /* sanctioned: placeholder art dims — swapped for illustration #6 */
   height: 128px;
 }
-/* illustration swap (Damir: images/backup.png) — fills the art slot, fail-soft
-   to the placeholder composition on load error (handled in JS) */
+/* The picture fills the art slot. If it does not load, the drawn placeholder stays (settings-backup.js). */
 .c-settings-backup__illustration {
   width: 100%;
   height: 100%;
@@ -79,8 +73,8 @@
   border-radius: var(--radius-full);
   background: var(--surface-card-raised);
   color: var(--icon-neutral-02);
-  border: 2px solid var(--surface-settings-card);     /* sanctioned (#1013: follows the panel's card token): ring cut against the panel, badge-ring precedent (#48) */
-  box-shadow: var(--elevation-1);   /* ★ #1071 (#46 C NIT): a decorative badge, not a card — matches art-disc */
+  border: 2px solid var(--surface-settings-card);     /* sanctioned: a ring in the colour of the panel, so that the badge looks cut out */
+  box-shadow: var(--elevation-1);   /* a badge and not a card, so the small shadow */
 }
 .c-settings-backup__art-sat[data-pos='a'] { inset-block-start: 0; inset-inline-end: 0; }
 .c-settings-backup__art-sat[data-pos='b'] { inset-block-end: 0; inset-inline-end: 10px; }   /* sanctioned */
@@ -111,7 +105,7 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* —— what's inside: 2×2 disc tiles (#148③) —— */
+/* —— What is inside a backup: tiles, two by two —— */
 .c-settings-backup__label {
   margin: 0 0 var(--spacing-8);
   font-size: var(--font-size-label-sm);
@@ -135,9 +129,9 @@
   flex-direction: column;
   gap: var(--spacing-4);
   padding: var(--spacing-12);
-  background: var(--surface-settings-card);   /* ★ #1013 (r3): the hub card pair on the hub ground (dark = --surface-card, unchanged) */
+  background: var(--surface-settings-card);
   border-radius: var(--radius-16);
-  box-shadow: var(--elevation-settings-card);   /* ★ #1068: the Account card family's softer shadow */
+  box-shadow: var(--elevation-settings-card);
 }
 .c-settings-backup__inside-title {
   margin-top: var(--spacing-4);
@@ -184,9 +178,8 @@
   outline: none;
   border-color: var(--outline-action-default);
 }
-/* the show-password eye is the WebView2/Edge NATIVE ::-ms-reveal control —
-   it can't ride our tokens, so tint the black glyph readable in dark mode
-   (Damir screenshot 2026-07-05; Android/iOS WebViews render no native reveal) */
+/* The eye that shows the password is the WebView's own on Windows. It cannot take a token, so its black glyph
+   is turned light in dark. Phones do not draw it. */
 [data-theme="dark"] .c-settings-backup__pw-input::-ms-reveal { filter: invert(0.8); }
 .c-settings-backup__pw-error {
   margin: 0;
@@ -194,7 +187,7 @@
   font-size: var(--font-size-body-sm);
 }
 
-/* —— Advanced reveal (QR-reveal grammar) —— */
+/* —— "Advanced", which opens —— */
 .c-settings-backup__advanced { display: flex; flex-direction: column; gap: var(--spacing-4); }
 .c-settings-backup__adv-toggle {
   display: flex;
@@ -216,11 +209,10 @@
   transition: transform var(--duration-200) var(--easing-standard);
 }
 .c-settings-backup__adv-toggle[aria-expanded='true'] > .c-settings-backup__adv-chevron {
-  transform: rotate(180deg);        /* child combinator — #137 M4 lesson */
+  transform: rotate(180deg);        /* a child combinator, so that no other chevron turns */
 }
-/* animated reveal (#147 — reveals shouldn't snap): max-height+opacity ride
-   data-open; content stays in the DOM (aria-hidden carries the a11y state).
-   240px comfortably clears note + button; conservative-CSS friendly. */
+/* It opens with max-height and opacity. The content stays in the page, and aria-hidden carries the state. 240px
+   is more than the content needs. */
 .c-settings-backup__adv-box {
   display: flex;
   flex-direction: column;
@@ -249,7 +241,7 @@
 }
 
 /* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* sanctioned-block: the fixed colours of the tiles' art */
 /* ── the "What's inside" tiles in the family colour ── */
 .c-settings-backup__inside-tile .c-disc { background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); }
 /* ART PACK: end */

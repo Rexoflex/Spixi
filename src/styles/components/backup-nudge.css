@@ -1,6 +1,5 @@
-/* c-backup-nudge — periodic backup prompt sheet (legacy #backup-prompt parity,
-   Damir 2026-07-06). Content rides a standard c-sheet; centered stack:
-   tonal shield disc · title · body · fill CTA · text skip · muted note. */
+/* c-backup-nudge: the sheet that reminds of a backup, on the usual c-sheet: a drawing, a title, a text, a
+   button, "skip" and a quiet note. */
 
 .c-backup-nudge {
   display: flex;
@@ -10,9 +9,7 @@
   padding: var(--spacing-8) var(--spacing-8) var(--spacing-16);
   text-align: center;
 }
-/* illustration slot (illustrations-plan #6) — leads when present; the tonal disc below
-   is the automatic fallback (img error → disc). ★ S11 B (#1262): the shipped art is the
-   inline 240 × 240 svg (illustrations.js) — no load, so the disc is the art-less default */
+/* The drawing is inline (illustrations.js), at most 240px wide. Without one the disc below stands in its place. */
 .c-backup-nudge__illo {
   width: 100%;
   max-width: 240px;
@@ -48,7 +45,7 @@
   max-width: 240px;
   color: var(--text-neutral-02);
 }
-/* the two buttons sit flush as a family (lock/launch 56 stack precedent) */
+/* the two buttons stand close together, as on the lock and launch pages */
 .c-backup-nudge .c-button + .c-button {
   margin-top: calc(-1 * var(--spacing-4));
 }

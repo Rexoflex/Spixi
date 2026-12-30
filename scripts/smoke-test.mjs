@@ -8094,7 +8094,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     ok(/\[data-chat-pattern='contours'\]::before,\n\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*-webkit-mask-size: 140px 112px;[^}]*\n  mask-size: 140px 112px;/.test(ssCss)
       && !/\[data-chat-pattern='matrix'\]/.test(stripCssComments(ssCss))
       && /-webkit-mask-size: 110px 191px;/.test(ssCss)
-      && /THE FIRST RENDER WAS WRONG/.test(ssCss),
+      && /an inline style on the face does\s+nothing/.test(ssCss),
       '★ E1, RE-CHECKED by #774, ★ #997 re-base: the contours override is 160×120 (the 320×240 tile at half, aspect kept) and no matrix override remains. Superseded: the matrix override stays 144px and stays its own value, separate from the doodles rule above it — the two never agreed for a reason (144 from the 288px matrix tile, 110×191 from the doodles tile\'s own aspect) and merging them would couple two unrelated tiles to one number. Background absorbed Opacity, so the row holds THREE tiles and the tile is 120×64: re-derived by render, six candidates, both themes, and 144px is the most legible of them. ⚠ The comment recording that the FIRST of those renders was wrong is asserted too — it set mask-size on the face, not on its ::before, so it photographed six identical tiles, and its answer (96px) was shipped for about an hour before the corrected strip reversed it. A value re-derived and returned to its old number is indistinguishable from a value nobody checked, unless the check is written down');
   }
   {
@@ -17009,10 +17009,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     ok(rcvDoc.length > 400 && !/185\/45/.test(rcvDoc) && !/≈3\.8px/.test(rcvDoc)
        && !/≈4\.7px of DIAGONAL/.test(rcvDoc) && !/≈45-module grid/.test(rcvDoc),
       '★ PIN-G HALF 2 (#46 loop §5): and it carries NONE of the three retired wrong numbers');
-    ok(!/★ N86 ① \(Damir 2026-08-25\)/.test(infoCssQ),
+    ok(!/The geometry of the QR code|px per cell/.test(infoCssQ),
       '★ #591: chat-info.css carries NO geometry docblock — it draws no QR card, and a comment that outlives its subject is the drift PIN-G exists to catch');
-    ok(!/★ N86 ① \(Damir 2026-08-25\)/.test(setCssQ) && /Batch E \(d\)/.test(setCssQ)
-       && /chat-info\.css/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
+    ok(!/The geometry of the QR code|px per cell/.test(setCssQ) && /QR/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
       '★★ PIN-G HALF 2 (#149③, Batch E rebase): settings-shell.css carries NO second geometry docblock — only the supersession note naming where the geometry now lives. A re-grown hub copy is the two-surfaces drift returning in the place hardest to see');
     /* ★ #575 REBASE, rewritten in place: the hub no longer has a QR affordance at all
        — the address left the hero entirely and lives behind ONE row. The note that has

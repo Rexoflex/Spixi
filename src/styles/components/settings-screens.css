@@ -1,6 +1,5 @@
-/* c-settings sub-screens (settings-screens.js, #147): chat appearance ·
-   privacy · notifications · security level. Row/section/switch/disc grammar
-   comes from settings-shell.css; screen-specific classes live here. */
+/* The subscreens of Account (settings-screens.js): chat appearance, privacy, notifications, security level.
+   Rows, sections, switches and discs come from settings-shell.css. */
 
 .c-settings-appearance,
 .c-settings-privacy,
@@ -9,23 +8,18 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--surface-settings-ground);   /* ★ #1013 (r2 m3): the sublevels take the hub's ground — #1007's white card on the old #F9FAFB ground read 1.04:1 (dark unchanged: ground = surface-screen) */
+  background: var(--surface-settings-ground);   /* the ground of the Account page, so that the white cards stand off it */
 }
 
-/* sub-screen sections sit on card surfaces too (#147 group grammar)
-   ★ Session J (walk A13, #747 "cards within a big card"): the NOTIFICATIONS screen left
-   this list. Session I made its four switch rows ONE .c-settings__group (#742 sheet 3b),
-   but switchRow() still returns a .c-settings__section and this rule kept painting each
-   one as a card of its own — a card inside the card, with the group's own 4px padding
-   around it. Inside a group a section is flat, as on the Account hub. Put
-   `.c-settings-notifs .c-settings__section` back in this list and the nesting returns. */
+/* A section of these pages is a card. The notifications page is left out: its switch rows stand in one
+   .c-settings__group, and each section would be a second card inside it. */
 .c-settings-appearance .c-settings__section,
 .c-settings-privacy .c-settings__section {
-  background: var(--surface-settings-card);   /* ★ #1013: the hub's card pair (white on grey in light; dark = --surface-card, unchanged) */
+  background: var(--surface-settings-card);
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-settings-card);   /* ★ #1068: the hub's softer card shadow */
-  --surface-input: var(--surface-input-on-settings-card);   /* #150③ → #1013 — seg pills etc. stay visible on the white card */
+  box-shadow: var(--elevation-settings-card);
+  --surface-input: var(--surface-input-on-settings-card);   /* an input or a segment stays visible on the white card */
 }
 .c-settings-appearance .c-settings__section {
   padding: var(--spacing-12);
@@ -46,13 +40,9 @@
   overflow: hidden;                 /* the pattern layer stays inside the tile */
   box-shadow: var(--elevation-1);
 }
-/* ★ #918 (Session AC — AND-34): THE PREVIEW IS CONTENT-SIZED, NEVER "WHAT IS LEFT".
-   The preview carries `.c-chat-canvas` for the real canvas paint, and that rule
-   (message-bubble.css, same specificity, later in the cascade) says `flex: 1;
-   min-height: 0` — so the 148 px floor above was DEAD and the tile was whatever the
-   settings body had left after the two cards: 60 px in landscape (measured on the built
-   shell at 915×412 — the bubbles clipped mid-line), and a stretched slab in portrait.
-   The double class wins the cascade on specificity, not on order. */
+/* The preview has a height of its own. It carries .c-chat-canvas, whose rule (message-bubble.css, later in the
+   cascade) says flex: 1 and min-height: 0, so with one class the preview would be only what the page leaves
+   over. Two classes win by weight. */
 .c-chat-canvas.c-settings-appearance__preview {
   flex: none;
   min-height: 148px;                /* sanctioned: preview canvas dim */
@@ -63,20 +53,14 @@
   font-size: calc(var(--font-size-body-md) * var(--chat-text-scale, 1));
   line-height: var(--line-height-body-md);
 }
-/* #150⑦ (Damir): the preview bubbles ride the REAL bubble ink pair —
-   neutral-01 was dark-on-blue on the sent bubble in both modes */
+/* The preview uses the inks of the real bubbles. */
 .c-settings-appearance__bubble[data-side='received'] {
   align-self: flex-start;
   background: var(--surface-bubble-received);
   color: var(--text-bubble-received);
-  /* ★ N81 (#422, #46 audit): the preview must show what the chat shows — which is
-     why it reads the SAME token rather than baking an edge. ★ N82(b) (#427): that
-     now means no edge in EITHER theme, exactly as the chat renders.
-     ★ #993 (review of #989, n1): #989 gave the chat's received bubble a dark hairline + top light;
-     the preview reads the same two tokens (transparent in light, so light is unchanged). */
+  /* The preview reads the same edge tokens as the chat's bubble, so that it shows what the chat shows. */
   box-shadow: inset 0 0 0 1px var(--border-bubble-received), inset 0 0 0 1px var(--outline-hairline), inset 0 1px 0 var(--highlight-top);
-  /* ★ #993 (T1): the preview takes the chat's tail-less single-bubble shape — the top-outer
-     corner is the small origin radius, as in the conversation (was a bottom 4px corner). */
+  /* The shape of a single bubble in the chat: the small corner at the top on the side of the sender. */
   border-radius: var(--bubble-radius);
   border-start-start-radius: var(--bubble-radius-origin);
 }
@@ -85,7 +69,7 @@
   background: var(--surface-bubble-sent);
   color: var(--text-bubble-sent);
   border-radius: var(--bubble-radius);
-  border-start-end-radius: var(--bubble-radius-origin);   /* ★ #993 (T1): as in the chat */
+  border-start-end-radius: var(--bubble-radius-origin);   /* as in the chat */
 }
 
 /* —— segmented pills (FE-only instant picks) —— */
@@ -106,8 +90,7 @@
   color: var(--text-neutral-02);
   font-size: var(--font-size-label-md);
   font-weight: var(--font-weight-semibold);
-  /* #334 iOS-60 belt: a long localized label (sl-si "Izklopljeno") must never
-     explode the pill row — ellipsize inside the flex slot (min-width:0 above) */
+  /* A long word in some language takes dots inside its segment and does not widen the row. */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -124,8 +107,7 @@
   color: var(--text-action-default);
 }
 
-/* —— pattern swatch tiles (#334, iOS-60) — each tile = the REAL chat canvas
-   paint at that level's opacity; the localized label rides aria-label/title —— */
+/* The tiles of the background picker: each one is the real chat canvas; its name is in the label. */
 .c-settings-swatches {
   display: flex;
   gap: var(--spacing-8);
@@ -154,73 +136,21 @@
   inset: 0;
   display: block;
 }
-/* Tile rescaled for the mini swatch — the source tile reads as a near-blank crop at
-   64px, so the mask is shrunk until several motifs are visible and the levels differ
-   at a glance.
-   ★ E1 (2026-08-29): 96px was tuned against the 314px LINE-ART tile — a 3.3× reduction.
-   The doodles tile is 610px, so carrying 96px over would have been a 6.4× reduction and
-   the motifs would have shrunk to noise. Re-picked by RENDERING the swatch at 110×64 in
-   both themes at the boosted alpha: 96px is crowded, 187px and 240px show too few
-   motifs to read as a pattern, 140px is the one.
-   ★★ AUG TILE (Damir 2026-08-30, reported on device) — AND THE OLD VALUE WAS A SQUARE,
-   WHICH IS THE BUG. `140px 140px` forces a SQUARE mask cell. That was harmless while the
-   doodles tile was itself square (610×610), and it broke the moment the tile became
-   320×557: an SVG mask scales to FIT its cell preserving aspect, so 320×557 art inside a
-   140×140 cell renders 80px wide and CENTRED, leaving transparent gutters either side.
-   The swatch showed a vertical band of pattern, a blank gap, then the next band — which
-   is exactly what Damir photographed on both desktop and Android.
-   ⚠ THE LESSON, because it will recur: this value must carry the TILE'S ASPECT, never a
-   square. Re-derived by rendering at the real swatch size (185×64) at the boosted alpha:
-   90px reads as noise, 180px and 220px read as a crop of one motif rather than a pattern,
-   110px is the one — and it is a clean HALF of the chat's own painted 220px, so the
-   swatch stays a miniature of the chat rather than an unrelated scale. */
+/* The size of the pattern in a tile. It must keep the shape of the drawing (width to height): in a square cell
+   the mask is fitted and centred, and the tile shows bands with gaps. */
 .c-settings-swatch .c-settings-swatch__canvas::before {
   -webkit-mask-size: 110px 191px;
   mask-size: 110px 191px;
 }
-/* W5 — pattern STYLE row. It keeps the tile grammar the separate intensity row used
-   before Session M (#783) retired that control; the only differences are per-style
-   mask scaling and (for Live flow) a canvas face instead of a mask.
-   The 288px data-matrix tile crops to a near-empty corner at 64px, so it gets
-   its own scale: 144px puts ~10 cells across the tile, which is what makes it
-   read as a MATRIX rather than as noise. Specificity (0,3,0) clears the shared
-   rule above. ★ E1: that shared value is 140px now, close enough to this 144px
-   that the override looks redundant — it is not. 144px is derived from THIS tile
-   (288px ÷ 2 = ~10 cells across); the 140px above is derived from the doodles
-   tile. They agree by coincidence and must not be merged.
-   ★★ Session M (#774) — RE-CHECKED, NOT CHANGED, and the check is worth recording
-   because it went the other way first. Background absorbed Opacity, so this row holds
-   THREE tiles on mobile and the tile is 120×64 rather than 185×64 — a real change to the
-   thing this value was derived against, so it was re-derived by render, six candidates
-   (144 · 120 · 96 · 80 · 64 · 48) in both themes.
-   ⚠ THE FIRST RENDER WAS WRONG AND ITS ANSWER (96px) WAS SHIPPED FOR ABOUT AN HOUR. It set
-   `mask-size` inline on the FACE element; the mask lives on the face's ::before, so the
-   inline was inert, all six rows were the same tile, and the differences read off them
-   were render noise. A pseudo-element's property can only be moved by a stylesheet, and
-   the corrected strip shows the opposite of what the bad one suggested: a SMALLER
-   mask-size scales the source DOWN, so the matrix dots get smaller and fainter, and 144px
-   is the most legible of the six on the narrower tile.
-   ★ So the value stands at 144px. Fewer cells across a narrower tile (~8.3 rather than
-   ~12.8) is the correct consequence of the tile shrinking, not a defect to compensate
-   for. The strip is on the Session M render sheet if Damir's eye wants it LARGER — that
-   direction is the one this render says is worth trying, and it is his dial, not a fix. */
-/* ★★ #997: the tile is CONTOURS (320×240) now. At half size (160×120) a 64px-tall swatch
-   crosses ~2 lines, which is what makes it read as contours rather than as one stray curve.
-   Rendered, not guessed (Session M's lesson: the mask lives on ::before, so only a
-   stylesheet can move it). Was the matrix's 144px. */
+/* Contours and rings are 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
+   stylesheet: the mask is on ::before, and an inline style on the face does nothing. */
 .c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='contours']::before,
 .c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='rings']::before {
-  /* ★ S17 C (#1334 / #1335): half the 400 × 320 tile, the SAME aspect (was 160 × 120 = half the old 320 × 240 —
-     at the new 5 : 4 tile that box letterboxed the mask into a blank vertical band) */
-  -webkit-mask-size: 140px 112px;   /* the render's tiles show the WHOLE drawing in miniature (≈ .35 of the 400 × 320 tile) */
+  -webkit-mask-size: 140px 112px;   /* the whole drawing in small: about .35 of its 400 × 320 tile */
   mask-size: 140px 112px;
   -webkit-mask-position: center;
   mask-position: center;
 }
-/* Live flow paints on a canvas child; chat-pattern.css already zeroes the tile
-   (--chat-pattern-tile: none) for this style, so nothing to hide here. The
-   face still needs the gradient ground the other two tiles get — it inherits
-   that from .c-chat-canvas. */
 
 /* Off = bare canvas gradient + a subtle diagonal slash so it reads as a distinct
    state, not a broken tile (token ink only) */
@@ -235,13 +165,11 @@
     transparent calc(50% + 1px));
   pointer-events: none;
 }
-/* hover per #43 (+#334 pointer:fine); a photo-like face can't tint, so state
-   rides the border ring — the chip.css action grammar translated to a tile */
+/* Hover is shown on the border, because a tile that is a picture cannot be tinted. */
 @media (hover: hover) and (pointer: fine) {
   .c-settings-swatch:hover { border-color: var(--outline-action-hover); }
 }
-/* ★ #1040: the tile's own name, a small pill in its bottom corner (aria-hidden — the
-   button's aria-label is the accessible name) */
+/* The name of the tile, a small pill in its corner. Hidden from screen readers: the button has the label. */
 .c-settings-swatch__label {
   position: absolute;
   inset-block-end: var(--spacing-8);
@@ -258,7 +186,7 @@
   pointer-events: none;
 }
 .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: var(--text-action-default); }
-.c-settings-appearance__custom { margin: 0; }   /* the section's own 8px gap spaces it (#1041, auditor C N5) */
+.c-settings-appearance__custom { margin: 0; }   /* the gap of the section is the space */
 .c-settings-swatch:active { border-color: var(--outline-action-pressed); }
 .c-settings-swatch[aria-checked='true'] {
   border-color: var(--outline-action-default);
@@ -278,7 +206,7 @@
   padding: var(--spacing-12);
   border: var(--outline-width-1) solid var(--outline-neutral-01);
   border-radius: var(--radius-12);
-  background: var(--surface-settings-card);   /* ★ #1013 (r3): the hub card pair on the hub ground (dark = --surface-card, unchanged) */
+  background: var(--surface-settings-card);   /* the card colour of the Account pages */
   cursor: pointer;
   text-align: start;
   -webkit-tap-highlight-color: transparent;
@@ -287,7 +215,7 @@
 }
 .c-settings-security__tier[aria-checked='true'] { border-color: var(--outline-action-default); }
 @media (hover: hover) and (pointer: fine) {
-  .c-settings-security__tier:hover { background: var(--surface-card-hover); }   /* ★ Session Z (#46 loop A-4): the tier IS --surface-card — the screen pair was its own colour */
+  .c-settings-security__tier:hover { background: var(--surface-card-hover); }   /* the hover of a card; the general one equals the card */
 }
 .c-settings-security__tier:active { background: var(--surface-card-pressed); }
 .c-settings-security__tier-head {
@@ -309,28 +237,25 @@
 .c-settings-security__tier[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings-security__tier[data-loading] .c-settings__opt-check { display: none; }
 
-/* ═══ ★★ S17 C (#1334) — CHAT APPEARANCE, premium: a PORT of appearance-render.html (parts-f/appear.css), LOCKED ══════
-   Damir 19:49 ("look how beautiful this is … that's what we want"): the render's own values, mapped onto Spixi tokens —
-   cards 24 px with the render's soft shadow, accent labels, the FULL-BLEED 236 px preview, the styled sliders, mini-chat
-   tiles with the name pill inside and the check top-right, three background tiles, glossy discs, mini phones, mini lists.
-   #1019's colour circles, the #1066 r2 / S8 dark "top stop" faces and #774's single-row Colour card are retired with the
-   old layout. Literals marked "sanctioned" are the render's decorative values (a pill on a picture, a gloss, a shadow).
-   Motion: colour / ground / radius ease (≤ .45 s); reduced motion = instant. Logical properties (RTL); hovers guarded. */
+/* Chat appearance. The page follows a drawn design (appearance-render.html) with the tokens of the app: cards
+   with 24px corners, a preview over the full width, sliders, tiles of the chat canvas with the name inside,
+   bubble colours, small phones and small lists. Values marked "sanctioned" are decoration of that design.
+   Colour and corners ease; under reduced motion they change at once. */
 .c-settings-appearance__body { gap: var(--spacing-12); }
 .c-settings-appearance__col { display: flex; flex-direction: column; gap: var(--spacing-12); min-width: 0; }
 
-/* the cards (the render's .ap__card) — no inner padding: each control owns its own 18 px inset, the preview runs edge to edge */
+/* the cards — no inner padding: each control owns its own 18 px inset, the preview runs edge to edge */
 .c-settings-appearance .c-settings__section.c-settings-appearance__card {
   display: block;
   padding: 0;
   border-radius: var(--radius-24);
   overflow: hidden;
   background: var(--surface-settings-card);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 24px -18px rgba(20, 24, 70, .35);   /* sanctioned: the render's card shadow */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04), 0 10px 24px -18px rgba(20, 24, 70, .35);   /* sanctioned: the card shadow */
 }
 .c-settings-appearance .c-settings-appearance__card .c-settings__label {
   margin: 0;
-  padding: var(--spacing-16) 18px 6px;   /* sanctioned: the render's 18 px card inset */
+  padding: var(--spacing-16) 18px 6px;   /* sanctioned: the 18 px card inset */
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   font-weight: 650;
@@ -345,7 +270,7 @@
   padding: var(--spacing-4) 6px;
 }
 
-/* (1) the preview — FULL BLEED in its card, 236 px; the chat's own grammar in miniature */
+/* (1) The preview: a small chat from edge to edge of its card, 236px high. */
 .c-settings-appearance__card--preview .c-chat-canvas.c-settings-appearance__preview {
   position: relative;
   display: block;
@@ -362,8 +287,7 @@
   inset-block-start: 14px;
   inset-inline-start: 50%;
   transform: translateX(-50%);
-  /* ★ S17 C v3 §2 (Damir 21:50): the SAME tokens as the real chat's date chip (message-bubble.css .c-datesep__pill) — the
-     render's grey veil with white text was a render guess */
+  /* The tokens of the real date pill (message-bubble.css .c-datesep__pill). */
   padding: var(--spacing-2) var(--spacing-12);
   border-radius: var(--radius-full);
   background: var(--surface-chat-glass);
@@ -385,7 +309,7 @@
   max-width: 76%;
   padding: 8px 12px 6px;
   line-height: 1.35;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .08)) drop-shadow(0 3px 5px rgba(0, 0, 0, .12));   /* sanctioned: the render's lift */
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .08)) drop-shadow(0 3px 5px rgba(0, 0, 0, .12));   /* sanctioned: the lift */
   transition: background-color .35s ease, border-radius .2s ease, font-size .15s ease;
 }
 .c-chat-canvas.c-settings-appearance__preview > .c-settings-appearance__bubble[data-side='received'] { inset-inline-start: 12px; inset-block-start: 52px; }
@@ -396,7 +320,7 @@
   margin-block-end: 1px;
   font-size: .82em;
   font-weight: var(--font-weight-bold);
-  color: var(--text-action-default);    /* the sender name keeps its OWN ink, never the bubble colour (Damir 15:16) */
+  color: var(--text-action-default);    /* the name keeps its own ink and never takes the bubble colour */
 }
 .c-settings-appearance__meta {
   float: inline-end;
@@ -411,11 +335,10 @@
 .c-settings-appearance__meta svg { width: 15px; height: 15px; }
 .c-settings-appearance__bubble[data-side='sent'] .c-settings-appearance__meta { color: var(--text-bubble-sent-meta); opacity: 1; }
 
-/* desktop, wide (data-cols ≥ 720 px; Damir 19:45 "make the preview mimic a bigger vertical chat canvas"): two columns —
-   the preview card stays put on the left as a TALL chat canvas with four messages anchored at its foot, like a chat.
-   The bubble colour and the corners are in that card too, so the canvas takes what the window leaves:
-   368 px = the bar and the gap above (68) + the label and the three controls (284) + 16 below. 264 px = the four
-   messages at 16 px text; under a window height of 632 px the card would not fit, so the column scrolls with the page. */
+/* On a wide desktop pane (data-cols, from 720px) there are two columns, and the preview stays on the left as a
+   tall chat with four messages at its foot. The canvas takes what the window leaves: 368px = the bar and the
+   gap above (68), the label and the three controls (284) and 16 below. 264px holds the four messages at 16px
+   text. Under 632px of height the card does not fit, so the column scrolls with the page. */
 .c-settings-appearance__body[data-cols] {
   display: grid;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
@@ -438,7 +361,7 @@
 .c-settings-appearance__body[data-cols] .c-settings-appearance__bubble[data-side='received'] { align-self: flex-start; }
 .c-settings-appearance__body[data-cols] .c-settings-appearance__bubble[data-side='sent'] { align-self: flex-end; }
 
-/* the sliders (the render's .ap__range): a 6 px track filled to the value (--p), a white 24 px thumb */
+/* the sliders: a 6 px track filled to the value (--p), a white 24 px thumb */
 .c-settings-appearance__slider { display: flex; align-items: center; gap: 12px; padding: 14px 18px 16px; }
 .c-settings-appearance__corners { padding-block-start: 6px; }
 .c-settings-appearance__range {
@@ -464,12 +387,12 @@
   height: 24px;
   margin-top: -9px;
   border-radius: 50%;
-  background: #fff;                     /* sanctioned: the render's white thumb, both themes */
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 3px 8px rgba(20, 30, 80, .3);   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
+  background: #fff;                     /* sanctioned: the white thumb, both themes */
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .06), 0 3px 8px rgba(20, 30, 80, .3);   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 }
 .c-settings-appearance__range::-moz-range-track { height: 6px; border-radius: 3px; background: var(--surface-neutral-02); }
 .c-settings-appearance__range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--surface-action-default); }
-.c-settings-appearance__range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(20, 30, 80, .3); }   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
+.c-settings-appearance__range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(20, 30, 80, .3); }   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 .c-settings-appearance__range:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
 .c-settings-appearance__a { font-weight: var(--font-weight-bold); color: var(--text-neutral-02); }
 .c-settings-appearance__a--s { font-size: 12px; }    /* sanctioned: the slider's end marks ARE its range */
@@ -484,7 +407,7 @@
 .c-settings-appearance__cn--s { border-start-end-radius: 3px; }
 .c-settings-appearance__cn--l { border-start-end-radius: 14px; }
 
-/* (2) the canvas: a scroll row of mini chats (the render's .ap__th) */
+/* (2) the canvas: a scroll row of mini chats */
 .c-settings-appearance__ground { cursor: default; }
 .c-settings-appearance__dots {
   display: flex;
@@ -513,7 +436,7 @@
   height: 124px;
   border-radius: 18px;
   background: var(--gradient-chat);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
   overflow: hidden;
   transition: transform .15s ease, box-shadow .2s ease;
 }
@@ -527,7 +450,7 @@
 .c-chat-canvas.c-settings-appearance__dot-face > .c-settings-appearance__mini,
 .c-chat-canvas.c-settings-appearance__dot-face > .c-settings-appearance__ok,
 .c-chat-canvas.c-settings-appearance__dot-face > .c-settings-appearance__dot-name { position: absolute; }
-/* the pattern in miniature (the render: the 400 × 320 drawing sliced into the 92 × 124 tile) */
+/* The pattern in small: the 400 × 320 drawing, cut to the 92 × 124 tile. */
 .c-chat-canvas.c-settings-appearance__dot-face::before { -webkit-mask-size: 155px 124px; mask-size: 155px 124px; -webkit-mask-position: center; mask-position: center; }
 .c-settings-appearance__mini { height: 16px; border-radius: 8px; }
 .c-settings-appearance__mini--r { inset-block-start: 18px; inset-inline-start: 9px; width: 52px; background: var(--surface-bubble-received); }
@@ -552,7 +475,7 @@
   inset-block-end: 7px;
   padding: 3px 0;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, .82); /* sanctioned: the render's name pill on a picture, both themes */
+  background: rgba(255, 255, 255, .82); /* sanctioned: the name pill on a picture, both themes */
   color: #1b1d2a;                       /* sanctioned: dark ink on that pill */
   font-size: 11px;
   font-weight: 650;
@@ -563,7 +486,7 @@
 }
 .c-settings-appearance__dot:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 4px; }
 
-/* (2) background: tiles on the picked canvas (the render's .ap__pt) */
+/* (2) background: tiles on the canvas that is chosen */
 .c-settings-appearance .c-settings-swatches--style {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -574,7 +497,7 @@
   height: 72px;
   border: 0;
   border-radius: 16px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06);   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 }
 .c-settings-appearance .c-settings-swatch[aria-checked='true'] {
   border: 0;
@@ -588,17 +511,17 @@
   max-width: calc(100% - 16px);
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, .82); /* sanctioned: the render's label pill on a picture */
-  color: #1b1d2a;                       /* sanctioned */   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
+  background: rgba(255, 255, 255, .82); /* sanctioned: the label pill on a picture */
+  color: #1b1d2a;                       /* sanctioned */   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
   font-size: 11px;
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.c-settings-appearance .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: #1b1d2a; }   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
+.c-settings-appearance .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: #1b1d2a; }   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 
-/* (1) bubble colour: glossy discs (the render's .ap__col) in 44 px targets */
+/* (1) bubble colour: glossy discs in 44 px targets */
 .c-settings-appearance__colours { display: flex; flex-wrap: wrap; gap: 0; padding: 0 13px 12px; }
 .c-settings-appearance__colour {
   width: 44px;
@@ -619,7 +542,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--surface-bubble-sent);
-  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .18), inset 0 2px 3px rgba(255, 255, 255, .25);   /* sanctioned: the render's gloss */
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .18), inset 0 2px 3px rgba(255, 255, 255, .25);   /* sanctioned: the gloss */
   color: var(--text-bubble-sent);
   font-size: var(--font-size-label-sm);
   font-weight: var(--font-weight-bold);
@@ -630,22 +553,21 @@
 }
 .c-settings-appearance__colour:active .c-settings-appearance__colour-face { transform: scale(.92); }
 .c-settings-appearance__colour[aria-checked="true"] .c-settings-appearance__colour-face {
-  box-shadow: 0 0 0 3px var(--surface-settings-card), 0 0 0 5px var(--surface-action-default);   /* #46 r1 m2: the action ring of the other tiles (≥ 3 : 1 in dark; the colour itself was 1.2–3.2) */
+  box-shadow: 0 0 0 3px var(--surface-settings-card), 0 0 0 5px var(--surface-action-default);   /* the ring of the other tiles; a ring in the colour itself could be too weak on a dark card */
 }
 .c-settings-appearance__colour[aria-checked="true"] .c-settings-appearance__colour-face:not([data-auto])::after {
   content: "";
   position: absolute;
   inset: 12px;
   border-radius: 50%;
-  background: #fff;                     /* sanctioned: the render's white "picked" dot */
+  background: #fff;                     /* sanctioned: the white dot of the selected colour */
 }
 .c-settings-appearance__colour:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 0; }
 
-/* (3) the theme — ★ #1353: THE shared picker (createThemePicker; its rules live in settings-shell.css) */
+/* (3) The theme: the shared picker (createThemePicker; its rules are in settings-shell.css). */
 .c-settings-appearance__card--theme .c-theme-pick { padding: 6px 18px 16px; --theme-pick-gap: var(--surface-settings-card); }
-/* ★ S17 C (Damir 20:21: "just a selected rim over the tile and a check icon in a blue circle"): the radio under the phone
-   is gone — no other screen uses one. The picked tile keeps the blue rim and carries a white check in a blue disc on its
-   top corner; the same mark sits on the chat-list cards, so both rows say "picked" one way. */
+/* A selected card has a blue rim and a white check in a blue disc at its corner, as in the theme picker; there
+   is no radio button. */
 .c-settings-appearance__pick {
   position: absolute;
   z-index: 1;
@@ -669,14 +591,14 @@
 .c-settings-appearance__line .c-settings-appearance__pick { inset-block-start: auto; inset-block-end: 10px; inset-inline-end: 10px; }   /* on the label row, clear of the mini list */
 @media (prefers-reduced-motion: reduce) { .c-settings-appearance__pick { transition: none; } }
 
-/* (4) the chat list: 1 / 2 lines as mini lists (the render's .ap__ln) */
+/* (4) the chat list: 1 / 2 lines as mini lists */
 .c-settings-appearance__lines { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; padding: 6px 18px 12px; }
 .c-settings-appearance__line {
   position: relative;
   padding: 12px 12px 34px;
   border: 0;
   border-radius: 16px;
-  background: var(--surface-settings-ground);   /* the render's faint well (its --surface-neutral-01 fallback); ours is white on the card */
+  background: var(--surface-settings-ground);   /* the field stands off the card */
   color: var(--text-neutral-01);
   font: inherit;
   text-align: start;
@@ -687,14 +609,14 @@
 .c-settings-appearance__line:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
 .c-settings-appearance__minilist { display: block; }
 .c-settings-appearance__minirow { display: flex; align-items: flex-start; gap: 8px; margin-block-end: 8px; }
-.c-settings-appearance__miniav { flex: none; display: block; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(150deg, #9ccbff, #2f7be3); }   /* sanctioned: the render's sample avatars */
-.c-settings-appearance__minirow + .c-settings-appearance__minirow .c-settings-appearance__miniav { background: linear-gradient(150deg, #ffb3c8, #b45cff); }   /* sanctioned */   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
+.c-settings-appearance__miniav { flex: none; display: block; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(150deg, #9ccbff, #2f7be3); }   /* sanctioned: the sample avatars */
+.c-settings-appearance__minirow + .c-settings-appearance__minirow .c-settings-appearance__miniav { background: linear-gradient(150deg, #ffb3c8, #b45cff); }   /* sanctioned */   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 .c-settings-appearance__minitx { flex: 1; display: flex; flex-direction: column; gap: 4px; padding-block-start: 2px; }
 .c-settings-appearance__minit, .c-settings-appearance__minil { display: block; height: 5px; border-radius: 3px; background: var(--text-neutral-02); opacity: .35; }
 .c-settings-appearance__minit { width: 60%; opacity: .7; }
 .c-settings-appearance__line-name { position: absolute; inset-inline-start: 12px; inset-block-end: 10px; font-size: var(--font-size-label-sm); font-weight: var(--font-weight-semibold); }
-/* ★ #1390: List density (desktop only) — three mini lists: Comfortable (3 rows) · Compact (4, smaller discs) · Dense (5, one
-   line each). The tiles are the Message preview tiles; only the minis change. */
+/* List density, desktop only: three small lists for Comfortable, Compact and Dense. The tiles are those of the
+   message preview; only the lists inside differ. */
 .c-settings-appearance__density { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* three tiles are narrow: the pick mark moves to the top corner (on the label row it covered "Comfortable"), and the minis
    keep clear of it */

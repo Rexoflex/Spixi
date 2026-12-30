@@ -2,9 +2,8 @@
    (docs/lock-spec.md, Phase 1 #4). Token surfaces throughout; the unlock
    screen is a boot takeover with NO topbar (no back from lock). */
 
-/* #160 (Damir): fixed-dark BRAND surface — the JS pins data-theme="dark" on
-   the section (subtree token pin, #20 precedent) and --gradient-lock never
-   flips, so both themes render the same purple/blue multi-angle moment. */
+/* The lock is dark in both themes: the script pins data-theme="dark" on the section, and --gradient-lock does
+   not change. */
 .c-lock {
   display: flex;
   flex-direction: column;
@@ -12,16 +11,13 @@
   height: 100%;
   background: var(--gradient-lock);
   padding: var(--spacing-24);
-  /* #160b⑧: the gradient BLEEDS under the OS statusbar (LockPage owns the
-     whole screen) — content stays clear of the notch/inset, paint doesn't.
-     Bottom: the hatch/cancel footer clears the home indicator the same way. */
-  padding-top: max(var(--spacing-24), var(--safe-top, 0px));   /* ★ AND-7 */
+  /* The gradient goes under the status bar and the home bar; the padding keeps the content and the links at the
+     foot clear of them. */
+  padding-top: max(var(--spacing-24), var(--safe-top, 0px));   /* the art goes up under the status bar */
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
 }
-/* #160b zones (Damir): brand centers in the UPPER share (1.2fr), the action
-   cluster lands in the lower half (form top ≈ 63% of free space with the
-   0.7fr spacer below), hatch/cancel = quiet footer. Tune the two flex
-   ratios to slide the cluster. */
+/* The mark stands in the upper part, the field and the buttons in the lower half, the quiet links at the foot.
+   The two flex numbers move the group in the middle. */
 .c-lock__brand {
   flex: 1.2 1 0;
   min-height: 0;
@@ -41,11 +37,8 @@
   gap: var(--spacing-16);
 }
 .c-lock__spacer { flex: 0.7 1 0; min-height: var(--spacing-16); }
-/* #264 (Q14, Damir: "lock overlaps at the smallest size"): at short viewports
-   (desktop min-window 384px wide can be SHORT too, #231c) the fixed zone
-   ratios ran the brand into the form. Below 560px height: the whole surface
-   SCROLLS instead of squeezing (flex zones stop absorbing), the brand block
-   compresses (smaller glow, tighter gaps) and nothing can overlap. */
+/* In a short window (below 560px) the fixed proportions would push the mark into the form. There the whole page
+   scrolls, and the block with the mark gets smaller. */
 @media (max-height: 560px) {
   .c-lock { overflow-y: auto; justify-content: flex-start; }
   .c-lock__brand { flex: none; padding-block: var(--spacing-16); gap: var(--spacing-8); }
@@ -64,14 +57,14 @@
   gap: var(--spacing-4);
   padding-bottom: var(--spacing-8);
 }
-/* #160: bare glyph, NO disc (Damir) — a soft brand glow instead of chrome */
+/* the bare mark with a soft glow, no disc */
 .c-lock__logo {
   align-self: center;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: var(--spacing-8);
-  color: var(--icon-brand-logo, #ffffff);   /* sanctioned: the var() fallback = the token's own value on the fixed-dark artwork. ★ Session J: WHITE (Damir) — was var(--icon-accent), accent-300 on the dark-pinned subtree; tokens.css holds the reversal */
+  color: var(--icon-brand-logo, #ffffff);   /* sanctioned: the fallback equals the value of the token; white on art that is always dark */
   filter: drop-shadow(0 0 28px rgba(123, 92, 255, 0.55)); /* sanctioned: glow on the fixed gradient */
 }
 .c-lock__title {
@@ -79,8 +72,8 @@
   min-width: 0;
   text-align: center;
   color: var(--text-neutral-01);
-  font-family: var(--font-display);         /* #231 brand opt-in: lock is a brand moment (B1/#226 exception) */
-  font-size: var(--font-size-heading-sm);   /* #58: all titles heading-sm */
+  font-family: var(--font-display);         /* the lock is a brand moment, so the title has the display face */
+  font-size: var(--font-size-heading-sm);
   font-weight: var(--font-weight-semibold);
 }
 .c-lock__copy {
@@ -94,7 +87,7 @@
 
 .c-lock__input {
   width: 100%;
-  min-height: 48px;                 /* sanctioned: #160 premium rhythm beside 56 buttons */
+  min-height: 48px;                 /* sanctioned: the height beside the 56px buttons */
   padding: var(--spacing-8) var(--spacing-12);
   border: var(--outline-width-1) solid var(--outline-neutral-02);
   border-radius: var(--radius-12);
@@ -103,8 +96,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
 }
-/* #160: on the lock gradient the input goes GLASS (scan on-camera wash
-   precedent) — encpass keeps the token surface via its own card scope */
+/* On the gradient the field is glass. The page that changes the password keeps the usual field. */
 .c-lock .c-lock__input {
   background: rgba(255, 255, 255, 0.07);   /* sanctioned: glass on the fixed gradient */
   border-color: rgba(255, 255, 255, 0.16); /* sanctioned: the glass edge on the fixed gradient */
@@ -112,13 +104,11 @@
 .c-lock__input::placeholder { color: var(--text-neutral-02); }
 .c-lock__input:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
-  outline-offset: 1px;              /* #51 text-field focus grammar */
+  outline-offset: 1px;              /* the focus ring of a text field */
   border-color: var(--outline-action-default);
 }
-/* —— show-password eye (#160b⑦) — OURS, cross-platform: the #152① native
-   ::-ms-reveal is WebView2-only (Android/iOS WebKit have none), so the shell
-   owns the toggle and the native eye is SUPPRESSED (no double eye).
-   settings-backup keeps its native-eye approach — its own surface. —— */
+/* The eye that shows the password is our own button, the same on every platform. The one of the WebView exists
+   only on Windows and is hidden, or there would be two. */
 .c-lock__input::-ms-reveal { display: none; }
 .c-lock__field {
   position: relative;
@@ -191,13 +181,13 @@
 }
 .c-encpass__body {
   flex: 1;
-  min-height: 0;                    /* flex-column scroll rule (#136①) */
+  min-height: 0;                    /* lets the flex column scroll */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-32);
 }
-.c-encpass__body > * { flex: none; }  /* #148③/#150① class */
+.c-encpass__body > * { flex: none; }  /* the children of a scrolling flex column must never shrink */
 .c-encpass__note {
   margin: 0;
   min-width: 0;
@@ -213,74 +203,51 @@
   border-radius: var(--radius-16);
   padding: var(--spacing-16);
   box-shadow: var(--elevation-1);
-  --surface-input: var(--surface-input-on-card);   /* #150③ */
+  --surface-input: var(--surface-input-on-card);   /* an input on a card takes its own colour */
 }
 .c-encpass__card .c-lock__input { background: var(--surface-input); }
 .c-encpass__footer {
   flex: none;
   padding: var(--spacing-12) var(--spacing-16);
-  /* #314 (Damir screenshot): the Change-password CTA sat ON the iOS home
-     indicator — clear it (launch-shell.css:281 canonical pattern; env = 0 elsewhere) */
+  /* The button stays clear of the home bar. */
   padding-bottom: calc(var(--spacing-12) + var(--safe-bottom, 0px));
   border-top: var(--outline-width-1) solid var(--outline-neutral-01);
   background: var(--surface-screen);
 }
 
-/* —— desktop: pane content rail + in-flow CTA (Damir 2026-08-12) ——
-   settings_encryption.html opens as a pane over the Account on desktop (W7: it
-   now COVERS its opener exactly — SettingsPage's ixian:encpass branch — where it
-   used to be pinned to the detail column alone), so the page is as wide as that
-   pane: the three fields stretched to ~900px and the sticky CTA sat at
-   the very bottom with a screen-height dead gap above it. Desktop therefore
-   (a) holds the shared pane rail (--layout-pane-content-max — the "How to use
-   Spixi" sublevel measurement) and (b) lets the body HUG its content so the
-   button lands directly under the inputs. `flex: 0 1 auto` keeps min-height:0,
-   so a short window still scrolls the form instead of clipping it.
-   MOBILE IS UNTOUCHED — bottom-pinned is right on a phone; this rides the #228
-   platform flag, never a viewport query. */
+/* On desktop the page that changes the password is as wide as its pane, so the fields would be far too long and
+   the button far away at the bottom. There the content has the width of a pane column, and the body hugs it, so
+   that the button stands directly below the fields. `flex: 0 1 auto` still lets a short window scroll. On
+   phones the button stays at the bottom. */
 :root[data-desktop] .c-encpass__body {
   flex: 0 1 auto;
   padding-block-end: var(--spacing-16);
 }
-/* #341: the centring rail belongs to a FULL-WINDOW desktop surface. In the Account
-   pane the detail region already caps this element at --layout-pane-content-max, and
-   `box-sizing: border-box` makes a second rail eat that capped width — the fields
-   measured ~380px on a 900px detail region and got NARROWER as the window widened.
-   Hence the :not([data-pane]) scope.
-   ★ #804, auditor A: that scope is wider than "the standalone page" now, and this
-   comment used to claim otherwise (#772). A desktop window BELOW the pane breakpoint
-   runs settings.html with data-desktop set and no data-pane, so the INLINE c-encpass
-   matches here too — which is right, because that surface really is full-window and
-   really does need the rail. The selector was correct all along; only its description
-   was too narrow. */
+/* Only where the page has the whole window (no data-pane). Inside the Account pane the width is limited
+   already, and with border-box a second padding in percent would eat the fields. */
 :root[data-desktop] body:not([data-pane]) .c-encpass__body {
   padding-inline: max(var(--spacing-16), calc((100% - var(--layout-pane-content-max)) / 2));
 }
 :root[data-desktop] .c-encpass__footer {
   display: flex;
   justify-content: center;
-  border-top: 0;                    /* no longer a bar edge — it is in flow now */
+  border-top: 0;                    /* in the flow, so it is not the edge of a bar */
   background: transparent;
   padding-block-start: 0;
   padding-inline: var(--spacing-16);
 }
-/* #341 review MINOR-5: the footer carries the SAME rail as the body, so it needed
-   the SAME scoping. Inside the pane the detail region already caps this element, and
-   border-box then let the percentage padding eat the capped width — on a 1128px
-   detail region the footer content box fell to about 152px, and it got narrower as
-   the window widened. The CTA survived only because min-width:240px re-centred it. */
+/* The footer has the same padding as the body and the same condition, for the same reason. */
 :root[data-desktop] body:not([data-pane]) .c-encpass__footer {
   padding-inline: max(var(--spacing-16), calc((100% - var(--layout-pane-content-max)) / 2));
 }
-/* hugging CTA — the desktop pane grammar (#243, mirrors the Backup sublevel's
-   `width:auto; min-width:240px` centered button) */
+/* The button hugs its label, centred, as on the backup page. */
 :root[data-desktop] .c-encpass__footer > .c-button {
   width: auto;
   min-width: 240px;
 }
 
-/* ★ #1311 (b) option 2: the "One account per device" sheet's body is two paragraphs in ONE text node (\n\n) — the
-   modal mounts on body, outside .c-lock, so the hook is the sheet's own class. */
+/* The text of the sheet "One account per device" is two paragraphs in one text node. The sheet stands on the
+   body, outside .c-lock, so its own class is the hook. */
 .c-lock__way .c-modal__body { white-space: pre-line; }
 
 /* ART PACK: begin */

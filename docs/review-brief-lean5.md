@@ -28,3 +28,8 @@ For each of the three files: its line out of the target · its line in a comment
 No Apple SDK here: the compile for the Mac and the iPhone is owed. The checks read text. The evaluation uses the MAUI targets from the source of the tag 10.0.71, not from the package.
 
 ## 6 · Verdict
+One round, one fresh read-only reader: **0 MAJOR, 2 MINOR, 3 NIT. Nothing was found that the Mac does now and did not do before.** The reader ran the compile lists on a copy of its own, compared each changed check with its old text (no lost condition for the iPhone, Android or Windows), and broke the guard of the size in one of the files for the Mac alone (red).
+- MINOR, mended: two counts of row 3541 in the wrong order; packet P103 counted the old files.
+- NIT, mended: the helper says now that it does not see a `Remove` (the hash in `pins-macsign/a-sign` does); the check in `pins-s7/cs` prints the Mac part of its reason; the count in the lesson.
+
+The mends are words and one more name in a printed text; no second round was run over them. Cost: 185,818 sub-agent tokens.

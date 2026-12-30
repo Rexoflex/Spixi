@@ -21,8 +21,8 @@ peer's voice packets (the waveform decode at chat open, `VoiceClips.peaksCsvOf`)
 property false, upstream never calls the probe and returns `Concentus.Structs.OpusDecoder` / `OpusEncoder`.
 
 **The place, and why there:** the two wrappers' `start()` are the only factory calls in `Spixi/**` (pin f4: two `Create` calls, no
-`Concentus.Structs` / `Native` name; the ten `new OpusDecoder(` / `new OpusEncoder(` sites in nine files — the four platform players and
-recorders and `VoiceClips` — are the Spixi wrappers). A setter in front of each call holds "before the first decoder or encoder" on
+`Concentus.Structs` / `Native` name; the nine `new OpusDecoder(` / `new OpusEncoder(` sites in eight files — the three platform players (the
+Mac compiles the iPhone one), the four recorders and `VoiceClips` — are the Spixi wrappers). A setter in front of each call holds "before the first decoder or encoder" on
 every platform whatever comes first (a call, a recording, a waveform) and on every thread: each Create reads a `false` its own
 thread wrote just before. A once-at-start line would need `App.xaml.cs` (held by other pins) and a cross-thread publication.
 `VoiceCodec.cs` cannot hold it: it is compiled in the harness without Concentus (pin `pins-s7/core`). The write is idempotent (a

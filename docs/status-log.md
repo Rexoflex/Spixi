@@ -1235,3 +1235,8 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - ⚠ C# UNCOMPILED: `SConfirm.cs`, `SPayments.cs`, `DownloadsIndex.cs`, `MiniAppPage.xaml.cs`, `AppNewPage.xaml.cs`, `LaunchPage.xaml.cs`.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-scanfix.md` (3 cards, about 9 minutes), with the next join.
   - Out of `CLAUDE.md`: `work/walkfix13` (#3501: photos by themselves; #3502: long menu) on `work/train13` (#3471: eleven batches on train 12); Smoke: 8851 · CSH 1605 · C# code lines 69,058; Last: `29-selector2`.
+- **2026-12-31 · Merge train 14** (MC `train14`; `work/train14` on `redesign/frontend` @ `a1bc6b2c`; #3561–#3565, L498, no packet). Eight finished batches in one branch: `walkfix13`, `revfix15`, `lean5`, `clean11`, `cleancss`, `lean2`, `clean13`, `scanfix`. No feature; two name rules became one; the lean package has a size limit of its own; more minutes for the smoke in the CI.
+  - Baselines on the branch: @@SMOKE@@ · CSH `pass=1617 fail=0` · app C# code lines 68,479 · switches 78 · verbs 202.
+  - ⚠ C# UNCOMPILED: the files with code are named in the handoff § 0.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-train14.md` (12 cards).
+  - Out of `CLAUDE.md`: the lines of the single batches on train 13 (`walkfix13`, `revfix15`, `lean2`, `scanfix`), with their numbers. Last: … `29-bub2`.

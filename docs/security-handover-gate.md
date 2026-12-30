@@ -3397,3 +3397,13 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 |---|---|---|
 | `SAudioPlayer.cs`, `SClipboardImage.cs`, `SThumbnail.cs`: the files of `Platforms/MacCatalyst` are gone, the target in `Spixi.csproj` names those of `Platforms/iOS` | none: the C# tokens of each pair were the same, so the decode of a picture, its limit from the header, the read of the clipboard with its cap, and the sound session are those of before on the Mac | **ours, safe** |
 | `scripts/lib/mac-uses-phone-file.mjs` (new, test code) and the checks that use it | none: it reads the project file and looks for the two paths; the row that guards the readers of the clipboard still walks each C# file of the app | **ours, safe** |
+
+## Merge train 14 (`train14`, #3561–#3563) — the join of eight batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch with code has its own section above; the join itself changes three calls in C# (`HomePage.xaml.cs`, `SMemberName.cs`, `MemberNameRule.cs`): the wider name rule at the places that asked the narrower one | **ours, safe:** less is shown as a name, never more; csh `MemberNameTests`, `ScanfixTests`, pins `pins-avatarheal/a-cs` n1 to n3 |
+| A new or restored account | `walkfix13` writes the automatic download off, `scanfix` reads the whole backup file, `revfix15` empties three folders more at Delete account: the wipe is over before the welcome screen comes, and a restore puts its files into the emptied folders | **ours, safe:** read; `pins-revfix3/flow-run` runs the ways with the real pages |
+| `.github/workflows/redesign-ci.yml` | none: two time limits (the smoke 150 minutes, its job 175) | **ours, safe:** no step, no permission and no action changed; `pins-leanfollow/d-ci` row 17 holds the rest of the file |
+| `scripts/pins-perflean/b-css.mjs` | none: a pin | **ours, safe:** it asks for the size of the package; its break is in the row |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

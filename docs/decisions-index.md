@@ -1597,3 +1597,12 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #3551 | The comments of the three files say what, why and the one warning; each switch says what ON and OFF do; no code token changed; the hook lines and the log words are not touched; two block anchors of the pins moved with their comments. |
 | #3552 | The review: the rounds and the verdict are in the brief § 5. |
+
+### Merge train 14 (`train14`, 2026-12-31, #3561–#3565, L498, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3561 | `walkfix13`, `revfix15`, `lean5`, `clean11`, `cleancss`, `lean2`, `clean13`, `scanfix` in one branch on train 13; the word batches are equal token for token. |
+| #3562 | One name rule in C#: `MemberNameRule.shown`, for members, contacts, notices and questions; `realNick` in the pages. |
+| #3563 | The lean package has a size limit of its own (3,600,000 bytes); the CI gives the smoke 150 minutes. |
+| #3564 | One walk: 12 cards in five parts, about 65 minutes. |
+| #3565 | The review. |

@@ -1415,6 +1415,22 @@ namespace SPIXI
                 navKey: "chatinfo:" + friend.walletAddress, revealDelayMs: 0, slideIn: true);
         }
 
+        /** The message of the open channel that a payment verb names by its id. Null when this
+         *  channel does not hold it, or when the id is malformed (stringToHash throws: one log
+         *  line that begins with `verb`). */
+        private FriendMessage? rowOfHex(string msg_id, string verb)
+        {
+            try
+            {
+                return friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
+            }
+            catch (Exception ex)
+            {
+                Logging.error(verb + " lookup failed: " + ex.Message);
+                return null;
+            }
+        }
+
         // Decline an incoming payment request on its card: the twin of onPayRequest, with the
         // same lookup and the same answer command. It SENDS A MESSAGE and spends nothing.
         private void onDeclineRequest(string msg_id)
@@ -1424,16 +1440,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "payRequestResult", msg_id, "gone", "");
                 return;
             }
-            FriendMessage? msg = null;
-            try
-            {
-                msg = friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
-            }
-            catch (Exception ex)
-            {
-                Logging.error("onDeclineRequest lookup failed: " + ex.Message);
-            }
-            SPayments.declineRequest(this, friend, msg, msg_id);
+            SPayments.declineRequest(this, friend, rowOfHex(msg_id, "onDeclineRequest"), msg_id);
         }
 
         // Pay an incoming payment request in place. This page finds the message; SPayments
@@ -1446,16 +1453,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "payRequestResult", msg_id, "gone", "");   // "gone": a request that cannot be paid here is not a cancel by the user
                 return;
             }
-            FriendMessage? msg = null;
-            try
-            {
-                msg = friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
-            }
-            catch (Exception ex)
-            {
-                Logging.error("onPayRequest lookup failed: " + ex.Message);
-            }
-            SPayments.handlePayRequest(this, friend, msg, msg_id);
+            SPayments.handlePayRequest(this, friend, rowOfHex(msg_id, "onPayRequest"), msg_id);
         }
 
 
@@ -4048,18 +4046,9 @@ namespace SPIXI
 
         public void onViewPayment(string msg_id)
         {
-            /* The id can be one that is not in this channel (a cancelled request whose card is
-             * still on screen, a stale push), and stringToHash can throw on a malformed id: test
-             * for null before any use. */
-            FriendMessage? msg = null;
-            try
-            {
-                msg = friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
-            }
-            catch (Exception ex)
-            {
-                Logging.error("onViewPayment lookup failed: " + ex.Message);
-            }
+            // Null for an id that is not in this channel (a cancelled request whose card is still on
+            // screen, a stale push): test it before any use.
+            FriendMessage? msg = rowOfHex(msg_id, "onViewPayment");
             if (msg == null)
             {
                 Logging.warn("onViewPayment: no such message in this channel");

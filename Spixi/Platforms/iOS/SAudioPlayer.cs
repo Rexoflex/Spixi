@@ -1,4 +1,5 @@
-﻿using AVFoundation;
+﻿// The Mac compiles this file too (Spixi.csproj, target SpixiMacUsesAppleWebViewHandler): a change here changes both.
+using AVFoundation;
 using Foundation;
 using IXICore.Meta;
 using Spixi.VoIP;

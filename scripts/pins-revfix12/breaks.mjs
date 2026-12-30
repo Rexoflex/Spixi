@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CH = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SE = 'Spixi/Pages/Chat/SingleChatPage.Seen.cs', SG = 'Spixi/Utils/SeenGate.cs', HP = 'Spixi/Pages/Home/HomePage.xaml.cs', MA = 'Spixi/Platforms/Android/MainActivity.cs',
   ST = 'Spixi/Pages/Settings/SettingsPage.xaml.cs', SF = 'Spixi/Pages/Settings/SettingsPage.Forget.cs', CP = 'Spixi/Utils/SpixiContentPage.cs', SC = 'Spixi/Utils/SContacts.cs', SI = 'Spixi/Utils/SharedItems.cs', DI = 'Spixi/Utils/DownloadsIndex.cs',
-  WR = 'Spixi/Utils/WipeRest.cs', VC = 'Spixi/VoIP/VoiceClips.cs', SR = 'Spixi/Utils/SafetyRules.cs', IH = 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', IT = 'Spixi/Platforms/iOS/SThumbnail.cs', MT = 'Spixi/Platforms/MacCatalyst/SThumbnail.cs',
+  WR = 'Spixi/Utils/WipeRest.cs', VC = 'Spixi/VoIP/VoiceClips.cs', SR = 'Spixi/Utils/SafetyRules.cs', IH = 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', IT = 'Spixi/Platforms/iOS/SThumbnail.cs', PJ = 'Spixi/Spixi.csproj',
   CN = 'Spixi/Pages/Contacts/ContactNewPage.xaml.cs', APP = 'Spixi/App.xaml.cs';
 const BREAKS = [
   { id: 'r1a', file: CH, why: 'the wait of a closed page goes on to its end', find: '                    if (isDisposed) return false;   // the page was closed during the wait: no alert, no load\n', replace: '', pins: { r1: ['inTheWait'] } },
@@ -63,7 +63,7 @@ const BREAKS = [
   { id: 'r10a', file: SR, why: 'the harness rule is not the one that the questions use', find: 'return s.Length > 0 ? s : cleanDialogText(fallback);', replace: 'return raw ?? fallback ?? "";', pins: { r10: ['fallback'] }, csh: null },
   { id: 'r11', file: IH, why: 'the camera gate does not ask for the WebView of the scan page', find: 'if (!SPIXI.ScanPage.isScanWebView(_owner.mediaOwner())) return "not-the-scan-page";', replace: '', pins: { r11: ['asks', 'before'] } },
   { id: 'r12a', file: IT, why: 'the iPhone preview does not ask the size', find: 'props = src.GetProperties(0);   // the header first, as makeViewerJpeg: no decode above ~100 MP\n                if (props != null &&', replace: 'props = src.GetProperties(0);\n                if (false && props != null &&', pins: { r12: ['ios'] } },
-  { id: 'r12b', file: MT, why: 'the Mac preview does not ask the size', find: 'props = src.GetProperties(0);   // the header first, as makeViewerJpeg: no decode above ~100 MP\n                if (props != null &&', replace: 'props = src.GetProperties(0);\n                if (false && props != null &&', pins: { r12: ['mac'] } },
+  { id: 'r12b', file: PJ, why: 'the Mac does not compile the iPhone file, which asks the size', find: '\t\t\t<Compile Include="Platforms\\iOS\\SThumbnail.cs" />\n', replace: '', pins: { r12: ['mac'] } },
 ];
 const wanted = process.argv.slice(2), sel = wanted.length ? BREAKS.filter((b) => wanted.includes(b.id)) : BREAKS;
 if (sel.length !== (wanted.length || BREAKS.length)) { console.error('breaks: unknown break id'); process.exit(2); }

@@ -1178,7 +1178,7 @@ export function createChatInfo({
   if (kind !== 'group' && onDeleteHistory) {
     dangerRow(strings.deleteHistory || 'Delete chat history', 'trash', () => ({
       title: strings.deleteHistoryTitle || 'Delete chat history?',
-      bodyText: (strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.') + (hasThreads() ? ' ' + (strings.threadsDeleted || 'All threads of this chat are deleted.') : ''),
+      bodyText: (strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.') + (hasThreads() ? ' ' + (strings.threadsDeleted || 'This also deletes all threads in this chat.') : ''),
       confirmLabel: strings.deleteConfirm || 'Delete',
       run: (ctrl) => onDeleteHistory(ctrl),
     }), { tone: 'quiet' });
@@ -1352,7 +1352,7 @@ export function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, onlin
     const help = document.createElement('span');
     help.className = 'c-agent-look__help';
     help.id = overlayId('agent-look-help');
-    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks, shows when the agent works and lets you stop it.';
+    help.textContent = strings.agentSwitchHelp || 'Gives this chat its own look, shows when the agent is working and lets you stop it.';
     text.append(title, help);
     label.append(rowGlyph('message'), text);
     const sw = document.createElement('button');

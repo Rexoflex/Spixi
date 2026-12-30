@@ -136,7 +136,7 @@ export function createScanView({
     torch.className = 'c-scan__torch';
     torch.setAttribute('aria-pressed', 'false');
     torch.setAttribute('aria-label', strings.torch || 'Torch');
-    torch.append(icon('eye', { size: 20 }));     // icon gap: no bulb/flashlight glyph (spec §5①)
+    torch.append(icon('torch', { size: 24 }));   // its last path is the light: only a torch that is on has it (scan-shell.css)
     let torchBusy = false;
     torch.addEventListener('click', () => {
       if (torchBusy) return;

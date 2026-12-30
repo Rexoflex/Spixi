@@ -28,7 +28,7 @@ export default async function ({ ok, root, readFileSync, join, JSDOM, VirtualCon
   push('setAgentChat', '0');
   row('2', '"0": the row with the switch off, the dot stays', { row: rows() === 1, off: sw().getAttribute('aria-checked') === 'false', dot: dot() === 1 && mark() === 0, line: line() === '', above: q('.c-agent-look').nextElementSibling === q('.c-chat-info__danger') });
   const name = (a) => s.d.getElementById(sw().getAttribute(a)).textContent;
-  row('3', 'the switch: a button with a role, a name and a description', { tag: sw().tagName === 'BUTTON' && sw().type === 'button', name: name('aria-labelledby') === 'Show as agent chat', help: name('aria-describedby') === 'Changes how this chat looks, shows when the agent works and lets you stop it.' });
+  row('3', 'the switch: a button with a role, a name and a description', { tag: sw().tagName === 'BUTTON' && sw().type === 'button', name: name('aria-labelledby') === 'Show as agent chat', help: name('aria-describedby') === 'Gives this chat its own look, shows when the agent is working and lets you stop it.' });
 
   push('setAgentChat', '1'); const kept = sw(), theMark = q('.c-chat-info__hero .c-agent-mark');
   const P = { on: rows() === 1 && kept.getAttribute('aria-checked') === 'true', mark: mark() === 1 && dot() === 0, online: line() === 'Agent · Online' };

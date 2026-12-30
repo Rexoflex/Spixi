@@ -80,7 +80,7 @@ export default async function (h) {
     await s.work('1', '', '2', '', 'm2'); T.noneYet = !s.note();
     await s.work('0', '', '0', 'stopped', 'm2'); T.stopped = s.told() === text('agentStopped', 'Stopped') && s.before(s.note()) === 'm2'; T.said = s.said.includes(text('agentStopped', 'Stopped'));
     s.push(...NEXT('n1', false, 'later')); await s.wait(120); T.stays = s.before(s.note()) === 'm2' && s.d.querySelectorAll('.c-agent-note').length === 1;
-    await s.work('0', '', '0', 'silent', 'm2'); T.silent = s.told() === text('agentStopSilent', 'The agent did not respond to Stop.');
+    await s.work('0', '', '0', 'silent', 'm2'); T.silent = s.told() === text('agentStopSilent', 'No response. It may still be working.');
     await s.work('1', 'x', '1', 'silent', 'm2'); T.both = !!s.note() && s.last() === s.line()[0];
     s.push('setAgentWork', '1', '0', '1', '', '2', '', ''); await s.wait(20); const told = s.said.length; s.push('setAgentWork', '1', '5', '0', '', '0', 'stopped', ''); await s.wait(20); T.quiet = s.said.length === told; await s.work('1', 'x', '1', 'silent', 'm2');
     s.push('deleteMessage', 'm2'); await s.wait(150); T.rowGone = !s.note();
@@ -113,6 +113,6 @@ export default async function (h) {
   }
   { /* P9 */
     const EN = JSON.parse(readFileSync(join(root, 'src/strings/en-us.json'), 'utf8')), all = ['agentAskBody', 'agentSwitchHelp'].map((k) => EN[k]).join(' ');
-    row('P9', 'the question says what is there now, and that the contact gets no other rights', { now: /threads/.test(EN.agentAskBody) && /when \{name\} works, and stop it/.test(EN.agentAskBody), rights: EN.agentAskBody.endsWith('{name} gets no other rights.'), notYet: !/steps|documents|questions|approve/i.test(all) });
+    row('P9', 'the question says what is there now, and that the contact gets no extra permissions', { now: /threads/.test(EN.agentAskBody) && /when \{name\} is working and can stop it/.test(EN.agentAskBody), rights: EN.agentAskBody.endsWith('{name} gets no extra permissions.'), notYet: !/steps|documents|questions|approve/i.test(all) });
   }
 }

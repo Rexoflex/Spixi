@@ -2678,7 +2678,7 @@
         "chat.html"
       ],
       "emitFiles": [
-        "src/shells/chat.html"
+        "src/components/chat-channels.js"
       ],
       "handlers": [
         {
@@ -3038,7 +3038,7 @@
         "chat.html"
       ],
       "emitFiles": [
-        "src/shells/chat.html"
+        "src/components/chat-channels.js"
       ],
       "handlers": [
         {

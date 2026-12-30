@@ -387,26 +387,10 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 .c-composer[data-agent-field="large"] > .c-fmtbar { order: 1; }   /* under the box on a computer too: over it, it would push the text down under the pointer */
 #chat-composer[data-agent-large] ~ .c-scroll-latest, #chat-composer[data-agent-large] ~ .chat-mention-fab { visibility: hidden; }
 
-/* ═══ G · the threads of a 1:1 chat: the title and the rows of the panel under the top bar (chat-threads.js) ═══ */
-.c-agent-th__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
-.c-agent-thp .chat-channel-list { gap: var(--spacing-2); }
-.c-agent-thp .chat-channel-panel { max-height: min(80vh, calc(100% - var(--agent-th-top, 0px))); padding-bottom: 0; }
-html[data-desktop] .c-agent-thp .chat-channel-panel { inset-inline: var(--spacing-16) auto; width: var(--layout-card-max, 360px); max-width: calc(100% - 2 * var(--spacing-16)); }
-.c-agent-th { display: flex; align-items: center; gap: var(--spacing-12); box-sizing: border-box; width: 100%; min-height: var(--spacing-64); padding: var(--spacing-8) var(--spacing-12); border: 0; border-radius: var(--radius-12); background: transparent; color: var(--text-neutral-01); font-family: var(--font-secondary); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.c-agent-th[data-selected] { background: var(--surface-action-tonal-default); }
-@media (hover: hover) and (pointer: fine) { .c-agent-th:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
-.c-agent-th:active { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
-.c-agent-th:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: calc(-1 * var(--outline-width-2)); }
-.c-agent-th__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
-.c-agent-th__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-semibold); }
-.c-agent-th__line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
-.c-agent-th__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-4); min-height: var(--spacing-40); }
-.c-agent-th__time { font-size: var(--font-size-label-xs); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
-.c-agent-th[data-selected] .c-agent-th__line, .c-agent-th[data-selected] .c-agent-th__time { color: var(--text-neutral-01); }
-.c-agent-th__count { box-sizing: border-box; min-width: var(--spacing-20); height: var(--spacing-20); padding-inline: var(--spacing-4); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--surface-accent); color: var(--text-neutral-inverse-01); font-size: var(--font-size-label-xs); font-weight: var(--font-weight-semibold); }
-.c-agent-th--more { justify-content: center; min-height: var(--size-target-min); color: var(--text-action-default); }
-/* the last row stays in view over a long list */
-.c-agent-th--new { position: sticky; bottom: 0; border-radius: 0; background-color: var(--surface-menu, var(--surface-neutral-01)); color: var(--text-action-default); }
+/* ═══ G · the first page of a new thread (chat-threads.js); the list of the threads is title-panel.css ═══ */
+#messages > .c-agent-seat { flex: none; margin-top: auto; }
+#messages > .c-agent-first { margin-block: auto; padding: var(--spacing-24); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-16); text-align: center; }
+.c-agent-first__title { margin: 0; color: var(--text-neutral-01); font-size: var(--font-size-heading-sm); line-height: var(--line-height-heading-sm); letter-spacing: var(--tracking-heading-sm); font-weight: var(--font-weight-semibold); text-wrap: balance; }
 
 /* ═══ H · "Working" and Stop (agent-work.js, the button: composer.js) ═══ */
 /* the line stands where the answer comes, as high as one line of it: the first words take its place without a jump */

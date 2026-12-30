@@ -3305,3 +3305,14 @@ Surface counts: verbs **+2** · pushes **+1** · caps **+3** · `spixi.*` keys *
 | The names of the members (`MemberNameRule`) | none; the message `createGroup` holds an empty name where it held an address | **ours, safe:** on reading, a bot room and a group that hides its members are not touched (pins n1 to n3; csh `MemberNameTests`) |
 
 Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · values in `localonly.json` **+3** · log lines **+2** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (two of Core's messages in a new use) · file operations **+0** · switches **+1** · C# files **+5**.
+
+## Session selector2 (`selector2`, #3441–#3443) — the list of threads and channels, the agent texts, the torch (no packet: page code only)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The list under the title | none new: `threads:list`, `threads:open`, `threads:new`, `populateChannelSelector`, `selectChannel`, `chatoverlay` as before | **ours, safe:** names, lines and the text of a room are text nodes only (pins Q3, Q11) |
+| "Thread from {name}" | the name of the contact in a sentence of ours | **ours, safe:** cleaned of direction signs, at most 60 characters, isolated (pin Q11) |
+| The security notice | not in a thread; in the main chat, a group and a room as before | **ours, safe:** a ruling of Damir; pin Q6 |
+| The question for an agent chat | new words; the promise "no extra permissions" is the one of before ("no other rights") | **ours, safe** |
+| The list of the verbs | `docs/bridge-contract.json`: `populateChannelSelector` and `selectChannel` are sent by `chat-channels.js` now | **ours, safe:** made by `bridge-contract.mjs --write` |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

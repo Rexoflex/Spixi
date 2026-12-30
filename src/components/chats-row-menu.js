@@ -636,7 +636,7 @@ export function openDeleteFlow({ chat = {}, host, onAction, onNeedGroups, string
   if (chat.threads) {
     const note = document.createElement('p');
     note.className = 'c-delete-chat__body';
-    note.textContent = strings.threadsDeleted || 'All threads of this chat are deleted.';
+    note.textContent = strings.threadsDeleted || 'This also deletes all threads in this chat.';
     content.append(note);
   }
   /* ★ What the tick may TRUTHFULLY promise, read at Ixian-Core 097341a (#672 · #676):

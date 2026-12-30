@@ -1484,3 +1484,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3392 | One function for a part that opens in its place (`unfold.js`); the tapped row stays as far as the page can scroll. |
 | #3393 | The names of all lists: weight 500 by `--row-title-weight`. Digits of one width only where a number runs or is typed: one rule in `base.css`. |
 | #3394 | The review. |
+
+### The list of threads and channels (`selector2`, 2026-12-29, #3441–#3443, L486, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3441 | 🟡 The bar opens: one list (`title-panel.js`) for threads and channels; phone: bar and list are one piece; computer: a card. |
+| #3442 | 🟡 First page of a thread, no security notice in a thread; the line about the main chat waits until the page is seen; "App invite"; the torch; 12 agent texts. |
+| #3443 | The review. |

@@ -1,0 +1,118 @@
+{
+ "cn-cn": {
+  "agentAskBody": "要显示为智能体聊天吗？聊天外观会改变，并且可以有多个话题。您可以看到 {name} 何时在工作，并可以让它停止。{name} 不会获得其他权限。",
+  "agentNow": "现在是智能体聊天。",
+  "agentSwitchHelp": "更改此聊天的外观，显示智能体何时在工作，并让您可以停止它。",
+  "agentStopSilent": "智能体没有回应停止请求。",
+  "threadElsewhere": "已添加到主聊天。",
+  "threadsDeleted": "此聊天的所有话题都将被删除。",
+  "threadOther": "话题 {n}"
+ },
+ "de-de": {
+  "agentAskBody": "Als Agenten-Chat anzeigen? Der Chat bekommt ein neues Aussehen und kann Themen haben. Du siehst, wann {name} arbeitet, und kannst das stoppen. Weitere Rechte bekommt {name} nicht.",
+  "agentNow": "Jetzt ein Agenten-Chat.",
+  "agentSwitchHelp": "Ändert das Aussehen dieses Chats, zeigt, wann der Agent arbeitet, und lässt dich ihn stoppen.",
+  "agentStopSilent": "Der Agent hat auf „Stoppen“ nicht reagiert.",
+  "threadElsewhere": "Zum Hauptchat hinzugefügt.",
+  "threadsDeleted": "Alle Themen dieses Chats werden gelöscht.",
+  "threadOther": "Thema {n}"
+ },
+ "es-co": {
+  "agentAskBody": "¿Mostrar como chat de agente? El chat cambia de aspecto y puede tener hilos. Puedes ver cuándo {name} está trabajando y detenerlo. {name} no obtiene ningún otro permiso.",
+  "agentNow": "Ahora es un chat de agente.",
+  "agentSwitchHelp": "Cambia el aspecto de este chat, muestra cuándo el agente está trabajando y te permite detenerlo.",
+  "agentStopSilent": "El agente no respondió a la orden de detener.",
+  "threadElsewhere": "Se agregó al chat principal.",
+  "threadsDeleted": "Se eliminan todos los hilos de este chat.",
+  "threadOther": "Hilo {n}"
+ },
+ "fr-fr": {
+  "agentAskBody": "Afficher comme conversation avec un agent ? La conversation change d’apparence et peut avoir des fils. Vous voyez quand {name} travaille et vous pouvez l’arrêter. {name} n’obtient aucun autre droit.",
+  "agentNow": "C’est maintenant une conversation avec un agent.",
+  "agentSwitchHelp": "Change l’apparence de cette conversation, montre quand l’agent travaille et vous permet de l’arrêter.",
+  "agentStopSilent": "L’agent n’a pas répondu à la demande d’arrêt.",
+  "threadElsewhere": "Ajouté à la conversation principale.",
+  "threadsDeleted": "Tous les fils de cette conversation sont supprimés.",
+  "threadOther": "Fil {n}"
+ },
+ "id-id": {
+  "agentAskBody": "Tampilkan sebagai obrolan agen? Obrolan mendapat tampilan baru dan dapat memiliki utas. Anda dapat melihat kapan {name} sedang bekerja, dan menghentikannya. {name} tidak mendapat hak lain.",
+  "agentNow": "Sekarang menjadi obrolan agen.",
+  "agentSwitchHelp": "Mengubah tampilan obrolan ini, menunjukkan kapan agen bekerja, dan memungkinkan Anda menghentikannya.",
+  "agentStopSilent": "Agen tidak menjawab permintaan berhenti.",
+  "threadElsewhere": "Ditambahkan ke obrolan utama.",
+  "threadsDeleted": "Semua utas obrolan ini akan dihapus.",
+  "threadOther": "Utas {n}"
+ },
+ "it-it": {
+  "agentAskBody": "Mostrare come chat con agente? La chat cambia aspetto e può avere discussioni. Puoi vedere quando {name} è al lavoro e fermarlo. {name} non ottiene altri permessi.",
+  "agentNow": "Ora è una chat con agente.",
+  "agentSwitchHelp": "Cambia l’aspetto di questa chat, mostra quando l’agente è al lavoro e ti permette di fermarlo.",
+  "agentStopSilent": "L’agente non ha risposto allo stop.",
+  "threadElsewhere": "Aggiunto alla chat principale.",
+  "threadsDeleted": "Tutte le discussioni di questa chat vengono eliminate.",
+  "threadOther": "Discussione {n}"
+ },
+ "ja-jp": {
+  "agentAskBody": "エージェントチャットとして表示しますか？チャットの見た目が変わり、スレッドを使えるようになります。{name} が作業中かどうかを確認し、停止できます。{name} にそれ以外の権限は与えられません。",
+  "agentNow": "エージェントチャットになりました。",
+  "agentSwitchHelp": "このチャットの見た目を変え、エージェントが作業中かどうかを表示し、停止できるようにします。",
+  "agentStopSilent": "エージェントは停止リクエストに応答しませんでした。",
+  "threadsDeleted": "このチャットのすべてのスレッドが削除されます。",
+  "threadOther": "スレッド {n}"
+ },
+ "lt-lt": {
+  "agentAskBody": "Rodyti kaip pokalbį su agentu? Pokalbis atrodys kitaip ir galės turėti temų. Matysite, kada {name} dirba, ir galėsite sustabdyti. Jokių kitų teisių {name} negaus.",
+  "agentNow": "Dabar tai pokalbis su agentu.",
+  "agentSwitchHelp": "Pakeičia šio pokalbio išvaizdą, rodo, kada agentas dirba, ir leidžia jį sustabdyti.",
+  "agentStopSilent": "Agentas neatsakė į prašymą sustabdyti.",
+  "threadElsewhere": "Pridėta į pagrindinį pokalbį.",
+  "threadsDeleted": "Bus ištrintos visos šio pokalbio temos.",
+  "threadOther": "Tema {n}"
+ },
+ "pt-br": {
+  "agentAskBody": "Mostrar como chat de agente? O chat ganha um novo visual e pode ter tópicos. Você pode ver quando {name} está trabalhando e interromper o trabalho. {name} não recebe nenhuma outra permissão.",
+  "agentNow": "Agora é um chat de agente.",
+  "agentSwitchHelp": "Muda o visual deste chat, mostra quando o agente está trabalhando e permite que você o interrompa.",
+  "agentStopSilent": "O agente não respondeu ao pedido de parada.",
+  "threadElsewhere": "Adicionado à conversa principal.",
+  "threadsDeleted": "Todos os tópicos desta conversa serão apagados.",
+  "threadOther": "Tópico {n}"
+ },
+ "ru-ru": {
+  "agentAskBody": "Показывать как чат с агентом? Вид чата изменится, и в нём могут быть темы. Вы увидите, когда {name} работает, и сможете остановить работу. Других прав {name} не получит.",
+  "agentNow": "Теперь это чат с агентом.",
+  "agentSwitchHelp": "Меняет вид этого чата, показывает, когда агент работает, и позволяет его остановить.",
+  "agentStopSilent": "Агент не ответил на запрос об остановке.",
+  "threadElsewhere": "Добавлено в основной чат.",
+  "threadsDeleted": "Все темы этого чата будут удалены.",
+  "threadOther": "Тема {n}"
+ },
+ "sl-si": {
+  "agentAskBody": "Želite to prikazati kot klepet z agentom? Klepet dobi nov videz in ima lahko teme. Vidite, kdaj {name} dela, in to lahko ustavite. {name} ne dobi nobenih drugih pravic.",
+  "agentNow": "Zdaj je to klepet z agentom.",
+  "agentSwitchHelp": "Spremeni videz tega klepeta, pokaže, kdaj agent dela, in vam omogoča, da ga ustavite.",
+  "agentStopSilent": "Agent ni odgovoril na zahtevo za ustavitev.",
+  "threadElsewhere": "Dodano v glavni klepet.",
+  "threadsDeleted": "Izbrisane bodo vse teme tega klepeta.",
+  "threadOther": "Tema {n}"
+ },
+ "sq-al": {
+  "agentAskBody": "Të shfaqet si bisedë me agjent? Biseda merr pamje të re dhe mund të ketë tema. Mund të shihni kur {name} punon dhe ta ndaloni. {name} nuk merr të drejta të tjera.",
+  "agentNow": "Tani është bisedë me agjent.",
+  "agentSwitchHelp": "Ndryshon pamjen e kësaj bisede, tregon kur agjenti punon dhe ju lejon ta ndaloni.",
+  "agentStopSilent": "Agjenti nuk iu përgjigj kërkesës për ndalim.",
+  "threadElsewhere": "U shtua te biseda kryesore.",
+  "threadsDeleted": "Fshihen të gjitha temat e kësaj bisede.",
+  "threadOther": "Tema {n}"
+ },
+ "sr-sp": {
+  "agentAskBody": "Prikazati kao razgovor sa agentom? Razgovor dobija nov izgled i može da ima teme. Vidite kada {name} radi i možete to da zaustavite. {name} ne dobija nikakva druga prava.",
+  "agentNow": "Sada je ovo razgovor sa agentom.",
+  "agentSwitchHelp": "Menja izgled ovog razgovora, prikazuje kada agent radi i omogućava vam da ga zaustavite.",
+  "agentStopSilent": "Agent nije odgovorio na zahtev za zaustavljanje.",
+  "threadElsewhere": "Dodato u glavni razgovor.",
+  "threadsDeleted": "Brišu se sve teme ovog razgovora.",
+  "threadOther": "Tema {n}"
+ }
+}

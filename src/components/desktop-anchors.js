@@ -73,7 +73,7 @@ export function attachContextMenuAnchors({ host = document.body, rows = '.c-bubb
 
   const onCtx = (e) => {
     const row = e.target.closest(rows);
-    if (row) ctx = { x: e.clientX, y: e.clientY, row, at: Date.now() };
+    if (row) ctx = { x: e.clientX, y: e.clientY, row, at: Date.now(), button: buttonAt(row, e.clientX, e.clientY) };
   };
   host.addEventListener('contextmenu', onCtx, true);
 
@@ -130,7 +130,9 @@ export function attachContextMenuAnchors({ host = document.body, rows = '.c-bubb
              branch collapses to `minTop` anyway. Stated so it is not read as a promise. */
           if (mh && ctxTop + mh > maxBottom) ctxTop = Math.max(minTop, maxBottom - mh);
         }
-        n.style.top = Math.round(Math.max(minTop, ctxTop)) + 'px';
+        ctxTop = Math.round(Math.max(minTop, ctxTop));
+        n.style.top = ctxTop + 'px';
+        if (ctx.button) clearOfButton(n, ctx.button, fr, ctxTop, mh);
         ctx.row.dataset.dtCtxSource = '';
         open = { sheet: n, row: ctx.row };
         ctx = null;
@@ -144,6 +146,29 @@ export function attachContextMenuAnchors({ host = document.body, rows = '.c-bubb
     mo.disconnect();
     if (open) { delete open.row.dataset.dtCtxSource; open = null; }
   };
+}
+
+/** The rect of the row's three dots when the point is on them (they open the menu with a contextmenu at their middle), else null. */
+function buttonAt(row, x, y) {
+  const b = row.querySelector(':scope > .c-bubble-row__more');
+  const r = b && b.getBoundingClientRect();
+  return r && r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? r : null;
+}
+/* Beside a message that is taller than the free room the menu is clamped into the window, and there it could stand on the button that
+   opened it: a second click would run a line of the menu. It goes to the side of the button with room for it; in a pane too narrow for
+   that, above or below the button, where it scrolls. */
+function clearOfButton(menu, button, fr, top, height) {
+  const b = { l: button.left - fr.left, r: button.right - fr.left, t: button.top - fr.top, b: button.bottom - fr.top };
+  const left = parseFloat(menu.style.left) || 0, w = menu.offsetWidth || CTX_MENU_W, gap = 8;
+  if (top >= b.b || top + height <= b.t || left >= b.r || left + w <= b.l) return;
+  const sides = [b.l - gap - w, b.r + gap].filter((x) => x >= gap && x + w <= fr.width - gap);
+  if (sides.length) {
+    menu.style.left = Math.round(sides.reduce((a, x) => (Math.abs(x - left) < Math.abs(a - left) ? x : a))) + 'px';
+    return;
+  }
+  const above = b.t - 2 * gap, below = fr.height - b.b - 2 * gap, room = Math.max(above, below);
+  menu.style.maxHeight = Math.floor(room) + 'px';
+  menu.style.top = Math.round(above >= below ? b.t - gap - Math.min(height, room) : b.b + gap) + 'px';
 }
 
 const M_MENU_W = 300;   // the desktop dropdown width (CTX_MENU_W) — one menu metric, two presentations

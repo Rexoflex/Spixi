@@ -49,7 +49,7 @@ import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const MAC_F = 'Spixi/Platforms/MacCatalyst/SFileOperations.cs';
 export const BACKUP_F = 'Spixi/Pages/Settings/BackupPage.xaml.cs';
-export const CHAT_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs';
+export const CHAT_F = 'Spixi/Pages/Chat/SingleChatPage.Photos.cs';
 export const HOME_F = 'Spixi/Pages/Home/HomePage.xaml.cs';
 /* SHA-256 at the base ae7b8303 (git show ae7b8303:<file>; stripCode; whitespace collapsed) */
 export const BASE = {
@@ -62,7 +62,7 @@ export const SHOW_BODY = '{ host.PresentViewController(vc, true, null); if (wait
 export const SHOW_CALLS = ['choice = await show(host, alert, picked, SPIXI.MacSaveRules.Cancel);', 'string r = await show(host, picker, done, SPIXI.MacSaveRules.Cancelled, true);',
   'await show(host, a, closed, true);', 'return show(host, menu, done, SPIXI.MacSaveRules.Done);',
   'await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);'];   // macfix2 re-base: + the fifth step, shareText (the share menu of an address)
-export const PICKER = 'new UIDocumentPickerViewController(new NSUrl[] { NSUrl.FromFilename(filepath) }, true)';
+export const PICKER = 'new UIDocumentPickerViewController(Array.ConvertAll(filepaths, f => NSUrl.FromFilename(f)), true)';
 export const OLD_KEYS = ['global-share-choose', 'global-share-savefile', 'global-share-sharefile', 'global-dialog-cancel', 'global-dialog-error', 'global-dialog-ok'];
 export const NEW_KEYS = ['global-share-addphotos', 'global-share-addphotos-failed'];
 
@@ -92,9 +92,9 @@ export default async function (h) {
   const share = bodyOf(MAC, 'public static Task share(string filepath, string title)');
   const menu = bodyOf(MAC, 'static Task shareMenu(string filepath, string title)');
   const choice = bodyOf(MAC, 'static async Task<string> saveChoice(string filepath, string title)');   // re-based (revfix10, P170): the choice returns its answer for a backup
-  const copy = bodyOf(MAC, 'static async Task<string> saveCopy(UIViewController host, string filepath)');
+  const copy = bodyOf(MAC, 'static async Task<string> saveCopy(UIViewController host, params string[] filepaths)');
   const photos = bodyOf(MAC, 'static async Task<string> addToPhotos(UIViewController host, string filepath)');
-  const shareWait = bodyOf(MAC, 'static Task<string> shareAndWait(UIViewController host, string filepath, string title, string name)');
+  const shareWait = bodyOf(MAC, 'static Task<string> shareAndWait(UIViewController host, NSObject[] items)');
   const exportDel = bodyOf(MAC, 'class ExportDelegate(TaskCompletionSource<string> done) : UIDocumentPickerDelegate');
   const showBody = bodyOf(MAC, 'static async Task<T> show<T>(UIViewController host, UIViewController vc, TaskCompletionSource<T> done, T closed, bool waitWhenShown = false)');
 
@@ -111,21 +111,21 @@ export default async function (h) {
   const a2 = {
     signature: count(MAC, 'public static Task share(string filepath, string title)') === 1 && count(MAC, /\bshare\s*\(/g) === 2,   // re-based (revfix10, P170): + the call in shareBackup
     body: norm(share) === SWITCH_BODY,
-    readOnce: sum(/\bMacfixaFlags\.MacSaveToFolder\b/g) === 1 && count(share, 'MacfixaFlags.MacSaveToFolder') === 1,
+    readOnce: sum(/\bMacfixaFlags\.MacSaveToFolder\b/g) === 2 && count(share, 'MacfixaFlags.MacSaveToFolder') === 1 && count(MAC, 'PhotoCaps => SPIXI.MacfixaFlags.MacSaveToFolder ? ') === 1,   // + what the photo in full screen offers
     menuCalledOnce: count(MAC, /\bshareMenu\s*\(/g) === 2,
   };
   ok(F(a2).length === 0,
-    '★ macfixa a2 switch (P121): share(string filepath, string title) keeps its signature and is exactly `if (!MacfixaFlags.MacSaveToFolder) return shareMenu(...); return MainThread.InvokeOnMainThreadAsync(() => saveChoice(filepath, title));`; the switch is read there and nowhere else in Spixi/** — failing: ' + JSON.stringify(F(a2)));
+    '★ macfixa a2 switch (P121): share(string filepath, string title) keeps its signature and is exactly `if (!MacfixaFlags.MacSaveToFolder) return shareMenu(...); return MainThread.InvokeOnMainThreadAsync(() => saveChoice(filepath, title));`; the switch is read there and for the offer of the photo in full screen, nowhere else in Spixi/** — failing: ' + JSON.stringify(F(a2)));
 
   /* ── a3 · the save panel writes a COPY of C#'s own file ── */
   const a3 = {
     onePicker: count(MAC, /UIDocumentPickerViewController\s*\(/g) === 1 && count(copy, PICKER) === 1,
-    fromShare: count(choice, 'await saveCopy(host, filepath)') === 1 && count(share, 'saveChoice(filepath, title)') === 1 && count(MAC, /\bsaveCopy\s*\(/g) === 2,
+    fromShare: count(choice, 'await saveCopy(host, filepath)') === 1 && count(share, 'saveChoice(filepath, title)') === 1 && count(MAC, 'await saveCopy(topController(), files.ConvertAll(f => f.path).ToArray())') === 1 && count(MAC, /\bsaveCopy\s*\(/g) === 3,   // + all photos of an album, one panel
     noOtherMode: !/UIDocumentPickerMode|forOpening|asCopy\s*:\s*false|\.Import\b|\.MoveToService\b/.test(MAC),
     noFileOp: !/\bFile\.|\bDirectory\.|\bFileStream\b|\bNSFileManager\b/.test(MAC),
   };
   ok(F(a3).length === 0,
-    '★ macfixa a3 save copy (P121): the ONE document picker is `' + PICKER + '` (asCopy true: the source stays, the user picks the place in the OS panel) from share()\'s own path; no other picker mode; the Mac file writes no file itself — failing: ' + JSON.stringify(F(a3)));
+    '★ macfixa a3 save copy (P121): the ONE document picker is `' + PICKER + '` (asCopy true: the source stays, the user picks the place in the OS panel) from share()\'s own path, or C#\'s paths of an album; no other picker mode; the Mac file writes no file itself — failing: ' + JSON.stringify(F(a3)));
 
   /* ── a4 · Add to Photos only for photos, by the rules, add-only ── */
   const a4 = {
@@ -134,7 +134,7 @@ export default async function (h) {
     photosOnChoice: count(MAC, /\baddToPhotos\s*\(/g) === 2 && count(norm(choice), 'choice == SPIXI.MacSaveRules.Photos ? await addToPhotos(host, filepath)') === 1,
     addOnly: count(photos, 'PHAccessLevel.AddOnly') === 1 && !/ReadWrite/.test(MAC) && count(MAC, 'PHAssetChangeRequest.FromImage(url)') === 1 && count(photos, 'PHAssetChangeRequest.FromImage(url)') === 1,
     noRead: !/PHAsset\.Fetch|PHImageManager|PHAssetCreationRequest|AddResource|UIImage\.From|new UIImage/.test(MAC),
-    urlOnlyFromRules: count(shareWait, 'SPIXI.MacSaveRules.isPhoto(name) ? new NSObject[] { url }') === 1 && count(MAC, /shareAndWait\(host, filepath, title, name\)/g) === 1,
+    urlOnlyFromRules: count(choice, 'await shareAndWait(host, SPIXI.MacSaveRules.isPhoto(name) ? new NSObject[] { NSUrl.FromFilename(filepath) } : new NSObject[] { NSObject.FromObject(title), NSUrl.FromFilename(filepath) })') === 1 && count(MAC, /shareAndWait\(/g) === 3 && count(MAC, 'await shareAndWait(topController(), files.ConvertAll(f => (NSObject)NSUrl.FromFilename(f.path)).ToArray());') === 1,
   };
   ok(F(a4).length === 0,
     '★ macfixa a4 photos (P121): the chooser\'s buttons come only from MacSaveRules.options(Path.GetFileName(filepath)) (the leaf of C#\'s path; for a received file the peer\'s name after SafeFileName); addToPhotos runs only on the Photos choice with add-only access and ONE PHAssetChangeRequest.FromImage(url) (Photos decodes, Spixi decodes nothing); no Photos read; the URL-only share item by the rules — failing: ' + JSON.stringify(F(a4)));
@@ -177,8 +177,7 @@ export default async function (h) {
     shareBackup: count(BK, 'await SFileOperations.shareBackup(') === 2 && !/#if WINDOWS|#elif ANDROID/.test(BK),   // re-based (revfix10, P170): each platform has its own shareBackup (pins-revfix10/a-cs)
     waitSheet: sha(bodyOf(BK, 'private static async Task waitForAppleShareSheet(CancellationToken ct)')) === BASE.waitSheet,
     sheetOpen: sha(bodyOf(BK, 'private static bool appleShareSheetOpen()')) === BASE.sheetOpen,
-    chat: count(CH, 'saving = SFileOperations.savePhoto(path, name);') === 1 && nch.indexOf('path = SharedItems.localPathOf(fm);') > 0
-      && nch.indexOf('path = SharedItems.localPathOf(fm);') < nch.indexOf('saving = SFileOperations.savePhoto(path, name);'),
+    chat: count(nch, 'string? path = S11MediaRules.parseSavePhoto(tail, out string hexId) ? photoFile(hexId, out name, out reason) : null;') === 1 && count(nch, 'return SharedItems.localPathOf(fm);') === 1 && count(nch, 'outcome = await SFileOperations.savePhoto(path, name);') === 1,
     home: count(HM, 'SFileOperations.share(Path.Combine(Config.spixiUserFolder, "spixi.log.zip"), "Share Spixi Log File");') === 1,
     six: sum(/\bSFileOperations\.share\s*\(/g) === 2   /* re-based (revfix10, P170): 6 less the three legs of BackupPage; (small2) less the chat Save, which takes the answer */ && count(rd('Spixi/Pages/Dev/DevPage.xaml.cs'), 'await Spixi.SFileOperations.share(shareLogPath, "Spixi log");') === 1,
     noBridge: !/ixian:|executeUiCommand|sendUiCommand|WebView/.test(MAC),

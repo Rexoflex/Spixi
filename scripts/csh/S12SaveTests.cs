@@ -12,7 +12,7 @@ public class S12SaveTests
     [TestMethod]
     public void every_save_code_makes_a_valid_p1_line()
     {
-        string[] codes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", "ok", "cancel", "fail" };
+        string[] codes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", "ok", "cancel", "fail", "gallery" };
         Assert.IsTrue(codes.SequenceEqual(S11MediaRules.SavePhotoCodes), "the code set, in order");
         Assert.IsFalse(S11MediaRules.SavePhotoCodes is string[], "★ S12 D2 (#46 R1-NIT-5): callers get a read-only view, not the array");
         Assert.IsTrue(S11MediaRules.SavePhotoCodes is System.Collections.Generic.ICollection<string> col && col.IsReadOnly, "the view refuses writes");

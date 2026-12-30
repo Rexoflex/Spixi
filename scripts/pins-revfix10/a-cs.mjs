@@ -57,7 +57,7 @@ export default async function (h) {
   });
 
   row('s4', 'Save of a photo has its own code and its own answer, beside those of a backup', {   // re-based (small2)
-    call: count(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'saving = SFileOperations.savePhoto(path, name);') === 1 && AF.includes('saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end); return end.Task;'),
+    call: count(rd('Spixi/Pages/Chat/SingleChatPage.Photos.cs'), 'outcome = await SFileOperations.savePhoto(path, name);') === 1 && AF.includes('saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end); return end.Task;'),
     path: AF.includes('if (code == MainActivity.SaveFileId) MainActivity.SaveFile = (filepath, end);') && (MA.match(/\bSaveFile\b/g) || []).length === 2,
     code: AF.includes('string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId, TaskCompletionSource<string>? end = null)') && MA.includes('public const int SaveFileId = 1001;'),
   });

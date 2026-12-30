@@ -140,8 +140,8 @@ export default async function (h) {
       'Intent.CreateChooser(shareIntent, title ?? string.Empty);', 'context.StartActivity(chooserIntent);')
       && /^\s*catch \(Exception\)\s*\{\s*App\.clearOwnIntentStamp\(\);\s*throw;\s*\}\s*\}$/.test(sfAfterTry),
     neverSource: !/new File\(filepath\)/.test(shareFile) && count(shareFile, /new File\(/g) === 1 && count(shareFile, /stageForShare\(/g) === 1,
-    /* #734 + the OS-open census stay as they were */
-    twoGrants: count(SFO, /GetUriForFile\(context, context\.PackageName \+ "\.provider"/g) === 2 && count(SFO, /Intent\.ActionView/g) === 1,
+    /* open(), shareFile and sharePhotos (its files are the staged copies); the OS-open census stays as it was */
+    twoGrants: count(SFO, /GetUriForFile\(context, context\.PackageName \+ "\.provider"/g) === 3 && count(SFO, /Intent\.ActionView/g) === 1,
   };
   ok(Object.values(share).every((x) => x === true),
     '★ Session Safety S-4 (P34) + #46 r1 (R3 m-4, n-1): share() calls shareFile with no swallowing try and BackupPage awaits shareBackup then recordBackupIfSaved inside its try (a staging failure never stamps the backup); shareFile stages BEFORE the own-intent stamp, and ONE try holds new File(staged), the intent, GetUriForFile and StartActivity, clearing the stamp on any throw; the source is never granted — failing: ' + JSON.stringify(bad(share)));
@@ -172,8 +172,8 @@ export default async function (h) {
       && /foreach \(string f in files\)\s*\{\s*try\s*\{\s*if \(shareEntryExpired\(System\.IO\.File\.GetLastWriteTimeUtc\(f\), now\)\)\s*\{\s*System\.IO\.File\.Delete\(f\);\s*\}\s*\}\s*catch \(Exception e\)\s*\{\s*Logging\.warn\("Share folder: a file could not be deleted \(" \+ e\.GetType\(\)\.Name \+ "\)"\);\s*\}\s*\}/.test(prune)
       && /folders = System\.IO\.Directory\.GetDirectories\(dir\);\s*files = System\.IO\.Directory\.GetFiles\(dir\);/.test(prune)
       && /if \(!System\.IO\.Directory\.Exists\(dir\)\)\s*\{\s*return;\s*\}/.test(prune)
-      /* the only deletes in the file are these two, both behind the age test */
-      && count(SFO, /\.Delete\(/g) === 2 && !/SearchOption\.AllDirectories|EnumerateFileSystemEntries/.test(SFO),
+      /* the only deletes of files are these two, both behind the age test; the third takes back the gallery entry of a copy that failed */
+      && count(SFO, /\.Delete\(/g) === 3 && count(SFO, /gallery\.Delete\(entry, null, null\)/g) === 1 && !/SearchOption\.AllDirectories|EnumerateFileSystemEntries/.test(SFO),
   };
   ok(Object.values(st).every((x) => x === true),
     '★ Session Safety S-4 (P34) + #46 r1 (R3 m-1): stageForShare prunes share/, THEN makes share/<random>/ and copies the source\'s leaf there (the receiver\'s file name), returns the copy, deletes nothing itself; the prune removes only share/ entries older than 60 min (folders inside share/, stray files), each delete in its own try; a staging failure logs the TYPE and throws a fixed-word IOException — failing: ' + JSON.stringify(bad(st)));
@@ -202,7 +202,7 @@ export default async function (h) {
     openNeverStages: open.length > 0 && !/stageForShare|pruneShareFolder|shareDir|Guid/.test(open),
     noRawException: !/\+ e\)|\+ e;|e\.Message|e\.ToString\(\)|ex\.Message/.test(SFO),
     /* every log line in the file = string literals + e.GetType().Name only (no path, no name) */
-    fixedWords: logs.length === 6 && logs.every((a) => a.replace(/"(?:[^"\\]|\\.)*"/g, '').replace(/e\.GetType\(\)\.Name/g, '').replace(/[\s+]/g, '') === ''),
+    fixedWords: logs.length === 7 && logs.every((a) => a.replace(/"(?:[^"\\]|\\.)*"/g, '').replace(/e\.GetType\(\)\.Name/g, '').replace(/[\s+]/g, '') === ''),
     saveNoProvider: save.length > 0 && !/FileProvider|GetUriForFile|stageForShare/.test(save) && /new Intent\(Intent\.ActionCreateDocument\)/.test(save),
   };
   ok(Object.values(lg).every((x) => x === true),

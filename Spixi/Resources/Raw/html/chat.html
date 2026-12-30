@@ -4575,13 +4575,16 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-action-tonal-default);
-  color: var(--icon-action-default);
-  transition: background-color var(--duration-100) var(--easing-standard);
+  background: var(--attach-ground);
+  color: var(--attach-ink);
 }
-@media (hover: hover) and (pointer: fine) {
-  .c-attach__tile:hover .c-attach__medallion { background: var(--surface-action-tonal-hover); }
-}
+/* one colour for each action (tokens.css); under the mouse the tile takes its wash and the disc keeps its ground, so the sign stays as clear */
+.c-attach__tile[data-action="photo"] { --attach-ground: var(--attach-photo); --attach-ink: var(--attach-photo-ink); }
+.c-attach__tile[data-action="camera"] { --attach-ground: var(--attach-camera); --attach-ink: var(--attach-camera-ink); }
+.c-attach__tile[data-action="file"] { --attach-ground: var(--attach-file); --attach-ink: var(--attach-file-ink); }
+.c-attach__tile[data-action="app"] { --attach-ground: var(--attach-app); --attach-ink: var(--attach-app-ink); }
+.c-attach__tile[data-action="pay"] { --attach-ground: var(--attach-pay); --attach-ink: var(--attach-pay-ink); }
+.c-attach__tile[data-action="request"] { --attach-ground: var(--attach-request); --attach-ink: var(--attach-request-ink); }
 .c-attach__label {
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-sm);
@@ -4631,15 +4634,6 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-composer[data-tray-open] { padding-block-end: var(--spacing-8); }
 @media (prefers-reduced-motion: reduce) {
   .c-attach-tray { transition: none; }
-}
-
-/* ★★ #1355: the attach tray / sheet discs + glyphs take the canvas colour (tokens.css --chat-accent*). */
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .c-attach {
-    --surface-action-tonal-default: var(--chat-accent-tonal);
-    --surface-action-tonal-hover: var(--chat-accent-tonal-hover);
-    --icon-action-default: var(--chat-accent-ink);
-  }
 }
 
 </style>
@@ -5729,8 +5723,6 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-mgrid .c-mbubble__ring > .c-fbubble__icon { display: none; }   /* the ring alone reads at cell size; the % sits under it */
 .c-mgrid > .c-mgrid__cell:not(:last-child) .c-mbubble__time,
 .c-mgrid > .c-mgrid__cell:not(:last-child) .c-mbubble__stamp { display: none; }
-/* ★ S11 G: with a footer the time is the footer's — no cell carries one */
-.c-mgrid-box[data-dlall] .c-mgrid .c-mbubble__time { display: none; }
 /* ★ S11 G (#1263 a): past MOSAIC_MAX a passive "+N" label over the last cell (never a button or an event target) */
 .c-mgrid__more {
   position: absolute;
@@ -5745,48 +5737,60 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   font-weight: var(--font-weight-semibold);
   pointer-events: none;
 }
-/* ★ S11 G (#1263 a): the FOOTER under the photos (and the caption) of a received group with offers left —
-   "Download all (n) · size" on the start side, the time on the end side */
-.c-mgrid__foot {
+/* the place of a photo that has not come yet */
+.c-mgrid > .c-mgrid__place { position: relative; background: linear-gradient(135deg, var(--chat-accent-tonal-hover), var(--chat-accent-tonal)); }
+.c-mgrid__place .c-mbubble__time { background: var(--surface-scrim); color: var(--text-on-scrim); }
+/* the middle of an album that waits or comes in: one button for all, then a ring that counts. The photos under it keep their own tap; one that was
+   asked for alone has its ring in its corner */
+.c-mgrid { position: relative; }
+.c-mgrid__load {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--spacing-8);
-  padding: var(--spacing-4) var(--spacing-8) var(--spacing-2) var(--spacing-4);
-}
-.c-mgrid__dlall {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  min-width: 0;
-  min-height: var(--size-target-min);
+  width: max-content;
+  max-width: calc(100% - var(--spacing-16));
+  min-height: 40px;   /* sanctioned: the drawing; ::after makes it 44 to tap */
+  box-sizing: border-box;
   margin: 0;
-  padding: var(--spacing-4) var(--spacing-8);
+  padding: var(--spacing-4) var(--spacing-16) var(--spacing-4) var(--spacing-12);
   border: 0;
-  border-radius: var(--radius-8);
-  background: transparent;
-  color: var(--text-action-default);
-  font: inherit;
+  border-radius: var(--radius-full);
+  background: var(--surface-scrim-strong);
+  color: var(--text-on-scrim);
+  font-family: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   font-weight: var(--font-weight-semibold);
   text-align: start;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.c-mgrid__dlall svg { flex: none; }
-@media (hover: hover) and (pointer: fine) {
-  .c-mgrid__dlall:hover { background: var(--surface-action-tonal-default); }
+[dir="rtl"] .c-mgrid__load { padding: var(--spacing-4) var(--spacing-12) var(--spacing-4) var(--spacing-16); }
+button.c-mgrid__load { cursor: pointer; }
+button.c-mgrid__load::after { content: ''; position: absolute; inset: -2px 0; }
+button.c-mgrid__load:active { background: var(--surface-scrim-pressed); }
+@media (hover: hover) and (pointer: fine) { button.c-mgrid__load:hover { background: var(--surface-scrim-pressed); } }
+button.c-mgrid__load:focus-visible { outline: 2px solid var(--icon-on-scrim); outline-offset: -4px; }
+div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
+.c-mgrid__load-sign { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
+.c-mgrid[data-load] .c-mbubble__overlay { display: none; }
+.c-mgrid[data-load] .c-mbubble[data-file="progress"][data-pv]:not([data-file="offer"]):not([data-state="loaded"]) .c-mbubble__file { background: none; }
+.c-mgrid[data-load] .c-mbubble[data-file="progress"] .c-mbubble__cap { display: none; }
+.c-mgrid[data-load] .c-mbubble[data-file="progress"] .c-mbubble__ring {
+  position: absolute;
+  top: var(--spacing-8);
+  inset-inline-end: var(--spacing-8);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--surface-scrim-strong);
+  color: var(--icon-on-scrim);
 }
-.c-mgrid__dlall:active { background: var(--surface-action-tonal-default); }
-.c-mgrid__dlall:disabled { opacity: 0.6; cursor: default; }
-.c-mgrid__dlall:focus-visible { outline: 2px solid var(--outline-action-default); outline-offset: -2px; }
-.c-mgrid__time {
-  flex: none;
-  font-size: var(--font-size-label-xs);
-  line-height: var(--line-height-label-xs);
-  color: var(--text-neutral-02);
-}
+.c-mgrid[data-load="run"] .c-mgrid__cell:not([data-alone]) .c-mbubble__ring { display: none; }
 .c-mgrid__caption {
   padding: 6px 9px 4px;
   font-size: calc(var(--font-size-body-md) * var(--chat-text-scale, 1));
@@ -5820,19 +5824,14 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-mbubble[data-pv]:not([data-file="offer"]):not([data-state="loaded"]) .c-mbubble__hint { color: var(--text-on-scrim); }
 .c-mbubble[data-pv]:not([data-file="offer"]):not([data-state="loaded"]) .c-mbubble__ring { color: var(--icon-on-scrim); }
 .c-mbubble[data-file][data-pv]:not([data-state="loaded"]) .c-mbubble__time { background: var(--surface-scrim); color: var(--text-on-scrim); }
-/* ★ S20F W-3 (#1444): the tile's action line and Download all on the chat accent */
+/* the tile's action line on the chat accent */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-mbubble__cta { color: var(--chat-accent-ink-recv); }
-  .c-mgrid__dlall { color: var(--chat-accent-ink-recv); --surface-action-tonal-default: var(--chat-accent-tonal); }
-  .c-mgrid__dlall:active { color: var(--chat-accent-ink-strong); }
-  @media (hover: hover) and (pointer: fine) { .c-mgrid__dlall:hover { color: var(--chat-accent-ink-strong); } }
 }
 
 </style><!-- GIF/image tiles (remote media URLs) -->
 <style data-src="../styles/components/media-viewer.css">
-/* c-mviewer — full-screen media viewer (#86). Sits on the overlay stack at
-   the modal layer; its own scrim-dark surface stacks over the overlay scrim
-   so media floats on near-black, photo-viewer convention. */
+/* c-mviewer: a photo in full screen (media-viewer.js). It is dark in both themes: the element carries data-theme="dark" */
 
 .c-mviewer {
   position: absolute;
@@ -5840,9 +5839,10 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   z-index: var(--z-50); /* dialog family */
   display: flex;
   flex-direction: column;
-  background: var(--surface-scrim); /* + overlay scrim beneath ⇒ near-black */
-  /* ★ #1180 (W-VIEW, #1173 (1)): the viewer's OWN fade. Without it dismissOverlay waited for its 400 ms fallback with the
-     viewer fully opaque (the slow close). Close faster than open: 100 ms accelerate out, 200 ms decelerate in. */
+  overflow: hidden;
+  background: var(--surface-screen);
+  color: var(--text-neutral-01);
+  /* a fade of its own: it closes faster than it opens */
   opacity: 0;
   transition: opacity var(--duration-100) var(--easing-accelerate);
 }
@@ -5850,59 +5850,21 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   opacity: 1;
   transition: opacity var(--duration-200) var(--easing-decelerate);
 }
-/* a closing viewer (data-open gone) never takes a click meant for what lies under it */
+/* a closing viewer never takes a click meant for what lies under it */
 .c-mviewer:not([data-open]) { pointer-events: none; }
-/* ★ #1180: its scrim (media-viewer.js marks it) leaves at the viewer's speed — the removal lands on the viewer's
-   transitionend and takes the scrim with it, so a slower scrim would be cut mid-fade */
+/* its scrim leaves at its speed: the removal lands on the viewer's transitionend and takes the scrim with it */
 .c-scrim[data-mviewer]:not([data-open]) { transition-duration: var(--duration-100); transition-timing-function: var(--easing-accelerate); }
+.c-mviewer [hidden] { display: none; }
 
+/* the top */
 .c-mviewer__bar {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  /* #336: top safe-area inset so the caption/Save clear the notch/status bar. */
-  padding: max(var(--spacing-8), var(--safe-top, 0px)) var(--spacing-8) 0;   /* ★ AND-7 */
+  min-height: 56px;
+  padding: max(var(--spacing-4), var(--safe-top, 0px)) var(--spacing-8) var(--spacing-4);
 }
-/* #336 (Damir F5 iOS #1): close moved out of the top bar (unreachable under the
-   iOS status bar) to a prominent bottom-centered button clear of the home indicator. */
-.c-mviewer__foot {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  padding: var(--spacing-12) var(--spacing-8) max(var(--spacing-16), var(--safe-bottom, 0px));
-}
-.c-mviewer__close {
-  width: 56px;
-  height: 56px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface-wash-on-hero);   /* visible circle on the near-black scrim = easy to spot */
-  color: var(--icon-on-scrim);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .c-mviewer__close:hover { background: var(--surface-wash-on-hero-pressed); }
-}
-.c-mviewer__close:active { background: var(--surface-wash-on-hero-pressed); }
-.c-mviewer__close:focus-visible { outline-color: var(--icon-on-scrim); }
-.c-mviewer__caption {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  color: var(--text-on-scrim);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.c-mviewer__spacer { width: var(--size-target-min); flex: none; }
 .c-mviewer__btn {
   flex: none;
   width: var(--size-target-min);
@@ -5910,51 +5872,58 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--icon-on-scrim);
+  color: var(--icon-neutral-01);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard);
 }
-@media (hover: hover) and (pointer: fine) {
-  .c-mviewer__btn:hover { background: var(--surface-wash-on-hero); } /* white wash on dark */
+[dir="rtl"] .c-mviewer__close > svg,
+[dir="rtl"] .c-mviewer__act[data-act="reply"] svg,
+[dir="rtl"] .c-mviewer__act[data-act="share"] svg { transform: scaleX(-1); }
+.c-mviewer__face { flex: none; display: flex; }
+.c-mviewer__who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.c-mviewer__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: var(--font-size-body-md);
+  line-height: 1.3;
+  font-weight: var(--font-weight-medium);
 }
-.c-mviewer__btn:active { background: var(--surface-wash-on-hero-pressed); }
-/* freeze audit: light-mode focus ring (primary-600) ≈1.7:1 on the scrim —
-   on-scrim controls take the mode-less on-scrim ink for the ring */
-.c-mviewer__btn:focus-visible { outline-color: var(--icon-on-scrim); }
+[dir="rtl"] .c-mviewer__name { text-align: right; }   /* the side is the page's, the cut is the name's */
+.c-mviewer__sub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
+.c-mviewer__count { white-space: pre; }
 
+/* the photo, from edge to edge; the stage has every gesture on it */
 .c-mviewer__stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);
-  touch-action: none; /* the stage owns every gesture on the picture (swipe-to-dismiss · ★ S11 #1262: the page track, pinch, pan) */
+  touch-action: none;
 }
-.c-mviewer__img {
+.c-mviewer__stage[data-zoomed] { overflow: hidden; cursor: grab; }
+.c-mviewer__track { position: absolute; inset: 0; }
+.c-mviewer__track[data-settle] { transition: transform var(--duration-200) var(--easing-decelerate); }
+.c-mviewer__slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.c-mviewer__img,
+.c-mviewer__peer {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: var(--radius-8);
-  /* spring-back after an under-threshold swipe (drag sets transition:none) · ★ #1180: + the picture's fade-in */
-  transition: transform var(--duration-200) var(--easing-decelerate), opacity var(--duration-200) var(--easing-decelerate);
-  /* mouse-drag fix: no native ghost-drag / selection during the gesture */
   user-select: none;
   -webkit-user-select: none;
   -webkit-user-drag: none;
 }
-
-/* ★ #1166 V-3 (#1144 / #1145 (1)): the LOADING state — the thumbnail shows while C# makes the viewer-size picture;
-   a subtle spinner on a scrim disc sits over it (media-bubble's spinner grammar, the on-scrim mode-less inks).
-   The stage is the positioning box; the disc never takes a pointer (swipe-to-dismiss keeps working while loading). */
-.c-mviewer__stage { position: relative; }
-/* ★ #1180 (W-VIEW): the tile thumbnail is a SQUARE crop — stretched to the stage it jumped to the real aspect at the
-   swap (the walk's flicker). It now waits INVISIBLE (data-pending) and the viewer-size picture fades in once decoded.
-   (Superseded #1166: "the thumbnail fills the stage while it waits".) */
+.c-mviewer__img { transition: transform var(--duration-200) var(--easing-decelerate), opacity var(--duration-200) var(--easing-decelerate); }
+.c-mviewer__peer { pointer-events: none; }
+/* the small picture is a square crop: it waits invisible, the true picture fades in once it is decoded */
 .c-mviewer__img[data-pending] { opacity: 0; }
 .c-mviewer__loading {
   position: absolute;
@@ -5987,42 +5956,122 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   .c-mviewer__spinner { animation: none; }
 }
 
-/* ★ S9 (#1244 G = A): a paged viewer (a photo group) — ‹ ✕ › in the foot, the "2 / 7" counter under it */
-.c-mviewer__foot[data-paged] { align-items: center; gap: var(--spacing-24); }
-.c-mviewer__nav:disabled { opacity: 0.35; cursor: default; }
-.c-mviewer__count {
-  flex: none;
+/* below the photo */
+.c-mviewer__foot { flex: none; padding-bottom: var(--safe-bottom, 0px); }
+.c-mviewer__caption {
+  max-height: calc(4 * var(--line-height-body-md));   /* a long one scrolls */
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--spacing-8) var(--spacing-16);
   text-align: center;
-  color: var(--text-on-scrim);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  padding-top: var(--spacing-4);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
 }
+.c-mviewer__strip { display: flex; gap: var(--spacing-4); padding: var(--spacing-8); overflow-x: auto; scrollbar-width: none; }
+.c-mviewer__strip::-webkit-scrollbar { display: none; }
+.c-mviewer__small {
+  position: relative;
+  flex: none;
+  width: var(--size-target-min);
+  height: 56px;   /* sanctioned: the drawing */
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  overflow: hidden;
+  background: var(--surface-neutral-03);
+  opacity: 0.6;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-mviewer__small:first-child { margin-inline-start: auto; }   /* in the middle; more than the width: from the start */
+.c-mviewer__small:last-child { margin-inline-end: auto; }
+.c-mviewer__small img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.c-mviewer__small[aria-current] { opacity: 1; }
+.c-mviewer__small[aria-current]::after { content: ''; position: absolute; inset: 0; border: var(--outline-width-2) solid #fff; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6); }   /* sanctioned: a white ring, with a dark line inside for a white picture */
+.c-mviewer__acts {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-4);
+  border-top: var(--outline-width-1) solid var(--outline-neutral-02);
+}
+.c-mviewer__act {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 112px;
+  min-height: 60px;   /* sanctioned: a sign and a word */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-8) 0;
+  border: 0;
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--text-neutral-01);
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-mviewer__sign { height: 24px; font-size: 20px; line-height: 24px; }
+.c-mviewer__word { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 11px; line-height: 14px; }   /* sanctioned: five words beside each other on a small phone, in each language */
 
-/* ★ S11 E (#1262): the paged viewer's TRACK (prev / current / next, moved 1:1 by media-viewer.js). The viewer clips
-   the neighbours; a zoomed picture is clipped to the stage (the bar / foot ground stays tappable, #1180). */
-.c-mviewer { overflow: hidden; }
-.c-mviewer__track { position: absolute; inset: 0; }
-.c-mviewer__track[data-settle] { transition: transform var(--duration-200) var(--easing-decelerate); }
-.c-mviewer__slide {
+/* a panel at a button: the menu, the reactions */
+.c-mviewer__pop {
   position: absolute;
-  inset: 0;
+  z-index: var(--z-44);
+  max-width: calc(100% - var(--spacing-16));
+  box-sizing: border-box;
+  padding: var(--spacing-4);
+  border: var(--outline-width-1) solid var(--outline-neutral-03);
+  border-radius: var(--radius-16);
+  background: var(--surface-menu);
+  box-shadow: var(--elevation-3);
+  opacity: 0;
+  transition: opacity var(--duration-100) var(--easing-standard);
+}
+.c-mviewer__pop[data-open] { opacity: 1; }
+.c-mviewer__pop .c-msgmenu__reacts { padding: 0; border: 0; }
+.c-mviewer__pop .c-msgmenu__react { width: var(--size-target-min); height: var(--size-target-min); }
+.c-mviewer__item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);   /* = the stage padding */
+  gap: var(--spacing-12);
+  width: 100%;
+  min-height: var(--size-target-min);
+  padding: var(--spacing-8) var(--spacing-16) var(--spacing-8) var(--spacing-12);
+  border: 0;
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--text-neutral-01);
+  font: inherit;
+  font-size: var(--font-size-body-md);
+  text-align: start;
+  cursor: pointer;
 }
-.c-mviewer__peer {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  border-radius: var(--radius-8);
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-user-drag: none;
+@media (hover: hover) and (pointer: fine) {
+  .c-mviewer__btn:hover, .c-mviewer__act:hover, .c-mviewer__item:hover { background: var(--surface-interactive-hover); }
+  .c-mviewer__small:hover { opacity: 1; }
 }
-.c-mviewer__stage[data-zoomed] { overflow: hidden; cursor: grab; }
+.c-mviewer__btn:active, .c-mviewer__act:active, .c-mviewer__item:active { background: var(--surface-interactive-pressed); }
+.c-mviewer button:focus-visible { outline: var(--outline-width-2) solid var(--icon-neutral-01); outline-offset: -2px; }
+
+/* a phone on its side, a low window: the photo gets the room */
+@media (max-height: 480px) {
+  .c-mviewer__bar { min-height: var(--size-target-min); padding-block: max(0px, var(--safe-top, 0px)) 0; }
+  .c-mviewer__caption { max-height: var(--line-height-body-md); box-sizing: content-box; padding-block: var(--spacing-2); }
+  .c-mviewer__strip { display: none; }
+  .c-mviewer__acts { padding-block: 0; }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  .c-mviewer__act { flex-direction: row; justify-content: center; min-height: var(--size-target-min); max-width: 160px; padding-block: 0; }
+}
+
+/* Details: a word and its value */
+.c-photo-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--spacing-8) var(--spacing-16); margin: 0; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); }
+.c-photo-facts dt { color: var(--text-neutral-02); }
+.c-photo-facts dd { margin: 0; color: var(--text-neutral-01); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   .c-mviewer__track[data-settle] { transition: none; }
 }
@@ -6966,35 +7015,21 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* avatar flash guard: keep the topbar avatar invisible (slot reserved) until the
      identity lands, so the boot gradient never flashes before the real avatar. */
   .c-topbar.is-avatar-pending .c-avatar { visibility: hidden; }
-  /* #264 ⑤: connection-event chip — a centered quiet pill replacing the clumsy
-     "XYZ has accepted your contact request" BUBBLE (worst with a bare address;
-     the subject renders via the #211 truncation canon). */
+  /* a line of the app itself (chat-event.js): a centred quiet pill */
   .chat-event { display: flex; justify-content: center; padding: var(--spacing-8) var(--spacing-16); }
   .chat-event__chip {
     display: flex; align-items: center; gap: var(--spacing-8);
     max-width: min(85%, 480px);
     padding: var(--spacing-8) var(--spacing-16);
     border-radius: var(--radius-full);
-    /* #265 (Damir ⑦): the tonal wash vanished on the light-blue canvas — ride
-       the received-bubble surface instead.
-       ★ N81 (#422, #46 audit): "white pops on the gradient" was TRUE of the old
-       sky-blue canvas and is false of the cream one — white on #fcfbfa was 1.03:1.
-       The elevation is replaced by the same incoming hairline the received bubble
-       carries.
-       ★ N82 (#427): the canvas is #f4f6f9 now, which gives a white chip 1.083:1 on
-       its own, and --border-bubble-received is `transparent` in BOTH themes. The
-       rule is unchanged on purpose — it follows the token, which is one line from
-       bringing the edge back. */
     background: var(--surface-bubble-received);
-    box-shadow: inset 0 0 0 1px var(--border-bubble-received);
+    box-shadow: inset 0 0 0 1px var(--border-bubble-received);   /* follows the token: transparent today */
     color: var(--text-neutral-01);
     font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm);
     text-align: center;
   }
   .chat-event__chip svg { flex: none; color: var(--icon-accent); }
-  /* ★ S10 P3 (#1254): the two-line group line — the "\n" is a line break, and a two-line pill is a rounded card */
   .chat-event__chip[data-lines] { white-space: pre-line; border-radius: var(--radius-16); }
-  /* ★ S11 C (#1262): title (icon inline, text size) over a smaller muted subtitle, centred */
   .chat-event__chip--stack { flex-direction: column; gap: var(--spacing-2); }
   .chat-event__title { display: block; }
   .chat-event__title svg { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-inline-end: var(--spacing-4); }
@@ -7003,6 +7038,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     color: var(--text-neutral-02);
     font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs);
   }
+  /* a line about a person: the face with the small circle, the name, the words */
+  .chat-event__chip--who { --mark-ring: var(--surface-bubble-received); --mark-out: var(--spacing-4); gap: var(--spacing-12); box-sizing: border-box; padding-inline: var(--spacing-12) var(--spacing-20); text-align: start; }
+  .chat-event__who { min-width: 0; }
+  .chat-event__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--font-weight-medium); }
   /* attach → App-invite picker (inside a c-sheet) */
   /* ★ #1085 (office walk OV.23, Damir: "should be nicer, show apps; many apps → an entire
      screen with search"): each row = the app's own icon tile + name + publisher; more than
@@ -7340,18 +7379,18 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     createFileBubble, setFileProgress,
     createFileGoneBubble,           // ★ #1190
     createImageFileBubble, isPhotoFileName, setImageFileThumb, resetPhotoQuiet,   // ★ A5 #1124 (#1133): an image file on the media tile
-    createMediaBubble, setMediaSrc, setTileHead, openMediaViewer,
+    createMediaBubble, setMediaSrc, setTileHead, createPhotoView,
     findOpenViewer,                 // ★ #1166 V-3: the viewer a viewerImage push answers (media-viewer.js)
     openMediaStrip, MEDIA_CAPTION_MAX,   // ★ S10 P1 (#1254): the paste / attach strip (media-strip.js — the S9 sheet is gone)
     setComposerMedia,               // ★ S10 P1: the composer's strip state — Send with photos, the caption cap (composer.js)
-    createPhotoGridBubble, addPhotoGridCell,   // ★ S9 (#1244 G = A): the photo group bubble (media-bubble.js)
+    createPhotoGridBubble, addPhotoGridCell, addPhotoGridPlace, setAlbumLoad,   // the album (media-bubble.js)
     MOSAIC_MAX, setTilePreview,     // ★ S11 G (#1263 a / c): the mosaic's cap · the blurred preview in an offer (media-bubble.js)
     isMediaUrl, setMediaKeep,       // the media-origin URL grammar · the keeper (media-bubble.js)
     formatFileSize,                 // ★ S11 G (#1263 a): "Download all (n) · size" (timestamp.js since #46 r3 F4 — one size format app-wide)
     timeOpts, docLocale,            // ★ S9 a11y (#1206): the row's accessible name says its time like the bubble does (timestamp.js)
     p1Log,                          // ★ S9 (8-GROW-A): the dev-only [P1] grow line (p1.js; no-op unless <html data-p1>)
     createPaymentBubble, createCallBubble,
-    createAppBubble, createSystemNotice, createUnreadDivider,
+    createAppBubble, createSystemNotice, createUnreadDivider, createChatEvent,
     createLiveRegion, attachLazyHistory,   // ★ #1166 B2 (#1142): the scroll trigger for older history (#86)
     attachMessageMenu, openMessageMenu,   // openMessageMenu = the KEYBOARD path (Shift+F10 / Menu key)
     QUICK_REACTIONS,                // ★ S8 (#1232): the six reactions — sent as their index (message-menu.js)
@@ -9456,7 +9495,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (!rows.has(id) || !match(rec)) continue;
       if (isVoiceRec(rec)) paintVoiceRow(id); else if (rec.kind === 'payment' || rec.kind === 'call') cards = true;
     }
-    if (cards) renderLog();
+    if (cards) renderLog(); else repaintEvents();
   }
   /* ★ #46 r1 (B MAJOR-1): a voice FILE whose download C# had started for a play (loading) and that went back to an
      offer or paused never spins for good — the clip returns to idle (C# also pushes stopped, §7) */
@@ -9725,7 +9764,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // that LOADED in this conversation (tapped, or loaded while the gate was open) stays open
       // across a re-render. The set does not outlive the conversation, so the gate wins on re-entry.
       autoload: mediaAutoloadOn() || loadedMedia.has(media.url),
-      onOpen: () => openMediaViewer({ host: overlayHost, src: media.url, kind: media.kind, alt: label, strings: window.SL || {} }),
+      onOpen: () => photoView.openRemote(rec, media),
       // the tile grows from its placeholder box to the GIF's full size on load —
       // if the user was at the bottom, pull the log down (the URL is remembered at its load, below).
       onLoad: () => { if (nearBottom()) pinLogEnd(); },
@@ -9774,7 +9813,34 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   let gridCells = new Map();     // member id → its CELL row (this render)
   let gridMembers = new Map();   // member id / caption id → the lead id (this render)
-  let gridGroups = new Map();    // lead id → { members, caption, ids }
+  let gridGroups = new Map();    // lead id → { key, members, places, caption, ids, lead }
+  /* THE ALBUM KEEPS ITS SIZE (cap `albumGeo`: the first push of a received photo names its album). From its first photo on the bubble has a place for
+     each photo that the sender named; a photo fills its place. Only for an album that comes in while the page is open, and for PLACES_MS at most:
+     a photo that never came (or a sender who counted wrong) costs one new layout, then the bubble has the size of what is there. */
+  const PLACES_MS = 120000;
+  const comingAlbums = new Map();   // the key of an album → { count, until, seen: the indexes that came }
+  const albumRuns = new Map();      // the key of an album → its run (albumLoad)
+  const aloneIds = new Set();       // the photos that were tapped alone
+  const albumKey = (r) => r.direction + '|' + (r.direction === 'received' ? String(r.senderAddress || '') : '') + '|' + r.group.gid;
+  function noteAlbum(rec) {
+    if (!bridge.cap('albumGeo') || !gridEligible(rec) || rec.direction !== 'received') return;
+    const key = albumKey(rec);
+    let a = comingAlbums.get(key);
+    if (!a) {
+      a = { count: rec.group.count, until: Date.now() + PLACES_MS, seen: new Set() };
+      comingAlbums.set(key, a);
+      setTimeout(() => { if (comingAlbums.get(key) === a && missing(a).length) renderLog(); }, PLACES_MS + 50);
+    }
+    a.seen.add(rec.group.index);
+  }
+  const missing = (a) => Array.from({ length: a.count }, (_, i) => i).filter((i) => !a.seen.has(i));
+  /* `list` = the photos of the album that the log holds, also those from the store: none of them is a place, also not when it is deleted from now on */
+  function placesOf(key, list) {
+    const a = comingAlbums.get(key);
+    if (!a) return [];
+    for (const r of list) a.seen.add(r.group.index);
+    return Date.now() < a.until ? missing(a) : [];
+  }
   function gridEligible(r) {
     return !!r && r.kind === 'file' && !!r.group && photoPreviews && isPhotoFileName(r.name) && !r.voiceFile
       && !(r.localGone && r.fstate === 'complete');
@@ -9785,7 +9851,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     for (const id of ids) {
       const r = model.get(id);
       if (!gridEligible(r)) continue;
-      const key = r.direction + '|' + (r.direction === 'received' ? String(r.senderAddress || '') : '') + '|' + r.group.gid;
+      const key = albumKey(r);
       let l = byKey.get(key);
       if (!l) { l = []; byKey.set(key, l); }
       l.push(r);
@@ -9793,7 +9859,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const groups = new Map();
     const memberLead = new Map();
     const skip = new Set();
-    for (const list of byKey.values()) {
+    for (const [key, list] of byKey) {
+      const places = placesOf(key, list);
       let caption = null;
       const capId = (list.find((r) => r.group.cap) || { group: {} }).group.cap || '';
       if (capId) {
@@ -9802,11 +9869,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         if (cr && (cr.kind || 'text') === 'text' && cr.direction === list[0].direction && !cr.voice && !cr.eventChip && cr.text
             && (cr.direction !== 'received' || String(cr.senderAddress || '') === String(list[0].senderAddress || ''))) caption = cr;
       }
-      if (list.length < 2 && !caption) continue;
+      if (list.length + places.length < 2 && !caption) continue;
       const lead = list[0];   // the earliest in the log: the bubble's place
       const members = list.slice().sort((a, b) => a.group.index - b.group.index);
       const allIds = members.map((m) => String(m.id)).concat(caption ? [String(caption.id)] : []);
-      groups.set(String(lead.id), { members, caption, ids: allIds, lead });
+      groups.set(String(lead.id), { key, members, places, caption, ids: allIds, lead });
       for (const mid of allIds) { memberLead.set(mid, String(lead.id)); if (mid !== String(lead.id)) skip.add(mid); }
     }
     const note = (x) => OPEN_FAIL_ID.test(x) && !!(model.get(x) || {}).eventChip;
@@ -9825,38 +9892,33 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function buildGridRow(g, position) {
     const sl = window.SL || {};
     const first = g.members[0];
-    /* ★★ S11 G (#1263 a = A): the MOSAIC — every photo up to MOSAIC_MAX in the bubble, each its own cell (state + menu);
-       no "+N" button any more (S10's took the fourth cell's right-click, walk #1260) — past MOSAIC_MAX a passive label */
-    const shown = g.members.slice(0, MOSAIC_MAX);
-    const more = g.members.length - shown.length;
-    /* ★ S10 F2 (#1254) · ★ S11 G: "Download all (n) · size" in the FOOTER while n ≥ 1 members are offers (the size when
-       C# told every offer's size, addFile arg 20); the footer re-renders away on the updateFile ticks (offer → progress) */
-    const offers = groupOffers(g);
+    /* every photo up to MOSAIC_MAX is a cell of its own (state, tap, menu), in the order of the album; past it a passive label */
+    const all = [...g.members.map((m) => ({ at: m.group.index, m })), ...g.places.map((at) => ({ at }))].sort((a, b) => a.at - b.at);
+    const shown = all.slice(0, MOSAIC_MAX), last = shown.length - 1;
     const row = createPhotoGridBubble({
-      direction: first.direction, count: shown.length, more, total: g.members.length,
+      direction: first.direction, count: shown.length, more: all.length - shown.length, total: all.length,
       caption: g.caption ? String(g.caption.text) : null,
       gutter: mode.isMulti && first.direction === 'received', strings: sl,
-      downloadAll: offers.length,
-      downloadAllLabel: downloadAllLabel(offers),
-      onDownloadAll: () => acceptGroupOffers(g),
-      timestamp: shown[shown.length - 1].ts,
     });
     tileHead(row, first, position);   // the group head BEFORE the cells (setTileHead finds the group column first)
-    shown.forEach((m, i) => {
-      const cell = addPhotoGridCell(row, markPausedTile(buildFileRow(m), m), { isLast: i === shown.length - 1 });
+    shown.forEach(({ m }, i) => {
+      if (!m) { addPhotoGridPlace(row, { timestamp: i === last ? g.members[g.members.length - 1].ts : null }); return; }
+      const cell = addPhotoGridCell(row, markPausedTile(buildFileRow(m), m), { isLast: i === last });
       if (!cell) return;
+      cell.toggleAttribute('data-alone', aloneIds.has(String(m.id)));
       gridCells.set(String(m.id), cell);
       if (isMenuableRec(m)) attachMessageMenu(cell, menuOptsFor(m, row));   // EVERY cell its own menu; Select = the group row
     });
+    setAlbumLoad(row, albumLoad(g), sl);
     const capEl = row.querySelector('.c-mgrid__caption');
     if (capEl && g.caption && isMenuableRec(g.caption)) attachMessageMenu(capEl, menuOptsFor(g.caption, row));
     if (canReplyRec(first)) attachReplySwipe(row, { key: String(g.lead.id), onReply: () => { startReply(first); } });
     /* ★ S9 #46 M2: ONE pill set on the bubble's corner = every photo's + the caption's reactions summed (a pill on a cell was clipped by the grid; the caption and photos past the fourth had none). */
-    const all = g.members.concat(g.caption ? [g.caption] : []);
+    const parts = g.members.concat(g.caption ? [g.caption] : []);
     const sum = new Map();
     let tipN = 0;
     let mine = '';
-    for (const m of all) {
+    for (const m of parts) {
       for (const x of (m.reactions || [])) { const o = sum.get(x.emoji) || { emoji: x.emoji, count: 0, own: false }; o.count += x.count || 0; o.own = o.own || !!x.own; sum.set(x.emoji, o); }
       tipN += Number(m.tipN) || (m.tip ? 1 : 0);
       mine = mine || ownReaction(m);
@@ -9868,16 +9930,32 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     }
     return row;
   }
-  /* ★ S11 G (#1263 a): the footer's label — "Download all (n) · 1.6 MB" when C# told the size of EVERY offer (addFile arg
-     20), else today's "Download all (n)" (an older exe sends no size) */
-  function downloadAllLabel(offers) {
-    const sl = window.SL || {};
-    const n = String(offers.length);
-    const sizes = offers.map((m) => Number(m.size) || 0);
-    const total = sizes.every((b) => b > 0) ? sizes.reduce((a, b) => a + b, 0) : 0;
-    const sz = total > 0 ? formatFileSize(total) : '';
-    if (!sz) return String(sl.photosDownloadAll || 'Download all ({n})').split('{n}').join(n);
-    return String(sl.photosDownloadAllSize || 'Download all ({n}) · {size}').split('{n}').join(n).split('{size}').join(sz);
+  /* what the middle of an album says (setAlbumLoad). A RUN = the photos that come in together: those of the button, or, when C# loads photos by itself,
+     the whole album with the places. A photo that was tapped alone is not of it and has its own ring. A run has a ring that counts; else the button
+     offers what waits. */
+  function albumLoad(g) {
+    if (g.members[0].direction !== 'received' || g.members.length + g.places.length < 2) return null;
+    const was = albumRuns.get(g.key), fresh = (m) => !!was && was.auto && Date.now() - (m.cameAt || 0) < ACCEPT_GUARD_MS;   // C# takes it in a moment
+    const mine = g.members.filter((m) => !aloneIds.has(String(m.id))), live = mine.filter((m) => m.fstate === 'progress' || (m.fstate === 'offer' && (asked(m) || fresh(m))));
+    const offers = groupOffers(g).filter((m) => !asked(m) && !fresh(m)), waits = (m) => m.paused && !m.transferStarted;
+    const single = (m) => !was && !m.acceptAskedAt && !m.cameAt;   // it ran before this page was made: nobody knows why, so it speaks for itself
+    if (offers.length && live.every((m) => waits(m) || single(m))) {   // also beside a photo whose sender went away: the others can be loaded
+      const sizes = offers.map((m) => Number(m.size) || 0);
+      return { count: offers.length, size: sizes.every((b) => b > 0) ? formatFileSize(sizes.reduce((a, b) => a + b, 0)) : '', onLoad: () => acceptGroupOffers(g) };
+    }
+    if (!live.length && !(was && was.auto && g.places.length)) { albumRuns.delete(g.key); return null; }
+    const run = was || { ids: new Set(), auto: false };
+    if (live.some((m) => m.cameAt && !m.acceptAskedAt)) run.auto = true;
+    for (const m of live) run.ids.add(String(m.id));
+    albumRuns.set(g.key, run);
+    const of = run.auto ? mine : mine.filter((m) => run.ids.has(String(m.id))), total = of.length + (run.auto ? g.places.length : 0);
+    return { done: of.filter((m) => m.fstate === 'complete').length, total, pct: of.reduce((n, m) => n + (m.fstate === 'complete' ? 100 : Number(m.progress) || 0), 0) / total,
+      paused: live.length > 0 && live.every(waits) };
+  }
+  /* a photo of an album ticked or came: the button or the ring follows in place */
+  function paintAlbum(id) {
+    const lead = gridMembers.get(String(id)), g = lead && gridGroups.get(lead);
+    if (g) setAlbumLoad(rows.get(lead), albumLoad(g), window.SL || {});
   }
   /* ★ S10 F2 (#1254): a group's OFFERS = received members not started and not gone, in group order */
   function groupOffers(g) {
@@ -9885,36 +9963,26 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   /* ★ S10 F2: one tap = every offer accepted, in group order, on the existing verb (the bridge sends them one at a time) */
   const ACCEPT_GUARD_MS = 3000;
-  /* ★ S10 #46 m-6: ONE accept per offer inside ACCEPT_GUARD_MS — the cell tap and Download all share it (C# ignores a second
+  /* ★ S10 #46 m-6: ONE accept per offer inside ACCEPT_GUARD_MS — the cell tap and the album's button share it (C# ignores a second
      accept anyway); past it a refused offer can be asked again. → true when it asked */
-  function askAccept(rec) {
-    const now = Date.now();
-    if (rec.acceptAskedAt && now - rec.acceptAskedAt < ACCEPT_GUARD_MS) return false;
-    rec.acceptAskedAt = now;
+  const asked = (rec) => !!rec.acceptAskedAt && Date.now() - rec.acceptAskedAt < ACCEPT_GUARD_MS;
+  function askAccept(rec, withAlbum) {
+    if (asked(rec)) return false;
+    rec.acceptAskedAt = Date.now();
+    if (withAlbum) aloneIds.delete(String(rec.id)); else aloneIds.add(String(rec.id));
     bridge.send('ixian:acceptfile:' + rec.fileid);
     rec.manualAccept = true;                                   // ★ S17 F (#1340): the user asked for this one (the autodl moment)
     rec.acceptEcho = true;                                     // ★ S19 F3: C#'s "0" echo of the accept is not the peer
     armOfflineMoment(rec);
-    if (rec.group) setTimeout(() => { if (rec.fstate === 'offer' && !rec.transferStarted && gridMembers.has(String(rec.id))) renderLog(); }, ACCEPT_GUARD_MS + 50);   // the disabled Download all comes back
+    if (rec.group) setTimeout(() => { if (rec.fstate === 'offer' && !rec.transferStarted && gridMembers.has(String(rec.id))) renderLog(); }, ACCEPT_GUARD_MS + 50);   // nothing came of it: the button is back
     return true;
   }
   function acceptGroupOffers(g) {
     if (composerLock) return;
-    for (const m of groupOffers(g)) askAccept(m);
+    if (!(albumRuns.get(g.key) || {}).auto) albumRuns.delete(g.key);   // a new tap, a new count
+    for (const m of groupOffers(g)) askAccept(m, true);
+    paintAlbum(g.lead.id);
   }
-  /* the group's photos the viewer can page through: complete, previews on, a preview in hand — in the group's order */
-  function groupViewerItems(rec) {
-    const lead = gridMembers.get(String(rec.id));
-    const g = lead && gridGroups.get(lead);
-    if (!g) return null;
-    const items = [];
-    for (const m of g.members) {
-      const t = m.fstate === 'complete' && !m.localGone ? fileThumbOf(m.id) : undefined;
-      if (t) items.push({ src: t, token: String(m.id), alt: m.name || '' });
-    }
-    return items.length > 1 ? items : null;
-  }
-
   function buildFileRow(rec) {
     /* ★ #1190 (#1173 (3)(4)): file not on this device ("0") + complete → received = "… deleted from this device", mine =
        the compact card "Not available on this device"; no photo square, no tap. */
@@ -9977,52 +10045,39 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     return fileRow;
   }
 
-  /* ★★ #1166 V-3 (#1165 (9)) — THE VIEWER, CHAT HALF. A tap on a photo-file tile that SHOWS its preview (previews on, the
-   * file complete = on this device, a preview C# made — the same local / sniffed / ≤ 20 MB gates the viewer needs) opens
-   * the viewer on that preview at once (a loading state) and asks C# for the bigger picture: `ixian:viewImage:<id>`
-   * (🟡 NEW verb — the message id only; C# resolves its own file). C# answers viewerImage(<id>, <uri | "">). Every other
-   * file — a card, an offer, a tile with no preview (too big, not decodable) — keeps `ixian:openfile` (decided at the
-   * TAP, so a tile that completed in place takes the viewer). The caption is the file name — media-viewer sets it with
-   * textContent only. */
+  /* A PHOTO IN FULL SCREEN (photo-view.js). A photo file that SHOWS its picture (previews on, on this device, a preview that C# made) opens there at once
+     on that preview; C# is asked for the bigger one: `ixian:viewImage:<message id>` → viewerImage(<id>, <uri | "">). Every other file (a card, an offer, a
+     picture that could not be decoded) keeps `ixian:openfile`: decided at the TAP, so a tile that completed in place takes the view. */
   const VIEWER_URI_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
   const VIEWER_URI_MAX = 1700000;   // ≥ the base64 of C#'s ViewerImage.MaxJpegBytes (1 200 000 → 1 600 000) + the prefix
-  function viewerFailedToast() {
-    const sl = window.SL || {};
-    try { showToast({ text: sl.viewerFailed || 'This image could not be opened.', host: overlayHost, strings: sl }); } catch (e) {}
-  }
-  /* ★ S9 (#1244) the paged group viewer · ★ S10 F2 (#1254): + Reply — to the photo ON SCREEN (startReply of that member)
-     ★ S11 G (#1263 a): the viewer's toolbar = Reply (leading) · the name · Save (trailing) on EVERY viewer — a lone photo
-     too (S10 gave Reply to a paged viewer only, walk #1260: "opening the viewer there is no reply"). Save = 🟡
-     `ixian:savePhoto:<id>` behind C#'s `savePhoto` cap (an older exe: no Save button); C# finds its own file and opens the
-     platform's save UI. Forward stays out (later). */
-  const viewerReplyTo = (it) => { const m = it && model.get(String(it.token)); return m && canReplyRec(m) ? m : null; };
-  function viewerTools() {
-    return {
-      canReplyItem: (i, it) => !!viewerReplyTo(it),   // ★ S10 #46 n-3: Reply only on a photo canReplyRec allows
-      onReply: bridge.cap('reply') ? (i, it) => { const m = viewerReplyTo(it); if (m) startReply(m, { single: true }); } : null,   // n-5: THAT photo
-      onSave: bridge.cap('savePhoto') ? (i, it) => { if (it && QUOTE_ID_RE.test(String(it.token))) bridge.send('ixian:savePhoto:' + it.token); } : undefined,
-      onUrlFailed: viewerFailedToast,   // a URL C# did not serve
-    };
-  }
-  function openGroupViewer(items, at) {
-    openMediaViewer(Object.assign({ host: overlayHost, items, index: at, kind: 'image', strings: window.SL || {},
-      onPage: (i, it) => { if (it && QUOTE_ID_RE.test(String(it.token))) bridge.send('ixian:viewImage:' + it.token); } }, viewerTools()));
-    const it0 = items[at];
-    if (it0) bridge.send('ixian:viewImage:' + it0.token);
+  const sayToast = (text, tone) => { try { showToast({ text, tone, host: overlayHost, strings: window.SL || {} }); } catch (e) {} };
+  function viewerFailedToast() { sayToast((window.SL || {}).viewerFailed || 'This image could not be opened.'); }
+  const viewThumbOf = (rec) => (photoPreviews && rec.kind === 'file' && rec.fstate === 'complete' && !rec.localGone && isPhotoFileName(rec.name) ? fileThumbOf(rec.id) : undefined);
+  const albumOf = (rec) => gridGroups.get(gridMembers.get(String(rec.id))) || null;
+  const photoView = createPhotoView({
+    host: document.body, strings: () => window.SL, cap: (name) => bridge.cap(name), send: (verb) => bridge.send(verb), toast: sayToast, onUrlFailed: viewerFailedToast,
+    recOf: (id) => model.get(String(id)), thumbOf: viewThumbOf,
+    whoOf: (rec) => {   // a group: the person of this photo; the name by the rules of the bubble's own label
+      const who = voiceWho(rec), h = senderHeadOpts(rec);
+      return { ...who, name: rec.direction === 'sent' ? (window.SL || {}).you || 'You' : !mode.isMulti ? peerQuoteName() || truncateAddressMiddle(who.address) : h.senderIsAddress ? truncateAddressMiddle(h.sender) : h.sender || '',
+        address: mode.isMulti && mode.blind ? '' : who.address };
+    },
+    captionOf: (rec) => { const g = albumOf(rec); return g && g.caption ? String(g.caption.text) : ''; },
+    canReply: (rec) => canReplyRec(rec), reply: (rec) => startReply(rec, { single: true }),
+    canReact: (rec) => isMenuableRec(rec), mine: ownReaction, react: (rec, emoji) => { if (rec) onMenuAction('react', rec, null, emoji); },
+    canDelete: (rec) => isMenuableRec(rec) && canDeleteRec(rec), focus: focusPhoto, askDelete: (id, host) => askDelete(1, () => { const rec = model.get(String(id)); if (rec) onMenuAction('delete', rec); }, host),
+  });
+  /* the view closed and the log was made anew under it: the focus goes to the photo that was on the screen */
+  function focusPhoto(id) {
+    const lead = gridMembers.get(id), row = rows.get(lead || id), tiles = row ? row.querySelectorAll('.c-mbubble') : [];
+    const at = lead ? gridGroups.get(lead).members.findIndex((m) => String(m.id) === id) : 0, now = document.activeElement;
+    if (tiles[at] && (now === document.body || now.closest('.c-mviewer'))) tiles[at].focus({ preventScroll: true });
   }
   function openFileOrViewer(rec) {
     if (rec.localGone && rec.fstate === 'complete') return;   // ★ #1190: not on this device (belt: no tap there)
-    const id = String(rec.id);
-    const thumb = photoPreviews && rec.kind === 'file' && rec.fstate === 'complete' && isPhotoFileName(rec.name)
-      ? fileThumbOf(id) : undefined;
-    if (!thumb) { bridge.send('ixian:openfile:' + rec.fileid); return; }
-    const items = groupViewerItems(rec);   // ★ S9 (#1244): a photo of a group → the viewer pages through the group
-    if (items) {
-      openGroupViewer(items, Math.max(0, items.findIndex((it) => it.token === id)));
-      return;
-    }
-    openMediaViewer(Object.assign({ host: overlayHost, src: thumb, token: id, kind: 'image', alt: rec.name || '', strings: window.SL || {} }, viewerTools()));
-    bridge.send('ixian:viewImage:' + id);
+    if (!viewThumbOf(rec)) { bridge.send('ixian:openfile:' + rec.fileid); return; }
+    const g = albumOf(rec);
+    photoView.open(rec, g ? g.members.filter(viewThumbOf) : []);
   }
 
   /* derive the file bubble state from the legacy addFile flags.
@@ -10288,54 +10343,31 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     return '+' + a;
   }
 
-  /* #264 ⑤: centered connection-event chip — the localized accepted-request
-   * sentence with the subject swapped for the #211 canon (nick stays; a bare
-   * base58 address renders middle-truncated). textContent-only (the subject is
-   * counterpart-controlled). */
-  function buildEventRow(rec) {
-    // #434: rebuild from the template that actually MATCHED this row — a legacy
-    // line must not be re-rendered inside the new sentence.
-    const matched = acceptedEventMatch(rec.text, rec.id);
-    const parts = matched ? matched.parts : ACCEPTED_PARTS;   // ★ S8 (X2): null for the id-{7} line → C#'s whole sentence
-    const subject = matched ? matched.subject : '';
-    /* ★ #589: this test was `/^[a-zA-Z0-9]{24,}$/` — 24 characters, and not even
-       base58-restricted, so it accepted 0/O/I/l. A 24-character nickname without
-       spaces is ordinary, and it was rendered middle-truncated as if it were an
-       address. The shared canon needs 40+ base58 characters with a digit. */
-    const display = isAddressShaped(subject) ? truncateAddressMiddle(subject) : subject;
-    const row = document.createElement('div');
-    row.className = 'chat-event';
-    const chip = document.createElement('div');
-    chip.className = 'chat-event__chip';
-    let glyph = null;
-    try {
-      if (window.SpixiIcons && window.SpixiIcons.icon) glyph = window.SpixiIcons.icon(matched ? matched.glyph : 'heart-handshake', { size: 16 });
-    } catch (e) { /* glyph optional */ }
-    const whole = matched && matched.words || String(rec.text || '');   // a notice shows our words, never its stored text
-    const nl = parts ? -1 : whole.indexOf('\n');
-    if (nl > 0) {
-      /* ★ S11 C (#1262): "\n" = TITLE (icon inline) + muted SUBTITLE; textContent only; the sub keeps its leading "\n"
-         (collapsed by white-space: normal), so the chip text is C#'s exact line. */
-      chip.dataset.lines = '';
-      chip.classList.add('chat-event__chip--stack');
-      const title = document.createElement('span');
-      title.className = 'chat-event__title';
-      if (glyph) title.append(glyph);
-      title.append(document.createTextNode(whole.slice(0, nl)));
-      const sub = document.createElement('span');
-      sub.className = 'chat-event__sub';
-      sub.textContent = whole.slice(nl);
-      chip.append(title, sub);
-      row.append(chip);
-      return row;
+  /* the person of a line of the app: the peer of this chat, or the owner of a group who took me in, by the name and the face of today.
+     null = nobody that the page can name (a blind group has no owner here), or the line of my own group */
+  function eventWho(glyph) {
+    if (glyph === 'heart-handshake') {
+      if (mode.isMulti) return null;
+      const address = String(identity.address || '');
+      const name = peerQuoteName() || truncateAddressMiddle(address);
+      return name ? { name, address, src: identity.avatar } : null;
     }
-    if (glyph) chip.append(glyph);
-    const line = document.createElement('span');
-    line.textContent = parts ? (parts[0] + display + parts[1]) : whole;
-    if (nl === 0) chip.dataset.lines = '';   // a leading "\n" keeps S10 P3's break
-    chip.append(line);
-    row.append(chip);
-    return row;
+    const m = glyph === 'user-plus' && groupOwner ? groupRoster.get(groupOwner) : null;
+    if (!m || !m.relation || m.relation === 'self' || !m.name || isAddressShaped(m.name)) return null;
+    return { name: m.name, address: groupOwner, src: avatarByAddr.get(groupOwner) || m.avatar };
+  }
+  function buildEventRow(rec) {
+    const { glyph, words } = acceptedEventMatch(rec.text, rec.id) || { glyph: 'heart-handshake' };
+    const sl = window.SL || {}, text = words || String(rec.text || ''), who = text.includes('\n') ? null : eventWho(glyph);
+    return createChatEvent({ glyph, text, who, words: glyph === 'user-plus' ? sl.eventAddedYou || 'added you to this group' : sl.eventConnected || 'You are now connected' });
+  }
+  /* a name or a face came or changed: the lines about a person are made again, the log stays where it is */
+  function repaintEvents() {
+    const lines = [...model].filter(([id, rec]) => rec.eventChip && rows.has(id) && rows.get(id).parentNode === box);
+    if (!lines.length) return;
+    const end = nearBottom();
+    for (const [id, rec] of lines) { const old = rows.get(id); old.replaceWith(buildLoopRow(id, rec, 'single')); }
+    if (end) pinLogEnd();
   }
 
   /* ★ S20 J1 (#1440): the counterpart's name in the payment label — only what the shell KNOWS: a received row's sender nick
@@ -10798,61 +10830,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (!modeKnown()) return false;
     return !mode.isBot || !!mode.admin;
   }
-  /* ═══ ★★ L2 (#641) — THE RECEIPT DETAIL, IN THE LONG-PRESS MENU ═══════════════
-   *
-   * Damir, 2026-08-27: *"perhaps we don't need in the long press menu to show
-   * delivered. Just seen and downloaded if there's a file. having delivered seems
-   * redundant"*. He is right. The reason decides the shape of this function.
-   *
-   * ★★ THE BUBBLE TICK ALREADY ANSWERS "DID IT ARRIVE". C# derives that one answer
-   * and pushes it as the message status. This menu answers the part the tick cannot
-   * show: who has READ the message, and who has PULLED the file. A delivered count
-   * here repeated the tick. Three review rounds found an impossible sentence on that
-   * repeated count, every round on this line. Duplication is what produced it.
-   *
-   * ★★ THE SHELL DERIVES NOTHING ABOUT DELIVERY. It prints two counts that C# sends.
-   * It reconciles nothing. The delivery rule has ONE home and that home is C#. Do NOT
-   * add a `received:` term to this function. Do NOT take a maximum over the receipt
-   * keys. `parseReactions` drops `received:` for the same reason: a number that no
-   * reader may use must not be kept, because the next agent finds it and uses it.
-   *
-   * ★ TWO CLEAN KEYS, AND ONLY TWO.
-   *   · `seen:`         — the READ count. Core writes one per member.
-   *   · `fileReceived:` — the DOWNLOAD count. A FILE row only.
-   * Both count DISTINCT members, because Core de-duplicates a reaction by sender.
-   * ⚠ `like:` and `tip:` are NOT usable here, and this is why the "one rule, all
-   * receipt keys" story cannot be completed: SingleChatPage.xaml.cs:1934 and :1751
-   * add the LOCAL user's own like and own tip under the local address. So `like:1`
-   * can name nobody but me (review3-fe MAJOR-2).
-   *
-   * The denominator is the OTHER members: `groupRoster.size` counts every participant
-   * INCLUDING this device (C# loadContacts pushes one addContact per `friend.users`
-   * entry), so the people who can confirm are one fewer.
-   *
-   * ★ EVERY CLAUSE CARRIES ITS OWN DENOMINATOR. A clause can then be dropped without
-   * changing what the other clause means, and a row with one clause reads exactly
-   * like a row with two.
-   *
-   * ★★ NO COUNTS, NO LINE. The menu says NOTHING rather than say something it cannot
-   * support. That one rule covers every empty case:
-   *   · an INCOMING message — no line. The counts describe my own message.
-   *   · a 1:1 chat — no line. The bubble says it all.
-   *   · a BOT room — no line. A bot reports no per-member receipt, so there is no
-   *     honest count and no honest roster to divide by.
-   *   · a roster under 2 — no line. A denominator we do not have.
-   *   · nobody read and nobody downloaded — ★ SEE THE NEXT PARAGRAPH. This one case
-   *     is no longer silent.
-   *
-   * ★★ THE EMPTY-COUNT CASE SAYS SO IN WORDS (Damir F5, 2026-08-28: *"the row should
-   * say - nobody has seen this yet"*). He is right, and the reason is precise: the
-   * four cases above are silent because we have NO HONEST ANSWER — no roster, no
-   * receipts to describe, or a room type that reports none. This case is different.
-   * We HAVE the roster, the message is mine, and every member has reported nothing.
-   * "Nobody has seen this yet" is exactly that fact, stated.
-   * ⚠ It is still NOT "0 of 3 read". A zero reads as a measurement of every member;
-   * the sentence reads as the absence of any report, which is what we actually know.
-   * The other four returns stay empty — do not fold them into this line.
-   */
+  /* THE RECEIPT DETAIL IN THE LONG-PRESS MENU: who has READ my message, and who has PULLED the file. The bubble's tick answers "did it
+   * arrive"; that rule has ONE home, C#, so there is no `received:` term here and no maximum over the receipt keys.
+   * Two keys: `seen:` (reads) and `fileReceived:` (downloads, a file row only). Both count DISTINCT members, because Core keeps one reaction
+   * for each sender. `like:` and `tip:` cannot be used: they hold the local user's own.
+   * The denominator is the OTHER members (`groupRoster.size` counts this device too), and every clause carries its own, so one can be dropped.
+   * NO COUNTS, NO LINE, where there is no honest answer: an incoming message · a 1:1 chat (the bubble says it) · a bot room (no receipt per
+   * member) · a roster under 2. With a roster, my message and no report at all it says so in words, never "0 of 3": a zero reads as a
+   * measurement of every member. */
   function receiptDetail(rec) {
     if (!rec || rec.direction !== 'sent') return '';
     if (mode.isBot) return '';                          // a bot reports no per-member receipt
@@ -11544,35 +11529,27 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       const g = gridGroups.get(String(it.id));
       for (const x of (g ? g.ids : [String(it.id)])) if (x && delIds.indexOf(x) === -1 && model.has(x)) delIds.push(x);   // one side + one sender per group (planPhotoGroups) → the belt above answers for every member
     }
-    const n = delIds.length;
-    const title = n === 1
-      ? (s.deleteSelectedOne || 'Delete this message?')
-      /* PLURALS: this dictionary is one flat key → one string (verify-locales
-       * enforces key parity + placeholder parity), so there is no per-locale
-       * plural-category machinery. The house convention is a ONE/MANY key pair
-       * where the MANY form is written count-agnostic in the languages whose
-       * plural rules split above 1 (ru/sl/sr use the "… ({n})?" construction);
-       * en/de/es/fr/pt take the natural plural, which is always correct here
-       * because this branch only ever runs for n ≥ 2. */
-      : (s.deleteSelectedMany || 'Delete {n} messages?').split('{n}').join(String(n));
+    askDelete(delIds.length, () => {
+      // Snapshot the ids FIRST: exiting selection re-paints rows, and each
+      // verb echoes a deleteMessage push that re-renders the log under us.
+      const ids = delIds.slice();   // ★ S9: the group expansion above
+      exitChatSelect();
+      for (const id of ids) sendDeleteMessage(id);
+    });
+  }
+  /* the one question before a delete, for a selection and for a photo in full screen. The text for many counts with "({n})" in the languages whose
+     plural has more than two forms. */
+  function askDelete(n, yes, host = overlayHost) {
+    const s = window.SL || {};
     openModal(createModal({
-      title,
+      title: n === 1 ? (s.deleteSelectedOne || 'Delete this message?') : (s.deleteSelectedMany || 'Delete {n} messages?').split('{n}').join(String(n)),
       body: s.cannotUndo || 'This action cannot be undone.',
       role: 'alertdialog',
-      host: overlayHost,
+      host,
       strings: s,
       actions: [
         { label: s.cancel || 'Cancel', type: 'text', autofocus: true },
-        {
-          label: s.delete || 'Delete', type: 'fill', intent: 'destructive',
-          onClick: () => {
-            // Snapshot the ids FIRST: exiting selection re-paints rows, and each
-            // verb echoes a deleteMessage push that re-renders the log under us.
-            const ids = delIds.slice();   // ★ S9: the group expansion above
-            exitChatSelect();
-            for (const id of ids) sendDeleteMessage(id);
-          },
-        },
+        { label: s.delete || 'Delete', type: 'fill', intent: 'destructive', onClick: yes },
       ],
     }));
   }
@@ -13705,6 +13682,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     }
     if (!existing) claimHeldThumb(rec);   // ★ #1166 R3-N2: a preview that landed before this row
     noteLiveVoice(existing, rec);   // ★ #46 r1 (S8 picks M-2): a voice FILE that arrived live
+    if (!existing && !rec.fromLoad && !prependBatch) { noteAlbum(rec); if (rec.group) { rec.cameAt = Date.now(); setTimeout(() => paintAlbum(id), ACCEPT_GUARD_MS + 50); } }
     model.set(id, rec);
     orderInsert(id);
     if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
@@ -14178,6 +14156,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       olderInsertArmed = false;
       settleOlder(landed);   // after the paint: the trigger re-checks on the new geometry
       settleEarly();
+      if (!prependAnswer) photoView.keep((id) => model.has(String(id)));
       dbg('messagesDone');
     },
 
@@ -14310,6 +14289,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         }
       }
       model.delete(id);
+      photoView.gone(id);
       voiceClips.delete(id);               // ★ #1208
       order = order.filter((x) => x !== id);
       /* ★ #1198 / #1199: a reply or an edit in progress on the row that just went has nothing left to act on */
@@ -14367,7 +14347,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       syncMediaKeep();                          // per-peer reset
       offerPreviews.clear();                    // ★ S11 G (#1258): the same per-peer reset for the offer previews
       avatarByAddr.clear();                // ★ #1166 P-04: per-peer reset (C# starts its once-per-document avatar set again at this push)
-      heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear();   // ★ #1166 R3-N2 / R3-N3: per-peer reset
+      heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear(); comingAlbums.clear(); albumRuns.clear(); aloneIds.clear(); photoView.keep(() => false);   // ★ #1166 R3-N2 / R3-N3: per-peer reset
       resetPhotoQuiet();                   // #46 r2 R2-MAJ1: the photo quiet waits too — desktop A → B → A re-waits, no glyph-then-swap
       loadDeclinedApps();                  // ★ S8 (#1233): reset the optimistic set for this peer (C# holds the state)
       loadCanceledApps();                  // ★ B2: …and which own invites they canceled
@@ -14985,6 +14965,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         setFileProgress(row, rec.progress, { state: rec.fstate });
         // ★ A5 #1124: a tile that just completed takes a preview C# already sent (the usual order is the reverse)
         if (rec.fstate === 'complete' && fileThumbOf(id)) setImageFileThumb(row, fileThumbOf(id));
+        paintAlbum(id);
       }
       else renderLog();
       // slick completion cue for OUTGOING transfers (Damir F5): a one-shot success
@@ -15037,11 +15018,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       viewerFailedToast();
     },
 
-    /* savePhotoFailed() — C#'s word that the viewer's Save ended without a saved photo: no file any more, or a write that failed. Silent after a cancel. */
-    savePhotoFailed() {
-      const sl = window.SL || {};
-      showToast({ text: sl.photoNotSaved || 'The photo could not be saved.', host: overlayHost, strings: sl });
-    },
+    /* savePhotoFailed(): the Save of one photo ended without a photo (no file any more, or a write that failed). Silent after a cancel.
+       photosDone("save" | "share", <done>, <failed>): the one answer for all, when no window of the system said it. */
+    savePhotoFailed() { photoView.done('save', 0, 1); },
+    photosDone(what, done, failed) { photoView.done(what, done, failed); },
 
     /* ★★ A5 #1124 (#1133, 🟡 NEW push, BE ask): setFileThumb(<message id hex>, <data uri>) — the preview of a LOCAL
      * image file (sent, or downloaded by the user's tap), made by C# (SThumbnail, ≤ 64 KB JPEG). Accepted ONLY when
@@ -15228,6 +15208,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       rec.seenCount = parsed.seenCount;               // ★★ L2 (#641): the long-press detail
       rec.downloadedCount = parsed.downloadedCount;   // ★ file cards
       rec.ownEmoji = parsed.ownEmoji;                 // ★ S8 (#1232): my one reaction (menu + pills read it)
+      photoView.changed(id);
       if (gridMembers.has(String(id))) { renderLog(); return; }   // ★ S9 #46 M2: the group's summed pills (buildGridRow)
       const row = rows.get(String(id));
       if (row) {
@@ -15260,6 +15241,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         relation: RELATIONS.has(relation) ? relation : (prev.relation || ''),
       });
       invalidateMentions();                // roster nick changed → rebuild the mention name list
+      if (isOwnerAddr(addr)) repaintEvents();
     },
     // #248 (Damir item 3): the group/bot OWNER address — the bubbles' Owner chip and the
     // in-chat member sheet read it (isOwnerAddr). Never pushed for blind groups (C#

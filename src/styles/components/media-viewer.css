@@ -1,6 +1,4 @@
-/* c-mviewer — full-screen media viewer (#86). Sits on the overlay stack at
-   the modal layer; its own scrim-dark surface stacks over the overlay scrim
-   so media floats on near-black, photo-viewer convention. */
+/* c-mviewer: a photo in full screen (media-viewer.js). It is dark in both themes: the element carries data-theme="dark" */
 
 .c-mviewer {
   position: absolute;
@@ -8,9 +6,10 @@
   z-index: var(--z-50); /* dialog family */
   display: flex;
   flex-direction: column;
-  background: var(--surface-scrim); /* + overlay scrim beneath ⇒ near-black */
-  /* ★ #1180 (W-VIEW, #1173 (1)): the viewer's OWN fade. Without it dismissOverlay waited for its 400 ms fallback with the
-     viewer fully opaque (the slow close). Close faster than open: 100 ms accelerate out, 200 ms decelerate in. */
+  overflow: hidden;
+  background: var(--surface-screen);
+  color: var(--text-neutral-01);
+  /* a fade of its own: it closes faster than it opens */
   opacity: 0;
   transition: opacity var(--duration-100) var(--easing-accelerate);
 }
@@ -18,59 +17,21 @@
   opacity: 1;
   transition: opacity var(--duration-200) var(--easing-decelerate);
 }
-/* a closing viewer (data-open gone) never takes a click meant for what lies under it */
+/* a closing viewer never takes a click meant for what lies under it */
 .c-mviewer:not([data-open]) { pointer-events: none; }
-/* ★ #1180: its scrim (media-viewer.js marks it) leaves at the viewer's speed — the removal lands on the viewer's
-   transitionend and takes the scrim with it, so a slower scrim would be cut mid-fade */
+/* its scrim leaves at its speed: the removal lands on the viewer's transitionend and takes the scrim with it */
 .c-scrim[data-mviewer]:not([data-open]) { transition-duration: var(--duration-100); transition-timing-function: var(--easing-accelerate); }
+.c-mviewer [hidden] { display: none; }
 
+/* the top */
 .c-mviewer__bar {
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  /* #336: top safe-area inset so the caption/Save clear the notch/status bar. */
-  padding: max(var(--spacing-8), var(--safe-top, 0px)) var(--spacing-8) 0;   /* ★ AND-7 */
+  min-height: 56px;
+  padding: max(var(--spacing-4), var(--safe-top, 0px)) var(--spacing-8) var(--spacing-4);
 }
-/* #336 (Damir F5 iOS #1): close moved out of the top bar (unreachable under the
-   iOS status bar) to a prominent bottom-centered button clear of the home indicator. */
-.c-mviewer__foot {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  padding: var(--spacing-12) var(--spacing-8) max(var(--spacing-16), var(--safe-bottom, 0px));
-}
-.c-mviewer__close {
-  width: 56px;
-  height: 56px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface-wash-on-hero);   /* visible circle on the near-black scrim = easy to spot */
-  color: var(--icon-on-scrim);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .c-mviewer__close:hover { background: var(--surface-wash-on-hero-pressed); }
-}
-.c-mviewer__close:active { background: var(--surface-wash-on-hero-pressed); }
-.c-mviewer__close:focus-visible { outline-color: var(--icon-on-scrim); }
-.c-mviewer__caption {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  color: var(--text-on-scrim);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.c-mviewer__spacer { width: var(--size-target-min); flex: none; }
 .c-mviewer__btn {
   flex: none;
   width: var(--size-target-min);
@@ -78,51 +39,58 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--icon-on-scrim);
+  color: var(--icon-neutral-01);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard);
 }
-@media (hover: hover) and (pointer: fine) {
-  .c-mviewer__btn:hover { background: var(--surface-wash-on-hero); } /* white wash on dark */
+[dir="rtl"] .c-mviewer__close > svg,
+[dir="rtl"] .c-mviewer__act[data-act="reply"] svg,
+[dir="rtl"] .c-mviewer__act[data-act="share"] svg { transform: scaleX(-1); }
+.c-mviewer__face { flex: none; display: flex; }
+.c-mviewer__who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.c-mviewer__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: var(--font-size-body-md);
+  line-height: 1.3;
+  font-weight: var(--font-weight-medium);
 }
-.c-mviewer__btn:active { background: var(--surface-wash-on-hero-pressed); }
-/* freeze audit: light-mode focus ring (primary-600) ≈1.7:1 on the scrim —
-   on-scrim controls take the mode-less on-scrim ink for the ring */
-.c-mviewer__btn:focus-visible { outline-color: var(--icon-on-scrim); }
+[dir="rtl"] .c-mviewer__name { text-align: right; }   /* the side is the page's, the cut is the name's */
+.c-mviewer__sub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
+.c-mviewer__count { white-space: pre; }
 
+/* the photo, from edge to edge; the stage has every gesture on it */
 .c-mviewer__stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);
-  touch-action: none; /* the stage owns every gesture on the picture (swipe-to-dismiss · ★ S11 #1262: the page track, pinch, pan) */
+  touch-action: none;
 }
-.c-mviewer__img {
+.c-mviewer__stage[data-zoomed] { overflow: hidden; cursor: grab; }
+.c-mviewer__track { position: absolute; inset: 0; }
+.c-mviewer__track[data-settle] { transition: transform var(--duration-200) var(--easing-decelerate); }
+.c-mviewer__slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.c-mviewer__img,
+.c-mviewer__peer {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  border-radius: var(--radius-8);
-  /* spring-back after an under-threshold swipe (drag sets transition:none) · ★ #1180: + the picture's fade-in */
-  transition: transform var(--duration-200) var(--easing-decelerate), opacity var(--duration-200) var(--easing-decelerate);
-  /* mouse-drag fix: no native ghost-drag / selection during the gesture */
   user-select: none;
   -webkit-user-select: none;
   -webkit-user-drag: none;
 }
-
-/* ★ #1166 V-3 (#1144 / #1145 (1)): the LOADING state — the thumbnail shows while C# makes the viewer-size picture;
-   a subtle spinner on a scrim disc sits over it (media-bubble's spinner grammar, the on-scrim mode-less inks).
-   The stage is the positioning box; the disc never takes a pointer (swipe-to-dismiss keeps working while loading). */
-.c-mviewer__stage { position: relative; }
-/* ★ #1180 (W-VIEW): the tile thumbnail is a SQUARE crop — stretched to the stage it jumped to the real aspect at the
-   swap (the walk's flicker). It now waits INVISIBLE (data-pending) and the viewer-size picture fades in once decoded.
-   (Superseded #1166: "the thumbnail fills the stage while it waits".) */
+.c-mviewer__img { transition: transform var(--duration-200) var(--easing-decelerate), opacity var(--duration-200) var(--easing-decelerate); }
+.c-mviewer__peer { pointer-events: none; }
+/* the small picture is a square crop: it waits invisible, the true picture fades in once it is decoded */
 .c-mviewer__img[data-pending] { opacity: 0; }
 .c-mviewer__loading {
   position: absolute;
@@ -155,42 +123,122 @@
   .c-mviewer__spinner { animation: none; }
 }
 
-/* ★ S9 (#1244 G = A): a paged viewer (a photo group) — ‹ ✕ › in the foot, the "2 / 7" counter under it */
-.c-mviewer__foot[data-paged] { align-items: center; gap: var(--spacing-24); }
-.c-mviewer__nav:disabled { opacity: 0.35; cursor: default; }
-.c-mviewer__count {
-  flex: none;
+/* below the photo */
+.c-mviewer__foot { flex: none; padding-bottom: var(--safe-bottom, 0px); }
+.c-mviewer__caption {
+  max-height: calc(4 * var(--line-height-body-md));   /* a long one scrolls */
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--spacing-8) var(--spacing-16);
   text-align: center;
-  color: var(--text-on-scrim);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  padding-top: var(--spacing-4);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
 }
+.c-mviewer__strip { display: flex; gap: var(--spacing-4); padding: var(--spacing-8); overflow-x: auto; scrollbar-width: none; }
+.c-mviewer__strip::-webkit-scrollbar { display: none; }
+.c-mviewer__small {
+  position: relative;
+  flex: none;
+  width: var(--size-target-min);
+  height: 56px;   /* sanctioned: the drawing */
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-8);
+  overflow: hidden;
+  background: var(--surface-neutral-03);
+  opacity: 0.6;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-mviewer__small:first-child { margin-inline-start: auto; }   /* in the middle; more than the width: from the start */
+.c-mviewer__small:last-child { margin-inline-end: auto; }
+.c-mviewer__small img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.c-mviewer__small[aria-current] { opacity: 1; }
+.c-mviewer__small[aria-current]::after { content: ''; position: absolute; inset: 0; border: var(--outline-width-2) solid #fff; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6); }   /* sanctioned: a white ring, with a dark line inside for a white picture */
+.c-mviewer__acts {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-4);
+  border-top: var(--outline-width-1) solid var(--outline-neutral-02);
+}
+.c-mviewer__act {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 112px;
+  min-height: 60px;   /* sanctioned: a sign and a word */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-4);
+  padding: var(--spacing-8) 0;
+  border: 0;
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--text-neutral-01);
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-mviewer__sign { height: 24px; font-size: 20px; line-height: 24px; }
+.c-mviewer__word { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 11px; line-height: 14px; }   /* sanctioned: five words beside each other on a small phone, in each language */
 
-/* ★ S11 E (#1262): the paged viewer's TRACK (prev / current / next, moved 1:1 by media-viewer.js). The viewer clips
-   the neighbours; a zoomed picture is clipped to the stage (the bar / foot ground stays tappable, #1180). */
-.c-mviewer { overflow: hidden; }
-.c-mviewer__track { position: absolute; inset: 0; }
-.c-mviewer__track[data-settle] { transition: transform var(--duration-200) var(--easing-decelerate); }
-.c-mviewer__slide {
+/* a panel at a button: the menu, the reactions */
+.c-mviewer__pop {
   position: absolute;
-  inset: 0;
+  z-index: var(--z-44);
+  max-width: calc(100% - var(--spacing-16));
+  box-sizing: border-box;
+  padding: var(--spacing-4);
+  border: var(--outline-width-1) solid var(--outline-neutral-03);
+  border-radius: var(--radius-16);
+  background: var(--surface-menu);
+  box-shadow: var(--elevation-3);
+  opacity: 0;
+  transition: opacity var(--duration-100) var(--easing-standard);
+}
+.c-mviewer__pop[data-open] { opacity: 1; }
+.c-mviewer__pop .c-msgmenu__reacts { padding: 0; border: 0; }
+.c-mviewer__pop .c-msgmenu__react { width: var(--size-target-min); height: var(--size-target-min); }
+.c-mviewer__item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);   /* = the stage padding */
+  gap: var(--spacing-12);
+  width: 100%;
+  min-height: var(--size-target-min);
+  padding: var(--spacing-8) var(--spacing-16) var(--spacing-8) var(--spacing-12);
+  border: 0;
+  border-radius: var(--radius-12);
+  background: transparent;
+  color: var(--text-neutral-01);
+  font: inherit;
+  font-size: var(--font-size-body-md);
+  text-align: start;
+  cursor: pointer;
 }
-.c-mviewer__peer {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  border-radius: var(--radius-8);
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-user-drag: none;
+@media (hover: hover) and (pointer: fine) {
+  .c-mviewer__btn:hover, .c-mviewer__act:hover, .c-mviewer__item:hover { background: var(--surface-interactive-hover); }
+  .c-mviewer__small:hover { opacity: 1; }
 }
-.c-mviewer__stage[data-zoomed] { overflow: hidden; cursor: grab; }
+.c-mviewer__btn:active, .c-mviewer__act:active, .c-mviewer__item:active { background: var(--surface-interactive-pressed); }
+.c-mviewer button:focus-visible { outline: var(--outline-width-2) solid var(--icon-neutral-01); outline-offset: -2px; }
+
+/* a phone on its side, a low window: the photo gets the room */
+@media (max-height: 480px) {
+  .c-mviewer__bar { min-height: var(--size-target-min); padding-block: max(0px, var(--safe-top, 0px)) 0; }
+  .c-mviewer__caption { max-height: var(--line-height-body-md); box-sizing: content-box; padding-block: var(--spacing-2); }
+  .c-mviewer__strip { display: none; }
+  .c-mviewer__acts { padding-block: 0; }
+}
+@media (max-height: 480px) and (min-width: 600px) {
+  .c-mviewer__act { flex-direction: row; justify-content: center; min-height: var(--size-target-min); max-width: 160px; padding-block: 0; }
+}
+
+/* Details: a word and its value */
+.c-photo-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--spacing-8) var(--spacing-16); margin: 0; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); }
+.c-photo-facts dt { color: var(--text-neutral-02); }
+.c-photo-facts dd { margin: 0; color: var(--text-neutral-01); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   .c-mviewer__track[data-settle] { transition: none; }
 }

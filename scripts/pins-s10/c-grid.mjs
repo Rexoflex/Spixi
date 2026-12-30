@@ -41,9 +41,9 @@ export default async function (h) {
     for (let i = 0; i < 7; i++) if (OFFERS.indexOf(i) === -1 && i !== GONE) push('setFileThumb', 'f' + i, JPG);
     await sleep(300);
     const grp = () => K.rowOf(d, 'f0');
-    const dl = () => grp() && grp().querySelector('.c-mgrid__dlall');
+    const dl = () => grp() && grp().querySelector('button.c-mgrid__load');   // the one button in the middle; it becomes the ring when the photos come in
     const cellTile = (i) => grp() && grp().querySelectorAll('.c-mgrid__cell')[i].querySelector('.c-mbubble');
-    r.button = !!dl() && dl().textContent.trim() === 'Download all (2)';
+    r.button = !!dl() && dl().textContent.trim() === '2 photos';
     r.noMoreButton = !grp().querySelector('.c-mgrid__more') && grp().querySelectorAll('.c-mgrid__cell').length === 7;   /* ★ S11 G re-base (#1263 a): was the "+3" button (moreButton) */
     const quoteText = (id) => { const q = K.rowOf(d, id) && K.rowOf(d, id).querySelector('.c-bubble__reply'); return q ? q.textContent : ''; };
     r.quoteFirst = quoteText('q1').includes('\u{1F4F7} 7 photos') && !quoteText('q1').includes('lake0.jpg');
@@ -57,7 +57,7 @@ export default async function (h) {
     await sleep(40);
     dl().click();
     await sleep(40);
-    r.acceptsInOrder = !!cell2 && acc().join() === 'ixian:acceptfile:x2,ixian:acceptfile:x5' && dl().disabled;
+    r.acceptsInOrder = !!cell2 && acc().join() === 'ixian:acceptfile:x2,ixian:acceptfile:x5' && !dl() && !!grp().querySelector('.c-mgrid__load[role="progressbar"]');
     cellTile(5).click();   // offers still offers (no tick yet): inside the guard nothing is asked again — ★ S11 G re-base: the offer cell (was the "+N")
     await sleep(40);
     r.noTwice = acc().length === 2 && !d.querySelector('.c-mviewer') && !s.sent.includes('ixian:acceptfile:x6');
@@ -65,7 +65,7 @@ export default async function (h) {
     r.buttonBack = !!dl() && !dl().disabled;
     for (const i of OFFERS) push('updateFile', 'x' + i, '10', 'False');
     await sleep(150);
-    r.goneAfterTicks = !!grp() && !dl() && !grp().querySelector('.c-mgrid__foot');   /* ★ S11 G re-base: the footer goes with the button */
+    r.goneAfterTicks = !!grp() && !dl();   /* ★ S11 G re-base: the footer goes with the button */
     /* ★ S11 G re-base: the fifth CELL → the viewer at the fifth photo (f4: the complete set is f0 f1 f3 f4) */
     for (const im of grp().querySelectorAll('.c-mbubble__img')) if (im.getAttribute('src')) im.dispatchEvent(new W.Event('load'));
     await sleep(60);
@@ -73,10 +73,10 @@ export default async function (h) {
     cellTile(4).click();
     await sleep(120);
     const v = d.querySelector('.c-mviewer');
-    r.viewerAt5 = !!v && (v.querySelector('.c-mviewer__count') || {}).textContent === '4 / 4' && s.sent.slice(before).includes('ixian:viewImage:f4');
+    r.viewerAt5 = !!v && (v.querySelector('.c-mviewer__count') || {}).textContent === ' · 4 of 4' && s.sent.slice(before).includes('ixian:viewImage:f4');
     /* the viewer's Reply → that photo */
-    const rb = v && v.querySelector('.c-mviewer__reply');
-    r.replyBtn = !!rb && rb.getAttribute('aria-label') === 'Reply' && !rb.hidden;
+    const rb = v && v.querySelector('[data-act="reply"]');
+    r.replyBtn = !!rb && rb.textContent.trim() === 'Reply' && !rb.hidden;
     if (rb) rb.click();
     await sleep(80);
     const comp = d.querySelector('.c-composer');
@@ -89,9 +89,9 @@ export default async function (h) {
     grp().querySelectorAll('.c-mgrid__cell')[0].querySelector('.c-mbubble').click();
     await sleep(120);
     const v2 = [...d.querySelectorAll('.c-mviewer')].pop();
-    r.rtlMirrored = /scaleX\(-1\)/.test((v2.querySelector('.c-mviewer__reply svg') || { style: {} }).style.transform || '');
+    r.rtlMirrored = /scaleX\(-1\)/.test(W.getComputedStyle(v2.querySelector('[data-act="reply"] svg')).transform);
     d.documentElement.dir = '';
-    v2.querySelector('.c-mviewer__reply').click();
+    v2.querySelector('[data-act="reply"]').click();
     await sleep(80);
     r.viewerReplySingle = (W.Spixi.getComposerContext(comp) || {}).replyId === 'f0' && stripText() === 'lake0.jpg';
     /* the cell's menu Reply on the first photo → the strip says the group */
@@ -109,7 +109,7 @@ export default async function (h) {
     grp().querySelectorAll('.c-mgrid__cell')[1].querySelector('.c-mbubble').click();
     await sleep(120);
     const v3 = [...d.querySelectorAll('.c-mviewer')].pop();
-    const rb3 = v3 && v3.querySelector('.c-mviewer__reply');
+    const rb3 = v3 && v3.querySelector('[data-act="reply"]');
     r.noReplyWhileRecording = !!v3 && (!rb3 || rb3.hidden);
     push('voiceRec', 'idle', '0');
     r.noErr = K.noErr(s.errs);

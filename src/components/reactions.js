@@ -192,9 +192,10 @@ function applyOverlapFloor(bubble, el) {
   if (!el.isConnected || !bubble.isConnected) return;
   const need = measureOverlapFloor(bubble, el);
   if (!need) return;                                   // unmeasurable → leave the bubble alone
-  const current = parseFloat(bubble.style.minWidth) || 0;
-  if (Math.abs(current - need) < 1) return;            // converged — never write the same value twice
-  bubble.style.minWidth = need + 'px';
+  /* the floor is for a bubble that is too narrow without it. A card with a floor of its own (an open invite) keeps that one: an
+     inline min-width would take its place and make the card narrower. Within one frame, so the observer sees one size. */
+  bubble.style.minWidth = '';
+  if (bubble.offsetWidth < need) bubble.style.minWidth = need + 'px';
 }
 
 function reserveOverlapWidth(bubble, el) {

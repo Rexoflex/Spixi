@@ -39,7 +39,7 @@ export default async function (h) {
     };
     const items = [1, 2, 3].map((n) => ({ src: K.JPG, token: 'z' + n, alt: 'p' + n + '.jpg' }));
     const pages = [];
-    const v = W.Spixi.openMediaViewer({ host: d.body, items, index: 1, kind: 'image', strings: {}, onPage: (i) => pages.push(i) });
+    const v = W.Spixi.openMediaViewer({ host: d.body, items, index: 1, kind: 'image', strings: {}, onPage: (it) => pages.push(items.indexOf(it)) });
     const { stage, img } = shape(v);
     const count = () => v.querySelector('.c-mviewer__count').textContent;
     await sleep(400);   // past the open fade (a tap could close)
@@ -64,7 +64,7 @@ export default async function (h) {
     pe(stage, 'pointermove', 300, 400, 3, true);
     pe(stage, 'pointerup', 300, 400, 3, true);
     await frames();
-    r.noPageWhenZoomed = count() === '2 / 3' && pages.length === 0;
+    r.noPageWhenZoomed = count() === '2 of 3' && pages.length === 0;
     pe(img, 'pointerdown', 500, 200, 4, true);
     pe(stage, 'pointermove', 500, 300, 4, true);
     pe(stage, 'pointermove', 500, 400, 4, true);
@@ -76,8 +76,8 @@ export default async function (h) {
     r.panClamped = Math.abs(zz.s - 2) < 0.01 && Math.abs(zz.x) <= 300.1 && Math.abs(zz.y) <= 100.1;
 
     /* 2. a page change resets the zoom (›), and so does ← from a zoomed picture */
-    v.querySelector('.c-mviewer__next').click();
-    r.pageResets = count() === '3 / 3' && img.style.transform === '' && stage.dataset.zoomed === undefined && pages.join() === '2';
+    v.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    r.pageResets = count() === '3 of 3' && img.style.transform === '' && stage.dataset.zoomed === undefined && pages.join() === '2';
 
     /* 3. DOUBLE TAP on the picture: 1× → 2.5× at the (second) tap point (302,301): x = −1.5·(302−500) = 297, y = −1.5·(301−400) = 148.5 */
     await sleep(600);
@@ -103,12 +103,12 @@ export default async function (h) {
     await frames();
     r.wheel = !plainPrevented && ctrlPrevented && Math.abs(zoomOf(img).s - Math.E) < 0.01;
     v.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    r.keyResets = count() === '2 / 3' && img.style.transform === '' && stage.dataset.zoomed === undefined;
+    r.keyResets = count() === '2 of 3' && img.style.transform === '' && stage.dataset.zoomed === undefined;
     r.oneImg = v.querySelectorAll('.c-mviewer__img').length === 1;
     W.Spixi.dismissOverlay(v);
     r.noErr = K.noErr(s.errs);
   } catch (e) { r.err = e.message; }
   finally { if (s) { try { s.W.close(); } catch (_) {} s = null; } }
   ok(Object.values(r).every((x) => x === true),
-    '★ S11 E (#1262) PINCH TO ZOOM on the built chat shell: two fingers 200 → 400 px apart = 2× around their midpoint; a zoomed picture pans (inside its bounds) and turns OFF the page swipe and the swipe-to-dismiss; a page change (› or ←) resets to 1×; a double tap on the picture toggles 1× ↔ 2.5× at the tap point (two slow taps do nothing); ctrl + wheel zooms (prevented), a plain wheel at 1× is not taken; one .c-mviewer__img per viewer — ' + JSON.stringify(r));
+    '★ S11 E (#1262) PINCH TO ZOOM on the built chat shell: two fingers 200 → 400 px apart = 2× around their midpoint; a zoomed picture pans (inside its bounds) and turns OFF the page swipe and the swipe-to-dismiss; a page change (a key) resets to 1×; a double tap on the picture toggles 1× ↔ 2.5× at the tap point (two slow taps do nothing); ctrl + wheel zooms (prevented), a plain wheel at 1× is not taken; one .c-mviewer__img per viewer — ' + JSON.stringify(r));
 }

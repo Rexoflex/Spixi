@@ -53,6 +53,23 @@ namespace Spixi
         public static Task<string> shareBackup(string filepath, string title) => shareWithAnswer(filepath, title);
         public static Task<string> savePhoto(string filepath, string name) => shareWithAnswer(filepath, name);
 
+        /** Save has a window of its own here (Save File, Add to Photos), so it stands beside Share. With that switch OFF it would open the window of
+         *  Share: then there is Share only, as on the iPhone. */
+        public static string PhotoCaps => SPIXI.MacfixaFlags.MacSaveToFolder ? ",savePhoto,savePhotos,sharePhotos" : ",sharePhotos";
+
+        /** One save panel for all photos: the user picks one folder. */
+        public static Task<(int done, int failed)> savePhotos(List<(string path, string name)> files) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            string r = await saveCopy(topController(), files.ConvertAll(f => f.path).ToArray());
+            return r == SPIXI.MacSaveRules.Done ? (files.Count, 0) : r == SPIXI.MacSaveRules.Cancelled ? (0, 0) : (0, files.Count);
+        });
+
+        public static Task<(int done, int failed)> sharePhotos(List<(string path, string name)> files) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            await shareAndWait(topController(), files.ConvertAll(f => (NSObject)NSUrl.FromFilename(f.path)).ToArray());
+            return (files.Count, 0);
+        });
+
         /** The switch OFF: the macOS share menu only (no save-to-folder destination on the Mac). */
         static Task shareMenu(string filepath, string title)
         {
@@ -96,7 +113,7 @@ namespace Spixi
                 choice = await show(host, alert, picked, SPIXI.MacSaveRules.Cancel);
                 result = choice == SPIXI.MacSaveRules.Save ? await saveCopy(host, filepath)
                     : choice == SPIXI.MacSaveRules.Photos ? await addToPhotos(host, filepath)
-                    : choice == SPIXI.MacSaveRules.Share ? await shareAndWait(host, filepath, title, name)
+                    : choice == SPIXI.MacSaveRules.Share ? await shareAndWait(host, SPIXI.MacSaveRules.isPhoto(name) ? new NSObject[] { NSUrl.FromFilename(filepath) } : new NSObject[] { NSObject.FromObject(title), NSUrl.FromFilename(filepath) })
                     : SPIXI.MacSaveRules.Cancelled;
             }
             catch (Exception e)
@@ -107,11 +124,11 @@ namespace Spixi
             return SPIXI.MacSaveRules.backupAnswer(choice, result);
         }
 
-        static async Task<string> saveCopy(UIViewController host, string filepath)
+        static async Task<string> saveCopy(UIViewController host, params string[] filepaths)
         {
             var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            // asCopy: true — the source file stays where C# keeps it; the panel writes a copy where the user chose
-            var picker = new UIDocumentPickerViewController(new NSUrl[] { NSUrl.FromFilename(filepath) }, true);
+            // asCopy: true — the source files stay where C# keeps them; the panel writes a copy of each where the user chose
+            var picker = new UIDocumentPickerViewController(Array.ConvertAll(filepaths, f => NSUrl.FromFilename(f)), true);
             var del = new ExportDelegate(done);
             picker.Delegate = del;
             openPanel = (picker, del);
@@ -155,11 +172,9 @@ namespace Spixi
 
         /** The share menu, awaited until it closes. A photo goes as the file URL alone: a text item beside it likely hides
          *  the Photos extension (not proved). */
-        static Task<string> shareAndWait(UIViewController host, string filepath, string title, string name)
+        static Task<string> shareAndWait(UIViewController host, NSObject[] items)
         {
             var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-            NSUrl url = NSUrl.FromFilename(filepath);
-            NSObject[] items = SPIXI.MacSaveRules.isPhoto(name) ? new NSObject[] { url } : new NSObject[] { NSObject.FromObject(title), url };
             var menu = new UIActivityViewController(items, null);
             // the binding converts the returned items to NSExtensionItem before any handler runs; macOS gives back the shared
             // objects and the conversion throws, so with the switch ON no handler is set and show()'s poll ends the step

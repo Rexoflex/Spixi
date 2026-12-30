@@ -315,7 +315,7 @@ export default async function (h) {
     let urlFails = 0;
     const pages = [];
     const v = W.Spixi.openMediaViewer({ items: [{ src: TH(0), token: 'a0', alt: 'a' }, { src: TH(1), token: 'b1', alt: 'b' }, { src: TH(2), token: 'c2', alt: 'c' }],
-      index: 0, token: 'a0', onPage: (i) => pages.push(i), onUrlFailed: () => urlFails++ });
+      index: 0, token: 'a0', onPage: (it) => pages.push(['a0', 'b1', 'c2'].indexOf(it.token)), onUrlFailed: () => urlFails++ });
     await sleep(50);
     const img = v.querySelector('.c-mviewer__img');
     const key = (k) => v.dispatchEvent(new W.KeyboardEvent('keydown', { key: k, bubbles: true }));

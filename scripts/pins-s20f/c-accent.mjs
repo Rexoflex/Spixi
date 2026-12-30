@@ -17,7 +17,7 @@
  *       card; the CTA on the received card), outlines ≥ 3 (the button edge on both sides, the transfer fill on its track).
  *   ★ #46 r1: (1) hover / pressed ink = --chat-accent-ink-strong (no longer var(--_ink): the plain accent read 3.82 on its
  *       own 16 % tint), walked on the REAL grounds — --surface-interactive-hover (outline hover) and var(--_tonal) (outline
- *       press), both sides, and Download all's tonal hover / active ground; (3) the filled shape ≥ 1.5 : 1 on the received
+ *       press), both sides; (3) the filled shape ≥ 1.5 : 1 on the received
  *       card (--chat-accent-fill: dark Graphite / Teal / Blue lift; was 1.06); (4a) the photo tile's text Cancel (on the
  *       CANVAS) = ink-strong / ink-deep — never under today's blue on any canvas stop, pressed ≥ rest; (5) bub1: the ring and its glyph on the tonal
  *       round button ≥ 3 : 1, both sides.
@@ -25,8 +25,7 @@
  * --chat-accent-ink-sent 22 % → 0 % (the plain accent on the sent tint) → LOW names light sent-ink · the `:not([data-intent=
  * "destructive"])` dropped from both rules → EXCEPTIONS (destructive) · the tone `error` dropped from paintFileLead → EXCEPTIONS (failed button = the accent)
  * · typed-bubbles.css's guard turned into `@media all` → GUARDED · (r1) `--_ink-hover / -pressed: var(--_ink)` back → CHAIN ·
- * (r1) --chat-accent-ink-strong 22 % → 0 % → LOW names recv- / sent- / dlall-hover-pressed (250) · (r1) Download all :active →
- * the plain ink → FILES · (r1) the Graphite fill lift removed → LOW names fill-vs-recv-card ×7 (1.06–1.19) · (r1) the photo
+ * (r1) --chat-accent-ink-strong 22 % → 0 % → LOW names recv- / sent-hover / pressed · (r1) the Graphite fill lift removed → LOW names fill-vs-recv-card ×7 (1.06–1.19) · (r1) the photo
  * Cancel back to the plain ink → FILES */
 import { b1Kit } from '../pins-s9/b1-kit.mjs';
 import { cascade } from '../pins-s19/r-cascade.mjs';
@@ -89,16 +88,16 @@ export default async function (h) {
     const runR = one('[data-msgid="fp"] .c-fbubble__lead'), runS = one('[data-msgid="fs"] .c-fbubble__lead');
     const cta = offerCard && offerCard.querySelector('.c-fbubble__go');
     const again = [...host.querySelectorAll('button.c-round')].find((b) => b.getAttribute('aria-label') === 'Open again');
-    const dlall = one('.c-mgrid__dlall');
+    const album = one('button.c-mgrid__load');   // it stands on the photos, not on the bubble: a dark ground in every chat colour
     const tileCancel = host.querySelector('.c-bubble-row > .c-fbubble__cancel:not([data-on-tile])');   // r1 MINOR-4 (a): MY photo's pre-accept text Cancel
     /* :active is outside the cascade helper (it skips the pseudo) — the pressed rules are read from the guarded sheet by selector */
     const activeInk = (sel) => (C.rules.find(({ r: ru }) => ru.selectorText.split(',').some((x) => x.trim() === sel) && /color/.test(ru.style.cssText) && ru.parentRule) || { r: { style: { getPropertyValue: () => '' } } }).r.style.getPropertyValue('color').trim();
-    got.media = { badge: badge && [C.win(badge, 'background'), C.win(badge, 'color')], runR: runR && [C.win(runR, 'background'), C.win(runR, 'color'), C.win(runR.querySelector('.c-ring__arc'), 'stroke')], runS: runS && [C.win(runS, 'background'), C.win(runS, 'color')], again: again && [C.win(again, 'background'), C.win(again, 'color')], cta: cta && C.win(cta, 'color'), dlall: dlall && [C.win(dlall, 'color'), C.win(dlall, '--surface-action-tonal-default'), C.win(dlall, 'color', { hover: true }), activeInk('.c-mgrid__dlall:active')],
+    got.media = { badge: badge && [C.win(badge, 'background'), C.win(badge, 'color')], runR: runR && [C.win(runR, 'background'), C.win(runR, 'color'), C.win(runR.querySelector('.c-ring__arc'), 'stroke')], runS: runS && [C.win(runS, 'background'), C.win(runS, 'color')], again: again && [C.win(again, 'background'), C.win(again, 'color')], cta: cta && C.win(cta, 'color'), album: album && [C.win(album, 'background'), C.win(album, 'color'), C.win(album, 'background', { hover: true })],
       tileCancel: tileCancel && [C.win(tileCancel, 'color'), C.win(tileCancel, 'color', { hover: true }), activeInk('.c-bubble-row > .c-fbubble__cancel:active')] };
     const M = got.media;
     r.files = !!M.badge && M.badge.join() === 'var(--chat-accent-fill),var(--chat-accent-on)' && !!M.again && M.again.join() === M.badge.join() && M.cta === 'var(--chat-accent-ink-recv)'
       && !!M.runR && M.runR.join() === 'var(--chat-accent-tonal),var(--chat-accent-ink-recv),currentcolor' && !!M.runS && M.runS.join() === 'var(--chat-accent-tonal),var(--chat-accent-ink-sent)'
-      && !!M.dlall && M.dlall.join() === 'var(--chat-accent-ink-recv),var(--chat-accent-tonal),var(--chat-accent-ink-strong),var(--chat-accent-ink-strong)'
+      && !!M.album && M.album.join() === 'var(--surface-scrim-strong),var(--text-on-scrim),var(--surface-scrim-pressed)'
       && !!M.tileCancel && M.tileCancel.join() === 'var(--chat-accent-ink-strong),var(--chat-accent-ink-deep),var(--chat-accent-ink-deep)';
     /* every remap rule is inside the color-mix guard */
     const SUPP = /color:\s*color-mix\(in srgb,\s*red 50%,\s*blue\)/;
@@ -169,14 +168,12 @@ export default async function (h) {
         /* rest */
         chk('recv-ink', cr(over(V['--chat-accent-ink-recv'], recv), recv), 4.5, 'label');
         chk('sent-ink', cr(over(V['--chat-accent-ink-sent'], sentCard), sentCard), 4.5, 'label');
-        /* ★ r1 MAJOR-1: hover (button.css :115 — the ink on --surface-interactive-hover) + pressed (:122 — on var(--_tonal)), both sides;
-           Download all hover / active (its tonal ground, media-bubble.css :435 / :437) */
+        /* ★ r1 MAJOR-1: hover (button.css :115 — the ink on --surface-interactive-hover) + pressed (:122 — on var(--_tonal)), both sides */
         const hovR = over(hov, recv), hovS = over(hov, sentCard), tonR = over(V['--chat-accent-tonal'], recv), tonS = over(V['--chat-accent-tonal'], sentCard);
         chk('recv-hover', cr(over(strong, hovR), hovR), 4.5, 'label');
         chk('recv-pressed', cr(over(strong, tonR), tonR), 4.5, 'label');
         chk('sent-hover', cr(over(strong, hovS), hovS), 4.5, 'label');
         chk('sent-pressed', cr(over(strong, tonS), tonS), 4.5, 'label');
-        chk('dlall-hover-pressed', cr(over(strong, tonR), tonR), 4.5, 'label');
         /* ★ r1 MINOR-4 (a): the photo tile's text Cancel sits on the CANVAS (beside the tile) — every stop of the canvas gradient */
         /* ★ r1 MINOR-4 (a): the photo tile's text Cancel sits on the CANVAS (beside the tile); a coloured ink cannot hold 4.5 on the
            saturated light canvases (today's blue fails 42 of 161 light stops), so the floor is NEVER WORSE THAN TODAY'S BLUE at rest,

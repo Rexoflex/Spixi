@@ -100,10 +100,10 @@ export default async function (h) {
     const { dom, W, errs } = await boot('contact_details.html');
     const S = W.Spixi;
     const d = W.document;
-    const open = async () => { const e = S.openMediaViewer({ host: d.body, src: PNG, strings: {}, onSave() {} }); await sleep(400); return e; };   // tap-to-close counts after the open fade (+ margin)
+    const open = async () => { const e = S.openMediaViewer({ host: d.body, src: PNG, strings: {}, actions: [{ id: 'x', glyph: 'download', word: () => 'Save', shown: () => true, run() {} }] }); await sleep(400); return e; };   // tap-to-close counts after the open fade (+ margin)
     const r = {};
     /* #46 r1 M2: a DOUBLE click — the second press right after the open (stage tap, ground click with detail 2) never closes */
-    let v = S.openMediaViewer({ host: d.body, src: PNG, strings: {}, onSave() {} });
+    let v = S.openMediaViewer({ host: d.body, src: PNG, strings: {}, actions: [{ id: 'x', glyph: 'download', word: () => 'Save', shown: () => true, run() {} }] });
     ptr(W, v.querySelector('.c-mviewer__stage'), 'pointerdown'); ptr(W, v.querySelector('.c-mviewer__stage'), 'pointerup');
     v.querySelector('.c-mviewer__foot').dispatchEvent(new W.MouseEvent('click', { bubbles: true, detail: 1 }));
     r.earlyTapsStay = S.isOverlayOpen(v);
@@ -128,18 +128,20 @@ export default async function (h) {
     r.shortDragStays = S.isOverlayOpen(v);
     ptr(W, stage, 'pointerdown'); ptr(W, stage, 'pointercancel');
     r.cancelStays = S.isOverlayOpen(v);
-    v.querySelector('.c-mviewer__btn').click();   // Save is a button: never a close
+    v.querySelector('.c-mviewer__act').click();   // an action is a button: never a close
     r.saveStays = S.isOverlayOpen(v);
     await sleep(520);   // a fresh press, not the second of a pair (#46 r2 (3))
     ptr(W, stage, 'pointerdown'); ptr(W, stage, 'pointerup');
     r.stageTapCloses = !S.isOverlayOpen(v);
     v = await open();
     v.querySelector('.c-mviewer__foot').click();
-    r.footGroundCloses = !S.isOverlayOpen(v);
-    v = S.openMediaViewer({ host: d.body, src: PNG, alt: 'IMG_1.jpg', strings: {} });
+    r.footGroundStays = S.isOverlayOpen(v);   // Delete stands there: the ground of the bars does nothing
+    S.dismissOverlay(v); await sleep(300);
+    v = S.openMediaViewer({ host: d.body, src: PNG, alt: 'IMG_1.jpg', captionOf: () => 'words', strings: {} });
     await sleep(400);
     v.querySelector('.c-mviewer__caption').click();
-    r.captionGroundCloses = !S.isOverlayOpen(v);
+    r.captionGroundStays = S.isOverlayOpen(v);
+    S.dismissOverlay(v); await sleep(300);
     v = await open();
     stage = v.querySelector('.c-mviewer__stage');
     ptr(W, stage, 'pointerdown'); ptr(W, stage, 'pointermove', 220); ptr(W, stage, 'pointerup', 220);   // 120 px: swipe close
@@ -147,7 +149,7 @@ export default async function (h) {
     r.scrimMarked = !!v.previousElementSibling && v.previousElementSibling.dataset.mviewer !== undefined;
     r.noErrors = errs.filter((e) => /ReferenceError|TypeError/.test(e)).length === 0;
     ok(Object.values(r).every((x) => x === true),
-      '★ #1180 W-VIEW (#1173 (1)) on the BUILT shell: a tap on the dim stage / the foot ground / the caption CLOSES the viewer (after the open fade; a double click\'s second press and an early tap never do); a tap on the picture, a 30 px drag (spring back), a cancelled press and the Save button do not; a swipe close clears its inline opacity / transition so the css fade runs; the viewer marks its own scrim — ' + JSON.stringify(r) + ' ' + errs.slice(0, 2).join(' | '));
+      '★ #1180 W-VIEW (#1173 (1)) on the BUILT shell: a tap on the dim stage CLOSES the viewer (after the open fade; a double click\'s second press and an early tap never do); a tap on the picture, a 30 px drag (spring back), a cancelled press, an action, the ground of the bars and the caption do not; a swipe close clears its inline opacity / transition so the css fade runs; the viewer marks its own scrim — ' + JSON.stringify(r) + ' ' + errs.slice(0, 2).join(' | '));
     try { dom.window.close(); } catch (e) {}
   });
 

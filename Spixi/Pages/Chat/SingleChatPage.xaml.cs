@@ -548,7 +548,7 @@ namespace SPIXI
                 // of popping the conversation. Display-state only, no payload.
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
-            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (onThreadsVerb(current_url)) { } else if (onWorkVerb(current_url)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
+            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (onThreadsVerb(current_url)) { } else if (onWorkVerb(current_url)) { } else if (onPhotosVerb(current_url)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
             {
                 onContactDetails();
             }
@@ -734,7 +734,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:savePhoto:", StringComparison.Ordinal))
             {
-                onSavePhoto(current_url.Substring("ixian:savePhoto:".Length));   // ★ S11 G (#1263 a, 🟡 NEW verb): the viewer's Save
+                onSavePhoto(current_url.Substring("ixian:savePhoto:".Length));   // SingleChatPage.Photos.cs
             }
             else if (current_url.StartsWith("ixian:chatreply:", StringComparison.Ordinal))
             {
@@ -2040,7 +2040,7 @@ namespace SPIXI
              * The shell ANDs them with its own canSendFile (no bot room, no blind group — onSendFile's refusal); C# refuses
              * there too (mediaAllowed). An old shell ignores both; an old exe declares neither (Photo stays hidden). */
             caps += ",media";
-            caps += ",savePhoto";   // ★ S11 G (#1263 a, 🟡 NEW cap): this exe answers ixian:savePhoto (the viewer's Save); an old shell ignores it
+            caps += SFileOperations.PhotoCaps + (AlbumGeoFlags.On ? ",albumGeo" : "");   // what the photo in full screen can do here · a received photo names its album in its first push
             if (SpixiFlags.S17Moments)
             {
                 caps += ",moments";   // ★ S17 F (#1340, P28): setMoments / momentAnswer + the ixian:moment:* verbs
@@ -8638,120 +8638,6 @@ namespace SPIXI
                 return;
             }
             Utils.sendUiCommand(this, "viewerImage", hexId, uri);
-        }
-
-        /* ═══ ★★ S11 G (#1263 a, 🟡 NEW verb `ixian:savePhoto:<hexMsgId>` + cap `savePhoto`, BE ask) — THE VIEWER'S SAVE ═══
-         * The WebView sends a MESSAGE ID only (S11MediaRules.parseSavePhoto — the viewImage grammar). C# finds the message in
-         * the SHOWN channel and requires what the viewer requires (a fileHeader · an image name · ON this device: completed or
-         * my own → SharedItems.localPathOf, C#'s own rule); then the platform's own save UI, the one the backup uses — Android
-         * the system "Save as" document picker (SFileOperations.saveFile), Windows the FileSaver "Save as" dialog, iOS / Mac the
-         * share sheet ("Save Image" / "Save to Files"). The USER picks where; nothing is written without that step. An
-         * end without a file goes to the page (savePhotoFailed); log = the exception TYPE only.
-         * ★ S11 G3 (#1263 MINOR-8): Android gets the photo's MIME from C#'s own name (S11MediaRules.imageMimeOf — the picker
-         * names the type, not application/octet-stream) and MainActivity copies the bytes OFF the UI thread once the user
-         * picked the place (the picker itself stays on the main thread). Other platforms unchanged.
-         * ★ S12 D (#1266 / #1267 — Windows Save did nothing, C# logged nothing): every exit names its reason (noteSavePhoto);
-         * each platform's SFileOperations.savePhoto gives its answer (Windows: saveAs, a share-tolerant open, FileSaver on the
-         * UI thread), and observeSavePhoto OBSERVES the task. */
-        private void onSavePhoto(string tail)
-        {
-            if (!S11MediaRules.parseSavePhoto(tail, out string hexId))
-            {
-                noteSavePhoto("parse");
-                return;
-            }
-            string? path = null;
-            string name = "";
-            string reason;
-            try
-            {
-                FriendMessage? fm = friend == null ? null : friend.getMessage(selectedChannel, Crypto.stringToHash(hexId));
-                if (fm == null)
-                {
-                    reason = "nomsg";
-                }
-                else if (fm.type == FriendMessageType.fileHeader && (fm.completed || fm.localSender)
-                    && SharedItems.parseFileHeader(fm.message, out string n, out _) && SharedItems.isImageName(n))
-                {
-                    path = SharedItems.localPathOf(fm);   // C#'s own rule — never a WebView value
-                    name = n;
-                    reason = "nopath";
-                }
-                else
-                {
-                    reason = "notfile";
-                }
-            }
-            catch (Exception e)
-            {
-                Logging.warn("savePhoto lookup failed: " + e.GetType().Name);   // a type only — never the id or a path
-                path = null;
-                reason = "lookup";
-            }
-            if (path == null)
-            {
-                noteSavePhoto(reason);
-                return;
-            }
-            Task<string>? saving = null;
-            string started = "start";
-            try
-            {
-                saving = SFileOperations.savePhoto(path, name);   // on an iPhone the share sheet, which tells nothing
-            }
-            catch (Exception e)
-            {
-                Logging.warn("savePhoto failed: " + e.GetType().Name);   // a type only
-                started = S11MediaRules.SaveFail;
-            }
-            noteSavePhoto(started);
-            if (saving != null)
-            {
-                _ = observeSavePhoto(saving);
-            }
-        }
-
-        /* ★ S12 D (#1266 / #1267): the Save probe — ONE `[P1] savephoto r=<code>` per call (dev builds; P1Perf grammar):
-         * parse · nomsg (no such message in the SHOWN channel) · notfile (not a fileHeader / not on this device / not an image
-         * name) · nopath (localPathOf null) · lookup (an exception) · start (the platform save started) · fail (it threw at
-         * once). A fixed word only — never the id, the name or a path (S11MediaRules.savePhotoLine refuses any other code).
-         * An end without a file is told to the page, in every build. */
-        private void noteSavePhoto(string code)
-        {
-            if (S11MediaRules.saveFailed(code))
-            {
-                Utils.sendUiCommand(this, "savePhotoFailed");
-            }
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            string? line = S11MediaRules.savePhotoLine(code);
-            if (line != null)
-            {
-                P1Perf.line(line);
-            }
-        }
-
-        /* ★ S12 D (#1266): the platform's save is OBSERVED: `savephoto r=ok|cancel|fail` once it ends; an
-         * exception logs its TYPE (never a message or a path). Never throws (it runs discarded). */
-        private async Task observeSavePhoto(Task<string> saving)
-        {
-            string outcome;
-            try
-            {
-                outcome = await saving;
-            }
-            catch (OperationCanceledException)
-            {
-                outcome = S11MediaRules.SaveCancel;
-            }
-            catch (Exception e)
-            {
-                Logging.warn("savePhoto failed: " + e.GetType().Name);
-                outcome = S11MediaRules.SaveFail;
-            }
-            noteSavePhoto(outcome);
         }
 
         /* ═══ ★ S8 picks (#1239 / #1240) — two NEW pushes for the voice shell (🟡; docs/security-handover-gate.md §S8 picks) ═══

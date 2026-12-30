@@ -1460,3 +1460,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
 | #3373 | One walk: 16 cards in five parts, about 95 minutes. |
 | #3374 | The review. |
+
+### Bubbles 2: the album, the photo in full screen (`bub2`, 2026-12-29, #3141–#3144, L462, packet P174) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3141 | 🟡 An album has its size from the first photo on (120 s, live only, switch `flagD2AlbumGeo`); one button, then one ring. |
+| #3142 | 🟡 The photo in full screen: each action names the photo on the screen; Android 10+ saves into the gallery album "Spixi"; Android 9 and older: one photo with "Save as", "Share all"; iPhone: Share only. |
+| #3143 | Event lines with a face; agent answers in line with the message field; colours of the attach sheet; an own block of code in the chats list; the menu clear of its button; a reaction makes no card narrower. |
+| #3144 | The review. |

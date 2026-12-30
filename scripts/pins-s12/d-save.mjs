@@ -33,45 +33,19 @@ export default async function (h) {
   const whole = (body, expected) => body.length > 0 && norm(body) === norm(expected);
   const count = (t, re) => (t.match(re) || []).length;
   const cs = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
+  const photos = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.Photos.cs'));
   const win = stripCode(rd('Spixi/Platforms/Windows/SFileOperations.cs'));
   const rules = stripCode(rd('Spixi/Utils/S11MediaRules.cs'));
   const bp = stripCode(rd('Spixi/Pages/Settings/BackupPage.xaml.cs'));
   const r = {};
 
-  /* PROBE — onSavePhoto, WHOLE: one reason per exit, Windows keeps the task, the other platforms' calls unchanged */
-  r.onSave = whole(bodyOf(cs, 'private void onSavePhoto(string tail)'), `{
-      if (!S11MediaRules.parseSavePhoto(tail, out string hexId)) { noteSavePhoto("parse"); return; }
-      string? path = null; string name = ""; string reason;
-      try { FriendMessage? fm = friend == null ? null : friend.getMessage(selectedChannel, Crypto.stringToHash(hexId));
-        if (fm == null) { reason = "nomsg"; }
-        else if (fm.type == FriendMessageType.fileHeader && (fm.completed || fm.localSender)
-          && SharedItems.parseFileHeader(fm.message, out string n, out _) && SharedItems.isImageName(n))
-        { path = SharedItems.localPathOf(fm); name = n; reason = "nopath"; }
-        else { reason = "notfile"; } }
-      catch (Exception e) { Logging.warn("savePhoto lookup failed: " + e.GetType().Name); path = null; reason = "lookup"; }
-      if (path == null) { noteSavePhoto(reason); return; }
-      Task<string>? saving = null;
-      string started = "start";
-      try {
-        saving = SFileOperations.savePhoto(path, name);
-      }
-      catch (Exception e) { Logging.warn("savePhoto failed: " + e.GetType().Name); started = S11MediaRules.SaveFail; }
-      noteSavePhoto(started);
-      if (saving != null) { _ = observeSavePhoto(saving); }
-    }`);
-  r.note = whole(bodyOf(cs, 'private void noteSavePhoto(string code)'), `{
-      if (S11MediaRules.saveFailed(code)) { Utils.sendUiCommand(this, "savePhotoFailed"); }
-      if (!P1Perf.enabled) { return; }
-      string? line = S11MediaRules.savePhotoLine(code);
-      if (line != null) { P1Perf.line(line); } }`);
-  r.observe = whole(bodyOf(cs, 'private async Task observeSavePhoto(Task<string> saving)'), `{
-      string outcome;
-      try { outcome = await saving; }
-      catch (OperationCanceledException) { outcome = S11MediaRules.SaveCancel; }
-      catch (Exception e) { Logging.warn("savePhoto failed: " + e.GetType().Name); outcome = S11MediaRules.SaveFail; }
-      noteSavePhoto(outcome); }`)
-    /* re-based (small2): the observer is there on every platform, and it is the ONLY consumer of the task */
-    && count(cs, /observeSavePhoto\(/g) === 2 && count(cs, /noteSavePhoto\(/g) === 5 && count(cs, /SFileOperations\.(saveAs|saveFile|share)\(/g) === 0;
+  /* PROBE — onSavePhoto and what it calls, WHOLE; the same file runs in the harness (scripts/csh/PhotoViewTests.cs) */
+  r.onSave = [['private string? photoFile(string hexId, out string name, out string reason)', `{ name = ""; reason = "nomsg"; try { FriendMessage? fm = friend?.getMessage(selectedChannel, Crypto.stringToHash(hexId)); if (fm == null) return null; reason = "notfile"; if (fm.type != FriendMessageType.fileHeader || !(fm.completed || fm.localSender) || !SharedItems.parseFileHeader(fm.message, out name, out _) || !SharedItems.isImageName(name)) return null; reason = "nopath"; return SharedItems.localPathOf(fm); } catch (Exception e) { Logging.warn("savePhoto lookup failed: " + e.GetType().Name); reason = "lookup"; return null; } }`],
+    ['private void onSavePhoto(string tail)', `{ string reason = "parse", name = ""; string? path = S11MediaRules.parseSavePhoto(tail, out string hexId) ? photoFile(hexId, out name, out reason) : null; noteSavePhoto(path == null ? reason : "start"); if (path != null) _ = savePhotoTo(path, name); }`],
+    ['private async Task savePhotoTo(string path, string name)', `{ string outcome; try { outcome = await SFileOperations.savePhoto(path, name); } catch (OperationCanceledException) { outcome = S11MediaRules.SaveCancel; } catch (Exception e) { Logging.warn("savePhoto failed: " + e.GetType().Name); outcome = S11MediaRules.SaveFail; } noteSavePhoto(outcome); }`],
+    ['private void noteSavePhoto(string code)', `{ if (S11MediaRules.saveFailed(code)) Utils.sendUiCommand(this, "savePhotoFailed"); else if (code == S11MediaRules.SaveGallery) Utils.sendUiCommand(this, "photosDone", "save", "1", "0"); if (!P1Perf.enabled) { return; } string? line = S11MediaRules.savePhotoLine(code); if (line != null) { P1Perf.line(line); } }`]]
+    .every(([head, want]) => whole(bodyOf(photos, head), want));
+  r.observe = count(photos, /SFileOperations\.savePhoto\(/g) === 1 && count(photos, /noteSavePhoto\(/g) === 3 && count(cs + photos, /SFileOperations\.(saveAs|saveFile|share)\(/g) === 0;
 
   /* CANDIDATE — Windows SFileOperations, WHOLE */
   r.share = whole(bodyOf(win, 'public static async Task<Task<bool>> share(string filepath, string title)'), `{
@@ -99,20 +73,20 @@ export default async function (h) {
     && ['iOS', 'MacCatalyst'].every((p) => rd('Spixi/Platforms/' + p + '/SFileOperations.cs').includes('public static Task<string> savePhoto(string filepath, string name) => shareWithAnswer(filepath, name);'))
     && rd('Spixi/Platforms/Android/SFileOperations.cs').includes('public static Task<string> savePhoto(string filepath, string name)');
   /* every log line in the touched C# = a fixed text + an exception TYPE (never a message, an id, a name or a path) */
-  const logs = [bodyOf(cs, 'private void onSavePhoto(string tail)'), bodyOf(cs, 'private async Task observeSavePhoto(Task<string> saving)'),
+  const logs = [photos,
     bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool callerTells = false)')].join('\n').match(/Logging\.\w+\([^;]*\);/g) || [];
-  r.logsTypeOnly = logs.length === 6 && logs.every((l) => /^Logging\.warn\("[^"]+" \+ (?:e\.GetType\(\)\.Name|\(fileSaverResult\.Exception\?\.GetType\(\)\.Name \?\? "none"\))\);$/.test(l));
+  r.logsTypeOnly = logs.length === 7 && logs.every((l) => l === 'Logging.warn("photos: the ids were refused");' || /^Logging\.warn\("[^"]+" \+ (?:e\.GetType\(\)\.Name|\(fileSaverResult\.Exception\?\.GetType\(\)\.Name \?\? "none"\))\);$/.test(l));
 
   /* the pure half: whole, and the harness runs it */
   r.rules = whole(bodyOf(rules, 'public static string saveOutcome(bool successful, bool cancelled)'), `{ return successful ? SaveOk : (cancelled ? SaveCancel : SaveFail); }`)
     && whole(bodyOf(rules, 'public static string? savePhotoLine(string? code)'), `{ if (code == null || Array.IndexOf(savePhotoCodes, code) < 0) { return null; } return "savephoto r=" + code; }`)
     /* ★ S12 D2 (#46 R1-NIT-5): the whitelist array is PRIVATE; callers get a read-only wrapper */
-    && /private static readonly string\[\] savePhotoCodes = \{ "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail \};/.test(rules)
+    && /private static readonly string\[\] savePhotoCodes = \{ "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail, SaveGallery \};/.test(rules)
     && /public static readonly IReadOnlyList<string> SavePhotoCodes = Array\.AsReadOnly\(savePhotoCodes\);/.test(rules)
     && !/public static readonly string\[\]/.test(bodyOf(rules, 'public static class S11MediaRules'))
     && /public const string SaveOk = "ok";\s*public const string SaveCancel = "cancel";\s*public const string SaveFail = "fail";/.test(rules);
   r.csh = /<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/S11MediaRules\.cs" \/>/.test(rd('scripts/csh/csh.csproj'))
-    && /\[TestClass\]\s*public class S12SaveTests/.test(rd('scripts/csh/S12SaveTests.cs'));
+    && /SingleChatPage\.Photos\.cs" \/>/.test(rd('scripts/csh/csh.csproj')) && /\[TestClass\]\s*public class S12SaveTests/.test(rd('scripts/csh/S12SaveTests.cs'));
   ok(Object.values(r).every((x) => x === true),
     '★ S12 D (#1266 / #1267) Windows Save: onSavePhoto names every exit once (`[P1] savephoto r=parse|nomsg|notfile|nopath|lookup|start|fail`, a known code only); Windows keeps the saveAs task and observes it (r=ok|cancel|fail, an exception TYPE); saveAs opens share-tolerant, runs FileSaver on the UI thread, toasts nothing on a cancel, logs a failure\'s TYPE only; share keeps Task<Task<bool>>, the backup calls shareBackup (bodies WHOLE) — ' + JSON.stringify(r));
 }

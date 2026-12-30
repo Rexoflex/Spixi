@@ -26,7 +26,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { safeImageSrc } from './avatar.js';
-import { createRound, loadCta } from './bubble-parts.js';
+import { createRound, loadCta, paintRing } from './bubble-parts.js';
 import { docLocale, timeOpts } from './timestamp.js';
 import { p1Log } from './p1.js';   // ★ #1181 A-FADE probe — TEMPORARY, retire with the [P1] set
 
@@ -425,28 +425,16 @@ export function setTileHead(row, { position = 'single', label = null, avatar = n
   return row;
 }
 
-/* ═══ ★★ S9 (#1244 G = A) — THE PHOTO GROUP BUBBLE: one bubble for the photos of ONE pick (C#'s group tag, addFile arg 18)
- * and the caption (the sender's text message whose id the tag names) UNDER the photos, inside the same bubble. Received:
- * framed in the incoming ground; sent: the outgoing ground (the photo tile's own 3 px frame, #1151 — now around the whole
- * group, 2 px between the cells). The CELLS are the shell's own photo-file rows (createImageFileBubble — every per-photo
- * state: offer, downloading ring, complete, failed, the picture); this only lays them out.
- * ★★ S11 G (#1263 a = A, Telegram grammar — supersedes the S9 2 × 2 + "+N" and the S10 "+N" BUTTON): a MOSAIC of every
- * photo up to MOSAIC_MAX (10) in rows of 1–4 (mosaicRows — the render's table: 2 = 1×2 · 3 = 1+2 · 4 = 2×2 · 5 = 2+3 ·
- * 6 = 3+3 · 7 = 3+4 · 8 = 2+3+3 · 9 = 3+3+3 · 10 = 3+3+4), a FIXED pattern (the row heights come from the row lengths,
- * mosaicGeometry — the picture sizes are not known for offers, so no aspect fit). Every cell keeps its own state and its
- * own menu (the shell attaches one per cell — no button over a tile takes the right-click any more). Past MOSAIC_MAX a
- * passive "+N" LABEL (no events) lies over the last cell. A received group with offers left gets a FOOTER under the photos
- * (and under the caption): "Download all (n) · size" on the start side, the time on the end side (the cells' own times
- * hide); with no footer the last cell keeps its time, as before.
- * createPhotoGridBubble({ direction, count, more, total, caption, gutter, downloadAll, downloadAllLabel, onDownloadAll,
- *   timestamp, strings }) → row
- *   count — the cells that will be shown (1–10) · more — photos past them (the "+N" label) · total — every photo present
- *   caption — the caption text (textContent only) or null · timestamp — the footer's time (ms)
- * The shell appends its cell rows into `.c-mgrid` (addPhotoGridCell) AFTER its group head, so the head lands on the
- * group's column (the column carries `c-mbubble-anchor`, the class setTileHead looks for — it is FIRST in document order).
- * The group carries role="group" + "{n} photos"; the "+N" is aria-hidden (the name already says how many).
- * downloadAll — n ≥ 1 → the footer's "Download all" text button (downloadAllLabel, the shell's filled template;
- *   onDownloadAll on tap — one tap, then it waits for the shell's re-render); 0 = no footer. */
+/* ═══ THE ALBUM: one bubble for the photos of ONE pick (C#'s group tag, addFile arg 18), and under them, inside the same bubble, the caption (the
+ * sender's text message whose id the tag names). Received: framed in the incoming ground; sent: the outgoing ground.
+ * The CELLS are the shell's own photo-file rows (createImageFileBubble: every state of one photo, its tap and its own menu); this lays them out as a
+ * MOSAIC of up to MOSAIC_MAX photos in rows of 1 to 4 (mosaicRows). The pattern is FIXED (mosaicGeometry): the size of a photo that is not here is not
+ * known. Past MOSAIC_MAX a passive "+N" label lies over the last cell.
+ * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }) → row
+ *   count = the places that are drawn (1 to 10) · more = photos past them · total = every photo · caption = the text or null
+ * The shell puts its cells in (addPhotoGridCell, or addPhotoGridPlace for a photo that has not come yet) AFTER its group head, so the head lands on
+ * the album's column (it carries `c-mbubble-anchor`, the class that setTileHead looks for, FIRST in document order).
+ * setAlbumLoad(row, load) = the one button of an album that waits, or its ring while it comes in. */
 export const MOSAIC_MAX = 10;
 const MOSAIC_ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [2, 3, 3], 9: [3, 3, 3], 10: [3, 3, 4] };
 /** ★ S11 G (#1263 a): the row lengths of a mosaic of n photos (1–10; outside → clamped). */
@@ -469,8 +457,7 @@ export function mosaicGeometry(n) {
      ~1000, never < 1); the box's aspect ratio is unchanged. */
   return { rows, ratio: Math.round((1 / sum) * 1000) / 1000, template: hs.map((v) => Math.max(1, Math.round((v / sum) * 1000)) + 'fr').join(' ') };
 }
-export function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, total = 0, caption = null, gutter = false,
-  downloadAll = 0, downloadAllLabel = '', onDownloadAll = null, timestamp = null, strings = getStrings() } = {}) {
+export function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, total = 0, caption = null, gutter = false, strings = getStrings() } = {}) {
   const row = document.createElement('div');
   row.className = 'c-bubble-row c-mgrid-row';
   row.dataset.direction = direction;
@@ -505,57 +492,33 @@ export function createPhotoGridBubble({ direction = 'received', count = 1, more 
     box.dataset.caption = '';
     box.append(cap);
   }
-  if (Number(downloadAll) > 0 && typeof onDownloadAll === 'function') {
-    const foot = document.createElement('div');
-    foot.className = 'c-mgrid__foot';
-    const dl = document.createElement('button');
-    dl.type = 'button';
-    dl.className = 'c-mgrid__dlall';
-    dl.append(icon('download', { size: 18 }));
-    const t = document.createElement('span');
-    t.textContent = downloadAllLabel || ('Download all (' + Number(downloadAll) + ')');
-    dl.append(t);
-    dl.addEventListener('click', () => {
-      if (dl.disabled) return;
-      dl.disabled = true;   // one tap: the offers flip to progress on C#'s ticks and the re-render drops the footer
-      try { onDownloadAll(); } catch (_) {}
-    });
-    foot.append(dl);
-    const d = timestamp != null ? new Date(timestamp) : null;
-    if (d && !isNaN(d)) {
-      const time = document.createElement('time');
-      time.className = 'c-mgrid__time u-tabular';
-      time.setAttribute('datetime', d.toISOString());
-      time.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // the device's 12/24-hour setting (Session I)
-      foot.append(time);
-    }
-    box.dataset.dlall = '';
-    box.append(foot);
-  }
   col.append(box);
   row.append(col);
   return row;
 }
 
-/** Put one photo-file row (createImageFileBubble) into the group's mosaic as a cell: its own gutter, pre-accept Cancel
- *  and fixed tile geometry go (the mosaic sizes the cell); the cell takes its row length (data-row → its column span).
- *  `isLast` + `more` > 0 lays the passive "+N" LABEL over it (★ S11 G #1263 a: never a button — the cell's own menu and
- *  tap stay live under it). → the cell row */
+/** The next cell of the mosaic takes its row length (data-row → its column span). */
+function placeInMosaic(grid, cell) {
+  cell.classList.add('c-mgrid__cell');
+  const rows = mosaicRows(Number(grid.dataset.n) || 1);
+  let i = grid.querySelectorAll(':scope > .c-mgrid__cell').length;
+  let k = rows[rows.length - 1];
+  for (const len of rows) { if (i < len) { k = len; break; } i -= len; }
+  cell.dataset.row = String(k);
+  grid.append(cell);
+  return cell;
+}
+
+/** Put one photo-file row (createImageFileBubble) into the mosaic as a cell: its own gutter, its Cancel and its fixed size go (the mosaic sizes the
+ *  cell). `isLast` with photos past the mosaic lays the passive "+N" label over it: never a button, the cell's menu and tap stay live. → the cell */
 export function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid || !cellRow) return null;
-  cellRow.classList.add('c-mgrid__cell');
   for (const c of Array.from(cellRow.children)) {
     if (c.classList.contains('c-bubble-row__gutter') || c.classList.contains('c-fbubble__cancel')) c.remove();
   }
   const tile = cellRow.querySelector('.c-mbubble');
   if (tile) { tile.style.removeProperty('width'); tile.style.removeProperty('aspect-ratio'); }
-  /* ★ S11 G: the cell's row in the mosaic table (the i-th cell in document order) */
-  const rows = mosaicRows(Number(grid.dataset.n) || 1);
-  let i = grid.querySelectorAll(':scope > .c-mgrid__cell').length;
-  let k = rows[rows.length - 1];
-  for (const len of rows) { if (i < len) { k = len; break; } i -= len; }
-  cellRow.dataset.row = String(k);
   const more = Number(grid.dataset.more) || 0;
   if (isLast && more > 0 && tile) {
     const m = document.createElement('span');
@@ -564,8 +527,79 @@ export function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
     m.textContent = '+' + more;
     tile.append(m);
   }
-  grid.append(cellRow);
-  return cellRow;
+  return placeInMosaic(grid, cellRow);
+}
+
+/** The place of a photo that C# named and that has not come yet: calm ground, nothing to tap. The last place of the mosaic says the time. */
+export function addPhotoGridPlace(groupRow, { timestamp = null } = {}) {
+  const grid = groupRow && groupRow.querySelector('.c-mgrid');
+  if (!grid) return null;
+  const el = document.createElement('div');
+  el.className = 'c-mgrid__place';
+  el.setAttribute('aria-hidden', 'true');
+  if (timestamp != null) {
+    const t = document.createElement('span');
+    t.className = 'c-mbubble__time';
+    t.textContent = new Date(timestamp).toLocaleTimeString(docLocale(), timeOpts());
+    el.append(t);
+  }
+  return placeInMosaic(grid, el);
+}
+
+/** The middle of an album, made or changed in place:
+ *  { count, size, onLoad } → the one button: "4 photos · 9.2 MB" (size '' = not known); a tap asks for all that wait
+ *  { done, total, pct, paused } → the ring that counts the photos: "1 of 4"
+ *  null → nothing: all is here, or the photos speak for themselves. */
+export function setAlbumLoad(groupRow, load, strings = getStrings()) {
+  const grid = groupRow && groupRow.querySelector('.c-mgrid');
+  if (!grid) return;
+  let el = grid.querySelector(':scope > .c-mgrid__load');
+  const state = !load ? '' : load.onLoad ? 'wait' : 'run';
+  if (grid.dataset.load !== state) {
+    const had = !!el && el.contains(document.activeElement), first = had && grid.querySelector('.c-mgrid__cell .c-mbubble');
+    if (el) el.remove();
+    el = null;
+    if (first) first.focus({ preventScroll: true });   // the button is gone: the keys go on from the first photo
+  }
+  if (!state) { delete grid.dataset.load; return; }
+  grid.dataset.load = state;
+  if (!el) {
+    el = document.createElement(state === 'wait' ? 'button' : 'div');
+    el.className = 'c-mgrid__load';
+    const sign = document.createElement('span');
+    sign.className = 'c-mgrid__load-sign';
+    if (state === 'wait') {
+      sign.append(icon('download', { size: 20 }));
+      el.type = 'button';
+      el.addEventListener('click', () => { if (el.disabled) return; el.disabled = true; load.onLoad(); });   // one tap: the ring, or the button again when nothing came of it
+      /* the button lies over the photos: a right click or a long press on it opens the menu of the first one */
+      el.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const cell = grid.querySelector('.c-mgrid__cell .c-mbubble');
+        if (cell) cell.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY }));
+      });
+    } else {
+      el.setAttribute('role', 'progressbar');
+      el.setAttribute('aria-valuemin', '0');
+    }
+    el.append(sign, document.createElement('span'));
+    grid.prepend(el);   // first: the last CELL stays the last child, it carries the time
+  }
+  let text;
+  if (state === 'wait') {
+    text = [load.count === 1 ? strings.photoCountOne || '1 photo' : (strings.photoCountMany || '{n} photos').split('{n}').join(String(load.count)), load.size].filter(Boolean).join(' · ');
+    el.setAttribute('aria-label', loadCta(strings) + ', ' + text);
+  } else {
+    text = (strings.countOf || '{i} of {n}').split('{i}').join(String(load.done)).split('{n}').join(String(load.total));
+    paintRing(el.firstChild, 'pct', load.pct);
+    const word = load.paused ? strings.filePaused || 'Paused' : '';
+    el.setAttribute('aria-label', word || strings.loading || 'Loading');
+    el.setAttribute('aria-valuemax', String(load.total));
+    el.setAttribute('aria-valuenow', String(load.done));
+    el.setAttribute('aria-valuetext', text);
+    text = [word, text].filter(Boolean).join(' · ');
+  }
+  if (el.lastChild.textContent !== text) el.lastChild.textContent = text;
 }
 
 /* ═══ ★★ S11 G (#1258 + #1263 c = A) — THE PREVIEW IN AN OFFER. The sender (C#) fills the FileTransfer offer's `preview`

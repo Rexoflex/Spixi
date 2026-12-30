@@ -30,7 +30,7 @@ export default async function (h) {
     };
     const items = [1, 2, 3].map((n) => ({ src: K.JPG, token: 'g' + n, alt: 'p' + n + '.jpg' }));
     const open = (index, pages) => {
-      const v = W.Spixi.openMediaViewer({ host: d.body, items, index, kind: 'image', strings: {}, onPage: (i) => pages.push(i) });
+      const v = W.Spixi.openMediaViewer({ host: d.body, items, index, kind: 'image', strings: {}, onPage: (it) => pages.push(items.indexOf(it)) });
       const stage = v.querySelector('.c-mviewer__stage');
       stage.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 800, x: 0, y: 0 });
       return { v, stage, img: v.querySelector('.c-mviewer__img'), track: v.querySelector('.c-mviewer__track'), count: () => v.querySelector('.c-mviewer__count').textContent };
@@ -46,7 +46,7 @@ export default async function (h) {
     await frames();
     r.follow1to1 = o.track.style.transform === 'translate3d(-80.0px, 0, 0)' && o.img.style.transform === '';
     pe(o.stage, 'pointerup', 520, 403);
-    r.flickPages = o.count() === '3 / 3' && pages.join() === '2' && o.track.dataset.settle !== undefined && o.track.style.transform === '';
+    r.flickPages = o.count() === '3 of 3' && pages.join() === '2' && o.track.dataset.settle !== undefined && o.track.style.transform === '';
     W.Spixi.dismissOverlay(o.v);
 
     /* 2. a SLOW 20 % drag (then the finger rests) snaps back */
@@ -58,13 +58,13 @@ export default async function (h) {
     await frames();
     r.slowFollows = o.track.style.transform === 'translate3d(-200.0px, 0, 0)';
     pe(o.stage, 'pointerup', 400, 400);
-    r.slowSnapsBack = o.count() === '2 / 3' && pages.length === 0 && o.track.dataset.settle !== undefined && o.track.style.transform === '';
+    r.slowSnapsBack = o.count() === '2 of 3' && pages.length === 0 && o.track.dataset.settle !== undefined && o.track.style.transform === '';
     /* a drag past 35 % (400 px of 1000) turns the page even when slow */
     pe(o.img, 'pointerdown', 700, 400);
     for (const x of [600, 500, 400, 300]) { pe(o.stage, 'pointermove', x, 400); await sleep(40); }
     await sleep(150);
     pe(o.stage, 'pointerup', 300, 400);
-    r.farDragPages = o.count() === '3 / 3' && pages.join() === '2';
+    r.farDragPages = o.count() === '3 of 3' && pages.join() === '2';
     W.Spixi.dismissOverlay(o.v);
 
     /* 3. resistance past the FIRST photo (+100 → +30) and no page, even on a flick */
@@ -76,7 +76,7 @@ export default async function (h) {
     await frames();
     r.edgeResists = o.track.style.transform === 'translate3d(30.0px, 0, 0)';
     pe(o.stage, 'pointerup', 500, 400);
-    r.edgeNoPage = o.count() === '1 / 3' && pages.length === 0;
+    r.edgeNoPage = o.count() === '1 of 3' && pages.length === 0;
 
     /* 4. neighbours: only a picture the viewer holds. Page 1's viewer-size picture arrives, › → the prev slide shows it;
           ‹ back → it is on screen at once (no spinner / pending), onPage still asked */
@@ -85,10 +85,10 @@ export default async function (h) {
        slide under the finger was blank); past the first photo there is none (pins-s11/g-viewer.mjs) */
     r.peersThumb = peers().some((p) => !p.hidden && p.getAttribute('src') === K.JPG) && peers().some((p) => p.hidden && !p.hasAttribute('src'));
     o.v.setSrc(JPEG);
-    o.v.querySelector('.c-mviewer__next').click();
-    r.prevPeerHolds = o.count() === '2 / 3' && peers().some((p) => !p.hidden && p.getAttribute('src') === JPEG) && o.img.dataset.pending !== undefined;
-    o.v.querySelector('.c-mviewer__prev').click();
-    r.backShowsAtOnce = o.count() === '1 / 3' && o.img.getAttribute('src') === JPEG && o.img.dataset.pending === undefined
+    o.v.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    r.prevPeerHolds = o.count() === '2 of 3' && peers().some((p) => !p.hidden && p.getAttribute('src') === JPEG) && o.img.dataset.pending !== undefined;
+    o.v.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    r.backShowsAtOnce = o.count() === '1 of 3' && o.img.getAttribute('src') === JPEG && o.img.dataset.pending === undefined
       && o.v.getAttribute('aria-busy') === null && pages.join() === '1,0' && W.Spixi.findOpenViewer('g1') === o.v;
     /* 5. a vertical drag at 1× still closes (#1180), the paged viewer included */
     await sleep(400);
@@ -107,7 +107,7 @@ export default async function (h) {
     pe(o.img, 'pointerdown', 600, 400);
     pe(o.stage, 'pointermove', 540, 400);
     pe(o.stage, 'pointerup', 520, 400);
-    r.reducedInstant = o.count() === '3 / 3' && o.track.dataset.settle === undefined && o.track.style.transform === '';
+    r.reducedInstant = o.count() === '3 of 3' && o.track.dataset.settle === undefined && o.track.style.transform === '';
     W.matchMedia = mm;
     W.Spixi.dismissOverlay(o.v);
     r.noErr = K.noErr(s.errs);

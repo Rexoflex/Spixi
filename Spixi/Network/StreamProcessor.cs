@@ -37,7 +37,9 @@ namespace SPIXI
                 transfer.fileName = PhotoRules.SafeFileName(transfer.fileName);
 
                 string message_data = string.Format("{0}:{1}:{2}", transfer.uid, transfer.fileName, transfer.fileSize);
-                FriendMessage fm = Node.addMessageWithType(message_id, FriendMessageType.fileHeader, sender, data.channel, message_data, false, group_sender_address);
+                string album = transfer.groupId.Length > 0 ? PhotoRules.groupArg(transfer.groupId, transfer.groupIndex, transfer.groupCount, transfer.captionId) : "";
+                FriendMessage fm = SPhotoGroups.staged(sender.ToString(), Crypto.hashToString(message_id), album,
+                    () => Node.addMessageWithType(message_id, FriendMessageType.fileHeader, sender, data.channel, message_data, false, group_sender_address), out bool drawnWithAlbum);
                 if (P1Perf.enabled)   // ★ 7b #46 r1 (A-NIT1)
                 {
                     P1Perf.line("filehdr rx stored=" + (fm != null ? "1" : "0") + " ch=" + data.channel);   // ★ 7b (#1222): a flag + the channel number
@@ -78,16 +80,13 @@ namespace SPIXI
                         }
                     });
                 }
-                /* ★ S9 (#1244, CONTRACT §1d) · #46 r1 M-2: a file of a photo GROUP (the trailer, validated by its reader) is
-                 * remembered only AFTER Core stored an INCOMING row (a replayed id that names MY row — localSender — or a
-                 * refused store records nothing), FIRST WRITER WINS (SPhotoGroups.set never rewrites a row's group), with the
-                 * row's sender (`from`: the group member, else the peer) so only that sender's text can be its caption. The
-                 * live insert already pushed the row — an open chat re-pushes it once so arg 18 lands (main thread). */
-                if (fm != null && !fm.localSender && fm.id != null && transfer.groupId.Length > 0)
+                /* The group of a photo is remembered only AFTER Core stored an INCOMING row (a replayed id that names MY row, or a refused
+                 * store, records nothing); the first writer wins; `from` = the row's sender, so only that sender's text can be its caption.
+                 * An open chat gets the row again only when what it drew (with the album or without) is not what is recorded now. */
+                if (fm != null && !fm.localSender && fm.id != null && album.Length > 0)
                 {
                     string from = group_sender_address != null ? group_sender_address.ToString() : sender.ToString();
-                    if (SPhotoGroups.set(sender.ToString(), Crypto.hashToString(fm.id),
-                        PhotoRules.groupArg(transfer.groupId, transfer.groupIndex, transfer.groupCount, transfer.captionId), from))
+                    if (SPhotoGroups.set(sender.ToString(), Crypto.hashToString(fm.id), album, from) != drawnWithAlbum)
                     {
                         FriendMessage stored = fm;
                         int channel = data.channel;

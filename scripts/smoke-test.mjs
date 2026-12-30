@@ -9511,7 +9511,7 @@ console.log('#348b — F5 follow-up fixes');
      exists to remove — with the whole suite green. */
   /* ★ #1198/#1199 re-base (session 6b): SingleChatPage's caps are now built in a `caps` local (reply always, edit unless
      a bot room) and pushed as `"setCaps", caps` — the tipResult cap still leads that literal. */
-  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1800}?"setCaps", caps\);/.test(scpB))   /* re-based (small2): 1700 → 1800, one more cap line */   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
+  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1900}?"setCaps", caps\);/.test(scpB))   /* re-based (small2): 1700 → 1800, one more cap line */   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
     && /setCaps\(list\) \{[\s\S]{0,300}?bridge\.capabilities\[c\] = true;/.test(chB),
     '★ D-10 (#348b, audit): the wait is CAPABILITY-GATED. A new shell on an old exe would otherwise freeze 12 s after a SUCCESSFUL tip and then claim it may have failed; an old shell on a new exe would show no error at all. Both combinations were worse than the bug being fixed');
   /* ⚠ Gate row O-12 changed the SHAPE of this line and not its meaning: the replacement
@@ -9968,7 +9968,7 @@ console.log('multi-message selection (selection topbar + bulk delete)');
       const bulkAt = chAE.indexOf('function confirmBulkDelete(items) {');
       const bulkBody = bulkAt > 0 ? chAE.slice(bulkAt, chAE.indexOf('\n  }', bulkAt)) : '';
       const beltAt = bulkBody.indexOf("if (!items.every((it) => canDeleteRec(model.get(it.id)))) return;");
-      const modalAt = bulkBody.indexOf('openModal(');
+      const modalAt = bulkBody.indexOf('askDelete(');
       const modeAt = chAE.indexOf('mode.answeredFor = identity.address;');
       const modeTail = modeAt > 0 ? chAE.slice(modeAt, modeAt + 200) : '';
       ok(optsAt > 0 && capsAt > 0 && /\bdelete: canDeleteRec\(rec\),/.test(capsBody) && (capsBody.match(/\bdelete:/g) || []).length === 1
@@ -9979,8 +9979,8 @@ console.log('multi-message selection (selection topbar + bulk delete)');
          && (chAE.match(/chatSelect\.refresh\(\);/g) || []).length === 2
          && selAt > 0 && /deletable: \(r\) => canDeleteRec\(model\.get\(r\.dataset\.msgid \|\| ''\)\),/.test(selBody) && (selBody.match(/\bdeletable:/g) || []).length === 1
          && bulkAt > 0 && beltAt > 0 && modalAt > beltAt
-         && (chAE.match(/canDeleteRec\(/g) || []).length === 4,
-        '★★ Session AE (#934 b) ②: the menu\'s `capabilities.delete`, the select bar\'s `deletable` and the bulk-delete belt (a refusal BEFORE the confirm modal) all read the ONE predicate — 4 call sites, no second rule, NO duplicate `delete:`/`deletable:` key that a later literal entry could shadow (JS keeps the last), and setChatMode refreshes an open selection AFTER recording the room\'s answer, so the bar\'s Delete follows it (2 refresh sites in the shell: renderLogNow and setChatMode)');
+         && (chAE.match(/canDeleteRec\(/g) || []).length === 5,
+        '★★ Session AE (#934 b) ②: the menu\'s `capabilities.delete`, the select bar\'s `deletable` and the bulk-delete belt (a refusal BEFORE the confirm modal) all read the ONE predicate, and so does the photo in full screen — 5 call sites, no second rule, NO duplicate `delete:`/`deletable:` key that a later literal entry could shadow (JS keeps the last), and setChatMode refreshes an open selection AFTER recording the room\'s answer, so the bar\'s Delete follows it (2 refresh sites in the shell: renderLogNow and setChatMode)');
       /* ③ the menu component HIDES Delete on `delete: false` and keeps it by default */
       const rowM = D.createElement('div'); rowM.className = 'c-bubble-row'; D.body.append(rowM);
       const itemsOf = (sheet) => [...sheet.querySelectorAll('.c-msgmenu__item')].map((b) => b.textContent.trim());
@@ -12807,7 +12807,7 @@ console.log('R1 identity round — N1 avatar rework (#364) · N34 owner chip (#3
        && !/createChatInfo/.test(chatZ)
        && !/components\/(chat-info|txlist-item)\.css/.test(chatZ) && /components\/search-field\.css/.test(chatZ),
       '★★ Session Z (#882 (c)): the dead in-chat info takeover is GONE from chat.html — no function, no state, no cover rule, no createChatInfo destructure, and the two stylesheets only it needed are no longer linked (chat-info · txlist-item); search-field.css STAYS — the W-h gate proved the in-chat send compose renders it');
-    ok(/owner: isOwnerAddr\(rec\.senderAddress\)/.test(chatZ) && (chatZ.match(/isOwnerAddr\(/g) || []).length === 2
+    ok(/owner: isOwnerAddr\(rec\.senderAddress\)/.test(chatZ) && (chatZ.match(/isOwnerAddr\(/g) || []).length === 3
        && (chatZ.match(/=== groupOwner\b/g) || []).length === 1 && /const isOwnerAddr = \(a\) => [^\n]*a === groupOwner\)/.test(chatZ),
       'N34 (loop NIT-3) → Session Z: every Owner test in the live chat shell goes through the ONE isOwnerAddr predicate — no inline `=== groupOwner` drift copy outside the predicate itself');
     ok(/requestedMembers\.add\(rec\.senderAddress\);/.test(chatZ) && /requestedMembers\.has\(rec\.senderAddress\)/.test(chatZ) && /requestedMembers\.clear\(\);/.test(chatZ),
@@ -25888,9 +25888,9 @@ console.log('#734: no hardcoded provider authority');
   const man = readFileSync(join(root, 'Spixi/Platforms/Android/AndroidManifest.xml'), 'utf8');
   const sfo = readFileSync(join(root, 'Spixi/Platforms/Android/SFileOperations.cs'), 'utf8');
   ok(/android:authorities="\$\{applicationId\}\.provider"/.test(man) && !/authorities="com\.ixilabs/.test(man)
-     && (sfo.match(/GetUriForFile\(context, context\.PackageName \+ "\.provider"/g) || []).length === 2
+     && (sfo.match(/GetUriForFile\(context, context\.PackageName \+ "\.provider"/g) || []).length === 3
      && !/"com\.ixilabs\.spixi\.provider"/.test(sfo),
-    '★ #734: the FileProvider authority rides ${applicationId} in the manifest and PackageName at both C# call sites — a hardcoded authority is a GLOBAL Android name and made the #732 dev-coexist install fail with INSTALL_FAILED_CONFLICTING_PROVIDER (a value that works by coincidence breaks when the coincidence does)');
+    '★ #734: the FileProvider authority rides ${applicationId} in the manifest and PackageName at each C# call site — a hardcoded authority is a GLOBAL Android name and made the #732 dev-coexist install fail with INSTALL_FAILED_CONFLICTING_PROVIDER (a value that works by coincidence breaks when the coincidence does)');
 }
 
 /* ═══ ★ SESSION H ⑥ — the gate sweep's one load-bearing dispatch property ═══════════ *//* ═══ ★ SESSION H ⑥ — the gate sweep's one load-bearing dispatch property ═══════════ */
@@ -42743,6 +42743,7 @@ for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(
 for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
 for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
+for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

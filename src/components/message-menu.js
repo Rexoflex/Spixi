@@ -111,6 +111,31 @@ export function attachTouchPressGuard(node) {
   };
 }
 
+/** The row of the quick reactions, in the message menu and over a photo in full screen. `mine` = my reaction ('' = none): one per person, and it cannot
+ *  be taken back, so then ONLY that emoji is drawn, pressed and inert; no tap sends anything. */
+export function createReactRow({ reactions = QUICK_REACTIONS, mine = '', onPick, strings = getStrings() } = {}) {
+  const row = document.createElement('div');
+  row.className = 'c-msgmenu__reacts';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', strings.react || 'React');
+  for (const emoji of (mine ? [mine] : reactions)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'c-msgmenu__react';
+    b.setAttribute('aria-label', (strings.reactWith || 'React with') + ' ' + emoji);
+    const em = document.createElement('span');
+    em.setAttribute('aria-hidden', 'true');
+    em.textContent = emoji;
+    b.append(em);
+    if (mine) {
+      b.setAttribute('aria-pressed', 'true');
+      b.setAttribute('aria-disabled', 'true');
+    } else b.addEventListener('click', () => onPick(emoji));
+    row.append(b);
+  }
+  return row;
+}
+
 export function openMessageMenu({
   row,
   host,
@@ -146,30 +171,8 @@ export function openMessageMenu({
   };
 
   // quick-react row (top, §5b: reactions attached above the actions)
-  const reacts = document.createElement('div');
-  reacts.className = 'c-msgmenu__reacts';
-  reacts.setAttribute('role', 'group');
-  reacts.setAttribute('aria-label', strings.react || 'React');
   const mine = String((typeof reacted === 'function' ? (() => { try { return reacted(); } catch (e) { return ''; } })() : reacted) || '');
-  /* ★ S8 (#46 r1 X6): once I reacted the row shows ONLY my emoji — pressed, inert (no handler, no hover / scale); the
-     other five are not rendered at all (nothing to tap, nothing that looks tappable). */
-  for (const emoji of (mine ? [mine] : reactions)) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'c-msgmenu__react';
-    b.setAttribute('aria-label', (strings.reactWith || 'React with') + ' ' + emoji);
-    const em = document.createElement('span');
-    em.setAttribute('aria-hidden', 'true');
-    em.textContent = emoji;
-    b.append(em);
-    if (mine) {   // ★ S8 (#1232, X6): already reacted — my one emoji, pressed and inert; nothing sends
-      b.setAttribute('aria-pressed', 'true');
-      b.setAttribute('aria-disabled', 'true');
-    } else {
-      b.addEventListener('click', () => act('react', emoji));
-    }
-    reacts.append(b);
-  }
+  const reacts = createReactRow({ reactions, mine, onPick: (emoji) => act('react', emoji), strings });
   content.append(reacts);
 
   // ★★ L2 (#641): the delivery detail. A note, not a control — it is never focusable

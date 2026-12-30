@@ -8,8 +8,9 @@
 /* no pattern and no glow of a pattern; the stored choice stays, so it is back when the attribute goes */
 :root[data-agent-chat] .c-chat-canvas { --chat-pattern-opacity: 0; --chat-pattern-glow: none; }
 
-/* a received text message is a soft bubble over the column, with 4 px of space on each side. Its inset is 4 px less than the one of
-   every other row, so the text and the check circle stand where they stand there. The ROW is the ground (data-agent-text, agent-chat.js),
+/* a received text message is a soft bubble over the column, as far from each side of the screen (or of the column)
+   as the message field (composer.css): the field does not stand inside the log, so it has no space for a scroll bar beside it. In select mode the check
+   circle stands in the line of the other ones. The ROW is the ground (data-agent-text, agent-chat.js),
    so the long press, the swipe, the check circle and the focus ring move and paint with it; the bubble holds the text only */
 /* only a row of the log itself: the photos of an album are rows too, inside its grid */
 :root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"] { margin-top: var(--spacing-12); }
@@ -17,12 +18,16 @@
 :root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"][data-position="last"] { margin-top: var(--spacing-4); }
 :root[data-agent-chat] .c-bubble-row[data-agent-text] {
   --bubble-row-inset: var(--spacing-12);
-  margin-inline: var(--spacing-4);
+  --agent-edge: max(0px, calc(var(--spacing-8) - var(--log-gutter, 0px)));
+  margin-inline: var(--agent-edge);
   align-items: flex-start;
   padding-block: var(--spacing-12);
   border-radius: var(--radius-20);
   background: var(--surface-agent-answer);
   --bubble-meta-opacity-received: 1;
+}
+@media (min-width: 800px) {   /* the column is narrower than the log: there is room to stand over its edge */
+  :root[data-agent-chat] .c-bubble-row[data-agent-text] { --agent-edge: calc(var(--spacing-8) - var(--log-gutter, 0px)); }
 }
 :root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble {
   display: flex;
@@ -63,6 +68,7 @@
 /* the three dots have no room beside a full-width bubble: it stands in its last line */
 :root[data-agent-chat][data-desktop] .c-bubble-row[data-agent-text] > .c-bubble-row__more { left: auto; top: auto; bottom: var(--spacing-4); inset-inline-end: var(--spacing-8); }
 /* select mode: the app's check circle, on the first line, and its wash over the ground */
+:root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text] { --bubble-row-inset: calc(var(--spacing-16) - var(--agent-edge)); }
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text]::before { margin-top: 0; }
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected]::after { top: calc(var(--spacing-12) + var(--size-avatar-24) / 2); }
 :root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected] { border-radius: var(--radius-20); background: linear-gradient(var(--surface-select-row), var(--surface-select-row)), var(--surface-agent-answer); }

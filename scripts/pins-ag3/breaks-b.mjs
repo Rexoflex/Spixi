@@ -71,8 +71,8 @@ const BREAKS = [
   b('rule-for-every-chat', CSS, '.c-composer[data-agent-field][data-rec] { align-items: center; }', '.c-composer[data-rec] { align-items: center; }', 'S1'),
   b('a-verb-of-its-own', F, 'const LARGE_FROM_LINES = 4;', "const LARGE_FROM_LINES = 4; const VERB = 'ixian:field';", 'S2'),
   /* the row of an agent's text */
-  { ...b('row-to-the-edge', CSS, '  margin-inline: var(--spacing-4);\n  align-items: flex-start;', '  align-items: flex-start;', 'R1'), pin: 'c-row' },
-  { ...b('text-moved', CSS, '  --bubble-row-inset: var(--spacing-12);\n  margin-inline', '  margin-inline', 'R1'), pin: 'c-row' },
+  { ...b('row-to-the-edge', CSS, '  margin-inline: var(--agent-edge);\n  align-items: flex-start;', '  align-items: flex-start;', 'R1'), pin: 'c-row' },
+  { ...b('text-moved', CSS, '  --bubble-row-inset: var(--spacing-12);\n  --agent-edge', '  --agent-edge', 'R1'), pin: 'c-row' },
   { ...b('a-second-rule-over-it', CSS, "[data-agent-text]:focus-visible { border-radius", "[data-agent-text]:focus-visible { margin-inline: 0; border-radius", 'R1'), pin: 'c-row' },
   { ...b('circle-with-its-own-place', CSS, "[data-agent-text]::before { margin-top: 0; }", "[data-agent-text]::before { margin-top: 0; margin-inline-start: 4px; }", 'R2'), pin: 'c-row' },
   /* the buttons under the mouse and pressed */

@@ -299,6 +299,7 @@ namespace SPIXI
             {
                 SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
                     authAttempted, authDeferred, "SKIP: WinUI");
+                syncKeyCover(true);   // no prompt comes: this lock is on the screen and has its page, so its password field takes the keys
                 return;
             }
 

@@ -916,6 +916,16 @@ namespace SPIXI
         private static int privacyShieldPutBacks = 0;
         private const int PRIVACY_SHIELD_MAX_PUT_BACKS = 3;
 
+        /** Every page that can be on the screen, bottom first: the top of the navigation stack (an open conversation is an overlay in its
+         *  grid), the overlay host, and each modal page (the ModalStack lies above the page tree: a view in the grid of a page never
+         *  reaches it). */
+        private static List<Page> pagesOnScreen(INavigation nav)
+        {
+            SpixiContentPage? oh;
+            lock (preloadLock) { oh = overlayHost; }
+            return new Page?[] { nav.NavigationStack.LastOrDefault(), oh }.Concat(nav.ModalStack).OfType<Page>().Distinct().ToList();
+        }
+
         /** Cover every visible surface, synchronously. ADDITIVE — safe to call again. */
         public static void showPrivacyShield(bool expectingLock = false)
         {
@@ -932,23 +942,7 @@ namespace SPIXI
                     return;
                 }
 
-                // Every resume shape, not just Chats: the page on top of the navigation
-                // stack (an open conversation is an OVERLAY inside it, so its host grid
-                // is the same grid), the registered overlay host, and — because the
-                // ModalStack sits ABOVE the page tree and a page-grid cover can never
-                // reach it — the top modal page as well.
-                List<Page> targets = new List<Page>();
-                Page? top = nav.Navigation.NavigationStack.LastOrDefault();
-                if (top != null) targets.Add(top);
-                SpixiContentPage? oh;
-                lock (preloadLock) { oh = overlayHost; }
-                if (oh != null && !targets.Contains(oh)) targets.Add(oh);
-                foreach (Page m in nav.Navigation.ModalStack)
-                {
-                    if (!targets.Contains(m)) targets.Add(m);
-                }
-
-                foreach (Page page in targets)
+                foreach (Page page in pagesOnScreen(nav.Navigation))
                 {
                     // NEVER cover a lock: the walk of the ModalStack reaches a LockPage that was presented as a modal page, and a
                     // cover on it would hide the password field.

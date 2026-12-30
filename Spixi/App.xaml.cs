@@ -860,7 +860,6 @@ public partial class App : Application
         {
             Logging.error("sweepStrandedCover failed: " + e);
         }
-        SpixiContentPage.syncKeyCover();   // a window that comes back gives the keys to the lock on it; a no-op with no lock
     }
 
     protected override void OnResume()
@@ -1083,6 +1082,12 @@ public partial class App : Application
             window.Title = "Spixi IM";
 #if WINDOWS
             SPIXI.DtTitleBar.onCreateWindow(window);   // the caption "Spixi" in the Windows look
+            /* THE KEYS, at two moments that only the window tells; with no lock nothing happens. Activated: the window came to the front,
+             * also by a click on its title bar, and the lock that is on it takes the keys. ModalPopped: a lock that lay over the pages as
+             * a modal page is gone, and the page below has them again. Posted: WinUI and MAUI place their own focus while they handle
+             * both. Nothing else hangs on these events: not what counts as seen, not the idle lock, not the pause of the node. */
+            window.Activated += (s, e) => Dispatcher.Dispatch(() => SpixiContentPage.syncKeyCover(true));
+            window.ModalPopped += (s, e) => Dispatcher.Dispatch(() => SpixiContentPage.syncKeyCover());
 #endif
 #if MACCATALYST
             window.Created += (s, e) => ThemeManager.applyMacWindowAppearance();   // the title bar follows the app theme from the first frame

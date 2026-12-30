@@ -8,9 +8,10 @@ namespace SPIXI
         public const int MaxShowAgain = 5;
         public const int ShowAgainMs = 1000;
 
-        /** Do the pages under a lock take no key now? A lock shown in place · a lock staging behind the open page · the opaque cover that
-         *  waits for a lock. The cover of a plain background (no lock decided) does not count: no key arrives there. */
-        public static bool keysCovered(bool lockShownInPlace, bool lockStaging, bool coverWaitsForLock) => lockShownInPlace || lockStaging || coverWaitsForLock;
+        /** Do the pages under a lock take no key now? A lock on the screen (shown in place, or on Windows a modal page) · a lock staging
+         *  behind the open page · the opaque cover that waits for a lock. The cover of a plain background (no lock decided) does not
+         *  count: no key arrives there. */
+        public static bool keysCovered(bool lockShown, bool lockStaging, bool coverWaitsForLock) => lockShown || lockStaging || coverWaitsForLock;
 
         public static bool showAgain(int triesDone, bool latchUp) => latchUp && triesDone < MaxShowAgain;
 

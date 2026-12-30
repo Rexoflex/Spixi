@@ -340,9 +340,7 @@ export default async function (h) {
     voiceOff: vinfo.startsWith('{ hit = false; Address? chat = friend?.walletAddress; if (!SpixiFlags.VoicePeaksStore || chat == null || fm == null) { return voiceInfoOld(fm!, idHex, out notYet, out hit); }')
       && count(vinfo, 'voiceInfoOld(') === 2 && /catch \(Exception\) \{ hit = false; \} return voiceInfoOf\(fm, idHex, out notYet\); \}$/.test(oldVoice),
     oldBodies: bodyHashes.every(([, v]) => v),
-    callers: count(SCP.m, 'chatThumbOf(') === 3 && count(SCP.m, 'voiceInfoOf(') === 3   /* def + the two returns of the old path (the NIT-2 early one and the probe one) */ && count(SCP.m, 'chatThumbFor(') === 4 && count(SCP.m, 'voiceInfoFor(') === 4   // def + call of the job's form, def + delegation of the short one
-      && norm(body(SCP, 'private string? chatThumbFor(FileInfo fi, string idHex, out bool hit)')) === '{ return chatThumbFor(fi, idHex, ChatGenReadHere, out hit); }'
-      && norm(body(SCP, 'private string? voiceInfoFor(FriendMessage fm, string idHex, out bool notYet, out bool hit)')) === '{ return voiceInfoFor(fm, idHex, ChatGenReadHere, out notYet, out hit); }',
+    callers: count(SCP.m, 'chatThumbOf(') === 3 && count(SCP.m, 'voiceInfoOf(') === 3   /* def + the two returns of the old path (the NIT-2 early one and the probe one) */ && count(SCP.m, 'chatThumbFor(') === 2 && count(SCP.m, 'voiceInfoFor(') === 2,   // one form each: def + the call of the job
     fields: fieldLines.every((l) => NSC.includes(l)),
     switchesOnlyInFor: count(cthumb, 'SpixiFlags.PhotoThumbStore') === 1 && count(vinfo, 'SpixiFlags.VoicePeaksStore') === 1,
   };

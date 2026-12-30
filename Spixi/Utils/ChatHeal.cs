@@ -58,13 +58,6 @@ namespace SPIXI
             return at;
         }
 
-        /** After a delete of `deletedId`, the saved last message still IS that message with its text (Core's delete did not
-         *  find the row): the caller must replace it. A tombstone ("": Core already blanked it) or another id → false. */
-        public static bool deleteLeftLast(byte[]? lastId, string? lastText, byte[]? deletedId)
-        {
-            return lastId != null && deletedId != null && !string.IsNullOrEmpty(lastText) && sameId(lastId, deletedId);
-        }
-
         /* Core's delete blanks the row (`message = ""`) and then takes as last message a row whose type is not standard or
          * whose text is not empty. A fileHeader row passes that test with EMPTY text, so the blanked row of a deleted photo
          * or file can become the excerpt. The live test, used everywhere Spixi recomputes: an empty text on a standard OR
@@ -74,9 +67,9 @@ namespace SPIXI
             return !(string.IsNullOrEmpty(text) && (type == FriendMessageType.standard || type == FriendMessageType.fileHeader));
         }
 
-        /** The deleteLeftLast twin that also sees Core's FILE tombstone: the saved last message IS the deleted id AND
-         *  (its text is still there, OR it is a fileHeader: Core's own recompute can pick the blanked file row): the
-         *  caller replaces it. */
+        /** After a delete of `deletedId`: the saved last message still IS that message, and its text is still there (Core's
+         *  delete did not find the row) or it is a fileHeader (Core's own recompute can pick the blanked file row): the
+         *  caller replaces it. A blanked TEXT row or another id → false. */
         public static bool deleteLeftLast(byte[]? lastId, bool lastIsFileHeader, string? lastText, byte[]? deletedId)
         {
             return lastId != null && deletedId != null && (!string.IsNullOrEmpty(lastText) || lastIsFileHeader) && sameId(lastId, deletedId);

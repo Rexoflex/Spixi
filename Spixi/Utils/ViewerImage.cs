@@ -16,7 +16,7 @@ namespace SPIXI
      *   · the platform decode is BOUNDED (Platforms/<os>/SThumbnail.makeViewerJpeg) and ONE decode runs at a time in the
      *     process (a burst of taps cannot hold several 2048-px bitmaps at once);
      *   · the result is dropped when it is above MaxJpegBytes (the push stays bounded);
-     *   · no log line here at all (never the path); never throws; BLOCKING — call it OFF the UI thread. */
+     *   · no log line here at all (never the path); never throws; the decode blocks: await it OFF the UI thread. */
     public static class ViewerImage
     {
         public const int MaxEdge = 1600;                          // long edge, px
@@ -26,26 +26,8 @@ namespace SPIXI
 
         private static readonly SemaphoreSlim decodeGate = new SemaphoreSlim(1, 1);
 
-        // Sniff (ImageSniff.looksLikeImage on the first 16 bytes) + size cap + Spixi.SThumbnail.makeViewerJpeg(path, MaxEdge)
-        // → "data:image/jpeg;base64,…" or null. Never throws. Blocking: call OFF the UI thread. No log line with the path.
-        public static string? dataUriOf(string path)
-        {
-            try
-            {
-                string? full = sourceOf(path);
-                if (full == null || !decodeGate.Wait(GateWaitMs))
-                {
-                    return null;
-                }
-                return decodeHeld(full);
-            }
-            catch (Exception)
-            {
-                return null;
-            }
-        }
-
-        /* The ASYNC form for a tap. The process-wide gate is awaited (WaitAsync — no pool thread
+        /* Sniff (ImageSniff.looksLikeImage on the first 16 bytes) + size cap + Spixi.SThumbnail.makeViewerJpeg(path, MaxEdge)
+         * → "data:image/jpeg;base64,…" or null, for a tap. The process-wide gate is awaited (WaitAsync — no pool thread
          * is parked while another picture decodes), and `stillWanted` is asked AFTER the gate is held: a tap whose viewer was
          * closed or superseded (the caller's latest-token-wins test, a torn-down page) decodes nothing and pushes nothing →
          * null. `stillWanted` runs on a pool thread and must be cheap and thread-safe (read a volatile field). Never throws. */

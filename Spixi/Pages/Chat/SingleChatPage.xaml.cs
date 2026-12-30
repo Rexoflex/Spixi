@@ -7453,21 +7453,15 @@ namespace SPIXI
             return misses;
         }
 
+        /** "The caller read no generation: read it in the call" (never a number that the store gives). */
+        private const long ChatGenReadHere = long.MinValue;
+
         /** What processThumb calls: the data URI of the preview of the local file `fi` for the
          *  message `idHex` of THIS chat (C#'s own id text), or null (no preview). `hit` = no
          *  decode ran: the answer came from the memory LRU or from the store on disk. Any thread.
          *  Never throws. Switch PhotoThumbStore OFF (or no store on this platform, or no wallet)
-         *  = chatThumbOf(fi). This form reads the delete generation of the store HERE, after the
-         *  caller resolved the file; prefer the form below with a generation read EARLIER. */
-        private string? chatThumbFor(FileInfo fi, string idHex, out bool hit)
-        {
-            return chatThumbFor(fi, idHex, ChatGenReadHere, out hit);
-        }
-
-        /** "The caller read no generation: read it in the call" (never a number that the store gives). */
-        private const long ChatGenReadHere = long.MinValue;
-
-        /** chatThumbFor with the delete generation of this chat in the store as the CALLER read it
+         *  = chatThumbOf(fi).
+         *  `gen` = the delete generation of this chat in the store as the CALLER read it
          *  BEFORE it resolved the source (at best when the job was made). A delete of the message,
          *  the chat, the file or the whole store after that read moves the generation: the decode
          *  is still shown one time, but NOTHING is kept, on disk or in the memory LRU.
@@ -7493,7 +7487,7 @@ namespace SPIXI
                 }
                 if (gen == ChatGenReadHere)
                 {
-                    gen = ChatMediaStore.generationOf(chat);   // the form with no generation: read HERE, before the source is looked at
+                    gen = ChatMediaStore.generationOf(chat);   // read HERE, before the source is looked at
                 }
                 long length = fi.Length;
                 if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName)))
@@ -9291,14 +9285,8 @@ namespace SPIXI
          *  Opus decode ran: the answer came from the memory cache or from the store on disk. Any
          *  thread. It throws where voiceInfoOf throws (a file that vanished during the read): the
          *  catch of the caller answers "error" one time. Switch VoicePeaksStore OFF (or no store
-         *  on this platform, or no wallet) = voiceInfoOf. This form reads the delete generation
-         *  of the store HERE; prefer the form below with a generation read EARLIER. */
-        private string? voiceInfoFor(FriendMessage fm, string idHex, out bool notYet, out bool hit)
-        {
-            return voiceInfoFor(fm, idHex, ChatGenReadHere, out notYet, out hit);
-        }
-
-        /** voiceInfoFor with the delete generation of this chat in the store as the CALLER read it
+         *  on this platform, or no wallet) = voiceInfoOf.
+         *  `gen` = the delete generation of this chat in the store as the CALLER read it
          *  before the source was resolved (at best when the job was made). A delete of the
          *  message, the chat, the file or the whole store after that read moves the generation:
          *  the result is still returned one time, but NOTHING is kept (disk or memory).
@@ -9320,7 +9308,7 @@ namespace SPIXI
             }
             if (gen == ChatGenReadHere)
             {
-                gen = ChatMediaStore.generationOf(chat);   // the form with no generation: read HERE, before the source is resolved
+                gen = ChatMediaStore.generationOf(chat);   // read HERE, before the source is resolved
             }
             notYet = false;
             string? text = null;

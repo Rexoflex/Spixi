@@ -42,7 +42,7 @@ export default async function (h) {
   });
   const rows = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)], last = rows[rows.length - 1] || ['', '', ''];
   row('h4', 'one switch, ON without a stored value', {
-    read: where(/\bAvatarHealFlags\.read\(/g) === 'SpixiFlags.cs' && rd('Spixi/Utils/SpixiFlags.cs').includes('PhoneFontFlags.read(); AvatarHealFlags.read(); bool dev = false;'),
+    read: where(/\bAvatarHealFlags\.read\(/g) === 'SpixiFlags.cs' && rd('Spixi/Utils/SpixiFlags.cs').includes('AlbumGeoFlags.read(); AvatarHealFlags.read(); bool dev = false;'),
     looks: where(/\bAvatarHealFlags\.On\b(?!Key)/g) === 'AvatarHealRules.cs,AvatarHealRules.cs,AvatarHealRules.cs,AvatarHealRules.cs', on: RU.includes('public static bool On { get; private set; } = true;'),
     row: last[1] === 'avatarheal' && last[2].includes('— flagAvatarHeal (next start)') && /\("avatarheal", AvatarHealFlags\.OnKey\) \};/.test(rd('Spixi/Utils/SwitchRowRules.cs')),
   });

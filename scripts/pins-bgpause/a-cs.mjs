@@ -91,7 +91,7 @@ const BASE = {
   onCreate: '98b45c0d82a34862b0ed7c77474e5fb478d03f73adaefd14936bbaf5a4e04906',
   onResume: '8c20e427c1d07ea28c808ee427abc72630d661959da6891dfd7bd63fdd1e9b6b',
   onPause: 'bedb6c9d196bef7b6bdd47367387bcdc46382e8de6634211212e23c076803915',
-  mauiFile: 'aec7a9aaef37b700d84b7d598543dc7de57c5d882b778a886cd16b415e3484c3',
+  mauiFile: '3fb7434537725975bdc25a76cac5beaef5dbac2dd84fe8f6233d2e0ce9fbf59f',   /* re-based by train13: one comment (when Windows raises OnSleep); token-equal says EQUAL (was aec7a9aaef37…) */
   nodePause: '173b12c2e9594ad0a4ba29e8f294697220805e797dd5ee831c39a702b5537337',   /* re-based (small2, P180) after its diff: the pause waits for nothing; was 9664099a74cd… */
   nodeResume: 'cf62f36a01461f125b201241c83c8f16b79a4f013350ae8d9f658cec2d27f0c6',   /* re-based (small2, P180) after its diff: a new loop begins after the end of the one before it; was 8c6e754b151d… */
   nodeStop: 'b007db5f60898206266a26e021877199a96e2889d3ecaf0d80aa576d0d6931e3',   /* re-based (small2, P180) after its diff: the stop counts itself, and waits 1 s at most for the loops after its own order; was c9cd5aff43ac… */   // re-based by syncfix (P175): the order of the close (packets, headers, wallet list), held word for word by pins-syncfix o1; before it 2f1c830bb0d0…

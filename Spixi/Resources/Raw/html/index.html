@@ -498,9 +498,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/seasonal.css">
-/* c-seasonal — the seasonal Chats top bar (★ S11 A, #1262; seasonal.js). Home shell only. */
-/* ⚠ the title's clip is released ONLY while it wears a season (the hat / stem reach above the mark); the M16
-   ellipsis lives on the WORD span (topbar.css), so "Connecting…" still truncates */
+/* c-seasonal: the top bar of the chat list in a season (seasonal.js). Only in the home shell. */
+/* The title does not clip while it wears a season, because the hat reaches above the mark. The word has its own
+   ellipsis (topbar.css), so a long state text is still cut. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-season] { overflow: visible; }
 .c-seasonal__mark {
   position: relative;
@@ -517,7 +517,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   transform: rotate(14deg);
   transform-origin: 30% 90%;
 }
-/* C1: the small pumpkin stands after the wordmark, on the text baseline (the design's dial: -4 px in, 3 px up) */
+/* The pumpkin stands after the word, on the line of the text, 4px in and 3px up. */
 .c-seasonal__pumpkin {
   display: block;
   flex: none;
@@ -528,10 +528,10 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* the theme half of the art rides CSS (a var() in an SVG attribute is not resolved; tokens.css region A) */
 .c-seasonal__flood { flood-color: var(--seasonal-shadow); flood-opacity: var(--seasonal-shadow-alpha); }
 .c-seasonal__halo { opacity: var(--seasonal-halo); }
-/* ★ S11 A2 (#1263): one rest value for both inner glows = the loop's first/last frame */
+/* The resting value of both glows is the first and the last frame of their animation. */
 .c-seasonal__inner { opacity: 0.35; transform-box: fill-box; transform-origin: 50% 60%; }
-/* only LIGHT moves (candle flicker, pom twinkle). ★ S11 A2 (#1263, R2-m3): ~20 s per arming (seasonal.js
-   [data-season-live], re-armed at most once per 10 min), then the last frame holds; paused while the list scrolls. */
+/* Only light moves. It runs for about 20 seconds after seasonal.js sets data-season-live (at most once in 10
+   minutes), then the last frame stays. It pauses while the list scrolls. */
 .c-topbar__title[data-season-live] .c-seasonal__face { animation: seasonal-candle 2.3s steps(1, end) 9 both; }
 .c-topbar__title[data-season-live] .c-seasonal__inner { animation: seasonal-inner 3.7s ease-in-out 5 both; }
 .c-topbar__title[data-season-live] .c-seasonal__halo { animation: seasonal-halo 3.7s ease-in-out 5 both; }
@@ -557,7 +557,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 @keyframes seasonal-twinkle {
   0%, 88%, 100% { filter: none; }
-  92% { filter: brightness(1.12) drop-shadow(0 0 1.5px #fff); }   /* sanctioned: the pom-pom's white glint is ART (the design's X1), not a theme colour */
+  92% { filter: brightness(1.12) drop-shadow(0 0 1.5px #fff); }   /* sanctioned: the white light is part of the drawing and not a colour of the theme */
 }
 @media (prefers-reduced-motion: reduce) {
   .c-topbar__title[data-season-live] .c-seasonal__face,
@@ -575,10 +575,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   display: flex;
   align-items: center;
   justify-content: space-around;
-  /* iOS edge-to-edge (iOS-1/3/4): the bar owns the home-indicator region — surface
-     paints under it, items stay above (border-box height grows by the inset).
-     env() = 0 on Windows/desktop/Android; the --rail desktop variant overrides
-     height anyway and env() is 0 there. */
+  /* The bar owns the area of the home bar: its colour goes down under it, and the items stay above. The height
+     grows by the inset; where there is none it is 0. */
   height: calc(var(--layout-bar-bottom) + var(--safe-bottom, 0px));
   padding-bottom: var(--safe-bottom, 0px);
   padding-inline: var(--spacing-8);
@@ -607,11 +605,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-height: var(--size-target-min);
   justify-content: center;
   position: relative;
-  /* select/deselect ink fade (durations zero out under prefers-reduced-motion
-     via token override); the pill itself lives on ::before below.
-     background-color + transform = the #343 press release, declared here rather
-     than in base.css: a base.css rule strong enough to win replaces this shorthand
-     and the ink fade dies while the ::before pill keeps animating (#346). */
+  /* The ink of the icons fades. background-color and transform are the end of a press (base.css) and stand
+     here, because `transition` is a shorthand: a rule in base.css that wins would remove the fade of the ink.
+     The pill is on ::before. */
   transition: color var(--duration-200) var(--easing-standard),
               background-color var(--duration-200) var(--easing-standard),
               transform var(--duration-200) var(--easing-standard);
@@ -642,10 +638,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 @media (hover: hover) and (pointer: fine) {
   .c-bottomnav__item:hover { background: var(--surface-interactive-hover); }
   .c-bottomnav__item[aria-current]:hover { background: transparent; }
-  /* ★ #1007 (D-08d, Damir: "the selected Account item rendered solid blue in dark"): the pointer
-     is still ON the item right after the click, and dark --surface-action-tonal-hover is
-     primary-600 — the SOLID action blue — so the current item turned solid until the mouse
-     left. The current item is where you are; it keeps its tonal pill under the pointer. */
+  /* The current item keeps its pale pill under the pointer: the pointer is still on it after the click, and in
+     dark the hover colour is the solid action blue. */
   .c-bottomnav__item[aria-current]:hover::before { background: var(--surface-action-tonal-default); }
 }
 .c-bottomnav__item:active { background: var(--surface-interactive-pressed); }
@@ -684,9 +678,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
   position: relative; /* paint above the ::before pill (iconwrap is already positioned) */
-  /* font-weight animates on variable fonts (ours are); older WebViews snap — acceptable
-     degrade. Animating weight re-runs layout per frame — accepted cost per audit review
-     (4 items, 200ms, mobile scale) */
+  /* The weight animates only with a variable font; elsewhere it jumps, which is accepted. */
   transition:
     color var(--duration-200) var(--easing-standard),
     font-weight var(--duration-200) var(--easing-standard);
@@ -696,11 +688,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-weight: var(--font-weight-bold);
 }
 
-/* unread indicator (Figma "indicator") — sits on the icon corner.
-   18px badge + item max-width: 96px are magic values pending size/* tokens at next Figma sync.
-   Error role, NOT action (#48): action-blue vanished against the selected tonal pill +
-   filled icon (same hue family); error reads on every nav surface = badge convention.
-   Ring = bar surface via box-shadow (no layout shift), separates badge from pill/icon. */
+/* The unread count on the corner of the icon. It is red and not blue: blue would vanish against the pill of the
+   selected item. The ring in the colour of the bar is a shadow, so it moves nothing. */
 .c-bottomnav__badge {
   position: absolute;
   top: -6px;
@@ -710,9 +699,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   padding-inline: var(--spacing-4);
   border-radius: var(--radius-full);
   background: var(--surface-error);
-  /* ★ #46 r2 C1: error fill, not the action blue (the comment above says so) — dark
-     --error-400 #f1786e took the on-action white at 2.63:1 on an 11px BOLD count, the
-     smallest type in the census. --text-neutral-on-error = 6.72:1 dark / 6.36:1 light. */
+  /* The ink of the error fill (6.72:1 in dark, 6.36:1 in light): the white of the action fill reads 2.63:1 on
+     the light red of the dark theme, and this is the smallest text of the app. */
   color: var(--text-neutral-on-error);
   box-shadow: 0 0 0 2px var(--surface-bottombar);
   font-size: var(--font-size-label-xs);
@@ -729,39 +717,29 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   object-fit: cover;
 }
 
-/* ————————————————————————————————————————————————————————————————————————
-   RAIL VARIANT (desktop-split-spec §6e.1, DECISIONS #232 ④) — the same nav
-   turned into a LEFT column on desktop shells (`createBottomNav({variant:
-   'rail'})`). Dials = the demo's consolidated round-4 state (spec §6c ①/§6d
-   ③⑭): 84px column · gap 32 · quieter resting ink · 22px icons · pill = the
-   whole item at radius-12, gentle scale-in · crossfade fades IN PLACE.
-   Additive — the mobile base above is untouched; free-fn API unaffected.
-   NOT a viewport query: the shell opts in per-platform (:root[data-desktop]
-   is constant across resize, #227/#228). */
+/* ────────────────────────────────────────────────────────────────────────
+   The rail: the same bar as a column on the left (createBottomNav with variant 'rail'). The pill is the whole item with
+   round corners and grows in gently; the filled icon fades in at its place. The shell asks for it by platform
+   (:root[data-desktop]), never by a viewport query. */
 .c-bottomnav--rail {
   flex-direction: column;
   justify-content: flex-start;
   height: 100%;
-  width: var(--layout-rail-width);   /* Damir F5 r2: 84 compressed the pane at min-width — TG-class 72.
-                                        W2: tokenized — the shells inset their full-viewport covers by
-                                        the SAME value so the rail is never covered (tokens.css §layout) */
-  gap: var(--spacing-24);       /* r2: tighter with the logo on top (was 32) */
+  width: var(--layout-rail-width);   /* the shells inset their full-window pages by the same token, so that the rail is never covered */
+  gap: var(--spacing-24);
   padding-block: var(--spacing-16);
   padding-inline: var(--spacing-4);
   border-top: 0;
-  /* r3 (Damir): rail↔pane hairline matches the pane↔pane divider (neutral/03) */
+  /* The line between the rail and the pane equals the line between two panes. */
   border-inline-end: var(--outline-width-1) solid var(--outline-neutral-03);
   position: static;             /* a side column doesn't stick to the bottom */
 }
-/* brand mark pinned at the rail top (desktop; Damir F5 r2 — the topbar shows a
-   plain screen title instead). Decorative: aria-hidden, not a button. */
+/* The mark at the top of the rail; the top bar shows a plain title there. Decoration: hidden from screen
+   readers and not a button. */
 .c-bottomnav__logo {
   display: flex;
   justify-content: center;
-  /* ★ L18 (Damir, 2026-08-31): the rail mark is the desktop's logotype, so it takes the
-     logotype ROLE, not the generic accent. Light is unchanged to the pixel —
-     --icon-accent was --accent-600 and the role resolves to --primary-600, and both are
-     the same primitive, --brand-600. Dark goes neutral-01 with the topbar wordmark. */
+  /* The mark is a logotype, so it takes that role and not the general accent. */
   color: var(--text-logotype);
   padding-block: var(--spacing-4) var(--spacing-8);
 }
@@ -772,23 +750,21 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   width: 100%;
   max-width: none;
   padding-block: var(--spacing-8);
-  color: var(--icon-neutral-02);            /* quieter resting ink (§6c ①) */
+  color: var(--icon-neutral-02);            /* a quieter ink at rest */
 }
 .c-bottomnav--rail .c-bottomnav__label { color: var(--text-neutral-02); }
 .c-bottomnav--rail .c-bottomnav__icon,
 .c-bottomnav--rail .c-bottomnav__icon--filled { width: 22px; height: 22px; }
-/* selected pill = the WHOLE item (round 4): rounded rect, gentle scale-in */
+/* The selected pill is the whole item: a rounded shape that grows in gently. */
 .c-bottomnav--rail .c-bottomnav__item::before {
   border-radius: var(--radius-12);
   transform: scale(0.9);
 }
 .c-bottomnav--rail .c-bottomnav__item[aria-current]::before { transform: scale(1); }
-/* selected ICON ink — must re-assert over the rail's quieter resting ink: the
-   base [aria-current] rule ties with it on specificity (0,2,0) and the rail
-   section comes LATER in the file, so without this the selected glyph rendered
-   GREY (Damir F5 r3). The selected label already wins via the base (0,3,0) rule. */
+/* The ink of the selected icon again: the quieter ink above has the same weight as the base rule and comes
+   later, so without this the selected icon would be grey. */
 .c-bottomnav--rail .c-bottomnav__item[aria-current] { color: var(--icon-action-default); }
-/* hover rides the PILL layer, not the item background (§6c ①) */
+/* The hover is on the pill layer, not on the ground of the item. */
 @media (hover: hover) and (pointer: fine) {
   .c-bottomnav--rail .c-bottomnav__item:hover { background: transparent; }
   .c-bottomnav--rail .c-bottomnav__item:not([aria-current]):hover::before {
@@ -803,25 +779,21 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   transform: scale(1);
   background: var(--surface-interactive-pressed);
 }
-/* filled-twin crossfade FADES IN PLACE (§6d ③ re-enable + ⑪): transform:none in
-   BOTH states so the twin can't slide against the pill on first paint */
+/* The filled icon fades in where it is: no transform in either state, so that it cannot slide against the pill. */
 .c-bottomnav--rail .c-bottomnav__icon--filled,
 .c-bottomnav--rail .c-bottomnav__item[aria-current] .c-bottomnav__icon--filled { transform: none; }
 
-/* ★ #922 (Session AC): THE LANDSCAPE RAIL — the same variant class, toggled at RUNTIME by
-   attachLandscapeRail (bottomnav.js) on an Android phone under the DEVICE flag (#922), with
-   the root carrying data-landscape-rail for the shell's layout. The desktop rail is chrome
-   with no system bars beside it; this one sits between three: the status bar above (the top
-   inset), the gesture/nav bar below (--safe-bottom) and, on a rotation that puts the 3-button
-   bar or a cutout on the LEFT edge, --safe-left at its inline-start. Tighter than the desktop
-   dials (gap 24 → 12, block padding 16 → 8): 412 px of height holds four items only so. */
+/* The rail on a phone in landscape: the same class, set at run time by attachLandscapeRail (bottomnav.js), with
+   data-landscape-rail on the root. It stands between the system bars, so it takes the insets at the top, the
+   bottom and the left. It is tighter than the desktop rail, because a low screen would not hold four items
+   otherwise. */
 :root[data-landscape-rail] .c-bottomnav--rail {
   width: calc(var(--layout-rail-width) + var(--safe-left, 0px));
   gap: var(--spacing-12);
   padding-block: calc(var(--spacing-8) + var(--safe-top, 0px)) calc(var(--spacing-8) + var(--safe-bottom, 0px));
   padding-inline: calc(var(--spacing-4) + var(--safe-left, 0px)) var(--spacing-4);
   justify-content: center;      /* four items float mid-column, not a top-heavy stack */
-  justify-content: safe center; /* #926 (r-review MINOR-3): with the keyboard up the column is ~200 px — plain center overflows BOTH ends */
+  justify-content: safe center; /* `safe`: with an open keyboard the column is too low, and a plain center would cut both ends */
   overflow-y: auto;
 }
 
@@ -1028,15 +1000,15 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/chatlist-item.css">
-/* Chat list row family — token-exact per docs/chat-list-spec.md.
-   Unread: NO tint (DECISIONS.md #33) — weight steps up + indicator. */
+/* The rows of the chats list (docs/chat-list-spec.md). An unread row has no tint: its name gets heavier and a
+   badge stands at the end. */
 
 .c-chatlist-item {
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
   width: 100%;
-  padding: var(--row-pad-y) var(--spacing-12);   /* ★ #1063: 14 on mobile (was 11, Session I sheet 2); desktop 8 (the #226 override below) */
+  padding: var(--row-pad-y) var(--spacing-12);   /* 14px on phones; desktop has its own value below */
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -1045,48 +1017,29 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   -webkit-tap-highlight-color: transparent;
   /* 100ms intentional: micro-interaction duration for row hover (token comment "100ms micro: hover") */
   transition: background-color var(--duration-100) var(--easing-standard);
-  /* 5c-ii (2026-08-24): the centre-out press fill MOVED to a compositor ::before
-     layer, defined centrally in base.css (the background-size image repainted on
-     the main thread and stalled mid-sweep on device). Nothing press-related lives
-     here any more; state rules below set background-COLOR only, as before. */
+  /* The press fill is on the ::before layer (base.css). The state rules below set only the background colour. */
 }
-/* dual-pane ACTIVE chat — the neutral interactive-selected (primary-900 in dark)
-   was barely visible on the near-black canvas; use the action-tonal surface so the
-   open conversation reads clearly (Damir 2026-07-07). */
-/* N56 (the #236 marker dial, given 2026-08-17): pinned rows carry a VERY light
-   brand-tinted wash so a pin reads at rest (the 16px glyph alone was easy to
-   miss). Ladder: selected > pinned > hover — the selected rule below wins by
-   source order + the :not() guards; the hover rule keeps its hands off pinned
-   rows entirely (the #353 selected-row grammar: a state-tinted row keeps its
-   own wash under the cursor). background-COLOR only — the press-sweep image
-   lives on the base rule and must survive (A5 #348). */
+/* The open chat in the two-pane view takes the action tone, because the neutral "selected" step can hardly be
+   seen on the dark ground. */
+/* A pinned row has a light wash. Order: selected, then pinned, then hover. The selected rule wins by the order
+   in this file and by the :not() guards; the hover rule leaves a pinned row alone. */
 .c-chatlist-item[data-pinned]:not([aria-current]) { background-color: var(--surface-pinned); }
 .c-chatlist-item[aria-current] {
   background-color: var(--surface-action-tonal-default);
-  /* 5c-ii: the selected row's tonal-pressed fill now rides the base.css ::before
-     layer ([data-pressed="row"][aria-current]::before) — no image swap here. */
+  /* the press fill of a selected row is in base.css ([data-pressed="row"][aria-current]::before) */
 }
 @media (hover: hover) and (pointer: fine) {
-  /* ★ #353 (Damir, F5 video 2026-08-16): a SELECTED row gets NO hover tint — it
-     stays on its own tonal-default under the cursor. The old tonal-hover paint
-     was primary-600 in dark = the filled BUTTON surface (D-16 cause B); this
-     removal supersedes fix B AND the fix-C token re-dial for rows.
-     :not([aria-current]) is LOAD-BEARING: without it this later rule would beat
-     the selected [aria-current] paint by source order at equal specificity and
-     hover the selected row GREY.
-     ⚠ This rule must stay TRANSITION-FREE: at (0,3,0) it out-specifies the
-     base.css reduced-motion kill at (0,2,1) — a transition added here silently
-     escapes reduced motion (the audit B-4 trap fix B fell into). */
+  /* A selected row has no hover. The guard :not([aria-current]) is needed: this later rule would otherwise beat
+     the selected paint and turn the row grey. Do not add a transition here: at (0,3,0) this rule beats the
+     reduced-motion rule of base.css, so the transition would escape it. */
   .c-chatlist-item:hover:not([aria-current]):not([data-pinned]) { background-color: var(--surface-interactive-hover); }
-  /* ★ #1171: [data-hover] = the row the mouse is ON, rebuilt by a live update (chatlist-item.js carryRowHover) —
-     the new node is not :hover until WebView2 re-hit-tests, and without this the row flashed off (~230 ms).
-     The SAME guards and paint as the :hover rule above (a separate rule: keep them in step). */
+  /* [data-hover] marks the row under the mouse when a live update has replaced it (carryRowHover in
+     chatlist-item.js): the new element is not :hover until the browser tests again, and the row would flash.
+     Same guards and paint as the rule above; keep them equal. */
   .c-chatlist-item[data-hover]:not([aria-current]):not([data-pinned]) { background-color: var(--surface-interactive-hover); }
 }
-/* 5c-i/ii: the :active fill mirrors are REMOVED (they were background-size flips).
-   pressable.js owns the whole press lifecycle, including the paint delay that stops
-   rows lighting up mid-scroll — a CSS mirror would bypass that delay on iOS, where
-   :active applies on touchstart and never cancels on scroll. */
+/* No :active rule here: pressable.js owns the press and waits a moment before it paints, so that a scroll does
+     not light up rows. On iOS :active starts at the touch and stays on during a scroll. */
 
 .c-chatlist-item__content {
   display: flex;
@@ -1096,25 +1049,20 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 
 .c-chatlist-item__name {
-  font-size: var(--row-name-size);           /* ★ Session I (sheet 2): 17 mobile / 14 desktop — was body-lg */
+  font-size: var(--row-name-size);
   line-height: var(--row-name-line-height);
   letter-spacing: var(--tracking-body-lg);
-  font-weight: var(--row-name-weight);       /* ★ Session I: semibold at rest (#735⑤/⑦ "names +1–2 weights") · ★ Session J: Medium at rest, Damir (tokens.css) */
+  font-weight: var(--row-name-weight);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.c-chatlist-item[data-unread] .c-chatlist-item__name { font-weight: var(--row-name-weight-unread); }   /* ★ Session I: bold when unread (was semibold) · ★ Session J: semibold (Damir) */
+.c-chatlist-item[data-unread] .c-chatlist-item__name { font-weight: var(--row-name-weight-unread); }
 
-/* ★ Session X (Damir 2026-09-17: "the timestamp and status must align top with the name —
-   it's centered, so it moves depending on the unread indicator or muted"): the trailing
-   column was justify-content:center with a spacing-4 gap, so a row WITH indicators put the
-   time ~12 px higher than a row without. Now the column mirrors the content column's two
-   line boxes exactly — line 1 (time + status) is the name's line-height tall, line 2 (the
-   indicators) is the excerpt's — and it is ALWAYS both lines tall, indicators or not. Both
-   columns are then centred in the row by the same rule, so the time sits on the name's
-   line in every row, and the indicators on the excerpt's. */
+/* The column at the end has the two line boxes of the text column: the time and the ticks on the line of the
+   name, the badges on the line of the excerpt. It is always two lines high, so the time stands on the same line
+   in every row, with badges or without. */
 .c-chatlist-item__right {
   display: flex;
   flex-direction: column;
@@ -1132,21 +1080,18 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   color: var(--icon-neutral-03);
 }
 .c-chatlist-item__time {
-  font-size: var(--row-time-size, var(--font-size-body-sm));             /* ★ Session J (A7): 12 mobile, measured against TG — tokens.css */
+  font-size: var(--row-time-size, var(--font-size-body-sm));
   line-height: var(--row-time-line-height, var(--line-height-body-sm));
   letter-spacing: var(--tracking-body-sm);
   color: var(--text-neutral-02);
 }
-/* ★ #1088 (Damir 2026-10-01: "make the timestamp of an unread chat blue, like Telegram and WhatsApp"): the time
-   takes the unread badge's colour (--surface-accent → the same step as --text-accent: light brand-600 on the list
-   ground ≈ 6:1, dark brand-300 ≈ 9:1 — AA for 12px). A MUTED row keeps it grey, as its badge is grey. */
+/* The time of an unread chat has the colour of its badge (6.7:1 in light, 9.3:1 in dark). A muted row keeps it
+   grey, as its badge is grey. */
 .c-chatlist-item[data-unread]:not([data-muted]) .c-chatlist-item__time { color: var(--text-accent); }
 .c-chatlist-item__indicators { display: flex; align-items: center; height: var(--line-height-body-sm); gap: var(--spacing-4); }
-/* ★ #1090 (Damir 2026-10-01: "the status icons, the unread count, the muted and @ indicators in the chats row
-   slightly bigger; the timestamp stays"): +2 px on each, scoped to the CHATS ROW — the bubbles share
-   createStatusIcon and the channel sheet shares createIndicator, and they keep their size. The svg width/height
-   ATTRIBUTES stay at the shared default; these rules out-rank them. The line boxes do not move (the badge is
-   centred in the indicator line; on desktop's 18 px line it overflows 1 px each way, into the row padding). */
+/* The ticks and the badges are 2px larger in the chats list than elsewhere: createStatusIcon and
+   createIndicator are shared with bubbles and other lists, which keep their size. These rules beat the width
+   and height attributes of the svg. */
 .c-chatlist-item__meta .c-status-icon { width: 18px; height: 18px; }
 .c-chatlist-item__indicators .c-indicator { min-width: 20px; height: 20px; font-size: 13px; line-height: 18px; }
 .c-chatlist-item__indicators .c-indicator[data-variant="mention"] { min-width: auto; }
@@ -1156,21 +1101,14 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* —— status icon tones —— */
 .c-status-icon { flex: none; }
 .c-status-icon[data-tone="neutral"] { color: var(--icon-neutral-03); }
-.c-chatlist-item .c-status-icon[data-tone="neutral"] { opacity: var(--tick-delivered-opacity, 1); } /* ★ A11 (#1129, Damir dark screenshot: "sent and delivered are not the same"): SENT shares delivered's faded weight on the list — a full-weight single tick read STRONGER than delivered; READ alone pops (colour). Scoped to the LIST row — the global neutral rule above stays full weight */
-.c-status-icon[data-tone="delivered"] { color: var(--icon-neutral-03); opacity: var(--tick-delivered-opacity, 1); } /* list surface: delivered stays neutral and FADES (#1041); the sent bubble overrides colour and opacity (message-bubble.css E1) */
-.c-status-icon[data-tone="read"] { color: var(--icon-tick-read); }   /* ★ #1047: brand-500 (Damir picked C) — was the #1041 green */
-/* ★ #1042 (#46 r2): a SELECTED desktop row's tint drops the faded tick under 3:1 — it keeps full opacity */
+.c-chatlist-item .c-status-icon[data-tone="neutral"] { opacity: var(--tick-delivered-opacity, 1); } /* "sent" is as quiet as "delivered" in this list, so that only "read" stands out; elsewhere the neutral tick keeps its full strength */
+.c-status-icon[data-tone="delivered"] { color: var(--icon-neutral-03); opacity: var(--tick-delivered-opacity, 1); } /* in the list "delivered" is quiet; a sent bubble sets its own colour and opacity (message-bubble.css) */
+.c-status-icon[data-tone="read"] { color: var(--icon-tick-read); }
+/* On the tint of a selected row a quiet tick would fall under 3:1, so it keeps its full strength. */
 .c-chatlist-item[aria-current] .c-status-icon[data-tone="delivered"] { opacity: 1; }
-.c-chatlist-item[aria-current] .c-status-icon[data-tone="neutral"] { opacity: 1; }   /* ★ A11: the neutral tick takes the same selected-row exception */
-/* ★ #1041 (Damir 2026-09-29, screenshots: "read and delivered are hard to distinguish" on the chat
-   list): the read tick was --icon-accent, a dark blue sitting at nearly the same lightness as the
-   neutral-03 grey in light, and a pale blue beside a pale grey in dark. It takes the success GREEN
-   now — the colour a read tick already has inside a bubble (#68 "read = success-green checks"), so
-   read means one colour everywhere, and a hue step (green vs grey) instead of a near-lightness one.
-   ★ Session X (Damir 2026-09-17, second ruling the same day): the ticks keep ONE weight — COLOUR
-   is the only differentiator (delivered = neutral-03, read = green since #1041). A heavier read tick
-   (a CSS stroke around the filled glyph) shipped for one build and was REVERSED on his word;
-   #877. Nothing here may thicken, enlarge or restyle a tick by state. */
+.c-chatlist-item[aria-current] .c-status-icon[data-tone="neutral"] { opacity: 1; }
+/* The ticks have one weight and one size; colour alone tells "delivered" from "read". Do not make a tick
+   thicker or larger for a state. */
 .c-status-icon[data-tone="failed"] { color: var(--icon-error); }
 
 /* —— indicator —— */
@@ -1190,9 +1128,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   background: var(--surface-accent);
   color: var(--text-neutral-inverse-01);
 }
-/* #108 (Damir): mention = PLAIN at glyph, action ink, no circle — a distinct
-   shape from the numeric count circle, so the two scan differently and can
-   coexist on one row */
+/* A mention is a plain @ in the action ink, with no circle, so that it differs from the round count beside it. */
 .c-indicator[data-variant="mention"] {
   background: transparent;
   color: var(--icon-action-default);
@@ -1204,8 +1140,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   background: var(--surface-neutral-04);
   color: var(--text-neutral-02);
 }
-/* ★★ #1148 (4) the reaction heart (Damir: "a heart in a neutral or very light blue circle"): the selected-row tint
-   (--surface-select-row, mode-aware) + the action ink — never the count's saturated fill */
+/* A reaction is a heart in a pale blue circle, never in the full colour of the count. */
 .c-indicator[data-variant="reaction"] {
   background: var(--surface-select-row);
   color: var(--icon-action-default);
@@ -1220,11 +1155,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   align-items: center;
   gap: var(--spacing-4);
   min-width: 0;
-  /* #231b (Damir F5): excerpt rode body-md — after the #227 dial repurposed
-     body-md for BUBBLES (desktop 15px) the excerpt rendered BIGGER than the
-     body-lg row name (desktop 14px). Excerpts belong on body-sm (the #226/#227
-     dial's stated intent: "body-sm = excerpts") → desktop 13 < name 14,
-     mobile 14 < name 18. */
+  /* smaller than the name of the row, on phones and on desktop */
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   letter-spacing: var(--tracking-body-sm);
@@ -1237,7 +1168,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   white-space: nowrap;
 }
 .c-chatlist-item[data-unread] .c-excerpt__text { font-weight: var(--font-weight-semibold); }
-/* ★ S8 (#1236): the reply excerpt's spoken prefix ("Reply:") — read by screen readers, never painted */
+/* The spoken "Reply:" before an excerpt: for screen readers only. */
 .c-excerpt__sr {
   position: absolute;
   width: 1px;
@@ -1246,11 +1177,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* #944: the group/bot-room sender ("George:") — one step darker than the excerpt, the
-   name capped so the message itself always keeps room, the colon outside the ellipsis so
-   it never gets cut. ★ S9 U-05 (#1247, audit U-05: "Han … :"): the name NO LONGER SHRINKS
-   with a long message (flex-shrink 0 — a short name is always whole) and the cap is 40% of
-   the line (was 60% with shrink), so a long name stops at 40% and the message keeps ≥ 60%. */
+/* The sender in a group ("George:"), one step darker than the excerpt. A short name is always whole; a long one
+   stops at 40 % of the line, so that the message keeps the rest. The colon stands outside the part that is cut. */
 .c-excerpt__sender {
   display: flex;
   flex: 0 0 auto;
@@ -1266,8 +1194,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .c-excerpt__mention { color: var(--text-action-default); }
 .c-excerpt[data-type="typing"] .c-excerpt__text { color: var(--text-action-default); }
-/* ★ #1082: the peer-typing dots in the row — the topbar's three-dot wave (typing-indicator.css owns the
-   keyframes and the reduced-motion stop), 4px on the action ink, never shrinking under the ellipsis. */
+/* "is typing": the three dots of the top bar (typing-indicator.css has the keyframes and the stop under reduced
+   motion). */
 .c-excerpt__typing {
   display: inline-flex;
   flex: none;
@@ -1280,20 +1208,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   height: 4px;
   background: currentColor;
 }
-/* M5 outgoing contact request — "Request sent" reads as a status, typing tone.
-   #273: request-done ("Contact Accepted") keeps the SAME look — only the pending
-   semantics differ (filter/chip exclude it via the distinct excerpt kind). */
+/* Something that happened, and not a text, is written in the action colour: a request that was sent or
+   accepted, "you are now connected", a file, a reaction, an app invite. */
 .c-excerpt[data-type="request"] .c-excerpt__text,
 .c-excerpt[data-type="request-done"] .c-excerpt__text,
-/* ★★ AUG (Damir 2026-08-30): the "you are now connected with X" tail reads in the ACTION
-   colour so a brand-new contact stands out in the list. Same treatment the request rows
-   already carry — one grammar for "something happened with this contact", not a third. */
 .c-excerpt[data-type="connected"] .c-excerpt__text,
-/* ★ Session I (#731/#735 "blue event-excerpt canon" — Damir on device): the SPECIFIC
-   excerpts — file sent · reacted · app invite · connected — paint in the action colour
-   like the connected line, ONE list, one tint. Payments keep their own money tint,
-   calls their own (missed = error); plain text stays neutral. "X left the group" joins
-   this list only once #215 has verified on device that a leave emits a message at all. */
 .c-excerpt[data-type="file"] .c-excerpt__text,
 .c-excerpt[data-type="reaction"] .c-excerpt__text,
 .c-excerpt[data-type="app-invite"] .c-excerpt__text { color: var(--text-action-default); }
@@ -1304,14 +1223,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-excerpt[data-type="app-invite"] svg { color: var(--icon-action-default); }
 .c-excerpt[data-type="call-missed"] { color: var(--text-error); }
 .c-excerpt[data-type="call-missed"] svg { color: var(--icon-error); }
-/* ★ #602 (row 16): DECLINED reads in the ordinary excerpt ink, not the missed-call red.
-   A missed call is something that happened to you; a declined call is something you
-   chose. Red would report your own decision back to you as a problem. */
+/* A declined call is not red: the user chose it. Red is for a missed call. */
 .c-excerpt[data-type="call-declined"] svg { color: var(--icon-neutral-02); }
 .c-excerpt__draft { color: var(--text-error); font-weight: var(--font-weight-semibold); }
 
-/* #109 staged handshake — row is un-openable until secured; the typing-style
-   excerpt reads "Establishing a quantum-secure handshake…" and gently pulses. */
+/* While the keys of a new contact are being exchanged the row cannot be opened, and its excerpt pulses. */
 .c-chatlist-item[data-handshaking] { cursor: default; }
 .c-chatlist-item[data-handshaking] .c-excerpt__text { animation: c-handshake-pulse 1.4s var(--easing-standard) infinite; }
 @keyframes c-handshake-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
@@ -1320,37 +1236,33 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 
 
-/* B3/R3 — desktop row rhythm (#226): 48px avatar + 2×8px padding ≈ 64px rows
-   (Telegram-class density; font-size-audit §2). Mobile keeps spacing-12.
-   #228: trigger = platform flag (shell boot), not viewport — constant on resize. */
+/* Desktop rows are denser: a 48px avatar and 2 × 8px. The key is the platform flag, so the height does not
+   change while the window is resized. */
 :root[data-desktop] .c-chatlist-item { padding-block: var(--spacing-8); }
 
-/* ★ DT-1 A (Damir 2026-10-12, the "Spixi v1 Desktop Additions" render) — DESKTOP ROWS ARE INSET, ROUNDED SHAPES. The
-   selected, pinned, hovered and pressed paints (and the base.css press layer, border-radius: inherit) sit inside an
-   8 px gutter with the radius-12 corner the #268 menu-source row already uses. Avatars, sizes and weights do not move
-   (#227). The phone keeps full-bleed rows (no rule outside :root[data-desktop]). */
+/* Desktop rows are inset, rounded shapes: every state is painted inside an 8px gutter, and the press layer
+   follows the corners. Phones keep rows of full width. */
 :root[data-desktop] .c-chatlist-item {
   width: auto;
   margin-inline: var(--spacing-8);
-  margin-block: 1px;   /* ★ #1393 (WALK DT-1, Damir: "when pinned there's no space between"): a 2 px gap between two rounded rows */
+  margin-block: 1px;   /* 2px between two rounded rows, so that two pinned rows do not run together */
   border-radius: var(--radius-12);
 }
-/* #46 r1 (A-4): a request card in the same list takes the same gutter + corner, so its avatar and name stay in the rows'
-   column (they sat 8 px left of the inset rows) */
+/* A request card in the same list has the same gutter and corners, so that its avatar and name stand in the
+   column of the rows. */
 :root[data-desktop] .c-chats-list > .c-contact-request {
   margin-inline: var(--spacing-8);
-  margin-block: 1px;   /* ★ #1393: the rows' gap */
+  margin-block: 1px;   /* as the rows */
   border-radius: var(--radius-12);
 }
 
-/* ★ DT-1 A — THE DESKTOP HOVER ACTIONS (chats-shell.js wrapChatRowActions): a .c-chatlist-row wrapper holds the row
-   button and, as its sibling, the action bar (pin / mute / chat info / more). Shown ONLY for a fine pointer on desktop
-   (#43): never on touch, never by keyboard focus (the buttons are pointer accelerators; the keyboard path is the row
-   menu). A handshaking row is wrapped with NO action (data-acts="0": no bar, its time stays). While it shows, the time and the badges give way, and the text column stops short of the bar (data-acts =
-   the number of buttons, so the reserve fits the bar). The wrapper is the hover unit, so the row keeps its hover paint
-   while the pointer is on a button, and a live row replace carries it (#1171: [data-hover] on the wrapper). */
+/* The hover actions on desktop (wrapChatRowActions in chats-shell.js): a wrapper holds the row and, beside it,
+   the bar with pin, mute, chat info and more. Only for a mouse; the keyboard has the row menu. While the bar
+   shows, the time and the badges give way, and the text stops before the bar: data-acts is the number of
+   buttons (0: no bar). The wrapper is what is hovered, so the row keeps its hover while the pointer is on a
+   button. */
 .c-chatlist-row { position: relative; display: flex; flex-direction: column; }
-.c-chatlist-row__acts { display: none; pointer-events: none; }   /* #46 r1 (A-3): the bar's gaps fall through to the row (open / right click) */
+.c-chatlist-row__acts { display: none; pointer-events: none; }   /* a click between the buttons goes to the row */
 .c-chatlist-row__act {
   display: inline-flex;
   align-items: center;
@@ -1375,8 +1287,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
     align-items: center;
     gap: var(--spacing-2);
   }
-  /* #46 r1 (A-6): VISUALLY hidden, not display:none — the time and the unread count stay in the row's accessible name
-     (a screen reader with mouse tracking still hears them); out of the flow, so the text column's reserve is the bar */
+  /* Hidden from the eye only: the time and the unread count stay in the name that a screen reader says. Out of
+     the flow, so that the text keeps only the space of the bar free. */
   :root[data-desktop] .c-chatlist-row:not([data-acts="0"]):hover > .c-chatlist-item .c-chatlist-item__right,
   :root[data-desktop] .c-chatlist-row:not([data-acts="0"])[data-hover] > .c-chatlist-item .c-chatlist-item__right {
     position: absolute;
@@ -1399,47 +1311,41 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
      and paint as the .c-chatlist-item:hover rule above (keep them in step; transition-free, see that rule) */
   :root[data-desktop] .c-chatlist-row:hover > .c-chatlist-item:not([aria-current]):not([data-pinned]),
   :root[data-desktop] .c-chatlist-row[data-hover] > .c-chatlist-item:not([aria-current]):not([data-pinned]) { background-color: var(--surface-interactive-hover); }
-  /* ★ #1393 (WALK DT-1, Damir: "hover looks same as pinned"): on desktop a PINNED row shows the pointer too — the pinned wash,
-     stronger. Supersedes N56's "the hover keeps its hands off pinned rows" for the desktop wrapper only (the phone has no
-     hover); the selected row still keeps its own paint (#353). */
+  /* On desktop a pinned row shows the pointer too, with a stronger wash of its own; a selected row keeps its
+     paint. */
   :root[data-desktop] .c-chatlist-row:hover > .c-chatlist-item[data-pinned]:not([aria-current]),
   :root[data-desktop] .c-chatlist-row[data-hover] > .c-chatlist-item[data-pinned]:not([aria-current]) { background-color: var(--surface-pinned-hover); }
   .c-chatlist-row__act:hover { background: var(--surface-interactive-pressed); color: var(--icon-neutral-01); }
 }
 
-/* ★ #1390 (Damir 2026-10-13, the "Spixi Desktop Row Density" render, picked all three) — THE DESKTOP LIST DENSITY.
-   Settings › Chat appearance › List density writes spixi.chat.listdensity; home.html's head ladder sets
-   :root[data-row-density] = comfortable | compact | dense (absent / anything else = comfortable) and, under dense, holds
-   :root[data-preview-lines] at '1' (a dense row is ONE line, so the 2-line flow below never meets it). DESKTOP ONLY: every
-   rule is under :root[data-desktop]; the phone list never changes. Comfortable = today (48 avatar, 2 × 8 padding = 64).
-   Compact = a 40 avatar (56). Dense = a 32 avatar, 2 × 6 padding, the name, the preview, the badges and the time on ONE
-   line (44). Font sizes and weights do not move (#227); request cards and the section heads keep their size. */
+/* The density of the list on desktop (Chat appearance → List density): the head script of home.html sets
+   data-row-density. Comfortable: a 48px avatar, a row of 64px. Compact: 40 and 56. Dense: 32 and 44, with
+   everything on one line; the head script then also sets the preview to one line. Font sizes and weights do not
+   change. */
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] { width: var(--size-avatar-40); height: var(--size-avatar-40); }
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] .c-avatar__initials { font-size: 15px; }   /* the 40 step (avatar.css) */
-/* #46 r1 A-M3: the placeholder glyph (group / person, avatar.js: 0.55 × the size, set as svg attributes) follows the disc */
+/* The placeholder glyph follows the size of the disc (0.55 of it, as in avatar.js). */
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] > svg { width: 22px; height: 22px; }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] > svg { width: 18px; height: 18px; }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item { padding-block: 6px; }   /* sanctioned: 32 + 2 × 6 = the 44 row */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] { width: var(--size-avatar-32); height: var(--size-avatar-32); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] .c-avatar__initials { font-size: 12px; }   /* the 32 step (avatar.css) */
-/* #46 r2 MINOR-1: the 32 step's #1001 shadow — NOT on hue 2 (sunflower), which keeps its own stronger shadow at every size */
-:root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"]:not([data-hue="2"]) .c-avatar__initials { text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }   /* sanctioned: the 32 step's #1001 legibility shadow, as avatar.css */
+/* The shadow of the initials at the 32px step, but not on hue 2 (sunflower), which keeps its stronger one at
+   every size. */
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"]:not([data-hue="2"]) .c-avatar__initials { text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }   /* sanctioned: the shadow of avatar.css at the 32px step */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] .c-avatar__dot { width: 10px; height: 10px; }   /* sanctioned: the dot stays avatar-relative */
-:root[data-desktop][data-row-density="dense"] .c-chatlist-item__content { flex-direction: row; align-items: center; gap: var(--spacing-8); }   /* #46 r1 A-N1: centre (the 20 / 18 px line boxes share it) — a baseline put a glyph-led preview 2 px high */
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item__content { flex-direction: row; align-items: center; gap: var(--spacing-8); }   /* centred: on a baseline an excerpt with a glyph would stand too high */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__name { flex: 0 1 auto; max-width: 55%; }   /* a long name leaves room for the preview */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__content > .c-excerpt { flex: 1 1 0; min-width: 0; }
-/* #46 r1 A-M2 → r2 NIT-1: the #944 / U-05 sender cap is 40% of the EXCERPT, which is short on a dense row ("Ge…: hey all").
-   max(40%, 7ch): a short name (≈ 7 characters) stays whole, and a long one still stops at 40% so the message keeps the rest */
+/* On a dense row the excerpt is short, so 40 % of it would cut even a short name: a name of about 7 letters
+   stays whole. */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-excerpt__sender { max-width: max(40%, 7ch); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__right { flex-direction: row-reverse; align-items: center; gap: var(--spacing-8); min-height: var(--row-name-line-height); }   /* the time at the end, the badges before it */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__indicators { height: var(--row-name-line-height); }
 
-/* ★ S10 P4 (#1254, Damir pick 2B, default 2 lines): "Message preview: 2 lines" (Chat appearance → home.html sets
-   :root[data-preview-lines]). The excerpt becomes ONE inline flow — the sender ("Han Solo: "), the kind glyph and the
-   text wrap together, clamped at 2 lines; a word too long for the line breaks anywhere. Every row keeps the 2-line
-   height (a one-line excerpt leaves the second line empty — the list does not jump row to row), and the trailing
-   column grows with it so the time stays on the name's line and the indicators on the first excerpt line. '1' (or no
-   attribute) = the single ellipsized line above, unchanged. Swipe panels are inset-block 0 — they follow the row. */
+/* The preview of two lines (Chat appearance; home.html sets data-preview-lines): sender, glyph and text run as
+   one text and are cut after two lines. Every row is two lines high, also with a short excerpt, so that the
+   list keeps its rhythm. The column at the end grows with it. */
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -1461,23 +1367,21 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: visible;
   white-space: normal;
 }
-/* ★ S10 #46 r1 (R3-2, security lens): the flex row isolated each part (flex items are blockified); the inline flow
-   does not — so the peer-chosen name and the peer text are bidi-ISOLATED here, and an RLO / RTL run in one can never
-   reorder the other, the colon or the glyph. */
+/* The name and the text come from the other side and each is isolated here: in one run of text, right-to-left
+   marks in one of them could reorder the other. */
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender-name,
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__text {
   unicode-bidi: isolate;
 }
-/* ★ S10 #46 r1 (R3-3): the S9 U-05 promise (a long name never hides the message) in the inline flow — a name over 24
-   grapheme clusters (chatlist-item.js SENDER_FLOW_MAX) SHOWS the capped "…" form from data-short; the full name stays
-   in the DOM, visually hidden, so it is the row's accessible name (and the title). The generated text has an empty
-   alt ("/ ''") where the engine supports it, so a screen reader does not read the name twice. */
-/* ★ S10 #46 r2 MINOR-1: only where the engine has the empty-alt `content: … / ''` (WebKit < 17.4 does not — iOS / Mac 15–17.3
-   would read the capped name AND the hidden full name to VoiceOver). Elsewhere the full name flows (no cap). */
+/* A very long name shows a shortened form from data-short (SENDER_FLOW_MAX in chatlist-item.js), so that the
+   message is not pushed out. The full name stays for screen readers, and the shown text has an empty
+   alternative, so that it is not read twice. */
+/* Only where the engine knows the empty alternative text; elsewhere a screen reader would say both names, so
+   there the full name is shown. */
 @supports (content: "x" / "") {
   :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender[data-short]::before {
     content: attr(data-short) / '';
-    unicode-bidi: isolate;            /* R3-2: the capped name is isolated like the full one (its own rule — a pseudo-element in a selector list) */
+    unicode-bidi: isolate;            /* isolated like the full name; its own rule, because a pseudo element cannot join the list above */
   }
   :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender[data-short] > .c-excerpt__sender-name {
     position: absolute;
@@ -1751,19 +1655,18 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/search-field.css">
-/* c-search-field — text-field/large specialization (docs/chip-search-spec.md,
-   DECISIONS #51). Permanent transparent border prevents the Figma default→hover
-   layout jump; focus fakes the spec's 2px border via box-shadow (no shift). */
+/* c-search-field (docs/chip-search-spec.md). The border is always there and transparent at rest, so that
+   nothing moves on hover; the focus gets its second pixel from a shadow. */
 
 .c-search-field {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  min-height: var(--size-target-min); /* Figma ≈40px — raised to touch minimum (#51) */
+  min-height: var(--size-target-min); /* the smallest touch size */
   padding: var(--spacing-8) var(--spacing-12);
   border: var(--outline-width-1) solid transparent; /* Figma: none; see header */
   border-radius: var(--radius-full);
-  background: var(--surface-input, var(--surface-neutral-02));   /* ★ Session J (Damir, members search in chat info: "no white background, hard to distinguish"): on a CARD the host overrides --surface-input to the on-card white (#150③); on a screen --surface-input IS neutral-02, so nothing else moves */
+  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to white, so that the field stands off it */
   /* glyph ink shares the placeholder's text token — one resting ink for the
      whole empty field (deliberate; icon-neutral-* would split the pair) */
   color: var(--text-neutral-02);
@@ -1773,16 +1676,13 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
               box-shadow var(--duration-100) var(--easing-standard);
 }
 
-/* #228 desktop density: pointer targets may go tighter than the 44px touch
-   minimum (TG search ≈32–36px). Mobile keeps --size-target-min. */
+/* Desktop: a pointer needs less than the 44px of a touch, so the field is lower. */
 :root[data-desktop] .c-search-field {
   min-height: 36px;
   padding-block: var(--spacing-4);
 }
 
-/* Figma text-field used outline-info (hover) + text-action-default (focus) as
-   borders — confirmed errors by Damir 2026-07-02; action OUTLINE roles are the
-   correct family (#51). Mirror back to Figma text-field/large. */
+/* The hover and the focus take the outlines of an action. */
 @media (hover: hover) and (pointer: fine) {
   .c-search-field:hover {
     background: var(--surface-neutral-03);
@@ -1796,14 +1696,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   box-shadow: 0 0 0 1px var(--outline-action-default); /* 1px border + 1px shadow ≈ spec 2px */
 }
 
-/* ★ BUG-3 — ACTIVE FILTER (Damir F5 2026-08-13: "I had active search bar stuff in").
-   A field holding a query is not a resting input: it is HIDING ROWS, so it stops
-   looking neutral and wears the ACTION outline permanently — not only while focused
-   — with the glyph and the clear affordance in action ink. Placed AFTER :hover and
-   :focus-within (equal specificity, source order decides) so the filtering state
-   out-ranks a passing hover; focus stays distinguishable because it adds the
-   box-shadow + surface change, which this rule does not touch.
-   Semantic tokens only; nothing here is density- or viewport-dependent. */
+/* A field with a query hides rows, so it keeps the outline and the ink of an action also without the focus. The
+   rule must stand after :hover and :focus-within, which have the same weight. The focus still shows, by its
+   shadow and its ground. */
 .c-search-field[data-active] {
   border-color: var(--outline-action-default);
   color: var(--text-action-default);
@@ -1826,8 +1721,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   caret-color: var(--text-action-default);
 }
 .c-search-field__input::placeholder { color: var(--text-neutral-02); opacity: 1; }
-/* sanctioned #51 deviation from the #23 ring: text fields show focus as the
-   container's action border+shadow (Figma text-field treatment), not the ring */
+/* sanctioned: a text field shows the focus with its own border and shadow and not with the ring */
 .c-search-field__input:focus { outline: none; }
 /* custom clear button is the affordance — hide the native WebKit one */
 .c-search-field__input::-webkit-search-cancel-button { display: none; }
@@ -2257,15 +2151,13 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 .c-toast {
   position: absolute;
-  /* ★ S10 F5 (#1254): centred by symmetric insets + auto margins (not left 50% + translateX): a long text wraps inside
-     16 px gutters on a phone, and the card never runs off-screen on either side (RTL-symmetric) */
+  /* Centred by two equal insets and auto margins, not by left 50 % and a transform: so a long text wraps inside
+     16px at each side and never runs off the screen. */
   left: 16px;
   right: 16px;
   margin-inline: auto;
   width: max-content;
-  /* #314: + the safe-area inset — the iOS bottom bar is 64px + env() tall
-     (bottomnav.css:12); without the env() term the toast's lower edge sat
-     BEHIND the nav on notched iPhones. env = 0 everywhere else (#282 grammar). */
+  /* Above the bottom bar, which is higher by the inset of the home bar. */
   bottom: calc(var(--layout-bar-bottom) + var(--safe-bottom, 0px) + var(--spacing-16));
   transform: translateY(var(--spacing-8));
   z-index: var(--z-70);
@@ -2302,15 +2194,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  -webkit-line-clamp: 4;   /* ★ S10 F5: 4 lines (a mediaError sentence was cut at 2) */
+  -webkit-line-clamp: 4;   /* four lines, so that a whole error sentence fits */
   -webkit-box-orient: vertical;
 }
 
 </style>
 <style data-src="../styles/components/contact-request.css">
-/* c-contact-request — incoming contact-request row (step 3; spec §5). Tinted
-   block at the top of the Chats list. Buttons come from c-button. Semantic
-   tokens only. Spec: docs/chats-shell-spec.md §5. */
+/* c-contact-request: a request from a new contact, a tinted block at the top of the chat list
+   (docs/chats-shell-spec.md). */
 
 .c-contact-request {
   display: flex;
@@ -2322,7 +2213,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contact-request__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
 .c-contact-request__name {
   font-size: var(--font-size-body-lg); line-height: var(--line-height-body-lg);
-  letter-spacing: var(--tracking-body-lg);   /* iOS-14: chatlist-item parity (was missing) */
+  letter-spacing: var(--tracking-body-lg);
   font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -2335,7 +2226,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   letter-spacing: var(--tracking-body-sm);
   font-weight: var(--font-weight-regular, 400);
 }
-.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* #231b (Opus sweep): secondary list-row line — body-md is 15px desktop, LARGER than the body-lg=14 name; match the chatlist excerpt/tx secondary-line parity */
+.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* the size of the second line in the chat list */
 .c-contact-request__time { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-contact-request__actions { display: flex; gap: var(--spacing-8); margin-block-start: var(--spacing-8); }
 
@@ -2634,10 +2525,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
               opacity var(--duration-200) var(--easing-standard);
 }
 .c-banner[data-open] {
-  /* #383 (review NIT-7): raised from 96px. The update notice is the first message this
-     strip actually renders, and the close control eats ~44px of line width — a long
-     locale (de-de/fr-fr) wraps to four lines on a 360px phone and used to be clipped
-     with no scroll and no ellipsis. */
+  /* High enough for four lines: the close button takes about 44px of the width, and in some languages the text
+     wraps that often on a small phone. More than this would be cut. */
   max-height: 160px;
   opacity: 1;
 }
@@ -2654,9 +2543,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-banner__inner svg { flex: none; color: var(--icon-warning); }
 .c-banner__text { min-width: 0; }
 
-/* N40 (#383): the OPTIONAL dismiss control. Only rendered when the caller passes
-   onDismiss (today: the home update notice). The passive strip is unchanged when
-   it is absent — every rule below is scoped to the modifier class. */
+/* The close button is optional: it is there only when the caller passes onDismiss. All its rules hang on the
+   modifier class. */
 .c-banner--dismissable {
   display: flex;
   align-items: flex-start;
@@ -2681,12 +2569,11 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   -webkit-tap-highlight-color: transparent;
 }
 .c-banner__close svg { flex: none; }
-/* review MINOR-1: max-height/opacity do NOT remove a descendant from the focus order.
-   Without this, a collapsed strip left an invisible "Dismiss" button in the Tab order
-   on every boot, and a screen reader announced it on a screen showing no banner. */
+/* max-height and opacity do not take a button out of the Tab order, so without this a closed strip would keep
+   an invisible "Dismiss" that a screen reader announces. */
 .c-banner:not([data-open]) .c-banner__close { visibility: hidden; }
 
-/* hover guarded per #43 (AND-18 pointer: fine) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-banner__close:hover { color: var(--text-warning); }
 }
@@ -3212,13 +3099,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style><!-- A5 (#302): store-rating prompt -->
 <style data-src="../styles/components/scan-progress.css">
-/* Blockchain-scan progress — the slim row and the shared ring (#440 / #443 / #452).
- *
- * ★ ART DIRECTION, Damir's call on a rendered comparison rather than in the abstract.
- * The wallet screen has ONE hero, the balance, and this must not compete with it. So the
- * scan is a SLIM ROW at the top of the transaction list — ring, one line, percentage,
- * chevron — that opens the "Missing a transaction?" sheet, where the full card and the
- * large ring live. Tokens only; no raw colours. */
+/* The progress of the search through the blockchain: the row and the ring. The balance is the main thing of the
+   wallet page, so this is only a slim row at the top of the list, with a ring, one line, the percentage and a
+   chevron. It opens the sheet "Missing a transaction?", which has the large ring. */
 
 /* ————— the ring, shared by the row and the sheet card ————————————————————————
  * At 20px the arc is a MOTION CUE and the number beside it is what gets read; at 56px it
@@ -3235,13 +3118,11 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   font-size: 15px;                  /* sanctioned: inside a 56px ring, scales with it */
   font-weight: var(--font-weight-semibold);
 }
-/* dark: the global track token equals the surface here too — the typed-bubbles
-   precedent (audit MAJOR) — so step it one rung or the ring has no groove. */
+/* In dark the token of the track equals this surface, so the ring would have no groove: one step stronger. */
 [data-theme="dark"] .c-scanring__track { stroke: var(--surface-neutral-04); }
 
-/* ★ INDETERMINATE: we have no numbers yet, so the ring must not claim one. A quarter
-   arc rotating says "working" without asserting a position, and there is no percentage
-   anywhere. It resolves into a filling ring the moment both numbers are real. */
+/* Without numbers the ring claims none: a quarter of an arc turns and there is no percentage. As soon as both
+   numbers are there, it becomes a ring that fills. */
 .c-scanring[data-indeterminate] { animation: scanring-spin 1.1s linear infinite; }
 .c-scanring[data-indeterminate] .c-scanring__arc { transition: none; }
 @keyframes scanring-spin { to { transform: rotate(360deg); } }
@@ -3251,11 +3132,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 
 /* ————— the slim row ————————————————————————————————————————————————————————— */
-/* ★ #453 (Damir on device): the row sits directly in the wallet SCROLLER, which has no
-   inset of its own — every other child brings its own. Without this it ran full bleed to
-   both edges while the search field and the chips above it were inset, and it read as
-   belonging to a different screen. Matches .c-wallet-tools' padding-inline exactly, so
-   the row's left edge lines up with the search field's. */
+/* The page around the row has no inset, so the row brings its own, equal to that of .c-wallet-tools, and starts
+   in line with the search field. */
 .c-scanprog { display: block; padding-inline: var(--spacing-16); }
 .c-scanprog__row {
   display: flex;
@@ -3276,7 +3154,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   .c-scanprog__row:hover { background: var(--surface-interactive-hover); }
 }
 .c-scanprog__row:active { background: var(--surface-interactive-pressed); }
-/* #1304 (A): title + the slow line stack in one column beside the ring; the row grows to two lines while scanning */
+/* The title and the line below it stand in one column beside the ring. */
 .c-scanprog__col {
   flex: 1 1 auto;
   min-width: 0;
@@ -3306,15 +3184,15 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 .c-scanprog__chev { flex: none; display: inline-flex; color: var(--icon-neutral-02); }
 
-/* ————— the sheet status card (#1072: A — one glyph, one line, one short line) —————
- * Lives in wallet-shell.css's sheet, but the tokens belong with the ring. */
+/* ————— The card with the state in the sheet: one glyph, one line and a short one. The sheet itself is in
+   wallet-shell.css. ————— */
 .c-misstx__status {
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
   padding: var(--spacing-12) var(--spacing-16);
   border-radius: var(--radius-12);
-  background: var(--surface-sheet-card);   /* #1018: a card inside a sheet lifts */
+  background: var(--surface-sheet-card);   /* a card on a sheet lifts one step */
 }
 .c-misstx__check { flex: none; display: inline-flex; width: 28px; justify-content: center; color: var(--icon-success); }
 .c-misstx__statuscol { flex: 1 1 auto; min-width: 0; }
@@ -3721,15 +3599,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style><!-- ★ S17 F (#1340): the Moment sheets (first IXI · mini app · first payment) -->
 <style data-src="../styles/components/word-tip.css">
-/* c-word-tip — ★ V1A-M (M2): the new-word tip on the Chats screen (word-tip.js). Damir's dial 2026-10-15 = style A, the
-   QUIET card: the card ground + a hairline outline, the info glyph in the info ink, body-sm text, a ✕ with a 44×44 hit
-   area (padding + negative margin — the card stays compact). Semantic tokens only. */
+/* c-word-tip: the tip about new words in the chat list (word-tip.js): a quiet card with a glyph, a text and a
+   ✕. The ✕ has a hit area of 44px by padding and a negative margin, so that the card stays low. */
 
 .c-word-tip {
   display: flex;
   align-items: flex-start;
   gap: var(--spacing-8);
-  /* #46 r1 B-NIT-5: logical properties — the ✕ keeps the narrow side in RTL too */
+  /* logical, so that the ✕ keeps the narrow side in both text directions */
   margin-block: var(--spacing-4) var(--spacing-12);
   margin-inline: var(--spacing-16);
   padding-block: var(--spacing-12);
@@ -3741,8 +3618,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 /* inside the empty Chats state (a centred column): full width of the column, its own side gutter */
 .c-empty-state > .c-word-tip { align-self: stretch; margin-inline: 0; }
-/* #46 r1 B-NIT-5: on desktop the rows and the request cards sit in an 8 px gutter (chatlist-item.css) — the tip under a
-   card takes the same inset, so its edges line up with the card above it */
+/* On desktop the rows of the list stand 8px from the edge, and the tip lines up with them. */
 :root[data-desktop] .c-chats-list > .c-word-tip { margin-inline: var(--spacing-8); }
 
 .c-word-tip__glyph {
@@ -3765,7 +3641,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;                      /* sanctioned: minimum touch target (the glass-card ✕ precedent) */
+  width: 44px;                      /* sanctioned: the smallest touch size */
   height: 44px;
   margin-block: calc(-1 * var(--spacing-12));
   padding: 0;
@@ -3776,14 +3652,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* hover guarded per #43 (AND-18 pointer: fine) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-word-tip__close:hover { background: var(--surface-interactive-hover); }
 }
 .c-word-tip__close:active { background: var(--surface-interactive-pressed); }
 
 /* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* sanctioned-block: the fixed colours of the tip's art */
 /* ── the word tip in the language of the tip card ── */
 .c-word-tip {
   align-items: center; gap: var(--spacing-12);
@@ -3973,9 +3849,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style><!-- ★ S11 B (#1262): the inline illustration set's one-entrance motion (the art renders static without it) -->
 <style data-src="../styles/components/chats-shell.css">
-/* c-chats-shell — Chats flow shell scaffold: list container + empty state.
-   The contact-request row is its own component (contact-request.css, step 3).
-   Semantic tokens only. Spec: docs/chats-shell-spec.md. */
+/* c-chats: the list of chats with its empty state (docs/chats-shell-spec.md). A contact request has its own
+   file, contact-request.css. */
 
 .c-chats-list { display: flex; flex-direction: column; }
 
@@ -3988,10 +3863,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   line-height: var(--line-height-body-md);
 }
 
-/* ★ DT-1 A (Damir 2026-10-12, the "Spixi v1 Desktop Additions" render): the DESKTOP section heads — "Pinned · n" and
-   "Chats · n", only while at least one chat is pinned (chats-shell.js chatsRenderPlan; the host passes opts.sections on
-   desktop only, so a phone never builds one). A button: the chevron says the fold (down = open), the count is the
-   section's rows. Quiet label ink; it never competes with a row. */
+/* The heads "Pinned" and "Chats" with the number of their rows, on desktop only and only while a chat is pinned
+   (chatsRenderPlan in chats-shell.js). Each is a button, and its chevron shows if the part is open. Quieter
+   than any row. */
 .c-chats-section {
   display: flex;
   align-items: center;
@@ -4009,7 +3883,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   color: var(--text-neutral-02);
 }
 .c-chats-section svg { flex: none; color: var(--icon-neutral-02); }
-/* #46 r1 (A-7): the head is a full-width child of the scroller, which clips the global +2 px outline — draw it inside */
+/* The head fills the scroller, which would clip a ring outside it, so the ring is drawn inside. */
 .c-chats-section:focus-visible { outline-offset: calc(-1 * var(--outline-width-2)); border-radius: var(--radius-8); }
 .c-chats-section__count { font-weight: var(--font-weight-regular); }
 [dir="rtl"] .c-chats-section[aria-expanded="false"] svg { transform: scaleX(-1); }   /* the folded chevron points along the reading direction */
@@ -4020,13 +3894,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style>
 <style data-src="../styles/components/chats-header.css">
-/* c-chats-header — Chats shell collapsing header (step 2): search + filter
-   chips as one unit. Semantic tokens only. Spec: docs/chats-shell-spec.md §3-4.
-
-   The collapse is a TRIGGERED transition (attachChatsCollapse toggles inline
-   max-height/opacity): collapse on downward scroll, reveal only at the absolute
-   top. overflow:hidden clips the content as max-height animates. Reduced-motion
-   zeros --duration-300 so it snaps. */
+/* c-chats-header: search and the filter chips of the chat list (docs/chats-shell-spec.md). On desktop it folds
+   away when the list scrolls down and comes back only at the very top (attachChatsCollapse sets max-height and
+   opacity inline). Under reduced motion the duration is 0, so it jumps. */
 
 .c-chats-header {
   flex: none;
@@ -4038,13 +3908,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    the clipped header; attachChatsCollapse also drops tabindex on the focusables */
 .c-chats-header[data-collapsed] { pointer-events: none; }
 
-/* iOS-57 (#327, Damir pick): on MOBILE the header lives INSIDE the scroller as
-   the first list content — it scrolls away 1:1 with the finger and stretches
-   with the rubber-band because it IS list content (native physics; the #67
-   binary collapse is retired on that surface — desktop keeps it). While the
-   user is SEARCHING (focus-within or a non-empty query, shell-toggled
-   `is-pinned`) the header pins sticky at the scroller top so results can't
-   scroll the query away; opaque surface so rows slide under it cleanly. */
+/* On phones the header is the first content of the list and scrolls away with it. While the user searches
+   (`is-pinned`), it sticks to the top, so that the query stays visible; it is opaque, because rows go under it. */
 .u-scroll > .c-chats-header { overflow: visible; }   /* in-list: no clip machinery */
 .u-scroll > .c-chats-header.is-pinned {
   position: sticky;
@@ -4080,29 +3945,21 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 .c-chats-header__filters.is-fade-l { --chips-fade-l: var(--spacing-24); }
 .c-chats-header__filters.is-fade-r { --chips-fade-r: var(--spacing-24); }
-/* ★ #1063 (Damir 2026-09-29, mobile, beside WhatsApp): more air between the search field and the chips
-   (8 → 16) and between the chips and the first row (12 → 16). Desktop keeps its compact header. */
+/* Phones have more air around the chips; the desktop header stays compact. */
 :root:not([data-desktop]) .c-chats-header__search { padding-block-end: var(--spacing-16); }
 :root:not([data-desktop]) .c-chats-header__filters { padding-block-end: var(--spacing-16); }
 
-/* ★ #841 OPT-OUT — the opposite rule, and it is deliberate. chip.css caps every chip at
-   100% of its row so a long label ellipsizes instead of carrying its remove × off the
-   edge. That is right for a WRAPPING row and wrong here: this container SCROLLS, and a
-   cap would clamp each chip to the visible width instead of letting the row extend. A
-   later tidy-up that makes the two families agree is the regression GATE 58 exists to
-   catch. */
+/* The opposite of the limit in chip.css, on purpose: this row scrolls, and a limit would cut each chip to the
+   visible width instead of letting the row grow. */
 .c-chats-header__filters > .c-chip { max-width: none; }
-/* ★ S9 U-01 family (#1247): the same scroller also needs its chips NOT TO SHRINK — chip.css's
-   `min-width: 0` (#841) let flex squeeze them to "A." / "Un… 3" / "Gr… 3" at 320 px, so the row
-   never overflowed and never scrolled. flex: none = each chip keeps its label; the row scrolls. */
+/* The chips must not shrink either: with the min-width: 0 of chip.css the row would squeeze their labels and
+   never scroll. */
 .c-chats-header__filters > .c-chip { flex: none; }
 
 </style>
 <style data-src="../styles/components/chats-swipe.css">
-/* c-swipe — chat-row swipe accelerator (step 5; spec §6). iOS-Mail reveal:
-   action panels sit behind; the content slides over them (transform) and springs
-   back. Physical left/right panels — chats-swipe.js assigns which action goes on
-   which side per LTR/RTL. Semantic tokens only. */
+/* c-swipe: swiping a chat row uncovers actions behind it; the row slides over them and springs back. The panels
+   are physical, left and right: chats-swipe.js puts each action on its side for either text direction. */
 
 .c-swipe {
   position: relative;
@@ -4122,10 +3979,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   justify-content: center;
   gap: var(--spacing-2);
   cursor: pointer;
-  /* ★ #46 r2 C1: this base ink is for the PIN action, which is --surface-action-default
-     (#f9fafb on #3050bd = 6.68:1 in both themes — Damir's Session K ruling). The MUTE
-     variant below is a DIFFERENT fill and overrides it; do not "simplify" the two back
-     into one declaration. */
+  /* This ink is for the Pin action on the action blue (6.68:1 in both themes). The Mute action below has
+     another fill and needs its own ink; do not merge the two. */
   color: var(--text-neutral-on-action);
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-xs);
@@ -4136,10 +3991,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-swipe__action--left { left: 0; }
 .c-swipe__action--right { right: 0; }
 .c-swipe__action[data-action="pin"] { background: var(--surface-action-default); }
-/* ★ #46 r2 C1: the mute action is on the INVERSE neutral, not the action blue — in dark
-   that fill is --neutral-100 #e8ecee and the inherited white label measured 1.14:1
-   (invisible). --text-neutral-on-inverse = 15.51:1 dark / 17.23:1 light. Fill unchanged.
-   Reversal: drop the color declaration and the 1.14:1 label comes back. */
+/* Mute stands on the inverse neutral, which is nearly white in dark, so it takes the ink for it: 15.51:1 in
+   dark, 17.23:1 in light. The white label from above would be invisible there. */
 .c-swipe__action[data-action="mute"] { background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); }
 .c-swipe__action:active { filter: brightness(0.92); }
 .c-swipe__label { pointer-events: none; }
@@ -4157,9 +4010,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 
 </style>
 <style data-src="../styles/components/contacts-shell.css">
-/* c-contacts — FAB picker · add-contact · group setup (docs/contacts-spec.md).
-   Reuses the settings card/row grammar (settings-shell.css precedent) with
-   LOCAL class names — merge-safety: settings files are untouched (PC batch). */
+/* c-contacts: the Contacts page, adding a contact and making a group (docs/contacts-spec.md). The cards and
+   rows look like those of the settings pages, but have class names of their own. */
 
 .c-contacts,
 .c-contacts-add,
@@ -4175,19 +4027,19 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contacts-group__body,
 .c-contacts-pending__body {
   flex: 1;
-  min-height: 0;                    /* flex-column scroll rule (#136①) */
+  min-height: 0;                    /* lets the flex column scroll */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-16);
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-32);
 }
-/* scrolling flex column: children never shrink (#148③/#150① class) */
+/* The children of a scrolling flex column must never shrink. */
 .c-contacts__body > *,
 .c-contacts-add__body > *,
 .c-contacts-group__body > *,
 .c-contacts-pending__body > * { flex: none; }
 
-/* —— card group (settings §180 grammar) —— */
+/* —— A group of rows in a card —— */
 .c-contacts__group {
   display: flex;
   flex-direction: column;
@@ -4195,7 +4047,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
   box-shadow: var(--elevation-1);
-  --surface-input: var(--surface-input-on-card);   /* #150③ */
+  --surface-input: var(--surface-input-on-card);   /* an input on a card takes its own colour */
 }
 
 /* —— picker: top action rows —— */
@@ -4216,41 +4068,24 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   font-size: var(--font-size-body-md);
   -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) and (pointer: fine) { .c-contacts__action:hover { background: var(--surface-card-hover); } }   /* ★ Session Z (#46 loop A-4): a card-hosted row hovers/presses on the CARD pair — the screen pair is the card's own colour */
+@media (hover: hover) and (pointer: fine) { .c-contacts__action:hover { background: var(--surface-card-hover); } }   /* the hover of a card; the general one equals the card */
 .c-contacts__action:active { background: var(--surface-card-pressed); }
 .c-contacts__action + .c-contacts__action {
-  border-top: var(--outline-width-1) solid var(--outline-on-card);   /* ★ Session Z (#46 loop A-7): -01 was 800-on-800 in dark, no line (#884 ⑤'s role) */
+  border-top: var(--outline-width-1) solid var(--outline-on-card);   /* the hairline inside a card */
 }
 .c-contacts__action-label { min-width: 0; }
 
-/* iOS-26: People/Groups filter chips (exclusive, chats-header #218 grammar).
-   Scrolls horizontally on narrow screens rather than wrapping the row. */
-/* ★ #841 OPT-OUT — this row SCROLLS horizontally (see the rule below), so its chips must
-   not cap at 100% of the visible width the way a wrapping row's do. Same deliberate
-   opposite as .c-chats-header__filters and .c-apps-discover__cats.
-   ⚠ FOUND BY GATE 58's OWN DERIVATION, not by reading: the first cut of that gate only
-   checked that existing opt-outs were JUSTIFIED, which is one direction. This row is a
-   chip-holding scroller that had no opt-out at all, and nothing would have said so —
-   the gate now derives the chip containers from the components and requires the two sets
-   to agree, so a scroller that forgets and a wrapping row that borrows both fail. */
+/* The filter chips. The row scrolls sideways and does not wrap, so a chip must keep its own width and not be
+   capped at 100 % (as in .c-chats-header__filters and .c-apps-discover__cats). */
 .c-contacts__kinds > .c-chip { max-width: none; }
-.c-contacts__kinds > .c-chip { flex: none; }   /* ★ S9 U-01 family: a scroller's chips keep their width (chip.css min-width:0 squeezed them; the row never scrolled) */
+.c-contacts__kinds > .c-chip { flex: none; }   /* a chip keeps its width; with the min-width: 0 of chip.css it would be squeezed and the row would never scroll */
 
 .c-contacts__kinds {
   display: flex;
   gap: var(--spacing-8);
-  /* ★★ #600 (row B4.1, Damir 2026-08-27): THE CHIP ROW WAS DRAGGABLE VERTICALLY and
-     ended up cut off at the top or the bottom.
-     Mechanism, and it is a spec rule rather than a bug in this file: when one axis of
-     `overflow` is not `visible`, the other's `visible` COMPUTES TO `auto`. So
-     `overflow-x: auto` alone makes this a scroll container on BOTH axes. It only
-     matters because something overflows the block axis — `.c-chip::after`, the 44px
-     extended tap area (chip.css), which hangs 7-8px below a 28-30px chip.
-     The fix is the chats-header's, which never had this defect for exactly this
-     reason: bottom padding deeper than the overhang, so the pseudo lands INSIDE the
-     padding box and `scrollHeight === clientHeight`.
-     ⚠ Not `overflow-y: hidden` — that clips hit-testing too, and would silently take
-     back the 44px target the pseudo exists to provide. */
+  /* The bottom padding must be deeper than the overhang of the chips' touch area (.c-chip::after): with
+     overflow-x: auto the other axis computes to auto too, and the row could be dragged up and down. Not
+     overflow-y: hidden, which would cut off that touch area. */
   padding-block: 0 var(--spacing-12);
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -4261,12 +4096,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contacts__kinds > * { flex: none; }
 
 /* —— picker: contact rows —— */
-/* iOS-30 (Damir): the contacts list sits 16px inside the screen edge while the
-   chats list is full-bleed, so it read as "narrower" — an accident, not a
-   surface. Keeping the inset is the call; what was missing is the CARD that
-   justifies it. Same grammar as .c-contacts__group above (the actions card), so
-   the whole picker body is now one consistent card stack instead of a card
-   floating over loose rows. */
+/* The list stands in a card, like the actions above it, so that its inset from the edge of the screen looks
+   intended. */
 .c-contacts__list {
   display: flex;
   flex-direction: column;
@@ -4289,25 +4120,24 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   cursor: pointer;
   text-align: start;
   -webkit-tap-highlight-color: transparent;
-  /* 5c-ii (2026-08-24): the press fill MOVED to the compositor ::before layer in
-     base.css — see chatlist-item.css. State rules set background-COLOR only. */
+  /* The press fill is on the ::before layer (base.css); a state rule here sets only the background colour. */
 }
-@media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled):hover { background-color: var(--surface-card-hover); } }   /* ★ Session Z (#882 (a)): this row sits ON a --surface-card, and --surface-interactive-hover IS the card's colour (light 50 on 50, dark 800 on 800) — no hover at all. The card pair is one visible step (#878). */
-/* ★ #1171: a row re-built under a still pointer keeps its hover (chatlist-item.js carryRowHover) — the same fill as :hover */
+@media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled):hover { background-color: var(--surface-card-hover); } }   /* the hover of a card; the general one equals the card */
+/* A row that is replaced under a still pointer keeps its hover (carryRowHover in chatlist-item.js): the same
+   fill as :hover. */
 @media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled)[data-hover] { background-color: var(--surface-card-hover); } }
 /* 5c-i/ii: the :active fill mirror is REMOVED — see chatlist-item.css. */
-/* F7: dim only the avatar + name — the Pending badge and the reason sub-text
-   ("Can't be added to groups") must stay legible, they're the whole point of
-   a disabled row (explaining WHY it's blocked). */
+/* Only the avatar and the name of a disabled row are dimmed: the badge and the line below say why it is
+   disabled and must stay readable. */
 .c-contacts__row:disabled { cursor: default; }
 .c-contacts__row:disabled > .c-avatar,
 .c-contacts__row:disabled .c-contacts__name { opacity: var(--opacity-disabled); }
-/* ★ #1166 V-4: at the group cap (10) an unpicked row is disabled — its empty check circle dims with it, so the
-   circle does not read as tappable; the reason is the rule line above the list (aria-describedby). */
+/* When a group is full, the other rows are disabled and their empty circles are dimmed too, so that they do not
+   look as if they could be tapped. The line above the list says why. */
 .c-contacts__row[data-capped] .c-contacts__check { opacity: var(--opacity-disabled); }
 .c-contacts__col {
   flex: 1;
-  min-width: 0;                     /* nowrap children ellipsize (#140③ class) */
+  min-width: 0;                     /* lets the texts take their dots */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
@@ -4342,17 +4172,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  /* ICON ink, not a hairline OUTLINE token (Damir F5: "the circles are too muted
-     while unselected, and almost invisible"). The empty circle is the AFFORDANCE
-     ("this row can be picked"), not a card edge — and --outline-neutral-02 sits at
-     1.14:1 on --surface-card in light and 1.05:1 in dark, i.e. invisible. Stepping
-     inside the outline ladder does not fix it (outline-03 = 1.42/1.20,
-     outline-04 = 1.63/1.33 — all below the 3:1 non-text floor), so the step is one
-     rung UP into the muted-icon ladder: --icon-neutral-03 = 4.30:1 light /
-     5.69:1 dark. Same class of fix as the chat selection circle
-     (chat-select.css), one rung softer because this circle sits on a CARD next to
-     text rather than on the patterned chat canvas — visibly present, still
-     clearly unselected against the filled --surface-action-default + tick. */
+  /* The empty circle says "this row can be picked", so it takes an icon ink and not a hairline: the outline
+     steps are under 3:1 on a card, this ink reads 4.30:1 in light and 5.86:1 in dark. */
   border: var(--outline-width-2) solid var(--icon-neutral-03);
   color: transparent;
   transition: background-color var(--duration-200) var(--easing-standard),
@@ -4389,8 +4210,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   line-height: var(--line-height-body-md);
 }
 
-/* #265: multi-select rule line — says WHY the topbar ✓ is inert below 2 members
-   (the picker's own footer CTA was retired; the confirm lives in the topbar). */
+/* Why the check in the top bar does nothing yet: a group needs two members. */
 .c-contacts__minhint {
   margin: 0 0 var(--spacing-8);
   padding-inline: var(--spacing-4);
@@ -4403,14 +4223,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contacts__footer {
   flex: none;
   padding: var(--spacing-12) var(--spacing-16);
-  /* #314: same latent bug as the encpass footer (Damir's CTA screenshot) — the
-     Add-contact CTA sat on the iOS home indicator (launch-shell.css:281 pattern) */
-  /* ★★ #993 (N2b, office walk #991): the Create group button sat UNDER the iPhone keyboard.
-     WKWebView keeps the takeover full height, so the footer is lifted by the published
-     `--kb-inset` (home.html's walletKeyboardInset, the #608 lever) — a margin, so the scroll
-     body above (flex 1, min-height 0) gives up the room. The safe-area pad drops by the same
-     inset (the keyboard covers the home indicator), the launch-shell.css footer grammar.
-     Every term is inert at `--kb-inset: 0` (no keyboard, Android adjustResize, desktop). */
+  /* The bar with the button rises with the keyboard (--kb-inset): on iOS the page keeps its height. A margin,
+     so that the scrolling part above gives up the room. The inset of the home bar goes, because the keyboard
+     covers it. */
   margin-bottom: var(--kb-inset, 0px);
   padding-bottom: calc(var(--spacing-12) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
   border-top: var(--outline-width-1) solid var(--outline-neutral-01);
@@ -4418,9 +4233,10 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 
 /* —— add-contact —— */
-/* ★ #1360 (direction A): settings ground · ONE card (label, field box, state line) · the lead as a caption */
+/* Add contact: the ground of the Account pages, one card (label, field, state line), and the introduction as a
+   caption. */
 .c-contacts-add { background: var(--surface-settings-ground); }
-/* desktop: the 640 cap of contact_new.html, here so the home takeover gets it too (★ #46 R2-NOTE5: the pane token) */
+/* The width of the column on desktop, for contact_new.html and for the page inside the home window. */
 .c-contacts-add > .c-contacts-add__body {
   width: 100%;
   max-width: var(--layout-pane-content-max);
@@ -4526,7 +4342,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
 }
-.c-contacts-add__valid-glyph { color: var(--icon-success); flex: none; }   /* #145③ pair */
+.c-contacts-add__valid-glyph { color: var(--icon-success); flex: none; }   /* the success colour of a check */
 /* shared with the group name error + the pending profile (plain text); the glyph row is scoped to this screen */
 .c-contacts-add__error {
   margin: 0;
@@ -4539,9 +4355,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   align-items: flex-start;
   gap: var(--spacing-4);
 }
-.c-contacts-add__error-glyph { flex: none; margin-top: var(--spacing-2); }   /* ★ S20H F-C: the 16 px alert-square-rounded centred on the 20 px text line (the −2 px inset was alert-small's) */
-/* #435(b): the already-a-contact answer. Deliberately NEUTRAL, not an error tone —
-   an address you already know is a different outcome, not a failure. ★ #1360: ONE row, avatar · line · View contact. */
+.c-contacts-add__error-glyph { flex: none; margin-top: var(--spacing-2); }   /* centres the 16px glyph on the 20px line of text */
+/* "You already have this contact": neutral, because it is not an error. One row with the avatar, the line and
+   "View contact". */
 .c-contacts-add__known {
   display: flex;
   align-items: center;
@@ -4556,7 +4372,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  overflow-wrap: anywhere;   /* ★ #46 R2-MINOR-1: a long unbroken peer nick wraps — never under View contact or past the card */
+  overflow-wrap: anywhere;   /* a long name without spaces wraps and never runs under the button */
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
@@ -4575,16 +4391,16 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contacts-add__note > svg { flex: none; margin-block-start: 1px; color: var(--icon-neutral-02); }
 
 /* —— group setup —— */
-/* ★★ #1361: settings ground + settings cards (overrides the shared rules above, group screen only) */
+/* New group: the ground and the cards of the Account pages, in place of the shared rules above. */
 .c-contacts-group { background: var(--surface-settings-ground); }
 .c-contacts-group .c-contacts__group {
   background: var(--surface-settings-card);
   box-shadow: var(--elevation-settings-card);
   --surface-input: var(--surface-input-on-settings-card);
 }
-/* #1362: the column caps at the pane content width, centred. The footer by padding (lock-shell.css grammar); the body by
-   capping its CARDS — a % padding resolves against the parent, so in the body it lost the scrollbar gutters and the cards
-   came out 620 px under a 640 px Create (measured on the built shell at 1200 px) */
+/* The column has the width of a pane and is centred. The footer does it with padding, the body by limiting its
+   cards: a padding in percent does not count the scrollbar gutters of the body, and the cards would be narrower
+   than the button. */
 .c-contacts-group__body > * {
   box-sizing: border-box;
   width: 100%;
@@ -4599,7 +4415,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    the footer's Create (measured on the built shell at 1200 px) — reserve it on both edges: one axis for both */
 @media (hover: hover) and (pointer: fine) { .c-contacts-group__body { scrollbar-gutter: stable both-edges; } }
 
-/* the hero = the #1358 identity card: the band, the photo cut into it */
+/* The head is the identity card of the address sheet: a band, with the photo cut into it. */
 .c-contacts-group .c-contacts-group__hero {
   position: relative;
   align-items: center;
@@ -4726,7 +4542,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contacts-group__rule[hidden] { display: none; }
 .c-contacts-group__rule > svg { flex: none; color: var(--icon-neutral-02); margin-block-start: 1px; }
 
-/* —— pending contact profile (minimal + cancel, Damir pick) —— */
+/* The page of a contact who has not answered yet: the name, the address and Cancel. */
 .c-contacts-pending__hero {
   align-items: center;
   gap: var(--spacing-8);
@@ -4735,7 +4551,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 .c-contacts-pending__name {
   margin: 0;
-  min-width: 0;                     /* #140③ class */
+  min-width: 0;                     /* lets the name take its dots */
   max-width: 100%;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
@@ -4759,9 +4575,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   line-height: var(--line-height-body-sm);
 }
 
-/* blind-group row + switch (settings switch grammar, LOCAL copy — merge-safety.
-   ⚠ knob travel shares the #151 RTL caveat: translateX is not direction-aware;
-   fold into the whole-app RTL pass alongside .c-settings__switch-knob). */
+/* The row "blind group" with a switch of its own in the look of the settings. The knob moves with translateX,
+   which does not follow the text direction. */
 .c-contacts-group__blind {
   display: flex;
   align-items: center;
@@ -4770,7 +4585,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   padding: var(--spacing-8);
 }
 .c-contacts-group__blind-sub { white-space: normal; }   /* explainer wraps — never ellipsized */
-/* ★ #1361: the blind disc = hub violet (the .c-account .c-disc grammar, round) */
+/* the disc of the row is violet */
 .c-contacts-group__blind .c-disc[data-hub='8'] { background: var(--disc-hub-8); }
 .c-contacts-group__blind .c-disc[data-hub='8'] > svg { filter: var(--disc-hub-glyph-lift); }
 .c-contacts-group__switch {
@@ -4778,9 +4593,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   position: relative;
   width: 48px;
   height: 28px;
-  border: var(--outline-width-1) solid var(--outline-neutral-02);   /* ★ #1361: the settings switch's (was -01) */
+  border: var(--outline-width-1) solid var(--outline-neutral-02);   /* the border of the settings switch */
   border-radius: var(--radius-full);
-  background: var(--switch-track-off);   /* #148① shared pair */
+  background: var(--switch-track-off);   /* the shared track colour */
   cursor: pointer;
   transition: background-color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard);
@@ -4802,7 +4617,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   width: 22px;
   height: 22px;
   border-radius: var(--radius-full);
-  background: var(--switch-knob);        /* #148① shared pair */
+  background: var(--switch-knob);        /* the shared knob colour */
   box-shadow: var(--elevation-1);
   transition: transform var(--duration-200) var(--easing-standard);
 }
@@ -4816,9 +4631,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   .c-contacts-group__switch-knob { transition: none; }
 }
 
-/* F19: shared keyboard-focus ring — these rows/controls otherwise rely on the
-   UA default outline while the inputs above get an explicit token outline.
-   Same outline grammar as .c-contacts-add__input:focus-visible. */
+/* The same focus ring as the inputs above, in place of the outline of the browser. */
 .c-contacts__row:focus-visible,
 .c-contacts__action:focus-visible,
 .c-contacts-group__switch:focus-visible,
@@ -4828,12 +4641,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   outline-offset: 1px;
 }
 
-/* ★★ #863 — THE ADD-CONTACT CHOOSER SHEET (Figma 11751:1401). Mounted by createSheet, so
-   the surface, handle, radius and elevation are the c-sheet's own (overlay.css); this
-   is only the content. Every value is the design's, read through the token it names:
-   surface-menu sheet · 12px inset around the hero copy · 128px art · 24 between hero
-   and options · 8 between the two items · item = surface-neutral-02 card, radius-12,
-   16 pad, 12 gap, 40px surface-neutral-04 medallion, label/md + body/sm copy. */
+/* The sheet with the two ways to add a contact. createSheet gives the surface, the handle and the corners
+   (overlay.css); this is only the content: a drawing, a line of text and two cards. */
 .c-sheet--add-contact .c-sheet__title { text-align: center; }
 .c-contacts-addsheet {
   display: flex;
@@ -4854,7 +4663,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   align-items: center;
   justify-content: center;
 }
-.c-contacts-addsheet__art-img { width: 100%; height: 100%; }   /* ★ S11 B (#1262): the inline art (no load → no glyph-tile fallback rule) */
+.c-contacts-addsheet__art-img { width: 100%; height: 100%; }   /* the drawing is inline */
 .c-contacts-addsheet__lead {
   margin: 0;
   text-align: center;
@@ -4872,20 +4681,13 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contacts-addsheet__item {
   width: 100%;
   display: flex;
-  align-items: center;   /* ★ #1360 (was flex-start) */
+  align-items: center;
   gap: var(--spacing-12);
   padding: var(--spacing-16);
   border: 0;
   border-radius: var(--radius-12);
-  /* ★ Session X (walk V 1.7 "dark styles are off" · 3.2 "we need hover on the cards"):
-     the card rode --surface-neutral-02 + a neutral-01 top hairline + the generic hover.
-     In dark that is neutral-800 on a neutral-700 sheet (RECESSED), a hairline the same
-     tone as the card (invisible) and a hover the same tone as the card (invisible); in
-     light the hover was neutral-50 on a neutral-50 card — no hover on any pointer. The
-     sheet-card pair (tokens.css) lifts one step from the sheet in BOTH modes; hover = one
-     more step + elevation-2; pressed = the top step, shadow dropped. No hairline: a card
-     in dark lifts by tone, it does not outline (the same rule the brief's dark-mode read
-     states). ★ #1360: the medallion keeps its hub fill on hover (was the tonal tint). */
+  /* A card on a sheet: it lifts one step off the sheet in both themes, and hover and press are visible steps
+     (--surface-sheet-card* in tokens.css). No hairline: in dark a card lifts by its tone. */
   background: var(--surface-sheet-card);
   box-shadow: var(--elevation-1);
   color: var(--text-neutral-01);
@@ -4915,7 +4717,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   align-items: center;
   justify-content: center;
 }
-/* ★ #1360 (sheet A): the hub palette by kind — violet scan, blue pencil — white glyph + lift (the .c-account disc) */
+/* The colour tells the way: violet for scan, blue for typing, with a white glyph. */
 .c-contacts-addsheet__item[data-kind='scan'] .c-contacts-addsheet__medallion,
 .c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion {
   color: #fff;   /* sanctioned: white glyph on a hub gradient (base.css .c-disc) */
@@ -4951,13 +4753,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 /* ART PACK: end */
 
-/* ★ ART PACK ADD-ON N1: the cards and the list of Contacts and New group, and the two choices of the Add contact sheet: the glass of the Account groups */
+/* The cards and the list of Contacts and New group, and the two choices of the sheet: the glass of the Account
+   groups. */
 .c-contacts__group:not(.c-contacts-pending__hero), .c-contacts__list, .c-contacts-addsheet__item {
   background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 
-/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+/* A switch that is off has a clear edge. */
 .c-contacts-group .c-contacts__group { --surface-settings-card: var(--nt-surface); }
 .c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 /* dark: the glass has the sheet's tone: a card */
@@ -5015,7 +4818,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 </style><!-- ★ Session H: the in-shell subscreen slide (walk row 31) -->
 <!-- wallet tab (tab2, ARCHITECTURE §5 — home shell internal view) -->
 <style data-src="../styles/components/txlist-item.css">
-/* c-txlist-item — wallet transaction row (docs/tx-row-spec.md, #55; states #23/#43). */
+/* c-txlist-item: one transaction in the wallet (docs/tx-row-spec.md). */
 
 .c-txlist-item {
   display: flex;
@@ -5030,32 +4833,29 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-family: var(--font-secondary);
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
-  /* 5c-ii: the press fill is base.css's ::before layer (chatlist-item.css) */
+  /* The press fill is on the ::before layer (base.css). */
 }
-/* W4a (#348): selected = the CHAT-ROW treatment exactly, kept beside this row's hover so the lists cannot drift. */
+/* Selected: the same as a selected chat. It stands beside the hover of this row, so keep it equal to
+   chatlist-item.css. */
 .c-txlist-item[aria-current] {
   background-color: var(--surface-action-tonal-default);
-  --mark-ring: var(--surface-action-tonal-default);   /* S20: the face badge's ring follows the row */
+  --mark-ring: var(--surface-action-tonal-default);   /* the ring of the badge on the face follows the row */
 }
 @media (hover: hover) and (pointer: fine) {
-  /* ★ #353: no hover tint on a selected row (:not() is load-bearing); transition-free (B-4) */
+  /* A selected row takes no hover colour (hence :not()), and there is no transition. */
   .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-interactive-hover); }
-  /* ★ #1171: the hovered row survives a live re-render (wallet-shell carryRowHover; see chatlist-item.css). */
+  /* A row that is replaced under a still pointer keeps its hover (carryRowHover in wallet-shell.js). */
   .c-txlist-item[data-hover]:not([aria-current]) { background-color: var(--surface-interactive-hover); }
   .c-txlist-item:hover:not([aria-current]), .c-txlist-item[data-hover]:not([aria-current]) { --mark-ring: var(--surface-interactive-hover); }
 }
 
-/* #228: desktop row rhythm = chat rows (#226/R3) */
+/* The height of a chat row on desktop. */
 :root[data-desktop] .c-txlist-item { padding-block: var(--spacing-8); }
 
-/* ★ fixb2 item 6 (Mission Control n-20261116-desktop-txrow-inset-shape; DT-1 A #1393): on the DESKTOP the hover / selected / pressed
-   paint of a WALLET transaction row is the chat row's INSET ROUNDED SHAPE, exactly (chatlist-item.css `:root[data-desktop]
-   .c-chatlist-item`: margin-inline spacing-8, margin-block 1px, radius-12 — the SAME tokens, so the two lists cannot drift; pinned by
-   scripts/pins-fixb2/f-txrow.mjs, which reads both rules). Scoped to the wallet list (`.c-wallet-txlist > …`): the chat-info card
-   keeps its rows full-bleed and square, clipped by the card (chat-info.css, #149①). The press layer is `border-radius: inherit`
-   (base.css), so it follows. width:auto lets the margins sit inside the column (the base `width: 100%` would overflow). The side
-   padding drops by the same 8 px (wallet-shell.css gives the rows spacing-16, S14 #1291) so the row CONTENT stays on the wallet
-   column's one 16 px line, level with the search pill. Phones: no rule outside :root[data-desktop] — rows stay full width. */
+/* On desktop the hover, selected and press colours of a wallet row have the inset round shape of a chat row:
+   the same tokens as in chatlist-item.css, so keep the two equal. Only in the wallet list; on the chat info
+   page a card clips the rows. width: auto leaves room for the margins, and the padding is smaller by the same
+   8px, so that the content stays in line with the search field. */
 :root[data-desktop] .c-wallet-txlist > .c-txlist-item {
   width: auto;
   margin-inline: var(--spacing-8);
@@ -5077,12 +4877,12 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--icon-neutral-01);
 }
 .c-txlist-item[data-type="received"] .c-txlist-item__direction {
-  border-color: var(--outline-amount-positive);   /* ★ #1048 */
+  border-color: var(--outline-amount-positive);
   color: var(--text-amount-positive);
 }
 .c-txlist-item[data-type="failed"] .c-txlist-item__direction { color: var(--text-error); }
 
-/* ★ S20 J2 (#1440): the wallet face, an avatar or the wallet disc (its circle: .c-marked__dot, avatar.css) */
+/* The face: an avatar, or the disc of the wallet. The mark in its corner is .c-marked__dot (avatar.css). */
 .c-txlist-item__face { width: var(--size-target-min); height: var(--size-target-min); }
 .c-txlist-item__face .c-avatar__initials { font-size: 17px; }
 .c-txlist-item__wallet {
@@ -5101,7 +4901,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 
 .c-txlist-item__name {
-  /* #277 → Session I (#735⑦): chat-row name parity */
+  /* The size and weight of a name in the chat list. */
   font-size: var(--tx-name-size);
   line-height: var(--line-height-body-lg);
   letter-spacing: var(--tracking-body-lg);
@@ -5119,7 +4919,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   min-width: 0;
   overflow: hidden;
 }
-/* #286: the badge may shrink, its label ellipsizes (narrow desktop pane) */
+/* The badge may shrink in a narrow pane; then its label takes the dots. */
 .c-txlist-item__meta .c-badge { min-width: 0; }
 .c-txlist-item__meta .c-badge__label {
   min-width: 0;
@@ -5133,7 +4933,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   line-height: var(--line-height-body-sm);
   letter-spacing: var(--tracking-body-sm);
   color: var(--text-neutral-02);
-  /* #288: min-width 0, or the #286 belt clips it mid-glyph */
+  /* Without this the badge would be cut in the middle of a letter. */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5169,8 +4969,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--text-neutral-02);
 }
 
-.c-txlist-item[data-type="received"] .c-txlist-item__amount { color: var(--text-amount-positive); }   /* ★ #1048 */
-/* S20 J2: the unit, 72 %, muted (received keeps its green) */
+.c-txlist-item[data-type="received"] .c-txlist-item__amount { color: var(--text-amount-positive); }
+/* The unit is smaller and quieter; on a received payment it keeps the green. */
 .c-txlist-item__unit { font-size: 0.72em; font-weight: var(--font-weight-regular); letter-spacing: 0; color: var(--text-neutral-02); }
 .c-txlist-item[data-type="received"] .c-txlist-item__unit { color: inherit; }
 .c-txlist-item[data-type="pending"] .c-txlist-item__amount { color: var(--text-neutral-02); }
@@ -5181,7 +4981,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-weight: var(--font-weight-regular);
 }
 
-/* ★ #1008 (U-04): too narrow for word + date → an icon-only chip; the label is VISUALLY hidden (still the name) */
+/* Too narrow for the word and the date: only the glyph of the badge shows. The label is hidden from the eye
+   only; it is still the name. */
 .c-txlist-item__meta[data-compact] .c-badge__label {
   position: absolute;
   width: 1px;
@@ -5197,15 +4998,13 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 </style>
 <style data-src="../styles/components/wallet-hero.css">
-/* c-wallet-hero — Wallet home hero (#20 hero region, #58 title; spec §2).
-   Ports the app-frame demo recipe into the component (tokens verbatim). */
+/* c-wallet-hero: the head of the wallet page with the balance. */
 
 .c-wallet-hero {
-  background: var(--gradient-wallet-hero);   /* S20 J2 */
+  background: var(--gradient-wallet-hero);
   color: var(--text-on-hero);
-  /* the hero owns the top safe-area so the status-bar region paints hero-colored with
-     NO seam (Damir #134; the #22 watch-item surface — C# inset stays transparent) */
-  padding-block-start: var(--safe-top, 0px);   /* ★ AND-7: the hero GRADIENT bleeds to y=0, its content clears the status bar (Damir's named ask) */
+  /* The head owns the area of the status bar, so its colour goes up without an edge. */
+  padding-block-start: var(--safe-top, 0px);   /* the gradient goes up under the status bar, the content stays clear of it */
   padding-block-end: var(--spacing-24);
   border-end-start-radius: var(--radius-24);
   border-end-end-radius: var(--radius-24);
@@ -5216,15 +5015,15 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   margin: 0;
   padding: var(--spacing-16);
   font-family: var(--font-primary);
-  font-size: var(--font-size-heading-sm);     /* one title scale app-wide (#58) */
+  font-size: var(--font-size-heading-sm);     /* one size for every page title */
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
   font-weight: var(--font-weight-semibold);   /* heading roles are semibold (t-heading-*) */
 }
-/* compact balance — appears in the title row while minimized (#134 scroll UX) */
+/* The balance in the title row, while the head is small. */
 .c-wallet-hero__compactbal {
   margin-inline-start: auto;
-  font-family: var(--font-display);  /* same brand face as the full amount (#228) */
+  font-family: var(--font-display);  /* the same face as the large amount */
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-body-lg);
   opacity: 0;
@@ -5232,9 +5031,11 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-wallet-hero[data-compact] .c-wallet-hero__compactbal { opacity: 1; }
 
-/* ★ S20F W-10 (#1409): ONE layout per flip, no layout transition here. ::before = the expanded look (kept at the
-   expanded box), it and the body move by transform + opacity; [data-held] = an expand holding the compact layout. */
-/* ★ S20G R-4: 380 ms, one token (wallet-shell.js reads it). #46 r1: the fades end with it — fade-ms + 100 = 380 */
+/* The head changes between large and small with one layout step and no layout transition: ::before is the large
+   look and keeps its box, and it moves with the body by transform and opacity. data-held marks a head that is
+   getting large and still has the small layout. */
+/* One token for the duration; wallet-shell.js reads it. The second value plus --duration-100 is the same time,
+   so that the last fade ends with the motion. */
 :root { --wallet-hero-ms: 380ms; --wallet-hero-fade-ms: 280ms; }
 @media (prefers-reduced-motion: reduce) { :root { --wallet-hero-ms: 0ms; --wallet-hero-fade-ms: 0ms; } }
 .c-wallet-hero { position: relative; isolation: isolate; }
@@ -5280,7 +5081,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-wallet-hero__amountrow { display: flex; align-items: center; gap: var(--spacing-12); }
 .c-wallet-hero__amount {
-  /* #228: the balance keeps the brand face (Sora, already embedded) */
+  /* The balance has the brand face. */
   font-family: var(--font-display);
   font-size: var(--font-size-heading-lg);
   line-height: var(--line-height-heading-lg);
@@ -5289,7 +5090,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   overflow-wrap: anywhere;
 }
 .c-wallet-hero__unit {
-  font-size: 0.62em;                           /* sanctioned ratio from the app-frame recipe (unit shrinks with the amount) */
+  font-size: 0.62em;                           /* the tracking of a large amount */
   font-weight: var(--font-weight-bold);
   margin-inline-start: var(--spacing-8);
 }
@@ -5322,22 +5123,20 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   -webkit-tap-highlight-color: transparent;
 }
 .c-wallet-hero__qacircle {
-  width: 56px; height: 56px;                   /* sanctioned: matches the button/56 scale (app-frame recipe) */
+  width: 56px; height: 56px;
   border-radius: var(--radius-full);
   display: flex; align-items: center; justify-content: center;
-  background: var(--surface-wash-on-hero);     /* S20 J2 (#1440): a fill, no ring; all three alike (#135) */
+  background: var(--surface-wash-on-hero);     /* a fill without a ring, the same for all three */
   color: var(--icon-on-hero);
   transition: background-color var(--duration-100) var(--easing-standard);
 }
-/* (the special filled Send circle was removed — all three actions identical, Damir #135) */
 
-/* keyboard focus — the global ring color ≈ light surface-hero, invisible here (#106
-   on-scrim family): pin the ring to the on-hero ink */
+/* The usual focus ring has nearly the colour of the light head, so here it takes the ink for the head. */
 .c-wallet-hero__eye:focus-visible,
 .c-wallet-hero__qa:focus-visible { outline-color: var(--icon-on-hero); }
 
-/* hover/pressed — on-hero washes (#43, #49). AND-38 r2 (#355): the eye (the balance toggle) presses only
-   inside the desktop gate; the action circles keep an ungated :active (they navigate). */
+/* The hover and press washes for this ground. The eye shows a press only with a pointer; the three actions show
+   it always, because they open a page. */
 @media (hover: hover) and (pointer: fine) {
   .c-wallet-hero__eye:hover { background: var(--surface-wash-on-hero); color: var(--text-on-hero-muted); }
   .c-wallet-hero__qa:hover .c-wallet-hero__qacircle { background: var(--surface-wash-on-hero-pressed); }
@@ -5345,12 +5144,12 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-wallet-hero__qa:active .c-wallet-hero__qacircle { background: var(--surface-wash-on-hero-strong); }
 
-/* tap-to-hide (#135); the hidden compact balance is not a clickable ghost (audit m1) */
+/* A tap on the balance hides it. The balance in the title row takes no tap while it is not visible. */
 .c-wallet-hero__balance { cursor: pointer; }
 .c-wallet-hero__compactbal { cursor: pointer; pointer-events: none; }
 .c-wallet-hero[data-compact] .c-wallet-hero__compactbal { pointer-events: auto; }
 
-/* AND-38 (#355): no pressed state on the balance toggle — kill Android's native tap highlight */
+/* A tap on the balance shows no press, so Android's own highlight goes too. */
 .c-wallet-hero__balance,
 .c-wallet-hero__compactbal,
 .c-wallet-hero__eye {
@@ -5359,16 +5158,16 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 </style>
 <style data-src="../styles/components/wallet-shell.css">
-/* c-wallet-shell — filters row + tx list + tx/missing-tx sheets (spec §2/§5, #133/#134). */
+/* The wallet page: filters, the list of transactions, the sheet of a transaction and the sheet "Missing a
+   transaction?". */
 
-/* —— sticky tools: search + filters (scroll UX #134) —— */
+/* The sticky tools: search and filters. */
 .c-wallet-tools {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  /* flex: none is LOAD-BEARING: inside the flex-column scroll container, overflow:hidden
-     gives this box a min-height of 0 and flex-shrink collapsed it to nothing between the
-     hero and a tall list (Damir screenshot #136 — jsdom smoke can't see layout) */
+  /* flex: none is needed: with overflow: hidden this box has no minimum height, and a long list would squeeze
+     it to nothing. */
   flex: none;
   display: flex;
   flex-direction: column;
@@ -5376,39 +5175,32 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   padding-block-start: var(--spacing-12);
   padding-inline: var(--spacing-16);
   background: var(--surface-screen);
-  /* > natural height; enables the tuck-away transition (#114 pattern).
-     #286: 160 → 220 — headroom for the data-wrap second filter line (ultra-narrow
-     pane); 160 clipped it at exactly the wrapped height. */
+  /* More than the natural height, so that the box can slide away. It leaves room for a second line of filters
+     in a very narrow pane. */
   max-height: 220px;
   overflow: hidden;
   transition: max-height var(--duration-300) var(--easing-standard),
               opacity var(--duration-300) var(--easing-standard),
               padding-block var(--duration-300) var(--easing-standard);
 }
-/* ★ S14 (#1289): no transactions at all → the tools are [hidden] (wallet-shell.js walletLedgerEmpty); the sync
-   row then takes over the tools' top gap so it does not butt against the hero. */
+/* Without transactions the tools are hidden, and the sync row takes over the space above. */
 .c-wallet-tools[hidden] + .c-scanprog { padding-block-start: var(--spacing-12); }
 .c-wallet-tools[data-hidden] {
   max-height: 0;
   opacity: 0;
   padding-block: 0;
-  pointer-events: none;                       /* fallback for pre-inert WebViews (#4/#113) */
+  pointer-events: none;                       /* for WebViews that do not know `inert` */
 }
 
-/* —— the collapse reserve (wallet scroll oscillator, handoff 2026-08-24 §1 →
-   #46 r1/r2) —— Sits LAST in the scroller. attachWalletScroll drives its inline
-   height: DEFICIT-SIZED (clamp(0, top − maxPre + delta) — only what the clamp
-   would consume; a long list reserves ZERO) and TRACKED to the hero's shrink via
-   a ResizeObserver, so the maximum scroll offset never drops below the user's
-   position in any painted frame (the drop is what clamped scrollTop and drove
-   the oscillation). ⚠ NO CSS transition here, ever: the tracking IS the timing,
-   and a competing transition would desynchronise it from the hero. */
+/* The last element of the scroller. attachWalletScroll sets its height so that the largest scroll offset never
+   falls below where the user is while the head of the page shrinks; without it the page jumps to and fro. No
+   CSS transition here: the script follows the head frame by frame, and a transition would run beside it. */
 .c-wallet-reserve {
   flex: none;
   height: 0;
 }
 
-/* —— filters row: chips + the #98 "Missing a transaction?" pill at the row end —— */
+/* The filter chips, and at the end of the row "Missing a transaction?". */
 .c-wallet-filters {
   display: flex;
   align-items: center;
@@ -5416,12 +5208,9 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   padding-block: var(--spacing-8) var(--spacing-12);
   flex: none;
 }
-/* ★ S9 U-01 (#1247, audit U-01): the chips KEEP their width. chip.css gives every chip
-   `min-width: 0` (#841, the wrapping-row default), so in this nowrap row the chips shrank
-   to "A" / "S." / "R…" at 361–450 px and the row never overflowed — which is the signal
-   fit() (wallet-shell.js, #278) needs to compact the pill. flex: none restores it: the row
-   overflows, fit() compacts / wraps the pill, the labels stay whole. Filter labels are our
-   own short strings (never network text), so the #841 guard is not needed here. */
+/* The chips keep their width. With the min-width: 0 of chip.css they would be squeezed and the row would never
+   overflow, and the overflow is what tells fit() (wallet-shell.js) to make the button smaller. Our own short
+   words, so no name can be too long. */
 .c-wallet-filters > .c-chip { flex: none; }
 .c-wallet-misstx {
   margin-inline-start: auto;
@@ -5443,19 +5232,16 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 @media (hover: hover) and (pointer: fine) { .c-wallet-misstx:hover { background: var(--surface-action-tonal-hover); } }
 .c-wallet-misstx:active { background: var(--surface-action-tonal-pressed); }
-/* #98 ①: narrow phones — the pill collapses to the ⓘ glyph (aria-label carries the name).
-   NB viewport query only — kept as the no-ResizeObserver belt; #278 added the
-   width-aware collapse (data-compact, set by measurement in createWalletFilters)
-   which also covers a narrow PANE inside a wide desktop window. */
+/* On a narrow screen the button is only its glyph; its label stays for screen readers. The media query is the
+   fallback; the script measures the row and sets data-compact, which also covers a narrow pane in a wide
+   window. */
 @media (max-width: 360px) { .c-wallet-misstx__label { display: none; } }
 .c-wallet-filters[data-compact] .c-wallet-misstx__label { display: none; }
-/* #990 (Damir 2026-09-27): on a PHONE the pill is ONLY a "?" — a round tonal button, so the
-   filter chips read as the primary control. Desktop (:root[data-desktop]) keeps the ⓘ + label
-   and the #278/#286 measured collapse. The glyph is text (no question-mark icon in the registry). */
+/* On a phone the button is a round "?", so that the chips lead. Desktop keeps the glyph with the label. The "?"
+   is text, because the icon set has none. */
 .c-wallet-misstx__q { display: none; }
 :root:not([data-desktop]) .c-wallet-misstx { padding: var(--spacing-8); justify-content: center; position: relative; }
-/* ★ #993 (review of #990, m3): the 32px disc keeps its look but its HIT AREA grows to 44
-   (the reactions.css pattern) — the pill it replaced was 40×32. */
+/* looks 32px, with a hit area of 44px */
 :root:not([data-desktop]) .c-wallet-misstx::after { content: ''; position: absolute; inset: calc((var(--size-target-min) - 32px) / -2); }
 :root:not([data-desktop]) .c-wallet-misstx > svg,
 :root:not([data-desktop]) .c-wallet-misstx__label { display: none; }
@@ -5468,23 +5254,19 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-weight: var(--font-weight-bold);
   text-align: center;
 }
-/* #286 (Damir F5): in an ultra-narrow pane the three chips alone fill the row —
-   even the ⓘ-only chip overflowed past the row end and .c-wallet-tools'
-   overflow:hidden CLIPPED it (the "missing Missing-a-transaction" bug). Last
-   resort after data-compact: wrap the pill to its own line; margin-inline-start:
-   auto keeps it right-aligned. Set by measurement in createWalletFilters. */
+/* In a very narrow pane even the glyph would be cut off at the end of the row: the script measures it and sets
+   data-wrap, and the button gets a line of its own. */
 .c-wallet-filters[data-wrap] { flex-wrap: wrap; }
 
 /* —— tx list + empty —— */
 .c-wallet-txlist { display: flex; flex-direction: column; }
-/* ★ S14 (#1291): ONE inset for the wallet column — the row stays full-bleed (hover / selected wash),
-   its content (direction disc · amount) starts and ends on the same --spacing-16 as the search pill,
-   the chips row (.c-wallet-tools) and the sync row (.c-scanprog). Was spacing-12 (txlist-item.css):
-   4px off on both sides. Logical, so RTL mirrors it. */
-.c-wallet-txlist > .c-txlist-item { padding-inline: var(--spacing-16); contain: content; }   /* ★ W-10 */
-/* ★ S20F W-10: own layer (phone) — the flip moves the scroller; without it every row re-records (55 → 16 ms) */
+/* One inset for the whole wallet column: the rows go over the full width, but their content starts and ends in
+   line with the search field, the chips and the sync row. */
+.c-wallet-txlist > .c-txlist-item { padding-inline: var(--spacing-16); contain: content; }   /* each row is drawn on its own */
+/* On phones the list has a layer of its own: when the head opens, the scroller moves, and without it every row
+   would be drawn again. */
 :root:not([data-desktop]) .c-wallet-txlist { will-change: transform; }
-/* ★ S20 J2 (#1440): the day-group header (not sticky) */
+/* The head of a day; it does not stick. */
 .c-wallet-day {
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-4);
   font-family: var(--font-secondary);
@@ -5494,9 +5276,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--text-neutral-02);
 }
 
-/* just-sent flash (#136): one ~2s wash pulse guiding the eye to the fresh row.
-   Raw 2s duration sanctioned like the #117 handshaking pulse (no token this long);
-   explicit reduced-motion escape per the same precedent. */
+/* A payment that was just sent flashes once, so that the eye finds its row. sanctioned: 2s, no token is this
+   long; no flash under reduced motion. */
 @keyframes c-wallet-txflash {
   0% { background-color: var(--surface-action-tonal-default); }
   100% { background-color: transparent; }
@@ -5518,12 +5299,10 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
    not a breakpoint — desktop keeps riding :root[data-desktop] in empty-state.css. */
 .c-wallet-txlist > .c-empty-state[data-compact] { padding-block-start: var(--spacing-8); }
 .c-wallet-txlist > .c-empty-state[data-compact] .c-empty-state__illo {
-  width: clamp(160px, 48vw, 200px);   /* ★ S11 B (#1262): the art is back and WIDER (Damir) — was clamp(104px, 32vw, 148px) */
+  width: clamp(160px, 48vw, 200px);
 }
 
-/* ★ S14 (#1289 follow-up): the empty-ledger "Missing a transaction?" text link under the zero-state line
-   (the chips-row pill is hidden with the chips). A quiet text action: body-sm, action ink, no fill; the
-   ::after grows the hit area to 44 without moving the copy. */
+/* "Missing a transaction?" as a quiet link when the list is empty; ::after gives it a hit area of 44px. */
 .c-wallet-misstx-link {
   position: relative;
   margin: 0;
@@ -5542,10 +5321,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 @media (hover: hover) and (pointer: fine) { .c-wallet-misstx-link:hover { text-decoration: underline; } }
 
 /* —— tx detail sheet —— */
-/* ★★ #1040 (Damir 2026-09-29, "more premium or clear"): the RECEIPT layout. Identity,
-   amount and the status stamp sit on ONE centred axis — the grammar every payment app's
-   detail uses — and the forensic half (address, date, fee, id) stays left-aligned below
-   the disclosure, where scanning a column is the job. */
+/* Laid out like a receipt: the person, the amount and the state on one centred axis; the details below are
+   aligned to the start, because they are read as a column. */
 .c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-12); }
 .c-txsheet__head {
   display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8);
@@ -5561,20 +5338,19 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   border: var(--outline-width-1) solid var(--outline-neutral-04);
   color: var(--icon-neutral-01);
 }
-.c-txsheet__dir[data-type="received"] { border-color: var(--outline-amount-positive); color: var(--text-amount-positive); }   /* ★ #1048 */
+.c-txsheet__dir[data-type="received"] { border-color: var(--outline-amount-positive); color: var(--text-amount-positive); }
 .c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
 .c-txsheet__headtext { min-width: 0; max-width: 100%; }
 .c-txsheet__title {
   margin: 0;
   font-family: var(--font-secondary);
-  font-size: var(--font-size-label-lg);        /* heading-xs overpowered the sheet (Damir #135) */
+  font-size: var(--font-size-label-lg);        /* not larger, or it would outweigh the amount */
   line-height: var(--line-height-label-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
-/* ★ B2 (#453): the kicker over the counterparty — the chat-row grammar. One step down
-   from the name so the two read as one object rather than two labels. */
+/* the small line above the name */
 .c-txsheet__kicker {
   display: block;
   font-size: var(--font-size-body-sm);
@@ -5582,8 +5358,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--text-neutral-02);
 }
 .c-txsheet__who { overflow-wrap: anywhere; }
-/* the amount: one size up from the old heading-md, with the unit one step smaller
-   beside it — the hero's value + unit pair, so the sheet and the hero read as one family */
+/* The amount with a smaller unit beside it, like the total of the wallet. */
 .c-txsheet__amount {
   display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap;
   gap: var(--spacing-4);
@@ -5602,11 +5377,10 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
   font-weight: var(--font-weight-semibold);
-  color: inherit;   /* ★ #1041 (#46 r1, auditor B m1): NO opacity — at 0.75 the pending unit read 3.85:1 and the
-                       dark received one 4.50:1 (18px semibold is not large text). Size carries the hierarchy, as on the hero. */
+  color: inherit;   /* no opacity: at 0.75 the unit falls under 4.5:1. The size makes the difference */
 }
 .c-txsheet__stamp { display: flex; justify-content: center; }
-.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }   /* ★ #1048 */
+.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
 .c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* mirrors txlist pending muting */
 .c-txsheet__amount[data-type="failed"] { color: var(--text-neutral-disabled); text-decoration: line-through; }
 .c-txsheet__fiat {
@@ -5616,7 +5390,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   text-align: center;
 }
 
-/* address — member-sheet addr-chip pattern (#99): full address, wraps, copy morphs */
+/* The full address; it wraps and can be copied. */
 .c-txsheet__addrlabel {
   color: var(--text-neutral-02);
   font-size: var(--font-size-body-sm);
@@ -5632,17 +5406,15 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-txsheet__addrvalue {
   flex: 1; min-width: 0;
-  /* ★ #1041 (#46 r1, auditor B MAJOR-1): a BLOCK, not a flex row — a flex row made every child
-     its own line in a drag-select / innerText / a screen reader. ★ #1050: the child is ONE text
-     node now (no groups, no gaps — PR.7), so it selects, reads and copies as the one address.
-     LTR-isolated so an RTL document cannot reorder it. */
+  /* A block with one text node, so that the address is selected, read out and copied as one. Isolated from left
+     to right, so that a right-to-left page cannot reorder it. */
   display: block;
   direction: ltr; unicode-bidi: isolate; text-align: start;
   font-family: var(--font-mono);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-01);
-  word-break: break-all;                       /* ★ #1050: one continuous block, wraps at ANY character (the FULL address is the verification truth, #99) */
+  word-break: break-all;                       /* wraps at any character: the full address is what the user compares */
 }
 
 .c-txsheet__meta { display: flex; flex-direction: column; }
@@ -5660,17 +5432,14 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-size: var(--font-size-body-md);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* ★ #1041: the transaction id — the full id in the DOM, the head shrinks with an ellipsis,
-   the last 8 characters never do (the half a user checks against an explorer) */
-/* A FLEX row: the head shrinks with an ellipsis, the tail keeps its width. ⚠ Trade-off, rendered
-   both ways (#1041): inline-block boxes kept innerText on one line but clipped the head early and
-   left a gap before the tail; flex items are blockified, so a drag-select of the id gets a line
-   break between the two halves. The Copy button is the copy path (it copies the raw id), and a
-   reader still gets every character — the flex row wins on what the user sees. */
-.c-txsheet__rowvalue--id { display: flex; justify-content: flex-end; min-width: 0; direction: ltr; unicode-bidi: isolate; }   /* #1042: an id reads left-to-right in any document */
+/* The transaction id: the first part takes the dots, the last 8 characters never do, because a user compares
+   them with an explorer. */
+/* A flex row, so that the first part shrinks right up to the last one. A selection by hand gets a line break
+   between the two parts; the Copy button copies the whole id. */
+.c-txsheet__rowvalue--id { display: flex; justify-content: flex-end; min-width: 0; direction: ltr; unicode-bidi: isolate; }   /* an id reads from left to right in any language */
 .c-txsheet__idhead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-txsheet__idtail { flex: none; white-space: nowrap; }
-/* fee ⓘ + one-line explanation (Damir #135) */
+/* The fee has a small info button that shows one line of explanation. */
 .c-txsheet__row--fee { flex-wrap: wrap; }
 .c-txsheet__info {
   display: inline-flex; align-items: center; justify-content: center;
@@ -5682,7 +5451,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--icon-action-default);
   cursor: pointer;
 }
-.c-txsheet__info::after { content: ''; position: absolute; inset: -8px; }   /* ≥44 hit area (#106 family) */
+.c-txsheet__info::after { content: ''; position: absolute; inset: -8px; }   /* a hit area of 44px */
 .c-txsheet__explain {
   flex-basis: 100%;
   margin: 0;
@@ -5694,7 +5463,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 .c-txsheet__copy {
   flex: none;
-  width: 32px; height: 32px;                   /* visual 32; hit area extended below to ≥44 (#106 family) */
+  width: 32px; height: 32px;                   /* looks 32px; the hit area is larger, see below */
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: var(--radius-full);
@@ -5706,8 +5475,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 @media (hover: hover) and (pointer: fine) { .c-txsheet__copy:hover { background: var(--surface-interactive-hover); } }
 .c-txsheet__copy:active { background: var(--surface-interactive-pressed); }
 
-/* —— missing-tx sheet (#98; title rendered by c-sheet) —— */
-.c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }   /* #1072: 16 — three blocks, not five */
+/* The sheet "Missing a transaction?". */
+.c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-misstx__body {
   margin: 0;
   font-size: var(--font-size-body-md);
@@ -5716,11 +5485,9 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-misstx__actions { display: flex; flex-direction: column; gap: var(--spacing-8); }
 
-/* ★ N25 (#443): the "See details" disclosure. Address / date / fee / transaction id
-   sit behind it; the amount, the counterparty and the status stay in the first
-   glance. ★ #1056 (Damir, option 1) REVERSES the old "no height animation" call: the drawer
-   now GROWS (wallet-shell.js, WAAPI, 220/180ms, reduced motion = instant) because the
-   instant jump was what read as "off"; the toggle itself never moves (#1051). */
+/* "See details": the address, the date, the fee and the id stand behind it; the amount, the person and the
+   state are always visible. wallet-shell.js animates the height (at once under reduced motion), and the button
+   stays where it is. */
 .c-txsheet__disclose {
   display: flex;
   align-items: center;
@@ -5728,12 +5495,10 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   gap: var(--spacing-4);
   width: 100%;
   min-height: 44px;
-  margin-block-start: var(--spacing-12);   /* ★ #1051 (Damir): air between the content and the toggle — 24 with the sheet's 12 gap */
+  margin-block-start: var(--spacing-12);   /* space above the button */
   padding: var(--spacing-8) var(--spacing-12);
   border: 0;
-  /* ★ #1050 (Damir, PR.7 screenshot): the SAME type as the Close button under it — a 44 text
-     button (button.css: --font-secondary, semibold, label-sm, pill radius). It was label-lg in
-     the body face, so the secondary action read LARGER than Close. One size role for both. */
+  /* The type of the Close button below it, so that neither looks more important. */
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-action-default);
@@ -5747,21 +5512,15 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 @media (hover: hover) and (pointer: fine) {
   .c-txsheet__disclose:hover { background: var(--surface-interactive-hover); }
 }
-/* ★ #1061 (Damir 2026-09-29): NO pressed fill on the toggle — the grey pill flashing under
-   the finger read as noise on a text action. The chevron turn is the feedback. Hover stays
-   (a pointer needs it). Superseded: .c-txsheet__disclose:active → --surface-interactive-pressed. */
+/* No fill while pressed: on a text button it only flashes, and the chevron already answers. */
 .c-txsheet__chev { transition: transform var(--duration-200) var(--easing-standard); }
 .c-txsheet__disclose[data-open] .c-txsheet__chev { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .c-txsheet__chev { transition: none; } }
-/* ★ Audit MINOR-9: gap 12, NOT 8 — the same gap `.c-txsheet` itself uses. The address
-   label carries margin-block-end: calc(-1 * spacing-8) to hug its chip, tuned against a
-   12 parent; in an 8 parent the negative margin cancels the gap exactly and the label
-   sits flush on the chip. */
+/* The gap must stay 12: the label of the address has a margin of -8 to stand close to its field, and with a gap
+   of 8 it would touch it. */
 .c-txsheet__details { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* ★ #1056 (Damir): the details are a RECEIPT CARD — one lifted surface (the sheet-card role:
-   lighter than the dark sheet, a quiet grey step on the light one), no inner boxes. The address
-   loses its own grey chip inside the card (a box in a box) and sits flush with the rows; the
-   row dividers take the on-card hairline. */
+/* The details are one raised card with no boxes inside: the address loses its own ground, and the lines take
+   the hairline for cards. */
 .c-txsheet__card {
   display: flex; flex-direction: column; gap: var(--spacing-12);
   padding: var(--spacing-16);
@@ -5772,8 +5531,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 .c-txsheet__card .c-txsheet__row { border-block-end-color: var(--outline-on-card); }
 .c-txsheet__card .c-txsheet__row:last-child { padding-block-end: 0; }
 
-/* #452: the scan CARD and the fixed-starting-point line inside the "Missing a
-   transaction?" sheet both live in scan-progress.css, beside the ring they share. */
+/* The scan card and the line about the starting point of the "Missing a transaction?" sheet are in
+   scan-progress.css. */
 
 /* ART PACK: begin */
 /* ── the glass of the Account groups, half strength ── */
@@ -5786,14 +5545,9 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 </style>
 <style data-src="../styles/components/contact-row.css">
-/* c-contact-row — the ONE contact-row grammar for the money pickers (★ W-j,
-   Damir F5 2026-08-23). EVERY number below is the Contacts DIRECTORY row
-   (contacts-shell.css .c-contacts__row / __col / __name / __sub / __check):
-   64px min-height · spacing-8 padding · spacing-12 gap · avatar-48 · name
-   body-md semibold · sub body-sm · the 24px select circle on --icon-neutral-03.
-   A smoke pin reads BOTH files and fails on any drift — change one, change both.
-   Press feedback: base.css lists .c-contact-row with the other row families
-   (the ::before compositor sweep) and pressable.js has it in PRESSABLE_ROW. */
+/* c-contact-row: a contact in the lists where money is sent or asked for. Every size equals the row of the
+   Contacts page (.c-contacts__row and its parts in contacts-shell.css), and a test compares the two files:
+   change one, change both. base.css draws the press fill, and pressable.js knows the class. */
 .c-contact-row {
   width: 100%;
   display: flex;
@@ -5808,13 +5562,13 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   text-align: start;
   -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) and (pointer: fine) { .c-contact-row:not(:disabled):hover { background-color: var(--surface-card-hover); } }   /* ★ Session Z (#882 (a)): this row sits ON a --surface-card, and --surface-interactive-hover IS the card's colour (light 50 on 50, dark 800 on 800) — no hover at all. The card pair is one visible step (#878). */
+@media (hover: hover) and (pointer: fine) { .c-contact-row:not(:disabled):hover { background-color: var(--surface-card-hover); } }   /* the hover of a card; the general one equals the card */
 .c-contact-row:disabled { cursor: default; }
 .c-contact-row:disabled > .c-avatar,
 .c-contact-row:disabled .c-contact-row__name { opacity: var(--opacity-disabled); }
 .c-contact-row__col {
   flex: 1;
-  min-width: 0;                     /* nowrap children ellipsize (#140③ class) */
+  min-width: 0;                     /* lets the texts take their dots */
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
@@ -5840,7 +5594,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-contact-row__badge { flex: none; }
 
-/* the "Send to an address" glyph disc — sits in the avatar-48 slot (#136) */
+/* The disc with the glyph of "Send to an address", in the place of the avatar. */
 .c-contact-row__glyph {
   width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
   border-radius: var(--radius-full);
@@ -5865,22 +5619,21 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
               border-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard);
 }
-@media (prefers-reduced-motion: reduce) { .c-contact-row__check { transition: none; } }   /* contacts-shell parity */
+@media (prefers-reduced-motion: reduce) { .c-contact-row__check { transition: none; } }
 .c-contact-row[aria-checked='true'] .c-contact-row__check {
   background: var(--surface-action-default);
   border-color: var(--surface-action-default);
   color: var(--icon-neutral-on-action);
 }
-.c-contact-row:focus-visible {          /* F19 grammar, contacts-shell parity */
+.c-contact-row:focus-visible {          /* the focus ring of the Contacts row */
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;
 }
 
 </style><!-- ★ W-j: the shared money-picker row (Send + Receive) -->
 <style data-src="../styles/components/wallet-receive.css">
-/* c-wallet-receive — Receive/Request progressive surface (spec §4, slice 3).
-   QR card paints --surface-qr (near-white in BOTH themes — scan contrast);
-   modules ink = --on-qr. Everything else follows the send-screen grammar. */
+/* Receive and request money. The QR card is near white in both themes (--surface-qr, with --on-qr for the
+   modules), because a scanner needs the contrast. The rest follows the send page. */
 
 .c-wallet-receive {
   display: flex;
@@ -5892,14 +5645,14 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 /* —— QR card —— */
 .c-wallet-receive__qrcard {
   align-self: center;
-  width: min(325px, 86vw, 100%);   /* loop NIT: inside the desktop dialog 86vw can beat the sheet's content box */   /* +25% (Damir F5 2026-07-29) — the receive QR is the one people hold up to be scanned */
+  width: min(325px, 86vw, 100%);   /* 100 % too: inside the desktop dialog 86vw can be wider than the sheet's content */
   padding: var(--spacing-16);
   box-sizing: border-box;
   border-radius: var(--radius-24);
   background: var(--surface-qr);
   box-shadow: var(--elevation-1);
 }
-.c-wallet-receive__qrcard .c-qr { display: block; width: 100%; height: auto; }   /* scoped — qr.js owns no stylesheet (audit n1) */
+.c-wallet-receive__qrcard .c-qr { display: block; width: 100%; height: auto; }   /* scoped here, because qr.js has no stylesheet of its own */
 .c-wallet-receive__caption {
   margin: 0;
   text-align: center;
@@ -5907,7 +5660,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
 }
-/* hidden live region (audit m3/M3): transitions + request-sent announcements */
+/* The hidden live region: it says the changes of the page and "request sent". */
 .c-wallet-receive__live {
   position: absolute;
   width: 1px; height: 1px;
@@ -5917,7 +5670,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   white-space: nowrap;
 }
 
-/* —— address chip (member-sheet pattern, #99 — mirrors c-txsheet__addr) —— */
+/* the address chip, in the style of the member sheet */
 .c-wallet-receive__addr {
   display: flex; align-items: center; gap: var(--spacing-8);
   padding-block: var(--spacing-8);
@@ -5930,11 +5683,11 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-01);
-  overflow-wrap: anywhere;                         /* the FULL address is the verification truth (#99) */
+  overflow-wrap: anywhere;                         /* the full address: it is what the user compares */
 }
 .c-wallet-receive__copy {
   flex: none;
-  width: 32px; height: 32px;                       /* visual 32; hit area below (#106) */
+  width: 32px; height: 32px;                       /* looks 32px; the hit area is larger, see below */
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: var(--radius-full);
@@ -5945,12 +5698,12 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-wallet-receive__copy::after { content: ''; position: absolute; inset: -6px; }
 @media (hover: hover) and (pointer: fine) { .c-wallet-receive__copy:hover { background: var(--surface-interactive-hover); } }
-.c-wallet-receive__copy:active { background: var(--surface-interactive-pressed); }   /* #28 pressed wash */
+.c-wallet-receive__copy:active { background: var(--surface-interactive-pressed); }   /* the pressed wash */
 
-/* ★ S11 H (#1263): step 1 = who + Continue (n); step 2 = the From chip, the amount + keypad (rules in wallet-send.css) */
+/* Step 1: who, and Continue. Step 2: the From chip, the amount and the keypad (rules in wallet-send.css). */
 .c-wallet-receive__step { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-wallet-receive__step--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
-.c-wallet-receive__addrcard {                            /* #149③: the directory card */
+.c-wallet-receive__addrcard {                            /* the card of the directory */
   display: flex; flex-direction: column;
   background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16); padding: var(--spacing-4);
@@ -5968,17 +5721,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-02);
 }
-/* Damir F5 2026-07-29 (round 2): the strip stopped at 5 contacts, so reaching anyone
-   further down MEANT typing — fixed by making it SCROLL (cap raised in
-   wallet-receive.js). The card treatment tried in round 1 is REVERTED: this strip
-   already sits inside the request box, so a second surface stacked its padding on top
-   of that one and read cramped. ★ #560 (Damir, screenshots 2026-08-25) REVERSES
-   both halves of that ruling: the capped 5-row INNER scroller was the "weird" he
-   flagged (scroll-inside-scroll on touch, the CTA detached from the pick), and
-   the list now wears the DIRECTORY CARD — shape parity with .c-contacts__list
-   (#149③ anti-drift). Full-length list, the PAGE scrolls, the CTA below goes
-   STICKY so it stays reachable. The keyboard case is served by order (amount is
-   on top and W-k drops the keyboard on Enter), not by a cap. */
+/* The contact list has its full length and looks like the directory card. The page scrolls, not the list: a
+   scroller inside a scroller is bad on touch. The button below is sticky, so it stays in reach. */
 .c-wallet-receive__contacts {
   display: flex;
   flex-direction: column;
@@ -5987,22 +5731,17 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   padding: var(--spacing-4);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
-/* ★ W-j (Damir F5 2026-08-23): the row anatomy MOVED to contact-row.css — the rows
-   are the shared c-contact-row now (directory grammar: avatar-48 + name + truncated
-   address + online dot + the W9 select circle). `.c-wallet-receive__contact` stays
-   on the element as an ALIAS for base.css (press sweep) / pressable.js / the pins;
-   it carries no layout of its own any more. */
-/* (disabled rows: contact-row.css dims the avatar + name at --opacity-disabled — one grammar) */
+/* The rows are the shared .c-contact-row (contact-row.css). The class `.c-wallet-receive__contact` stays on
+   them for the press rules (base.css, pressable.js) and has no layout of its own. */
+/* contact-row.css dims the avatar and the name of a disabled row */
 .c-wallet-receive__hint {
   margin: 0;
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
 }
-/* (the W9 select circle lives in contact-row.css now — .c-contact-row__check) */
-/* W9 result line — the visible half of the send outcome (the live region does the
-   announcing). Tone-switched: an all-clear run reads success, a partial failure
-   reads error and the failed rows are still ticked above it. */
+/* The visible result of sending the requests; the live region says it. Success colour when all went out, error
+   colour when some failed: the failed rows are still ticked above. */
 .c-wallet-receive__result {
   margin: 0;
   font-size: var(--font-size-body-sm);
@@ -6010,14 +5749,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--text-success);
 }
 .c-wallet-receive__result[data-tone='error'] { color: var(--text-error); }
-/* W9 CTA — the one thing on this surface that can send. Full width, primary.
-   ★ #560 made THIS BUTTON sticky, with an elevation-2 shadow, and Send's Review got
-   neither — which is exactly the mismatch Damir reported once L1 put the two takeovers
-   one tap apart: *"it has shadow and its not sticky bottom"*. The shadow was real and it
-   was here; the stickiness was real too, which is why wrapping it changed nothing.
-   ⚠ The sticky BEHAVIOUR is not dropped — it moved to the shared `.c-money-cta` wrapper
-   (base.css) so both wallet CTAs are one control with one owner. A floating shadowed
-   button was the outlier; a bar with a hairline is the house grammar the composer uses. */
+/* The button that sends. That it is sticky comes from its wrapper .c-money-cta (base.css), which the send page
+   shares. */
 .c-wallet-receive__cta {
   margin-block-start: var(--spacing-4);
 }
@@ -6029,12 +5762,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--text-neutral-02);
 }
 
-/* —— #527 / ★ W-c: the address sheet (QR + address + copy + Share + explainer) ——
-   Damir F5 2026-08-23: the desktop dialog OVERFLOWED (visible scrollbar, the chip
-   and the explainer cut) and a short phone viewport had no scroll at all. The
-   sheet content is now its OWN scroll region with a viewport cap; the QR card
-   scales with min(); the desktop dialog is capped at 440px. Then the PREMIUM
-   pass — this is the one address surface (Account reuses it), polished once. */
+/* The address sheet (Receive, Account, a contact): the QR code, the address, Copy and Share. The content is a
+   scroll region of its own with a height limit, and the code shrinks with the window. */
 .c-addr-sheet {
   display: flex; flex-direction: column; gap: var(--spacing-16);
   max-height: min(72dvh, 640px);            /* the sheet title + handle sit above; the rest scrolls */
@@ -6043,84 +5772,41 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   padding-inline: var(--spacing-2);         /* room for the chip's focus ring inside the scroller */
   margin-inline: calc(-1 * var(--spacing-2));
 }
-/* ★ #598 (§14d, independent of the hug): `.c-addr-sheet` sets padding-inline only, so
-   the first explain row butted straight up against the sheet title. Mobile only — the
-   desktop dialog already reads correctly and must stay byte-identical. */
+/* Phones: space between the title and the first line. The desktop dialog has its own. */
 :root:not([data-desktop]) .c-addr-sheet { padding-block-start: var(--spacing-8); }
 @supports not (height: 1dvh) { .c-addr-sheet { max-height: min(72vh, 640px); } }
-/* ★ #575 (Damir): on MOBILE the sheet grows to NEAR-FULL height, "just below the
-   top bar". A max-height alone would not do it — the content got shorter when the
-   QR shrank, so the sheet has a HEIGHT and the explainer is pushed to the foot.
-   The subtraction is the chrome the sheet cannot use: the status-bar inset, the top
-   bar it must clear, the home-indicator inset, and ~88px of the sheet's own handle,
-   title and padding. `max(...)` is the floor — on a very short window the sheet
-   falls back to a normal capped sheet instead of computing a negative height. */
-/* ⚠ review MINOR-4: the height is a PREFERRED size, bounded by the HOST. `100dvh` is
-   the viewport, and `.c-sheet` is absolutely positioned inside whatever host it was
-   given — a phone frame in the demos, and a short landscape window on device. An
-   unbounded preferred height grew the sheet UPWARD past the host's top edge, where
-   `overflow: hidden` cut off the handle, the title and the new dismiss button: a
-   near-full sheet with no visible way out. The sheet is a flex column capped at 100%
-   of its containing block, and the content shrinks inside it. */
+/* On a phone the sheet is a flex column limited by its container, and the content shrinks inside it. Without
+   the limit a tall sheet grows past the top edge, and the handle, the title and the close button are cut off. */
 :root:not([data-desktop]) .c-sheet--addr {
   display: flex;
   flex-direction: column;
-  /* ★★ #608 round 2 (adversarial review, MAJOR-1): SUBTRACT THE KEYBOARD HERE TOO.
-     This file is linked AFTER overlay.css and this selector has the same (0,3,0)
-     specificity as the new `.c-sheet` rule, so a bare `100%` won the cap while
-     `bottom: var(--kb-inset)` still applied — the sheet was LIFTED by the keyboard's
-     height and never SHORTENED, which put its handle, its title, its only Close button
-     and the top of the QR above the top of the screen, with nothing scrollable and no
-     scrim strip left to tap. Worse than the defect #608 was fixing.
-     ⚠ Reachable, and not a corner case: Wallet → Receive → type an amount → "Show my
-     address". That tap is on a BUTTON, which #609 deliberately exempts from
-     tap-to-dismiss, so the keyboard is positively still up when this sheet mounts.
-     Inert at `--kb-inset: 0`, like every other term this batch added.
-     ★ #918 (Session AC — AND-33): and the STATUS BAR, for the same reason this rule
-     exists at all — it out-orders overlay.css's cap, so a term added there alone would
-     never reach this sheet. Same expression, both files; the pin holds them equal. */
+  /* Subtract the keyboard and the status bar here too: this file loads after overlay.css and this selector has
+     the weight of its .c-sheet rule, so this max-height wins. Without the terms the keyboard lifts the sheet
+     but does not shorten it, and its top leaves the screen. Keep the expression equal to the one in
+     overlay.css. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
   box-sizing: border-box;
 }
-/* ⚠ round-2 MINOR-4: createSheet wraps the content in `.c-sheet__content`, so THAT is
-   the flex item — the first cut put `flex`/`min-height` on the grandchild, where both
-   are inert, and the sheet still overflowed a short host. The wrapper shrinks; the
-   scroll region inside it keeps a preferred height and gives it up when it must. */
+/* createSheet puts the content in .c-sheet__content, so that wrapper is the flex item. It shrinks, and the
+   scroll region inside gives up its height. */
 :root:not([data-desktop]) .c-sheet--addr > .c-sheet__content {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
-/* ★★ #598 (Damir, 2026-08-27 — D4): THE SHEET HUGS ITS CONTENT.
-   #575 forced a near-full height so the sheet sat "just below the top bar". That was
-   right when it was written. Since then the CONTENT got shorter — #556 dropped the QR
-   card's padding and #575 shrank the code 280 -> 216 — so the forced height was
-   manufacturing ~110px of slack with nowhere good to put it, and on the device that
-   slack read as a HOLE, not as air.
-   ⚠ The floor survives as a MIN-height: a sheet with a short explainer still has
-   presence. `flex: 1 1 auto` in an auto-height column now resolves to content height,
-   and `min-height: 0` keeps it able to shrink and scroll on a short window. */
+/* The sheet is as high as its content; `min-height: 0` lets it shrink and scroll on a short window. */
 :root:not([data-desktop]) .c-addr-sheet {
   flex: 0 1 auto;
   min-height: 0;
   max-height: none;
 }
-/* ★★ #598: SPACE THAT IS CHOSEN, NOT SPACE THAT IS LEFT OVER.
-   #589 placed the slack here with `margin-block-start: auto`. The seam was the right
-   one; the mechanism was not. An auto margin is a REMAINDER — its size is whatever the
-   layout has spare, so it changed with the screen, the locale and the content, and on a
-   tall phone it grew to ~110px. At identical pixel counts, chosen space reads as design
-   and left-over space reads as a mistake.
-   So the QR block now carries its own block padding: one step above the sheet's
-   `--spacing-16` rhythm, constant on every device, in every locale, at any length.
-   ⚠ Never `margin-block-start: auto` here again. */
+/* A fixed space around the code. Not an auto margin: that is whatever is left over, so it changes with the
+   screen and the language and looks like a hole on a tall phone. */
 :root:not([data-desktop]) .c-addr-sheet__qrwrap {
   padding-block: var(--spacing-24);
 }
-/* the explicit way out (#575). Mobile only: a desktop dialog is dismissed with Esc
-   or a click outside, and both stay available here too. It sits over the sheet's own
-   padding in the title row, so it never displaces content. */
+/* The close button, over the sheet's own padding in the title row, so it moves nothing. */
 .c-addr-sheet__dismiss {
   position: absolute;
   top: var(--spacing-8);
@@ -6134,38 +5820,14 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) { .c-addr-sheet__dismiss:hover { background: var(--surface-interactive-hover); color: var(--icon-neutral-01); } }
-/* ★ #589 (Damir F5 2026-08-26): DESKTOP GETS THE DISMISS ICON TOO. Esc and a
-   click outside were the only ways out of the dialog, and neither is visible. The
-   button was hidden on desktop because #575 built it for the near-full mobile
-   sheet, where the scrim had shrunk to a strip — but "there is another way out"
-   was never a reason to hide the only VISIBLE one. */
+/* Desktop has it too: Esc and a click outside also close the dialog, but neither can be seen. */
 /* the title must not run under the button — both presentations now */
 .c-sheet--addr .c-sheet__title { padding-inline-end: 44px; }
-/* ★ #589: one rhythm. The sheet's own blocks are a --spacing-16 stack, and the
-   title sat 12 above them, so the gap that separates the heading from everything
-   read tighter than the gaps INSIDE it. Token, and the largest of the two. */
+/* the title stands as far from the content as the blocks of the content from each other */
 .c-sheet--addr .c-sheet__title { margin-bottom: var(--spacing-16); }
 :root[data-desktop] .c-sheet--addr { width: min(440px, 92%); }
-/* ★★ #589 — WHY THE PERSISTENT THUMB BELOW "DID NOT REACH THIS STATE".
-   ⚠ MY FIRST ANSWER WAS WRONG AND THE AUDIT DISPROVED IT. I claimed `max-height: 76%`
-   is a percentage of a HOST that could be shorter than the viewport. It cannot be:
-   every production caller passes `document.body`, `.c-sheet` is absolutely positioned,
-   and neither `html` nor `body` is positioned or transformed — so the containing block
-   IS the initial containing block, and `76%` and `76vh` measure the same box. The
-   Account pane is its own WebView, so its viewport is the pane; the two cannot disagree
-   there either.
-
-   THE REAL DEFECT IS THE CONSTANT. `92px` was the desktop chrome the scroll region
-   cannot use: 24 + 24 dialog padding plus one line of title and its margin. It assumed
-   a ONE-LINE title. The title's usable width is now 440 − 48 − 44 (this batch adds the
-   dismiss clearance below), so a long locale wraps it to two lines, real chrome passes
-   92, the OUTER dialog needs to scroll — and `overflow-y: hidden` further down clips it
-   silently, with no bar anywhere. My own `margin-bottom: --spacing-16` on the title
-   would have made the stale constant worse.
-
-   Rebuilt without the arithmetic: the dialog is a flex column and the scroll region is
-   the flex item that gives up height first, so it binds against whatever the chrome
-   actually measures, in any locale. */
+/* The desktop dialog is a flex column, and the scroll region gives up height first. A fixed number for the
+   height of the title would be wrong as soon as a long language wraps it to two lines. */
 :root[data-desktop] .c-sheet--addr {
   display: flex;
   flex-direction: column;
@@ -6177,39 +5839,27 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   flex-direction: column;
 }
 :root[data-desktop] .c-addr-sheet { flex: 1 1 auto; min-height: 0; max-height: none; }
-/* Account's card and its safety line are about 574 px. Under the shared cap (608 px, or 76 % of a taller window)
-   the line falls below the fold in every window under about 870 px, cut at the card's edge, and a Mac scroller shows no
-   bar until it moves. So this dialog may use the window minus 16 px on each side, and the code shrinks with the window
-   height, never under the 185 px scan floor (#509) by these rules, before the foot leaves the dialog. The subtracted heights are the rest of the dialog, measured in Chromium
-   with a one-line title, + 8 px for another engine's font metrics: 397 + 8 for the card without a name (Wallet),
-   476 + 8 with the avatar and the name. Below that the region scrolls; with no dvh the code keeps its base size. */
+/* Account's card with its safety line is about 574px high, so this dialog may use the window minus 16px on each
+   side, and the code shrinks with the window, never under 185px, which a scanner still reads. The numbers are
+   the rest of the dialog, measured with a title of one line, plus 8px for the font of another engine: 397 + 8
+   without a name, 476 + 8 with the avatar and the name. In a lower window the region scrolls. Without dvh the
+   code keeps its base size. */
 :root[data-desktop] .c-sheet.c-sheet--addr { max-height: calc(100% - 2 * var(--spacing-16)); }
 :root[data-desktop] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 405px); }
 :root[data-desktop] [data-who] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 484px); }
-/* ★ F5-5 ② (#556, Damir F5 2026-08-24): the desktop dialog showed NO scrollbar on
-   overflow. Two causes: the OUTER dialog (.c-sheet, overflow-y:auto in overlay.css)
-   could scroll instead of this element, and the u-scroll thumb is hover-only.
-   The addr dialog now clips (the inner .c-addr-sheet is the one scroller), and its
-   thumb is PERSISTENT while it overflows — slim + themed, the contact-list look. */
+/* The dialog itself clips, so that .c-addr-sheet is the only scroller, and its thumb stays visible while it
+   overflows. */
 :root[data-desktop] .c-sheet--addr { overflow-y: hidden; }
-/* ★ #589: the thumb PAINT leaves the pointer gate — the width does NOT, and the audit
-   caught me shipping it outside.
-   ⚠ Authoring any `::-webkit-scrollbar` rule opts a Chromium scroller OUT of overlay
-   scrollbars and into classic, LAYOUT-CONSUMING ones. `.u-scroll` declares its width
-   inside `@media (hover: hover) and (pointer: fine)` together with
-   `scrollbar-gutter: stable`, which is what stops that width from reflowing content.
-   Exporting the width alone gave a touch-screen Windows laptop — `data-desktop`,
-   coarse pointer — a 6px bar with no reserved gutter, appearing and disappearing as
-   overflow toggled and shoving the QR and the chip sideways.
-   Only the two PAINT declarations are ungated, which is all the override needed. */
+/* Only the colours of the thumb stand outside the pointer query. A ::-webkit-scrollbar width here would take
+   layout space on a desktop with a touch screen, where .u-scroll reserves no gutter, and push the content
+   sideways. */
 :root[data-desktop] .c-addr-sheet.u-scroll {
   scrollbar-color: var(--outline-neutral-02) transparent;
 }
 :root[data-desktop] .c-addr-sheet.u-scroll::-webkit-scrollbar-thumb {
   background: var(--outline-neutral-02);
 }
-/* review MINOR-6: the sheet's own polite region — the same recipe the hub uses
-   (settings-shell.css .c-settings__live), so one grammar, not a second one. */
+/* The sheet's own live region. */
 .c-addr-sheet__live {
   position: absolute;
   width: 1px;
@@ -6219,64 +5869,17 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   white-space: nowrap;
   margin: 0;
 }
-/* ★★ #591: THE GEOMETRY DOCBLOCK MOVED HERE, and it moved because its subject did.
-   It was written in chat-info.css when that file drew the last inline QR card; the
-   contact-details card is retired and this sheet is now the ONE card in the app that
-   renders a code. A measured-geometry comment beside a card that no longer exists is
-   the drift PIN-G was built to catch. Verbatim, so the numbers stay the measured ones. */
 
-/* ★ N86 ① (Damir 2026-08-25): "the QR should have a smaller white padding around it,
-   this way on dark mode it's quite overpowering."
-
-   Measured before touching it, because HALF of that white is a standard, not a choice.
-   createQrSvg bakes `quiet = 4` — the ISO/IEC 18004 minimum quiet zone. Below four
-   modules scanners start failing, and this is a WALLET ADDRESS, where a misread is the
-   worst class of defect in the app. At 185px that quiet zone measures 16.44px to 20.00px
-   per side (the table below), and it is untouchable.
-
-   The 12px card padding on top of it was doing a job the quiet zone already does. Gone:
-   the white square drops from ≈209px to 185px, a 22% cut in white area, with no effect
-   on scanning at all.
-
-   ⚠ THE RADIUS SURVIVES THE PADDING, and the corner arithmetic is why. With 12px of
-   padding the 16px curve lived entirely in the padding and could not reach the code.
-   With none, it eats the quiet zone's own corner.
-
-   ★ #46 loop: the numbers below are MEASURED, not estimated. An earlier version of this
-   comment carried three wrong ones. The method: run the SHIPPED encoder
-   (createQrSvg → setQrValue, ecc 'M', quiet = 4) over the real payload
-   (`address + ':ixi'`) and read the viewBox back. Re-measure the same way if the payload
-   or the encoder changes. Over payloads of 34 to 76 characters the viewBox takes exactly
-   three values. The BOX is the code plus the 4-module quiet zone on each side, so the box
-   is always 8 cells wider than the code:
-     34–42 chars → 29-module code, 37-cell box, 5.00px per cell, 20.00px quiet zone
-     43–62 chars → 33-module code, 41-cell box, 4.51px per cell, 18.05px quiet zone
-     63–76 chars → 37-module code, 45-cell box, 4.11px per cell, 16.44px quiet zone
-   A real Ixian address lands in the middle row.
-
-   ⚠ A 16px radius removes at most R(√2−1) = 6.63px of DIAGONAL depth at a square corner.
-   It does NOT remove 16 − 16/√2 = 4.69px. That second value is the sagitta of the arc. It
-   is a different measurement, and it understates the loss by 41%.
-
-   THE SAFETY RESULT, which is unchanged. The quiet zone is 16.44px in the worst measured
-   case. The radius is 16px. The curve therefore stays inside the quiet zone at all four
-   corners and reaches no module. Along every edge, where ISO/IEC 18004 measures, the clip
-   removes nothing. The curve first touches the code corner when the quiet zone falls
-   below 16 − 16/√2 = 4.69px, which needs a box of about 157 cells. This payload cannot
-   make one.
-   ⚠ Raise this radius above 16px and re-do both comparisons. */
+/* The geometry of the QR code. The card has no padding: the encoder already draws the quiet zone of 4 modules that
+   ISO/IEC 18004 asks for, and scanners fail below it. Measured with the encoder at a width of 185px:
+     34 to 42 characters: 5.00px per cell, 20.00px quiet zone · 43 to 62, an Ixian address: 4.51px per cell, 18.05px quiet zone
+     63 to 76 characters: 4.11px per cell, 16.44px quiet zone
+   The 16px radius cuts at most R(√2−1) = 6.63px at a corner and stays inside the quiet zone in every case. A larger
+   radius, or a longer payload, needs these numbers again. */
 .c-addr-sheet__qrwrap { display: flex; justify-content: center; }
 .c-addr-sheet__qrcard {
-  /* scale with the viewport on BOTH axes: a short window shrinks the code before
-     it pushes the chip below the fold. --surface-qr stays near-white in both themes.
-     ★ F5-5 ① (#556, Damir F5 2026-08-24): card padding DROPPED to the Account
-     proportions (.c-settings__qr has none — N86). The SVG's own ISO quiet zone is
-     the white margin; the extra 20px ring doubled it. Radius joins the Account
-     family (radius-16); the hairline outline goes with the padding. */
-  /* ★ #575 (Damir): "QR still too big — shrink it." 280 → 216. The code stays
-     comfortably scannable at arm's length (a base58 address is a low-density QR and
-     the SVG keeps its own ISO quiet zone, N86), and the smaller card is what lets
-     the address chip and the explainer share the sheet without scrolling. */
+  /* The code scales with both sides of the window, so that a short window shrinks it before it pushes the
+     address out of view. The colour stays near white in dark. */
   width: min(216px, 40dvh, 62vw, 100%);
   padding: 0;
   border-radius: var(--radius-16);
@@ -6289,8 +5892,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
 }
-/* the address chip: the #99 member-sheet pattern, one step more deliberate —
-   a hairline, a larger radius and letter-spacing so the base58 reads as a token */
+/* the address chip: a hairline, a larger radius and a little letter spacing */
 .c-addr-sheet__addr {
   padding-block: var(--spacing-12);
   padding-inline: var(--spacing-16) var(--spacing-8);
@@ -6305,26 +5907,14 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 .c-addr-sheet__addr .c-wallet-receive__copy { width: 40px; height: 40px; }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='ok'] { color: var(--icon-success); }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='fail'] { color: var(--icon-error); }
-/* ★ #575: Share is an icon button on the chip, beside Copy — the full-width
-   outline row it replaced "reads as a too-short bar". Same 40px square as Copy, so
-   the chip carries a pair of equal controls. */
+/* Share is a button beside Copy, of the same size. */
 .c-addr-sheet__sharebtn { width: 40px; height: 40px; }
-/* the explainer block — ★ F5-5 ③ (#556): ONE glyph level. The filled disc read as
-   an icon inside an icon (Damir screenshot); a bare tinted info-circle leads the
-   two quiet lines. The safety line keeps its inline shield glyph. */
-/* ★ #575 (Damir): a TWO-COLUMN GRID, glyph gutter + copy column. Every line of
-   copy shares ONE left edge — that is his "align the safety text with the info
-   text's left edge, not under the icon". The old flex layout put the shield inside
-   the text column, which indented the safety line away from the paragraph above it.
-   `align-items: start` keeps each glyph on the first line of its own paragraph. */
+/* An explanation block: a grid with one column for the glyph and one for the text, so that every line of text
+   has the same left edge. */
 .c-addr-sheet__explain {
   display: grid;
-  /* ⚠ #589: a FIXED gutter, not `auto`. With `auto` the track is sized by that block's
-     own glyph — 20px for the info-circle, 16px for the shield — so the two blocks'
-     copy started 32px and 28px from their card edge. A 4px step between two otherwise
-     identical cards is exactly the one-left-edge alignment #575 was written to buy.
-     A fixed track is also what makes `justify-self: center` on the glyph mean anything;
-     against an `auto` track it was a no-op. */
+  /* A fixed width: with `auto` the track would follow the glyph (20px or 16px), and the text of two blocks
+     would start at different places. */
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
   column-gap: var(--spacing-12);
@@ -6332,23 +5922,11 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   border-radius: var(--radius-16);
   background: var(--surface-neutral-02);
 }
-/* ★★ #599 (Damir, 2026-08-27 — D5): THE SAFETY BLOCK GETS COLOUR.
-   Both explain blocks and the address chip painted `--surface-neutral-02`, so three
-   cards in a row read as one broken card, and the safety line — the only one that is a
-   WARNING about someone else's money — read as part of the chip above it.
-   `--explain--safe` was already the paint-free semantic hook (wallet-receive.js), so the
-   colour lands there and cannot leak into the info block above the QR, or into the peer
-   sheet, which renders no safety block at all.
-   Measured on the tokens: copy 12.6:1 light / 15.5:1 dark on this surface; the glyph
-   uses `--text-success` rather than `--icon-success` because the latter is 4.28:1 in
-   light — over the 3:1 graphic bar, but under the text bar it sits beside. The hairline
-   is what separates the block from the sheet in DARK, where every tinted surface is
-   ~1.14:1 in lightness and reads as hue alone. */
+/* The safety line. Inside .c-addr-sheet the rule at the end of this file takes the fill and the line away
+   again. */
 .c-addr-sheet__explain--safe {
   background: var(--surface-success-inverse);
-  /* ⚠ an inset SHADOW, not a border. A 1px border would shrink the content box and
-     shift this block's copy 1px against the info block above it — and one shared
-     left edge for every line of copy is exactly what #575/#589 bought (row A1.3). */
+  /* a shadow and not a border: a border would move the text by 1px against the block above */
   box-shadow: inset 0 0 0 var(--outline-width-1) var(--outline-success-inverse);
 }
 .c-addr-sheet__explainicon { margin-top: 1px; color: var(--icon-info); display: inline-flex; justify-self: center; }
@@ -6361,14 +5939,12 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-addr-sheet__info--safe { color: var(--text-neutral-01); }
 
-/* ★ W-b (2026-08-24): desktop content column cap — see wallet-send.css */
+/* the width of the content column on desktop, as in wallet-send.css */
 :root[data-desktop] .c-wallet-receive { max-width: 560px; margin-inline: auto; width: 100%; box-sizing: border-box; }
 
-/* —— ★★ #1358 (Damir 2026-10-12 14:54, Direction A of "Spixi Address Sheet"): THE IDENTITY CARD ——
-   One card instead of four boxes: a soft band (the illustration kit's violet / pink / blue halo — a picture, fixed per
-   theme), the avatar cut into it + the name (Account passes them), the explainer as ONE quiet line (no box, no glyph),
-   the QR on its white plate, and the address as ONE start…end group with a labelled Copy pill. Share is the full-width
-   filled action under the card; the safety line is a quiet line at the foot (no green box). */
+/* The identity card: a band of colour, the avatar cut into it with the name (Account gives them), one quiet
+   line of explanation, the code on its white plate, and the shortened address with a Copy pill. Share is the
+   filled button below the card, the safety line a quiet line at the foot. */
 .c-addr-sheet__card {
   position: relative;
   display: flex;
@@ -6388,12 +5964,12 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   align-self: stretch;
   margin-inline: calc(-1 * var(--spacing-16));
   height: 44px;   /* sanctioned: the band without an identity (Wallet › Receive, a contact) */
-  background: var(--identity-band);   /* ★ #1361: the token (shared with the New group hero) */
+  background: var(--identity-band);   /* the token that the New group page uses too */
 }
 .c-addr-sheet__card[data-who] .c-addr-sheet__band { height: 62px; }   /* sanctioned: room for the avatar's top half */
 .c-addr-sheet__avatar {
   margin-block-start: -44px;   /* sanctioned: half the 64 px avatar + the card gap — cut into the band */
-  box-shadow: 0 0 0 4px var(--surface-settings-card), var(--identity-avatar-lift);   /* the ring + the lift (★ #1361 token) */
+  box-shadow: 0 0 0 4px var(--surface-settings-card), var(--identity-avatar-lift);   /* the ring and the shadow */
 }
 [data-theme='dark'] .c-addr-sheet__avatar { box-shadow: 0 0 0 4px var(--surface-sheet-card), var(--identity-avatar-lift); }   /* the dark ring */
 .c-addr-sheet__name {
@@ -6486,12 +6062,9 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 </style><!-- Receive/Request takeover (zero-C#) -->
 <style data-src="../styles/components/wallet-send.css">
-/* c-wallet-send — one-screen send + review sheet (spec §3, #26/#135). */
+/* c-wallet-send: Send (the person, the amount) and the sheet that shows the payment before it goes out. */
 
-/* Max-confirm warning strip — the #150⑥ delete-confirm recipe, adapted text
-   ("Payments cannot be undone."). Same wash/glyph grammar as
-   .c-settings-danger__confirm-warn; promote to a shared atom if a third
-   surface adopts it (the .c-disc precedent). */
+/* The warning before sending everything. It has the look of .c-settings-danger__confirm-warn. */
 .c-wallet-send__max-warn {
   display: flex;
   align-items: center;
@@ -6519,20 +6092,13 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-02);
 }
-.c-wallet-send__label:focus, .c-wallet-receive__asklabel:focus { outline: none; }   /* ★ #46 r3 NIT-4: a step-1 focus target after a touch (tabIndex -1), not a control */
+.c-wallet-send__label:focus, .c-wallet-receive__asklabel:focus { outline: none; }   /* a target for the focus after a tap on a phone, not a control */
 
 /* —— recipient picker —— */
 .c-wallet-send__picker { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* ★ W-j (Damir F5 2026-08-23): the row anatomy MOVED to contact-row.css — the rows
-   are the shared c-contact-row (directory grammar). `.c-wallet-send__contact` stays
-   on the element as an ALIAS for the pins; no layout of its own.
-   ★ F5-4 (#556) said FLAT; ★ #560 (Damir, screenshots 2026-08-25) SUPERSEDES it:
-   "straight contacts list" meant THE DIRECTORY LOOK — the same card the Contacts
-   screen uses (loop E-2 had flagged exactly this at source). The card returns,
-   SHAPE PARITY with .c-contacts__list (background / radius-16 / 4px inset /
-   elevation-1 — the #149③ anti-drift rule: one grammar, verbatim). The real
-   "extra paddings on the side" was the DOUBLE 16px — the takeover body AND the
-   component both padded; the shell now zeroes the inner one (home.html). */
+/* The rows are the shared ones of contact-row.css; `.c-wallet-send__contact` stays on them as a hook without a
+   layout. The card has the shape of .c-contacts__list, so keep the two alike. On the wallet page the
+   inset at the sides is that of the page: home.html takes the padding of this component off. */
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
@@ -6544,7 +6110,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 /* the address field keeps the in-card inset that aligns it with the rows */
 .c-wallet-send__list .c-wallet-send__addrfield { padding: var(--spacing-4) var(--spacing-8) var(--spacing-8); }
 .c-wallet-send__contacts { display: flex; flex-direction: column; }
-/* hidden live region (the receive screen's grammar): announces the pick */
+/* A hidden live region: it says who was chosen. */
 .c-wallet-send__live {
   position: absolute;
   width: 1px; height: 1px;
@@ -6557,8 +6123,6 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;
 }
-/* #255: "Request pending" tag — kept for the old class; the shared row renders the
-   directory badge (.c-contact-row__badge) instead */
 .c-wallet-send__none {
   margin: 0;
   padding: var(--spacing-8) var(--spacing-12);
@@ -6566,7 +6130,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
 }
-/* "Send to an address" — the shared glyph row (contact-row.css .c-contact-row__glyph, #136) */
+/* "Send to an address" is a row with a glyph (contact-row.css). */
 .c-wallet-send__addrfield { display: flex; flex-wrap: wrap; gap: var(--spacing-8); }
 .c-wallet-send__addrinput {
   flex: 1; min-width: 0;
@@ -6581,7 +6145,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 .c-wallet-send__addrinput:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
-  outline-offset: 1px;                                   /* matches the apps-add input treatment (#51 text-field focus) */
+  outline-offset: 1px;                                   /* the focus ring of a text field */
   border-color: var(--outline-action-default);
 }
 .c-wallet-send__scan {
@@ -6595,11 +6159,11 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) { .c-wallet-send__scan:hover { background: var(--surface-interactive-hover); } }
-.c-wallet-send__scan:active { background: var(--surface-interactive-pressed); }   /* #28 pressed wash */
+.c-wallet-send__scan:active { background: var(--surface-interactive-pressed); }
 .c-wallet-send__addrfield .c-button { flex-basis: 100%; }
-.c-wallet-send__addrfield .c-wallet-send__error { flex-basis: 100%; }   /* validation sits under ITS input (Damir bug, round 3) */
+.c-wallet-send__addrfield .c-wallet-send__error { flex-basis: 100%; }   /* the message stands below its own field */
 
-/* ★ S11 H (#1263): the step-2 chip — "To" (Send, keeps the old __picked hooks) and "From" (Request) */
+/* The chip with the person on step 2: "To" in Send, "From" in Request. */
 .c-wallet-send__picked, .c-wallet-receive__chip {
   display: inline-flex; align-items: center; gap: var(--spacing-8); align-self: center;
   max-width: 100%; min-height: var(--size-target-min); box-sizing: border-box;
@@ -6608,7 +6172,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 }
 button.c-wallet-send__picked, .c-wallet-receive__chip { cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { button.c-wallet-send__picked:hover, .c-wallet-receive__chip:hover { background: var(--surface-interactive-hover); } }
-button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background: var(--surface-interactive-pressed); }   /* #28 */
+button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background: var(--surface-interactive-pressed); }
 .c-wallet-send__picked:focus-visible, .c-wallet-receive__chip:focus-visible { outline: var(--outline-width-2) solid var(--outline-action-default); outline-offset: 1px; }
 .c-wallet-send__chiplabel, .c-wallet-receive__chiplabel { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-wallet-send__pickedglyph {
@@ -6627,7 +6191,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 .c-wallet-send__chipchev, .c-wallet-receive__chipchev { flex: none; display: inline-flex; color: var(--icon-neutral-02); }
 
-/* ★ S11 H (#1263) step 2: the big amount fills the free space above the keypad bar */
+/* Step 2: the large amount fills the room above the keypad. */
 .c-wallet-send__section--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
 .c-wallet-send__amountbox, .c-wallet-receive__amountbox {
   flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -6651,9 +6215,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   line-height: var(--line-height-body-sm);
   color: var(--text-error);
 }
-.c-wallet-send__actions { display: flex; flex-direction: column; }   /* ★ Session J: the top margin is the shared .c-money-cta's (auto, base.css) — this class carried an 8 that beat it on source order */
+.c-wallet-send__actions { display: flex; flex-direction: column; }   /* the margin above comes from .c-money-cta (base.css) */
 
-/* —— review sheet (#26) —— */
+/* The sheet before the payment goes out. */
 .c-sendreview { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-sendreview__who { display: flex; align-items: center; gap: var(--spacing-12); }
 .c-sendreview__whotext { flex: 1; min-width: 0; }
@@ -6667,7 +6231,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
-  overflow-wrap: anywhere;                              /* full address at the decision moment (#99) */
+  overflow-wrap: anywhere;                              /* the full address, because this is where the user decides */
 }
 .c-sendreview__rows { display: flex; flex-direction: column; }
 .c-sendreview__row {
@@ -6679,14 +6243,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-sendreview__rowlabel { flex: none; color: var(--text-neutral-02); font-size: var(--font-size-body-md); }
 .c-sendreview__rowvalue { flex: 1; min-width: 0; text-align: end; color: var(--text-neutral-01); font-size: var(--font-size-body-md); }
 .c-sendreview__actions { display: flex; gap: var(--spacing-8); justify-content: flex-end; }
-.c-sendreview__actions .c-button { flex: 1 1 0; }       /* equal-width pair (#60) */
+.c-sendreview__actions .c-button { flex: 1 1 0; }       /* two buttons of equal width */
 
-/* ★ W-b (2026-08-24): on DESKTOP the takeover fills the whole pane, so the compose
-   stretched to the pane width (an 800px amount field). Cap the content column and
-   centre it — the same reading width the settings pane uses. Mobile is untouched. */
+/* On desktop the page fills the whole pane, so the content has a limit and is centred. */
 :root[data-desktop] .c-wallet-send { max-width: 560px; margin-inline: auto; width: 100%; box-sizing: border-box; }
 
-/* ★ S11 H (#1263) — amount-pad.js (Send AND Request): its rules live here — the W-h gate maps amount-pad → wallet-send */
+/* The large amount and the keypad (amount-pad.js), for Send and for Request. */
 .c-wallet-send__actions .c-amount-pad, .c-wallet-receive__bar .c-amount-pad { margin-block-end: var(--spacing-8); }
 .c-amount { display: flex; flex-direction: column; align-items: center; width: 100%; color: var(--text-neutral-01); outline: none; }
 .c-amount__row {
@@ -6722,7 +6284,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 @media (hover: hover) and (pointer: fine) { .c-amount-pad__key:hover { background: var(--surface-interactive-hover); } }
-.c-amount-pad__key:active { background: var(--surface-interactive-pressed); }   /* #28 */
+.c-amount-pad__key:active { background: var(--surface-interactive-pressed); }
 .c-amount-pad__key:focus-visible { outline: var(--outline-width-2) solid var(--outline-action-default); outline-offset: -2px; }
 .c-amount-pad__key:disabled { color: var(--text-neutral-disabled); cursor: default; }
 

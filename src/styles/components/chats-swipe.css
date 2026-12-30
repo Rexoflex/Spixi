@@ -1,7 +1,5 @@
-/* c-swipe — chat-row swipe accelerator (step 5; spec §6). iOS-Mail reveal:
-   action panels sit behind; the content slides over them (transform) and springs
-   back. Physical left/right panels — chats-swipe.js assigns which action goes on
-   which side per LTR/RTL. Semantic tokens only. */
+/* c-swipe: swiping a chat row uncovers actions behind it; the row slides over them and springs back. The panels
+   are physical, left and right: chats-swipe.js puts each action on its side for either text direction. */
 
 .c-swipe {
   position: relative;
@@ -21,10 +19,8 @@
   justify-content: center;
   gap: var(--spacing-2);
   cursor: pointer;
-  /* ★ #46 r2 C1: this base ink is for the PIN action, which is --surface-action-default
-     (#f9fafb on #3050bd = 6.68:1 in both themes — Damir's Session K ruling). The MUTE
-     variant below is a DIFFERENT fill and overrides it; do not "simplify" the two back
-     into one declaration. */
+  /* This ink is for the Pin action on the action blue (6.68:1 in both themes). The Mute action below has
+     another fill and needs its own ink; do not merge the two. */
   color: var(--text-neutral-on-action);
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-xs);
@@ -35,10 +31,8 @@
 .c-swipe__action--left { left: 0; }
 .c-swipe__action--right { right: 0; }
 .c-swipe__action[data-action="pin"] { background: var(--surface-action-default); }
-/* ★ #46 r2 C1: the mute action is on the INVERSE neutral, not the action blue — in dark
-   that fill is --neutral-100 #e8ecee and the inherited white label measured 1.14:1
-   (invisible). --text-neutral-on-inverse = 15.51:1 dark / 17.23:1 light. Fill unchanged.
-   Reversal: drop the color declaration and the 1.14:1 label comes back. */
+/* Mute stands on the inverse neutral, which is nearly white in dark, so it takes the ink for it: 15.51:1 in
+   dark, 17.23:1 in light. The white label from above would be invisible there. */
 .c-swipe__action[data-action="mute"] { background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); }
 .c-swipe__action:active { filter: brightness(0.92); }
 .c-swipe__label { pointer-events: none; }

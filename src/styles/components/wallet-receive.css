@@ -1,6 +1,5 @@
-/* c-wallet-receive — Receive/Request progressive surface (spec §4, slice 3).
-   QR card paints --surface-qr (near-white in BOTH themes — scan contrast);
-   modules ink = --on-qr. Everything else follows the send-screen grammar. */
+/* Receive and request money. The QR card is near white in both themes (--surface-qr, with --on-qr for the
+   modules), because a scanner needs the contrast. The rest follows the send page. */
 
 .c-wallet-receive {
   display: flex;
@@ -12,14 +11,14 @@
 /* —— QR card —— */
 .c-wallet-receive__qrcard {
   align-self: center;
-  width: min(325px, 86vw, 100%);   /* loop NIT: inside the desktop dialog 86vw can beat the sheet's content box */   /* +25% (Damir F5 2026-07-29) — the receive QR is the one people hold up to be scanned */
+  width: min(325px, 86vw, 100%);   /* 100 % too: inside the desktop dialog 86vw can be wider than the sheet's content */
   padding: var(--spacing-16);
   box-sizing: border-box;
   border-radius: var(--radius-24);
   background: var(--surface-qr);
   box-shadow: var(--elevation-1);
 }
-.c-wallet-receive__qrcard .c-qr { display: block; width: 100%; height: auto; }   /* scoped — qr.js owns no stylesheet (audit n1) */
+.c-wallet-receive__qrcard .c-qr { display: block; width: 100%; height: auto; }   /* scoped here, because qr.js has no stylesheet of its own */
 .c-wallet-receive__caption {
   margin: 0;
   text-align: center;
@@ -27,7 +26,7 @@
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
 }
-/* hidden live region (audit m3/M3): transitions + request-sent announcements */
+/* The hidden live region: it says the changes of the page and "request sent". */
 .c-wallet-receive__live {
   position: absolute;
   width: 1px; height: 1px;
@@ -37,7 +36,7 @@
   white-space: nowrap;
 }
 
-/* —— address chip (member-sheet pattern, #99 — mirrors c-txsheet__addr) —— */
+/* the address chip, in the style of the member sheet */
 .c-wallet-receive__addr {
   display: flex; align-items: center; gap: var(--spacing-8);
   padding-block: var(--spacing-8);
@@ -50,11 +49,11 @@
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-01);
-  overflow-wrap: anywhere;                         /* the FULL address is the verification truth (#99) */
+  overflow-wrap: anywhere;                         /* the full address: it is what the user compares */
 }
 .c-wallet-receive__copy {
   flex: none;
-  width: 32px; height: 32px;                       /* visual 32; hit area below (#106) */
+  width: 32px; height: 32px;                       /* looks 32px; the hit area is larger, see below */
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: var(--radius-full);
@@ -65,12 +64,12 @@
 }
 .c-wallet-receive__copy::after { content: ''; position: absolute; inset: -6px; }
 @media (hover: hover) and (pointer: fine) { .c-wallet-receive__copy:hover { background: var(--surface-interactive-hover); } }
-.c-wallet-receive__copy:active { background: var(--surface-interactive-pressed); }   /* #28 pressed wash */
+.c-wallet-receive__copy:active { background: var(--surface-interactive-pressed); }   /* the pressed wash */
 
-/* ★ S11 H (#1263): step 1 = who + Continue (n); step 2 = the From chip, the amount + keypad (rules in wallet-send.css) */
+/* Step 1: who, and Continue. Step 2: the From chip, the amount and the keypad (rules in wallet-send.css). */
 .c-wallet-receive__step { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-wallet-receive__step--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
-.c-wallet-receive__addrcard {                            /* #149③: the directory card */
+.c-wallet-receive__addrcard {                            /* the card of the directory */
   display: flex; flex-direction: column;
   background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16); padding: var(--spacing-4);
@@ -88,17 +87,8 @@
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-02);
 }
-/* Damir F5 2026-07-29 (round 2): the strip stopped at 5 contacts, so reaching anyone
-   further down MEANT typing — fixed by making it SCROLL (cap raised in
-   wallet-receive.js). The card treatment tried in round 1 is REVERTED: this strip
-   already sits inside the request box, so a second surface stacked its padding on top
-   of that one and read cramped. ★ #560 (Damir, screenshots 2026-08-25) REVERSES
-   both halves of that ruling: the capped 5-row INNER scroller was the "weird" he
-   flagged (scroll-inside-scroll on touch, the CTA detached from the pick), and
-   the list now wears the DIRECTORY CARD — shape parity with .c-contacts__list
-   (#149③ anti-drift). Full-length list, the PAGE scrolls, the CTA below goes
-   STICKY so it stays reachable. The keyboard case is served by order (amount is
-   on top and W-k drops the keyboard on Enter), not by a cap. */
+/* The contact list has its full length and looks like the directory card. The page scrolls, not the list: a
+   scroller inside a scroller is bad on touch. The button below is sticky, so it stays in reach. */
 .c-wallet-receive__contacts {
   display: flex;
   flex-direction: column;
@@ -107,22 +97,17 @@
   padding: var(--spacing-4);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
-/* ★ W-j (Damir F5 2026-08-23): the row anatomy MOVED to contact-row.css — the rows
-   are the shared c-contact-row now (directory grammar: avatar-48 + name + truncated
-   address + online dot + the W9 select circle). `.c-wallet-receive__contact` stays
-   on the element as an ALIAS for base.css (press sweep) / pressable.js / the pins;
-   it carries no layout of its own any more. */
-/* (disabled rows: contact-row.css dims the avatar + name at --opacity-disabled — one grammar) */
+/* The rows are the shared .c-contact-row (contact-row.css). The class `.c-wallet-receive__contact` stays on
+   them for the press rules (base.css, pressable.js) and has no layout of its own. */
+/* contact-row.css dims the avatar and the name of a disabled row */
 .c-wallet-receive__hint {
   margin: 0;
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
 }
-/* (the W9 select circle lives in contact-row.css now — .c-contact-row__check) */
-/* W9 result line — the visible half of the send outcome (the live region does the
-   announcing). Tone-switched: an all-clear run reads success, a partial failure
-   reads error and the failed rows are still ticked above it. */
+/* The visible result of sending the requests; the live region says it. Success colour when all went out, error
+   colour when some failed: the failed rows are still ticked above. */
 .c-wallet-receive__result {
   margin: 0;
   font-size: var(--font-size-body-sm);
@@ -130,14 +115,8 @@
   color: var(--text-success);
 }
 .c-wallet-receive__result[data-tone='error'] { color: var(--text-error); }
-/* W9 CTA — the one thing on this surface that can send. Full width, primary.
-   ★ #560 made THIS BUTTON sticky, with an elevation-2 shadow, and Send's Review got
-   neither — which is exactly the mismatch Damir reported once L1 put the two takeovers
-   one tap apart: *"it has shadow and its not sticky bottom"*. The shadow was real and it
-   was here; the stickiness was real too, which is why wrapping it changed nothing.
-   ⚠ The sticky BEHAVIOUR is not dropped — it moved to the shared `.c-money-cta` wrapper
-   (base.css) so both wallet CTAs are one control with one owner. A floating shadowed
-   button was the outlier; a bar with a hairline is the house grammar the composer uses. */
+/* The button that sends. That it is sticky comes from its wrapper .c-money-cta (base.css), which the send page
+   shares. */
 .c-wallet-receive__cta {
   margin-block-start: var(--spacing-4);
 }
@@ -149,12 +128,8 @@
   color: var(--text-neutral-02);
 }
 
-/* —— #527 / ★ W-c: the address sheet (QR + address + copy + Share + explainer) ——
-   Damir F5 2026-08-23: the desktop dialog OVERFLOWED (visible scrollbar, the chip
-   and the explainer cut) and a short phone viewport had no scroll at all. The
-   sheet content is now its OWN scroll region with a viewport cap; the QR card
-   scales with min(); the desktop dialog is capped at 440px. Then the PREMIUM
-   pass — this is the one address surface (Account reuses it), polished once. */
+/* The address sheet (Receive, Account, a contact): the QR code, the address, Copy and Share. The content is a
+   scroll region of its own with a height limit, and the code shrinks with the window. */
 .c-addr-sheet {
   display: flex; flex-direction: column; gap: var(--spacing-16);
   max-height: min(72dvh, 640px);            /* the sheet title + handle sit above; the rest scrolls */
@@ -163,84 +138,41 @@
   padding-inline: var(--spacing-2);         /* room for the chip's focus ring inside the scroller */
   margin-inline: calc(-1 * var(--spacing-2));
 }
-/* ★ #598 (§14d, independent of the hug): `.c-addr-sheet` sets padding-inline only, so
-   the first explain row butted straight up against the sheet title. Mobile only — the
-   desktop dialog already reads correctly and must stay byte-identical. */
+/* Phones: space between the title and the first line. The desktop dialog has its own. */
 :root:not([data-desktop]) .c-addr-sheet { padding-block-start: var(--spacing-8); }
 @supports not (height: 1dvh) { .c-addr-sheet { max-height: min(72vh, 640px); } }
-/* ★ #575 (Damir): on MOBILE the sheet grows to NEAR-FULL height, "just below the
-   top bar". A max-height alone would not do it — the content got shorter when the
-   QR shrank, so the sheet has a HEIGHT and the explainer is pushed to the foot.
-   The subtraction is the chrome the sheet cannot use: the status-bar inset, the top
-   bar it must clear, the home-indicator inset, and ~88px of the sheet's own handle,
-   title and padding. `max(...)` is the floor — on a very short window the sheet
-   falls back to a normal capped sheet instead of computing a negative height. */
-/* ⚠ review MINOR-4: the height is a PREFERRED size, bounded by the HOST. `100dvh` is
-   the viewport, and `.c-sheet` is absolutely positioned inside whatever host it was
-   given — a phone frame in the demos, and a short landscape window on device. An
-   unbounded preferred height grew the sheet UPWARD past the host's top edge, where
-   `overflow: hidden` cut off the handle, the title and the new dismiss button: a
-   near-full sheet with no visible way out. The sheet is a flex column capped at 100%
-   of its containing block, and the content shrinks inside it. */
+/* On a phone the sheet is a flex column limited by its container, and the content shrinks inside it. Without
+   the limit a tall sheet grows past the top edge, and the handle, the title and the close button are cut off. */
 :root:not([data-desktop]) .c-sheet--addr {
   display: flex;
   flex-direction: column;
-  /* ★★ #608 round 2 (adversarial review, MAJOR-1): SUBTRACT THE KEYBOARD HERE TOO.
-     This file is linked AFTER overlay.css and this selector has the same (0,3,0)
-     specificity as the new `.c-sheet` rule, so a bare `100%` won the cap while
-     `bottom: var(--kb-inset)` still applied — the sheet was LIFTED by the keyboard's
-     height and never SHORTENED, which put its handle, its title, its only Close button
-     and the top of the QR above the top of the screen, with nothing scrollable and no
-     scrim strip left to tap. Worse than the defect #608 was fixing.
-     ⚠ Reachable, and not a corner case: Wallet → Receive → type an amount → "Show my
-     address". That tap is on a BUTTON, which #609 deliberately exempts from
-     tap-to-dismiss, so the keyboard is positively still up when this sheet mounts.
-     Inert at `--kb-inset: 0`, like every other term this batch added.
-     ★ #918 (Session AC — AND-33): and the STATUS BAR, for the same reason this rule
-     exists at all — it out-orders overlay.css's cap, so a term added there alone would
-     never reach this sheet. Same expression, both files; the pin holds them equal. */
+  /* Subtract the keyboard and the status bar here too: this file loads after overlay.css and this selector has
+     the weight of its .c-sheet rule, so this max-height wins. Without the terms the keyboard lifts the sheet
+     but does not shorten it, and its top leaves the screen. Keep the expression equal to the one in
+     overlay.css. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
   box-sizing: border-box;
 }
-/* ⚠ round-2 MINOR-4: createSheet wraps the content in `.c-sheet__content`, so THAT is
-   the flex item — the first cut put `flex`/`min-height` on the grandchild, where both
-   are inert, and the sheet still overflowed a short host. The wrapper shrinks; the
-   scroll region inside it keeps a preferred height and gives it up when it must. */
+/* createSheet puts the content in .c-sheet__content, so that wrapper is the flex item. It shrinks, and the
+   scroll region inside gives up its height. */
 :root:not([data-desktop]) .c-sheet--addr > .c-sheet__content {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
-/* ★★ #598 (Damir, 2026-08-27 — D4): THE SHEET HUGS ITS CONTENT.
-   #575 forced a near-full height so the sheet sat "just below the top bar". That was
-   right when it was written. Since then the CONTENT got shorter — #556 dropped the QR
-   card's padding and #575 shrank the code 280 -> 216 — so the forced height was
-   manufacturing ~110px of slack with nowhere good to put it, and on the device that
-   slack read as a HOLE, not as air.
-   ⚠ The floor survives as a MIN-height: a sheet with a short explainer still has
-   presence. `flex: 1 1 auto` in an auto-height column now resolves to content height,
-   and `min-height: 0` keeps it able to shrink and scroll on a short window. */
+/* The sheet is as high as its content; `min-height: 0` lets it shrink and scroll on a short window. */
 :root:not([data-desktop]) .c-addr-sheet {
   flex: 0 1 auto;
   min-height: 0;
   max-height: none;
 }
-/* ★★ #598: SPACE THAT IS CHOSEN, NOT SPACE THAT IS LEFT OVER.
-   #589 placed the slack here with `margin-block-start: auto`. The seam was the right
-   one; the mechanism was not. An auto margin is a REMAINDER — its size is whatever the
-   layout has spare, so it changed with the screen, the locale and the content, and on a
-   tall phone it grew to ~110px. At identical pixel counts, chosen space reads as design
-   and left-over space reads as a mistake.
-   So the QR block now carries its own block padding: one step above the sheet's
-   `--spacing-16` rhythm, constant on every device, in every locale, at any length.
-   ⚠ Never `margin-block-start: auto` here again. */
+/* A fixed space around the code. Not an auto margin: that is whatever is left over, so it changes with the
+   screen and the language and looks like a hole on a tall phone. */
 :root:not([data-desktop]) .c-addr-sheet__qrwrap {
   padding-block: var(--spacing-24);
 }
-/* the explicit way out (#575). Mobile only: a desktop dialog is dismissed with Esc
-   or a click outside, and both stay available here too. It sits over the sheet's own
-   padding in the title row, so it never displaces content. */
+/* The close button, over the sheet's own padding in the title row, so it moves nothing. */
 .c-addr-sheet__dismiss {
   position: absolute;
   top: var(--spacing-8);
@@ -254,38 +186,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) { .c-addr-sheet__dismiss:hover { background: var(--surface-interactive-hover); color: var(--icon-neutral-01); } }
-/* ★ #589 (Damir F5 2026-08-26): DESKTOP GETS THE DISMISS ICON TOO. Esc and a
-   click outside were the only ways out of the dialog, and neither is visible. The
-   button was hidden on desktop because #575 built it for the near-full mobile
-   sheet, where the scrim had shrunk to a strip — but "there is another way out"
-   was never a reason to hide the only VISIBLE one. */
+/* Desktop has it too: Esc and a click outside also close the dialog, but neither can be seen. */
 /* the title must not run under the button — both presentations now */
 .c-sheet--addr .c-sheet__title { padding-inline-end: 44px; }
-/* ★ #589: one rhythm. The sheet's own blocks are a --spacing-16 stack, and the
-   title sat 12 above them, so the gap that separates the heading from everything
-   read tighter than the gaps INSIDE it. Token, and the largest of the two. */
+/* the title stands as far from the content as the blocks of the content from each other */
 .c-sheet--addr .c-sheet__title { margin-bottom: var(--spacing-16); }
 :root[data-desktop] .c-sheet--addr { width: min(440px, 92%); }
-/* ★★ #589 — WHY THE PERSISTENT THUMB BELOW "DID NOT REACH THIS STATE".
-   ⚠ MY FIRST ANSWER WAS WRONG AND THE AUDIT DISPROVED IT. I claimed `max-height: 76%`
-   is a percentage of a HOST that could be shorter than the viewport. It cannot be:
-   every production caller passes `document.body`, `.c-sheet` is absolutely positioned,
-   and neither `html` nor `body` is positioned or transformed — so the containing block
-   IS the initial containing block, and `76%` and `76vh` measure the same box. The
-   Account pane is its own WebView, so its viewport is the pane; the two cannot disagree
-   there either.
-
-   THE REAL DEFECT IS THE CONSTANT. `92px` was the desktop chrome the scroll region
-   cannot use: 24 + 24 dialog padding plus one line of title and its margin. It assumed
-   a ONE-LINE title. The title's usable width is now 440 − 48 − 44 (this batch adds the
-   dismiss clearance below), so a long locale wraps it to two lines, real chrome passes
-   92, the OUTER dialog needs to scroll — and `overflow-y: hidden` further down clips it
-   silently, with no bar anywhere. My own `margin-bottom: --spacing-16` on the title
-   would have made the stale constant worse.
-
-   Rebuilt without the arithmetic: the dialog is a flex column and the scroll region is
-   the flex item that gives up height first, so it binds against whatever the chrome
-   actually measures, in any locale. */
+/* The desktop dialog is a flex column, and the scroll region gives up height first. A fixed number for the
+   height of the title would be wrong as soon as a long language wraps it to two lines. */
 :root[data-desktop] .c-sheet--addr {
   display: flex;
   flex-direction: column;
@@ -297,39 +205,27 @@
   flex-direction: column;
 }
 :root[data-desktop] .c-addr-sheet { flex: 1 1 auto; min-height: 0; max-height: none; }
-/* Account's card and its safety line are about 574 px. Under the shared cap (608 px, or 76 % of a taller window)
-   the line falls below the fold in every window under about 870 px, cut at the card's edge, and a Mac scroller shows no
-   bar until it moves. So this dialog may use the window minus 16 px on each side, and the code shrinks with the window
-   height, never under the 185 px scan floor (#509) by these rules, before the foot leaves the dialog. The subtracted heights are the rest of the dialog, measured in Chromium
-   with a one-line title, + 8 px for another engine's font metrics: 397 + 8 for the card without a name (Wallet),
-   476 + 8 with the avatar and the name. Below that the region scrolls; with no dvh the code keeps its base size. */
+/* Account's card with its safety line is about 574px high, so this dialog may use the window minus 16px on each
+   side, and the code shrinks with the window, never under 185px, which a scanner still reads. The numbers are
+   the rest of the dialog, measured with a title of one line, plus 8px for the font of another engine: 397 + 8
+   without a name, 476 + 8 with the avatar and the name. In a lower window the region scrolls. Without dvh the
+   code keeps its base size. */
 :root[data-desktop] .c-sheet.c-sheet--addr { max-height: calc(100% - 2 * var(--spacing-16)); }
 :root[data-desktop] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 405px); }
 :root[data-desktop] [data-who] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 484px); }
-/* ★ F5-5 ② (#556, Damir F5 2026-08-24): the desktop dialog showed NO scrollbar on
-   overflow. Two causes: the OUTER dialog (.c-sheet, overflow-y:auto in overlay.css)
-   could scroll instead of this element, and the u-scroll thumb is hover-only.
-   The addr dialog now clips (the inner .c-addr-sheet is the one scroller), and its
-   thumb is PERSISTENT while it overflows — slim + themed, the contact-list look. */
+/* The dialog itself clips, so that .c-addr-sheet is the only scroller, and its thumb stays visible while it
+   overflows. */
 :root[data-desktop] .c-sheet--addr { overflow-y: hidden; }
-/* ★ #589: the thumb PAINT leaves the pointer gate — the width does NOT, and the audit
-   caught me shipping it outside.
-   ⚠ Authoring any `::-webkit-scrollbar` rule opts a Chromium scroller OUT of overlay
-   scrollbars and into classic, LAYOUT-CONSUMING ones. `.u-scroll` declares its width
-   inside `@media (hover: hover) and (pointer: fine)` together with
-   `scrollbar-gutter: stable`, which is what stops that width from reflowing content.
-   Exporting the width alone gave a touch-screen Windows laptop — `data-desktop`,
-   coarse pointer — a 6px bar with no reserved gutter, appearing and disappearing as
-   overflow toggled and shoving the QR and the chip sideways.
-   Only the two PAINT declarations are ungated, which is all the override needed. */
+/* Only the colours of the thumb stand outside the pointer query. A ::-webkit-scrollbar width here would take
+   layout space on a desktop with a touch screen, where .u-scroll reserves no gutter, and push the content
+   sideways. */
 :root[data-desktop] .c-addr-sheet.u-scroll {
   scrollbar-color: var(--outline-neutral-02) transparent;
 }
 :root[data-desktop] .c-addr-sheet.u-scroll::-webkit-scrollbar-thumb {
   background: var(--outline-neutral-02);
 }
-/* review MINOR-6: the sheet's own polite region — the same recipe the hub uses
-   (settings-shell.css .c-settings__live), so one grammar, not a second one. */
+/* The sheet's own live region. */
 .c-addr-sheet__live {
   position: absolute;
   width: 1px;
@@ -339,64 +235,17 @@
   white-space: nowrap;
   margin: 0;
 }
-/* ★★ #591: THE GEOMETRY DOCBLOCK MOVED HERE, and it moved because its subject did.
-   It was written in chat-info.css when that file drew the last inline QR card; the
-   contact-details card is retired and this sheet is now the ONE card in the app that
-   renders a code. A measured-geometry comment beside a card that no longer exists is
-   the drift PIN-G was built to catch. Verbatim, so the numbers stay the measured ones. */
 
-/* ★ N86 ① (Damir 2026-08-25): "the QR should have a smaller white padding around it,
-   this way on dark mode it's quite overpowering."
-
-   Measured before touching it, because HALF of that white is a standard, not a choice.
-   createQrSvg bakes `quiet = 4` — the ISO/IEC 18004 minimum quiet zone. Below four
-   modules scanners start failing, and this is a WALLET ADDRESS, where a misread is the
-   worst class of defect in the app. At 185px that quiet zone measures 16.44px to 20.00px
-   per side (the table below), and it is untouchable.
-
-   The 12px card padding on top of it was doing a job the quiet zone already does. Gone:
-   the white square drops from ≈209px to 185px, a 22% cut in white area, with no effect
-   on scanning at all.
-
-   ⚠ THE RADIUS SURVIVES THE PADDING, and the corner arithmetic is why. With 12px of
-   padding the 16px curve lived entirely in the padding and could not reach the code.
-   With none, it eats the quiet zone's own corner.
-
-   ★ #46 loop: the numbers below are MEASURED, not estimated. An earlier version of this
-   comment carried three wrong ones. The method: run the SHIPPED encoder
-   (createQrSvg → setQrValue, ecc 'M', quiet = 4) over the real payload
-   (`address + ':ixi'`) and read the viewBox back. Re-measure the same way if the payload
-   or the encoder changes. Over payloads of 34 to 76 characters the viewBox takes exactly
-   three values. The BOX is the code plus the 4-module quiet zone on each side, so the box
-   is always 8 cells wider than the code:
-     34–42 chars → 29-module code, 37-cell box, 5.00px per cell, 20.00px quiet zone
-     43–62 chars → 33-module code, 41-cell box, 4.51px per cell, 18.05px quiet zone
-     63–76 chars → 37-module code, 45-cell box, 4.11px per cell, 16.44px quiet zone
-   A real Ixian address lands in the middle row.
-
-   ⚠ A 16px radius removes at most R(√2−1) = 6.63px of DIAGONAL depth at a square corner.
-   It does NOT remove 16 − 16/√2 = 4.69px. That second value is the sagitta of the arc. It
-   is a different measurement, and it understates the loss by 41%.
-
-   THE SAFETY RESULT, which is unchanged. The quiet zone is 16.44px in the worst measured
-   case. The radius is 16px. The curve therefore stays inside the quiet zone at all four
-   corners and reaches no module. Along every edge, where ISO/IEC 18004 measures, the clip
-   removes nothing. The curve first touches the code corner when the quiet zone falls
-   below 16 − 16/√2 = 4.69px, which needs a box of about 157 cells. This payload cannot
-   make one.
-   ⚠ Raise this radius above 16px and re-do both comparisons. */
+/* The geometry of the QR code. The card has no padding: the encoder already draws the quiet zone of 4 modules that
+   ISO/IEC 18004 asks for, and scanners fail below it. Measured with the encoder at a width of 185px:
+     34 to 42 characters: 5.00px per cell, 20.00px quiet zone · 43 to 62, an Ixian address: 4.51px per cell, 18.05px quiet zone
+     63 to 76 characters: 4.11px per cell, 16.44px quiet zone
+   The 16px radius cuts at most R(√2−1) = 6.63px at a corner and stays inside the quiet zone in every case. A larger
+   radius, or a longer payload, needs these numbers again. */
 .c-addr-sheet__qrwrap { display: flex; justify-content: center; }
 .c-addr-sheet__qrcard {
-  /* scale with the viewport on BOTH axes: a short window shrinks the code before
-     it pushes the chip below the fold. --surface-qr stays near-white in both themes.
-     ★ F5-5 ① (#556, Damir F5 2026-08-24): card padding DROPPED to the Account
-     proportions (.c-settings__qr has none — N86). The SVG's own ISO quiet zone is
-     the white margin; the extra 20px ring doubled it. Radius joins the Account
-     family (radius-16); the hairline outline goes with the padding. */
-  /* ★ #575 (Damir): "QR still too big — shrink it." 280 → 216. The code stays
-     comfortably scannable at arm's length (a base58 address is a low-density QR and
-     the SVG keeps its own ISO quiet zone, N86), and the smaller card is what lets
-     the address chip and the explainer share the sheet without scrolling. */
+  /* The code scales with both sides of the window, so that a short window shrinks it before it pushes the
+     address out of view. The colour stays near white in dark. */
   width: min(216px, 40dvh, 62vw, 100%);
   padding: 0;
   border-radius: var(--radius-16);
@@ -409,8 +258,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
 }
-/* the address chip: the #99 member-sheet pattern, one step more deliberate —
-   a hairline, a larger radius and letter-spacing so the base58 reads as a token */
+/* the address chip: a hairline, a larger radius and a little letter spacing */
 .c-addr-sheet__addr {
   padding-block: var(--spacing-12);
   padding-inline: var(--spacing-16) var(--spacing-8);
@@ -425,26 +273,14 @@
 .c-addr-sheet__addr .c-wallet-receive__copy { width: 40px; height: 40px; }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='ok'] { color: var(--icon-success); }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='fail'] { color: var(--icon-error); }
-/* ★ #575: Share is an icon button on the chip, beside Copy — the full-width
-   outline row it replaced "reads as a too-short bar". Same 40px square as Copy, so
-   the chip carries a pair of equal controls. */
+/* Share is a button beside Copy, of the same size. */
 .c-addr-sheet__sharebtn { width: 40px; height: 40px; }
-/* the explainer block — ★ F5-5 ③ (#556): ONE glyph level. The filled disc read as
-   an icon inside an icon (Damir screenshot); a bare tinted info-circle leads the
-   two quiet lines. The safety line keeps its inline shield glyph. */
-/* ★ #575 (Damir): a TWO-COLUMN GRID, glyph gutter + copy column. Every line of
-   copy shares ONE left edge — that is his "align the safety text with the info
-   text's left edge, not under the icon". The old flex layout put the shield inside
-   the text column, which indented the safety line away from the paragraph above it.
-   `align-items: start` keeps each glyph on the first line of its own paragraph. */
+/* An explanation block: a grid with one column for the glyph and one for the text, so that every line of text
+   has the same left edge. */
 .c-addr-sheet__explain {
   display: grid;
-  /* ⚠ #589: a FIXED gutter, not `auto`. With `auto` the track is sized by that block's
-     own glyph — 20px for the info-circle, 16px for the shield — so the two blocks'
-     copy started 32px and 28px from their card edge. A 4px step between two otherwise
-     identical cards is exactly the one-left-edge alignment #575 was written to buy.
-     A fixed track is also what makes `justify-self: center` on the glyph mean anything;
-     against an `auto` track it was a no-op. */
+  /* A fixed width: with `auto` the track would follow the glyph (20px or 16px), and the text of two blocks
+     would start at different places. */
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
   column-gap: var(--spacing-12);
@@ -452,23 +288,11 @@
   border-radius: var(--radius-16);
   background: var(--surface-neutral-02);
 }
-/* ★★ #599 (Damir, 2026-08-27 — D5): THE SAFETY BLOCK GETS COLOUR.
-   Both explain blocks and the address chip painted `--surface-neutral-02`, so three
-   cards in a row read as one broken card, and the safety line — the only one that is a
-   WARNING about someone else's money — read as part of the chip above it.
-   `--explain--safe` was already the paint-free semantic hook (wallet-receive.js), so the
-   colour lands there and cannot leak into the info block above the QR, or into the peer
-   sheet, which renders no safety block at all.
-   Measured on the tokens: copy 12.6:1 light / 15.5:1 dark on this surface; the glyph
-   uses `--text-success` rather than `--icon-success` because the latter is 4.28:1 in
-   light — over the 3:1 graphic bar, but under the text bar it sits beside. The hairline
-   is what separates the block from the sheet in DARK, where every tinted surface is
-   ~1.14:1 in lightness and reads as hue alone. */
+/* The safety line. Inside .c-addr-sheet the rule at the end of this file takes the fill and the line away
+   again. */
 .c-addr-sheet__explain--safe {
   background: var(--surface-success-inverse);
-  /* ⚠ an inset SHADOW, not a border. A 1px border would shrink the content box and
-     shift this block's copy 1px against the info block above it — and one shared
-     left edge for every line of copy is exactly what #575/#589 bought (row A1.3). */
+  /* a shadow and not a border: a border would move the text by 1px against the block above */
   box-shadow: inset 0 0 0 var(--outline-width-1) var(--outline-success-inverse);
 }
 .c-addr-sheet__explainicon { margin-top: 1px; color: var(--icon-info); display: inline-flex; justify-self: center; }
@@ -481,14 +305,12 @@
 }
 .c-addr-sheet__info--safe { color: var(--text-neutral-01); }
 
-/* ★ W-b (2026-08-24): desktop content column cap — see wallet-send.css */
+/* the width of the content column on desktop, as in wallet-send.css */
 :root[data-desktop] .c-wallet-receive { max-width: 560px; margin-inline: auto; width: 100%; box-sizing: border-box; }
 
-/* —— ★★ #1358 (Damir 2026-10-12 14:54, Direction A of "Spixi Address Sheet"): THE IDENTITY CARD ——
-   One card instead of four boxes: a soft band (the illustration kit's violet / pink / blue halo — a picture, fixed per
-   theme), the avatar cut into it + the name (Account passes them), the explainer as ONE quiet line (no box, no glyph),
-   the QR on its white plate, and the address as ONE start…end group with a labelled Copy pill. Share is the full-width
-   filled action under the card; the safety line is a quiet line at the foot (no green box). */
+/* The identity card: a band of colour, the avatar cut into it with the name (Account gives them), one quiet
+   line of explanation, the code on its white plate, and the shortened address with a Copy pill. Share is the
+   filled button below the card, the safety line a quiet line at the foot. */
 .c-addr-sheet__card {
   position: relative;
   display: flex;
@@ -508,12 +330,12 @@
   align-self: stretch;
   margin-inline: calc(-1 * var(--spacing-16));
   height: 44px;   /* sanctioned: the band without an identity (Wallet › Receive, a contact) */
-  background: var(--identity-band);   /* ★ #1361: the token (shared with the New group hero) */
+  background: var(--identity-band);   /* the token that the New group page uses too */
 }
 .c-addr-sheet__card[data-who] .c-addr-sheet__band { height: 62px; }   /* sanctioned: room for the avatar's top half */
 .c-addr-sheet__avatar {
   margin-block-start: -44px;   /* sanctioned: half the 64 px avatar + the card gap — cut into the band */
-  box-shadow: 0 0 0 4px var(--surface-settings-card), var(--identity-avatar-lift);   /* the ring + the lift (★ #1361 token) */
+  box-shadow: 0 0 0 4px var(--surface-settings-card), var(--identity-avatar-lift);   /* the ring and the shadow */
 }
 [data-theme='dark'] .c-addr-sheet__avatar { box-shadow: 0 0 0 4px var(--surface-sheet-card), var(--identity-avatar-lift); }   /* the dark ring */
 .c-addr-sheet__name {

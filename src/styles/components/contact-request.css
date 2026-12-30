@@ -1,6 +1,5 @@
-/* c-contact-request — incoming contact-request row (step 3; spec §5). Tinted
-   block at the top of the Chats list. Buttons come from c-button. Semantic
-   tokens only. Spec: docs/chats-shell-spec.md §5. */
+/* c-contact-request: a request from a new contact, a tinted block at the top of the chat list
+   (docs/chats-shell-spec.md). */
 
 .c-contact-request {
   display: flex;
@@ -12,7 +11,7 @@
 .c-contact-request__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-2); }
 .c-contact-request__name {
   font-size: var(--font-size-body-lg); line-height: var(--line-height-body-lg);
-  letter-spacing: var(--tracking-body-lg);   /* iOS-14: chatlist-item parity (was missing) */
+  letter-spacing: var(--tracking-body-lg);
   font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -25,6 +24,6 @@
   letter-spacing: var(--tracking-body-sm);
   font-weight: var(--font-weight-regular, 400);
 }
-.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* #231b (Opus sweep): secondary list-row line — body-md is 15px desktop, LARGER than the body-lg=14 name; match the chatlist excerpt/tx secondary-line parity */
+.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* the size of the second line in the chat list */
 .c-contact-request__time { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-contact-request__actions { display: flex; gap: var(--spacing-8); margin-block-start: var(--spacing-8); }

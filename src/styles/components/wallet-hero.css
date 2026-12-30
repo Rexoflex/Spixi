@@ -1,12 +1,10 @@
-/* c-wallet-hero — Wallet home hero (#20 hero region, #58 title; spec §2).
-   Ports the app-frame demo recipe into the component (tokens verbatim). */
+/* c-wallet-hero: the head of the wallet page with the balance. */
 
 .c-wallet-hero {
-  background: var(--gradient-wallet-hero);   /* S20 J2 */
+  background: var(--gradient-wallet-hero);
   color: var(--text-on-hero);
-  /* the hero owns the top safe-area so the status-bar region paints hero-colored with
-     NO seam (Damir #134; the #22 watch-item surface — C# inset stays transparent) */
-  padding-block-start: var(--safe-top, 0px);   /* ★ AND-7: the hero GRADIENT bleeds to y=0, its content clears the status bar (Damir's named ask) */
+  /* The head owns the area of the status bar, so its colour goes up without an edge. */
+  padding-block-start: var(--safe-top, 0px);   /* the gradient goes up under the status bar, the content stays clear of it */
   padding-block-end: var(--spacing-24);
   border-end-start-radius: var(--radius-24);
   border-end-end-radius: var(--radius-24);
@@ -17,15 +15,15 @@
   margin: 0;
   padding: var(--spacing-16);
   font-family: var(--font-primary);
-  font-size: var(--font-size-heading-sm);     /* one title scale app-wide (#58) */
+  font-size: var(--font-size-heading-sm);     /* one size for every page title */
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
   font-weight: var(--font-weight-semibold);   /* heading roles are semibold (t-heading-*) */
 }
-/* compact balance — appears in the title row while minimized (#134 scroll UX) */
+/* The balance in the title row, while the head is small. */
 .c-wallet-hero__compactbal {
   margin-inline-start: auto;
-  font-family: var(--font-display);  /* same brand face as the full amount (#228) */
+  font-family: var(--font-display);  /* the same face as the large amount */
   font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-body-lg);
   opacity: 0;
@@ -33,9 +31,11 @@
 }
 .c-wallet-hero[data-compact] .c-wallet-hero__compactbal { opacity: 1; }
 
-/* ★ S20F W-10 (#1409): ONE layout per flip, no layout transition here. ::before = the expanded look (kept at the
-   expanded box), it and the body move by transform + opacity; [data-held] = an expand holding the compact layout. */
-/* ★ S20G R-4: 380 ms, one token (wallet-shell.js reads it). #46 r1: the fades end with it — fade-ms + 100 = 380 */
+/* The head changes between large and small with one layout step and no layout transition: ::before is the large
+   look and keeps its box, and it moves with the body by transform and opacity. data-held marks a head that is
+   getting large and still has the small layout. */
+/* One token for the duration; wallet-shell.js reads it. The second value plus --duration-100 is the same time,
+   so that the last fade ends with the motion. */
 :root { --wallet-hero-ms: 380ms; --wallet-hero-fade-ms: 280ms; }
 @media (prefers-reduced-motion: reduce) { :root { --wallet-hero-ms: 0ms; --wallet-hero-fade-ms: 0ms; } }
 .c-wallet-hero { position: relative; isolation: isolate; }
@@ -81,7 +81,7 @@
 }
 .c-wallet-hero__amountrow { display: flex; align-items: center; gap: var(--spacing-12); }
 .c-wallet-hero__amount {
-  /* #228: the balance keeps the brand face (Sora, already embedded) */
+  /* The balance has the brand face. */
   font-family: var(--font-display);
   font-size: var(--font-size-heading-lg);
   line-height: var(--line-height-heading-lg);
@@ -90,7 +90,7 @@
   overflow-wrap: anywhere;
 }
 .c-wallet-hero__unit {
-  font-size: 0.62em;                           /* sanctioned ratio from the app-frame recipe (unit shrinks with the amount) */
+  font-size: 0.62em;                           /* the tracking of a large amount */
   font-weight: var(--font-weight-bold);
   margin-inline-start: var(--spacing-8);
 }
@@ -123,22 +123,20 @@
   -webkit-tap-highlight-color: transparent;
 }
 .c-wallet-hero__qacircle {
-  width: 56px; height: 56px;                   /* sanctioned: matches the button/56 scale (app-frame recipe) */
+  width: 56px; height: 56px;
   border-radius: var(--radius-full);
   display: flex; align-items: center; justify-content: center;
-  background: var(--surface-wash-on-hero);     /* S20 J2 (#1440): a fill, no ring; all three alike (#135) */
+  background: var(--surface-wash-on-hero);     /* a fill without a ring, the same for all three */
   color: var(--icon-on-hero);
   transition: background-color var(--duration-100) var(--easing-standard);
 }
-/* (the special filled Send circle was removed — all three actions identical, Damir #135) */
 
-/* keyboard focus — the global ring color ≈ light surface-hero, invisible here (#106
-   on-scrim family): pin the ring to the on-hero ink */
+/* The usual focus ring has nearly the colour of the light head, so here it takes the ink for the head. */
 .c-wallet-hero__eye:focus-visible,
 .c-wallet-hero__qa:focus-visible { outline-color: var(--icon-on-hero); }
 
-/* hover/pressed — on-hero washes (#43, #49). AND-38 r2 (#355): the eye (the balance toggle) presses only
-   inside the desktop gate; the action circles keep an ungated :active (they navigate). */
+/* The hover and press washes for this ground. The eye shows a press only with a pointer; the three actions show
+   it always, because they open a page. */
 @media (hover: hover) and (pointer: fine) {
   .c-wallet-hero__eye:hover { background: var(--surface-wash-on-hero); color: var(--text-on-hero-muted); }
   .c-wallet-hero__qa:hover .c-wallet-hero__qacircle { background: var(--surface-wash-on-hero-pressed); }
@@ -146,12 +144,12 @@
 }
 .c-wallet-hero__qa:active .c-wallet-hero__qacircle { background: var(--surface-wash-on-hero-strong); }
 
-/* tap-to-hide (#135); the hidden compact balance is not a clickable ghost (audit m1) */
+/* A tap on the balance hides it. The balance in the title row takes no tap while it is not visible. */
 .c-wallet-hero__balance { cursor: pointer; }
 .c-wallet-hero__compactbal { cursor: pointer; pointer-events: none; }
 .c-wallet-hero[data-compact] .c-wallet-hero__compactbal { pointer-events: auto; }
 
-/* AND-38 (#355): no pressed state on the balance toggle — kill Android's native tap highlight */
+/* A tap on the balance shows no press, so Android's own highlight goes too. */
 .c-wallet-hero__balance,
 .c-wallet-hero__compactbal,
 .c-wallet-hero__eye {

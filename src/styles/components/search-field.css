@@ -1,16 +1,15 @@
-/* c-search-field — text-field/large specialization (docs/chip-search-spec.md,
-   DECISIONS #51). Permanent transparent border prevents the Figma default→hover
-   layout jump; focus fakes the spec's 2px border via box-shadow (no shift). */
+/* c-search-field (docs/chip-search-spec.md). The border is always there and transparent at rest, so that
+   nothing moves on hover; the focus gets its second pixel from a shadow. */
 
 .c-search-field {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  min-height: var(--size-target-min); /* Figma ≈40px — raised to touch minimum (#51) */
+  min-height: var(--size-target-min); /* the smallest touch size */
   padding: var(--spacing-8) var(--spacing-12);
   border: var(--outline-width-1) solid transparent; /* Figma: none; see header */
   border-radius: var(--radius-full);
-  background: var(--surface-input, var(--surface-neutral-02));   /* ★ Session J (Damir, members search in chat info: "no white background, hard to distinguish"): on a CARD the host overrides --surface-input to the on-card white (#150③); on a screen --surface-input IS neutral-02, so nothing else moves */
+  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to white, so that the field stands off it */
   /* glyph ink shares the placeholder's text token — one resting ink for the
      whole empty field (deliberate; icon-neutral-* would split the pair) */
   color: var(--text-neutral-02);
@@ -20,16 +19,13 @@
               box-shadow var(--duration-100) var(--easing-standard);
 }
 
-/* #228 desktop density: pointer targets may go tighter than the 44px touch
-   minimum (TG search ≈32–36px). Mobile keeps --size-target-min. */
+/* Desktop: a pointer needs less than the 44px of a touch, so the field is lower. */
 :root[data-desktop] .c-search-field {
   min-height: 36px;
   padding-block: var(--spacing-4);
 }
 
-/* Figma text-field used outline-info (hover) + text-action-default (focus) as
-   borders — confirmed errors by Damir 2026-07-02; action OUTLINE roles are the
-   correct family (#51). Mirror back to Figma text-field/large. */
+/* The hover and the focus take the outlines of an action. */
 @media (hover: hover) and (pointer: fine) {
   .c-search-field:hover {
     background: var(--surface-neutral-03);
@@ -43,14 +39,9 @@
   box-shadow: 0 0 0 1px var(--outline-action-default); /* 1px border + 1px shadow ≈ spec 2px */
 }
 
-/* ★ BUG-3 — ACTIVE FILTER (Damir F5 2026-08-13: "I had active search bar stuff in").
-   A field holding a query is not a resting input: it is HIDING ROWS, so it stops
-   looking neutral and wears the ACTION outline permanently — not only while focused
-   — with the glyph and the clear affordance in action ink. Placed AFTER :hover and
-   :focus-within (equal specificity, source order decides) so the filtering state
-   out-ranks a passing hover; focus stays distinguishable because it adds the
-   box-shadow + surface change, which this rule does not touch.
-   Semantic tokens only; nothing here is density- or viewport-dependent. */
+/* A field with a query hides rows, so it keeps the outline and the ink of an action also without the focus. The
+   rule must stand after :hover and :focus-within, which have the same weight. The focus still shows, by its
+   shadow and its ground. */
 .c-search-field[data-active] {
   border-color: var(--outline-action-default);
   color: var(--text-action-default);
@@ -73,8 +64,7 @@
   caret-color: var(--text-action-default);
 }
 .c-search-field__input::placeholder { color: var(--text-neutral-02); opacity: 1; }
-/* sanctioned #51 deviation from the #23 ring: text fields show focus as the
-   container's action border+shadow (Figma text-field treatment), not the ring */
+/* sanctioned: a text field shows the focus with its own border and shadow and not with the ring */
 .c-search-field__input:focus { outline: none; }
 /* custom clear button is the affordance — hide the native WebKit one */
 .c-search-field__input::-webkit-search-cancel-button { display: none; }

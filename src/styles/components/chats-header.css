@@ -1,10 +1,6 @@
-/* c-chats-header — Chats shell collapsing header (step 2): search + filter
-   chips as one unit. Semantic tokens only. Spec: docs/chats-shell-spec.md §3-4.
-
-   The collapse is a TRIGGERED transition (attachChatsCollapse toggles inline
-   max-height/opacity): collapse on downward scroll, reveal only at the absolute
-   top. overflow:hidden clips the content as max-height animates. Reduced-motion
-   zeros --duration-300 so it snaps. */
+/* c-chats-header: search and the filter chips of the chat list (docs/chats-shell-spec.md). On desktop it folds
+   away when the list scrolls down and comes back only at the very top (attachChatsCollapse sets max-height and
+   opacity inline). Under reduced motion the duration is 0, so it jumps. */
 
 .c-chats-header {
   flex: none;
@@ -16,13 +12,8 @@
    the clipped header; attachChatsCollapse also drops tabindex on the focusables */
 .c-chats-header[data-collapsed] { pointer-events: none; }
 
-/* iOS-57 (#327, Damir pick): on MOBILE the header lives INSIDE the scroller as
-   the first list content — it scrolls away 1:1 with the finger and stretches
-   with the rubber-band because it IS list content (native physics; the #67
-   binary collapse is retired on that surface — desktop keeps it). While the
-   user is SEARCHING (focus-within or a non-empty query, shell-toggled
-   `is-pinned`) the header pins sticky at the scroller top so results can't
-   scroll the query away; opaque surface so rows slide under it cleanly. */
+/* On phones the header is the first content of the list and scrolls away with it. While the user searches
+   (`is-pinned`), it sticks to the top, so that the query stays visible; it is opaque, because rows go under it. */
 .u-scroll > .c-chats-header { overflow: visible; }   /* in-list: no clip machinery */
 .u-scroll > .c-chats-header.is-pinned {
   position: sticky;
@@ -58,19 +49,13 @@
 }
 .c-chats-header__filters.is-fade-l { --chips-fade-l: var(--spacing-24); }
 .c-chats-header__filters.is-fade-r { --chips-fade-r: var(--spacing-24); }
-/* ★ #1063 (Damir 2026-09-29, mobile, beside WhatsApp): more air between the search field and the chips
-   (8 → 16) and between the chips and the first row (12 → 16). Desktop keeps its compact header. */
+/* Phones have more air around the chips; the desktop header stays compact. */
 :root:not([data-desktop]) .c-chats-header__search { padding-block-end: var(--spacing-16); }
 :root:not([data-desktop]) .c-chats-header__filters { padding-block-end: var(--spacing-16); }
 
-/* ★ #841 OPT-OUT — the opposite rule, and it is deliberate. chip.css caps every chip at
-   100% of its row so a long label ellipsizes instead of carrying its remove × off the
-   edge. That is right for a WRAPPING row and wrong here: this container SCROLLS, and a
-   cap would clamp each chip to the visible width instead of letting the row extend. A
-   later tidy-up that makes the two families agree is the regression GATE 58 exists to
-   catch. */
+/* The opposite of the limit in chip.css, on purpose: this row scrolls, and a limit would cut each chip to the
+   visible width instead of letting the row grow. */
 .c-chats-header__filters > .c-chip { max-width: none; }
-/* ★ S9 U-01 family (#1247): the same scroller also needs its chips NOT TO SHRINK — chip.css's
-   `min-width: 0` (#841) let flex squeeze them to "A." / "Un… 3" / "Gr… 3" at 320 px, so the row
-   never overflowed and never scrolled. flex: none = each chip keeps its label; the row scrolls. */
+/* The chips must not shrink either: with the min-width: 0 of chip.css the row would squeeze their labels and
+   never scroll. */
 .c-chats-header__filters > .c-chip { flex: none; }

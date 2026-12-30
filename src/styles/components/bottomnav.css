@@ -5,10 +5,8 @@
   display: flex;
   align-items: center;
   justify-content: space-around;
-  /* iOS edge-to-edge (iOS-1/3/4): the bar owns the home-indicator region — surface
-     paints under it, items stay above (border-box height grows by the inset).
-     env() = 0 on Windows/desktop/Android; the --rail desktop variant overrides
-     height anyway and env() is 0 there. */
+  /* The bar owns the area of the home bar: its colour goes down under it, and the items stay above. The height
+     grows by the inset; where there is none it is 0. */
   height: calc(var(--layout-bar-bottom) + var(--safe-bottom, 0px));
   padding-bottom: var(--safe-bottom, 0px);
   padding-inline: var(--spacing-8);
@@ -37,11 +35,9 @@
   min-height: var(--size-target-min);
   justify-content: center;
   position: relative;
-  /* select/deselect ink fade (durations zero out under prefers-reduced-motion
-     via token override); the pill itself lives on ::before below.
-     background-color + transform = the #343 press release, declared here rather
-     than in base.css: a base.css rule strong enough to win replaces this shorthand
-     and the ink fade dies while the ::before pill keeps animating (#346). */
+  /* The ink of the icons fades. background-color and transform are the end of a press (base.css) and stand
+     here, because `transition` is a shorthand: a rule in base.css that wins would remove the fade of the ink.
+     The pill is on ::before. */
   transition: color var(--duration-200) var(--easing-standard),
               background-color var(--duration-200) var(--easing-standard),
               transform var(--duration-200) var(--easing-standard);
@@ -72,10 +68,8 @@
 @media (hover: hover) and (pointer: fine) {
   .c-bottomnav__item:hover { background: var(--surface-interactive-hover); }
   .c-bottomnav__item[aria-current]:hover { background: transparent; }
-  /* ★ #1007 (D-08d, Damir: "the selected Account item rendered solid blue in dark"): the pointer
-     is still ON the item right after the click, and dark --surface-action-tonal-hover is
-     primary-600 — the SOLID action blue — so the current item turned solid until the mouse
-     left. The current item is where you are; it keeps its tonal pill under the pointer. */
+  /* The current item keeps its pale pill under the pointer: the pointer is still on it after the click, and in
+     dark the hover colour is the solid action blue. */
   .c-bottomnav__item[aria-current]:hover::before { background: var(--surface-action-tonal-default); }
 }
 .c-bottomnav__item:active { background: var(--surface-interactive-pressed); }
@@ -114,9 +108,7 @@
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
   position: relative; /* paint above the ::before pill (iconwrap is already positioned) */
-  /* font-weight animates on variable fonts (ours are); older WebViews snap — acceptable
-     degrade. Animating weight re-runs layout per frame — accepted cost per audit review
-     (4 items, 200ms, mobile scale) */
+  /* The weight animates only with a variable font; elsewhere it jumps, which is accepted. */
   transition:
     color var(--duration-200) var(--easing-standard),
     font-weight var(--duration-200) var(--easing-standard);
@@ -126,11 +118,8 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* unread indicator (Figma "indicator") — sits on the icon corner.
-   18px badge + item max-width: 96px are magic values pending size/* tokens at next Figma sync.
-   Error role, NOT action (#48): action-blue vanished against the selected tonal pill +
-   filled icon (same hue family); error reads on every nav surface = badge convention.
-   Ring = bar surface via box-shadow (no layout shift), separates badge from pill/icon. */
+/* The unread count on the corner of the icon. It is red and not blue: blue would vanish against the pill of the
+   selected item. The ring in the colour of the bar is a shadow, so it moves nothing. */
 .c-bottomnav__badge {
   position: absolute;
   top: -6px;
@@ -140,9 +129,8 @@
   padding-inline: var(--spacing-4);
   border-radius: var(--radius-full);
   background: var(--surface-error);
-  /* ★ #46 r2 C1: error fill, not the action blue (the comment above says so) — dark
-     --error-400 #f1786e took the on-action white at 2.63:1 on an 11px BOLD count, the
-     smallest type in the census. --text-neutral-on-error = 6.72:1 dark / 6.36:1 light. */
+  /* The ink of the error fill (6.72:1 in dark, 6.36:1 in light): the white of the action fill reads 2.63:1 on
+     the light red of the dark theme, and this is the smallest text of the app. */
   color: var(--text-neutral-on-error);
   box-shadow: 0 0 0 2px var(--surface-bottombar);
   font-size: var(--font-size-label-xs);
@@ -159,39 +147,29 @@
   object-fit: cover;
 }
 
-/* ————————————————————————————————————————————————————————————————————————
-   RAIL VARIANT (desktop-split-spec §6e.1, DECISIONS #232 ④) — the same nav
-   turned into a LEFT column on desktop shells (`createBottomNav({variant:
-   'rail'})`). Dials = the demo's consolidated round-4 state (spec §6c ①/§6d
-   ③⑭): 84px column · gap 32 · quieter resting ink · 22px icons · pill = the
-   whole item at radius-12, gentle scale-in · crossfade fades IN PLACE.
-   Additive — the mobile base above is untouched; free-fn API unaffected.
-   NOT a viewport query: the shell opts in per-platform (:root[data-desktop]
-   is constant across resize, #227/#228). */
+/* ────────────────────────────────────────────────────────────────────────
+   The rail: the same bar as a column on the left (createBottomNav with variant 'rail'). The pill is the whole item with
+   round corners and grows in gently; the filled icon fades in at its place. The shell asks for it by platform
+   (:root[data-desktop]), never by a viewport query. */
 .c-bottomnav--rail {
   flex-direction: column;
   justify-content: flex-start;
   height: 100%;
-  width: var(--layout-rail-width);   /* Damir F5 r2: 84 compressed the pane at min-width — TG-class 72.
-                                        W2: tokenized — the shells inset their full-viewport covers by
-                                        the SAME value so the rail is never covered (tokens.css §layout) */
-  gap: var(--spacing-24);       /* r2: tighter with the logo on top (was 32) */
+  width: var(--layout-rail-width);   /* the shells inset their full-window pages by the same token, so that the rail is never covered */
+  gap: var(--spacing-24);
   padding-block: var(--spacing-16);
   padding-inline: var(--spacing-4);
   border-top: 0;
-  /* r3 (Damir): rail↔pane hairline matches the pane↔pane divider (neutral/03) */
+  /* The line between the rail and the pane equals the line between two panes. */
   border-inline-end: var(--outline-width-1) solid var(--outline-neutral-03);
   position: static;             /* a side column doesn't stick to the bottom */
 }
-/* brand mark pinned at the rail top (desktop; Damir F5 r2 — the topbar shows a
-   plain screen title instead). Decorative: aria-hidden, not a button. */
+/* The mark at the top of the rail; the top bar shows a plain title there. Decoration: hidden from screen
+   readers and not a button. */
 .c-bottomnav__logo {
   display: flex;
   justify-content: center;
-  /* ★ L18 (Damir, 2026-08-31): the rail mark is the desktop's logotype, so it takes the
-     logotype ROLE, not the generic accent. Light is unchanged to the pixel —
-     --icon-accent was --accent-600 and the role resolves to --primary-600, and both are
-     the same primitive, --brand-600. Dark goes neutral-01 with the topbar wordmark. */
+  /* The mark is a logotype, so it takes that role and not the general accent. */
   color: var(--text-logotype);
   padding-block: var(--spacing-4) var(--spacing-8);
 }
@@ -202,23 +180,21 @@
   width: 100%;
   max-width: none;
   padding-block: var(--spacing-8);
-  color: var(--icon-neutral-02);            /* quieter resting ink (§6c ①) */
+  color: var(--icon-neutral-02);            /* a quieter ink at rest */
 }
 .c-bottomnav--rail .c-bottomnav__label { color: var(--text-neutral-02); }
 .c-bottomnav--rail .c-bottomnav__icon,
 .c-bottomnav--rail .c-bottomnav__icon--filled { width: 22px; height: 22px; }
-/* selected pill = the WHOLE item (round 4): rounded rect, gentle scale-in */
+/* The selected pill is the whole item: a rounded shape that grows in gently. */
 .c-bottomnav--rail .c-bottomnav__item::before {
   border-radius: var(--radius-12);
   transform: scale(0.9);
 }
 .c-bottomnav--rail .c-bottomnav__item[aria-current]::before { transform: scale(1); }
-/* selected ICON ink — must re-assert over the rail's quieter resting ink: the
-   base [aria-current] rule ties with it on specificity (0,2,0) and the rail
-   section comes LATER in the file, so without this the selected glyph rendered
-   GREY (Damir F5 r3). The selected label already wins via the base (0,3,0) rule. */
+/* The ink of the selected icon again: the quieter ink above has the same weight as the base rule and comes
+   later, so without this the selected icon would be grey. */
 .c-bottomnav--rail .c-bottomnav__item[aria-current] { color: var(--icon-action-default); }
-/* hover rides the PILL layer, not the item background (§6c ①) */
+/* The hover is on the pill layer, not on the ground of the item. */
 @media (hover: hover) and (pointer: fine) {
   .c-bottomnav--rail .c-bottomnav__item:hover { background: transparent; }
   .c-bottomnav--rail .c-bottomnav__item:not([aria-current]):hover::before {
@@ -233,24 +209,20 @@
   transform: scale(1);
   background: var(--surface-interactive-pressed);
 }
-/* filled-twin crossfade FADES IN PLACE (§6d ③ re-enable + ⑪): transform:none in
-   BOTH states so the twin can't slide against the pill on first paint */
+/* The filled icon fades in where it is: no transform in either state, so that it cannot slide against the pill. */
 .c-bottomnav--rail .c-bottomnav__icon--filled,
 .c-bottomnav--rail .c-bottomnav__item[aria-current] .c-bottomnav__icon--filled { transform: none; }
 
-/* ★ #922 (Session AC): THE LANDSCAPE RAIL — the same variant class, toggled at RUNTIME by
-   attachLandscapeRail (bottomnav.js) on an Android phone under the DEVICE flag (#922), with
-   the root carrying data-landscape-rail for the shell's layout. The desktop rail is chrome
-   with no system bars beside it; this one sits between three: the status bar above (the top
-   inset), the gesture/nav bar below (--safe-bottom) and, on a rotation that puts the 3-button
-   bar or a cutout on the LEFT edge, --safe-left at its inline-start. Tighter than the desktop
-   dials (gap 24 → 12, block padding 16 → 8): 412 px of height holds four items only so. */
+/* The rail on a phone in landscape: the same class, set at run time by attachLandscapeRail (bottomnav.js), with
+   data-landscape-rail on the root. It stands between the system bars, so it takes the insets at the top, the
+   bottom and the left. It is tighter than the desktop rail, because a low screen would not hold four items
+   otherwise. */
 :root[data-landscape-rail] .c-bottomnav--rail {
   width: calc(var(--layout-rail-width) + var(--safe-left, 0px));
   gap: var(--spacing-12);
   padding-block: calc(var(--spacing-8) + var(--safe-top, 0px)) calc(var(--spacing-8) + var(--safe-bottom, 0px));
   padding-inline: calc(var(--spacing-4) + var(--safe-left, 0px)) var(--spacing-4);
   justify-content: center;      /* four items float mid-column, not a top-heavy stack */
-  justify-content: safe center; /* #926 (r-review MINOR-3): with the keyboard up the column is ~200 px — plain center overflows BOTH ends */
+  justify-content: safe center; /* `safe`: with an open keyboard the column is too low, and a plain center would cut both ends */
   overflow-y: auto;
 }

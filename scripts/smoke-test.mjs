@@ -8923,7 +8923,7 @@ console.log('#343 — instant chrome, first-commit fade, message window');
     /* Scope the check to the RELEASE rule. The reduced-motion block below it legitimately
        names every pressable selector, because `transition: none` there is the point. */
     const releaseRule = baseCss.slice(
-      baseCss.indexOf('/* The release transition for the three families'),
+      baseCss.indexOf('/* The release transition for the families that declare none'),
       baseCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     ok(releaseRule.length > 100
       && !/html:root \.c-button|html:root \.c-chip|html:root \.c-bottomnav__item|html:root \.c-chatlist-item|html:root \.c-txlist-item|html:root \.c-settings__row/.test(releaseRule),
@@ -17002,7 +17002,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        shared sheet — so the measured numbers move to the file that DOES draw the code,
        and the pin follows them there. Keeping the docblock beside a retired card is how
        a comment outlives the thing it describes. */
-    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* ★ N86 ① (Damir 2026-08-25)');
+    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* The geometry of the QR code');
     ok(rcvDoc.length > 400 && /4\.51px per cell/.test(rcvDoc) && /18\.05px quiet zone/.test(rcvDoc)
        && /16\.44px quiet zone/.test(rcvDoc) && /R\(√2−1\) = 6\.63px/.test(rcvDoc),
       '★ PIN-G HALF 2 (#591 rebase): the MEASURED numbers live in wallet-receive.css, the ONE file that still draws a QR card — 4.51px per cell, 18.05px and 16.44px of quiet zone, R(√2−1) = 6.63px of diagonal depth');

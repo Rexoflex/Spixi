@@ -195,7 +195,7 @@ function openAmountSheet({
   customRow.className = 'c-tipsheet__customrow';
   customRow.dataset.ghost = '';
   const customInput = document.createElement('input');
-  customInput.className = 'c-tipsheet__custom u-tabular';
+  customInput.className = 'c-tipsheet__custom';
   customInput.type = 'text';
   customInput.inputMode = 'decimal';
   customInput.placeholder = '0';

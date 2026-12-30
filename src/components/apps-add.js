@@ -25,6 +25,7 @@ import { getStrings } from './strings-runtime.js';
 import { createButton } from './button.js';
 import { createAppsDiscover, setDiscoverFeed } from './apps-discover.js';
 import { icon } from './icons.js';
+import { unfold } from './unfold.js';
 
 let addSeq = 0;   // ★ #1359: unique ids — the label / aria-controls / aria-describedby wiring must not collide across two mounts (demos)
 
@@ -103,7 +104,7 @@ export function createAppsAdd({ strings = getStrings(), discover = true, onFetch
   };
   // #710: 'link' is exported now — 'world' stays the Language row's glyph (one glyph, one meaning).
   // ★ #1359 / #1362: the Paste link tile CONTROLS the field — once open it stays selected; a 2nd tap only focuses.
-  const linkTile = method('link', '7', 'link', strings.pasteLink || 'Paste link', () => { openAddField(el); input.focus(); });
+  const linkTile = method('link', '7', 'link', strings.pasteLink || 'Paste link', () => { openAddField(el); input.focus({ preventScroll: true }); });
   linkTile.setAttribute('aria-expanded', 'false');
   linkTile.setAttribute('aria-controls', field.id);
   methods.append(
@@ -160,8 +161,11 @@ export function createAppsAdd({ strings = getStrings(), discover = true, onFetch
 /* ★ #1359: open the field and mark the Paste link tile selected (aria-expanded + data-selected). Never closes. */
 function openAddField(el) {
   const field = el && el.querySelector('.c-apps-add__field');
-  if (field) field.hidden = false;
   const tile = el && el.querySelector('.c-apps-add__method[data-method="link"]');
+  const input = field && field.querySelector('.c-apps-add__input');
+  /* a low window: the field comes in view when it has its height, not while it grows */
+  const seen = () => { if (input && input.scrollIntoView) input.scrollIntoView({ block: 'nearest' }); };
+  if (field && field.hidden) unfold(field, true, { done: seen }); else seen();
   if (tile) { tile.setAttribute('aria-expanded', 'true'); tile.setAttribute('data-selected', ''); }
 }
 
@@ -169,7 +173,7 @@ function openAddField(el) {
 export function setAddUrl(el, url) {
   const input = el && el.querySelector('.c-apps-add__input');
   openAddField(el);
-  if (input) { input.value = url == null ? '' : String(url); input.focus(); }
+  if (input) { input.value = url == null ? '' : String(url); input.focus({ preventScroll: true }); }
 }
 
 /** Shell fetched the directory feed (#131) — flip the embedded Discover live. */

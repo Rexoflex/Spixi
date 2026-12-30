@@ -1,7 +1,7 @@
 /**
  * c-wallet-hero — the Wallet home hero (spec docs/wallet-shell-spec.md §2, #133/#134).
  * Hero-region pattern (#20: `surface/hero` + on-hero inks, gradient overlay), screen
- * title at heading-sm (#58), balance in tabular numerals (#21) with the unit inline,
+ * title at heading-sm (#58), balance with the unit inline,
  * an optional fiat line (renders ONLY when the bridge provides one — balance-level
  * fiat source is a §9 question; Damir's app-frame reference shows it, so the demo
  * seeds it), a hide-balance eye toggle, and the three quick actions from the reference:
@@ -89,7 +89,7 @@ export function createWalletHero({
     if (onToggleHidden) onToggleHidden(s.hidden);   // shell persistence stays in sync (audit M4)
   };
   const cb = document.createElement('span');
-  cb.className = 'c-wallet-hero__compactbal u-tabular';
+  cb.className = 'c-wallet-hero__compactbal';
   cb.setAttribute('aria-hidden', 'true');   // the full balance block stays the AT source
   // minimized hero: tapping the compact balance toggles hide too (Damir #135; pointer
   // convenience — the balance-block/eye path returns when the hero expands)
@@ -107,7 +107,7 @@ export function createWalletHero({
   const row = document.createElement('div');
   row.className = 'c-wallet-hero__amountrow';
   const amount = document.createElement('div');
-  amount.className = 'c-wallet-hero__amount u-tabular';
+  amount.className = 'c-wallet-hero__amount';
   const value = document.createElement('span');
   value.className = 'c-wallet-hero__amountvalue';
   const u = document.createElement('span');
@@ -132,7 +132,7 @@ export function createWalletHero({
   bal.append(row);
 
   const f = document.createElement('div');
-  f.className = 'c-wallet-hero__fiat u-tabular';
+  f.className = 'c-wallet-hero__fiat';
   bal.append(f);
   /* ★ S20F W-10 (#1409): balance + actions share ONE body — compact takes it out of the flow in one step and it leaves
      by transform + opacity (wallet-hero.css); the zones below keep their own classes (inert / aria per zone). */

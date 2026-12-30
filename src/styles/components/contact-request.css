@@ -13,19 +13,17 @@
 .c-contact-request__name {
   font-size: var(--font-size-body-lg); line-height: var(--line-height-body-lg);
   letter-spacing: var(--tracking-body-lg);   /* iOS-14: chatlist-item parity (was missing) */
+  font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* iOS-14: with no nick the title IS the wallet address. Same defect #277 fixed on
-   the tx row — the unconditional semibold made addresses the heaviest text on the
-   screen, sitting at the very top of the chats list. .c-chatlist-item__name is
-   body-lg REGULAR and reserves semibold for [data-unread]; match it, and step the
-   address case down to the excerpt role so it never out-shouts the real names
-   below it. Marker is set in contact-request.js. */
+/* With no nick the title IS the wallet address: the size and the weight of the excerpt, so that it is never louder than the
+   real names below it. Marker is set in contact-request.js. */
 .c-contact-request__name[data-address] {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   letter-spacing: var(--tracking-body-sm);
+  font-weight: var(--font-weight-regular, 400);
 }
 .c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* #231b (Opus sweep): secondary list-row line — body-md is 15px desktop, LARGER than the body-lg=14 name; match the chatlist excerpt/tx secondary-line parity */
 .c-contact-request__time { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }

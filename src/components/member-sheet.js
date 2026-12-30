@@ -121,7 +121,7 @@ export function openMemberSheet({
       const addrRow = document.createElement('div');
       addrRow.className = 'c-member__addr';
       const addr = document.createElement('span');
-      addr.className = 'c-member__addr-text u-tabular';
+      addr.className = 'c-member__addr-text';
       addr.textContent = member.address;
       const copy = document.createElement('button');
       copy.type = 'button';

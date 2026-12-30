@@ -119,7 +119,7 @@ export function showCallBar({
   n.className = 'c-callbar__name';
   n.textContent = shownName;
   const st = document.createElement('span');
-  st.className = 'c-callbar__state u-tabular';
+  st.className = 'c-callbar__state';
   who.append(n, st);
   main.append(who);
   el.append(main);

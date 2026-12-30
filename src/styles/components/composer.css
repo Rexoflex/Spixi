@@ -374,7 +374,6 @@
   align-self: flex-end;
   padding-block-end: var(--spacing-4);
   color: var(--text-neutral-02);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -565,7 +564,7 @@
 .c-composer__rec-dot { width: 9px; height: 9px; background: #ff5a6a; box-shadow: 0 0 0 5px rgba(255, 90, 106, .22); margin-inline: 4px; }
 .c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation: rec-ring 1.4s var(--easing-standard) infinite; }
 @keyframes rec-ring { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 106, .55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255, 90, 106, 0); } }
-.c-composer__rec-time { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.c-composer__rec-time { font-weight: 600; letter-spacing: -.01em; }
 .c-composer__rec-wave { height: 30px; gap: 2.5px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); }
 .c-composer__rec-bar { flex-basis: 3px; width: 3px; height: calc(3px + var(--rec-h, 0) * .27px); }
 [dir="rtl"] .c-composer__rec-wave { -webkit-mask-image: linear-gradient(270deg, transparent, #000 34%); mask-image: linear-gradient(270deg, transparent, #000 34%); }

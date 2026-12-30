@@ -60,6 +60,7 @@ const FILES = [
   'src/components/overlay.js',
   'src/components/sheet.js',
   'src/components/modal.js',
+  'src/components/unfold.js',       // a part that opens in its place (no imports): before every component that has one
   'src/components/desktop-anchors.js', // Batch C (#256 M6): desktop overlay anchoring (no imports — pure DOM)
   'src/components/banner.js',
   'src/components/glass-card.js',   // ★ S11 A (#1262): the update card + the hint cards (strings-runtime + icons)

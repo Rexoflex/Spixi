@@ -45,6 +45,7 @@ import { createSearchField } from './search-field.js';
 import { createScanRing, setScanRing } from './scan-progress.js';   // #452: the sheet card's ring
 import { setWalletHeroCompact } from './wallet-hero.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
+import { unfold, keepInPlace } from './unfold.js';
 import { formatTxTimestamp, docLocale } from './timestamp.js';
 import { icon } from './icons.js';
 import { createEmptyState } from './empty-state.js';
@@ -881,7 +882,7 @@ function sheetRow(label, value) {
   l.className = 'c-txsheet__rowlabel';
   l.textContent = label;
   const v = document.createElement('span');
-  v.className = 'c-txsheet__rowvalue u-tabular';
+  v.className = 'c-txsheet__rowvalue';
   v.textContent = String(value);
   r.append(l, v);
   return r;
@@ -947,7 +948,7 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
      a bare number read like a count), and the status badge sits UNDER the amount as the
      receipt's stamp instead of competing with the name in the header row. */
   const amt = document.createElement('div');
-  amt.className = 'c-txsheet__amount u-tabular';
+  amt.className = 'c-txsheet__amount';
   amt.dataset.type = type;
   const amtValue = document.createElement('span');
   amtValue.className = 'c-txsheet__amountvalue';
@@ -966,7 +967,7 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
   content.append(amt);
   if (tx.fiat) {
     const fiat = document.createElement('div');
-    fiat.className = 'c-txsheet__fiat u-tabular';
+    fiat.className = 'c-txsheet__fiat';
     fiat.textContent = tx.fiat;
     content.append(fiat);
   }
@@ -1005,7 +1006,7 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
     const addrRow = document.createElement('div');
     addrRow.className = 'c-txsheet__addr';
     const addr = document.createElement('span');
-    addr.className = 'c-txsheet__addrvalue u-tabular';
+    addr.className = 'c-txsheet__addrvalue';
     /* ★ #1040 → #1050 (Damir, PR.7 on the premium walk): ONE continuous block. #1040 split the
        address into groups of four with a CSS gap; copy stayed exact, but a reader took the gaps
        for spaces and would retype them. Now the node holds ONE text node — the exact address —
@@ -1110,75 +1111,15 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
     toggle.append(tlabel, chev);
     toggle.setAttribute('aria-controls', detailsId);   // audit NIT-18
     details.id = detailsId;
-    /* ★ #1056 (Damir, option 1): the details open as a CARD and the sheet GROWS smoothly instead of
-       jumping. The toggle still never moves under the finger (#1051): a bottom sheet grows
-       upward, so animating the card's height keeps the toggle and Close where they are.
-       ANIMATE only when the sheet is NOT at its height cap (at the cap the sheet scrolls, and the
-       scroller absorbs the shift instantly — the #1051 compensation), when motion is allowed, and
-       where WAAPI exists (every WebView we ship; jsdom has none → instant, same state).
-       State lives in `isOpen`, not `details.hidden`: during a close the card is still visible
-       for 180 ms, and a tap then must re-open it, not close it twice. */
-    let isOpen = false, anim = null, animSeq = 0;
-    const findScroller = () => {
-      let sc = toggle.parentElement;
-      while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
-      return sc;
-    };
-    const motionOk = () => typeof details.animate === 'function'
-      && !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
-    const settle = () => {
-      details.style.overflow = ''; details.style.height = ''; details.style.opacity = ''; details.style.marginTop = '';
-    };
-    /* The drawer at height 0 is still a flex item, so the parent's 12px gap would pop in and out at the
-       ends of the animation (#46 r1 MINOR-1): the collapsed keyframe also takes the gap back. */
-    const gapBack = () => '-' + (parseFloat(getComputedStyle(details.parentElement || details).rowGap) || 0) + 'px';   // px, not var(): WAAPI keyframes must not depend on var() support
+    /* The details render ABOVE the toggle and a bottom sheet grows upward, so the toggle stays under the finger and a second
+       tap closes what the first one opened; at its height cap the sheet scrolls, and the scroller takes up the shift.
+       SCOPE: the mobile bottom sheet. The desktop centered dialog grows both ways, but no desktop production path opens this
+       with a toggle (desktop tx taps go to wallet_sent, disclose:false — every production row carries a txid; a txid-less row
+       would fall back here). TRADE-OFF, stated: the revealed content sits BEFORE the toggle in DOM order, so Tab from
+       "Hide details" goes to Close — the drawer is reached with Shift+Tab. A fixed tap target wins over the WAI order. */
     toggle.addEventListener('click', () => {
-      const open = !isOpen;
-      isOpen = open;
-      const seq = ++animSeq;
-      /* A tap mid-animation continues from WHERE THE DRAWER IS (#46 r1 MINOR-2), never from 0 or full. */
-      let from = null;
-      if (anim) {
-        const cs = getComputedStyle(details);
-        from = { height: details.getBoundingClientRect().height, opacity: Number.isFinite(parseFloat(cs.opacity)) ? parseFloat(cs.opacity) : 1, marginTop: cs.marginTop };
-        anim.cancel(); anim = null; settle();
-      }
-      /* ★ #1051 (Damir): the toggle STAYS where the finger is, so a second tap closes what the
-         first opened. The details render ABOVE the toggle (append order below) — a BOTTOM
-         sheet grows upward, so the toggle and Close keep their place. When the sheet is at its
-         height cap and scrolls instead, the scroller is moved by the toggle's own shift.
-         SCOPE: the mobile bottom sheet. The desktop centered dialog grows both ways, but no
-         desktop production path opens this with a toggle (desktop tx taps go to wallet_sent,
-         disclose:false — every production row carries a txid; a txid-less row would fall back here). TRADE-OFF (#1051, stated): the revealed content sits BEFORE the
-         toggle in DOM order, so Tab from "Hide details" goes to Close — the drawer is reached
-         with Shift+Tab. Damir's ask (a fixed tap target) wins over the WAI disclosure order. */
-      const before = toggle.getBoundingClientRect().top;
-      details.hidden = false;                 // open: reveal now · close: still visible until it settles
-      const sc = findScroller();              // capped sheet (it scrolls) → no animation, instant + compensation
-      if (sc || !motionOk()) {
-        if (!open) details.hidden = true;
-        if (sc) sc.scrollTop += toggle.getBoundingClientRect().top - before;
-      } else {
-        const h = details.offsetHeight;
-        details.style.overflow = 'hidden';    // a flex item's auto min-height would stop the shrink at its content
-        const shut = { height: '0px', opacity: 0, marginTop: gapBack() };
-        const full = { height: h + 'px', opacity: 1, marginTop: '0px' };
-        const start = from ? { height: from.height + 'px', opacity: from.opacity, marginTop: from.marginTop } : (open ? shut : full);
-        const left = from && h > 0 ? (open ? (h - from.height) / h : from.height / h) : 1;
-        if (!open) {                          // hold the collapsed state inline so the frame after the last keyframe
-          details.style.height = '0px';       // cannot snap back to full height before onfinish hides it (#46 r1 MINOR-3)
-          details.style.opacity = '0';
-          details.style.marginTop = shut.marginTop;
-        }
-        anim = details.animate([start, open ? full : shut],
-          { duration: Math.max(60, Math.round((open ? 220 : 180) * Math.min(1, Math.max(0, left)))), easing: EASE });
-        anim.onfinish = () => {
-          if (seq !== animSeq) return;        // a later tap owns the card now
-          anim = null; settle();
-          if (!open) details.hidden = true;
-        };
-      }
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      keepInPlace(toggle, () => unfold(details, open));
       toggle.setAttribute('aria-expanded', String(open));
       if (open) toggle.dataset.open = ''; else delete toggle.dataset.open;
       tlabel.textContent = open ? (strings.hideDetails || 'Hide details')

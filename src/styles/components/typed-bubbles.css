@@ -90,7 +90,6 @@
   font-size: var(--tcard-amount-size);
   line-height: 1.2;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   min-width: 0;
 }

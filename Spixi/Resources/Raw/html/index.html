@@ -1731,7 +1731,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* count inside a filter chip (Damir 2026-07-09): a plain trailing NUMBER, sits
    after the label via the chip's flex gap. Muted so the label stays primary; the
    selected chip tints it with the chip text colour (inherits currentColor). */
-.c-chip__count { flex: none; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.c-chip__count { flex: none; opacity: 0.7; }
 .c-chip[aria-pressed="true"] .c-chip__count { opacity: 1; }
 
 /* readonly (display) variant — non-interactive tags e.g. app permissions/capabilities */
@@ -2402,19 +2402,17 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contact-request__name {
   font-size: var(--font-size-body-lg); line-height: var(--line-height-body-lg);
   letter-spacing: var(--tracking-body-lg);   /* iOS-14: chatlist-item parity (was missing) */
+  font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* iOS-14: with no nick the title IS the wallet address. Same defect #277 fixed on
-   the tx row — the unconditional semibold made addresses the heaviest text on the
-   screen, sitting at the very top of the chats list. .c-chatlist-item__name is
-   body-lg REGULAR and reserves semibold for [data-unread]; match it, and step the
-   address case down to the excerpt role so it never out-shouts the real names
-   below it. Marker is set in contact-request.js. */
+/* With no nick the title IS the wallet address: the size and the weight of the excerpt, so that it is never louder than the
+   real names below it. Marker is set in contact-request.js. */
 .c-contact-request__name[data-address] {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   letter-spacing: var(--tracking-body-sm);
+  font-weight: var(--font-weight-regular, 400);
 }
 .c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* #231b (Opus sweep): secondary list-row line — body-md is 15px desktop, LARGER than the body-lg=14 name; match the chatlist excerpt/tx secondary-line parity */
 .c-contact-request__time { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
@@ -2624,7 +2622,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   flex: 1; min-width: 0;
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -3491,7 +3489,6 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   fill: var(--text-neutral-01);
   font-size: 15px;                  /* sanctioned: inside a 56px ring, scales with it */
   font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
 }
 /* dark: the global track token equals the surface here too — the typed-bubbles
    precedent (audit MAJOR) — so step it one rung or the ring has no groove. */
@@ -4575,7 +4572,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4966,7 +4963,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-02);
 }
-.c-contacts-group__members-count { font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
+.c-contacts-group__members-count { font-weight: var(--font-weight-medium); }
 .c-contacts-group__chips {
   display: flex;
   flex-wrap: wrap;
@@ -5455,7 +5452,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 </style>
 <style data-src="../styles/components/wallet-hero.css">
-/* c-wallet-hero — Wallet home hero (#20 hero region, #21 tnum, #58 title; spec §2).
+/* c-wallet-hero — Wallet home hero (#20 hero region, #58 title; spec §2).
    Ports the app-frame demo recipe into the component (tokens verbatim). */
 
 .c-wallet-hero {
@@ -6082,7 +6079,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -6975,7 +6972,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-amount-pad__key {
   height: clamp(48px, 8vh, 64px); display: grid; place-items: center; margin: 0; padding: 0;
   border: 0; border-radius: var(--radius-16); background: transparent; color: var(--text-neutral-01);
-  font-family: var(--font-primary); font-size: 28px; font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums;
+  font-family: var(--font-primary); font-size: 28px; font-weight: var(--font-weight-medium);
   cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
@@ -7089,7 +7086,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-app-item__name {
   font-size: var(--font-size-body-lg);
   line-height: var(--line-height-body-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -7539,6 +7536,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
 }
 .c-apps-add__error > svg { flex: none; align-self: flex-start; margin-top: var(--spacing-2); color: var(--icon-error); }   /* ★ S20H F-C: the 16 px alert-square-rounded centred on the 20 px text line (the −2 px inset was alert-small's) */
 .c-apps-add__field .c-button { margin-top: var(--spacing-4); }
+.c-apps-add__field > * { flex: none; }   /* while the card grows its parts keep their heights */
 
 /* —— trust line —— ★ #1359: a shield-lock caption, not a grey box */
 .c-apps-add__trust {
@@ -7694,7 +7692,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
 .c-apps-discover__cardname {
   font-size: var(--font-size-body-lg);
   line-height: var(--line-height-body-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

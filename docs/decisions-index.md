@@ -1476,3 +1476,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2972 | 🟡 The own picture goes only to a contact who answered: Core repeats a message without a receipt every 2.5 seconds. |
 | #2973 | A name with the shape of an address is no name, on reading in a private group that shows its members, and in `createGroup`. |
 | #2974 | The review. |
+
+### smooth1 (2026-12-29, #3391–#3394, L481, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3391 | 🟡 The format bar that rises with the field is not in the branch: stopped after the last review round. |
+| #3392 | One function for a part that opens in its place (`unfold.js`); the tapped row stays as far as the page can scroll. |
+| #3393 | The names of all lists: weight 500 by `--row-title-weight`. Digits of one width only where a number runs or is typed: one rule in `base.css`. |
+| #3394 | The review. |

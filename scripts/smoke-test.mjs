@@ -6349,13 +6349,12 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
     '#276: contacts rows title nameless/echo contacts as the truncated address');
   // #277: tx-row title = chat-row parity (body-lg regular); amount keeps label-lg semibold.
   const txCss = readFileSync(join(root, 'src/styles/components/txlist-item.css'), 'utf8');
-  /* ★ Session I re-base (#735⑤/⑦, sheet 2): names +1 weight on BOTH row types — the tx name is
-     semibold at --tx-name-size (15 mobile / 14 desktop); #277's regular was Damir's earlier
-     call and this is his later one. The amount keeps its emphasis. */
+  /* the tx name stands at --tx-name-size (15 mobile / 14 desktop) with the weight of all names (#3393); the amount keeps its
+     emphasis. */
   ok(/\.c-txlist-item__name \{[^}]*var\(--tx-name-size\)/s.test(txCss)
     && /\.c-txlist-item__name \{[^}]*font-weight: var\(--tx-name-weight\)/s.test(txCss)
     && /\.c-txlist-item__amount \{[^}]*var\(--font-size-label-lg\)/s.test(txCss),
-    '#277 → Session I: tx-row name rides --tx-name-size at --tx-name-weight (semibold — chat-row parity kept, both rows moved together); amount keeps its emphasis');
+    '#277 → Session I: tx-row name rides --tx-name-size at --tx-name-weight (500, as every name of a list); amount keeps its emphasis');
   // #278: misstx pill collapses by MEASUREMENT (pane-width aware), not viewport only.
   const walletJs = readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8');
   const walletCss = readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8');
@@ -26222,9 +26221,9 @@ console.log('Session I ③: the premium pass token batch');
   /* ★ Session J re-base (Damir on his Seed-50 screenshot: "semibold is too strong for read … could be used for unread"): names MEDIUM at rest, SEMIBOLD unread — one notch down each; the Session I pair (semibold / bold) is the reversal in the token comment. */
   ok(val('row-name-size') === '17px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
-     && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--font-weight-semibold)' && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
+     && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
      && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: hasNick \? name : '', address, size: 48/.test(rdF('src/components/chatlist-item.js')),
-    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 semibold · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
+    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
     '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
   ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--row-name-weight\);/.test(rdF('src/styles/components/chatlist-item.css'))
@@ -39601,10 +39600,11 @@ console.log('★★ #1028+ — the overnight finalization');
       a3?.onfinish?.();
       tg5.click(); calls.at(-1)?.onfinish?.();
       const closedOk = dt5.hidden === true && !dt5.style.height && !dt5.style.overflow && !dt5.style.opacity && !dt5.style.marginTop;
-      /* capped sheet: the scroller overflows → instant, no animation (the #1051 compensation path) */
+      /* re-based (#3392): a capped sheet moves too, and its scroller holds the toggle in each frame (pins-smooth1/frames.mjs) */
       const scr5 = tg5.parentElement; Object.defineProperty(scr5, 'scrollHeight', { value: 1000, configurable: true }); Object.defineProperty(scr5, 'clientHeight', { value: 500, configurable: true }); scr5.style.overflowY = 'auto';
-      const nC = calls.length; tg5.click(); const cappedOk = calls.length === nC && dt5.hidden === false; tg5.click();
-      scr5.style.overflowY = ''; delete scr5.scrollHeight; delete scr5.clientHeight;
+      Object.defineProperty(scr5, 'scrollTop', { value: 100, writable: true, configurable: true }); tg5.getBoundingClientRect = () => ({ top: dt5.hidden ? 400 : 430 });
+      const nC = calls.length; tg5.click(); const cappedOk = calls.length === nC + 1 && dt5.hidden === false && scr5.scrollTop === 130; delete tg5.getBoundingClientRect; tg5.click(); calls.at(-1)?.onfinish?.();
+      scr5.style.overflowY = ''; delete scr5.scrollHeight; delete scr5.clientHeight; delete scr5.scrollTop;
       const prevMM = W.matchMedia; W.matchMedia = () => ({ matches: true });
       const n0 = calls.length; tg5.click(); const rmOk = calls.length === n0 && dt5.hidden === false; tg5.click();
       W.matchMedia = prevMM;
@@ -42745,6 +42745,7 @@ for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('.
 for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
 for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
 for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
+for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

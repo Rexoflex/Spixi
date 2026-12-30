@@ -1,5 +1,5 @@
 /* c-member — group member identity sheet (#99). Centered identity column;
-   the address is the hero: full, tabular, copyable. */
+   the address is the hero: full, copyable. */
 
 .c-member {
   display: flex;

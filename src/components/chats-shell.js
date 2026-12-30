@@ -332,7 +332,7 @@ function buildSectionHead(listEl, state, sec, opts, strings) {
   label.className = 'c-chats-section__label';
   label.textContent = sec.key === 'pinned' ? (strings.pinnedSection || 'Pinned') : (strings.chats || 'Chats');
   const count = document.createElement('span');
-  count.className = 'c-chats-section__count u-tabular';
+  count.className = 'c-chats-section__count';
   count.textContent = String(sec.count);
   b.append(label, count);
   b.addEventListener('click', () => {

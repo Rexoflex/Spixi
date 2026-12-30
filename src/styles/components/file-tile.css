@@ -47,7 +47,7 @@
   color: var(--text-neutral-01);
   font-size: 15.5px;                /* sanctioned: the render's row name */
   line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -56,5 +56,4 @@
   color: var(--text-neutral-02);
   font-size: 13.5px;                /* sanctioned: the render's row meta */
   line-height: 1.35;
-  font-feature-settings: "tnum" 1;
 }

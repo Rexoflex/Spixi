@@ -57,9 +57,8 @@
   line-height: 1.15;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.5px;
-  font-feature-settings: "tnum" 1;
 }
-.c-settings-dl__total { color: var(--text-neutral-02); font-size: 15px; line-height: 1.3; font-feature-settings: "tnum" 1; }
+.c-settings-dl__total { color: var(--text-neutral-02); font-size: 15px; line-height: 1.3; }
 .c-settings-dl__bar {
   display: flex;
   gap: 2px;
@@ -89,7 +88,6 @@
   color: var(--text-neutral-02);
   font-size: 13px;                  /* sanctioned: the render's legend */
   line-height: 1.4;
-  font-feature-settings: "tnum" 1;
 }
 .c-settings-dl__legend > span::before {
   content: "";
@@ -188,7 +186,6 @@
   font-size: 14px;
   line-height: 1.3;
   font-weight: var(--font-weight-semibold);
-  font-feature-settings: "tnum" 1;
 }
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__grid:first-child,
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__files:first-child { margin-block-start: var(--spacing-16); }
@@ -279,7 +276,6 @@
   font-size: 11px;                  /* sanctioned: the render's size badge */
   line-height: 1.4;
   font-weight: var(--font-weight-semibold);
-  font-feature-settings: "tnum" 1;
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -531,7 +527,7 @@
 .c-settings-contrib__name {
   font-size: 15px;
   line-height: 1;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
 }
 .c-settings-contrib__spark {
@@ -597,7 +593,7 @@
   color: var(--text-neutral-01);
   font-size: 15.5px;
   line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
 }
 .c-settings-contrib__credit-who {
   color: var(--text-neutral-02);
@@ -732,7 +728,6 @@
 .c-settings-about__version-num {
   color: var(--text-accent);
   font-weight: var(--font-weight-semibold);
-  font-feature-settings: "tnum" 1;
 }
 /* ONE entrance (the glass-card precedent): the band's gradient drifts into place while the icon settles .92 → 1;
    createSettingsAbout sets `data-held` after it (or its backstop), so a re-layout never replays it; reduced motion =
@@ -799,7 +794,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   flex-direction: column;
   gap: var(--spacing-2);
 }
-.c-settings-links__label { font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.c-settings-links__label { font-weight: var(--row-title-weight); overflow-wrap: anywhere; }
 /* ★ S12 B (r1 R2 NIT): a label that sits straight in a row (the dev-seed rows, the static link rows) still takes the
    free width, so the trailing chevron stays at the edge; in the tiled rows the text column carries flex: 1 */
 .c-settings-links__row > .c-settings-links__label { flex: 1; }

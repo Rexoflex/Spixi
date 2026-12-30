@@ -3344,3 +3344,13 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | `desktop-anchors.js`: where the menu stands | none: inline position only | **ours, safe:** pin `pins-walkfix13/a-menu` |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session lean2 (`lean2`, #3531–#3532) — double blocks of the chat page became one (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `withdrawTransfer` for the file, the voice and the photo route | one log line more on the photo route: a fixed word and the type of the exception, never a name or a path. The files that go are the ones that C# made, as before | **ours, safe:** `equal-run.mjs` table `withdraw`; pins `pins-s7/cs`, `pins-s9/a1-wiring` |
+| `rowOfHex` for Decline, Pay and "view the payment" | none: the same lookup in the open channel, behind the same refusal of a group and a bot; the native confirm of Pay is not touched | **ours, safe:** table `row`; smoke "DECISION 3", which reads the method of Decline alone |
+| `ReactionSet.isHexId` for `ixian:viewImage:` and `ixian:voiceplay:` | the same grammar: hex digits, even, not empty, at most 128 (a voice id: 32) | **ours, safe:** table `hex`; pins `pins-s5/media`, `pins-s7/cs` |
+| `ixian:undorequest` does not test `friend` for null a second time | none: the branch of the blank page stands before it and takes every verb of a page with no friend | **ours, safe:** smoke row of #978 holds the order |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** (the photo route) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

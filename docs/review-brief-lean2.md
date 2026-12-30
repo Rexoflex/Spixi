@@ -24,3 +24,4 @@ Base `work/walkfix13` @ `16d777eb`. The same behaviour with fewer lines: no verb
 `equal-run.mjs` and its 10 breaks · `scripts/pins-lean2/breaks.mjs`: 18 breaks of the pins that moved · five breaks of smoke rows by hand, each red for its reason.
 
 ## 4 · Rounds
+Round 1 (two readers): the app code 0 MAJOR, 0 MINOR. In the checks 1 MAJOR: the smoke row "Decline refuses a group" read a fixed window of 900 characters, and the shorter method let it reach into the method of Pay, which holds the same guard. Mended: the row reads its method alone; it is red without the guard. 7 NIT: six mended (three comments, a word in a pin, two points of the proof program); one is for the join (`Platforms/*/SThumbnail.cs`, not a file of this batch).

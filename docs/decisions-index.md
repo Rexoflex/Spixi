@@ -1549,3 +1549,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3501 | The automatic download of photos asks its own setting only; "Load pictures and GIFs" is about pictures from the web; a new or restored account starts with both off. |
 | #3502 | Computer: the menu of a message taller than the window stands beside the three dots or the pointer; everything else as before. |
 | #3503 | The review. |
+
+### Double blocks of the chat page became one (`lean2`, 2026-12-30, #3531–#3533, L495, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3531 | One function each for: a failed send taken back, the message of a payment verb, the hex test of an id, the first bytes of a file, the same id, the rail pane. Members with no caller are gone. The behaviour is the same. |
+| #3532 | Stay: `kickUser` / `banUser` of the context action and `setOnlineStatus` (inherited lines); the request test in `HomePage`. |
+| #3533 | The review. |

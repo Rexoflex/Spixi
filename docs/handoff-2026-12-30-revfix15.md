@@ -18,7 +18,7 @@
 - `WipeRest.empty` is one method for the cache folders and the account folders; `cacheCopies` calls it.
 - `App.sweepStrandedCover` does not ask for the keys at its end any more; the event of the window does.
 - `SNotificationPrefs.cs` has a `using System.Linq;`, `MiniAppStorage.cs` too.
-- Stored hashes in `pins-defaultsb`, `pins-pushoff`, `pins-lockb` and `pins-revfix2` are of this branch: make them again on the joined tree.
+- Stored hashes in `pins-defaultsb`, `pins-pushoff`, `pins-lockb`, `pins-revfix2`, `pins-macfixa` (b2) and `pins-renewkeys` (b2, with the line count 5,875) are of this branch: make them again on the joined tree.
 - `scripts/pins-small2/leave-run.mjs`, `pins-avatarheal/run.mjs`, `pins-clean1/storetrace-run.mjs` compile app files that changed here: the second ran (24 rows, 0 red), `pins-ag4/work-run.mjs` too; the third shows a difference only for the declined invites, as ordered; the first builds and was not run to its end here (no native RocksDB library).
 - The walk sheet names `train14.ps1`: the join puts its script there (the sheet says which steps).
 - `scripts/device/account-files.ps1` counts three kinds more. It ran under PowerShell 7 against a stand-in for `adb`, not on a phone.

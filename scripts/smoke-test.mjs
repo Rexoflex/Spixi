@@ -11557,7 +11557,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
      before the guard leaked with the old count green), and the guard sits at the TOP level
      of the try — braces balance between `try {` and it — so it cannot be nested dead. */
   const rsReturns = [...rsx.matchAll(/return\s+([^;]*);/g)].map((m) => m[1].trim());
-  const rsBadReturns = rsReturns.filter((r) => !['""', 'msg.senderNick', 'rosterNick', 'contact.nickname', 'addr.ToString()'].includes(r));
+  const rsBadReturns = rsReturns.filter((r) => !['""', 'msg.senderNick', 'rosterNick', 'contactNick', 'addr.ToString()'].includes(r));
   const tryOpen = rsTry.indexOf('try');
   /* round 3 (R3-1): a whitelisted NAME can carry the address (`?.getNick() ?? addr.ToString()`
      stayed green). Every use of `addr` is walked; only the known lookups and the ONE final
@@ -11570,7 +11570,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     .replace(/if \(addr != null && addr\.SequenceEqual\(IxianHandler\.primaryWalletAddress\)\)/, '')
     .replace(/if \(addr == null\)/, '')
     .replace(/var rosterNick = SMemberName\.of\(friend, addr\);/, '')
-    .replace(/var contact = FriendList\.getFriend\(addr\);/, '')
+    .replace(/string contactNick = SMemberName\.ofContact\(addr\);/, '')   /* re-based (revfix15, P187): the name of a contact comes through the name rule; pins-avatarheal n2 holds it */
     .replace(/return addr\.ToString\(\);/, '');
   const readAt = rsTry.indexOf('Address? addr = msg.senderAddress;');
   const afterRead = readAt < 0 ? '' : rsTry.slice(readAt + 'Address? addr = msg.senderAddress;'.length);
@@ -11582,13 +11582,13 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
      && addrReturns.length === 1 && blindAt > 0 && blindAt < addrReturns[0].index
      && (toGuard.match(/\{/g) || []).length === (toGuard.match(/\}/g) || []).length
      && rsBadReturns.length === 0
-     && JSON.stringify([...rsTry.matchAll(/\bmsg\s*\.\s*(\w+)/g)].map((m) => m[1]).sort()) === JSON.stringify(['senderAddress', 'senderNick', 'senderNick']) && (rsTry.match(/\b(?:rosterNick|contact)\s*(?:\?\?)?=(?!=)/g) || []).length === 2
+     && JSON.stringify([...rsTry.matchAll(/\bmsg\s*\.\s*(\w+)/g)].map((m) => m[1]).sort()) === JSON.stringify(['senderAddress', 'senderNick', 'senderNick']) && (rsTry.match(/\b(?:rosterNick|contactNick)\s*(?:\?\?)?=(?!=)/g) || []).length === 2
      && addrUses.length === 7 && !/\baddr\b/.test(addrLeft) && ownFirst && !/\bfriend\s*=(?!=)/.test(rsx)
      /* round 6 (#2): each test together with the return it guards, in the BUBBLE's order (SingleChatPage.resolveNick):
         nick → roster → contact → the blind guard → the address */
-     && (() => { const at = [/if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)\s*\{\s*return msg\.senderNick;\s*\}/, /if \(!string\.IsNullOrEmpty\(rosterNick\)\)\s*\{\s*return rosterNick;\s*\}/, /if \(contact != null && !string\.IsNullOrEmpty\(contact\.nickname\)\)\s*\{\s*return contact\.nickname;\s*\}/, /if \(Utils\.hidesParticipants\(friend\)\)/, /return addr\.ToString\(\);/].map((re) => rsTry.search(re)); return at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])); })()
+     && (() => { const at = [/if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)\s*\{\s*return msg\.senderNick;\s*\}/, /if \(!string\.IsNullOrEmpty\(rosterNick\)\)\s*\{\s*return rosterNick;\s*\}/, /if \(contactNick != ""\)\s*\{\s*return contactNick;\s*\}/, /if \(Utils\.hidesParticipants\(friend\)\)/, /return addr\.ToString\(\);/].map((re) => rsTry.search(re)); return at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])); })()
      /* round 5 (#3): the ladder's emptiness tests are exact — `msg.senderNick != null` lets an EMPTY nick end the ladder where the bubble falls through to the roster */
-     && /if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)/.test(rsTry) && /if \(!string\.IsNullOrEmpty\(rosterNick\)\)/.test(rsTry) && /if \(contact != null && !string\.IsNullOrEmpty\(contact\.nickname\)\)/.test(rsTry)
+     && /if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)/.test(rsTry) && /if \(!string\.IsNullOrEmpty\(rosterNick\)\)/.test(rsTry) && /if \(contactNick != ""\)/.test(rsTry)
      && (rsCatch.match(/\be\b/g) || []).length === 2 && /Logging\.warn\("resolveExcerptSender: \{0\}", e\.GetType\(\)\.Name\);/.test(rsCatch),
     '★ #944 / #946 (reader E-1, E-3, R2-6, R3-1/4/7): resolveExcerptSender tests this wallet\'s own address FIRST (no return before it) and returns "", reads `addr` only in its known lookups and the ONE final return (' + addrUses.length + ' uses), never reassigns `friend`, returns only whitelisted expressions (bad: ' + (rsBadReturns.join(' | ') || 'none') + '), reaches its ONE address return only AFTER a TOP-LEVEL `if (Utils.hidesParticipants(friend)) return "";` (a blind room never shows an address — the bubble shows "Hidden member", and on the owner\'s device it is the REAL address), and its catch logs the exception TYPE only');
   const typingAt = hp.indexOf('if (friend.isTyping)');

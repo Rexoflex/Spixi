@@ -374,7 +374,7 @@ export default async function (h) {
     const macPlayer = macUsesPhoneFile(root, 'SAudioPlayer.cs');
     ok(macPlayer && own && iface && platOk && andMedia && andRec && apple && noCatchup,
       'playback media mode C#: VoiceClips makes its OWN SAudioRecorder / SAudioPlayer (never Instance(), never start(codec)) and starts them with startVoiceMessage (VoiceCodec.BitrateBps); every platform implements both, start(codec) resets the voice mode and the call keeps 24 000 (Android: RESTRICTED_LOWDELAY + VOICE_COMMUNICATION); a voice clip plays as Android USAGE_MEDIA / the iOS + Mac Playback category (the loudspeaker), with no catch-up — '
-      + JSON.stringify({ own, iface, per, andMedia, andRec, apple, noCatchup }));
+      + JSON.stringify({ macPlayer, own, iface, per, andMedia, andRec, apple, noCatchup }));
   });
 
   /* ———— bounded: the recorder batches, the waveform decode, the playback and the kept store all have a ceiling ———— */

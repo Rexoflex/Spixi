@@ -1,7 +1,8 @@
 // "The Mac compiles the iPhone file": true when the target of Spixi.csproj that adds files of Platforms/iOS to the Mac build
 // names Platforms/iOS/<name>, that file is there, and Platforms/MacCatalyst has no file of that name. Then a check that reads the
 // iPhone file holds for the Mac too.
-// It reads text, so it cannot see a second target that removes the file again.
+// It reads text: it does not see a Remove, or a second target, that takes the file out again; the hash of the project file in
+// pins-macsign/a-sign does.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stripXmlComments } from './strip-xml-comments.mjs';

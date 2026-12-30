@@ -3334,3 +3334,11 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; of `bub2` the copies for the share window stand in the cache folder that Delete account empties, and the photos in the gallery or in a folder are the user's own copies | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session lean5 (`lean5`, #3541–#3542) — the Mac compiles three files of `Platforms/iOS`; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `SAudioPlayer.cs`, `SClipboardImage.cs`, `SThumbnail.cs`: the files of `Platforms/MacCatalyst` are gone, the target in `Spixi.csproj` names those of `Platforms/iOS` | none: the C# tokens of each pair were the same, so the decode of a picture, its limit from the header, the read of the clipboard with its cap, and the sound session are those of before on the Mac | **ours, safe** |
+| `scripts/lib/mac-uses-phone-file.mjs` (new, test code) and the checks that use it | none: it reads the project file and looks for the two paths; the row that guards the readers of the clipboard still walks each C# file of the app | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

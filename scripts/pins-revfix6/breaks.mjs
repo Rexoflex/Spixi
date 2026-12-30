@@ -62,7 +62,7 @@ const BREAKS = [
   csh('p4', PF, 'a start that ended in the middle stops the next one', '        File.Delete(fresh);\n', '', t('pages')),
   /* the Mac */
   csh('m1', SG, 'an unread chat loses its notice', '!call && unread == 0 && (', '!call && (', t('mac', 'RevFix15Tests.a_row_of_the_app_goes_when_its_own_chat_is_read', 'RevFix15Tests.a_row_of_the_push_provider_says_who_wrote_and_not_where', 'RevFix15Tests.a_row_whose_chat_is_not_known_goes_only_when_nothing_is_unread')),
-  csh('m2', SG, 'a contact request loses its notice', '(!known || approved)', '(!known || known)', t('mac', 'RevFix15Tests.a_row_of_the_app_goes_when_its_own_chat_is_read')),
+  csh('m2', SG, 'a contact request loses its notice', '(!known || approved)', '(!known || known)', t('mac', 'RevFix15Tests.a_row_of_the_app_goes_when_its_own_chat_is_read', 'RevFix15Tests.a_row_of_the_push_provider_says_who_wrote_and_not_where')),
   csh('m3', SG, 'a call row goes', '=> !call && unread', '=> unread', t('mac')),
   /* the source text */
   pin('s1', SE, 'the answer for Node leaves the lock out', '!onTheScreen || !userCanLook || Spixi', '!onTheScreen || Spixi', { s1: ['away'] }),

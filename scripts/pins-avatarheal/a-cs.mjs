@@ -59,8 +59,9 @@ export default async function (h) {
   });
   row('n2', 'the rule is for private groups, also one that hides its members; a bot room keeps its names', {
     room: rd('Spixi/Utils/SMemberName.cs').includes('MemberNameRule.ofRoom(name, room.type == FriendType.Group);') && where(/\bMemberNameRule\.ofRoom\(/g) === 'SMemberName.cs',
+    contact: where(/\bSMemberName\.ofContact\(/g) === 'HomePage.xaml.cs,HomePage.xaml.cs,Node.cs' && rd('Spixi/Utils/SMemberName.cs').includes('ofContact(Address member) => MemberNameRule.orNone(FriendList.getFriend(member)?.nickname);'),
   });
   row('n3', 'an address does not go out as a name', {
-    sent: where(/\bMemberNameRule\.orNone\(/g) === 'HomePage.xaml.cs' && HP.includes('x => (string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());') && where(/SpixiMessageCode\.createGroup, new CreateGroupMessage\(/g) === 'HomePage.xaml.cs' && where(/\bGroupChat\.CreateGroup\(/g) === 'HomePage.xaml.cs',
+    sent: where(/\bMemberNameRule\.orNone\(/g) === 'HomePage.xaml.cs,SMemberName.cs' && HP.includes('x => (string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());') && where(/SpixiMessageCode\.createGroup, new CreateGroupMessage\(/g) === 'HomePage.xaml.cs' && where(/\bGroupChat\.CreateGroup\(/g) === 'HomePage.xaml.cs',
   });
 }

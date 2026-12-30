@@ -60,10 +60,13 @@ public static class WipeRest
 
     public static readonly string[] AccountFolders = { "Chats", "Voice", "AppsStorage" };
 
-    /** Empties the three folders of the user folder. Each entry alone; `failed` hears the TYPE of an exception. Never throws. */
-    public static void accountFolders(string userFolder, Action<string> failed)
+    /** Empties the three folders of the user folder. Each entry alone; `failed` hears the TYPE of an exception. Never throws.
+     *  `forget` empties what is in memory of them: before, so that nothing waits to be written, and after, because a reader can have come in between. */
+    public static void accountFolders(string userFolder, Action forget, Action<string> failed)
     {
+        attempt(forget, failed);
         foreach (string name in AccountFolders) empty(Path.Combine(userFolder, name), _ => false, failed);
+        attempt(forget, failed);
     }
 
     /** Empties the two folders below `cacheDir`; `failed` hears the TYPE of an exception. Never throws. */

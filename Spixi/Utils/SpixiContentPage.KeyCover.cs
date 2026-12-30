@@ -67,7 +67,7 @@ public partial class SpixiContentPage
             HashSet<object> keep = new HashSet<object>(ReferenceEqualityComparer.Instance);
             List<Grid> grids = !covered ? new List<Grid>()
                 : privacyShields.Select(s => s.grid).Concat(new[] { staging?.hostGrid, shown?.hostGrid }.OfType<Grid>())
-                    .Concat(modal == null ? new List<Grid>() : pagesOnScreen(rootNavigation!).Where(p => p != modal).Select(p => (p as ContentPage)?.Content).OfType<Grid>())
+                    .Concat(modal == null ? new List<Grid>() : pagesOnScreen(rootNavigation!).Where(p => p != modal || staging != null).Select(p => (p as ContentPage)?.Content).OfType<Grid>())
                     .Distinct().ToList();
             View? top = staging?.stage ?? (modal == null ? shown?.stage : null);   // a lock over a shown one covers that one too
             foreach (VisualElement child in grids.SelectMany(g => g.Children).OfType<VisualElement>().ToList())

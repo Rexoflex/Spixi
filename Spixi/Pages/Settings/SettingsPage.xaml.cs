@@ -1281,9 +1281,8 @@ namespace SPIXI
             try { FriendList.deleteEntireHistory(); } catch (Exception ex) { Logging.error("wipe: history threw: " + ex.GetType().Name); }
             try { FriendList.deleteAccounts(); } catch (Exception ex) { Logging.error("wipe: accounts threw: " + ex.GetType().Name); }
             try { FriendList.clear(); } catch (Exception ex) { Logging.error("wipe: friend list threw: " + ex.GetType().Name); }
-            // What mini apps stored in memory (the write loop would put it back), then the folders of chats, own voice recordings and mini-app data, whole.
-            try { Node.MiniAppStorage.forget(); } catch (Exception ex) { Logging.error("wipe: mini app storage threw: " + ex.GetType().Name); }
-            WipeRest.accountFolders(Config.spixiUserFolder, type => Logging.error("wipe: an account folder threw: " + type));
+            // The folders of chats, own voice recordings and mini-app data, whole, and what mini apps stored in memory.
+            WipeRest.accountFolders(Config.spixiUserFolder, () => Node.MiniAppStorage.forget(), type => Logging.error("wipe: an account folder threw: " + type));
             try { string accRoot = Path.Combine(Config.spixiUserFolder, "Acc"); if (Directory.Exists(accRoot)) { Directory.Delete(accRoot, true); } } catch (Exception ex) { Logging.error("wipe: Acc root threw: " + ex.GetType().Name); }
 #if IOS
             // The copy of the contact list for the notification extension goes too, AFTER FriendList.clear(): a sync that still runs then finds an empty list.

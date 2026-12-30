@@ -35,7 +35,7 @@ export default async function (h) {
   const page = rd('Spixi/Utils/SpixiContentPage.cs'), kc = rd('Spixi/Utils/SpixiContentPage.KeyCover.cs'), app = rd('Spixi/App.xaml.cs'), guard = rd('Spixi/App.LockGuard.cs');
   const S = 'syncKeyCover();';
 
-  const WHOLE = { keyCover: '8b667cf3a68468b614e492a9e393302e9e25a7720a40cb6a57208b9915416fa0', lockGuard: '943bec8f2b7a369854ce5882072114ce54766ef0fee75754ef92c8eb65817dba' };
+  const WHOLE = { keyCover: 'be47bea330188d64ba8551137e22d027fdb9c279058491299d17e6ace5e13b02', lockGuard: '943bec8f2b7a369854ce5882072114ce54766ef0fee75754ef92c8eb65817dba' };
   row('c10', 'KeyCover.cs is the code that was run and read, LockGuard.cs the code that was read (else: run keycover-run.mjs and breaks.mjs, look at the diff, re-base) ' + sha(kc) + ' ' + sha(guard), { keyCover: sha(kc) === WHOLE.keyCover, lockGuard: sha(guard) === WHOLE.lockGuard });
 
   const push = cut(page, 'public void pushModalLoaded(', 'private void presentPlainModal(');

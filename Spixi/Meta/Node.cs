@@ -580,11 +580,10 @@ namespace SPIXI.Meta
                                 {
                                     PushFetchProbe.begin();   // ★ S8 (#1229): per-pass rep / reid counters (dev only)
                                     ulong p1Before = P1Perf.enabled ? OfflinePushMessages.receivedOfflineMessages : 0;   // ★ 7b (#1222)
-                                    DateTime fetchBegan = DateTime.UtcNow;
+                                    DateTime fetchBegan = DateTime.UtcNow;   // the notices ask for it below
                                     bool p1Ran = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false);
                                     // ★★ P0 #1155: the fetched messages are already removed from the push server — write them now
                                     CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);
-                                    if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;   // the messages of the pushes before that moment are in the chats now
                                     if (P1Perf.enabled)   // ★ 7b #46 r1 (A-NIT1 / A-MINOR-2): dev only
                                     {
                                         ulong p1Got = OfflinePushMessages.receivedOfflineMessages - p1Before;
@@ -597,6 +596,7 @@ namespace SPIXI.Meta
                                             PushFetchProbe.line("loop", p1Ran, p1Got);   // ★ S8 (#1229): counts + type codes only
                                         }
                                     }
+                                    if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;   // what was pushed before that moment is in the chats now
                                     fireLocalNotification = false;
                                 }
                                 else
@@ -1141,11 +1141,7 @@ namespace SPIXI.Meta
                     }
                     else
                     {
-                        Friend? asContact = FriendList.getFriend(who);
-                        if (asContact != null && !string.IsNullOrEmpty(asContact.nickname))
-                        {
-                            member = asContact.nickname;
-                        }
+                        member = SMemberName.ofContact(who);
                     }
                 }
                 string key = FileRowRules.fileNotificationKey(isPhoto, isRoom, showSender, member, out string? memberArg);

@@ -4,7 +4,7 @@
  *                modal lock come from the same list as the pages under the opaque cover, and the harness has a copy of that list.
  *   k2 moments — the window became active and a modal page went are heard one time each, on Windows only, posted, and for the keys only; the lock page asks when it
  *                is on the screen and has its page. Nobody else asks for the keys anew.
- *   w1 wipe    — Delete account: the storage of the mini apps in memory, then the three folders; after the node stopped and the contacts are cleared, before the wallet.
+ *   w1 wipe    — Delete account: the storage of the mini apps in memory and the three folders; after the node stopped and the contacts are cleared, before the wallet.
  *   w2 loop    — the write loop of that storage writes nothing that waits no more; forget() takes both locks in the order of the reads.
  *   w3 network — Delete account pauses the two client managers, each in its own try, before the node stops; `only`: the app has no other call of this kind;
  *                each connect resumes. The end of the process after it runs with the real Core: wipe-net-run.mjs, by hand.
@@ -30,7 +30,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     windows: cut(KC, '#if WINDOWS private static LockPage? modalLock()', '#else').endsWith('private static SpixiContentPage? keysBelongTo(PreloadOp? shown, PreloadOp? staging) { Page? front = rootNavigation?.ModalStack.LastOrDefault() ?? shown?.target ?? rootNavigation?.NavigationStack.LastOrDefault(); return staging == null && front is LockPage lockPage && lockPage.hasWebUi() ? lockPage : null; } '),
     others: KC.includes('#else private static LockPage? modalLock() => null; private static SpixiContentPage? keysBelongTo(PreloadOp? shown, PreloadOp? staging) => staging == null ? shown?.target : null; #endif'),
     once: count(KC, 'keysBelongTo(') === 3 && count(KC, 'moveFocus(Enumerable') === 1 && where(/keysBelongTo\(/) === 'SpixiContentPage.KeyCover.cs,SpixiContentPage.KeyCover.cs,SpixiContentPage.KeyCover.cs',
-    pages: CP.includes('lock (preloadLock) { oh = overlayHost; } return ' + LIST + 'oh }.Concat(nav.ModalStack).OfType<Page>().Distinct().ToList();') && count(CP, 'pagesOnScreen(') === 2 && count(KC, 'pagesOnScreen(rootNavigation!).Where(p => p != modal)') === 1,
+    pages: CP.includes('lock (preloadLock) { oh = overlayHost; } return ' + LIST + 'oh }.Concat(nav.ModalStack).OfType<Page>().Distinct().ToList();') && count(CP, 'pagesOnScreen(') === 2 && count(KC, 'pagesOnScreen(rootNavigation!).Where(p => p != modal || staging != null)') === 1,
     copy: rd('scripts/pins-revfix2/keycover/Program.cs').includes(LIST + 'overlayHost }.Concat(nav.ModalStack).OfType<Page>().Distinct().ToList();'),
   });
 
@@ -42,10 +42,9 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   const wipe = cut(ST, 'private void wipeEverything()', 'private void pushPrivacySwitches()'), at = (s) => wipe.indexOf(s);
-  const FORGET = 'try { Node.MiniAppStorage.forget(); } catch (Exception ex) { Logging.error("wipe: mini app storage threw: " + ex.GetType().Name); }';
-  const FOLDERS = 'WipeRest.accountFolders(Config.spixiUserFolder, type => Logging.error("wipe: an account folder threw: " + type));';
+  const FOLDERS = 'WipeRest.accountFolders(Config.spixiUserFolder, () => Node.MiniAppStorage.forget(), type => Logging.error("wipe: an account folder threw: " + type));';
   row('w1', 'Delete account empties the three folders', {
-    order: at('IxianHandler.shutdown();') > 0 && at('IxianHandler.shutdown();') < at('FriendList.clear();') && at('FriendList.clear();') < at(FORGET) && at(FORGET) < at(FOLDERS) && at(FOLDERS) < at('ws.deleteWallet()'),
+    order: at('IxianHandler.shutdown();') > 0 && at('IxianHandler.shutdown();') < at('FriendList.clear();') && at('FriendList.clear();') < at(FOLDERS) && at(FOLDERS) < at('ws.deleteWallet()'),
     once: count(ST, 'WipeRest.accountFolders(') === 1 && where(/accountFolders\(|MiniAppStorage\.forget\(/) === 'SettingsPage.xaml.cs,SettingsPage.xaml.cs,WipeRest.cs',
     names: rd('Spixi/Utils/WipeRest.cs').includes('AccountFolders = { "Chats", "Voice", "AppsStorage" };'),
   });
@@ -75,7 +74,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     posted: IOS.includes('{ (NSString) "fa", (NSString) data }') && !/"custom"/.test(cut(IOS, 'public static void showLocalNotification(', 'static void handleNotificationReceived(')),
   });
   row('n2', 'a push counts as read into the chats only when a later fetch ran', {
-    order: ND.includes('DateTime fetchBegan = DateTime.UtcNow; bool p1Ran = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false); CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance); if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;'),
+    order: ND.includes('DateTime fetchBegan = DateTime.UtcNow; bool p1Ran = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false); CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);') && ND.indexOf('if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;') > ND.indexOf('CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);'),
     one: where(/\bfetchedAt = /) === 'Node.cs,SNotificationPrefs.cs',
   });
 

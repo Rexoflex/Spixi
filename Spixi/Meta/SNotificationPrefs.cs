@@ -428,14 +428,15 @@ namespace SPIXI.Meta
             return isCall ? (id ^ 0x5A5A5A5A) : id;
         }
 
-        /// <summary>When the last fetch began that brought everything the push server held (UTC). Node's loop writes it.</summary>
+        /// <summary>When the last fetch from the push server began that ended well (UTC). Node's loop writes it.</summary>
         public static DateTime fetchedAt = DateTime.MinValue;
 
         /// <summary>
         /// iPhone and Mac, at each tick: may this row leave the notification centre (SeenGate.noticeGoes)? `from` = the address in the row.
         /// A row that the app posted (`pushedAt` null) names its chat. A row of the push provider (`pushedAt` = when it was delivered, UTC)
-        /// names who WROTE: the message is in his chat or in a group with him, so both count; with no contact of that address its chat is not
-        /// known, and it goes only when no chat is unread at all. Before its message was fetched nothing is known of it: it stays, and so
+        /// names who WROTE: the message is in his chat or in a group with him, so both count (a muted one counts nothing); with no contact of
+        /// that address its chat is not known, and it goes only when no chat is unread at all. While a contact request of his waits each row with
+        /// his address stays: it can be the one of the request. Before its message was fetched nothing is known of it: it stays, and so
         /// does every row while the contact list is not loaded. An address that cannot be read is no contact. Any thread.
         /// </summary>
         public static bool rowGoes(bool call, string? from, DateTime? pushedAt)

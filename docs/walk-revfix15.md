@@ -2,7 +2,7 @@
 
 ★ **NOT YET, and no page of its own:** these cards go into the walk of the next join, in the form of "Spixi walk · train 13". The build steps (Windows, Spixi Dev, the second copy SpixiProbe) are the ones of the join. The lines name `train14.ps1`, the script of the next join: `idle-1`, `idle-back`, `probe-install`, `probe-open` and `files` are the steps of `train12.ps1`; `start`, `walk-start`, `which-folder` and `put-back` are the ones of `train13.ps1`, with two new walk folders.
 
-5 cards, about 30 minutes. Four on Windows and the A52s, one for the Apple day.
+5 cards, about 31 minutes. Four on Windows and the A52s, one for the Apple day.
 
 - Only TEST accounts, never your own account. No card sends IXI.
 - **Never Delete account on a test account:** only in the second copy **SpixiProbe** (card DEL-A52S) and in the walk folder of the card DEL-WIN. Never `adb uninstall`, never `pm clear`, never "Force stop".
@@ -42,7 +42,7 @@ Result: Pass / Fail / N/A · note:
 
 You need: Windows, A52s. The card KEYS-LOCK comes first: the idle lock is at 1 minute.
 
-1. **Windows:** Go to **Account** › **Security & privacy**: **Read receipts** is **On**, on the A52s too. Open the chat with the A52s and leave Spixi in front. Take your hands off for 2 minutes.
+1. **Windows:** Go to **Account** › **Security & privacy** › **Privacy**: **Read receipts** is **On**, on the A52s too. Open the chat with the A52s and leave Spixi in front. Take your hands off for 2 minutes.
    You should see: The lock comes by itself.
 2. **A52s:** Send **c1** and **c2** to Windows. Wait 20 seconds.
    You should see: On the A52s **no** green ticks. On Windows a notification can come.
@@ -58,7 +58,7 @@ You need: Windows, A52s. The card KEYS-LOCK comes first: the idle lock is at 1 m
 
 Result: Pass / Fail / N/A · note:
 
-### DEL-A52S — Delete account leaves no chat and no recording  (item 2 · switch: none) — about 7 minutes
+### DEL-A52S — Delete account leaves no chat and no recording  (item 2 · switch: none) — about 8 minutes
 
 You need: Windows, A52s (on the USB cable).
 - ★ ★ **Delete account is walked ONLY in the second copy.** In Settings › Apps its name is **SpixiProbe**. The two icons look the same: never open the second copy by its icon, only with the line of the step.
@@ -77,14 +77,17 @@ You need: Windows, A52s (on the USB cable).
 2. **Windows:** Go to **Account** › **My address**: the QR code shows.
    **A52s:** In SpixiProbe: **Contacts** › **Add contact** › **Scan QR code**, scan the code, tap **Send request**.
    **Windows:** Accept the request of **Old One**.
-   **A52s:** Open the chat with Windows and send **old 1**. Then hold the microphone, count aloud for 60 seconds, and let go.
-   You should see: Both messages stand in the chat.
+   **A52s:** Open the chat with Windows and send **old 1**.
+   **Windows:** In **Chats** click the plus button › **Create group**. Choose **Old One** and the test account of the A52s, click **Next**, type the name **Voice 15** and click **Create group**.
+   **A52s:** In SpixiProbe open the group **Voice 15**. Tap the microphone. A sheet **Send voice messages** can come: tap **Continue**, and allow the microphone in the window of Android, then tap the microphone again if nothing records. Say some words for 5 seconds and tap the send button (the same round button, now an arrow).
+   You should see: **old 1** stands in the chat, and the voice message stands in the group.
+   If it is different: The group does not come to SpixiProbe: skip the voice message; **voice=0** is right in step 3 then.
 3. **Windows:** Run this line. It says which kinds of files are there, no name.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train14.ps1" -Step files
    ```
    You should see: In the line **wallet=1**, **chats=** with a number that is not 0, and **voice=1**.
-   If it is different: **voice=0**: write it in the note and go on. **NOT read** or **NOT-read**: write it in the note.
+   If it is different: **voice=0** although the voice message was sent: write it in the note and go on. **NOT read** or **NOT-read**: write it in the note.
 4. **A52s:** ★ Look at the name in **Account**: it must be **Old One**. Go to **Account** › **Delete data…** › **Delete account**, and confirm. Stay on the welcome screen.
    **Windows:** Run the line of step 3 again.
    You should see: The welcome screen, and **wallet=0** … **chats=0 voice=0 miniAppData=0**.
@@ -92,12 +95,12 @@ You need: Windows, A52s (on the USB cable).
 5. **A52s:** Tap **Create new account**, name **New Two**.
    You should see: No chat and no contact.
 6. **A52s:** Open Settings › Apps › **SpixiProbe**. ★ Read the name at the top. It must be **SpixiProbe**. Tap **Uninstall**. (Another card of this walk needs the second copy: leave this step for its end.)
-   You should see: Settings › Apps shows no SpixiProbe. Spixi Dev is there, with your account. The contact **Old One** on Windows can go: **Remove contact**.
+   You should see: Settings › Apps shows no SpixiProbe. Spixi Dev is there, with your account. On Windows the group **Voice 15** can go (**Leave group**) and the contact **Old One** too (**Remove contact**).
    If it is different: The page shows another name: STOP, go back.
 
 Result: Pass / Fail / N/A · note:
 
-### DEL-WIN — Windows: after Delete account Spixi ends when you close it  (note 1 · switch: none) — about 6 minutes
+### DEL-WIN — Windows: after Delete account Spixi ends when you close it  (switch: none) — about 6 minutes
 
 You need: Windows.
 - ★ This card uses a new data folder of its own, never the folder of your test account.

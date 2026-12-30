@@ -58,6 +58,8 @@ public class RevFix15Tests
         Assert.IsFalse(goes("Ann", -5, new[] { read, who("G", 3, FriendType.Group, "Ann", "Ben") }), "an unread group with him: the message can be there");
         Assert.IsTrue(goes("Ann", -5, new[] { read, who("G", 3, FriendType.Group, "Ben") }), "an unread group without him");
         Assert.IsTrue(goes("Ann", null, new[] { read, who("G", 3, FriendType.Group, "Ann") }), "a row of the app names its chat: the group does not count");
+        Friend dan = who("Dan", 0); dan.approved = false;
+        Assert.IsFalse(goes("Dan", -5, new[] { dan, who("G", 0, FriendType.Group, "Dan") }), "his contact request waits: the row can be the one of the request");
     }
 
     [TestMethod]
@@ -92,10 +94,10 @@ public class RevFix15Tests
         Directory.CreateSymbolicLink(Path.Combine(u, "Voice", "link"), Path.GetDirectoryName(outside)!);
         string[] stay = { put(u, "wallet.ixi"), put(u, "Downloads", "a.pdf"), put(u, "Apps", "com.example.app", "appinfo.spixi"), put(u, "Chats2", "a"), put(u, "Acc", "A", "account.ixi"), outside };
         var failed = new List<string>();
-        WipeRest.accountFolders(u, failed.Add);
+        WipeRest.accountFolders(u, () => { }, failed.Add);
         foreach (string name in new[] { "Chats", "Voice", "AppsStorage" }) Assert.IsTrue(Directory.Exists(Path.Combine(u, name)) && !Directory.EnumerateFileSystemEntries(Path.Combine(u, name)).Any(), name + " is there and empty");
         foreach (string f in stay) Assert.IsTrue(File.Exists(f), "not one of the three: " + f);
-        WipeRest.accountFolders(u, failed.Add); WipeRest.accountFolders(Path.Combine(u, "none"), failed.Add);
+        WipeRest.accountFolders(u, () => { }, failed.Add); WipeRest.accountFolders(Path.Combine(u, "none"), () => { }, failed.Add);
         Assert.AreEqual(0, failed.Count, "an empty folder and no folder are no failure");
     }
 
@@ -106,9 +108,11 @@ public class RevFix15Tests
         string held = put(u, "Chats", "A", "0", "17.ixi"), other = put(u, "Chats", "B", "0", "17.ixi"), voice = put(u, "Voice", "voice-1.ogg"), app = put(u, "AppsStorage", "x", "main");
         var failed = new List<string>();
         WipeRest.beforeDelete = path => { if (path == Path.Combine(u, "Chats", "A")) throw new IOException("held: " + path); };
-        try { WipeRest.accountFolders(u, failed.Add); } finally { WipeRest.beforeDelete = null; }
+        try { WipeRest.accountFolders(u, () => { }, failed.Add); } finally { WipeRest.beforeDelete = null; }
         Assert.IsTrue(File.Exists(held) && !File.Exists(other) && !File.Exists(voice) && !File.Exists(app));
         Assert.AreEqual("IOException", string.Join(" ", failed), "the type only: a path can hold an address");
+        failed.Clear(); WipeRest.accountFolders(u, () => throw new InvalidOperationException(), failed.Add);
+        Assert.IsTrue(!File.Exists(held) && failed.Count == 2, "the folders go also when the memory part throws");
     }
 
     [TestMethod]
@@ -122,7 +126,10 @@ public class RevFix15Tests
             for (int i = 0; i < 100 && !File.Exists(file); i++) Thread.Sleep(50);
             Assert.IsTrue(File.Exists(file), "the write loop wrote it");
             s.setStorageData("com.example.app", "main", "k", new byte[] { 2 });   // this one waits for the loop
-            s.forget(); WipeRest.accountFolders(u, _ => { });
+            WipeRest.beforeDelete = _ => Assert.AreEqual(1, s.getStorageData("com.example.app", "main", "k")![0], "what waited is gone; a reader in the middle of it takes the file into memory again");
+            var failed = new List<string>();
+            try { WipeRest.accountFolders(u, s.forget, failed.Add); } finally { WipeRest.beforeDelete = null; }
+            Assert.AreEqual(0, failed.Count);
             Assert.IsTrue(s.getStorageData("com.example.app", "main", "k") == null, "nothing in memory: an app that is installed again starts empty");
             Thread.Sleep(2500);
             Assert.IsFalse(File.Exists(file), "and the loop puts nothing back");

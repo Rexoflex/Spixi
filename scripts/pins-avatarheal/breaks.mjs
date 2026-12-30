@@ -89,6 +89,7 @@ const BREAKS = [
   pin('n2', HP, 'the row of the chat list takes the address', 'var rosterNick = SMemberName.of(friend, addr);', 'var rosterNick = friend.users?.getUser(addr)?.getNick();', { n1: ['others', 'rule'] }),
   pin('n3', CD, 'the group info takes the address', 'string nick = SMemberName.of(friend, contact.Value.getNick());', 'string nick = contact.Value.getNick();', { n1: ['inside', 'rule'] }),
   pin('n4', ND, 'the notice takes the address', 'if (SMemberName.of(friend, who) != "")', 'if (friend.users.getUser(who)?.getNick() != "")', { n1: ['others', 'rule', 'tested'] }),
+  pin('n4b', HP, 'the name of a contact is not looked at', 'nick = SMemberName.ofContact(reactor_address);', 'nick = FriendList.getFriend(reactor_address)?.nickname ?? "";', { n2: ['contact'] }),
   pin('n5', SM, 'a bot room is looked at', 'room.type == FriendType.Group)', 'true)', { n2: ['room'] }),
   pin('n6', HP, 'an address goes out as a name', '(string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname)', 'FriendList.getFriend(x.RoutingAddress)?.nickname', { n3: ['sent'] }),
   pin('n7', CH, 'the tip target is found with the rule', 'var contactNick = contact.Value?.getNick();', 'var contactNick = SMemberName.of(friend, contact.Key);', { n1: ['others', 'rule', 'tip'] }),

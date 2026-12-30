@@ -68,7 +68,7 @@ namespace SPIXI
         static FakeView Push(LockPage p)
         {
             FakeView root = FakePlatform.Make("panel root", false), web = FakePlatform.Make("modal.web", true);
-            p._webView = LockWeb(web); web.Page = false; root.Kids.Add(web); root.Kids.Add((FakeView)((Grid)p._webView.Parent!).Handler!.PlatformView!);
+            p._webView = LockWeb(web); web.Page = false; Grid own = (Grid)p._webView.Parent!; own.Children.Add(p._webView); p.Content = own; root.Kids.Add(web); root.Kids.Add((FakeView)((Grid)p._webView.Parent!).Handler!.PlatformView!);
             Root.ModalStack.Add(p); if (win) { FakeView.Top = root; FakePlatform.Focus(web); }
             return web;
         }
@@ -166,6 +166,9 @@ namespace SPIXI
             Is("30 the lock of a cold start", !win || (Types() == "cold.web" && keyCoverHeld.Count == 0));
             w = World(); syncKeyCover(true);
             Is("31 no lock: a window that comes to the front changes nothing", Now() == "chat.web" && w.Free(w.home, w.chat, w.spare) && keyCoverHeld.Count == 0);
+            // a Settings lock that came as a modal page, and the app lock loads over it
+            w = World(); op = w.Stage("settings"); web = Push(op.target); web.Page = true; w.CoverDown(); syncKeyCover(true); bool own = Types() == "modal.web"; w.Stage("lock"); syncKeyCover();
+            Is("32 a modal lock below a lock that loads: nobody types; the lock below is covered", !win || (own && Types() == "-" && !CanTake(web)));
             Console.WriteLine("KEYCOVER pass=" + pass + " fail=" + fail);
             return fail == 0 ? 0 : 1;
         }

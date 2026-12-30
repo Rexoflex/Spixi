@@ -8,10 +8,10 @@ Fresh, read-only readers; round 1 two on disjoint scopes, later rounds one over 
 | 1 · Windows: the lock in front has the keys, a modal one too | `SpixiContentPage.KeyCover.cs`, `pagesOnScreen` in `SpixiContentPage.cs`, two events in `App.xaml.cs` `CreateWindow`, one line in `LockPage.maybeAuthenticate`, `LockGuardRules.keysCovered` (a name) | #3491 |
 | 2 · Delete account empties `Chats`, `Voice`, `AppsStorage` and pauses the two client managers | `WipeRest.accountFolders`, `MiniAppStorage.forget`, `SettingsPage.wipeEverything` steps 1 and 3, one comment in `Node.connectToNetwork` | #3492 |
 | 3 · iPhone and Mac: one rule for a notice | `SNotificationPrefs.rowGoes`, `SeenGate.noticeGoes`, both `SPushService.cs`, `fetchedAt` in the loop of `Node.cs` | #3493 |
-| 4 · The name rule in every private group | `SMemberName.cs`, `MemberNameRule.cs` | #3494 |
+| 4 · The name rule in every private group | `SMemberName.cs`, `MemberNameRule.cs`; three callers in `HomePage.xaml.cs` and `Node.cs` | #3494 |
 | 5 · The declined app invites are local only | `SAppDeclines.cs`, a comment in `SPeerRows.cs` | #3494 |
 | 6 · The message that declines a call waits like a typed one | `VoIPManager.cs` | #3494 |
-| Tests | csh `RevFix15Tests` (+7) and one row in `PeerRowsTests`; `scripts/pins-revfix15/` (8 rows, `breaks.mjs`, `wipe-net-run.mjs` with the real Ixian-Core); `pins-revfix2/keycover-run.mjs` with 32 rows on each platform | |
+| Tests | csh `RevFix15Tests` (+7) and one row in `PeerRowsTests`; `scripts/pins-revfix15/` (8 rows, `breaks.mjs`, `wipe-net-run.mjs` with the real Ixian-Core); `pins-revfix2/keycover-run.mjs` with 33 rows on each platform | |
 | Re-based, no rule given up | rows of `pins-ag4`, `ag1`, `avatarheal`, `clean1`, `dt1`, `revfix2`, `revfix6`, `revfix12`, `revfix14`, `lockb`, `defaultsb`, `pushoff` and four inline rows of the smoke | |
 
 ## 2 · Accepted before the review

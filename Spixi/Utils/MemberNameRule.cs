@@ -2,9 +2,8 @@
  * moment, and a contact whose nickname has not come yet has his address as his name. So the list of a group can hold an address in the
  * place of a name: it counts as "no name", and each caller goes on with its next source: the own contacts, then the address, or, in a
  * group that hides its members, nothing (the page says "Hidden member").
- * The same rule (`shown`) holds for the nickname of a contact, wherever C# itself writes it (a question, a notice, a list, the message that
- * makes a group): a nickname in the shape of an address would show the address of another person. The pages have it as realNick
- * (src/components/avatar.js).
+ * The same rule (`shown`) holds for the nickname of a contact in a question, a notice, a list of C# and the message that makes a group: a
+ * nickname in the shape of an address would show the address of another person. The pages have it as realNick (src/components/avatar.js).
  * Pure: the harness runs it (scripts/csh/MemberNameTests.cs). The app half is SMemberName. */
 using System;
 using System.Globalization;

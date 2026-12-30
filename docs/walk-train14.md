@@ -15,7 +15,7 @@ The same cards are the private page "Spixi walk · train 14": one card open at a
 - Run `use-a52s.ps1` as you always do before the first `adb` line. Connect only one phone.
 - The voice for blind people on the phone (TalkBack, VoiceOver) stays OFF: no card needs it.
 - A window "of Windows" or "of the phone" is a window of the system: its words are not the words of Spixi.
-- You can stop after each part. KEYS-LOCK and IDLE belong together. Do the cards in this order.
+- You can stop after each part. When you stop after Part 2, do the last step of the card IDLE first: it takes the lock of 1 minute out again. Do the cards in this order.
 
 ## Part 1 · One set-up — about 10 minutes; the Android build runs alone while you do Part 2
 
@@ -72,9 +72,9 @@ You need: Windows, A52s.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train14.ps1" -Step android-build
    ```
-   It makes two builds and takes some minutes. Spixi on Windows can stay open. Do Part 2 on Windows while it runs, then come back here.
+   It makes two builds and takes some minutes. Spixi on Windows can stay open. Leave this PowerShell window alone. Open a second one for the lines of Part 2. Do Part 2 on Windows while it runs, then come back here.
    You should see: `exit=0 csErrors=0 apk=True`. Then `second copy: exit=0 apk=True`.
-   If it is different: The first line is different: no card with a phone today; the main chat reads `train14-android-build.txt`. Only the second line is different: go on, and mark the card DEL-A52S N/A.
+   If it is different: The first line is different: no card with a phone today; the main chat reads `train14-android-build.txt`. Then do the last step of the card IDLE. Only the second line is different: go on, and mark the card DEL-A52S N/A.
 2. **A52s:** Connect the A52s by USB. Unlock it.
    **Windows:** Run this line.
    ```
@@ -121,7 +121,7 @@ You need: Windows.
 - ★ In the steps 2 to 4 do NOT click into the lock. Look at the screen while you type.
 - ★ The last step of the card IDLE takes the 1 minute out again. Do it also when you stop before the end.
 
-1. **Windows:** Go to **Account** › **Security & privacy**: the switch **App lock** is on (turn it on if not). Close Spixi, wait 5 seconds. Run this line.
+1. **Windows:** Go to **Account** › **Security & privacy**: the switch **App lock** is on. Was it off? Turn it on and write that in the note. Close Spixi, wait 5 seconds. Run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train14.ps1" -Step idle-1
    ```
@@ -183,9 +183,11 @@ You need: Windows, A52s.
    **Windows:** In the same chat click the plus sign, then **Photos**. Pick 3 photos that may go away and send them.
    You should see: A52s: the three photos load by themselves. You tap nothing. At the end you see the three pictures in one bubble.
    If it is different: A button with **3 photos** stays in the middle: mark Fail.
-3. **A52s:** Tap one of the three photos.
-   **Windows:** Click one of the three photos that you sent.
-   You should see: On both: the photo in full screen. On the A52s go back with the back button of the phone.
+3. **A52s:** Tap one of the three photos. Go back with the back button of the phone. Then send one photo to Windows (plus sign › **Photos**).
+   **Windows:** Is the photo not there yet? Click it to load it, and wait until the picture is there. Then click one of the three photos that you sent.
+   **A52s:** Tap the photo that you sent.
+   You should see: Each time the photo in full screen, on both devices, also the own one.
+   Then: Close it on both.
 4. **Windows:** Open giphy.com in your browser and open any GIF. Copy its link (it starts with `https://giphy.com/gifs/`). Paste the link as the whole message in the chat with the A52s and send it.
    You should see: A52s: an empty tile with a play sign, the word **GIF** and **Tap to load · giphy.com**. It does not load by itself.
    If it is different: A blue link and no tile: the link is another kind. Take another GIF.
@@ -224,8 +226,8 @@ You need: Windows, A52s.
    You should see: While you speak the time runs. On both devices each voice message has its small waves and its length, and plays to its end.
 4. **A52s:** Tap the microphone, speak for 3 seconds and tap the bin at the left.
    You should see: The message field is back. Nothing is sent.
-5. **A52s:** Hold your own voice message, tap **Delete**, then **Delete** in the question.
-   **Windows:** Move the mouse on your own voice message, press the three dots and click **Delete**, then **Delete** in the question.
+5. **A52s:** Hold your own voice message and tap **Delete**. Spixi does not ask.
+   **Windows:** Move the mouse on your own voice message, press the three dots and click **Delete**. Spixi does not ask.
    You should see: Both messages go, on both devices. The other messages stay.
 
 Result: Pass / Fail / N/A · note:
@@ -240,7 +242,7 @@ You need: Windows, A52s.
    ~~~
    Paste it into the message field and send it.
    **A52s:** Hold that message and tap **Copy**. Paste it into the message field and send it. Go back to **Chats**.
-   You should see: A52s: the row of this chat shows hello as code, with no back quotes before or after it.
+   You should see: A52s: the row of this chat shows the plain word hello, with no back quotes before or after it.
 2. **A52s:** Look at the names and the numbers in **Chats**. Then look at them in **Account** › **Contacts**, in **Wallet** and in **Apps**.
    You should see: The names have the same medium weight everywhere, no name is fat. The digits are normal, not wide.
 3. **A52s:** Open a chat with an agent (an older one is enough). Look at the grey answers and at the message field under them.
@@ -255,7 +257,7 @@ You need: Windows, A52s.
    **A52s:** Send one message to Windows.
    **Windows:** Look at the number, then click **Unread**.
    You should see: The number on **Unread** is one higher. The list has as many chats as the number says, and the chat with the A52s is one of them. The number on **Chats** in the bar at the left does not count this message.
-   Then: Click **All**. Right-click the chat with the A52s and click **Unmute**.
+   Then: Click **All** and open the chat with the A52s: the number on **Unread** is as before the message. Right-click that chat in the list and click **Unmute**.
 
 Result: Pass / Fail / N/A · note:
 
@@ -300,7 +302,7 @@ You need: Windows, A52s.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train14.ps1" -Step probe-open
    ```
-   **A52s:** On the welcome screen tap **Create new account**, name Old One, a password that you write down for this card. Tap **Create my account**.
+   **A52s:** On the welcome screen tap **Create new account**, name Old One, a password that you write down for this card. Tap **Create my account**. The phone can ask for the camera and for the notifications: allow both.
    You should see: `Success`. Then an empty account.
    If it is different: Red text: mark this card N/A, "needs a spare phone". Your test account is there: STOP, you are in the wrong app.
 2. **Windows:** Go to **Account** › **My address**: the QR code shows.
@@ -354,18 +356,22 @@ You need: Windows.
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train14.ps1" -Step start
    ```
    You should see: The button says **Backed up**. The line `spixiUserFolder = SpixiWalkT14A`. Then the welcome screen of Spixi.
-   If it is different: Red text: do what it says. Your test account opens: close Spixi, do the last step and tell the main chat.
+   If it is different: Red text: do what it says. It says N/A: run only the line with `-Step start`; your test account opens, that is right, and no put back is needed. No red text, but your test account opens: close Spixi, do the last step and tell the main chat.
 2. **Windows:** Click **Create new account**: name Walk Del, a password of 10 characters or more that you write down. Click **Create my account**. Wait one minute.
    You should see: Walk Del opens.
 3. **Windows:** ★ Look at **Account**: the name must be Walk Del. Run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train14.ps1" -Step which-folder
    ```
-   ★ Only when both are right: go to **Account** › **Delete data…** › **Delete account**, and confirm. Do NOT close Spixi.
-   You should see: The line `spixiUserFolder = SpixiWalkT14A`, and the name Walk Del. Then the welcome screen.
-   If it is different: Another name, or `your own data folder: STOP`: do not delete. Do the last step.
+   ★ Only when both are right: go to **Account** › **Delete data…** › **Delete account**, and confirm. Do NOT close Spixi. Stay on the welcome screen. Run this line.
+   ```
+   $w = "$env:USERPROFILE\Documents\SpixiWalkT14A"; 'wallet=' + (Test-Path "$w\wallet.ixi") + ' left=' + @(Get-ChildItem "$w\Acc", "$w\Chats" -ErrorAction SilentlyContinue).Count
+   ```
+   It looks if the wallet, a contact or a chat is left in the walk folder.
+   You should see: The line `spixiUserFolder = SpixiWalkT14A`, and the name Walk Del. Then the welcome screen, and `wallet=False left=0`.
+   If it is different: Another name, or `your own data folder: STOP`: do not delete. Do the last step. `wallet=True`, or a number that is not 0: mark Fail and copy the line into the note.
 4. **Windows:** Click **Restore existing account**. Take the file t14-one, type the password of the test account, click **Restore account**. Wait one minute.
-   You should see: The name of the file stands in the page. Then the account opens, with its contacts and its chats.
+   You should see: The name of the file stands in the page. Then the account opens, with its contacts. The old messages are not in a backup: a chat can be empty, that is right.
    If it is different: Mark Fail and write the words of the page.
 5. **Windows:** Close the window with the X. Wait 10 seconds. Run this line.
    ```
@@ -455,7 +461,7 @@ Result: Pass / Fail / N/A · note:
 |---|---|
 | a send that fails in the middle | no tap can make one: a test run holds it |
 | a file that comes in parts, or with no length | Windows gives a file whole: a test holds it |
-| a new account on Windows after the delete | the card DEL-A52S makes one after its delete; on Windows the restore takes its place |
+| a new account on Windows after the delete | the card DEL-A52S makes one after its delete; on Windows a line looks if something is left, and the restore takes the place of the new account |
 | lean5 on Windows and Android | both compile the same files as before |
 | clean11, clean13, cleancss | they change no code: a tool compared each file, word by word of the code |
 | LOOK-IN and I-PHOTO of train 13 | still owed there, no part of this train |

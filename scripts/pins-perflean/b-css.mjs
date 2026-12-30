@@ -27,8 +27,7 @@
  *     carrier / licence / OFL / `/＊!`) is still there (the 3 carriers of spixi.base.css named).
  *  4  the size of the package itself: packaged html + css bytes stay under PACKED_MAX and are never more than the committed ones (the numbers are in
  *     the title). It is no share of the committed bytes: that share falls when a comment leaves the tree, and the package is as good as before.
- *     A share is not asked, so a strip that takes nothing out is seen by rows 2 and 3, not here. The break is in the row: a sheet of the package
- *     that grows past the limit is seen.
+ *     Which comments go is the matter of rows 2 and 3. The break is in the row: a sheet of the package that grows past the limit is seen.
  *  5a ONE committed .css put back / ONE committed inline style body put back in a packaged shell → `--check --lean-css` exit 1, that
  *     file named (`packaged ≠ lean(committed)`), and nothing else.
  *  5b the carrier `*SL{SpixiP1}` folded to `0` in packaged chat.html (named with both counts) and in the out-of-scope spixi.bundle.js.

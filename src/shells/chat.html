@@ -8649,7 +8649,7 @@
   if (window.SpixiIcons && window.SpixiIcons.icon) mentionFab.append(window.SpixiIcons.icon('at', { size: 22 }));
   else mentionFab.textContent = '@';
   const mentionFabBadge = document.createElement('span');   // count of unseen mentions (Telegram-style)
-  mentionFabBadge.className = 'chat-mention-fab__badge u-tabular';
+  mentionFabBadge.className = 'chat-mention-fab__badge';
   mentionFabBadge.setAttribute('aria-hidden', 'true');       // count lives in the button aria-label
   mentionFabBadge.hidden = true;
   mentionFab.append(mentionFabBadge);

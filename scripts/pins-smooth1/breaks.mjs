@@ -36,6 +36,8 @@ const BREAKS = [
   b('unread-calm', N, 'src/styles/tokens.css', '--row-name-weight-unread: var(--font-weight-semibold);', '--row-name-weight-unread: var(--font-weight-medium);', 'names: titles', 'unread'),
   b('wide-digits-in-a-list', N, C + 'chip.css', '.c-chip__count { flex: none;', '.c-chip__count { font-variant-numeric: tabular-nums; flex: none;', 'digits', 'where'),
   b('a-timer-shakes', N, 'src/styles/base.css', '.c-callbar__state, ', '', 'digits', 'runs'),
+  b('thread-names-strong', N, C + 'title-panel.css', 'line-height: var(--line-height-body-md); font-weight: var(--row-name-weight); }', 'line-height: var(--line-height-body-md); font-weight: var(--font-weight-semibold); }', 'names: the name', 'titlepanel__name'),
+  b('the-class-is-back-in-a-page', N, 'src/shells/chat.html', "'chat-mention-fab__badge'", "'chat-mention-fab__badge u-tabular'", 'digits', 'noClass'),
   b('the-class-is-back', N, 'src/components/txlist-item.js', "'c-txlist-item__time'", "'c-txlist-item__time u-tabular'", 'digits', 'noClass'),
 ];
 const only = process.argv.slice(2), picked = only.length ? BREAKS.filter((x) => only.includes(x.id)) : BREAKS;

@@ -87,7 +87,7 @@ export function addReactions(row, {
     pill.append(em);
     if (r.count > 1) {
       const n = document.createElement('span');
-      n.className = 'c-reactions__count u-tabular';
+      n.className = 'c-reactions__count';
       n.setAttribute('aria-hidden', 'true');
       n.textContent = String(r.count);
       pill.append(n);

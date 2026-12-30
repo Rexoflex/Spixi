@@ -237,7 +237,7 @@
 .c-agent-md__list3 { --agent-md-mark: 32px; }
 .c-agent-md__list4 { --agent-md-mark: 42px; }
 .c-agent-md__li { display: grid; grid-template-columns: minmax(calc(var(--agent-md-mark) * var(--agent-md-s)), max-content) minmax(0, 1fr); margin-block: var(--spacing-2); }
-.c-agent-md__mark { padding-inline-end: var(--spacing-8); font-variant-numeric: tabular-nums; }
+.c-agent-md__mark { padding-inline-end: var(--spacing-8); }
 .c-agent-md__list > .c-agent-md__li > .c-agent-md__mark:empty::before { content: '\2022'; padding-inline-start: var(--spacing-4); }
 .c-agent-md__sub > .c-agent-md__li > .c-agent-md__mark:empty::before { content: '\2013'; }
 ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spacing-16), max-content) minmax(0, 1fr); }

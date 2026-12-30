@@ -7607,7 +7607,7 @@ function createMessageBubble({
   }
 
   const meta = document.createElement('span');
-  meta.className = 'c-bubble__meta u-tabular';
+  meta.className = 'c-bubble__meta';
   if (edited) { // ★ #1199: C# says edited (addMe/addThem arg 14, updateMessage arg 8) — "edited" precedes the time, WhatsApp-style
     const ed = document.createElement('span');
     ed.className = 'c-bubble__edited';
@@ -7950,7 +7950,7 @@ function buildVoiceBody(voice, strings) {
     wave.append(b);
   }
   const time = document.createElement('span');
-  time.className = 'c-voice__time u-tabular';
+  time.className = 'c-voice__time';
   time.addEventListener('click', () => { if (wrap.dataset.away !== undefined) play.click(); });   // "Tap to load" is true on the words too
   const foot = document.createElement('span');
   foot.className = 'c-voice__foot';
@@ -10695,7 +10695,7 @@ function addReactions(row, {
     pill.append(em);
     if (r.count > 1) {
       const n = document.createElement('span');
-      n.className = 'c-reactions__count u-tabular';
+      n.className = 'c-reactions__count';
       n.setAttribute('aria-hidden', 'true');
       n.textContent = String(r.count);
       pill.append(n);
@@ -11841,7 +11841,7 @@ function createMediaBubble({
     overlay.append(round);
     if (s === 'idle' && note) {
       const n = document.createElement('span');
-      n.className = 'c-mbubble__note u-tabular';
+      n.className = 'c-mbubble__note';
       n.textContent = note;
       overlay.append(n);
     }
@@ -11945,7 +11945,7 @@ function createMediaBubble({
     const d = new Date(timestamp);
     if (!isNaN(d)) {
       const time = document.createElement('time');
-      time.className = 'c-mbubble__time u-tabular';
+      time.className = 'c-mbubble__time';
       time.setAttribute('datetime', d.toISOString());
       time.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // ★ Session I: the device's 12/24-hour setting
       el.append(time);

@@ -246,7 +246,7 @@ export function createMediaBubble({
     overlay.append(round);
     if (s === 'idle' && note) {
       const n = document.createElement('span');
-      n.className = 'c-mbubble__note u-tabular';
+      n.className = 'c-mbubble__note';
       n.textContent = note;
       overlay.append(n);
     }
@@ -350,7 +350,7 @@ export function createMediaBubble({
     const d = new Date(timestamp);
     if (!isNaN(d)) {
       const time = document.createElement('time');
-      time.className = 'c-mbubble__time u-tabular';
+      time.className = 'c-mbubble__time';
       time.setAttribute('datetime', d.toISOString());
       time.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // ★ Session I: the device's 12/24-hour setting
       el.append(time);

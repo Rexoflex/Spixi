@@ -215,7 +215,7 @@ export default async function (h) {
       && delCount === 2   /* deleteOwnMediaFile · the pending sweep (isPendingName); copyBounded's partial file moved to PhotoRules (csh) */
       && !/long copyBounded\(/.test(SCP) && count(SCP, /PhotoRules\.copyBounded\(/g) === 2
       && /if \(!PhotoRules\.isPendingName\(Path\.GetFileName\(path\)\)\)\s*\{\s*continue;\s*\}\s*try\s*\{\s*File\.Delete\(path\);/.test(bodyOf(SCP, 'public static void sweepPendingPhotos()'))
-      && /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*\}/.test(SCP)
+      && /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);\s*\}/.test(SCP)
       && /deleteOwnMediaFile\(PhotoRules\.rerootSent\(fm\.filePath, sentFolder\(\)\) \?\? fm\.filePath\);/.test(bodyOf(SCP, 'private static void deleteSentCopyOf(FriendMessage? fm)'))
       && /SingleChatPage\.sweepPendingPhotos\(\);/.test(NODE) && before(NODE, 'VoiceFolderSweep.runOnce(', 'SingleChatPage.sweepPendingPhotos();'),
       'S9 A1 M11 Sent-only deletes: every media delete goes through deleteOwnMediaFile (a direct child of Sent/ only) or deletes its own just-made file / a PhotoRules.isPendingName match; deleting MY file message deletes its Sent copy (never a picker or Downloads path); Node runs the pending sweep once at start');

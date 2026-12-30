@@ -912,10 +912,6 @@ namespace SPIXI
                  * cancel my own request must never block the person that I asked). So never for
                  * RequestSent (mine) and never for an Approved contact; an Unknown or Ignored
                  * state counts as incoming. */
-                if (friend == null)
-                {
-                    return;   // a second test: the blank-page branch above already drops every verb while friend is null
-                }
                 bool declinedIncoming = friend.type == FriendType.Normal && !friend.bot
                     && friend.state != FriendState.RequestSent && friend.state != FriendState.Approved;
                 // Remembered BEFORE the removal; a removal that fails takes it off again (finally).
@@ -4847,22 +4843,18 @@ namespace SPIXI
                     break;
 
                 case "deleteMessage":
-                    // A delete of my OWN file OFFER that is not completed is its cancel: remove
-                    // the outgoing transfer in memory too, or the deleted offer would still serve
-                    // a late Accept until the app starts again.
+                    // With my OWN file goes, in this order: the outgoing transfer in memory (or the
+                    // deleted offer would still serve a late Accept until the app starts again), my
+                    // durable Sent/ copy (only a path under Sent/), and what was kept from that copy
+                    // (in a bot room the delete waits for the echo of the server).
                     {
                         FriendMessage del_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
-                        if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender && !del_msg.completed)
-                        {
-                            TransferManager.removeOutgoingTransfer(del_msg.transferId);
-                        }
                         if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender)
                         {
-                            // My durable Sent/ copy leaves with the message (only a path under Sent/).
                             TransferManager.removeOutgoingTransfer(del_msg.transferId);
                             deleteSentCopyOf(del_msg);
+                            ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // never throws
                         }
-                        if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender) ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // what was kept from my Sent copy goes too (in a bot room the delete waits for the echo of the server; never throws)
                     }
                     sendSilentMsgDelete(friend, msg_id, selectedChannel);   // sent with no push notification
                     if (!friend.bot)

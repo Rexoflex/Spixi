@@ -182,7 +182,7 @@ export default async function (h) {
     'SingleChatPage bot-room report (the reported row is blanked)': P(SCP_F, 'private void onContextAction(string action, string msg_id_hex)', 'deleteMessage',
       /friend\.deleteMessage\(msg_id, selectedChannel\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);[^\n]*\s*SLastMessage\.afterDelete\(friend, msg_id\);/, 2, 2),
     'SingleChatPage bot-room own delete (my Sent copy left)': P(SCP_F, 'private void onContextAction(string action, string msg_id_hex)', 'deleteMessage',
-      /deleteSentCopyOf\(del_msg\);\s*\}\s*if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\) ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);/, 2, 2),
+      /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);/, 2, 2),
     'SettingsPage.wipeEverything (the account wipe)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void wipeEverything()', 'wipe', /ChatMediaStore\.wipe\(\);\s*try \{ CoreMessageWriter\.arrivals\.clear\(\);/),
     'SettingsPage.wipeAccountData (delete account data)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void wipeAccountData()', 'wipe', /ChatMediaStore\.wipe\(\);\s*CoreMessageWriter\.arrivals\.clear\(\);/),
     'SettingsPage.onDeleteHistory (delete all histories)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'public void onDeleteHistory()', 'wipe', /ChatMediaStore\.wipe\(\);\s*CoreMessageWriter\.arrivals\.clear\(\);/),

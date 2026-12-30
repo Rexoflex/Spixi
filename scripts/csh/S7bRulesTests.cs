@@ -76,12 +76,12 @@ public class S7bRulesTests
     public void delete_left_last_only_for_the_same_id_with_its_text()
     {
         byte[] a = BitConverter.GetBytes(7), b = BitConverter.GetBytes(8);
-        Assert.IsTrue(ChatHeal.deleteLeftLast(a, "secret", BitConverter.GetBytes(7)), "same id (by value) + text kept → replace it");
-        Assert.IsFalse(ChatHeal.deleteLeftLast(a, "", a), "Core already blanked it (found + recomputed) → nothing to do");
-        Assert.IsFalse(ChatHeal.deleteLeftLast(a, "x", b), "another message is the excerpt → nothing to do");
-        Assert.IsFalse(ChatHeal.deleteLeftLast(null, "x", a), "no saved id → nothing");
-        Assert.IsFalse(ChatHeal.deleteLeftLast(a, "x", null), "no deleted id → nothing");
-        Assert.IsFalse(ChatHeal.deleteLeftLast(a, "x", new byte[] { 7, 0, 0 }), "a shorter id is not the same id");
+        Assert.IsTrue(ChatHeal.deleteLeftLast(a, false, "secret", BitConverter.GetBytes(7)), "same id (by value) + text kept → replace it");
+        Assert.IsFalse(ChatHeal.deleteLeftLast(a, false, "", a), "Core already blanked it (found + recomputed) → nothing to do");
+        Assert.IsFalse(ChatHeal.deleteLeftLast(a, false, "x", b), "another message is the excerpt → nothing to do");
+        Assert.IsFalse(ChatHeal.deleteLeftLast(null, false, "x", a), "no saved id → nothing");
+        Assert.IsFalse(ChatHeal.deleteLeftLast(a, false, "x", null), "no deleted id → nothing");
+        Assert.IsFalse(ChatHeal.deleteLeftLast(a, false, "x", new byte[] { 7, 0, 0 }), "a shorter id is not the same id");
     }
 
     [TestMethod]

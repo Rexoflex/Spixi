@@ -9,7 +9,7 @@
  *   SingleChatPage updateMessage: drop the trailing `voice` arg                             → V2/V3 arg counts
  *   SingleChatPage voiceRowArg: `VoiceCodec.firstLine(message.message)` → `message.message`  → V2 first line
  *   SingleChatPage isVoiceFileRow: `size <= (ulong)VoiceCodec.MaxOggBytes` → `true`          → V3 voice file
- *   SingleChatPage isVoiceIdHex: `s.Length != VoiceIdHexLength` → `s.Length > 64`            → V7/V8 verbs
+ *   SingleChatPage isVoiceIdHex: `2 * CoreConfig.maxMessageIdSize` → `64`                    → V7/V8 verbs
  *   SingleChatPage onVoiceSend: `peerSupportsVoice` → `true` in chooseRoute                   → V-send route
  *   SingleChatPage sendVoiceInline: + `Utils.sendUiCommand(this, "clearInput");`              → V-send no clearInput
  *                                                                (+ "no audio into the WebView": the same extra push)
@@ -44,10 +44,10 @@
  *   VoiceClips.playLoop: drop `join(prev);`                                             → r1 one play section
  *   VoiceClips.recTick: the push without its generation predicate                       → r1 recording resync
  *   voiceSendFailed: `"sendfail"` → `"error"`                                           → r1 send failure
- *   isVoiceIdHex: drop `s.Length % 2 != 0 ||`                                           → V7/V8 verbs
+ *   ReactionSet.isHexId: drop `s.Length % 2 != 0 ||`                                      → V7/V8 verbs
  *   onVoiceSend catch: `stored || packets == null` → `packets == null`                  → r1 send failure
  *   sendVoiceFile: the MaxOggBytes refusal → `if (false)`                               → r1 send failure
- *   withdrawVoiceFile: drop `deleteOwnVoiceFile(path);`                                 → r1 send failure (+ V-send file name)
+ *   sendVoiceFile: drop `deleteOwnVoiceFile(path);` after withdrawTransfer              → r1 send failure (+ V-send file name)
  *   processVoiceInfo: drop the not-sent `voiceInfoSent.Remove(sentKey)`                 → r1 waveform gates
  * #46 round 2 — each failed exactly the named pin (14 / 14; one also fails a second pin for the same reason):
  *   clearPendingVoicePlay: drop the `stopped` push                                      → r2 pending answered
@@ -58,7 +58,7 @@
  *   startRecording: startVoiceMessage moved after the publish                           → r2 recorder publish
  *   startRecording: drop the lost-race `r.Dispose()`                                    → r2 recorder publish
  *   sendPreparedFile: drop `removeOutgoingTransfer(transfer.uid)` on a null store       → r1 send failure
- *   withdrawVoiceFile: `removeOutgoingTransfer(sendPreparedUid)` → `stream?.Dispose()`  → r1 send failure
+ *   withdrawTransfer: `removeOutgoingTransfer(sendPreparedUid)` → `stream?.Dispose()`  → r1 send failure
  *   VoiceClips.play: drop `&& !sameRow`                                                 → r2 nits
  *   voiceRowDeleted: the Task.Run → an inline Action                                    → r2 nits
  *   onVoicePlay: drop the no-row `pushVoiceState(idHex, "error", …)`                    → r1 play gates (+ V7/V8 verbs)
@@ -239,7 +239,8 @@ export default async function (h) {
     const order = [iStart, iCancel, iSend, iPlay].every((i) => i > 0 && i < iChat);
     const once = (SCP.match(/current_url\.Equals\("ixian:voicerec:/g) || []).length === 3 && (SCP.match(/current_url\.StartsWith\("ixian:voice/g) || []).length === 1;
     const hex = !/VoiceIdHexLength/.test(SCP)
-      && /private static bool isVoiceIdHex\(string\? s\)\s*\{\s*if\s*\(\s*s\s*==\s*null\s*\|\|\s*s\.Length\s*<\s*2\s*\|\|\s*s\.Length\s*%\s*2\s*!=\s*0\s*\|\|\s*s\.Length\s*>\s*2\s*\*\s*CoreConfig\.maxMessageIdSize\s*\)\s*\{\s*return false;\s*\}\s*foreach\s*\(char c in s\)\s*\{\s*bool hex\s*=\s*\(c >= '0' && c <= '9'\) \|\| \(c >= 'a' && c <= 'f'\) \|\| \(c >= 'A' && c <= 'F'\);\s*if\s*\(\s*!hex\s*\)\s*\{\s*return false;\s*\}\s*\}\s*return true;\s*\}/.test(SCP);
+      && /private static bool isVoiceIdHex\(string\? s\)\s*\{\s*return ReactionSet\.isHexId\(s\) && s!\.Length <= 2 \* CoreConfig\.maxMessageIdSize;\s*\}/.test(SCP)
+      && /public static bool isHexId\(string\? s\)\s*\{\s*if \(string\.IsNullOrEmpty\(s\) \|\| s\.Length % 2 != 0 \|\| s\.Length > MaxIdHexChars\)\s*\{\s*return false;\s*\}\s*foreach \(char c in s\)\s*\{\s*bool hex = \(c >= '0' && c <= '9'\) \|\| \(c >= 'a' && c <= 'f'\) \|\| \(c >= 'A' && c <= 'F'\);\s*if \(!hex\)\s*\{\s*return false;\s*\}\s*\}\s*return true;\s*\}/.test(stripCode(readFileSync(join(root, 'Spixi/Utils/ReactionSet.cs'), 'utf8')));
     const p = bodyOf(SCP, 'private void onVoicePlay(string idHex)');
     const first = /^\{\s*string\?\s*ownHex\s*=\s*null;\s*try\s*\{\s*if\s*\(\s*!isVoiceIdHex\(idHex\)\s*\)\s*\{\s*Logging\.warn\("ixian:voiceplay: the id is not usable"\);\s*return;\s*\}/.test(p);
     const lookup = /byte\[\]\?\s*id\s*=\s*parseMessageIdHex\(idHex\);\s*int channel\s*=\s*selectedChannel;\s*FriendMessage\?\s*fm\s*=\s*id != null \? findChannelMessage\(channel, id\) : null;/.test(p)
@@ -567,8 +568,8 @@ export default async function (h) {
     const storedKept = /catch\s*\(Exception e\)\s*\{\s*Logging\.warn\([^;]*\);\s*if\s*\(\s*stored \|\| packets == null\s*\)\s*\{\s*pushVoiceRec\("idle",\s*0\);\s*\}\s*else\s*\{\s*voiceSendFailed\(key,\s*packets\);\s*\}\s*\}/.test(m);
     const f = bodyOf(SCP, 'private bool sendVoiceFile(List<byte[]> packets, ref bool stored)');
     const tooBig = /if\s*\(\s*ogg\.Length > VoiceCodec\.MaxOggBytes\s*\)\s*\{\s*Logging\.warn\("[^"]*"\);\s*return false;\s*\}/.test(f) && f.indexOf('ogg.Length > VoiceCodec.MaxOggBytes') < f.indexOf('Directory.CreateDirectory(');
-    const stage = /sendPreparedStage\s*=\s*0;\s*sendPreparedUid\s*=\s*null;\s*try\s*\{\s*stream\s*=\s*new FileStream\(path,\s*FileMode\.Open,\s*FileAccess\.Read,\s*FileShare\.Read\);\s*friend_message\s*=\s*sendPreparedFile\(name,\s*stream,\s*path\);\s*\}\s*catch\s*\(Exception\)\s*\{\s*if\s*\(\s*sendPreparedStage >= 2\s*\)\s*\{\s*stored\s*=\s*true;\s*throw;\s*\}\s*withdrawVoiceFile\(stream,\s*path\);\s*throw;\s*\}\s*if\s*\(\s*friend_message == null\s*\)\s*\{\s*deleteOwnVoiceFile\(path\);\s*return false;\s*\}/.test(f)
-      && /if\s*\(\s*sendPreparedStage == 1 && sendPreparedUid != null\s*\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(sendPreparedUid\);\s*\}\s*else\s*\{\s*stream\?\.Dispose\(\);\s*\}[\s\S]*deleteOwnVoiceFile\(path\);\s*\}$/.test(bodyOf(SCP, 'private void withdrawVoiceFile(Stream? stream, string path)').trim());
+    const stage = /sendPreparedStage\s*=\s*0;\s*sendPreparedUid\s*=\s*null;\s*try\s*\{\s*stream\s*=\s*new FileStream\(path,\s*FileMode\.Open,\s*FileAccess\.Read,\s*FileShare\.Read\);\s*friend_message\s*=\s*sendPreparedFile\(name,\s*stream,\s*path\);\s*\}\s*catch\s*\(Exception\)\s*\{\s*if\s*\(\s*sendPreparedStage >= 2\s*\)\s*\{\s*stored\s*=\s*true;\s*throw;\s*\}\s*withdrawTransfer\(stream,\s*"Voice"\);\s*deleteOwnVoiceFile\(path\);\s*throw;\s*\}\s*if\s*\(\s*friend_message == null\s*\)\s*\{\s*deleteOwnVoiceFile\(path\);\s*return false;\s*\}/.test(f)
+      && /if\s*\(\s*sendPreparedStage == 1 && sendPreparedUid != null\s*\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(sendPreparedUid\);\s*\}\s*else\s*\{\s*stream\?\.Dispose\(\);\s*\}\s*\}\s*catch\s*\(Exception e\)\s*\{\s*Logging\.warn\(what \+ [^;]*e\.GetType\(\)\.Name[^;]*\);\s*\}\s*sendPreparedStage\s*=\s*0;\s*sendPreparedUid\s*=\s*null;\s*\}$/.test(bodyOf(SCP, 'private void withdrawTransfer(Stream? stream, string what)').trim());
     const half = /catch\s*\(Exception\)\s*when\s*\(\s*created\s*\)\s*\{\s*deleteOwnVoiceFile\(p\);\s*throw;\s*\}/.test(f);
     const sp = bodyOf(SCP, 'private FriendMessage? sendPreparedFile(string fileName, Stream stream, string filePath)');
     const marks = /transfer\.channel\s*=\s*selectedChannel;\s*sendPreparedStage\s*=\s*1;/.test(sp)

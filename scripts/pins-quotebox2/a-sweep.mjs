@@ -68,7 +68,7 @@ const SITE = {
 };
 /* SHA-256 of rest(block) at the base ae7b8303 (git show ae7b8303:<file>; stripCode; whitespace collapsed) */
 export const BASE = {
-  undo: '8f4530de4cae104a683f4dd64c739b1ff4ce6010feb798914a6d4e48a2343225',
+  undo: 'df2868c5416dc6205bfe88a094e310a326d9aa673b41466f54bd5d80bf3490bc',   /* re-based after its diff: the branch no longer tests friend for null, which the branch of a blank page does */
   add: 'c593f1aefb23da417b86258effd05f0b2d4c2f15f5cb60af4cbf33fb616a1b26',
   guarded: 'c25c11b7b60fce87d965e41b8a06d5c91d9364f82de4272f78883bfe08159de2',
 };

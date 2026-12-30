@@ -34,21 +34,9 @@ namespace SPIXI
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 byte[]? x = idOf(list[i]);
-                if (x != null && x.Length == id.Length)
+                if (x != null && ChatHeal.sameId(x, id))
                 {
-                    bool same = true;
-                    for (int k = 0; k < x.Length; k++)
-                    {
-                        if (x[k] != id[k])
-                        {
-                            same = false;
-                            break;
-                        }
-                    }
-                    if (same)
-                    {
-                        return i;
-                    }
+                    return i;
                 }
             }
             return -1;

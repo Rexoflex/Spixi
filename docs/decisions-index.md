@@ -1571,6 +1571,13 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3512 | 🟡 The size claim of the lean package: 15 %, was 25 %. |
 | #3513 | The review: two rounds, 0 MAJOR; the last points mended in the words of the reader. |
 
+### Double blocks of the chat page became one (`lean2`, 2026-12-30, #3531–#3533, L495, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3531 | One function each for: a failed send taken back, the message of a payment verb, the hex test of the two media verbs, the first bytes of a file, the same id, the rail pane. Members with no caller are gone. The behaviour is the same. |
+| #3532 | Stay: `kickUser` / `banUser` of the context action and `setOnlineStatus` (inherited lines); the request test in `HomePage`. |
+| #3533 | The review. |
+
 ### One file for the iPhone and the Mac: player, clipboard image, thumbnail (`lean5`, 2026-12-30, #3541–#3542, L496, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|

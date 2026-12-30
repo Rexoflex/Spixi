@@ -201,8 +201,8 @@ export default async function (h) {
     ok(/DurableCopy copy = await Task\.Run\(\(\) => makeDurableCopy\(picked, fileName, uid\)\);\s*if \(copy\.tooBig\)\s*\{\s*picked\.Dispose\(\);\s*Logging\.warn\("[^"]*"\);\s*Utils\.sendUiCommand\(this, "mediaError", PhotoRules\.ErrFileTooBig\);\s*return;\s*\}/.test(osf)
       && before(osf, 'copy.tooBig', 'sendPreparedFile(') && /sendPreparedNext = new PreparedSend \{ transferId = copy\.path != null \? uid : "" \};\s*sendPreparedStage = 0;\s*sendPreparedUid = null;\s*FriendMessage\? sentFile = null;\s*try\s*\{\s*sentFile = sendPreparedFile\(fileName, stream, filePath\);/.test(osf)
       && /if \(sentFile == null\)\s*\{\s*deleteOwnMediaFile\(copy\.path\);\s*return;\s*\}\s*if \(PhotoRules\.isVideoName\(fileName\)\)\s*\{\s*Utils\.sendUiCommand\(this, "fileNotice", "videoLocation"\);\s*\}/.test(osf)
-      && /catch \(Exception\)\s*\{\s*sendPreparedNext = null;\s*if \(sendPreparedStage < 2\)\s*\{\s*withdrawSendFile\(stream, copy\.path\);\s*\}\s*throw;\s*\}/.test(osf)
-      && /deleteOwnMediaFile\(copyPath\);/.test(bodyOf(SCP, 'private void withdrawSendFile(Stream? stream, string? copyPath)'))
+      && /catch \(Exception\)\s*\{\s*sendPreparedNext = null;\s*if \(sendPreparedStage < 2\)\s*\{\s*withdrawTransfer\(stream, "Send file"\);\s*deleteOwnMediaFile\(copy\.path\);\s*\}\s*throw;\s*\}/.test(osf)
+      && /catch \(Exception e\)\s*\{\s*sendPreparedNext = null;[\s\S]*?withdrawTransfer\(stream, \"Media\"\);\s*fm = null;\s*\}\s*if \(fm == null\)\s*\{\s*SPhotoGroups\.remove\(peer, msgHex\);\s*deleteOwnMediaFile\(final\);/.test(SCP)
       && /string\? leaf = PhotoRules\.sentFileName\(uid, PhotoRules\.sentExtension\(pickedName\)\);/.test(mk) && /PhotoRules\.copyBounded\(picked, dest, PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\), out readFailed\)/.test(mk)
       && /if \(known > PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\)\)\s*\{\s*r\.tooBig = true;\s*return r;\s*\}/.test(mk),
       'S9 A1 M10 #1200 copy: Send file copies the picked stream (≤ 50 MB — ★ S10 P2: maxFileBytes(Free), else mediaError fileTooBig and nothing is sent) to Sent/<uid><allow-listed ext> off the UI thread and sends THAT path with the same uid; a video adds fileNotice videoLocation');
@@ -216,7 +216,7 @@ export default async function (h) {
       && delCount === 2   /* deleteOwnMediaFile · the pending sweep (isPendingName); copyBounded's partial file moved to PhotoRules (csh) */
       && !/long copyBounded\(/.test(SCP) && count(SCP, /PhotoRules\.copyBounded\(/g) === 2
       && /if \(!PhotoRules\.isPendingName\(Path\.GetFileName\(path\)\)\)\s*\{\s*continue;\s*\}\s*try\s*\{\s*File\.Delete\(path\);/.test(bodyOf(SCP, 'public static void sweepPendingPhotos()'))
-      && /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*\}/.test(SCP)
+      && /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);\s*\}/.test(SCP)
       && /deleteOwnMediaFile\(PhotoRules\.rerootSent\(fm\.filePath, sentFolder\(\)\) \?\? fm\.filePath\);/.test(bodyOf(SCP, 'private static void deleteSentCopyOf(FriendMessage? fm)'))
       && /SingleChatPage\.sweepPendingPhotos\(\);/.test(NODE) && before(NODE, 'VoiceFolderSweep.runOnce(', 'SingleChatPage.sweepPendingPhotos();'),
       'S9 A1 M11 Sent-only deletes: every media delete goes through deleteOwnMediaFile (a direct child of Sent/ only) or deletes its own just-made file / a PhotoRules.isPendingName match; deleting MY file message deletes its Sent copy (never a picker or Downloads path); Node runs the pending sweep once at start');

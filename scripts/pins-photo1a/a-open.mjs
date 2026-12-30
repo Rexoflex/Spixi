@@ -347,7 +347,7 @@ export default async function (h) {
     /* ★ photo1a #46 r7 (2026-11-18) F1: `voiceHead`, the twin of `thumbHead` — processVoiceInfo from `int doc = job.doc;` to the main-thread post, whole (a statement added before the post, e.g. `builtCmd = "voiceInfo('" + id + "','" + info + "');";` or `builtCmd += id;`, is red); `builtCmd` is assigned exactly three times in the method: its declaration (= null) and the two UiCommandText.build lines */
     voiceHead: (() => { const h = norm(pv); const i = h.indexOf('int doc = job.doc;'); const j = h.indexOf('MainThread.BeginInvokeOnMainThread('); return i > 0 && j > i && count(h, 'int doc = job.doc;') === 1 && h.slice(i, j).trim() === `int doc = job.doc; string id = job.id; string? builtCmd = null; if (SpixiFlags.PhotoMediaAfterPaint) { if (info == null) { builtCmd = UiCommandText.build("voiceState", id, "error", "0", "0"); } else { int builtBar = info.IndexOf('|'); if (builtBar >= 0) { builtCmd = UiCommandText.build("voiceInfo", id, info.Substring(0, builtBar), info.Substring(builtBar + 1)); } } }`; })()
       && count(pv, /\bbuiltCmd\s*[-+*\/|&^%?]?=(?!=)/g) === 3 && count(pv, 'builtCmd = UiCommandText.build(') === 2,
-    countedCall: count(NS, 'string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);') === 1 && count(SCP.m, 'chatThumbFor(') === 4 && count(SCP.m, 'chatThumbOld(') === 3 && !/\bchatThumbOfCounted\b/.test(SCP.m),
+    countedCall: count(NS, 'string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);') === 1 && count(SCP.m, 'chatThumbFor(') === 2 && count(SCP.m, 'chatThumbOld(') === 3 && !/\bchatThumbOfCounted\b/.test(SCP.m),
     nothingBuiltOnMain: !/uiCommandText|UiCommandText|Convert\.|Encoding\.|escapeHtmlParameter|ToBase64String|StringBuilder/.test(ptLam + pvLam),
     sendOnly: sbc === '{ try { sendMessage(text); } catch (Exception e) { Logging.error("Exception occured in sendUiCommand (" + e.GetType().Name + ")"); } }' && count(SCP.m, 'sendBuiltCommand(') === 3,
     /* ★ photo1a #46 r8 (2026-11-18, Opus MAJOR-1 / MAJOR-2): BOTH push methods are held WHOLE (comment-masked, whitespace-
@@ -490,7 +490,7 @@ export default async function (h) {
     ['private void enqueueThumb(string id, FriendMessage fm, long gen)', 'private void enqueueThumb(string id, FriendMessage fm)', true],
     ['private void enqueueVoiceInfo(string id, FriendMessage fm, long gen)', 'private void enqueueVoiceInfo(string id, FriendMessage fm)', true],
     ['private sealed class ThumbJob', 'private sealed class ThumbJob', true], ['private sealed class VoiceInfoJob', 'private sealed class VoiceInfoJob', true]];
-  const sameBody = ([sig, base, strip]) => { const b1 = body(SCP, sig); return b1.length > 40 && sha(strip ? noGen(b1) : norm(b1)) === BASE_SHA[base]; };
+  const sameBody = ([sig, base, strip]) => { const b1 = body(SCP, sig); return b1.length > 40 && sha(strip ? noGen(b1) : norm(b1).replace('SharedItems.readHead(', 'readHead16(')) === BASE_SHA[base]; };
   const a11 = {
     found: SCP.m.length > 100000,
     oldBodies: SAME_AS.every(sameBody),

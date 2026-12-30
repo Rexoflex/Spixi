@@ -182,7 +182,7 @@ export default async function (h) {
     'SingleChatPage bot-room report (the reported row is blanked)': P(SCP_F, 'private void onContextAction(string action, string msg_id_hex)', 'deleteMessage',
       /friend\.deleteMessage\(msg_id, selectedChannel\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);[^\n]*\s*SLastMessage\.afterDelete\(friend, msg_id\);/, 2, 2),
     'SingleChatPage bot-room own delete (my Sent copy left)': P(SCP_F, 'private void onContextAction(string action, string msg_id_hex)', 'deleteMessage',
-      /deleteSentCopyOf\(del_msg\);\s*\}\s*if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\) ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);/, 2, 2),
+      /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);/, 2, 2),
     'SettingsPage.wipeEverything (the account wipe)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void wipeEverything()', 'wipe', /ChatMediaStore\.wipe\(\);\s*try \{ CoreMessageWriter\.arrivals\.clear\(\);/),
     'SettingsPage.wipeAccountData (delete account data)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void wipeAccountData()', 'wipe', /ChatMediaStore\.wipe\(\);\s*CoreMessageWriter\.arrivals\.clear\(\);/),
     'SettingsPage.onDeleteHistory (delete all histories)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'public void onDeleteHistory()', 'wipe', /ChatMediaStore\.wipe\(\);\s*CoreMessageWriter\.arrivals\.clear\(\);/),
@@ -320,6 +320,7 @@ export default async function (h) {
   /* ★ photo1a re-base (2026-11-18, Fable round 2, F-2): the base body of enqueueThumb / enqueueVoiceInfo is now the 3-ARGUMENT form `(id, fm, long gen)` (the batch loops pass the load's one generation);
      with `, gen` taken out of the constructor call it is the base's, byte for byte. The 2-argument forms only read the generation under their switch and delegate (held whole by b10). */
   const GEN_EDITS = {
+    'private static string? chatThumbOf(FileInfo fi)': (t) => t.replace('SharedItems.readHead(', 'readHead16('),   // the first bytes come from SharedItems.readHead, whose body is the readHead16 of BASE_BODIES
     'private void enqueueThumb(string id, FriendMessage fm)': (t) => t.replace(/new ThumbJob\(thumbDoc, id, fm, gen\)/, 'new ThumbJob(thumbDoc, id, fm)'),
     'private void enqueueVoiceInfo(string id, FriendMessage fm)': (t) => t.replace(/new VoiceInfoJob\(thumbDoc, id, fm, gen\)/, 'new VoiceInfoJob(thumbDoc, id, fm)'),
   };
@@ -327,7 +328,7 @@ export default async function (h) {
     'private void enqueueThumb(string id, FriendMessage fm)': 'private void enqueueThumb(string id, FriendMessage fm, long gen)',
     'private void enqueueVoiceInfo(string id, FriendMessage fm)': 'private void enqueueVoiceInfo(string id, FriendMessage fm, long gen)',
   };
-  const bodyHashes = Object.entries(BASE_BODIES).map(([sig, want]) => [sig, sha((GEN_EDITS[sig] || ((t) => t))(norm(body(SCP, BODY_SIG[sig] || sig)))) === want]);
+  const bodyHashes = Object.entries(BASE_BODIES).map(([sig, want]) => [sig, sha((GEN_EDITS[sig] || ((t) => t))(norm(sig.includes(' readHead16(') ? body(load('Spixi/Utils/SharedItems.cs'), 'internal static byte[] readHead(string path)') : body(SCP, BODY_SIG[sig] || sig)))) === want]);
   const fieldLines = ['private const int ChatThumbCacheMax = 64;', 'private static readonly object chatThumbLock = new object();',
     'private static readonly Dictionary<string, string?> chatThumbCache = new Dictionary<string, string?>(StringComparer.Ordinal);', 'private static readonly Queue<string> chatThumbOrder = new Queue<string>();',
     'private const int VoiceInfoCacheMax = 256;', 'private static readonly object voiceInfoCacheLock = new object();',
@@ -340,9 +341,7 @@ export default async function (h) {
     voiceOff: vinfo.startsWith('{ hit = false; Address? chat = friend?.walletAddress; if (!SpixiFlags.VoicePeaksStore || chat == null || fm == null) { return voiceInfoOld(fm!, idHex, out notYet, out hit); }')
       && count(vinfo, 'voiceInfoOld(') === 2 && /catch \(Exception\) \{ hit = false; \} return voiceInfoOf\(fm, idHex, out notYet\); \}$/.test(oldVoice),
     oldBodies: bodyHashes.every(([, v]) => v),
-    callers: count(SCP.m, 'chatThumbOf(') === 3 && count(SCP.m, 'voiceInfoOf(') === 3   /* def + the two returns of the old path (the NIT-2 early one and the probe one) */ && count(SCP.m, 'chatThumbFor(') === 4 && count(SCP.m, 'voiceInfoFor(') === 4   // def + call of the job's form, def + delegation of the short one
-      && norm(body(SCP, 'private string? chatThumbFor(FileInfo fi, string idHex, out bool hit)')) === '{ return chatThumbFor(fi, idHex, ChatGenReadHere, out hit); }'
-      && norm(body(SCP, 'private string? voiceInfoFor(FriendMessage fm, string idHex, out bool notYet, out bool hit)')) === '{ return voiceInfoFor(fm, idHex, ChatGenReadHere, out notYet, out hit); }',
+    callers: count(SCP.m, 'chatThumbOf(') === 3 && count(SCP.m, 'voiceInfoOf(') === 3   /* def + the two returns of the old path (the NIT-2 early one and the probe one) */ && count(SCP.m, 'chatThumbFor(') === 2 && count(SCP.m, 'voiceInfoFor(') === 2,   // one form each: def + the call of the job
     fields: fieldLines.every((l) => NSC.includes(l)),
     switchesOnlyInFor: count(cthumb, 'SpixiFlags.PhotoThumbStore') === 1 && count(vinfo, 'SpixiFlags.VoicePeaksStore') === 1,
   };

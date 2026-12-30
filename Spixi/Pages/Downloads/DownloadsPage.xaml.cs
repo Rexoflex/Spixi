@@ -15,28 +15,24 @@ namespace SPIXI
     public partial class DownloadsPage : SpixiContentPage
     {
 
-        /* ★★ L3 (Session F) — A SHEET OPEN IN THIS SHELL IS NOW A BACK LEVEL.
-         * The defect: this page emitted/consumed ixian:back but never asked the shell
-         * whether an overlay was up, so hardware back POPPED THE PAGE OUT FROM UNDER an
-         * open modal. Identical to N50 (#370) on ContactDetails and #336 on Home; this
-         * is that same grammar, not a new one — the shell mirrors its overlay state and
-         * back is routed INTO the shell while it is up.
-         * ★ Self-heal: the shell's downloadsBack re-syncs when nothing was actually open, so a
-         * stale mirror can never wedge back. */
+        /* True while a sheet or a dialog of the page is open. The page reports that state with
+         * ixian:downloadsoverlay, and Back then goes INTO the page (downloadsBack) and does not pop this
+         * page from under an open dialog. When nothing was open, downloadsBack of the page sends the state
+         * again, so an old value here cannot block Back. */
         private bool shellOverlayOpen = false;
 
-        /* ★ #1166 V-3 (#1154) "Show in Downloads" (chat info): the list row to highlight once — the list's OWN row key
-         * (the stored file NAME, which addFile already carries), set by C# (ContactDetails → SharedItems.downloadsNameOf),
-         * never a WebView string, never a path. Sent ONE time, after the list (highlightDownload); null = no highlight. */
+        /* "Show in Downloads" (chat info): the list row to highlight one time. It is the list's OWN row key, the
+         * stored file NAME (addFile carries it), and C# sets it (ContactDetails → SharedItems.downloadsNameOf):
+         * never a text from a WebView, never a path. Sent ONE time, after the list (highlightDownload); null = no
+         * highlight. */
         private string? highlightName = null;
 
-        /* ★ S9 A3 #1173 (8) (#1246 D = B): on DESKTOP "Show in Downloads" (chat info) and the Account fallback open this
-         * page as a centred DIALOG — max 600 × 640, a 24 px gutter, over a native scrim that covers the whole host (#265:
-         * nothing behind it is tappable) — still its OWN WebView. The CallPage Windows model (winScrim): WinUI's WebView2
-         * cannot be see-through, so the WebView is only ever card-sized and the scrim around it is native (a real XAML
-         * alpha). The stage stays transparent (ownsStageGround). Closes: a click on the scrim, the shell's ✕ / Esc (it
-         * sends the existing ixian:back once C# pushed `setPresentation('dialog')` — 🟡 a NEW push, agreed with B2), the
-         * back route. Phones keep the full-screen page (S9FixRules.downloadsDialog). */
+        /* On DESKTOP the entries of Downloads open this page as a centred DIALOG (at most 600 × 640, a gutter of
+         * 24 px) over a native scrim that covers the whole host, so nothing behind it takes a tap. It is still its
+         * OWN WebView, only as big as the card (the Windows model of CallPage.winScrim), and the stage stays
+         * transparent (ownsStageGround). It closes at a click on the scrim, at the ✕ or Esc of the page (the page
+         * sends ixian:back after C# pushed setPresentation('dialog')) and at Back. Phones keep the full-screen
+         * page (S9FixRules.downloadsDialog). */
         private readonly bool dialogMode = false;
         private Border? dialogCard = null;
         private static readonly Color dialogScrim = Color.FromRgba(17, 18, 19, 153);   // = tokens.css --surface-scrim rgba(17, 18, 19, 0.6) (CallPage.winScrim)
@@ -58,7 +54,7 @@ namespace SPIXI
             }
         }
 
-        /** ★ S9 A3 #1173 (8): the one constructor the Downloads entries use — the dialog on desktop, the page elsewhere. */
+        /** The one constructor for the Downloads entries: the dialog on desktop, the page elsewhere. */
         public static DownloadsPage create(string? highlight = null)
         {
             bool desktop = DeviceInfo.Platform == DevicePlatform.WinUI || DeviceInfo.Platform == DevicePlatform.MacCatalyst;
@@ -81,7 +77,7 @@ namespace SPIXI
             Grid root = new Grid { BackgroundColor = dialogScrim };
             BoxView scrim = new BoxView { Color = Colors.Transparent, HorizontalOptions = LayoutOptions.Fill, VerticalOptions = LayoutOptions.Fill };
             TapGestureRecognizer tap = new TapGestureRecognizer();
-            tap.Tapped += (s, e) => onBack();   // click-out closes (the light-dismiss grammar)
+            tap.Tapped += (s, e) => onBack();   // a click outside the card closes
             scrim.GestureRecognizers.Add(tap);
             Border card = new Border
             {
@@ -148,7 +144,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:downloadsoverlay:", StringComparison.Ordinal))
             {
-                // L3: display-state only, no payload — the homeoverlay/cdoverlay grammar.
+                // display state only, no payload (the form of homeoverlay / cdoverlay)
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
             else if (current_url.Equals("ixian:back", StringComparison.Ordinal))
@@ -157,22 +153,21 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:open:"))
             {
-                // Q1-② (#267): traversal guard — the WebView supplies a NAME only;
-                // resolveDownloadPath rejects anything that escapes the Downloads
-                // root (security-review MAJOR, user-reachable since #264/S8).
+                // The WebView gives a NAME only; resolveDownloadPath refuses a name that leaves the
+                // Downloads folder.
                 string file_name = downloadNameFromUrl(e.Url, current_url, "ixian:open:");
                 string path = TransferManager.resolveDownloadPath(file_name);
                 if (path != null && File.Exists(path))
                 {
-                    // Q1 review (#266/#267 loop): an in-use / permission-denied file must not
-                    // throw out of the navigation handler.
+                    // A file that is in use, or with no permission, must not throw out of the navigation
+                    // handler.
                     try
                     {
                         SFileOperations.open(path);
                     }
                     catch (Exception ex)
                     {
-                        Logging.warn("Exception while opening a download: " + ex.GetType().Name);   // ★ S16 (#1320 F8): the type — the message can carry the path
+                        Logging.warn("Exception while opening a download: " + ex.GetType().Name);   // the type only: the message can carry the path
                     }
                 }
             }
@@ -182,21 +177,20 @@ namespace SPIXI
                 string path = TransferManager.resolveDownloadPath(file_name);
                 if (path != null && File.Exists(path))
                 {
-                    // Q1 review (#266/#267 loop): a locked / read-only file threw out of the
-                    // navigation handler.
+                    // A locked or read-only file must not throw out of the navigation handler.
                     try
                     {
                         File.Delete(path);
-                        SingleChatPage.noteFileDeleted();   // ★ photo1a PO-5: a running chat load re-checks its file rows
-                        ChatMediaStore.deleteSource(path);   // ★ photo1a PO-3 / PO-6: the file left this device — what was kept from it goes too, whatever message it was (C#'s resolved path; never throws)
+                        SingleChatPage.noteFileDeleted();   // a chat load that runs tests its file rows again
+                        ChatMediaStore.deleteSource(path);   // the file left this device: what was kept from it goes too, for every message (the path that C# resolved; never throws)
                     }
                     catch (Exception ex)
                     {
-                        Logging.warn("Exception while deleting a download: " + ex.GetType().Name);   // ★ S16 (#1320 F8): the type only
+                        Logging.warn("Exception while deleting a download: " + ex.GetType().Name);   // the type only
                     }
                 }
-                // Q1 review (#266/#267 loop): refresh UNCONDITIONALLY — a rejected name or a
-                // failed delete previously left the list stale and silent.
+                // Load the list again in EVERY case: after a refused name or a failed delete too, the list
+                // must show what is there.
                 onLoad();
             }
             else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
@@ -213,17 +207,12 @@ namespace SPIXI
             // Deprecated due to WPF, use onLoad
         }
 
-        // Q1 review (#266/#267 loop): the download file name is PEER-SUPPLIED. onNavigating
-        // decodes the url with HttpUtility.UrlDecode, which is FORM decoding: a literal '+'
-        // becomes a space, and a percent-escaped decoy ("report%2Epdf") decodes onto a
-        // DIFFERENT real file ("report.pdf") — Open/Delete would then act on a file the
-        // confirm dialog never named. Take the name off the RAW url with
-        // Uri.UnescapeDataString (%xx only). Fall back to the decoded url if a platform hands
-        // back an already-normalized url without the raw prefix. The traversal guard
-        // (TransferManager.resolveDownloadPath) still runs on the result, so "..%2f" stays
-        // rejected (fail-closed). Mirrors SettingsPage.downloadNameFromUrl.
-        // ★ CONTRACT (Q1 re-review): the shell percent-encodes the name (downloads.html:
-        // encodeURIComponent) — that is the OTHER half of this fix. Decode EXACTLY ONCE.
+        // The name of a download comes from a PEER, and Open / Delete must act on exactly the file that the
+        // page showed. The page encodes the name with encodeURIComponent, and it is decoded here ONE time,
+        // from the RAW url, with Uri.UnescapeDataString (%xx only). The decoded url of onNavigating is only
+        // the fallback, for a platform that gives no raw prefix (HttpUtility.UrlDecode is FORM decoding: a
+        // '+' becomes a space). resolveDownloadPath still tests the result.
+        // SettingsPage.downloadNameFromUrl is the same.
         private static string downloadNameFromUrl(string raw_url, string decoded_url, string prefix)
         {
             if (raw_url != null && raw_url.StartsWith(prefix, StringComparison.Ordinal))
@@ -234,7 +223,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.warn("Could not unescape a download file name: " + ex.GetType().Name);   // ★ S16 (#1320 F8): the type — the message can carry the name
+                    Logging.warn("Could not unescape a download file name: " + ex.GetType().Name);   // the type only: the message can carry the name
                 }
             }
             return decoded_url.Substring(prefix.Length);
@@ -244,11 +233,8 @@ namespace SPIXI
         {
             Utils.sendUiCommand(this, "clearFiles");
 
-            // Q1 review (#266/#267 loop): Directory.Exists guard — mirrors
-            // SettingsPage.loadDownloads. Nothing in the tree creates the Downloads folder,
-            // so on a device that never completed an incoming transfer EnumerateFiles threw
-            // DirectoryNotFoundException out of OnAppearing (DownloadsPage is the only
-            // downloads path on mobile / an old exe). The shell just shows its empty state.
+            // EnumerateFiles throws for a folder that is not there, and the Downloads folder is there
+            // only after an incoming transfer. The page then shows its empty state.
             if (!Directory.Exists(TransferManager.downloadsPath))
             {
                 return;
@@ -256,31 +242,26 @@ namespace SPIXI
 
             foreach (var path in Directory.EnumerateFiles(TransferManager.downloadsPath))
             {
-                // iOS-55/#328 (W1 class): raw epoch seconds — the downloads component
-                // numeric-detects and formats via formatTxTimestamp/docLocale; the old
-                // DateTime.ToString() was the .NET culture, never the app language.
+                // The time as raw epoch seconds: the page formats it for the app language.
                 Utils.sendUiCommand(this, "addFile", Path.GetFileName(path), new DateTimeOffset(File.GetCreationTime(path)).ToUnixTimeSeconds().ToString());
             }
         }
 
         private void onLoad()
         {
-            // ★ Session H review (auditor B MINOR-2, the #337 lesson ContactDetails wrote
-            // down): the shell mirror starts CLOSED on a fresh document — a stale true
-            // from a torn-down document would swallow hardware back for ever.
-            // ⚠ reviewer NIT-3: onLoad also runs MID-SESSION (post-delete refresh,
-            // OnAppearing), not only at boot — safe, because the delete confirm's own
-            // deferred mirror push converges to 0 in the same task, but "fresh document"
-            // is not what every call site means.
+            // The mirror of the page's overlay state starts CLOSED for a fresh document: an old `true` of
+            // a document that is gone would take hardware Back for ever. onLoad also runs in the middle of
+            // a session (after a delete, at OnAppearing): that is safe, because the confirm of the delete
+            // reports its closed state itself.
             shellOverlayOpen = false;
             if (dialogMode)
             {
-                // ★ S9 A3 #1173 (8) (🟡 a NEW push, agreed with B2): the shell shows ✕ instead of ← and sends ixian:back on ✕ / Esc
+                // the page shows ✕ in place of ← and sends ixian:back at ✕ or Esc
                 Utils.sendUiCommand(this, "setPresentation", "dialog");
             }
             loadFiles();
 
-            // ★ #1166 V-3 (#1154): one-shot — after the list it names (the shell waits for its own settle)
+            // one time, after the list that it names (the page waits until its list is settled)
             if (highlightName != null)
             {
                 string name = highlightName;
@@ -300,15 +281,13 @@ namespace SPIXI
 
         private void onBack()
         {
-            // #264 (S8): DownloadsPage is now presented via pushPageLoaded from the
-            // Account hub (overlay/pinned pane) — popPageAsync routes an overlay's
-            // back to closeOverlay and a nav-pushed page to PopAsync. (No modal
-            // presentation remains — both presenter branches use pushPageLoaded.)
+            // The page is presented with pushPageLoaded (an overlay or a pinned pane): popPageAsync sends
+            // the Back of an overlay to closeOverlay and the Back of a pushed page to PopAsync.
             popPageAsync();
         }
 
-        /* ★ #715: HomePage asks this BEFORE closeTopOverlay — on mobile this page is a
-         * HomePage overlay and never receives OnBackButtonPressed itself. Same rule, one home. */
+        /* HomePage asks this BEFORE closeTopOverlay: on a phone this page is an overlay of HomePage and never
+         * gets OnBackButtonPressed itself. The same test as in OnBackButtonPressed. */
         public override bool routeShellBack()
         {
             if (shellOverlayOpen && pageLoaded)
@@ -321,10 +300,8 @@ namespace SPIXI
 
         protected override bool OnBackButtonPressed()
         {
-            // L3: a shell overlay (the three settingsConfirm dialogs this screen can open)
-            // consumes back before the page pops — the order every native surface keeps.
-            // ★ review N-3: same predicate as routeShellBack — a not-yet-loaded document
-            // must not swallow back and queue a push at nobody.
+            // An open dialog of the page takes Back before the page pops (the test of routeShellBack). A
+            // document that is not loaded yet must not take Back.
             if (shellOverlayOpen && pageLoaded)
             {
                 Utils.sendUiCommand(this, "downloadsBack");

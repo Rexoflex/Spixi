@@ -49,12 +49,11 @@ public class SpixiWebChromeClient : WebChromeClient
             _renderer = null;
 
     }
-    /* ★ S16 (#1313 MAJOR #9, P07): no more grant-all (it handed the camera AND the microphone to every WebView, the
-     * mini-app and chat included). One pure rule, SPIXI.S16SecRules.captureRefusal: VIDEO capture only, only for the
-     * WebView marked as the QR scan page in C# (ScanPage.xaml; a host this code cannot identify, or the mini-app, is
-     * untrusted), never from an http(s) origin. ★ #46 r1 (R1-M1): the marker, not the document — on Android every
-     * shell's WebView.Url is "about:blank" (LoadDataWithBaseURL), and a file name proves nothing. Anything else is
-     * denied, and a throw denies too. The log carries the fixed reason word only. */
+    /* Capture for the QR scan page only. One pure rule decides, SPIXI.S16SecRules.captureRefusal: VIDEO capture only,
+     * only for the WebView that ScanPage marked and registered in C# (a host that cannot be identified, and the mini
+     * app, are not trusted), never from an http(s) origin. The marker and not the document: on Android the WebView.Url
+     * of every page is "about:blank" (LoadDataWithBaseURL), and a file name proves nothing. Everything else is denied,
+     * and a throw denies too. The log has the fixed reason word only. */
     [TargetApi(Value = 21)]
     public override void OnPermissionRequest(PermissionRequest? request)
     {
@@ -89,34 +88,12 @@ public class SpixiWebChromeClient : WebChromeClient
     }
 
 #if SPIXI_DEV_COEXIST
-    /* ★ Session J (#753/#754): THE WEBVIEW CONSOLE REACHES THE LOG — dev builds only. Damir's
-     * first working capture carried every C# stamp ([CDPERF] chat …, [DEVSEED], [L14]) and NOT
-     * ONE line from the shells: this WebView build forwards console messages to logcat at no
-     * level, so the shell half of the chat-open instrument ([CDPERF] chat-shell) and the whole
-     * [KBTRAY] set stayed blind. The chrome client hands every console message to Ixian's
-     * Logging (which the dev build mirrors to logcat, App.xaml.cs) under a fixed [WEBVIEW] tag
-     * with the console level and the source line. Store builds have no symbol, no override —
-     * the default client is what it always was.
-     * ⚠ This renderer serves EVERY WebView, the mini-app one included (MiniAppPage.xaml
-     * ClassId="miniapp", third-party code — #265). Its console is NOT forwarded: a publisher's
-     * page must not be able to write lines into the app's log, dev build or not. Only the
-     * shells' own words reach here, and each line is capped.
-     *
-     * ★ handover sweep O-22, ESTABLISHED BY READING THE csproj, NOT ASSUMED. This mirror is
-     * NOT Debug-only. `Spixi.csproj` defaults `SpixiDevCoexist` to true only on the Debug
-     * configuration, but `SPIXI_DEV_COEXIST` is defined for ANY configuration where that
-     * property is true, and the csproj itself sanctions `-p:SpixiDevCoexist=true` on a
-     * "real-behaviour Release test build". A store Release build never passes the property and
-     * so never carries this override; an opted-in Release build does. Two things follow, and
-     * both are done below rather than argued away:
-     *   1. the host test FAILS CLOSED. `_renderer?.Element?.ClassId != "miniapp"` also passed
-     *      when `_renderer` was null, because null is not "miniapp" — a WebView this code
-     *      cannot identify was forwarded. It must be identified as one of ours first.
-     *   2. the message is SANITISED, not merely capped. A cap does not stop page script from
-     *      writing a newline and forging whole `[WEBVIEW]` lines into `ixian.log`, and it does
-     *      not stop a shell line from carrying a wallet address. `SPIXI.Utils.logSafe` closes
-     *      the line break and redacts address-shaped tokens, and the 400-character cap and
-     *      its "…" cut marker are kept exactly as they were. */
+    /* The console of OUR pages goes to the app log under a fixed [WEBVIEW] tag, with the level and the source line.
+     * Only in a build with SPIXI_DEV_COEXIST: the Debug configuration, and a Release build that sets
+     * -p:SpixiDevCoexist=true (Spixi.csproj). A store build has no such override.
+     * This renderer serves EVERY WebView. The console of a mini app is NOT forwarded: third-party code must not write
+     * lines into the app's log. The host test fails closed (a WebView that cannot be identified is not forwarded),
+     * and the message goes through Utils.logSafe (no line break, no address) and a cap of 400 characters. */
     public override bool OnConsoleMessage(ConsoleMessage? consoleMessage)
     {
         try
@@ -125,8 +102,8 @@ public class SpixiWebChromeClient : WebChromeClient
             bool ourHost = element != null && element.ClassId != "miniapp";
             if (consoleMessage != null && ourHost)
             {
-                // logSafe with no clamp (flatten + redact), then the #754 cap and its cut
-                // marker, so the line still says when it was truncated.
+                // logSafe with no clamp (line breaks out, long tokens redacted), then the cap of 400 with its "…"
+                // mark, so that the line still says that it was cut.
                 string msg = SPIXI.Utils.logSafe(consoleMessage.Message() ?? "", 0);
                 if (msg.Length > 400) msg = msg.Substring(0, 400) + "…";
                 // A media URL carries its grant token: the source of such a line is logged as one fixed word.
@@ -174,8 +151,9 @@ public class SpixiWebViewClient : WebViewClient
         return base.ShouldInterceptRequest(view, request);
     }
 
-    /* THE MEDIA ORIGIN (#1642). With ImgurlFlags.MediaOrigin ON every request for the media host ends here (OFF: the URL gate blocks it as before), before the URL gate above and for every WebView:
-     * the bytes that MediaGrants holds for THIS client's own MAUI WebView under exactly this URL, else a 404 with an empty body.
+    /* The media origin. With ImgurlFlags.MediaOrigin ON every request for the media host ends here, before the URL gate of
+     * ShouldInterceptRequest and for every WebView (OFF: the URL gate blocks it as before). The answer is the bytes that
+     * MediaGrants holds for THIS client's own MAUI WebView under exactly this URL, else a 404 with an empty body.
      * It never calls the base and never reaches the network; it reads no file (the bytes are C#'s own JPEG, held by the
      * grant). A mini app's WebView and a client with no renderer have no server, so they get the 404. Runs on a WebView IO
      * thread: a throw here would end the app, so any failure is the 404 too. No log line. */
@@ -194,7 +172,7 @@ public class SpixiWebViewClient : WebViewClient
 
     bool _refusedLogged;
 
-    /* The mini app bridge listens to the main page only (private note, 2960): SPIXI.MiniAppBridgeRules.refuse decides.
+    /* The mini app bridge listens to the main page only: SPIXI.MiniAppBridgeRules.refuse decides.
      * Everything else goes to the base method. */
     [System.Runtime.Versioning.SupportedOSPlatform("android24.0")]
     public override bool ShouldOverrideUrlLoading(AWebView? view, IWebResourceRequest? request)
@@ -296,36 +274,18 @@ public class SpixiWebview(Context context) : AWebView(context), InputConnectionC
         {
             string url = inputContentInfo.LinkUri.ToString();
 
-            /* ★★ #716 (Damir on device, 2026-08-30 — the Samsung Keyboard toast "Can't add images
-               to Spixi through clipboard or Samsung Keyboard"): #684 fixed the regex, but the
-               page lookup below read the NAVIGATION STACK's last page — and on mobile the
-               conversation is a HomePage OVERLAY (#225), so `p` was HomePage, the branch never
-               ran, processed stayed false, and the keyboard reported the failure. The chat is
-               resolved from the overlay stack first, the navigation stack second. */
+            /* The chat page. On a phone the conversation is an overlay of HomePage, and the last page of the
+             * navigation stack is then HomePage: the overlay first, the navigation stack second. */
             Page p = SpixiContentPage.getTopOverlay() as SingleChatPage
                 ?? App.Current.MainPage.Navigation.NavigationStack.Last();
             if (p != null && p.GetType() == typeof(SingleChatPage))
             {
-                /* ★★ #684 (Session F): THE GIF KEYBOARD DEFECT WAS HERE, NOT IN THE PICKER
-                   AND NOT IN THE COMPOSER.
-                   The old pattern was  ^https://[A-Za-z0-9]+\.(tenor|giphy)\.com/…  — the
-                   `[A-Za-z0-9]+\.` REQUIRES a subdomain. Gboard sets LinkUri to the GIF's
-                   SHARE page, and those are bare-domain:
-                       https://tenor.com/view/happy-dance-gif-12345678      → REJECTED
-                       https://giphy.com/gifs/excited-yay-l0HlvtIPzPdt2usKs → REJECTED
-                       https://media.tenor.com/abc/happy.gif                → matched
-                   So every GIF picked from the keyboard fell through with processed=false
-                   and was SILENTLY DROPPED. That is the "the GIF keyboard does nothing"
-                   report. It is not a paste/clipboardData problem — this path never reaches
-                   the WebView's paste handler at all.
-                   ⚠ The subdomain is now OPTIONAL, not unanchored: `([A-Za-z0-9-]+\.)*` must
-                   end at a literal dot, so `eviltenor.com` still fails, and `tenor.com.evil.com/x`
-                   fails too (after `.com` the pattern demands `/`). Hyphens are allowed because
-                   real CDN labels carry them.
-                   ⚠ Utils.IsAllowedURL carries a SEPARATE copy of the old pattern. It is the
-                   NAVIGATION allowlist, a different question, and it is deliberately NOT
-                   widened here — loosening what the WebView may navigate to is a security
-                   decision, not a GIF fix. */
+                /* A GIF from the keyboard: LinkUri is the SHARE page of the GIF, and those have no subdomain
+                 * (https://tenor.com/view/…, https://giphy.com/gifs/…). So the subdomain is OPTIONAL here:
+                 * `([A-Za-z0-9-]+\.)*` must end at a literal dot, so "eviltenor.com" fails, and so does
+                 * "tenor.com.evil.com/x" (after ".com" the pattern needs "/"). Utils.IsAllowedURL has its own,
+                 * narrower pattern: it is the allowlist of what a WebView may LOAD, and it is not made wider
+                 * for this. */
                 string rx_pattern = @"^https://([A-Za-z0-9-]+\.)*(tenor|giphy)\.com/[A-Za-z0-9_/=%\?\-\.\&]+$";
 
                 if (Regex.IsMatch(url, rx_pattern))
@@ -337,8 +297,8 @@ public class SpixiWebview(Context context) : AWebView(context), InputConnectionC
         }
         else
         {
-            // #716: log WHAT the keyboard offered, so a provider that ships only a content
-            // URI (no link) can be told apart from a provider we simply do not handle yet.
+            // Log WHAT the keyboard offered, so that a provider with a content URI only (no link) can be told
+            // from a provider that is not handled.
             Logging.error("Error adding keyboard content, LinkUri is null (mime: {0}, content: {1})",
                 inputContentInfo.Description?.GetMimeType(0) ?? "?", inputContentInfo.ContentUri != null ? "yes" : "no");
         }
@@ -522,17 +482,9 @@ public class SpixiWebviewRenderer2 : ViewRenderer<Microsoft.Maui.Controls.WebVie
 #pragma warning restore CA1416, CA1422 // Validate platform compatibility
 #pragma warning restore 618
 
-            /* AND-19 (#334): Android twin of the WinUI WebView2.DefaultBackgroundColor
-             * mask (SpixiContentPage:139) — the engine's WHITE base layer paints on
-             * every not-yet-composited frame (overlay/Account transitions; brutal in
-             * dark mode). Transparent drops the base layer so whatever is painted
-             * BENEATH shows through: the MAUI-level _webView.BackgroundColor =
-             * pageSurfaceColor (applyPageSurfaceColor, set at loadPage AND on theme
-             * reload) lands on this renderer's ViewGroup under the native WebView.
-             * Mini-apps keep the engine white base: third-party publisher pages
-             * assume a white default — a dark surface bleeding through CSS-less
-             * mini-app content would break them (same trust split as the
-             * DomStorageEnabled gate below). */
+            /* The WebView is transparent, so that a frame that is not composed yet shows the surface colour of
+             * the page (the MAUI BackgroundColor, set at loadPage and at a theme change) and not the engine's
+             * WHITE base layer. A mini app keeps the white base: third-party pages assume a white default. */
             if ((e.NewElement ?? Element)?.ClassId != "miniapp")
                 webView.SetBackgroundColor(global::Android.Graphics.Color.Transparent);
 
@@ -553,27 +505,11 @@ public class SpixiWebviewRenderer2 : ViewRenderer<Microsoft.Maui.Controls.WebVie
 
             webView.Settings.CacheMode = CacheModes.NoCache;
             webView.Settings.DatabaseEnabled = false;   // WebSQL — deprecated, unused, stays off
-            /* AND-9 (#331, first Android walk 2026-08-11): the redesign RUNS ON
-             * localStorage (drafts · rating snooze · backup stamp · landtab ·
-             * pins · mentions-seen · chat prefs/textscale · scan grant — the
-             * spixi.* family, C-9-verified persistent on iOS/desktop) and Android
-             * WebView ships DOM storage DISABLED by default; this legacy `false`
-             * kept it off explicitly, so every one of those features silently
-             * reset per page load: rating prompt on EVERY chat exit, drafts
-             * vanishing, "not backed up yet" after a backup, Account exits
-             * landing on the stale tab (the #314 landtab fix reads storage).
-             * Same-origin note: all shells load off the same assets base URL —
-             * one origin, exactly like file:// elsewhere (#308 cross-page leg).
-             *
-             * #334 (security MAJOR #4, Android leg): the #331 flip is scoped to
-             * TRUSTED surfaces only. The mini-app WebView (MiniAppPage — third-
-             * party publisher code, ClassId="miniapp") rides this same renderer
-             * and the ONE file:// storage partition; DOM storage ON there hands
-             * untrusted code read/write on the whole spixi.* family (drafts =
-             * own message plaintext). Mini-apps never had DOM storage (the flag
-             * was false app-wide until #331) — their sanctioned persistence is
-             * the SDK bridge (ixian:getStorageData/setStorageData →
-             * Node.MiniAppStorage), untouched. */
+            /* DOM storage is ON for our pages: they keep the spixi.* keys in localStorage (drafts, pins, chat
+             * preferences …), and the Android WebView has it OFF by default. Our pages load from one base
+             * URL, so they are one origin. It stays OFF for the mini-app WebView (ClassId="miniapp"):
+             * third-party code in the same storage could read and write those keys, and a draft is the
+             * user's own unsent text. A mini app keeps its data through the storage commands of its bridge. */
             webView.Settings.DomStorageEnabled = (e.NewElement ?? Element)?.ClassId != "miniapp";
 
             webView.FocusChange += (sender, args) =>

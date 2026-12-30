@@ -15,7 +15,7 @@
 import { norm, sha, count, failing, body, withoutMac, csTexts, switchFacts } from '../pins-macshare/kit.mjs';
 
 const PAGE_F = 'Spixi/Pages/Scan/ScanPage.xaml.cs', SCAN_F = 'Spixi/Platforms/MacCatalyst/SMacQrScanner.cs';
-const BASE_PAGE = '288745fdff0e95225be1683f2a8ad25b7e8a50b53253017ef0a797e9cfec1632';   // the base 1e55b66d, comments in, white space folded
+const BASE_PAGE = 'f935b9e87bdc50fe96f20e4a63338ac7332ac8e947fb57715764f12cbb1d9b30';   // the base 1e55b66d, comments in, white space folded; re-based by clean4: comments in new words (no code token changed: token-equal); was 288745fdff0e…
 const HOOK = '{ #if MACCATALYST if (MacScanFlags.NativeScan && !macScanAsked) { macScanAsked = true; Spixi.SMacQrScanner.show(macScanHost, onMacScan, why => IXICore.Meta.Logging.warn("[MACSCAN] " + why)); } #endif }';
 const HOST = '{ bool front = !macClosed && Navigation.ModalStack.Count == 0 && System.Linq.Enumerable.LastOrDefault(Navigation.NavigationStack) == this && (Application.Current as global::Spixi.App)?.isAppLockActive != true; return front ? Handler?.PlatformView as UIKit.UIView : null; }';
 const TEXT = '{ if (text == null) { OnBackButtonPressed(); return; } try { processQRResult(text); } catch (Exception ex) { IXICore.Meta.Logging.warn("Exception while processing a scan result: " + ex.GetType().Name); } }';

@@ -1510,3 +1510,8 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #3411 | WORDS only: the comments of `LaunchPage*`, `LockPage` and `App.xaml.cs` say what and why; each latch says when it is set and cleared; the warnings of the lock, the password parses and the restore stay. The token proof for each commit. Hashes and neighbour lines of three pins have their new words. |
 | #3412 | The review. |
+
+### Clean C# for the reviewer: four shared files and ten pages (`clean4`, 2026-12-29, #3381, L480, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3381 | WORDS only: the comments of `Utils.cs`, `iOSWebViewHandler.cs`, `WebViewRenderer.cs`, `VoIPManager.cs` and ten pages say what and why; the token proof for each commit. Four hashes that hold comments have one new value; the words that a pin or `gate-diff` reads are kept. The review. |

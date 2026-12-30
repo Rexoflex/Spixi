@@ -161,7 +161,7 @@ export default async function (h) {
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const MAP_F = 'Spixi/Pages/MiniApps/MiniAppPage.xaml.cs';
   const BASE_REST = 'd5dc5023260322b7d4bf17425c96dc73840a918b5edf7977df27562425ad60ae';   // k4: restOfHandleAction(base 14ae57f2)
-  const BASE_FILE = '8db7b4a44bca3e6bc9f2afd2e3e54e4f181fef4c36889af4d079c5f1c78d05d2';   // k5: fileOutsideHandleAction(base 14ae57f2)
+  const BASE_FILE = '33d4df42727b84a8d89f7ea27d5fa6dd395393880fb6dc8620ea3554d5b69154';   // k5: fileOutsideHandleAction(base 14ae57f2); re-based by clean4: comments in new words (no code token changed: token-equal); was 8db7b4a44bca…
   const RULES_WHOLE = '1caddfbdcf4c4031f112a48d01eb1ed3bd6f74e5d5483a4ffc33f3386b07b8cc';   // k6: rulesView(FixB3Rules.cs) at the reviewed text (fixer-12, #46 r1 S M-1)
   const GUARD_TESTS = 9;   // k6: the [TestMethod]s of FixB3GuardTests.cs (8 of builder-a + 1 of fixer-12)
 

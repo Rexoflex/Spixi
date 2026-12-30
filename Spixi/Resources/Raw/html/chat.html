@@ -7398,7 +7398,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     copyText,                // ★ #993: the shared copy with the file:// fallback (menu Copy)
     formatLastSeen,          // ★ #1103: "last seen …" (the header sub-line when the contact is not online)
     stripFormat,             // ★ S20 F (#1378): quote / strip excerpts drop the marks
-    createAgentChat, createChatThreads,
+    createAgentChat, createChatThreads, createAgentWork,
   } = window.Spixi;
 
   /* —— W5 chat pattern STYLE (Damir 2026-08-12) ——————————————————————————————
@@ -7532,6 +7532,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   window.addEventListener('storage', (e) => {
     if (!e.key || Object.values(PATTERN_PREF_KEYS).indexOf(e.key) >= 0) refreshPatternPrefsIfChanged();   // ★ S17 C: every key of the ladder
+    if (e.key && e.key === draftKey() && e.newValue === null) { early = []; heldSaved = false; }   // another page deleted the history: a text that waits for its thread goes too
   });
   window.addEventListener('focus', refreshPatternPrefsIfChanged);
   document.addEventListener('visibilitychange', () => {
@@ -7572,19 +7573,19 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   const agentChat = createAgentChat({
     root: document.documentElement, getLog: () => box, getName: identityTitle, getAddress: () => identity.address, getStrings: () => window.SL, getComposer: () => composerEl,
     send: (verb) => bridge.send(verb),
-    paint(fn) {
-      const end = firstRenderDone && nearBottom();
-      fn();
-      if (!firstRenderDone) return;   // the first render places it
-      keepTypingLast();
-      if (end) pinLogEnd();
-      scheduleComposerFade();
-    },
+    paint: agentPaint, atEnd: logAtEnd, pin: () => pinLogEnd(),
     onChange(look) { renderTopbar(); if (look && firstRenderDone) renderLog(); },
-    atEnd: () => performance.now() >= smoothJumpUntil && (performance.now() < toEndUntil || logEndTop() - box.scrollTop < 24),
-    pin: () => pinLogEnd(),
     copyFailed,
   });
+  function logAtEnd() { return performance.now() >= smoothJumpUntil && (performance.now() < toEndUntil || logEndTop() - box.scrollTop < 24); }
+  function agentPaint(fn, end = firstRenderDone && nearBottom()) {
+    fn();
+    if (!firstRenderDone) return;   // the first render places it
+    keepTypingLast();
+    if (end) pinLogEnd();
+    scheduleComposerFade();
+  }
+  const agentWork = createAgentWork({ getLog: () => box, getRow: (id) => rows.get(id), getComposer: () => composerEl, getStrings: () => window.SL, send: (verb) => bridge.send(verb), say: (text) => saidRegion._say('', text), paint: (fn) => agentPaint(fn, logAtEnd()), onLine: () => hideTyping() });
   /* the threads of a 1:1 chat (chat-threads.js): the title says which one is here, the panel of the bot rooms lists them */
   const threads = createChatThreads({
     getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel,
@@ -7856,7 +7857,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   // Bot channel selector state — declared BEFORE the topbar renderer because the
   // channel-as-title (Option A) reads channelState during the first synchronous
   // paint (see the bot-channel bridge-protocol note further down).
-  const channelState = { has: false, index: 0, name: '', icon: '', unread: false };
+  const channelState = { has: false, index: 0, said: 0, name: '', icon: '', unread: false };   // index: also a tap that C# has not answered yet; said: C#'s word
   let channelList = [];               // accumulated per open, from addChannelToSelector
   let channelDropdown = null;         // top-anchored selector overlay (open = non-null)
   let channelSheetBody = null;        // the live channel list inside the panel
@@ -8684,11 +8685,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   // so this must re-add it whenever typing is ACTIVE (audit M3: the old
   // parentNode===box guard could never re-append a just-cleared pill).
   function keepTypingLast() {
-    agentChat.keep();
+    agentChat.keep(); agentWork.keep();
     if (typingActive && typingRow) box.append(typingRow);
   }
   let typingWho = '';
-  function showTyping(who, nick) {
+  function showTyping(who, nick) { if (agentWork.on) return;   // the line says more
     /* ★ C21 (Session AD): the typist rides the push (address + nick, rooms only, never
        blind). Name from the nick → this shell's roster maps → the truncated address;
        a 1:1 (or an old exe) names nobody. The pill is REBUILT when the typist changes
@@ -10878,7 +10879,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     /* ★ Damir F5, 2026-08-28. Reached ONLY here: a group, my own message, a known
        roster of two or more, and not one receipt of any kind. Every other empty case
        returned above, where we have no honest answer to give. */
-    if (!parts.length) return receiptsOff ? '' : (s.noneSeenYet || 'Nobody has seen this yet');
+    if (!parts.length) return receiptsOff ? '' : (s.noneSeenYet || 'No read receipts yet');
     return parts.join(' · ');
   }
 
@@ -11450,7 +11451,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       strings: s,
       onCopy: (n, okCopy) => {
         if (!okCopy) {
-          showToast({ text: s.copyFailed || 'Couldn’t copy. Select the address text instead', tone: 'error', host: overlayHost, strings: s });
+          showToast({ text: n === 1 ? (s.copyMessageFailed || 'Couldn’t copy this message.') : (s.copyMessagesFailed || 'Couldn’t copy the messages.'), tone: 'error', host: overlayHost, strings: s });
           return;
         }
         showToast({
@@ -12266,6 +12267,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* #528: in-chat Request — the #139 amount sheet (peer known, no balance guard).
    * ONE verb per request (`ixian:sendrequest:<addr>:<amount>`, the W8 grammar on
    * SingleChatPage now); the request-out card arrives via the normal push. */
+  let requestCtrl = null;                              // the sheet that waits for sendRequestResult
   function openRequestForPeer() {
     // ★★ ONE PREDICATE (round 2, MAJOR-2) — see openSendTakeover.
     if (!attachFlags().payments || !identity.address) return;
@@ -12278,8 +12280,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       host: overlayHost,
       strings: window.SL || {},
       onRequest: (payload, ctrl) => {
+        requestCtrl = ctrl;
         bridge.send('ixian:sendrequest:' + identity.address + ':' + payload.amount);
-        ctrl.done();                                   // a request is a message — the card push confirms
+        if (!bridge.cap('requestAnswer')) handlers.sendRequestResult('ok');   // an app that sends no answer
       },
     });
   }
@@ -12529,8 +12532,16 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * conversation as end-to-end encrypted + P2P. Copy is i18n-overridable via
    * window.SL; "How it works" opens the security page through the legacy verb. */
   const SECURE_LINK = 'https://www.spixi.io/help-center.html';
+  /* A bot room is public: Core sends its messages with no encryption, so neither sentence of the secure notice is true there.
+     Before setChatMode has answered, the caps say it: C# declares `edit` in every chat but a bot room. */
+  function publicRoom() { return modeKnown() ? mode.isBot : bridge.cap('reply') && !bridge.cap('edit'); }
   function createSecureNotice() {
     const s = window.SL || {};
+    if (publicRoom()) return createSystemNotice({
+      glyph: 'users',
+      title: s.publicRoomTitle || 'Public room',
+      text: s.publicRoomText || 'This is a public room. Messages here are not end-to-end encrypted. The people who run it can read them.',
+    });
     return createSystemNotice({
       title: s.secureNoticeTitle || 'Encrypted. Peer-to-peer. Yours alone.',
       /* ★★ §0 LAUNCH BLOCKER — RULED BY DAMIR, AWAKE, 2026-08-30 00:20.
@@ -12566,7 +12577,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function blindGroupNoticeOn() {
     return modeKnown() && mode.isMulti && (mode.type === 1 || mode.type === 2) && mode.hidesAddresses;
   }
-  let blindNoticeShown = false;
+  /* what the start of the log says about the ROOM: 'public' (in the place of the secure notice) | 'blind' (under it) | '' (the secure
+     notice alone, or older rows that wait above) */
+  function noticeKind() { return showOlder ? '' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
+  let noticeShown = '';
   function createBlindGroupNotice() {
     const s = window.SL || {};
     const title = s.blindGroup || 'Blind group';
@@ -12691,9 +12705,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        appears only once history is exhausted, which is also the demo contract
        (src/demo/chat.html:436-450) and #91's original intent. */
     if (!showOlder) frag.append(createSecureNotice());
-    blindNoticeShown = !showOlder && blindGroupNoticeOn();
-    if (blindNoticeShown) {
-      /* ★ #46 S19 M2: the pair centres as ONE group — the secure notice (appended just above: blindNoticeShown implies
+    noticeShown = noticeKind();
+    if (noticeShown === 'blind') {
+      /* ★ #46 S19 M2: the pair centres as ONE group — the secure notice (appended just above: 'blind' implies
          !showOlder) is marked followed, so its auto margin below goes (chat.html #messages > .c-sysnotice[data-followed]) */
       const secure = frag.lastElementChild;
       if (secure && secure.classList.contains('c-sysnotice')) secure.setAttribute('data-followed', '');
@@ -12969,8 +12983,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     rows.clear();
     if (showOlder) frag.append(buildOlderPill());
     if (!showOlder) frag.append(createSecureNotice());
-    blindNoticeShown = !showOlder && blindGroupNoticeOn();
-    if (blindNoticeShown) {
+    noticeShown = noticeKind();
+    if (noticeShown === 'blind') {
       const secure = frag.lastElementChild;
       if (secure && secure.classList.contains('c-sysnotice')) secure.setAttribute('data-followed', '');
       frag.append(createBlindGroupNotice());
@@ -13911,7 +13925,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
          bridge.exposeAll. Do not add a syncAttachAffordance() call here. */
       mode.answeredFor = identity.address;
       if (chatSelect) chatSelect.refresh();   // ★ Session AE (round-3 MINOR-7, placed by round 4): the bar's Delete reads canDeleteRec through `deletable`, and canDeleteRec reads modeKnown() — so the re-evaluation must come AFTER the answer is recorded, or the first room answer leaves Delete refused until the next render
-      if ((!showOlder && blindGroupNoticeOn()) !== blindNoticeShown) renderLog();   // ★ S19 F11
+      if (noticeKind() !== noticeShown) renderLog();   // ★ S19 F11
       // channel UI is bot-gated (channel-as-title) — re-evaluate on any mode change
       renderTopbar();
       dbg('setChatMode', { type: t, cost, showCost, admin: mode.admin, notificationsString });
@@ -14022,6 +14036,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // no Accept/Decline affordance. markRequestResolved still drops it on accept.
       if (composerLock !== 'incoming') removeRequestPane();
       order = [];
+      logChannel = pageChannel();
       hideTyping();
       typingRow = null;
       // clearMessages marks the START of a load burst (loadMessages, xaml:1110) —
@@ -14328,7 +14343,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
     // C#→JS acks. onChatScreenReady carries the peer address; store it so the
     // avatar hue is identity-stable even before setNickname lands.
-    setAgentChat: agentChat.setAgentChat,
+    setAgentChat: agentChat.setAgentChat, setAgentWork: agentWork.setAgentWork,
     onChatScreenReady(address) {
       refreshPatternPrefsIfChanged();      // ★ Session P: a pre-warmed document re-reads the appearance prefs at attach (text size, pattern, ground)
       if (!firstRenderDone) armFirstPaintFallback();   // ★ Session P: the peer is known now — the spinner may not stick (see armFirstPaintFallback)
@@ -14337,7 +14352,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
                                            // topbar) must never survive into another conversation
       closeSendTakeover();                 // round-2 MINOR: an open money cover must not strand into peer B
       closeMediaSheetIfOpen();             // ★ S9: A's photo batch is cancelled (mediaCancel) — it never goes to B
-      closePayReview();                    // loop r1 B-3 (Batch W): the request-in review sheet sweeps with the compose
+      agentWork.setAgentWork('0'); closePayReview();   // loop r1 B-3 (Batch W): the request-in review sheet sweeps with the compose
       if (identity.address && identity.address !== String(address || '')) { if (sends.length) saveDraft(fieldDraft()); sends = []; early = []; heldSaved = false; }   // a held text stays with ITS chat
       identity.address = address || '';
       identity.avatar = null;              // per-peer reset (desktop reparent); setAvatar (onLoad) re-sets it
@@ -14763,6 +14778,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       const m = String(message || '');
       c.fail(m === '' ? null : m);
     },
+    // The answer to ixian:sendrequest. At 'fail' a native alert has said why: the sheet is free again, with no second text.
+    sendRequestResult(status) {
+      const c = requestCtrl;
+      requestCtrl = null;
+      if (c) { if (String(status) === 'ok') c.done(); else c.fail(''); }
+    },
     // ★ B2: the cancel-invite outcome. 'ok' needs nothing (the card is already the
     // tombstone). 'fail' (not my invite / bot / unknown id) → undo the tombstone, say so.
     cancelInviteResult(id, status) {
@@ -15014,6 +15035,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (u && ((u.length <= VIEWER_URI_MAX && VIEWER_URI_RE.test(u)) || mediaUrlOk(u))) { v.setSrc(u); return; }
       v.setFailed();
       viewerFailedToast();
+    },
+
+    /* savePhotoFailed() — C#'s word that the viewer's Save ended without a saved photo: no file any more, or a write that failed. Silent after a cancel. */
+    savePhotoFailed() {
+      const sl = window.SL || {};
+      showToast({ text: sl.photoNotSaved || 'The photo could not be saved.', host: overlayHost, strings: sl });
     },
 
     /* ★★ A5 #1124 (#1133, 🟡 NEW push, BE ask): setFileThumb(<message id hex>, <data uri>) — the preview of a LOCAL
@@ -15309,7 +15336,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     },
     setSelectedChannel(index, icon, name) {
       channelState.has = true;
-      channelState.index = Number(index) || 0;
+      channelState.index = channelState.said = Number(index) || 0;
       channelState.icon = icon || '';
       channelState.name = name || '';
       newStream();
@@ -15704,9 +15731,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }, { passive: true });
 
   /* —— composer (JS→C# emits) ——————————————————————————————————————————————
-   * send  → ixian:chat:<encodeURIComponent(text)>  (legacy chat.js:409 — chat
-   *         text is the ONE ixian verb that is URI-encoded; native.js otherwise
-   *         composes raw, so we encode here and hand bridge.send the whole cmd).
+   * send  → ixian:chat:<encodeURIComponent(text)>  (native.js
+   *         adds no encoding, so free text is encoded here).
    * typing → ixian:typing, throttled to >1s like legacy (chat.js:423). Legacy
    *         suppresses typing in group chats; mirror that.
    * The field empties at the tap; the text is held until C# answers (holdSend). */
@@ -15798,28 +15824,35 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * that was sent comes back. No answer at all: the page asks again and waits.
    * The saved draft: it goes at the tap (the chats list reads it when C# pushes the new last message, and would show a sent
    * text as "Draft"). A held text enters it when the page asks, and with every later save until the answer (the field loses the
-   * focus, the user types on, the page goes to the background or closes), in front of the user's own words, with the second of the tap
-   * and SENT_END behind it, in signs that have no width and no look. The next open looks for its row in the history: an own row
+   * focus, the user types on, the page goes to the background or closes), in front of the user's own words, with the second of the tap,
+   * the channel or thread that it went to and SENT_END behind it, in signs that have no width and no look (home.html, getDraft, leaves it
+   * out of the chats list). Only that channel answers it: on another one it waits. The next open looks for its row in the history: an own row
    * with this text and not older than the tap = it was sent; none = it goes back to the field; a history that does not go back to the
    * tap = the text stays in the draft until an older page answers it.
    * A row answers a held text by its words and its time: both clocks are this device's (C# stamps an own row when it stores it), so
    * an older message with the same words is no answer. */
   const SEND_ASK_MS = 1000, SEND_ASK_AGAIN_MS = 5000;
   const SENT_END = '\u2063';
-  const HELD_DIGITS = '\u2060\u2061\u2062\u2064';   // the second of the tap, to the base 4
+  const HELD_DIGITS = '\u2060\u2061\u2062\u2064';   // to the base 4: the second of the tap (AT_SIGNS of them), then the channel
+  const AT_SIGNS = 16;
   const HELD_SIGNS = /[\u2060-\u2064]/g;
-  let sends = [];              // { text, at: the second of the tap, ctx: its reply context | null, row: its row came, asked: sent before the last question }
-  let early = [];              // { text, at }: held texts of the document before this one
+  let sends = [];              // { text, at: the second of the tap, ch: its channel or thread, ctx: its reply context | null, row: its row came, asked: sent before the last question }
+  let early = [];              // { text, at, ch }: held texts of the document before this one, and refused ones of another channel; ch null = not known (a mark of an older build, sendChannel): any channel answers it
   let strayRow = false;        // C# sent a link by itself (the GIF key of the keyboard), or the row is a text of signs only (not held): the next clearInput is not for a held text
   let heldSaved = false;       // the saved draft holds a held text
   let sendAskT = 0, sendAskN = 0, sendAskToken = '';
   const tapSecond = () => Math.floor(Date.now() / 1000);
+  let logChannel = 0;          // the channel of the rows on the page
+  const pageChannel = () => (mode.isBot && channelState.has ? channelState.said : threads.shown);   // the one that C# named last
+  const sendChannel = () => (!modeKnown() || (mode.isBot && !channelState.has) ? null : mode.isBot ? channelState.index : threads.words);   // null = not known yet
+  const heldSigns = (n, width) => n.toString(4).padStart(width, '0').replace(/\d/g, (d) => HELD_DIGITS[d]);
+  const heldNumber = (signs) => parseInt([...signs].map((c) => HELD_DIGITS.indexOf(c)).join(''), 4) || 0;
   function heldMark(s) {
-    return s.text.replace(HELD_SIGNS, '') + ' ' + s.at.toString(4).replace(/\d/g, (d) => HELD_DIGITS[d]) + SENT_END;
+    return s.text.replace(HELD_SIGNS, '') + ' ' + heldSigns(s.at, AT_SIGNS) + (s.ch == null ? '' : heldSigns(s.ch, 1)) + SENT_END;
   }
   function heldRead(part) {
     const m = /[\u2060-\u2062\u2064]*$/.exec(part)[0];
-    return { text: part.slice(0, part.length - m.length).trim(), at: parseInt([...m].map((c) => HELD_DIGITS.indexOf(c)).join(''), 4) || 0 };
+    return { text: part.slice(0, part.length - m.length).trim(), at: heldNumber(m.slice(0, AT_SIGNS)), ch: m.length > AT_SIGNS ? heldNumber(m.slice(AT_SIGNS)) : null };
   }
   /* C#'s row of this typed text: C# trims it, and shows a text that is itself quote-shaped as its body only (noteEditAnswer) */
   function sentAs(s, shown, ts) {
@@ -15830,7 +15863,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function armSendAsk(ms) { if (!sendAskT) sendAskT = setTimeout(askSends, ms); }
   function holdSend(text, ctx, at) {
     if (!text.replace(HELD_SIGNS, '').trim()) return;
-    sends.push({ text, at, ctx, row: false, asked: false });
+    sends.push({ text, at, ch: sendChannel(), ctx, row: false, asked: false });
     armSendAsk(SEND_ASK_MS);
   }
   function askSends() {
@@ -15844,7 +15877,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   function noteOwnRow(id, text, ts, quoted) {
     if (!sends.length || model.has(String(id))) return;
-    const fits = sends.filter((x) => !x.row && sentAs(x, text, ts));
+    const all = sends.filter((x) => !x.row && sentAs(x, text, ts)), here = all.filter((x) => x.ch === pageChannel());
+    const fits = here.length ? here : all;   // the same words can wait in two channels
     const s = fits.find((x) => (!!x.ctx || x.text.startsWith('> ')) === quoted) || fits[0];
     if (s) s.row = true;
     else if (ts >= sends[0].at * 1000 && /^(https?:\/\/\S+)?$/.test(String(text).replace(HELD_SIGNS, '').trim())) strayRow = true;
@@ -15858,7 +15892,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function sendAskAnswered(token) {
     if (!sendAskToken || token !== sendAskToken) return false;
     sendAskToken = '';
-    const refused = sends.filter((s) => s.asked && !s.row);
+    const here = (s) => s.ch == null || s.ch === pageChannel();
+    const refused = sends.filter((s) => s.asked && !s.row && here(s));
+    early.push(...sends.filter((s) => s.asked && !s.row && !here(s)));   // back to the field when its channel is on the page again
     sends = sends.filter((s) => !s.asked);
     clearTimeout(sendAskT); sendAskT = 0;
     if (sends.length) armSendAsk(SEND_ASK_MS);
@@ -15877,13 +15913,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     saveDraft(fieldDraft());
   }
   function settleEarly() {
-    if (!early.length) return;
+    if (!early.length || logChannel !== pageChannel()) return;
     const mine = order.map((id) => model.get(id)).filter((r) => r.kind === 'text' && r.direction === 'sent');
     /* Does the history on the page go back to the tap? It is whole; or it holds an older row of mine. A row of the other side can be
        written long before it came in, so it takes five of them. */
     const reaches = (ms) => !showOlder || mine.some((r) => r.ts < ms) || order.filter((id) => model.get(id).ts < ms).length >= 5;
     const back = [];
     early = early.filter((s) => {
+      if (s.ch != null && s.ch !== logChannel) return true;
       const k = mine.findIndex((r) => sentAs(s, r.text, r.ts));
       if (k >= 0) { mine.splice(k, 1); return false; }   // one row answers one text
       if (!reaches(s.at * 1000)) return true;

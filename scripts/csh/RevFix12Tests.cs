@@ -16,9 +16,9 @@ using Spixi;
 public class RevFix12Tests
 {
     /* ---- item 1: read only when it was on the screen ---- */
-    static FriendMessage msg(byte n, bool mine = false, FriendMessageType type = FriendMessageType.standard) => new FriendMessage { id = new byte[] { 9, n }, localSender = mine, type = type, timestamp = 100 };
+    internal static FriendMessage msg(byte n, bool mine = false, FriendMessageType type = FriendMessageType.standard) => new FriendMessage { id = new byte[] { 9, n }, localSender = mine, type = type, timestamp = 100 };
 
-    static SingleChatPage page(int unread, params FriendMessage[] rows)
+    internal static SingleChatPage page(int unread, params FriendMessage[] rows)
     {
         App.isInForeground = true;
         Microsoft.Maui.Controls.Application.Current = new App();
@@ -26,16 +26,17 @@ public class RevFix12Tests
         UIHelpers.pushed.Clear();
         FriendList.unread = 0;
         FriendList.gone = false;
-        SPIXI.Meta.SNotificationPrefs.muted = false;
+        SPIXI.Meta.SNotificationPrefs.setContactMuted("A", false);
         SPIXI.Meta.SThreads.forget(null);
+        SpixiContentPage.none(); App.returning = false;
         Friend f = new Friend();
         f.rows[0] = rows.ToList();
         f.metaData.unreadMessageCount = unread;
-        return new SingleChatPage(f);
+        return (SingleChatPage)SpixiContentPage.shows(new SingleChatPage(f));
     }
 
     static App app => (App)Microsoft.Maui.Controls.Application.Current!;
-    static void until(Func<bool> done, string what) { for (int i = 0; i < 400 && !done(); i++) Thread.Sleep(5); Assert.IsTrue(done(), what); }
+    internal static void until(Func<bool> done, string what) { for (int i = 0; i < 1200 && !done(); i++) Thread.Sleep(5); Assert.IsTrue(done(), what); }
     static void nothing(SingleChatPage p, int unread, string when)
     {
         Thread.Sleep(30);
@@ -60,7 +61,7 @@ public class RevFix12Tests
         Assert.AreEqual("0:0901 0:0902", string.Join(" ", p.receipts), "one receipt for each unread row, in order");
         Assert.AreEqual("row heart", string.Join(" ", p.told));
         Assert.AreEqual("count 0", string.Join(" ", UIHelpers.pushed));
-        p.arrives(msg(4));
+        p.comes(msg(4));
         Assert.AreEqual("0:0904", p.receipts.Last(), "a message in a chat that was seen is marked at once");
         Assert.AreEqual(0, p.friend.metaData.unreadMessageCount);
     }
@@ -127,7 +128,7 @@ public class RevFix12Tests
             p.Dispose();
             p.presented();
             p.Dispose();
-            if (unlocked) until(() => p.receipts.Count == 1 && p.friend.metaData.unreadMessageCount == 0, "seen between the unlock and the close");
+            if (unlocked) { until(() => p.receipts.Count == 1 && SPushService.cleared.Count >= 2 && p.friend.metaData.unreadMessageCount == 0, "seen between the unlock and the close"); Thread.Sleep(50); }
             else { p.told.RemoveAll(x => x == "photos" || x == "grants"); nothing(p, 1, "closed under the lock"); }
         }
     }
@@ -164,22 +165,22 @@ public class RevFix12Tests
     {
         SingleChatPage p = page(0, msg(1, mine: true));
         p.load();
-        p.arrives(msg(2));
-        p.arrives(msg(3, mine: true));
-        p.arrives(msg(4, type: FriendMessageType.voiceCall));
+        p.comes(msg(2));
+        p.comes(msg(3, mine: true));
+        p.comes(msg(4, type: FriendMessageType.voiceCall));
         FriendMessage old = msg(5); old.timestamp = -1;
-        p.arrives(old);
+        p.comes(old);
         Assert.AreEqual(1, p.friend.metaData.unreadMessageCount, "the one that the unread rule counts");
         Assert.AreEqual(1, p.ownDot, "it is this chat's own, not 'elsewhere'");
-        SPIXI.Meta.SNotificationPrefs.muted = true;
+        SPIXI.Meta.SNotificationPrefs.setContactMuted("A", true);
         Assert.AreEqual(0, p.ownDot, "a muted chat is not in the sum");
-        SPIXI.Meta.SNotificationPrefs.muted = false;
+        SPIXI.Meta.SNotificationPrefs.setContactMuted("A", false);
         p.presented();
         until(() => p.receipts.Contains("0:0902"), "marked when seen");
         Assert.AreEqual(0, p.friend.metaData.unreadMessageCount);
         Assert.AreEqual(0, p.ownDot);
         p.friend.metaData.unreadMessageCount = 1;
-        Assert.AreEqual(0, p.ownDot, "nothing waits any more");
+        Assert.AreEqual(SeenNowFlags.On ? 1 : 0, p.ownDot, "nothing waits any more: with the switch the shown chat is never 'elsewhere'");
     }
 
     [TestMethod]

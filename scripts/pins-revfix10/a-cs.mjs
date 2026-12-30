@@ -1,7 +1,7 @@
 /* ==== revfix10 a-cs (P170) — "Backed up" only for a file that was written; a new account has no old date; the system backup's list; Android 7
  * SOURCE TEXT, comment-stripped. The rules, the copy, the date and the list run in the C# harness (scripts/csh/RevFix10Tests.cs); the pages run with the real
  * Ixian-Core in scripts/pins-revfix3/flow-run.mjs, by hand. This module holds the call sites that the cloud gates cannot compile:
- *   s1 stamp    — the date is written in one function, called two times: behind "written" and behind the user's yes; the text of a failure is one key.
+ *   s1 stamp    — the date is written in one function, called two times: behind "written" and behind the user's yes; the text of a failure is one key; the alert waits for a page, and the wait has an end.
  *   s2 android  — Save of a backup waits for the picker AND the copy: its own request code, the copy's result goes to the waiting save (or, after a restart,
  *                 to the same rule), the document that could not be filled is removed.
  *   s3 others   — Windows: the three words of saveAs, no toast, the whole file read before the saver empties its target; iPhone: unknown; Mac: the end of the choice.
@@ -29,7 +29,8 @@ export default async function (h) {
     oneWriter: count(BP, 'Preferences.Default.Set(LAST_BACKUP_PREF') === 2 && count(BP, 'Preferences.Default.Set(LAST_BACKUP_PREF, BackupSaveRules.stamp(Clock.getTimestamp(), account));') === 1,
     sameAccount: BP.includes('private static void recordBackup(string account) { try { if (account != openAccount()) { Logging.info("backup: another account is open now - no stamp"); return; } Preferences.Default.Set('),
     atTheTap: count(BP, 'string account = openAccount(); string outcome = await SFileOperations.shareBackup(') === 2 && count(BP, 'await recordBackupIfSaved(outcome, account);') === 2,
-    alertWaits: BP.includes('while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen) await Task.Delay(500);'),
+    alertWaits: BP.includes('int waited = 0; while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen) { if (') && BP.includes('} await Task.Delay(500); waited += 500; } await Application.Current.MainPage.DisplayAlert('),
+    alertEnds: BP.includes('private const int AlertWaitMs = 15 * 60 * 1000;') && BP.includes('{ if (waited >= AlertWaitMs) { Logging.warn("backup: the alert was dropped (no page, a lock or a question for too long)"); return; } await Task.Delay(500);'),
   });
 
   const save = cut(AF, 'private static async Task<string> saveBackup(string filepath, string title) {', 'public static void shareFile('), end = cut(MA, 'private void endBackupSave(int code, bool picked, Android.Net.Uri? uri) {', 'private static long documentSize(');
@@ -48,16 +49,17 @@ export default async function (h) {
   });
 
   row('s3', 'Windows, iPhone and Mac answer with the same words', {
-    windows: WF.includes('public static Task<string> shareBackup(string filepath, string title) => saveAs(filepath, true);') && WF.includes('if (!backup) try'),
-    wholeFirst: WF.includes('if (backup) { fileStream.CopyTo(whole); whole.Position = 0; } Stream source = backup ? whole : fileStream;') && count(WF, 'SaveAsync(fileName, source, CancellationToken.None)') === 2,
-    iphone: IF.includes('public static async Task<string> shareBackup(string filepath, string title) { await share(filepath, title); return SPIXI.BackupSaveRules.Unknown; }'),
-    mac: MF.includes('{ Task shared = share(filepath, title); await shared; return shared is Task<string> choice ? choice.Result : SPIXI.BackupSaveRules.Unknown; }') && MF.includes('IXICore.Meta.Logging.info(SPIXI.MacSaveRules.logLine(choice, result)); return SPIXI.MacSaveRules.backupAnswer(choice, result); }'),
+    windows: WF.includes('public static Task<string> shareBackup(string filepath, string title) => saveAs(filepath, true);') && WF.includes('if (!callerTells) try'),
+    wholeFirst: WF.includes('if (callerTells) { fileStream.CopyTo(whole); whole.Position = 0; } Stream source = callerTells ? whole : fileStream;') && count(WF, 'SaveAsync(fileName, source, CancellationToken.None)') === 2,
+    iphone: IF.includes('static async Task<string> shareWithAnswer(string filepath, string title) { await share(filepath, title); return SPIXI.BackupSaveRules.Unknown; }'),   // re-based (small2): the body has a name for its two callers
+    twoCallers: [IF, MF].every((t) => t.includes('public static Task<string> shareBackup(string filepath, string title) => shareWithAnswer(filepath, title);')),
+    mac: MF.includes('static async Task<string> shareWithAnswer(string filepath, string title) { Task shared = share(filepath, title); await shared; return shared is Task<string> choice ? choice.Result : SPIXI.BackupSaveRules.Unknown; }') && MF.includes('IXICore.Meta.Logging.info(SPIXI.MacSaveRules.logLine(choice, result)); return SPIXI.MacSaveRules.backupAnswer(choice, result); }'),
   });
 
-  row('s4', 'Save of a photo is the call of before', {
-    call: count(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'SFileOperations.saveFile(path, name, S11MediaRules.imageMimeOf(name));') === 1,
-    path: AF.includes('if (code == MainActivity.SaveFileId) context.SaveFilePath = filepath;') && count(MA, 'SaveFilePath') === 2,
-    code: AF.includes('string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)') && MA.includes('public const int SaveFileId = 1001;'),
+  row('s4', 'Save of a photo has its own code and its own answer, beside those of a backup', {   // re-based (small2)
+    call: count(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'saving = SFileOperations.savePhoto(path, name);') === 1 && AF.includes('saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end); return end.Task;'),
+    path: AF.includes('if (code == MainActivity.SaveFileId) MainActivity.SaveFile = (filepath, end);') && (MA.match(/\bSaveFile\b/g) || []).length === 2,
+    code: AF.includes('string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId, TaskCompletionSource<string>? end = null)') && MA.includes('public const int SaveFileId = 1001;'),
   });
 
   const put = cut(OA, 'private static RestoreMoves.Result putInPlace(', 'return moveResult;');

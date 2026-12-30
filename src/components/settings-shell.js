@@ -1014,7 +1014,7 @@ export function createSettingsHub({
   if (capabilities.globalNotifications && onNotifications) prefs.card.append(settingRow({
     glyph: 'bell',
     label: strings.notifications || 'Notifications', key: 'notifications',
-    sub: strings.notificationsSub || 'Sounds, previews and badges',
+    sub: strings.notificationsSub || 'Sounds and ringtone',
     onClick: () => onNotifications(),
   }).section);
 

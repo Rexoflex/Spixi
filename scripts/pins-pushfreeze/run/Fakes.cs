@@ -86,7 +86,7 @@ namespace IXICore.Meta
         public static void info(string f, params object[] a) => add(f, a); public static void warn(string f, params object[] a) => add(f, a); public static void error(string f, params object[] a) => add(f, a);
     }
 }
-namespace IXICore.Streaming { public enum FriendType { Normal, Group } public class BotInfo { public bool sendNotification; } public class MetaData { public BotInfo? botInfo; } public class Friend { public string? nickname; public bool bot; public FriendType type; public MetaData? metaData; public Address? walletAddress; } public static class FriendList { public static Friend? getFriend(Address a) => new Friend { walletAddress = a }; } }
+namespace IXICore.Streaming { public enum FriendType { Normal, Group } public class BotInfo { public bool sendNotification; } public class MetaData { public BotInfo? botInfo; } public class Friend { public string? nickname; public bool bot; public FriendType type; public MetaData? metaData; public Address? walletAddress; } public static class FriendList { public static bool contactsLoaded = true; public static Friend? getFriend(Address a) => new Friend { walletAddress = a }; } }
 namespace IXICore.Streaming { public static class OfflinePushMessages { public static ulong receivedOfflineMessages; public static bool fetchPushMessages(bool a, bool b) => false; } }
 namespace Spixi { public class MainActivity { } public static class Resource { public static class Drawable { public const int ic_stat_spixi = 1; } } }
 namespace SPIXI.Lang { public static class SpixiLocalization { public static string? _SL(string k) => null; } }

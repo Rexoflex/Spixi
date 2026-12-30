@@ -1,13 +1,27 @@
 /* The agent chat's texts, and the hooks of the threads of a 1:1 chat, taken out of the C# files that other pins hold as "the rest of the file = the base" by a SHA-256. Each text
  * is exact (a changed hook stays in and the reader's hash is red), and pins-ag1/a-cs holds the hooks at their places. Takes the raw
- * text (LF) or the text with its comments out. The switch of the phone's font stands last and goes first (pins-look1/a-font holds it), then the two of the threads and
- * their hooks (pins-agt/a-cs), then the texts of the switch of the message field, then those of the formatting switch: the classes stand in the order look,
+ * text (LF) or the text with its comments out. The hooks of the switch SeenNow (its class is in SeenGate.cs) and of an edited file go first (pins-revfix6/a-cs), then the phone's font (pins-look1/a-font), then the two of the threads and
+ * their hooks (pins-agt/a-cs), before them the two texts of revfix8 and the hooks of "working" (pins-ag4/a-cs), then the texts of the switch of the message field, then those of the formatting switch: the classes stand in the order look,
  * formatting, field, threads, font (pins-ag2/a-cs and pins-ag3/a-cs hold the first three). A class block is taken
  * out only while no other commented block stands behind it. Not a pin. */
 const PUSH = 'SAgentChat.push(this, friend, ref agentPushed);';
 const lastClass = (head) => new RegExp('\\n\\n {4}/\\* ' + head + '(?:(?!\\n\\n {4}/\\*)[\\s\\S])*?\\n {4}\\}(?=\\n\\}\\n$)');
 const COUNT = 'friend.metaData.unreadMessageCount', NOW = 'UIHelpers.isMessageSeenNow(friend, channel)';
+const SEEN = [
+  ['            SeenNowFlags.read();\n', ''], [',\n        ("seennow", SeenNowFlags.Key)', ''],
+  ['notesWhenSeen();', 'if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();'],
+  [/if \(!wasSeen && readWaits\(message, channel\)\) return;(?: {3}\/\/ the user cannot see it yet[^\n]*)?/, (m) => 'if (readWaits(message, channel)) return;' + (m.includes('//') ? '   // the page is still hidden: the mark and the receipt wait' : '')],
+  [/if \(!message\.localSender && front && message\.type != FriendMessageType\.requestAdd && claimRead\(message\)\)(\s*\{\s*message\.sent = true;)(\s*)message\.confirmed = true;/, 'if (!message.read && !message.localSender && front && message.type != FriendMessageType.requestAdd)$1$2message.confirmed = true;$2message.read = true;'],
+  ['if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();', 'if (wasSeen) updateMessagesReadStatus();'],
+  [/ {8}\/\*\* Is a message of this channel seen now: the chat's page shows its thread[^\n]*\n[^\n]*\n/, "        /** Is a message of this channel seen now: the chat's page is up and shows its thread. Whether the app is in front is the caller's question. */\n"],
+  ['Utils.getChatPage(friend)?.seesNow(channel) == true;', 'Utils.getChatPage(friend)?.shows(channel) == true;'],
+  ['pinnedWide = wide; ', ''], ['try { op.target.leftCovered = true; op.target.Dispose(); } catch { }', 'try { op.target.Dispose(); } catch { }'], ['if (!leaveStack(op))', 'if (!overlayStack.Remove(op))'], [/ leftCovered = !isDisposed;(?: {3}\/\/ still on the stack[^\n]*)?/, ''], ['FileMatch.opened(fm, path); ', ''], [/ {20}FileMatch\.opened\(fm, fm\.filePath\);\n/, ''], ['if (item.message != null) FileMatch.opened(item.message, item.path); ', ''],
+  ['            if (incoming) SFileOwners.wrote(Path.GetFileName(transfer.filePath), Crypto.hashToString(fm.id), true);\n', ''], [/ {16}SFileOwners\.wrote\(Path\.GetFileName\(final_file_path\), "", true\);[^\n]*\n/, ''],
+];
 const THREADS = [
+  /* small2: the body of receiveData has a name of its own, for the look of StreamProcessor.PushServer.cs (pins-small2/a-leave holds both) */
+  ['private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)', 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
+  ...SEEN,
   /* the two switches of the threads */
   ['            EveryThreadFlags.read();\n            AgentThreadFlags.read();\n', ''],
   [',\n        ("everythread", EveryThreadFlags.OnKey),\n        ("agentthreads", AgentThreadFlags.OnKey)', ''],
@@ -38,7 +52,19 @@ const THREADS = [
   [' private bool threadsTold = false;', ''], [' threadsTold = false;', ''], ['setAgentChat and setThreads of this document', 'setAgentChat of this document'], [' if (threadsTold != SThreads.any(friend)) Utils.sendUiCommand(this, "setThreads", (threadsTold = !threadsTold) ? "1" : "0");', ''],
   ['SThreads.forget(null); ', ''], ['            if (peer != null) SThreads.forget(peer);\n', ''], ['chat_page.loadCleared();', 'chat_page.loadMessages();'],
 ];
+/* "working" and Stop (pins-ag4/a-cs holds them): their switch stands behind the phone's font, and each hook on a line beside those of the threads */
+const WORK = [
+  ['            AgentWorkFlags.read();\n', ''], [',\n        ("agentwork", AgentWorkFlags.WorkKey)', ''], [lastClass('One switch; OFF = the app says nothing to an agent'), ''],
+  [' workPushed = "0";', ''], ['if (onWorkVerb(current_url)) { } else ', ''], [' pushWork();', ''], ['SAgentWork.opened(friend); ', ''],
+  [/if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm)\.id\)\) /g, ''],
+  ['if (!SAgentWork.receive(friend, spixi_message.data, group_sender_address)) ', ''], ['if (!SAgentWork.speaks(friend)) ', ''],
+  [' SAgentWork.sendLeft();', ''], ['SAgentWork.forget(friend.walletAddress.ToString()); ', ''], [' SAgentWork.answered(friend, channel, friend_message);', ''], ['SAgentWork.tickRows(); ', ''],
+  ['if (SAgentWork.rowOf(friend) is string work) { excerpt = work; excerptSender = ""; excerptKind = "working"; } else ', ''],
+];
 const TEXTS = [
+  /* who owns a private group (revfix8, pins-revfix8/a-texts u7): the leave dialog of the chat page, the kind of a chats row */
+  [', owner: SContacts.amOwner(friend));', ');'], ['SContacts.rowKind(friend)', 'friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : "")'],
+  ...WORK,
   /* the switch of the phone's font (look1): it stands behind them */
   ['            PhoneFontFlags.read();\n', ''], [',\n        ("phonefont", PhoneFontFlags.OnKey)', ''],
   [lastClass('One switch; OFF = Android\'s pages show Roboto'), ''],
@@ -65,4 +91,4 @@ const TEXTS = [
 const back = (texts) => (text) => texts.reduce((t, [now, was]) => (typeof now === 'string' ? t.split(now).join(was) : t.replace(now, was)), text);
 export const agentBack = back(TEXTS);
 /* only the hooks of the threads, for a pin that quotes the line that a hook stands on (for SpixiFlags.cs take agentBack: the class of the phone's font stands behind the two of the threads) */
-export const threadsBack = back(THREADS);
+export const threadsBack = back([...WORK.slice(3), ...THREADS]);

@@ -77,23 +77,18 @@ namespace SPIXI.Meta
 
         // Private data
 
-        private static CancellationTokenSource? ctsLoop;
-        private static Task? mainLoopTask;
-        private static Task? updateUITask;
+        private static CancellationTokenSource? ctsLoop;   // from resume() to pause()
+        private static Task mainLoopTask = Task.CompletedTask;   // the whole loop: a pass can still be in work after pause()
+        private static Task updateUITask = Task.CompletedTask;
+        private const int LOOP_END_MS = 1000;
 
         public static Node Instance = null;
 
         private static bool running = false;
 
         /// <summary>
-        /// ★ #493 (#483) — a read-only view of `running`, for the push handler.
-        ///
-        /// `SPushService.handleNotificationReceived` is now registered from the Application
-        /// (Android), so it fires on pushes delivered to a process that has no node in it.
-        /// `OfflinePushMessages.fetchPushMessages` cannot work there — it needs the push URL
-        /// and stream processor wired by `init()` above and a wallet to address — so the
-        /// handler asks this before attempting the fetch. Read-only on purpose: nothing
-        /// outside this file may set it.
+        /// ★ #493 (#483) — a read-only view of `running`: a start() began and no stop() after it. It is true while the storages still open, so it does NOT say that a
+        /// message can be taken: a caller of the push fetch asks `fetchMayBegin()`. Read-only on purpose: nothing outside this file may set it.
         /// </summary>
         public static bool isRunning
         {
@@ -351,7 +346,7 @@ namespace SPIXI.Meta
                 // Start the network queue
                 NetworkQueue.start();
 
-                streamProcessor.start();
+                streamProcessor.start(); SAgentWork.sendLeft();
 
                 // Start the keepalive thread
                 PresenceList.startKeepAlive();
@@ -533,8 +528,22 @@ namespace SPIXI.Meta
         internal static readonly object pushFetchLock = new object();
         internal const int PUSH_FETCH_TRY_MS = 0;
 
+        /* Each caller of fetchPushMessages asks this first, on the thread of its fetch: messages are fetched only while the node can take them. The answer is yes from the start of the
+         * stream processor until the node begins to stop; `running` is true earlier, while the storages open. When it is no, the messages stay on the push server for the first
+         * pass of the loop. A fetch belongs to the run of the node in which it began: an answer can come up to 100 s later, when the account of that run is deleted and a new
+         * one is there. So this notes the run, and StreamProcessor.receiveData, which Core calls on the same thread, looks at it. The run is read before the question: a stop
+         * that begins in between makes the noted run an old one. */
+        private static volatile int stops = 0;
+        [ThreadStatic] private static int fetchStops;
+        internal static bool fetchMayBegin()
+        {
+            fetchStops = stops;
+            return streamProcessor != null && streamProcessor.takesMessages;
+        }
+        internal static bool fetchIsOfThisRun { get { return fetchStops == stops; } }
+
         // Handle timer routines
-        static public async void mainLoop(CancellationToken ct)
+        static private async Task mainLoop(CancellationToken ct)
         {
             try
             {
@@ -552,7 +561,7 @@ namespace SPIXI.Meta
                          * (Ixian-Core/Streaming/OfflinePushMessages.cs:112) and threw the
                          * same KeyNotFoundException at 12:28:06 in fatalexception.txt.
                          * No wallet → skip the fetch, keep the loop alive. */
-                        if (Config.enablePushNotifications && IxianHandler.wallets.Count > 0)
+                        if (Config.enablePushNotifications && IxianHandler.wallets.Count > 0 && fetchMayBegin())
                         {
                             /* ★★ m10 (#46 loop, ROUND 2): the OTHER caller of the fetch, and the
                              * one that made the round-1 lock a promise the code did not keep.
@@ -606,6 +615,8 @@ namespace SPIXI.Meta
                             }
                         }
 
+                        if (ct.IsCancellationRequested) break;   // the fetch can take minutes: the app was left, or the node stopped
+
                         // Update the friendlist
                         updateFriendStatuses();
 
@@ -634,7 +645,8 @@ namespace SPIXI.Meta
                         // Check price if enough time passed
                         if (lastPriceUpdate + Config.checkPriceSeconds < Clock.getTimestamp())
                         {
-                            updateIxiPrice();
+                            updateIxiPrice(ct);
+                            if (ct.IsCancellationRequested) break;
                         }
 
                         connectToBotNodes();
@@ -663,7 +675,7 @@ namespace SPIXI.Meta
             }
         }
 
-        static public async void updateUILoop(CancellationToken ct)
+        static private async Task updateUILoop(CancellationToken ct)
         {
             try
             {
@@ -763,6 +775,7 @@ namespace SPIXI.Meta
 
                 Logging.info("Stopping node...");
                 running = false;
+                stops++;
 
                 // First stop localStorage, to flush any pending chat messages to storage
                 // The Node is currently in shutting down state, so no incoming messages will be processed by the message processors
@@ -808,16 +821,24 @@ namespace SPIXI.Meta
                 UpdateVerify.stop();
 
                 pause();
+                // The message that a pass works on is finished before the caller deletes the account. A request with no answer is not waited for: its pass writes nothing more
+                if (!Task.WaitAll(new[] { mainLoopTask, updateUITask }, LOOP_END_MS))
+                {
+                    Logging.info("A pass of the node loop waits for an answer; it ends by itself");
+                }
 
                 Logging.info("Node stopped");
             }
         }
 
+        /* The loops get the word to stop; nobody waits for them. A pass can be in a request of Core that has no time limit (.NET: 100 s for each), and this runs on the main
+         * thread: at each leave, on Windows at each change of the window. The pass ends by itself after that request, resume() lets the next loop begin only then, and what
+         * it fetched is on disk before the server forgets it (StreamProcessor.receiveData). */
         public static void pause()
         {
             lock (startLock)
             {
-                if (mainLoopTask == null)
+                if (ctsLoop == null)
                 {
                     return;
                 }
@@ -826,36 +847,8 @@ namespace SPIXI.Meta
                 storage?.sleep();
                 activityStorage?.sleep();
 
-                ctsLoop?.Cancel();
-                try
-                {
-                    mainLoopTask.GetAwaiter().GetResult();
-                }
-                catch (OperationCanceledException) { }
-                catch (Exception e)
-                {
-                    Logging.error("Error while pausing " + e);
-                }
-                finally
-                {
-                    ctsLoop?.Dispose();
-                    ctsLoop = null;
-                    mainLoopTask = null;
-                }
-
-                try
-                {
-                    updateUITask?.GetAwaiter().GetResult();
-                }
-                catch (OperationCanceledException) { }
-                catch (Exception e)
-                {
-                    Logging.error("Error while pausing " + e);
-                }
-                finally
-                {
-                    updateUITask = null;
-                }
+                ctsLoop.Cancel();
+                ctsLoop = null;   // not disposed: a pass that is still in work reads its token
             }
         }
 
@@ -863,20 +856,16 @@ namespace SPIXI.Meta
         {
             lock (startLock)
             {
-                if (!running)
-                {
-                    return;
-                }
-
-                if (mainLoopTask != null)
+                if (!running || ctsLoop != null)
                 {
                     return;
                 }
 
                 ctsLoop = new CancellationTokenSource();
-                mainLoopTask = Task.Run(() => mainLoop(ctsLoop.Token));
-                updateUITask = Task.Run(() => updateUILoop(ctsLoop.Token));
-                updateUITask.ConfigureAwait(false);
+                CancellationToken ct = ctsLoop.Token;
+                // Each loop after the one before it: never two at a time
+                mainLoopTask = mainLoopTask.ContinueWith(_ => mainLoop(ct), TaskScheduler.Default).Unwrap();
+                updateUITask = updateUITask.ContinueWith(_ => updateUILoop(ct), TaskScheduler.Default).Unwrap();
             }
         }
 
@@ -1039,14 +1028,14 @@ namespace SPIXI.Meta
             return tiv.getMinSignerPowDifficulty(blockNum, curBlockVersion, curBlockTimestamp);
         }
 
-        private static void updateIxiPrice()
+        private static void updateIxiPrice(CancellationToken ct)
         {
             using (HttpClient client = new())
             {
                 try
                 {
                     HttpContent httpContent = new StringContent("", Encoding.UTF8, "application/x-www-form-urlencoded");
-                    var response = client.PostAsync(Config.priceServiceUrl, httpContent).Result;
+                    var response = client.PostAsync(Config.priceServiceUrl, httpContent, ct).Result;
                     string body = response.Content.ReadAsStringAsync().Result;
 
                     dynamic obj = JsonConvert.DeserializeObject(body);
@@ -1055,6 +1044,7 @@ namespace SPIXI.Meta
                 }
                 catch (Exception e)
                 {
+                    if (ct.IsCancellationRequested) return;   // not asked to the end: the next pass asks again
                     Logging.error("Exception occured in checkPrice: " + e);
                 }
             }
@@ -1171,7 +1161,9 @@ namespace SPIXI.Meta
 
         public static FriendMessage? addMessageWithType(FriendMessageType type, Address wallet_address, int channel, ChatStreamMessage chat_stream_message, bool local_sender = false, Address? sender_address = null, long timestamp = 0, bool fire_local_notification = true, bool alert = true, int payable_data_len = 0)
         {
-            var formerLast = SLastMessage.before(wallet_address); var friend_message_with_status = FriendList.addMessageWithType(type, wallet_address, channel, chat_stream_message, local_sender, sender_address, timestamp, fire_local_notification, payable_data_len);
+            var formerLast = SLastMessage.before(wallet_address); (FriendMessage? message, bool updated) friend_message_with_status;
+            try { friend_message_with_status = FriendList.addMessageWithType(type, wallet_address, channel, chat_stream_message, local_sender, sender_address, timestamp, fire_local_notification, payable_data_len); }
+            catch (Exception) { CoreMessageWriter.arrivals.markDirty(wallet_address.ToString(), channel); throw; }   // Core can have the row in memory already when the storage stops: the next batch writes it
             var friend_message = friend_message_with_status.message;
             if (friend_message != null)
             {
@@ -1307,7 +1299,7 @@ namespace SPIXI.Meta
                 }
                 else
                 {
-                    UIHelpers.insertMessage(friend, channel, friend_message); Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel);
+                    UIHelpers.insertMessage(friend, channel, friend_message); Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel); SAgentWork.answered(friend, channel, friend_message);
                 }
 
                 UIHelpers.shouldRefreshContacts = true;

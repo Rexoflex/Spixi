@@ -1,5 +1,6 @@
 using IXICore.Meta;
 using System;
+using System.Linq;
 
 namespace SPIXI;
 
@@ -9,6 +10,34 @@ public partial class SpixiContentPage
 {
     /** The page is really gone: Dispose passed its on-stack guard (an overlay, a pushed page, a staged one). It can come more than one time. */
     protected virtual void onTornDown() { }
+
+    private static volatile bool pinnedWide = true;   // relayoutPinnedOverlays: FALSE = a narrow window, each pinned page takes all of it
+
+    /** Another page of the app lies over this open one: a pushed page (a mini app, the scanner, a payment) or an overlay above it. Chat info in
+     *  its own column beside the conversation does not. Not known here: a modal page, and the ring of a call. Any thread. */
+    internal static bool isCovered(SpixiContentPage page)
+    {
+        var top = Utils.navigationStackSnapshot().LastOrDefault();
+        lock (preloadLock)
+        {
+            int at = overlayStack.FindLastIndex(o => o.target == page);
+            return SeenGate.covered(top != null && top != page && top != overlayHost, pinnedWide, overlayStack.Skip(at < 0 ? overlayStack.Count : at + 1).Select(o => (o.closing, o.column)));
+        }
+    }
+
+    protected volatile bool leftCovered = false;   // another page lay over this one when it left the screen
+    private static long lastLeft;
+
+    /** An open overlay leaves the stack (the caller holds preloadLock); FALSE = it left before. Two pages that go together: the lower one was
+     *  not looked at in the blink between. */
+    private static bool leaveStack(PreloadOp op)
+    {
+        bool covered = isCovered(op.target) || Environment.TickCount64 - lastLeft < 500;
+        if (!overlayStack.Remove(op)) return false;
+        lastLeft = Environment.TickCount64;
+        op.target.leftCovered = covered;
+        return true;
+    }
 
 #if ANDROID
     /** The trim hook's drop (TrimRules.drops; the caller read the switch). Returns the bits really dropped: 1 = the spare,

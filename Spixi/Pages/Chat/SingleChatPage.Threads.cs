@@ -45,10 +45,11 @@ namespace SPIXI
             selectedChannel = channel;
             if (other) SThreads.opened(friend, channel);
             pushThreads();
+            pushWork();
             if (!other) return;
             loadMessages();
             Utils.sendUiCommand(this, "onChatScreenLoaded");
-            if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
+            notesWhenSeen();
         }
 
         /** A thread that was asked for (a tap on a notification, "Show in chat") while this page is up. True = the page went there. UI thread. */

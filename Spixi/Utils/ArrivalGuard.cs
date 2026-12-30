@@ -336,25 +336,28 @@ namespace SPIXI
         /** Changes one stored row so that no replacing read can undo it. `list` gives the list that Core holds now, with the row in
          *  it when the chat still has it. A load on another thread can put a new list in its place at any moment, also right before
          *  the write. So the row is looked up again after each write; it is done when the row is changed (`open` is false for it)
-         *  and the list is the one from before the write: then that list was written. A message that arrives adds to the same list
-         *  and asks for no more turns. The change is noted, so that no older copy in the ledger takes its place. Returns false when
-         *  the chat has no open row with this id: nothing was changed. */
+         *  and the list is the one from before the write: then that list was written. It is done too when another list has the row as an
+         *  object of its own: that one came from the file, with the change in it. A list that got the noted object back (afterReread)
+         *  has to be written: marked for that here, the load itself may not have come to its own mark. A message that arrives adds to the
+         *  same list and asks for no more turns. The change is noted, so that no older copy in the ledger takes its place. Returns false
+         *  when the chat has no open row with this id: nothing was changed. */
         public bool change(string address, int channel, byte[] id, Func<List<TMsg>?> list, Func<TMsg, bool> open, Action<TMsg> set, Func<long> nowMs, IMessageWriter writer)
         {
-            bool changed = false;
+            TMsg? noted = null;
             List<TMsg>? written = null;
             while (true)
             {
                 List<TMsg>? rows = list();
                 TMsg? row = openRow(rows, id, m => true);
-                if (row == null) return changed;
+                if (row == null) return noted != null;
                 if (open(row))
                 {
                     set(row);
                     note(address, channel, row, nowMs(), isUpdate: true);
-                    changed = true;
+                    noted = row;
                 }
-                else if (!changed || ReferenceEquals(rows, written)) return changed;
+                else if (ReferenceEquals(rows, written) || !ReferenceEquals(row, noted)) return noted != null;
+                else markDirty(address, channel);
                 beforeReread(address, channel, writer);
                 written = rows;
             }

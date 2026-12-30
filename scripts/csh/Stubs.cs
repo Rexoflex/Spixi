@@ -23,9 +23,10 @@ namespace IXICore.Streaming {
   public enum FriendType { Normal, Group, Bot }
   // ★ #1148 (3): Core's FriendMessageType, VALUE FOR VALUE (Ixian-Core Streaming/Friends/FriendMessage.cs:20-35) — UnreadRule takes it
   public enum FriendMessageType { standard, requestAdd, requestFunds, sentFunds, fileHeader, voiceCall, voiceCallEnd, appSession, appSessionEnd, kicked, banned, requestAddSent, reaction }
-  public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; public string message = ""; public long receivedTimestamp; }   // revfix12: the read marks of SingleChatPage.Seen.cs
-  public class FriendMetaData { public FriendMessage? lastMessage { get; set; } public int unreadMessageCount { get; set; } public int lastMessageChannel; public void setLastMessage(FriendMessage? m, int channel) { lastMessage = m; lastMessageChannel = channel; } }
-  public class Friend { public bool bot; public List<FriendMessage>? getMessages(int channel) { if (!rows.ContainsKey(channel)) rows[channel] = new List<FriendMessage>(); return rows[channel]; }   // Core makes the list of any channel that is asked for
+  public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; public string message = ""; public long receivedTimestamp; public ulong fileSize; }   // revfix12: the read marks of SingleChatPage.Seen.cs
+  public class BotInfo { public bool sendNotification = true; }
+  public class FriendMetaData { public BotInfo? botInfo; public FriendMessage? lastMessage { get; set; } public int unreadMessageCount { get; set; } public int lastMessageChannel; public void setLastMessage(FriendMessage? m, int channel) { lastMessage = m; lastMessageChannel = channel; } }
+  public class Friend { public bool bot, isTyping; public string? nickname; public List<FriendMessage>? getMessages(int channel) { if (!rows.ContainsKey(channel)) rows[channel] = new List<FriendMessage>(); return rows[channel]; }   // Core makes the list of any channel that is asked for
     public IXICore.Address walletAddress = new IXICore.Address("A"); public long lastSeenTime; public bool online; public bool approved = true; public FriendType type = FriendType.Normal; public FriendMetaData metaData = new FriendMetaData();
     public long addedTimestamp; public Dictionary<int, List<FriendMessage>> rows = new Dictionary<int, List<FriendMessage>>(); public void saveMetaData() { } public int getUnreadMessageCount() => metaData.unreadMessageCount;
     public FriendMessage? getMessage(int channel, byte[] id) => rows.TryGetValue(channel, out var l) ? l.Find(x => Convert.ToHexString(x.id) == Convert.ToHexString(id)) : null;   // revfix12
@@ -41,5 +42,5 @@ namespace Microsoft.VisualStudio.TestTools.UnitTesting {
     public static void IsTrue(bool c, string m=""){ if(!c) throw new AssertFailed(m);} public static void IsFalse(bool c, string m=""){ if(c) throw new AssertFailed(m);}
     public static void AreEqual<T>(T e, T a, string m=""){ if(!Equals(e,a)) throw new AssertFailed(m+" (expected "+e+", got "+a+")");} } }
 // ★ S9 A2 (#1245, H-14): SLocalOnlyStore's default folder reads Config.spixiUserFolder (Spixi/Meta/Config.cs:22); the harness sets SLocalOnlyStore.folder itself
-namespace SPIXI.Meta { public class Config { public static string spixiUserFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "csh-spixi");
+namespace SPIXI.Meta { public class Config { public static string spixiUserFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "csh-spixi"), walletFile = "wallet.ixi";
   public static readonly string networkHelpUrl = "https://www.ixian.io"; } }   // ★ S12 A (#1267): S11HintRules.helpUrlFor reads it — the SAME literal as Spixi/Meta/Config.cs (pinned equal by scripts/pins-s12/a-cs.mjs)

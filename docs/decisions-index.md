@@ -1381,13 +1381,26 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2937 | Older pins read the files without the hooks of the threads. |
 | #2938 | The review; one walk with `pages1`. |
 
-### The font of the phone, and welcome screen 1 (`look1`, 2026-12-28, #3291–#3294, L473, packet P182) — in force when Damir merges
+### Small mends before the launch (`small2`, 2026-12-28, #3241–#3247, L470, P180) — in force at the merge
+| # | Rule |
+|---|---|
+| #3241 | Leaving waits for no request, the end of the node 1 s at most; a message is on the disk or still on the push server. |
+| #3242 | The Save of the photo viewer says when it failed. |
+| #3243 | Account gets the theme when it opens; Android makes the documents again after a pushed theme. |
+| #3244 | "Requested" after the answer; one body for a payment request. |
+| #3245 | `ArrivalGuard.change`, the growing answer, tests that wait for the page. |
+| #3246 | A message is fetched only when the node can take it; a push that wakes the app posts our own row first. |
+| #3247 | The review. |
+
+### The font of the phone, and welcome screen 1 (`look1`, 2026-12-28, #3291–#3296, L473, packet P182) — in force when Damir merges
 | # | Rule |
 |---|---|
 | #3291 | Android 12+: our pages show the phone's own text font; one class asks Android, one line gives it to a page; any doubt = no change; switch `flagPhoneFont`. |
 | #3292 | A page loads it from `file:` with a preload and `font-display: optional`: never no text, never a jump; the metrics of Roboto stay. |
 | #3293 | Welcome screen 1: the picked colours; screens 2 to 4 as they were; what was seen and not mended. |
 | #3294 | The review. |
+| #3295 | "Is it Roboto?" is asked of the file that was drawn, not of the answer for `sans-serif`; the log of a test build says why, and if the first page paints with the font. |
+| #3296 | The review and the numbers of #3295. |
 
 ### Merge train 11 (`train11`, 2026-12-28, #3301–#3304, L474, no packet) — in force when Damir merges
 | # | Rule |
@@ -1396,3 +1409,54 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
 | #3303 | The review. |
 | #3304 | The missing `using SPIXI.Meta;` in `UIHelpers.cs`, and a row of the smoke that sees a type of that namespace out of sight. |
+
+### "Working" and Stop in an agent chat (`ag4`, 2026-12-28, #3213–#3220, L467, packet P178) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3213 | One receiver for the packets of an agent: whose, how large, which form, how often; it changes a line and a row, nothing else. |
+| #3214 | "Working · label": when it comes and goes; the row of the chats list; one word for a screen reader. |
+| #3215 | Stop is the round button; a text gives Send back; two rules against a wrong tap. |
+| #3216 | What stays of a stop, and why it does not stay after a restart. |
+| #3217 | A message waits while its thread stops; where, and when it goes out. |
+| #3218 | `mode` at each open; the switch `flagAgentWork`; why its class does not stand in `SpixiFlags.cs`. |
+| #3219 | The question and the help of the switch say what is there. |
+| #3220 | The review. |
+
+### Texts that were not true (`revfix8`, 2026-12-28, #3311–#3314, L475, packet P183) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3311 | A text says only what holds in each case in which the code shows it; the table old / new is in the walk sheet. |
+| #3312 | The owner of a group reads that a leave removes it for all: `SContacts.amOwner`, the kind `owner` of `addChat`; "Public room" for a bot room. |
+| #3313 | "Cancel handshake" and the rule on a password with the nickname are gone; four keys more take no native text. |
+| #3314 | The review. |
+
+### Read when the user can look; whose a file is; the start; the Mac's notices (`revfix6`, 2026-12-28, #3321–#3324, L476, packet P184) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3321 | One question, `seesNow`: the count, the notification, the sound, the mark and the receipt ask it each time; it goes on from #3121; switch `flagSeenNow`. |
+| #3322 | A received file belongs to the message that wrote its name last, whatever its size is now. |
+| #3323 | Windows: the page files are compared by their bytes at each start. The Mac: only the notices of a chat that was read go. |
+| #3324 | The review. |
+
+### A mute without the contact list, the files of an account, a held text and its thread (`revfix14`, 2026-12-28, #3331–#3334, L477, packet P185) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3331 | A push in a process that never loaded the contact list asks the stored mute of the sender; a group message of a muted person is silent there too (ruling 3277). |
+| #3332 | One table of files: Delete account × Create over × Restore over; Core's copies of the wallet file go after it, or aside with it. |
+| #3333 | A held text belongs to its channel and is no draft in the chats list; a group name and an app address go out encoded; one English sentence. |
+| #3334 | The review. |
+
+### Clean C# for the reviewer: the first files (`clean1`, 2026-12-28, #3341–#3343, L478, packet P186) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3341 | Two kinds of commits, never mixed: WORDS (comments; the token proof) and CODE (a table of before against now). `SPeerRows`; the work of 18 words of `ContactDetails` in named methods; the alert of a failed backup ends after 15 minutes. |
+| #3342 | 🟡 A dispatcher stays a chain: a table of words breaks the verb contract check. The pin `a-chain` holds the link from each word to its method. |
+| #3343 | The review. |
+
+### Merge train 12 (`train12`, 2026-12-29, #3371–#3374, L479, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3371 | `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1`, `revfix6` in one branch on train 11: nineteen Developer rows, 76 switches; two calls in `SFileOwners.cs` follow a function that moved. |
+| #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
+| #3373 | One walk: 16 cards in five parts, about 95 minutes. |
+| #3374 | The review. |

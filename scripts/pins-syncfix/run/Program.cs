@@ -41,6 +41,7 @@ namespace SPIXI.Meta
         static readonly Quiet MiniAppManager = new(), streamProcessor = new();
         static GenericAPIServer apiServer = null;
         static void pause() { storage?.sleep(); activityStorage?.sleep(); }
+        static int stops; const int LOOP_END_MS = 0; static readonly Task mainLoopTask = Task.CompletedTask, updateUITask = Task.CompletedTask;   // the loops of the app do not run here
         public static void close() => stop();
 
         public override Block getBlockHeader(ulong n) => storage.getBlock(n);

@@ -1198,7 +1198,9 @@ export function createChatInfo({
   if ((kind === 'group' || kind === 'bot') && onLeave) {
     dangerRow(strings.leaveGroup || 'Leave group', 'arrow-back-up', () => ({
       title: strings.leaveTitle || 'Leave this group?',
-      bodyText: strings.leaveBody || 'You’ll stop receiving messages. Rejoining needs a new invite.',
+      bodyText: amOwner && kind === 'group'
+        ? (strings.leaveOwnerBody || 'You own this group. If you leave, the group and its messages are removed from your device and from the devices of all members.')
+        : (strings.leaveBody || 'You stop receiving its messages. Your copy of the chat is removed from this device.'),
       confirmLabel: strings.leaveConfirm || 'Leave',
       run: (ctrl) => onLeave(ctrl),
     }));
@@ -1349,7 +1351,7 @@ export function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, onlin
     const help = document.createElement('span');
     help.className = 'c-agent-look__help';
     help.id = overlayId('agent-look-help');
-    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks and shows steps, documents and questions.';
+    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks, shows when the agent works and lets you stop it.';
     text.append(title, help);
     label.append(rowGlyph('message'), text);
     const sw = document.createElement('button');

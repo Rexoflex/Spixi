@@ -118,7 +118,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
     const title = agentSay(agentEl('h2', 'c-agent-ask__title'), strings.agentAskTitle || '{name} says it is an agent', name);
     title.id = 'agent-ask-title';
     const card = agentEl('div', 'c-agent-ask', agentEl('div', 'c-agent-ask__card', title,
-      agentSay(agentEl('p', 'c-agent-ask__body'), strings.agentAskBody || 'Show this as an agent chat? The chat gets a new look, and {name} can show you its steps, documents and questions. {name} gets no other rights.', name),
+      agentSay(agentEl('p', 'c-agent-ask__body'), strings.agentAskBody || 'Show this as an agent chat? The chat gets a new look and can have threads. You can see when {name} works, and stop it. {name} gets no other rights.', name),
       agentEl('div', 'c-agent-ask__acts',
         createButton({ label: strings.agentAskNo || 'Keep as normal chat', type: 'text', size: 44, onClick: () => answer(false) }),
         createButton({ label: strings.agentShow || 'Show as agent chat', type: 'tonal', size: 44, onClick: () => answer(true) }))));

@@ -104,7 +104,7 @@ app-action-response-payment-service-confirmation = {0} が {1} の支払いを�
 ; Chat Screen
 chat-sent-contact-request = 連絡先リクエストを送信しました
 chat-accept = 承認
-chat-ignore = 無視する
+chat-ignore = 拒否
 chat-type-placeholder = メッセージを入力...
 chat-send-media = メディア
 chat-send-file = ファイル
@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = 連絡先から削除
 contact-details-delete-contact-modal-subtitle = これにより相手が連絡先リストから削除されます。再追加するまでメッセージの送受信はできません。
 contact-details-delete-contact-modal-confirm = はい、連絡先を削除
 safety-confirm-removecontact-title = {0} を削除しますか？
-safety-confirm-removecontact-leave = この連絡先と共通のグループからも退出します（{0}）。
+safety-confirm-removecontact-leave = この連絡先と共通のグループからも退出します（{0}）。あなたがオーナーのグループは、メンバー全員のデバイスから削除されます。
 safety-confirm-leave-title = {0} から退出しますか？
-safety-confirm-leave-text = このグループからのメッセージは届かなくなります。
+safety-confirm-leave-text = このグループからのメッセージは届かなくなります。あなたのチャットのコピーは、このデバイスから削除されます。
+safety-confirm-leave-owner-text = あなたはこのグループのオーナーです。退出すると、グループとそのメッセージは、あなたのデバイスとメンバー全員のデバイスから削除されます。
+group-limit-title = メンバーが多すぎます
+group-limit-text = グループには、あなたのほかに最大 10 人のメンバーを追加できます。
 contact-details-cannotremovecontact-title = 連絡先を削除できません
 contact-details-cannotremovecontact-text = この連絡先はグループの参加者であるため、削除できません。
 
@@ -656,7 +659,7 @@ onboarding-finish = 完了
 ; Empty State
 empty-state-title = Spixiへようこそ
 empty-state-detail-1 = 統合されたウォレットを備えたあなたの安全なピアツーピアチャットアプリ。
-empty-state-detail-2 = あなたのメッセージはあなたのデバイスとあなたの連絡先の間だけで保存され、送信されることを保証する暗号化された会話をお楽しみください。あなたのプライバシーはそのまま保たれます。
+empty-state-detail-2 = 連絡先とのチャットはエンドツーエンドで暗号化されます。チャット履歴はこのデバイスに保存されます。
 
 ; Ixinames
 ixinames-request-title = IXI Names への接続リクエスト
@@ -727,8 +730,8 @@ intro-new-walletexists-title = アカウントがすでに存在します
 intro-new-walletexists-text = このデバイスにはすでにアカウントが存在するため、新しいアカウントは作成できません。既存のアカウントを使用するには、Spixi を再起動してください。
 intro-restore-walletexists-title = このデバイスにすでにアカウントがあります
 intro-restore-walletexists-text = このデバイスにはすでにアカウントが存在します。そのアカウントを使用するには、Spixi を再起動してください。別のアカウントを復元するには、Spixi を再起動し、アカウント画面で「データを削除…」›「アカウントを完全に削除」をタップしてから、もう一度復元を開いてください。
-intro-restore-replace-title = このデバイスの連絡先を置き換えますか？
-intro-restore-replace-text = このデバイスには、ウォレットファイルが見つからないアカウントの連絡先がまだ残っています。復元すると、それらはバックアップ内の連絡先に置き換えられます。現在の連絡先のコピーは Spixi のデータフォルダに保管されます。
+intro-restore-replace-title = このデバイスで復元しますか？
+intro-restore-replace-text = このデバイスには、ウォレットファイルが見つからないアカウントの連絡先がまだ残っています。アカウントのバックアップを復元すると、それらはバックアップ内の連絡先に置き換えられ、現在の連絡先のコピーは Spixi のデータフォルダに保管されます。ウォレットファイルだけの場合、連絡先は変わりません。
 intro-restore-replace-confirm = 復元
 intro-restore-stashbusy-text = これは Spixi アカウントのバックアップですが、復元できませんでした。このデバイスにある以前の連絡先のコピーを別の場所に移せませんでした。何も変更されていません。Spixi を再起動してから、もう一度お試しください。
 intro-oldaccount-title = このデバイスにすでにアカウントがあります

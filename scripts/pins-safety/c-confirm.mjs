@@ -62,18 +62,18 @@ export default async function (h) {
 
   /* ── INFO: ContactDetails ── */
   const CD = rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs');
-  const rc = body(CD, 'else if (current_url.StartsWith("ixian:removecontact:", StringComparison.Ordinal))');
-  const rh = body(CD, 'else if (current_url.Equals("ixian:removehistory", StringComparison.Ordinal))');
-  const lv = body(CD, 'else if (current_url.Equals("ixian:leave", StringComparison.Ordinal))');
-  const ki = body(CD, 'else if (current_url.StartsWith("ixian:kick:"))');
-  const bn = body(CD, 'else if (current_url.StartsWith("ixian:ban:"))');
+  const rc = body(CD, 'private void askRemoveContact(string leaveArg)');   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+  const rh = body(CD, 'private void askRemoveHistory()');
+  const lv = body(CD, 'private void askLeave()');
+  const ki = body(CD, 'private void askKick(string kickArg)');
+  const bn = body(CD, 'private void askBan(string banArg)');
   const ct = body(CD, 'private async void confirmThen(');
   const split = (b, verb, push, act, offCall) => new RegExp('if \\(SafetyRules\\.needsConfirm\\(SpixiFlags\\.NativeConfirm, SafetyRules\\.ConfirmVerb\\.' + verb + '\\)\\)\\s*\\{\\s*confirmThen\\(SafetyRules\\.ConfirmVerb\\.' + verb + ', ' + push + ', ' + act + '\\);\\s*\\}\\s*else\\s*\\{\\s*' + offCall + ';\\s*\\}').test(b);
   const info = {
     found: !!(rc && rh && lv && ki && bn && ct),
     /* ★ #46 r2 (m-4): with the leave flag the native text names the shared-group count */
     removecontact: /if \(SafetyRules\.needsConfirm\(SpixiFlags\.NativeConfirm, SafetyRules\.ConfirmVerb\.RemoveContact\)\)\s*\{\s*int alsoLeave = 0;\s*if \(leaveArg == "1" && !friend\.bot && friend\.type != FriendType\.Group\)\s*\{\s*try \{ alsoLeave = SContacts\.sharedGroups\(friend\)\.Count \/ 2; \} catch \(Exception\) \{ alsoLeave = 0; \}\s*\}\s*confirmThen\(SafetyRules\.ConfirmVerb\.RemoveContact, "removeContactResult", \(\) => removeContactNow\(leaveArg\), alsoLeaveGroups: alsoLeave\);\s*\}\s*else\s*\{\s*removeContactNow\(leaveArg\);\s*\}/.test(rc)
-      && !/SContacts\.removeContact/.test(rc) && /var t = SConfirm\.textsFor\(verb, who, fallback \?\? friend\.walletAddress\.ToString\(\), alsoLeaveGroups\);/.test(ct),
+      && !/SContacts\.removeContact/.test(rc) && /var t = SConfirm\.textsFor\(verb, who, fallback \?\? friend\.walletAddress\.ToString\(\), alsoLeaveGroups, SContacts\.amOwner\(friend\)\);/.test(ct),
     removehistory: split(rh, 'RemoveHistory', '"removeHistoryResult"', 'onRemoveHistory', 'onRemoveHistory\\(\\)'),
     leave: split(lv, 'Leave', '"leaveGroupResult"', 'leaveRoomNow', 'leaveRoomNow\\(\\)') && !/SContacts\.leaveGroup/.test(lv),
     kick: /if \(SafetyRules\.needsConfirm\(SpixiFlags\.NativeConfirm, SafetyRules\.ConfirmVerb\.Kick\)\)\s*\{\s*confirmMember\(SafetyRules\.ConfirmVerb\.Kick, kickArg, \(\) => kickNow\(kickArg\)\);\s*\}\s*else\s*\{\s*kickNow\(kickArg\);\s*\}/.test(ki) && !/sendBotAction/.test(ki),
@@ -127,7 +127,7 @@ export default async function (h) {
     tooFast: /long asked = Environment\.TickCount64;\s*#if WINDOWS\s*Task<bool>\? dialog = SpixiFlags\.ConfirmSafeDefault\s*\?\s*showSafeDefaultConfirm\([^;]*\)\s*:\s*page\.displaySpixiAlert\([^;]*;\s*#else\s*Task<bool>\? dialog = page\.displaySpixiAlert\(/.test(ask)
       && /if \(yes && SafetyRules\.tooFast\(Environment\.TickCount64 - asked\)\)\s*\{[^}]*Logging\.info\(SafetyRules\.confirmLine\(verb, "fast"\)\);\s*return false;\s*\}/.test(ask)
       && before(ask, 'SafetyRules.tooFast(', 'finally'),
-    textsPure: /SafetyRules\.confirmTexts\(verb, name, fallback, SpixiLocalization\._SL, alsoLeaveGroups\)/.test(SF) && !/string\.Format/.test(SF),
+    textsPure: /SafetyRules\.confirmTexts\(verb, name, fallback, SpixiLocalization\._SL, alsoLeaveGroups, owner\)/.test(SF) && !/string\.Format/.test(SF),
   };
   /* ★ #46 r1 (R2 MAJOR-2): SpixiContentPage.displaySpixiAlert — every OTHER alert is dropped while a confirm is up and
      counted while it is up (both overloads); the confirm's own call passes nativeConfirm = true */
@@ -148,7 +148,7 @@ export default async function (h) {
   /* ── STRINGS ── */
   const langDir = 'Spixi/Resources/Raw/lang';
   const langs = readdirSync(join(root, langDir)).filter((f) => /^[a-z]{2}-[a-z]{2}\.txt$/.test(f));
-  const need = ['safety-confirm-removecontact-title', 'safety-confirm-removecontact-leave', 'safety-confirm-leave-title', 'safety-confirm-leave-text', 'contact-details-delete-contact-modal-subtitle',
+  const need = ['safety-confirm-removecontact-title', 'safety-confirm-removecontact-leave', 'safety-confirm-leave-title', 'safety-confirm-leave-text', 'safety-confirm-leave-owner-text', 'contact-details-delete-contact-modal-subtitle',
     'contact-details-delete-contact-modal-confirm', 'contact-details-delete-history-modal-title', 'contact-details-delete-history-modal-subtitle',
     'contact-details-delete-history-modal-confirm', 'chat-bot-leave', 'chat-modal-kick-title', 'chat-modal-kick-body', 'chat-modal-kick-kick-button',
     'chat-modal-ban-title', 'chat-modal-ban-body', 'chat-modal-ban-ban-button', 'global-dialog-cancel'];
@@ -162,7 +162,7 @@ export default async function (h) {
     }
     if (/\b(money|anonymous)\b/i.test((t.match(/^safety-.*$/gm) || []).join('\n'))) missing.push(f + ':claims');
   }
-  ok(langs.length === 14 && missing.length === 0, '★ Safety S-5 strings: the four new safety-confirm keys in all 14 lang files (titles keep {0}), every legacy key SConfirm reads present in all 14, no claims word — ' + JSON.stringify({ langs: langs.length, missing }));
+  ok(langs.length === 14 && missing.length === 0, '★ Safety S-5 strings: the five safety-confirm keys in all 14 lang files (titles keep {0}), every legacy key SConfirm reads present in all 14, no claims word — ' + JSON.stringify({ langs: langs.length, missing }));
 
   /* ── SHELL: contact_details.html, built ── */
   const { boot } = b2Kit(h);

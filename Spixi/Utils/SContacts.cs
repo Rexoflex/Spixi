@@ -64,6 +64,31 @@ namespace SPIXI
         }
 
         /// <summary>
+        /// Am I the owner of this private GROUP? Groups only: a bot room's getOwner() is the first entry of a roster that
+        /// changes. Raw addresses, never thrown.
+        /// </summary>
+        public static bool amOwner(Friend? group)
+        {
+            if (group == null || group.type != FriendType.Group)
+            {
+                return false;
+            }
+            try
+            {
+                var ownerAddress = group.users.getOwner();
+                var selfAddress = IxianHandler.getWalletStorage().getPrimaryAddress();
+                return ownerAddress != null && selfAddress != null && ownerAddress.SequenceEqual(selfAddress);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>The kind of a chats row (the 9th argument of addChat): "bot", "owner" = a private group that I own, "group", or "" = a person.</summary>
+        public static string rowKind(Friend friend) => friend.bot ? "bot" : amOwner(friend) ? "owner" : friend.type == FriendType.Group ? "group" : "";
+
+        /// <summary>
         /// Leave ONE group or bot — one grammar since #567: sendLeave, then
         /// immediate removeFriend. Returns false when the friend is not a group/bot.
         /// </summary>
@@ -623,7 +648,7 @@ namespace SPIXI
             {
                 return false;
             }
-            if (!friend.deleteHistory())
+            SAgentWork.forget(friend.walletAddress.ToString()); if (!friend.deleteHistory())   // what waits goes out while its rows are there
             {
                 return false;
             }

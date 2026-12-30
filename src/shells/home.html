@@ -158,9 +158,7 @@
   :root[data-landscape] #apps-header .c-apps-explore__text { padding-block-end: 0; }
   :root[data-landscape] #apps-header .c-apps-explore__title, :root[data-landscape] #apps-header .c-apps-explore__illo { display: none; }
   :root[data-landscape] #apps-header .c-apps-explore__cta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }   /* #926 NIT-9: a 16:9 phone with a side bar leaves ~246 px — one line, never two */
-  /* selected tx row (two-pane selectTx) — W4a (#348): the rule moved INTO
-     txlist-item.css so it sits beside the chat row's identical rule and cannot
-     drift again. This shell override is deliberately gone; do not re-add it. */
+  /* selected tx row (two-pane selectTx): its rule stands in txlist-item.css */
   /* Explore banner is VISIBLE (A2, Damir 2026-07-09) → LINKS OUT to the Spixi mini-apps
      website in the external browser (ixian:spixiAppsLink, HomePage:278 Browser.OpenAsync
      — does NOT navigate this WebView away). An outbound web link is compliant; only an
@@ -1478,8 +1476,6 @@
              * this close and settings.html re-marking its pane flag, and that window is
              * exactly one visible frame of the wrong tab. */
             setNavActive(nav, 'account');
-            /* ★ Session I: the [PAINTDIAG] backsend stamp retired with its set (#731 measured
-             * the way-back clean: 9→4 ms re-present). The deferral itself stays. */
             deferToPaint(() => bridge.send('ixian:settings'));   // the same deferral the Account tab uses
             return;
           }
@@ -1487,9 +1483,7 @@
            * now answers false. ⚠ DEFERRED by one task on purpose: a rail TAP reaches
            * here through onChange, and onChange assigns `activeNav = id` AFTER it closes
            * takeovers — so a synchronous read would hand the rail the tab the user just
-           * left. (A first draft read `aria-current` back instead and guarded on it
-           * being 'account'; the review proved that branch unreachable on every path
-           * that could have needed it.) */
+           * left. */
           setTimeout(syncNav, 0);
         },
       });
@@ -1514,8 +1508,7 @@
      * context, where a conversation beside it is correct.
      * ⚠ The CONVERSATION close is wide-only (C# gates it on rightContent.IsVisible);
      * the three sibling sweeps in that verb are gated with it, so the whole verb is a
-     * no-op on a narrow window. An earlier comment here claimed that of all four while
-     * only one carried the gate. */
+     * no-op on a narrow window. */
     if (contactsFromAccount) bridge.send('ixian:cleardetail');
 
     syncHomeOverlay();   // AND-29: tell C# a takeover is up (hardware back closes it, not the app)
@@ -2506,18 +2499,14 @@
     });
     return changed ? out.join('') : s;
   }
-  /* ★ CH6: the "now connected" line arrives as kind `connected` — C# recognises it
-     STRUCTURALLY (every writer stores it under the fixed message id { 1 }, legacy and
-     current sentence alike), so the template carriers this shell used to match
-     (`sl-request-connected` / `sl-request-accepted`) are gone. ⚠ They had never been
-     substituted in THIS document — only chat.html carried the spans — so the row's
-     action-coloured "connected" excerpt was English-only until this batch. */
+  /* the "now connected" line arrives as kind `connected`: C# recognises it STRUCTURALLY (every writer stores it
+     under the fixed message id { 1 }) */
 
   /** The pushed excerpt kinds this shell renders (the C# vocabulary, one entry each).
    *  Anything else falls through to `text`. */
   const PUSHED_EXCERPT_KINDS = new Set([
     'typing', 'request-sent', 'request', 'request-done', 'payment', 'app-invite',
-    'file', 'call', 'call-missed', 'call-declined', 'connected', 'reaction', 'text',
+    'file', 'call', 'call-missed', 'call-declined', 'connected', 'reaction', 'text', 'working',
     'reply',   // ★ S8 (#1236): C# strips the quote and marks a reply; the row shows the BODY with a reply glyph
     'photo',   // ★ S9 (🟡 NEW value, A1): a photo / photo group — text "Photo" / "{n} photos" / the caption; an old exe never sends it
   ]);
@@ -2556,15 +2545,16 @@
    * WhatsApp parity. A draft is the user's OWN unsent text, not history →
    * SECURITY.md-OK to cache. Fail-soft if localStorage is unavailable. */
   const DRAFT_PREFIX = 'spixi.draft.';
+  const HELD_TEXTS = /^[^]*[\u2060-\u2062\u2064]\u2063/;   // sent texts that wait for an answer (chat.html, heldMark)
   function getDraft(addr) {
     if (!addr) return '';
-    try { return (localStorage.getItem(DRAFT_PREFIX + addr) || '').trim(); } catch (_) { return ''; }
+    try { return (localStorage.getItem(DRAFT_PREFIX + addr) || '').replace(HELD_TEXTS, '').trim(); } catch (_) { return ''; }
   }
   /** Excerpt for a chat row: a peer typing push wins (★ B12, #1084 N2), then a pending draft, else the pushed kind.
    *  The draft returns by itself: C# re-pushes the row without the typing status when it ends. */
   const EXCERPT_NO_SENDER = new Set(['typing', 'draft', 'request', 'request-done', 'connected']);   // #944
   function excerptFor(address, raw, statusType, name, excerptKind, sender) {
-    const peerTyping = statusType === 'typing' || excerptKind === 'typing';
+    const peerTyping = statusType === 'typing' || excerptKind === 'typing' || excerptKind === 'working';
     const draft = peerTyping ? '' : getDraft(address);
     if (draft) return { type: 'draft', text: stripFormat(draft) };   // S20 F (#1378)
     const ex = excerptFromPush(raw, statusType, name, excerptKind);
@@ -2581,16 +2571,8 @@
     return ex;
   }
 
-  /* ★ Q12 RETIRED (Session AD) — the `spixi.exdel.<addr>` hint family. It existed
-   * because a LOCAL tail delete never re-pushed this list (C# only re-pushed on the
-   * REMOTE path), so chat.html wrote a per-address hint and this document folded it
-   * into the row via the storage event + focus/visibility fallbacks, expired it on a
-   * changed timestamp and pruned orphans after every flush. C# now re-pushes the row
-   * from Core's recomputed lastMessage on BOTH delete paths (UIHelpers.refreshChatRow),
-   * so the pushed excerpt is authoritative again and every reader is gone. A store
-   * written by a pre-Session-AD build may still hold keys of the family: they are
-   * swept ONCE at boot below (they carried no message text — #254 — only timestamps
-   * and a kind, but an unread key is a key that should not exist). */
+  /* a store of an older build may still hold `spixi.exdel.<addr>` keys (timestamps and a kind, no message text):
+   * they are swept ONCE at boot */
   const LEGACY_EXDEL_PREFIX = 'spixi.exdel.';
   (function sweepLegacyExdelKeys() {
     try {
@@ -2864,10 +2846,6 @@
   // decimals) — legacy home.js re-applied these in JS (spixi.js:151/436). Port
   // them so the redesigned wallet groups + rounds identically. Balance keeps
   // legacy precision (commas only); tx amounts round to 2 dp then group.
-  /* ★ I-6 (#360): the hardcoded-comma amountWithCommas port and the ROUNDING
-   * limitToTwoDecimals are gone — locale grouping + the #76/#77 truncation law
-   * now come from money.js (groupAmountDisplay / formatIxiAmount, docLocale). */
-
   // Explorer copy is address-scoped (only `ixian:explorer` exists — BE gap W3);
   // the per-tx sheet button must not imply tx-specificity.
   // Q3-⑦ (#269): walletStrings was a ONE-KEY object passed as `strings:` — it
@@ -3145,12 +3123,7 @@
   /* ★ #589 — the wallet zero-state's "Show my address": the ONE address surface
    * (#527 openAddressSheet), the same one the Account row opens. Share is gated
    * exactly as the takeover gates it (N38 — desktop has no working share ladder).
-   * ★★ COMMENT CORRECTED (#46 loop, MINOR-6). The old text promised that a missing
-   * address degrades to the NATIVE PAGE. L1 deleted that page. The line below is
-   * `if (!addr) return;`, so a missing address opens nothing at all. L1 marks that
-   * guard as unreachable, and the takeover carries the same guard. This project
-   * treats a comment that describes the wrong behaviour as a defect (#647). Keep
-   * this text equal to the code. */
+   * A missing address opens nothing at all. */
   function openWalletAddressSheet() {
     const addr = cleanReceiveAddress(walletOwnAddress);
     if (!addr) return;   // ★★ L1 (#640): same unreachable guard, same silent return
@@ -3644,8 +3617,8 @@
       discover: false,                          // phase 1: no in-app feed (#216 A2)
       onFetchUrl: (url) => {
         if (!url) { setAddError(appsAddEl, strings.enterAppUrl || 'Enter an app link.'); return; }
+        bridge.send('ixian:fetch:' + encodeURIComponent(url));   // first: it can throw
         if (appsGetBtn) setLoading(appsGetBtn, true);
-        bridge.send('ixian:fetch:' + url);
         /* ★ A4 (Session AD): the grace timer sits ABOVE C#'s 15 s fetch ceiling
            (MiniAppManager httpClient.Timeout) — failure pushes showUrlError(reason) and
            success pushes closeAddApp, so this only covers a genuine no-signal case. It
@@ -3809,10 +3782,6 @@
 
   const RATING_SNOOZE_KEY = 'spixi.rating.snooze';   // ms timestamp; UI throttle only
   const RATING_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
-  /* ★ S2 (Session AD): the 30-day "backed up recently" gate that read the
-     `spixi.backup.last` localStorage stamp here moved into C# —
-     HomePage.displayBackupReminder reads BackupPage.lastBackupTimestamp() and does not
-     push the nudge at all inside the reminder period. */
   const NUDGE_GAP_MS = 600;                          // no back-to-back scrims
 
   const nudgeQueue = [];               // kinds waiting for a clear context
@@ -4257,6 +4226,8 @@
     // patches the existing row (no duplicate) + schedules a coalesced render so
     // the new excerpt/timestamp/unread surface immediately.
     addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge, agent, threads) {
+      const amOwner = kind === 'owner';          // a private group that I own: a group in everything but what Leave does
+      if (amOwner) kind = 'group';
       // Q5: remember group/bot addresses (CH1 kind, 9th arg) for the contacts-
       // directory filter — BEFORE the tombstone gate, so a session-deleted group
       // chat still filters out of the directory takeover.
@@ -4322,6 +4293,7 @@
         // count as groups for the Groups chip (Damir, CH1 review) → chat.type 'group'
         // (chatMatchesFilter keys on it, chats-shell.js:45); 'True' = pre-amend bool safety.
         type: (kind === 'group' || kind === 'bot' || kind === 'True') ? 'group' : '1to1',
+        amOwner,
         // CH5: unread @-mention flag (10th arg) → mention indicator + Unread-filter
         // bump (chatMatchesFilter/chatsUnreadTotal read chat.mention). Always set —
         // a re-flush after read must CLEAR a stale mention.
@@ -4382,7 +4354,7 @@
       if (st && (n === 0 || st === 'failed')) chat.status = st;
       // CH8: re-apply a sticky reaction excerpt (see reactionExcerpts above);
       // read chats / newer real messages clear it, drafts keep priority.
-      const rx = reactionExcerpts.get(wallet);
+      const rx = excerptKind !== 'working' && reactionExcerpts.get(wallet);
       if (rx) {
         /* #1148 (4): a reaction no longer raises the count (C-05), so "read" = no count AND no heart — the line stays while the heart does */
         if ((n === 0 && !chat.reaction) || (t && t > rx.ts)) reactionExcerpts.delete(wallet);
@@ -4517,7 +4489,7 @@
       // through the same draft-first path as addChat.
       /* ★ B12 (#46 r1 M3): an EMPTY status tick must not replace a live typing line with the draft — typing is
          transient and ends with an addChat re-push, which restores the draft by itself. */
-      if (!(!excerpt && c.excerpt && c.excerpt.type === 'typing' && c.excerpt.dots)) {
+      if (!(!excerpt && c.excerpt && (c.excerpt.type === 'typing' && c.excerpt.dots || c.excerpt.type === 'working'))) {
         const ex = excerptFor(address, excerpt, undefined, undefined, 'text'); if (excerpt || ex.type === 'draft') c.excerpt = ex;
       }
       const t = Number(timestamp);

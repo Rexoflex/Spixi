@@ -57,7 +57,7 @@ export default async function (h) {
 
   const AG = rd('Spixi/Utils/ArrivalGuard.cs');
   row('r7', 'the steps of the rule stand in their order, and the look holds the lock of the list', {
-    change: AG.includes('bool changed = false; List<TMsg>? written = null; while (true) { List<TMsg>? rows = list(); TMsg? row = openRow(rows, id, m => true); if (row == null) return changed; if (open(row)) { set(row); note(address, channel, row, nowMs(), isUpdate: true); changed = true; } else if (!changed || ReferenceEquals(rows, written)) return changed; beforeReread(address, channel, writer); written = rows; } }'),
+    change: AG.includes('TMsg? noted = null; List<TMsg>? written = null; while (true) { List<TMsg>? rows = list(); TMsg? row = openRow(rows, id, m => true); if (row == null) return noted != null; if (open(row)) { set(row); note(address, channel, row, nowMs(), isUpdate: true); noted = row; } else if (ReferenceEquals(rows, written) || !ReferenceEquals(row, noted)) return noted != null; else markDirty(address, channel); beforeReread(address, channel, writer); written = rows; } }'),
     look: AG.includes('if (list == null) return null; lock (list) { return list.Find(m => sameId(idOf(m), id) && open(m)); }'),
   });
 

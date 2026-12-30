@@ -136,6 +136,22 @@
       "payload": "ixian:agentchat:* | ixian:agentchat:off | ixian:agentchat:on",
       "marks": []
     },
+    "agentstop": {
+      "senders": [
+        "chat.html"
+      ],
+      "emitFiles": [
+        "src/components/agent-work.js"
+      ],
+      "handlers": [
+        {
+          "file": "Spixi/Pages/Chat/SingleChatPage.Work.cs",
+          "member": "onWorkVerb"
+        }
+      ],
+      "payload": "ixian:agentstop:*",
+      "marks": []
+    },
     "app": {
       "senders": [
         "chat.html"

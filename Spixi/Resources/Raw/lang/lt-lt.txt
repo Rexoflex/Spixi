@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = Pašalinti iš kontaktų
 contact-details-delete-contact-modal-subtitle = Tai pašalins kontaktą iš jūsų sąrašo. Nebegalėsite siųsti ir gauti žinučių, kol vėl jo nepridėsite.
 contact-details-delete-contact-modal-confirm = Taip, pašalinti kontaktą
 safety-confirm-removecontact-title = Pašalinti {0}?
-safety-confirm-removecontact-leave = Taip pat paliksite grupes, kuriose esate kartu su šiuo kontaktu ({0}).
+safety-confirm-removecontact-leave = Taip pat paliksite grupes, kuriose esate kartu su šiuo kontaktu ({0}). Jums priklausanti grupė pašalinama visiems jos nariams.
 safety-confirm-leave-title = Palikti {0}?
-safety-confirm-leave-text = Nebegausite žinučių iš šios grupės.
+safety-confirm-leave-text = Nebegausite žinučių iš šios grupės. Jūsų pokalbio kopija bus pašalinta iš šio įrenginio.
+safety-confirm-leave-owner-text = Ši grupė priklauso jums. Jei ją paliksite, grupė ir jos žinutės bus pašalintos iš jūsų įrenginio ir iš visų narių įrenginių.
+group-limit-title = Per daug narių
+group-limit-text = Grupėje, be jūsų, gali būti iki 10 narių.
 contact-details-cannotremovecontact-title = Nepavyko pašalinti kontakto
 contact-details-cannotremovecontact-text = Šio kontakto negalima pašalinti, nes jis yra grupės dalyvis.
 
@@ -656,7 +659,7 @@ onboarding-finish = Baigti
 ; Empty State
 empty-state-title = Sveiki atvykę į Spixi
 empty-state-detail-1 = Jūsų saugi peer-to-peer pokalbių programa su integruotu piniginių funkcionalumu.
-empty-state-detail-2 = Mėgaukitės užšifruotais pokalbiais, kurie užtikrina, kad jūsų žinutės būtų saugomos ir perduodamos tik tarp jūsų įrenginio ir jūsų kontakto, išlaikant jūsų privatumą.
+empty-state-detail-2 = Pokalbiai su jūsų kontaktais užšifruoti nuo galo iki galo. Jūsų pokalbių istorija saugoma šiame įrenginyje.
 
 ; Ixinames
 ixinames-request-title = IXI Names nori prisijungti
@@ -727,8 +730,8 @@ intro-new-walletexists-title = Paskyra jau egzistuoja
 intro-new-walletexists-text = Šiame įrenginyje jau yra paskyra, todėl naujos čia sukurti negalima. Paleiskite Spixi iš naujo, kad tęstumėte su esama paskyra.
 intro-restore-walletexists-title = Paskyra jau yra šiame įrenginyje
 intro-restore-walletexists-text = Šiame įrenginyje jau yra paskyra. Norėdami ją naudoti, paleiskite Spixi iš naujo. Norėdami atkurti kitą paskyrą: paleiskite Spixi iš naujo, atidarykite Paskyra › Ištrinti duomenis… › Ištrinti paskyrą ir vėl atidarykite atkūrimą.
-intro-restore-replace-title = Pakeisti kontaktus šiame įrenginyje?
-intro-restore-replace-text = Šiame įrenginyje dar yra kontaktų iš paskyros, kurios piniginės failo trūksta. Atkūrimas juos pakeičia atsarginės kopijos kontaktais. Dabartinių kontaktų kopija saugoma Spixi duomenų aplanke.
+intro-restore-replace-title = Atkurti šiame įrenginyje?
+intro-restore-replace-text = Šiame įrenginyje dar yra kontaktų iš paskyros, kurios piniginės failo trūksta. Paskyros atsarginė kopija juos pakeičia savo kontaktais, o dabartinių kopija saugoma Spixi duomenų aplanke. Vien piniginės failas jų nekeičia.
 intro-restore-replace-confirm = Atkurti
 intro-restore-stashbusy-text = Tai yra „Spixi“ paskyros atsarginė kopija, tačiau jos atkurti nepavyko: nepavyko perkelti į šalį ankstesnių kontaktų kopijos šiame įrenginyje. Niekas nebuvo pakeista. Paleiskite Spixi iš naujo ir bandykite dar kartą.
 intro-oldaccount-title = Šiame įrenginyje jau yra paskyra

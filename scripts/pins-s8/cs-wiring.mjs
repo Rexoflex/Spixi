@@ -10,7 +10,7 @@
  *   Android SPushService: drop `PushFetchProbe.begin();`                                              → P1 callers
  *   avatar case: the GroupAvatarRule test moved AFTER FriendList.setAvatar                           → G1 owner-only avatar
  *   writeAddedToGroupLine: fire_local_notification `false, false)` → `true, false)`                  → G2 added line
- *   ContactDetails.onGroupPhoto: drop the `!amGroupOwner()` return                                    → G3 group photo
+ *   ContactDetails.onGroupPhoto: drop the `!SContacts.amOwner(friend)` return                                    → G3 group photo
  *   onContextAction react: drop `|| !ReactionSet.isHexId(msg_id_hex)`                                 → R1 react verb
  *   like case: sendReaction(…, `wire`, …) → `"like:"`                                                 → R1 react verb
  *   updateReactions: drop the showsReactionKey `continue`                                             → R2 push format
@@ -78,7 +78,7 @@ export default async function (h) {
 
   /* ———— P1: the probe notes ONLY the null-endpoint (mailbox) path, at the TOP (before the ignore filter and Core) ———— */
   await guard('S8 P1 note site', async () => {
-    const rcv = bodyOf(SP, 'public override ReceiveDataResponse? receiveData(');
+    const rcv = bodyOf(SP, 'private ReceiveDataResponse? receive(');   // re-based (small2): receiveData stands in StreamProcessor.PushServer.cs and calls this body
     ok(/int p1Cls = endpoint == null \? PushFetchProbe\.note\(bytes\) : PushFetchProbe\.ClsOff;/.test(rcv)
       && before(rcv, 'PushFetchProbe.note(bytes)', 'isIgnoredRequest(bytes)') && before(rcv, 'isIgnoredRequest(bytes)', 'base.receiveData(bytes, endpoint)')
       && /if \(p1Cls != PushFetchProbe\.ClsOff && rdr\.spixiMessage != null\)\s*\{\s*PushFetchProbe\.noteCode\(p1Cls, \(int\)rdr\.spixiMessage\.type\);/.test(rcv),
@@ -132,7 +132,7 @@ export default async function (h) {
     const verb = /else if \(current_url\.Equals\("ixian:groupPhoto", StringComparison\.Ordinal\)\)\s*\{\s*onGroupPhoto\(\);\s*\}/.test(CD);
     const on = bodyOf(CD, 'private void onGroupPhoto()');
     const ch = bodyOf(CD, 'changeGroupPhotoAsync()');
-    ok(verb && /if \(!amGroupOwner\(\)\)\s*\{\s*Logging\.warn\("[^"]*"\);\s*return;\s*\}/.test(on)
+    ok(verb && /if \(!SContacts\.amOwner\(friend\)\)\s*\{\s*Logging\.warn\("[^"]*"\);\s*return;\s*\}/.test(on)
       && /await SFilePicker\.PickImageAsync\(\)/.test(ch) && /SFilePicker\.ResizeImage\(ms\.ToArray\(\), 960, 960, 80\)/.test(ch)
       && /if \(full\.Length >= 500000\)/.test(ch) && /FriendList\.setAvatar\(groupAddress, full, small, null\);/.test(ch)
       && /StreamProcessor\.sendAvatar\(pf, groupAddress\);/.test(ch)
@@ -221,7 +221,7 @@ export default async function (h) {
       && /PrivacyRules\.shownStatus\(SPrivacyPrefs\.readReceipts, ref sent, ref confirmed, ref read\);/.test(dt)
       && /type = PrivacyRules\.shownStatus\(SPrivacyPrefs\.readReceipts, "read"\);/.test(HOME)
       && /if \(PrivacyRules\.sendsTyping\(SPrivacyPrefs\.typingIndicators\)\)\s*\{\s*StreamProcessor\.sendTyping\(friend\);/.test(SCP)
-      && /if \(PrivacyRules\.showsTyping\(SPrivacyPrefs\.typingIndicators\)\)\s*\{\s*handleFriendIsTyping\(friend, group_sender_address\);/.test(ty),
+      && /if \(PrivacyRules\.showsTyping\(SPrivacyPrefs\.typingIndicators\)\)\s*\{\s*if \(!SAgentWork\.speaks\(friend\)\) handleFriendIsTyping\(friend, group_sender_address\);/.test(ty),
       'S8 PR1 receipts + typing: no msgRead / typing sent while off, and none shown (bubbles, chats row; the card pushes keep raw flags their shells discard — smoke L2) (#1234)');
   });
 

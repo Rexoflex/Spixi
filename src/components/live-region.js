@@ -52,7 +52,8 @@ export function createLiveRegion() {
     open.set(key, { who, textOf, said: '', at: 0, timer: 0 });
     wait(key);
   };
-  el._grew = (key) => { const a = open.get(key); if (a && Date.now() - a.at <= GROW_MS && a.textOf() !== a.said) wait(key); };
+  /* an answer that still waits grows on, however long the page was stopped */
+  el._grew = (key) => { const a = open.get(key); if (a && (a.timer || Date.now() - a.at <= GROW_MS) && a.textOf() !== a.said) wait(key); };
   el._clear = () => { for (const a of open.values()) clearTimeout(a.timer); open.clear(); el.replaceChildren(); };
   return el;
 }

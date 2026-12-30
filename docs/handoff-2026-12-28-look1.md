@@ -24,3 +24,18 @@
 
 ## 4 · Owed
 The first compile · the walk `docs/walk-look1.md` (6 cards, about 22 minutes) · P182 read by the backend engineer · after the freeze: the store pictures and films with welcome screen 1 are made again, one time with all others.
+
+## 5 · Note 1 (the same day): `work/look1b` on `work/train11` @ `348f143e`
+- **Why:** on the Motorola the log said `[FONT] same` and Spixi showed Roboto. The rule compared with `sans-serif`; it asks the file now (#3295). The cause is likely, not proved.
+- **What to read on the phone after a new start of the test build:** `adb -d logcat -d | Select-String "\[FONT\]"`
+| Lines | Meaning |
+|---|---|
+| `own files=…` and `page used=1 body=1` | the first page paints with the font of the phone |
+| `own files=…` and `page used=0 …` | the page was given the files and did not use them: refused, or late. Then the way of the file into the page is the next thing (#3292 names the other way) |
+| `own files=…` and `… body=0` | the text of that page asks for another font first |
+| `own files=…` and no `page` line | the first page left before 0.3 s, or its console did not reach the log |
+| `same rule=roboto weight=400 file=Roboto…` | Android does not know the name in this app and gives Roboto: the name is the next thing |
+| `same rule=<another>` | that rule refused that file |
+- C# UNCOMPILED by the app's project: `PhoneFont.cs`, `PhoneFontRules.cs`. No other app file changed.
+- Numbers: smoke 8716 CLEAN in one full run · CSH 1523 · app C# code lines 68,337 · switches 74 · breaks 55. Review: #3296.
+- Owed: the compile for Android, then card M-FONT of `docs/walk-train11.md` again.

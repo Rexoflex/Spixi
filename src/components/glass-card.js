@@ -72,7 +72,7 @@ export function hintCopy(id, strings = getStrings()) {
     case 'tip': return { title: strings.hintTipTitle || 'Say thanks with a tip', text: strings.hintTipBody2 || 'Open a message’s menu and choose Tip.' };
     /* ★ S12 A (#1267): tips 1, 3, 4 (the design's table; tip 4 never says "no servers") */
     case 'network': return { title: strings.hintNetworkTitle || 'Decentralized', text: strings.hintNetworkBody || 'Spixi runs on the Ixian network of independent nodes.' };
-    case 'quantum': return { title: strings.hintQuantumTitle || 'Ready for quantum computers', text: strings.hintQuantumBody || 'Current Spixi apps use post-quantum encryption.' };
+    case 'quantum': return { title: strings.hintQuantumTitle || 'Post-quantum chat encryption', text: strings.hintQuantumBody || 'Current Spixi apps use post-quantum encryption.' };
     /* ★ S12 A2 (#1267, R2-m4): platform-neutral — a desktop has no phone (a changed meaning = a new key) */
     case 'nophone': return { title: strings.hintNoPhoneTitle || 'No phone number', text: strings.hintNoPhoneBody2 || 'Your account is a key on your device.' };
     default: return null;

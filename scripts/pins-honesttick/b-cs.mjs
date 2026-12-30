@@ -73,11 +73,11 @@
 import { createHash } from 'node:crypto';
 import { agentBack, threadsBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
-const SP_LINES = 1801, SCP_LINES = 10670;
+const SP_LINES = 1801, SCP_LINES = 10664;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
   spCode: '02a4c7a02715b16aee50f5a8a1f4750886f0da6e4d8cd635fadc6350c461ecb1',   /* re-based by revfix13 (P179) after its diff: one line, the answer to a request is noted before its write; was dd2e95cd6185… · re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
-  scp: 'caa2bd8c0e432c104a0a6f00525fb8339578cacc526943b27316f63afba927fe',   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
+  scp: 'dabbe90ee40b50ddb5b61ce8c50a5e0ca787a18cc7331da0d35d86186771938b',   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was caa2bd8c0e43… */   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
@@ -88,21 +88,22 @@ const BASE = {
    texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the 180 old texts put back and the 12 new lines taken out each file gives its hash of before */
 /* revfix4 re-base (#3054): each file has the line notification-payment-message in the place of notification-payment-received; no other line changed. */
 /* revfix13 re-base (P179): each file has one new line, wallet-send-noanswer-text (pins-revfix13/a-cs r4 holds its words); no other line changed. */
+/* revfix8 re-base: seven texts changed and one to three new lines per file (pins-revfix8/a-texts holds them; old-texts.json there has the old ones). */
 const LANG_BASE = {
-  'cn-cn': '26b402fd72098aa6184f771f6692f784267e2bda56903b5bb7c73cb0eb0435dd',
-  'de-de': '8cf8438cffef8f3c604ef9731e7c8be769c768e1020d847975e3e2314dd79b61',
-  'en-us': 'c387723824e42c00cc0dd1727d165a78b0183bf03aec52902b246d0ab1162953',
-  'es-co': '8526218fc54976fb0706565c95856979afff1c97fdfc3279ef3a3f0aeec7b149',
-  'fr-fr': 'ddac443c024677cbc0ccc0c9a23d87cc5bb8787d2dc50b0cd057d9d66f1b7a1e',
-  'id-id': 'e514f318df83c5395c51c0f19521ac299369add862170d7311b6d4756a9d6432',
-  'it-it': 'a8f876048f00cefd984fbaa3836a657e35027dd23952d79b3668bac5d3a1cdb8',
-  'ja-jp': '48290776ea09daad4d11598d6b19ece062ff3aa5837726c0a7baae9728926b7d',
-  'lt-lt': 'fdd138bfee1ac58555fb073650554899d3c03e3a55685f5b3ad70c6413314038',
-  'pt-br': '5e114110e99c1c1a8fc3501f8472d0f1532867e7944dded011fab7c7434bb2c1',
-  'ru-ru': '9f8b915c649b3283dbdd506d517a160ff2b063d519c5ec51213ddcb61c3d87bf',
-  'sl-si': '8bc144c20fd3e1e9f9db1bb7093478bdbddf096111ed4f1c6316864e4ccfabbf',
-  'sq-al': '6df4a22b41bcad4d830fbffc74739dc2344f4aece494fd7186fda2d79f477787',
-  'sr-sp': '7707aaa2101f198bccd7b2fa458c6c0332345a9f6f377e0a1d3190d0b70b76c3',
+  'cn-cn': '842e6e4384d4a2da6ffd5d49a264ac90179b75d8b1f696623774a2e260628bb0',
+  'de-de': 'f88b182180a4fa97d548996e80b0094f62950527e7774dadd0c36a4da6949ae5',
+  'en-us': 'e04d2c9cfcfebe4581eb95cf8faea2013b9c852f23d2bdcde90140294478bb99',
+  'es-co': 'f2d81cb142879b9e56f34294c90102251df25b67e5bd2b2dc89a091366903b42',
+  'fr-fr': '549e7bc7f1cac843998e7227a9946e2ecaf92ffabf2779e515656b39c6eca411',
+  'id-id': '2c0cfa73a51684e917ef3b127bb6f05f383913cc4c9db8448eedb19832538ccd',
+  'it-it': 'a46bdcecf6fe90c97dc1373291e98697f308c69b326b56acdb8a8d64243b680e',
+  'ja-jp': '781c67441bbcdb732683f03e712440b8aabb370999393ae1cb97e539ed8a0f5e',
+  'lt-lt': 'ac6f617ff90039dc7f07db7f03543d2fe20b92bf7cc663d2dd28c8d676fe69b9',
+  'pt-br': '83d5952e978e39fd09cd7ed2639d825a0afef8f432f4ad96875398199782c97f',
+  'ru-ru': '08beb2861e74efd7e20564e5ab56f5759cf294aaf4dc3722304b097cf5eca241',
+  'sl-si': '168230c96cc3d0563d89ce6287593e85873b77cb98e74582988f36293c9b0069',
+  'sq-al': 'cb358859f158f2e6e9c20b064784cd0bba529126617c6349f84958e717ca2c2e',
+  'sr-sp': '568a9ca6ba600914db8f8573cf33f4cf3618e267d92d2fadd9d8585f89b30f1e',
 };
 const WORDS = {
   'en-us': 'A message could not be opened.', 'de-de': 'Eine Nachricht konnte nicht geöffnet werden.', 'fr-fr': 'Un message n’a pas pu être ouvert.',
@@ -149,7 +150,7 @@ export default async function (h) {
   const spRaw = raw(SP_F), SP = stripCode(spRaw);
   const CALL = 'if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }';
   const CALL_RE = /^ *if \(OpenFail\.take\(rdr, fireLocalNotification, alert\)\) \{ return rdr; \}\n/m;
-  const RD_SIG = 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)';
+  const RD_SIG = 'private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)';   // re-based (small2): receiveData stands in StreamProcessor.PushServer.cs and calls this body
   const rdBody = body(SP, RD_SIG);
   const rdN = norm(rdBody);
   const PLACE = 'Logging.warn("receiveData: the SpixiMessage payload is null. The message is ignored."); return rdr; } ' + CALL + ' int channel = spixi_message.channel; try { switch (spixi_message.type)';
@@ -265,8 +266,8 @@ export default async function (h) {
     restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
     onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
     noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
-    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
-    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 17,   // train7 re-base: eleven pairs (the key name stays)
+    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
+    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 19,   // train7 re-base: eleven pairs (the key name stays)
     rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(agentBack(ruRaw).replace(PAIR, '')) === BASE.rows,
     rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // train7 re-base: the fixb7 text (pins-fixb7/c-cs c2 holds it); this batch still changes no character of it, and it still gives 1 for flagOpenFail
   };

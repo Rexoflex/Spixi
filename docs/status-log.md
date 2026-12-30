@@ -1064,3 +1064,78 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).
   > - Smoke with `look1` (#3291): 8663 (#3294) · CSH 1490 · C# code lines 67,637 · switches 72.
   > - Last (`docs/handoff-2026-12-…`): `28-look1` · `27-train10` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Small mends before the launch** (MC `small2`; `work/small2` on `work/agt` @ `88eb08ac`; #3241–#3247, L470, P180). Leaving the app waits for no request; a message is fetched only when the node can take it, and is on the disk or still on the push server; the Save of the photo viewer says when it failed; Account and a new activity on Android have the theme; "Requested" after the answer. No switch.
+  - Baselines on the branch: `smoke test CLEAN — 8717 pass` (8706 + 11) · CSH `pass=1516 fail=0` (1513 + 3) · app C# code lines 68,201 (68,195 + 6) · switches 73.
+  - ⚠ C# UNCOMPILED: `Node.cs`, `StreamProcessor.cs`, `StreamProcessor.PushServer.cs` (new), `SPushService.cs` (Android, iPhone), `SFileOperations.cs` (four platforms), `MainActivity.cs`, `SPlatformUtils.cs` (Android), `SingleChatPage.xaml.cs`, `ContactDetails.xaml.cs`, `HomePage.xaml.cs`, `SettingsPage.xaml.cs`, `SPayments.cs`, `ArrivalGuard.cs`, `CoreMessageWriter.cs`, `S11MediaRules.cs`, `UIHelpers.cs`.
+  - NEXT SESSION: the next join takes this branch. Owed: the compile for four targets, the walk `docs/walk-small2.md`, P180 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - `work/agt` = train 10 + `pages1` + threads of a 1:1 chat (#2931–#2938, P162). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.
+  > - Smoke: 8706 · CSH 1513 · app C# code lines 68,195 · switches 73.
+  > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).
+- **2026-12-28 · revfix8** (MC `revfix8`; `work/revfix8` on `work/train11` @ `94388f93`; #3311–#3314, L475, P183). Every text that the reviews found false says what is true, in 14 languages; the owner of a group reads that a leave removes it for all members; a bot room says "Public room"; two dead things are gone.
+  - Baselines on the branch: smoke 8727 rows (8713 + 14) in one run on the last tree, 8726 green, 1 red: the timing row 1147 (5) of `pins-s4/chat`, red and green by turns alone, on the untouched base too · CSH `pass=1521 fail=0` · app C# code lines 68,294 (−9) · switches 74.
+  - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-28-revfix8.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the 4 cards of `docs/walk-revfix8.md` in the next joined walk, P183 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke: 8713 (one timing red) · CSH 1521 · app C# code lines 68,303 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Session revfix14** (MC `revfix14`; `work/revfix14` on `work/train11` @ `94388f93`; #3331–#3334, L477, packet P185; rulings 3262, 3276, 3277). A push in a process that never loaded the contact list asks the stored mute; one table of the files beside the wallet file (Delete account × Create over × Restore over); a sent text that waits for its answer belongs to its thread and is no draft in the chats list; a group name and an app address go out encoded; one English sentence; words in P18, P167, P168, P179.
+  - Smoke: one full run, alone: 8727 rows (8713 + 14), 8725 green, 2 red: `pins-defaultsb/a-defaults` d8 and `pins-pushoff/a-cs` a9 hold the hash of `SettingsPage.xaml.cs`; the value was made again in both and the two modules are green alone, the full run was not repeated · CSH `pass=1530 fail=0` (1521 + 9) · app C# code lines 68,334 (+31) · switches 74 · 42 deliberate breaks, each one caught. Review: `docs/review-brief-revfix14.md` § 3.
+  - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-28-revfix14.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the join, the compile, the walk `docs/walk-revfix14.md`, P185 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` (threads) + `look1`. Walk owed: `docs/walk-train11.md`.
+  > - Smoke: 8713 (one timing red) · CSH 1521 · app C# code lines 68,303 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Session look1, note 1** (MC `look1`; `work/look1b` on `work/train11` @ `348f143e`; #3295, #3296). The Motorola showed Roboto and logged `[FONT] same`. "Is it Roboto?" is asked of the file that was drawn, not of the answer for `sans-serif`; the log of a test build says why, and if the first page paints with the font. The cause is likely, not proved.
+  - Smoke 8716, CLEAN in one run · CSH `pass=1523 fail=0` · app C# code lines 68,337 · switches 74.
+  - ⚠ C# UNCOMPILED: `PhoneFont.cs`, `PhoneFontRules.cs`.
+  - NEXT SESSION: by Mission Control. Owed: the compile, card M-FONT on the Motorola.
+  - The `CLAUDE.md` line that this session replaced, word for word:
+  > - Smoke: 8715 (in two runs) · CSH 1521 · app C# code lines 68,304 · switches 74.
+- **2026-12-28 · "Working" and Stop in an agent chat; the receiver for the packets of an agent** (MC `ag4`; `work/ag4` on `work/train11` @ `94388f93`; #3213–#3220, L467, P178). An agent whose chat the user turned into an agent chat can say that it works: a line at the end of the thread and the row of the chats list show it. The round button is Stop meanwhile; a message of the user waits while its thread stops. Behind `flagAgentWork` (ON).
+  - `smoke test CLEAN — 8730 pass` (8713 + 17; alone, on the last tree) · CSH `pass=1540 fail=0` (1521 + 19) · app C# code lines 68,559 (68,303 + 256; the budget: 260) · switches 75.
+  - ⚠ C# UNCOMPILED: 14 files, named in `docs/handoff-2026-12-28-ag4.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the join with the sessions beside it, the compile, the walk `docs/walk-ag4.md`, P178 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke: 8713 (one timing red) · CSH 1521 · app C# code lines 68,303 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Session Clean 1** (MC `clean1`; `work/clean1` on `work/train11` @ `348f143e`; #3341–#3343, L478, packet P186; Damir's order "fix up our C# so it's more neat for the reviewer"). The model for a cleaning of our C#: two kinds of commits, never mixed. WORDS (comments only; `token-equal` says that no code token changed) and CODE (a table of the old function against the new one, by a run, with breaks). Done on three places: `BackupPage` and `ContactDetails` (comments; the work of 18 words of `ContactDetails.onNavigating` in named methods, the 28 tests in their order), `SPeerRows` (one class behind three sets). One behaviour changed, as ordered: the alert of a failed backup is dropped after 15 minutes of waits. Comment lines of the touched files 689 → 343; app C# code lines −144; no switch. A table of words for the dispatcher was built, proved and NOT taken (#3342). The plan for the other files (10 batches, 9 of them comments only) is a private project doc. Review: three rounds, four fresh readers (#3343). 
+  - Baselines on the branch (with the mend of train 11, `348f143e`, merged in): smoke 8716 rows, all green, in one full run, alone (8715 + 1) · CSH 1524 (1521 + 3) · app C# code lines 68,160 (−144) · switches 74.
+  - ⚠ C# UNCOMPILED: `BackupPage.xaml.cs`, `ContactDetails.xaml.cs`. `SPeerRows.cs` and the three set classes are compiled by the C# harness only.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-clean1.md` (3 cards, about 15 minutes), P186 read by the backend engineer, two comment sentences (`docs/review-brief-clean1.md` § 5).
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke: 8715 (in two runs) · CSH 1521 · app C# code lines 68,304 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-28 · revfix6** (MC `revfix6`; `work/revfix6` on `work/train11` @ `348f143e`; #3321–#3324, L476, packet P184). A message is read when the user can look at it, asked each time (`flagSeenNow`, ON); a received file that the user edited is still his; Windows: the page files of the start are compared by their bytes; the Mac removes only the notices of a chat that was read.
+  - Smoke 8723 rows (8715 + 8), 1 red: the known `pins-fixb1/f-scrollbar` item 6, alone green two times · CSH `pass=1539 fail=0` (1521 + 18) · app C# code lines 68,454 (+150) · switches 75 · 72 deliberate breaks. Review: `docs/review-brief-revfix6.md` § 5.
+  - ⚠ C# UNCOMPILED: the 18 files in `docs/handoff-2026-12-28-revfix6.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the join, the compile, the walk `docs/walk-revfix6.md` (5 cards; one Mac card later), P184 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` (threads) + `look1`. Walk owed: `docs/walk-train11.md`.
+  > - Smoke: 8715 (in two runs) · CSH 1521 · app C# code lines 68,304 · switches 74.
+  > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-29 · Merge train 12** (MC `train12`; `work/train12` on `work/train11` @ `348f143e`; #3371–#3374, L479; ruling 3262). `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1` and `revfix6` in one branch: one build and one walk. No feature; two calls in `SFileOwners.cs` by the train (#3371), and two commits of comments (#3372).
+  - Baselines on the branch: `smoke test CLEAN — 8781 pass` (one full run, alone, on the last code) · CSH `pass=1575 fail=0` · app C# code lines 68,627 · switches 76.
+  - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-29-train12.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk of train 11, the walk `docs/walk-train12.md`, the packets of the batches read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of the merge; then those of the batches that the merges did not keep):
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` (threads) + `look1`. Walk owed: `docs/walk-train11.md`.
+  > - Smoke with `look1b` (#3295): 8716 · CSH 1523 · C# code lines 68,337 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-revfix8` · `28-train11` · `23-toolsgate`.
+  > - `work/small2` = `agt` (train 10, `pages1`, threads) + small mends (#3241, P180). Walks owed: `docs/walk-train10.md`, `-agt`, `-small2`.
+  > - Smoke: 8717 · CSH 1516 · app C# code lines 68,201 · switches 73.
+  > - Last (`docs/handoff-2026-12-…`): `28-small2` · `28-agt` · `23-toolsgate` (cards owed).
+  > - Smoke with `revfix8` (texts, #3311): 8727 · CSH 1521 · app C# code lines 68,294 · switches 74.
+  > - `work/revfix14` (#3331) on train 11 (`work/train11`, #3301: `pages1`, `agt`, `look1`). Walks owed: `docs/walk-train11.md`, `docs/walk-revfix14.md`.
+  > - Smoke: 8727 · CSH 1530 · app C# code lines 68,334 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-revfix14` · `28-train11` · `23-toolsgate` (cards owed).
+  > - `work/ag4` on it (#3213; walk owed): smoke 8730 · CSH 1540 · C# code lines 68,559 · switches 75.
+  > - Last (`docs/handoff-2026-12-…`): `28-ag4` · `28-train11` · `23-toolsgate`.
+  > - With `clean1`: smoke 8716 · CSH 1524 · app C# code lines 68,160 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-clean1` · `28-train11` · `23-toolsgate` (cards owed).
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` + `look1`; on it `revfix6` (#3321). Walks: `docs/walk-train11.md`, `-revfix6.md`.
+  > - Smoke: 8723 (1 timing red) · CSH 1539 · app C# code lines 68,454 · switches 75.
+  > - Merged: the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  > - Last (`docs/handoff-2026-12-…`): `28-revfix6` · `28-train11` · `23-toolsgate` (cards).

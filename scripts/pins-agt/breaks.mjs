@@ -7,13 +7,8 @@
  *   kind 'page' — the bundle and the shells are built, then pins-agt/b-page, the same way
  * The number in an id is the condition of docs/contract-agt.md. Exit 0 only when the control and every selected break are as planned. A
  * regression that is not written here is not covered. */
-import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { runBreaks } from './break-lab.mjs';
 
-const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SEEN = 'Spixi/Pages/Chat/SingleChatPage.Seen.cs', CD = 'src/shells/contact_details.html';
 const LR = 'Spixi/Utils/LastMessageRule.cs', LM = 'Spixi/Meta/SLastMessage.cs';
 const RU = 'Spixi/Utils/ThreadRules.cs', TH = 'Spixi/Meta/SThreads.cs', PT = 'Spixi/Pages/Chat/SingleChatPage.Threads.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
@@ -62,7 +57,7 @@ const BREAKS = [
   pin('1-count', NODE, 'the count asks only whether the page is up', 'if (!UIHelpers.isMessageSeenNow(friend, channel)\n', 'if (!UIHelpers.isChatScreenDisplayed(friend)\n', { a1: ['count', 'pageUp', 'sites'] }),
   pin('1-notice', NODE, 'no notice while the page is up', 'App.isInForeground == false || !UIHelpers.isMessageSeenNow(friend, channel)', 'App.isInForeground == false || Utils.getChatPage(friend) == null', { a1: ['notice', 'pageUp', 'sites'] }),
   pin('1-reaction', SP, 'a reaction in another thread raises no heart', 'UIHelpers.isMessageSeenNow(friend, resolveMessageChannel(friend, reaction.msgId, channel))', 'UIHelpers.isMessageSeenNow(friend, channel)', { a1: ['reaction'] }),
-  pin('1-page', UI, 'the function does not ask the page', 'Utils.getChatPage(friend)?.shows(channel) == true;', 'Utils.getChatPage(friend) != null;', { a1: ['one'], a8: ['left'] }),
+  pin('1-page', UI, 'the function does not ask the page', 'Utils.getChatPage(friend)?.seesNow(channel) == true;', 'Utils.getChatPage(friend) != null;', { a1: ['one'], a8: ['left'] }),
   pin('3-page', PG, 'one way to make a page opens on the last message', '            friend = fr;\n            Title = friend.nickname;\n            selectedChannel = SThreads.openOn(friend);\n            homePage', '            friend = fr;\n            Title = friend.nickname;\n            selectedChannel = friend.metaData.lastMessageChannel;\n            homePage', { a2: ['both', 'noOther'] }),
   pin('6-page', UI, 'the delete of the contact goes the old way', 'SLastMessage.afterDelete(friend, msgId);', 'CoreMessageWriter.clearDeletedLast(friend, msgId);', { a6: ['sites'] }),
   pin('last-stored', NODE, 'Core has the last word for a new message', ' SLastMessage.stored(friend, friend_message, formerLast);', '', { a6: ['stored'], a8: ['left'] }),
@@ -77,13 +72,13 @@ const BREAKS = [
   page('4-new', JS, '"New thread" for every contact', 'if (kind === \'2\') list', 'list', { P3: ['appended', 'counts', 'kept', 'noNew', 'shorter'], P6: ['bad', 'replaced'] }),
   page('4-escape-html', JS, 'a name goes into the page as markup', 'el(\'span\', \'c-agent-th__name\', label(t.n, t.name, t.own))', '(() => { const x = el(\'span\', \'c-agent-th__name\'); x.innerHTML = label(t.n, t.name, t.own); return x; })()', { P3: ['names', 'text'] }),
   page('5-more', JS, 'no way to the older threads', 'if (older)', 'if (false)', { P3: ['appended', 'counts', 'focusNew', 'goesOn', 'kept', 'more', 'noNew'] }),
-  page('9-switch', JS, 'the reply of the old thread stays', 'if (shown !== was) onSwitch();', '', { P5: ['replyGone', 'saidGone', 'selectGone'] }),
+  page('9-switch', JS, 'the reply of the old thread stays', 'if (shown !== was) { going = false; onSwitch(); }', 'if (shown !== was) going = false;', { P5: ['replyGone', 'saidGone', 'selectGone'] }),
   page('9-follows', JS, 'the open list stays old', 'else if (list) send(\'ixian:threads:list:0\');   // the open list follows', '', { P6: ['asks'] }),
   page('9-toast', CHAT, 'every row of the user elsewhere is said to be in the main chat', 'if (n === \'0\') showToast', 'showToast', { P7: ['other'] }),
   page('9-delete', MENU, 'the question before "Delete chat" does not name the threads', 'if (chat.threads) {', 'if (false) {', { P9: ['list'] }),
   page('9-history', INFO, 'the question on the info page does not name the threads', '(hasThreads() ?', '(false ?', { P9: ['info', 'page'] }),
   page('switch-off', CHAT, 'the title of a chat without threads opens the list', 'threads.on ? () => { if (channelDropdown)', '!botChannels ? () => { if (channelDropdown)', { P1: ['tap'] }),
-  csh('1-hidden', SEEN, 'a hidden page counts a message of another thread as its own', 'if (!shows(channel) || seenGate.isSeen', 'if (seenGate.isSeen', ['c1_a_page_that_is_still_hidden_counts_a_message_one_time_and_marks_only_what_it_shows']),
+  csh('1-hidden', SEEN, 'a hidden page counts a message of another thread as its own', 'if (SeenNowFlags.On || !shows(channel) || seenGate.isSeen', 'if ((SeenNowFlags.On && shows(channel)) || seenGate.isSeen', ['c1_a_page_that_is_still_hidden_counts_a_message_one_time_and_marks_only_what_it_shows']),
   csh('1-held', SEEN, 'a step that waited marks a thread that the user did not see', '() => { if (shows(channel)) updateMessageReadStatus', '() => { updateMessageReadStatus', ['c1_a_page_that_is_still_hidden_counts_a_message_one_time_and_marks_only_what_it_shows']),
   csh('3-stale', RU, 'a notification of a message that was read opens its thread', 'notice is int n && unreadOf(n, total) > 0 ? n', 'notice is int n ? n', ['c3_a_tap_on_a_notification_opens_the_thread_of_that_message']),
   csh('3-loading', PT, 'a tap while the page loads starts a second load beside the first', '                if (!firstLoadDone)', '                if (!firstLoadDone && n < 0)', ['c3_a_tap_on_a_notification_opens_the_thread_of_that_message']),
@@ -100,68 +95,4 @@ const BREAKS = [
   page('9-info', CD, 'the info page does not ask C#', ', hasThreads: () => state.threads,', ',', { P9: ['page'] }),
 ];
 
-const wanted = process.argv.slice(2);
-const unknown = wanted.filter((id) => !BREAKS.some((b) => b.id === id));
-if (unknown.length) { console.error('breaks: unknown break id(s): ' + unknown.join(' ')); process.exit(2); }
-const selected = wanted.length ? BREAKS.filter((b) => wanted.includes(b.id)) : BREAKS;
-
-const top = mkdtempSync(join(tmpdir(), 'agt-break-'));
-const cleanup = () => { try { rmSync(top, { recursive: true, force: true }); } catch (e) { /* best effort */ } };
-process.on('exit', cleanup);
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); process.exit(130); });
-const copy = join(top, 'spixi');
-mkdirSync(copy);
-{
-  const list = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: tree, maxBuffer: 1 << 28 });
-  if (list.status !== 0) { console.error('git ls-files failed: ' + list.stderr); process.exit(2); }
-  for (const rel of list.stdout.toString('utf8').split('\0').filter(Boolean)) {
-    if (rel === 'node_modules' || rel.startsWith('node_modules/') || !existsSync(join(tree, rel))) continue;
-    mkdirSync(dirname(join(copy, rel)), { recursive: true });
-    copyFileSync(join(tree, rel), join(copy, rel));
-  }
-  symlinkSync(realpathSync(join(tree, 'node_modules')), join(copy, 'node_modules'));
-  symlinkSync(realpathSync(join(tree, '..', 'Ixian-Core')), join(top, 'Ixian-Core'));
-}
-const run = (args) => { const r = spawnSync(process.execPath, args, { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 28 }); return String(r.stdout || '') + String(r.stderr || ''); };
-const rows = (mod, re) => {
-  const out = run(['scripts/run-pins.mjs', '--root', copy, mod]);
-  if (!/^RESULT pass=\d+ fail=\d+/m.test(out)) throw new Error('run-pins printed no RESULT line: ' + out.slice(-800));
-  return Object.fromEntries([...out.matchAll(re)].map((m) => [m[1], JSON.parse(m[2]).sort()]));
-};
-const runners = {
-  csh() {
-    const out = run(['scripts/run-csh.mjs']);
-    if (!/CSH pass=\d+ fail=\d+/.test(out)) throw new Error('the harness did not run: ' + out.slice(-800));
-    return [...out.matchAll(/^ {2}✗ ([^:]*)/gmu)].map((m) => m[1].trim()).sort();
-  },
-  pins: () => rows('pins-agt/a-cs', /^ {2}✗ ★ agt (a\d+) .*failing: (\[[^\]]*\])$/gmu),
-  page: (file) => {
-    if (file) for (const s of ['build-demo-bundle', 'build-shells']) { const r = spawnSync(process.execPath, ['scripts/' + s + '.mjs'], { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 28 }); if (r.status !== 0) throw new Error(s + ': ' + String(r.stderr).slice(-400)); }
-    return rows('pins-agt/b-page', /^ {2}✗ agt (P\d+) .*failing: (\[[^\]]*\])$/gmu);
-  },
-};
-const planned = (red) => JSON.stringify(Array.isArray(red) ? [...red].sort() : red);
-
-let controlOk = true;
-for (const kind of new Set(selected.map((b) => b.kind))) {
-  const red = runners[kind](), none = Object.keys(red).length === 0;
-  if (!none) controlOk = false;
-  console.log((none ? 'CONTROL: ' : 'CONTROL FAILED: ') + kind + ' red ' + JSON.stringify(red));
-}
-let good = 0;
-for (const b of selected) {
-  const file = join(copy, b.file), text = readFileSync(file, 'utf8');
-  let verdict = 'ERROR';
-  try {
-    const n = text.split(b.find).length - 1;
-    if (n !== 1) throw new Error('`find` stands ' + n + ' times in ' + b.file);
-    writeFileSync(file, text.split(b.find).join(b.replace));
-    const got = JSON.stringify(runners[b.kind](b.file));
-    const pass = got === planned(b.red) && Object.keys(b.red).length > 0;   // a break that nothing sees is no pass
-    if (pass) good += 1;
-    verdict = (pass ? 'red for exactly its reason' : 'MISMATCH, planned ' + planned(b.red)) + ' — red ' + got;
-  } catch (e) { verdict = 'ERROR ' + e.message; } finally { writeFileSync(file, text); }
-  console.log('BREAK ' + b.id + ' (' + b.why + '): ' + verdict);
-}
-console.log('\nBREAKS: ' + good + '/' + selected.length + ' red for exactly their reason' + (controlOk ? '' : ' (the control FAILED)'));
-process.exit(good === selected.length && controlOk ? 0 : 1);
+runBreaks(BREAKS, { pins: ['pins-agt/a-cs', /^ {2}✗ ★ agt (a\d+) .*failing: (\[[^\]]*\])$/gmu], page: ['pins-agt/b-page', /^ {2}✗ agt (P\d+) .*failing: (\[[^\]]*\])$/gmu] });

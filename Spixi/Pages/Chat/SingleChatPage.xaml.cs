@@ -471,7 +471,7 @@ namespace SPIXI
             VoiceClips.interruptHost(this, "left");   // ★ #1208 (S7): the page leaves — a recording stops and is kept, a clip stops
             clearPendingVoicePlay(null);   // ★ #46 r1 A M3 / r2 MAJOR: nothing plays later; a document that survives hears `stopped`
             webView = null;
-            base.OnDisappearing();
+            base.OnDisappearing(); leftCovered = !isDisposed;   // still on the stack: a page came over it
             if (isDisposed)
             {
                 dropMediaBatch();   // ★ S9 #46 r1 m-2: the page is torn down (base.OnDisappearing disposed it) — its prepared photos go
@@ -548,7 +548,7 @@ namespace SPIXI
                 // of popping the conversation. Display-state only, no payload.
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
-            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (onThreadsVerb(current_url)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
+            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (onThreadsVerb(current_url)) { } else if (onWorkVerb(current_url)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
             {
                 onContactDetails();
             }
@@ -710,6 +710,7 @@ namespace SPIXI
 
                 if (File.Exists(fm.filePath))
                 {
+                    FileMatch.opened(fm, fm.filePath);
                     SFileOperations.open(fm.filePath);
                 }
                 else if (fm.localSender && SharedItems.localPathOf(fm) is string sentNow)
@@ -723,7 +724,7 @@ namespace SPIXI
                     string path = Path.Combine(TransferManager.downloadsPath, filename);
                     if (File.Exists(path))
                     {
-                        SFileOperations.open(path);
+                        FileMatch.opened(fm, path); SFileOperations.open(path);
                     }
                 }
             }
@@ -2050,6 +2051,7 @@ namespace SPIXI
                 caps += ",camera";
             }
 #endif
+            caps += ",requestAnswer";   // SPayments.handleSendRequest answers the sheet of a request
             caps += SpixiFlags.Photo1bChatCaps;   // ★ photo1b (#1641 / #1742): the shell switches (contract-photo1b § 4)
             caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);   // the MediaOrigin partial's caps, then mediaAutoOn / mediaAutoOff; "" = switch OFF
             Utils.sendUiCommand(this, "setCaps", caps);
@@ -2057,7 +2059,7 @@ namespace SPIXI
 
             warningDisplayed = false;
             unreadIndicatorDisplayed = false;
-            setNickname = ""; agentPushed = AgentChatRules.ChatUnsent; threadsPushed = ThreadsNone;
+            setNickname = ""; agentPushed = AgentChatRules.ChatUnsent; threadsPushed = ThreadsNone; workPushed = "0";
             setOnlineStatus = false;
             lastGroupCountPushed = null;   // N22: a WebView reload resets identity.sub — re-arm the count push
             lastPresenceKey = null;   // ★ #1103: a WebView reload gets its presence line again
@@ -2197,14 +2199,14 @@ namespace SPIXI
 
                 loadApps();
 
-                askCapabilitiesOnce();   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
+                SAgentWork.opened(friend); askCapabilitiesOnce();   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
 
                 if (!Preferences.Default.ContainsKey("rating_action"))
                 {
                     Preferences.Default.Set("rating_action", "show");
                 }
 
-                if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
+                notesWhenSeen();
 
                 UIHelpers.refreshAppRequests = true;
                 UIHelpers.shouldRefreshContacts = true;
@@ -2293,7 +2295,7 @@ namespace SPIXI
             // Finally, clear the input field
             Utils.sendUiCommand(this, "clearInput");
 
-            CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
+            if (!SAgentWork.hold(friend, spixi_message, friend_message.id)) CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
         }
 
         /* ═══ ★★ #1198 / #1199 (session 6b) — REPLY + EDIT, THE C# HALF ═══
@@ -3011,7 +3013,7 @@ namespace SPIXI
             sendPreparedStage = 2;   // ★ #46 r1 B m-12: Core holds the message now
 
             SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.fileHeader, transfer.getBytes(), selectedChannel);
-            StreamProcessor.sendSpixiMessage(friend, spixi_message, null, friend_message.id);
+            if (!SAgentWork.hold(friend, spixi_message, friend_message.id)) StreamProcessor.sendSpixiMessage(friend, spixi_message, null, friend_message.id);
 
             friend_message.transferId = transfer.uid;
             friend_message.filePath = transfer.filePath;
@@ -3903,7 +3905,7 @@ namespace SPIXI
                     Logging.error("Media: the caption could not be stored — not sending it.");
                     return;
                 }
-                CoreStreamProcessor.sendChatMessage(friend, cm, selectedChannel);
+                if (!SAgentWork.hold(friend, spixi_message, cm.id)) CoreStreamProcessor.sendChatMessage(friend, cm, selectedChannel);
             }
             catch (Exception e)
             {
@@ -4750,7 +4752,7 @@ namespace SPIXI
         {
             try
             {
-                var t = SConfirm.textsFor(SafetyRules.ConfirmVerb.Leave, friend.nickname, friend.walletAddress.ToString());   // ★ #46 r1 (R2 N-1): no "Leave Leave Group?"
+                var t = SConfirm.textsFor(SafetyRules.ConfirmVerb.Leave, friend.nickname, friend.walletAddress.ToString(), owner: SContacts.amOwner(friend));   // ★ #46 r1 (R2 N-1): no "Leave Leave Group?"
                 if (!await SConfirm.askAsync(this, SafetyRules.ConfirmVerb.Leave, t.title, t.text, t.ok))
                 {
                     return;
@@ -7266,7 +7268,7 @@ namespace SPIXI
 
         private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)
         {
-            if (readWaits(message, channel)) return;   // the page is still hidden: the mark and the receipt wait
+            if (!wasSeen && readWaits(message, channel)) return;   // the user cannot see it yet: the mark and the receipt wait
             bool front = wasSeen || App.isInForeground;   // a step that waited: the user saw the row, also when the app goes away now
             if (front && SThreads.unreadOf(friend, channel) > 0)
             {
@@ -7279,11 +7281,10 @@ namespace SPIXI
             {
                 clearReactionFlag();   // ★ #1148 (4)
             }
-            if (!message.read && !message.localSender && front && message.type != FriendMessageType.requestAdd)
+            if (!message.localSender && front && message.type != FriendMessageType.requestAdd && claimRead(message))
             {
                 message.sent = true;
                 message.confirmed = true;
-                message.read = true;
 
                 IxianHandler.localStorage.requestWriteMessages(friend.walletAddress, channel);
 
@@ -8644,14 +8645,14 @@ namespace SPIXI
          * the SHOWN channel and requires what the viewer requires (a fileHeader · an image name · ON this device: completed or
          * my own → SharedItems.localPathOf, C#'s own rule); then the platform's own save UI, the one the backup uses — Android
          * the system "Save as" document picker (SFileOperations.saveFile), Windows the FileSaver "Save as" dialog, iOS / Mac the
-         * share sheet ("Save Image" / "Save to Files"). The USER picks where; nothing is written without that step. No push,
-         * no answer; log = the exception TYPE only.
+         * share sheet ("Save Image" / "Save to Files"). The USER picks where; nothing is written without that step. An
+         * end without a file goes to the page (savePhotoFailed); log = the exception TYPE only.
          * ★ S11 G3 (#1263 MINOR-8): Android gets the photo's MIME from C#'s own name (S11MediaRules.imageMimeOf — the picker
          * names the type, not application/octet-stream) and MainActivity copies the bytes OFF the UI thread once the user
          * picked the place (the picker itself stays on the main thread). Other platforms unchanged.
          * ★ S12 D (#1266 / #1267 — Windows Save did nothing, C# logged nothing): every exit names its reason (noteSavePhoto);
-         * Windows calls SFileOperations.saveAs (share-tolerant open, FileSaver on the UI thread, a cancel without a toast)
-         * and OBSERVES its task (observeSavePhoto). Android / iOS / Mac calls unchanged. */
+         * each platform's SFileOperations.savePhoto gives its answer (Windows: saveAs, a share-tolerant open, FileSaver on the
+         * UI thread), and observeSavePhoto OBSERVES the task. */
         private void onSavePhoto(string tail)
         {
             if (!S11MediaRules.parseSavePhoto(tail, out string hexId))
@@ -8692,19 +8693,11 @@ namespace SPIXI
                 noteSavePhoto(reason);
                 return;
             }
-#if WINDOWS
             Task<string>? saving = null;
-#endif
             string started = "start";
             try
             {
-#if ANDROID
-                SFileOperations.saveFile(path, name, S11MediaRules.imageMimeOf(name));   // ★ S11 G3 (#1263 MINOR-8): the image MIME
-#elif WINDOWS
-                saving = SFileOperations.saveAs(path);   // ★ S12 D (#1266): OBSERVED below — the `_ =` discard lost every outcome
-#elif IOS || MACCATALYST
-                _ = SFileOperations.share(path, name);
-#endif
+                saving = SFileOperations.savePhoto(path, name);   // on an iPhone the share sheet, which tells nothing
             }
             catch (Exception e)
             {
@@ -8712,20 +8705,23 @@ namespace SPIXI
                 started = S11MediaRules.SaveFail;
             }
             noteSavePhoto(started);
-#if WINDOWS
             if (saving != null)
             {
                 _ = observeSavePhoto(saving);
             }
-#endif
         }
 
         /* ★ S12 D (#1266 / #1267): the Save probe — ONE `[P1] savephoto r=<code>` per call (dev builds; P1Perf grammar):
          * parse · nomsg (no such message in the SHOWN channel) · notfile (not a fileHeader / not on this device / not an image
          * name) · nopath (localPathOf null) · lookup (an exception) · start (the platform save started) · fail (it threw at
-         * once). A fixed word only — never the id, the name or a path (S11MediaRules.savePhotoLine refuses any other code). */
-        private static void noteSavePhoto(string code)
+         * once). A fixed word only — never the id, the name or a path (S11MediaRules.savePhotoLine refuses any other code).
+         * An end without a file is told to the page, in every build. */
+        private void noteSavePhoto(string code)
         {
+            if (S11MediaRules.saveFailed(code))
+            {
+                Utils.sendUiCommand(this, "savePhotoFailed");
+            }
             if (!P1Perf.enabled)
             {
                 return;
@@ -8737,10 +8733,9 @@ namespace SPIXI
             }
         }
 
-#if WINDOWS
-        /* ★ S12 D (#1266): Windows only — the FileSaver task is OBSERVED: `savephoto r=ok|cancel|fail` once it ends; an
+        /* ★ S12 D (#1266): the platform's save is OBSERVED: `savephoto r=ok|cancel|fail` once it ends; an
          * exception logs its TYPE (never a message or a path). Never throws (it runs discarded). */
-        private static async Task observeSavePhoto(Task<string> saving)
+        private async Task observeSavePhoto(Task<string> saving)
         {
             string outcome;
             try
@@ -8758,7 +8753,6 @@ namespace SPIXI
             }
             noteSavePhoto(outcome);
         }
-#endif
 
         /* ═══ ★ S8 picks (#1239 / #1240) — two NEW pushes for the voice shell (🟡; docs/security-handover-gate.md §S8 picks) ═══
          * Kept OUTSIDE the #1208 voice section below on purpose: that section's pin (pins-s7/cs.mjs "no audio into the
@@ -9400,7 +9394,7 @@ namespace SPIXI
                 return false;
             }
             stored = true;
-            CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
+            if (!SAgentWork.hold(friend, spixi_message, friend_message.id)) CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
             return true;
         }
 
@@ -10458,7 +10452,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "setNickname", friend.nickname);
                 setNickname = friend.nickname;
             }
-            SAgentChat.push(this, friend, ref agentPushed); pushThreads();
+            SAgentChat.push(this, friend, ref agentPushed); pushThreads(); pushWork();
             if (friend.bot)
             {
                 // #288 review: the unlock edge lives ONLY in the non-bot branch below. A
@@ -10657,7 +10651,7 @@ namespace SPIXI
         public override void onResume()
         {
             base.onResume(); bool wasSeen = seenGate.isSeen; seenCheck();   // the steps that waited do it themselves
-            if (wasSeen) updateMessagesReadStatus();
+            if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();
 
             int unreadCount = FriendList.getUnreadMessageCount();
             if (unreadCount == 0)

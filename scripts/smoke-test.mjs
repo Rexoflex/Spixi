@@ -4827,9 +4827,9 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   }
   /* ★ re-based by S20 T (#1420–#1422): create is TWO steps in one view (step 1 = nickname +
      Continue, step 2 = the passwords + "Create my account"), the commit stays ONE call; the
-     inline gates keep their intent (empty nick / ':' in nick / short / mismatch / "<nick>:"
-     never reach C#) — Continue and Create are simply OFF until their step is valid, and the
-     two gates a button cannot see (':' and "<nick>:") still answer inline. No consent line on
+     inline gates keep their intent (empty nick / ':' in nick / short / mismatch never reach
+     C#) — Continue and Create are simply OFF until their step is valid, and the one gate a
+     button cannot see (':') still answers inline. No consent line on
      create / restore any more (#1421 (1)): consent is the welcome tap. */
   const create = d.querySelector('[data-launch-view="create"]');
   const nick = create.querySelector('.c-launch__input');
@@ -4856,9 +4856,9 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   ok(cbtn.disabled, 'short password blocked (ENC_MIN — ONE truth shared with encpass; ★ S20 T: the button is off)');
   typeIn(cpw, 'longenough1'); typeIn(crp, 'different1'); cbtn.click();
   ok(cbtn.disabled, 'repeat mismatch blocked');
-  typeIn(cpw, 'xxDamir:yy'); typeIn(crp, 'xxDamir:yy'); cbtn.click();
-  ok(!cerr2.hidden,
-    'password containing "<nick>:" never sent (C# Replace corruption hazard, launch-spec §1)');
+  typeIn(cpw, 'xxDamir:yy'); typeIn(crp, 'xxDamir:yy');
+  ok(cerr2.hidden && !cbtn.disabled,
+    'a password that contains "<nick>:" is a good password: C# cuts at the first ":" (#3313; the call itself: pins-revfix8/b-pages p5)');
 
   // —— functional pagehide scrub + re-mask (the #162 grammar, launch-wide) ——
   cpw.value = 'sekrit'; crp.value = 'sekrit2';
@@ -7252,7 +7252,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   }
   ok(/disposeParkedOverlay\(\);/.test((readFileSync(join(root, 'Spixi/Meta/Node.cs'), 'utf8').replace(/\r\n/g, '\n').match(/public static void onLowMemory\(\)\s*\n\s*\{([\s\S]*?)\n        \}\n/) || [])[1] || ''),   /* ★ #1155 re-base: the BODY (the P0 guard lengthened it past the 900-char window) */
     '#46 r1 MINOR-3: low memory releases the warm WebView — the memory dial has a pressure valve, and the content-process-death window shrinks to presented-only');
-  ok(/if \(!overlayStack\.Remove\(op\)\)[\s\S]{0,1900}?parkedOverlay = op;\s*\r?\n\s*parked = true;\s*\r?\n\s*\}\s*\r?\n\s*\}\s*\r?\n\s*MainThread\.BeginInvokeOnMainThread/.test(scp)
+  ok(/if \(!leaveStack\(op\)\)[\s\S]{0,1900}?parkedOverlay = op;\s*\r?\n\s*parked = true;\s*\r?\n\s*\}\s*\r?\n\s*\}\s*\r?\n\s*MainThread\.BeginInvokeOnMainThread/.test(scp)
     && /stillParked = parkedOverlay == op;/.test(scp)
     && /op\.parkOnClose && op\.target\.pageLoaded/.test(scp),
     '#46 r1 MINOR-1 (+r2): the park claim sits between the stack-Remove and the lock CLOSE (r2 pin: anchored on the un-relocatable neighbors — moving the claim outside the lock breaks the brace run before MainThread), the deferred hide re-checks it, and only a BOOTED shell parks (pageLoaded gate — a wedged shell takes the pre-#315 dispose self-heal)');
@@ -9511,7 +9511,7 @@ console.log('#348b — F5 follow-up fixes');
      exists to remove — with the whole suite green. */
   /* ★ #1198/#1199 re-base (session 6b): SingleChatPage's caps are now built in a `caps` local (reply always, edit unless
      a bot room) and pushed as `"setCaps", caps` — the tipResult cap still leads that literal. */
-  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1700}?"setCaps", caps\);/.test(scpB))   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
+  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1800}?"setCaps", caps\);/.test(scpB))   /* re-based (small2): 1700 → 1800, one more cap line */   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
     && /setCaps\(list\) \{[\s\S]{0,300}?bridge\.capabilities\[c\] = true;/.test(chB),
     '★ D-10 (#348b, audit): the wait is CAPABILITY-GATED. A new shell on an old exe would otherwise freeze 12 s after a SUCCESSFUL tip and then claim it may have failed; an old shell on a new exe would show no error at all. Both combinations were worse than the bug being fixed');
   /* ⚠ Gate row O-12 changed the SHAPE of this line and not its meaning: the replacement
@@ -13068,10 +13068,11 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
 
   /* —— N48: self-only amOwner —— */
   const cdcs370 = nc(read('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
-  ok(/amOwner = ownerAddress != null && selfAddress != null && ownerAddress\.SequenceEqual\(selfAddress\);/.test(cdcs370)
+  const own370 = nc(read('Spixi/Utils/SContacts.cs'));   // revfix8: the rule has one home, SContacts.amOwner
+  ok(/bool amOwner = SContacts\.amOwner\(friend\);/.test(cdcs370) && /return ownerAddress != null && selfAddress != null && ownerAddress\.SequenceEqual\(selfAddress\);/.test(own370)
     && /"group" : "bot",\s*amOwner \? "1" : "0"\);/.test(cdcs370),
     'N48 (#370): setGroupInfo carries MY OWN owner status as an additive 7th arg, computed from the RAW owner address — the masked owner string stays empty for blind groups (no other identity leaks)');
-  ok(/bool amOwner = false;[\s\S]{0,400}?if \(friend\.type == FriendType\.Group\)[\s\S]{0,600}?amOwner = ownerAddress/.test(cdcs370),
+  ok(/public static bool amOwner\(Friend\? group\)\s*\{\s*if \(group == null \|\| group\.type != FriendType\.Group\)\s*\{\s*return false;/.test(own370),
     'N48 (#370, loop A-5): amOwner computes for GROUPS only — a BOT room\'s getOwner() degrades to "first roster entry learned" (+ the 500-cap eviction reshuffles it), which could tell a bot-room member "You are the owner"');
   ok(cd370src.includes('setGroupInfo(count, blind, admin, notifications, owner, kind, amOwner)')
     && cd370src.includes('amOwner: state.group.amOwner')
@@ -15613,9 +15614,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      other caller, and BOTH callers are pinned. */
   {
     const dpu = code(fnOf(andPushA, 'private static PushAction decidePushUncached('));
-    ok(dpu.length > 200 && /if \(SPIXI\.Meta\.Node\.isRunning\)/.test(dpu)
+    ok(dpu.length > 200 && /if \(SPIXI\.Meta\.Node\.fetchMayBegin\(\)\)/.test(dpu)   /* re-based (small2): the node takes messages now (pins-small2 a4) */
        && (dpu.match(/fetchPushMessages/g) || []).length === 1
-       && dpu.indexOf('SPIXI.Meta.Node.isRunning') < dpu.indexOf('fetchPushMessages'),
+       && dpu.indexOf('SPIXI.Meta.Node.fetchMayBegin()') < dpu.indexOf('fetchPushMessages'),
       '★ PIN-N4 (#493 KEPT): the Ixian fetch is still attempted ONLY when a node exists to serve it. fetchPushMessages needs the push URL, the stream processor and a wallet — on a cold push it can only throw, or burn an HTTP round-trip inside a push callback. The guard is strictly narrowing: where the fetch works today the node IS running');
     ok(/System\.Threading\.Monitor\.TryEnter\(SPIXI\.Meta\.Node\.pushFetchLock, SPIXI\.Meta\.Node\.PUSH_FETCH_TRY_MS, ref fetchTaken\);/.test(dpu)
        && /else\s*\{\s*ulong p1Before = SPIXI\.P1Perf\.enabled \? OfflinePushMessages\.receivedOfflineMessages : 0;\s*bool fetched = OfflinePushMessages\.fetchPushMessages\(true, true\);[\s\S]{0,700}?if \(fetched\)\s*\{\s*return PushAction\.Suppress;/.test(dpu)   /* ★ #1155 re-base: the fetch result is kept so afterPushBatch runs on both outcomes (pins-s5/p0.mjs) · ★ 7b re-base (#1222): + the counter read before the fetch and the dev-only [P1] count line after it · ★ 7b #46 r1 (A-NIT1) re-base: the counter is read only when P1Perf.enabled, the dev-only block sits after afterPushBatch (window 400 → 700) */
@@ -15638,7 +15639,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
          on a loaded wallet (a half-started node runs this loop with none, and
          fetchPushMessages signs with the primary key — fatalexception.txt 12:28:06).
          The anchor tracks the guarded line; the wallet clause is pinned below. */
-      const loopFetchAnchor = 'if (Config.enablePushNotifications && IxianHandler.wallets.Count > 0)';
+      const loopFetchAnchor = 'if (Config.enablePushNotifications && IxianHandler.wallets.Count > 0 && fetchMayBegin())';   // re-based (small2): + the question before each fetch
       ok(nodeNC.indexOf(loopFetchAnchor) > 0,
         '★ F5-3 (#553): the node-loop fetch runs ONLY with a wallet loaded — Config.enablePushNotifications && IxianHandler.wallets.Count > 0. Drop the wallet clause and a zombie start (running latched, no wallet) throws KeyNotFoundException out of the fetch every 2.5 s');
       const loopFetch = nodeNC.slice(nodeNC.indexOf(loopFetchAnchor),
@@ -19084,7 +19085,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
     '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone from it — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
   const seenD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.Seen.cs'), 'utf8');   // re-based (revfix12, P172): the load calls clearSeenNotes, or holds it until the page is seen
-  ok(/if \(!seenGate\.hold\("notes", clearSeenNotes\)\) clearSeenNotes\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
+  ok(/\n\s*notesWhenSeen\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();'))) && /private void notesWhenSeen\(\) \{ if \(!seenGate\.hold\("notes", clearSeenNotes, away\(\)\)\) clearSeenNotes\(\); \}/.test(seenD)   // re-based (revfix6, P184)
     && /SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(seenD.slice(seenD.indexOf('private void clearSeenNotes()')))
     && !/cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor/.test(scpD.slice(scpD.indexOf('base.onResume();'))),
     '★ D1 (loop r1 MAJOR-3): the call-row cancel lives on the LOAD path (runs on every open) — App.OnResume dispatches onResume to the NavigationPage CurrentPage only, and an OVERLAY conversation (#225) never is it, so the onResume site was structurally dead');
@@ -19127,13 +19128,13 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   }
   ok(/anchorSheetToRow\(sheet, row, \{ host, align: tinted \}\)/.test(mmJsE),
     '★ Batch E (a): the message menu anchors to the pressed row, aligned with the BUBBLE (sent sits right, received left)');
-  /* ★ #587 REBASE, rewritten in place: both exits still anchor and all THREE gestures
+  /* ★ #587 REBASE, rewritten in place: the menu still anchors (one exit since revfix8: a handshaking row has no menu) and all THREE gestures
      still thread the row — they now carry the press-time rect with it, because a chats
      flush can detach the row between the gesture and the open (see #587). The property
      is unchanged; the shape grew one argument. */
-  ok((crmJsE.match(/anchorSheetToRow\(sheet, row, \{ host, address: chat && chat\.address \}\)/g) || []).length === 2
+  ok((crmJsE.match(/anchorSheetToRow\(sheet, row, \{ host, address: chat && chat\.address \}\)/g) || []).length === 1
      && (crmJsE.match(/openChatRowMenu\(\{ row, \.\.\.opts \}\)/g) || []).length === 3,
-    '★ Batch E (a) (#587 rebase): both exits anchor (handshaking + main) and all three gestures thread the row through — the anchor now also carries the ADDRESS, so a row a flush replaced can be re-resolved');
+    '★ Batch E (a) (#587 rebase): the menu anchors and all three gestures thread the row through — the anchor now also carries the ADDRESS, so a row a flush replaced can be re-resolved');
   /* ★ #1067 REBASE (Damir: "animate slightly, not instant"): the rest state is scale(0.92) + opacity 0 —
      it GROWS out of the pressed message (the origin is set by anchorSheetToRow), still no travel */
   /* ★ #1071 REBASE (Damir: "fade OUT the way it grows in"): the rest-state rule times the CLOSE with the
@@ -19454,7 +19455,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && iSend567 > 0 && iCatch567 > iSend567 && iRem567 > iCatch567 && iFlag567 > iRem567
     && !/pendingDeletion = true/.test(sc567),
     '★ #567 ① (#797 · Session O): SContacts.leaveGroup = sendLeave (in a try) → catch → immediate removeFriend for group AND bot → the refresh flag; pendingDeletion is never set');
-  const cdLeaveBr = cd567c.slice(cd567c.indexOf('current_url.Equals("ixian:leave"'), cd567c.indexOf('current_url.StartsWith("ixian:enableNotifications"'));
+  const cdLeaveBr = cd567c.slice(cd567c.indexOf('private void askLeave()'), cd567c.indexOf('private void enableNotifications()'));   // re-based (clean1): the work of the word is the method askLeave, called from its branch
   const cdLeave = /leaveRoomNow\(\)/.test(cdLeaveBr) ? cdLeaveBr + leaveBodyOf(cd567c) : '';   // ★ Session Safety re-rebase
   ok(cdLeave.length > 0 && /SContacts\.leaveGroup\(friend\)/.test(cdLeave) && !/sendLeave\(/.test(cdLeave) && !/FriendList\.removeFriend\(/.test(cdLeave)
      && !/pendingDeletion = true/.test(cd567)
@@ -19587,9 +19588,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       '★★ #572 ③ (the #506② stacking check): the lift targets the .c-swipe WRAPPER. `.c-swipe[data-open] .c-swipe__content` carries will-change: transform, which IS a stacking context — lifting the item inside it would be capped and die SILENTLY under the scrim');
     ok(/will-change: transform/.test(sw),
       '★ #572 ③: …and that will-change still exists, so the reason above is a live hazard and not a historical note');
-    ok((rm.match(/undoLift = liftPressedRow\(sheet, row, chat && chat\.address\)/g) || []).length === 2
-       && (rm.match(/onDismiss: \(\) => undoLift\(\)/g) || []).length === 2,
-      '★ #572 ③: BOTH menu paths lift and BOTH clear through onDismiss');
+    ok((rm.match(/undoLift = liftPressedRow\(sheet, row, chat && chat\.address\)/g) || []).length === 1
+       && (rm.match(/onDismiss: \(\) => undoLift\(\)/g) || []).length === 1,
+      '★ #572 ③: the menu lifts the row and clears it through onDismiss (one menu since #3313)');
     /* ★★ round-2 MAJOR-1: onDismiss ALONE is not enough, and the first cut shipped
        exactly that. `act()` closes the sheet and runs the action in the SAME tick, the
        action re-renders the list, and onDismiss is deferred up to 400 ms — so the undo
@@ -20687,7 +20688,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       '★ V-8 THE PAIR: the twin surface still carries the same predicate. These two are the ONE rule "does this room have a knowable owner", and the whole finding is that they drifted — a pin on one alone is how they drift again');
     {
       const gAtV = cdV.indexOf('bool blindGroup = friend.type != FriendType.Group || blind;');
-      const amOwnerAtV = cdV.indexOf('if (friend.type == FriendType.Group)', gAtV > 0 ? gAtV : 0);
+      const amOwnerAtV = cdV.indexOf('bool amOwner = SContacts.amOwner(friend);', gAtV > 0 ? gAtV : 0);
       ok(gAtV > 0 && amOwnerAtV > gAtV,
         '★ V-8: and N48\'s amOwner — which was ALREADY gated correctly, three lines below, with the reason written out — is still there and still group-only. It is the evidence the author of the owner push had the right rule in hand and applied it to only one of the two');
     }
@@ -22481,7 +22482,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        ★ THE LINE IS REACHED IN EXACTLY ONE PLACE — the tail, after both counts came back
        zero. The four returns above it stay silent, and that is pinned separately and harder,
        because those four are the cases where we have no honest answer to give. */
-    ok(ran && out.readNone === 'Nobody has seen this yet' && out.fileNone === 'Nobody has seen this yet',
+    ok(ran && out.readNone === 'No read receipts yet' && out.fileNone === 'No read receipts yet',
       '★★★ ROUND 6 EXECUTED — A ROOM WITH NO RECEIPTS SAYS SO. { seen: 0 } in a known group answers "' + JSON.stringify(out.readNone) + '", not the empty string. We have the roster, the message is ours, and every member reported nothing — that is an answer, not a gap. A file row with no download and no read says the same thing');
     ok(ran && out.fileDl === '2 of 3 downloaded' && out.fileBoth === '1 of 3 read · 2 of 3 downloaded'
        && out.fileOver === '3 of 3 downloaded',
@@ -22502,11 +22503,11 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
           roster1: out.silentRoster1, roster0: out.silentRoster0 }
       : {};
     const speaking = Object.keys(silent).filter((k) => silent[k] !== '');
-    ok(ran && speaking.length === 0 && out.textWithDl === 'Nobody has seen this yet',
+    ok(ran && speaking.length === 0 && out.textWithDl === 'No read receipts yet',
       '★★★ ROUND 6 EXECUTED — THE FOUR SILENT RETURNS STAY SILENT. An INCOMING message, a 1:1, a BOT room and a roster under 2 all return the EMPTY STRING even with nothing to report. They are silent because we have no honest answer, not because the answer is "nobody": each returns before the counts are read, so the sentence would be a claim about a set we never looked at. A roster of 0 gives others = -1 and is silent too. And a TEXT row carrying a stray download count DOES speak, because it is a real group row with a real roster. Cases that wrongly spoke: ' + JSON.stringify(speaking));
     ok(ran && out.bot === '',
       '★★★ ROUND 4 EXECUTED — A BOT ROOM SAYS NOTHING. It used to answer "Delivered". A bot reports no per-member receipt, so there is no honest count and no honest roster to divide by; "Delivered" was the delivered clause under another name, and the tick above the menu already says it. Got: ' + JSON.stringify(ran ? out.bot : out.err));
-    ok(ran && out.negative === 'Nobody has seen this yet' && out.garbage === 'Nobody has seen this yet',
+    ok(ran && out.negative === 'No read receipts yet' && out.garbage === 'No read receipts yet',
       '★★ ROUND 6 EXECUTED: a NEGATIVE or non-numeric count still never prints "-5 of 3 read" — the clamp floors at zero as well as capping at the roster, so both land on the no-receipts sentence rather than on a number nobody can read');
     /* ★ AND THE SENTENCE IS A KEY, NOT A LITERAL. The English text is the `||` fallback for
        a missing dictionary; a dictionary that HAS the key must win, or the row ships English
@@ -22521,7 +22522,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const ddDrift = ran ? ddKeys.filter((k) => out[k] !== outBuilt[k]) : ['<did not run>'];
     ok(ran && ddBuilt.length > 200 && ddDrift.length === 0,
       '★★★ ROUND 4 EXECUTED, DIFFERENTIAL: the BUILT chat shell and the SOURCE chat shell give the SAME answer for all fourteen inputs. The built shell is what ships; a stale or mangled artifact makes every source pin in this block a comment. Cases that differ: ' + JSON.stringify(ddDrift));
-    ok(ran && outBuilt.readNone === 'Nobody has seen this yet' && outBuilt.read2 === '2 of 3 read'
+    ok(ran && outBuilt.readNone === 'No read receipts yet' && outBuilt.read2 === '2 of 3 read'
        && outBuilt.silentBot === '' && outBuilt.silentOneToOne === ''
        && !/delivered/i.test(String(outBuilt.fileBoth || 'x')),
       '★★★ ROUND 6 EXECUTED, ON THE SHIPPED FILE: the artifact under Spixi/Resources/Raw/html reports READ and DOWNLOADED, says "nobody has seen this yet" for a group with no receipts, stays SILENT for a bot room and a 1:1, and never says the word "delivered". Got: ' + JSON.stringify([outBuilt.read2, outBuilt.readNone, outBuilt.fileBoth]));
@@ -26011,8 +26012,8 @@ console.log('Session I ①: legal docs baked at build time (#733)');
      && (lsCode.match(/openDocSheet\(/g) || []).length === (lsCode.match(/legalDocText\('(?:terms|privacy)'\)/g) || []).length + 1   /* every caller of the sheet reads legalDocText (+1 = the definition) */
      && !/strings\.termsBody|strings\.privacyBody/.test(lsCode),
     '★ #733: every opener (openLegalDoc ×2 — ★ re-based by S20 T #1421 (1): the consent line ×2 left the create / restore forms) reads legalDocText() — no strings.termsBody / strings.privacyBody override can shadow the baked document');
-  ok(/LEGAL_LEAD_ENGLISH_ONLY \+ '\\n\\n' \+ baked\.text/.test(lsCode) && /if \(doc === 'privacy'\) return PRIVACY_HELD_SUMMARY/.test(lsCode),
-    '★ #733: legalDocText = the English-only lead + the baked text; a HELD privacy document falls back to the honest #730 summary (the claim boundaries stay)');
+  ok(/LEGAL_LEAD_ENGLISH_ONLY \+ '\\n\\n' \+ baked\.text/.test(lsCode) && !/PRIVACY_HELD_SUMMARY/.test(lsCode) && /The full document is available at/.test(lsCode),
+    '★ #733: legalDocText = the English-only lead + the baked text; a HELD document shows where it can be read; no second, short version of the facts stands in the code (revfix8)');
   ok(/import \{ LEGAL_DOCS \} from '\.\/legal-docs\.js'/.test(ls) && /bakeLegalDocs\(root\)/.test(bb) && bb.indexOf("'src/components/legal-docs.js'") < bb.indexOf("'src/components/launch-shell.js'"),
     '★ #733: build-demo-bundle BAKES docs/legal before it reads its sources, and legal-docs.js precedes launch-shell.js (its one importer) in the concatenation order');
   /* the hold is DERIVED from the markdown, never hand-set: the generated file must agree
@@ -26717,7 +26718,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const flushCount = (appNC.match(/flushStartupDiagnostics\(\);/g) || []).length;
     const flushAtA = appNC.lastIndexOf('flushStartupDiagnostics();'), startAtA = appNC.indexOf('Logging.start(Config.spixiUserFolder');
     const flushEarlyA = appNC.indexOf('flushStartupDiagnostics();');
-    ok(cr.length > 300 && crErrors === 2 && !/\bthrow\b/.test(cr)
+    ok(cr.length > 300 && crErrors === 2 && !/\bthrow\b(?! htmlFailed;\s*\}\s*catch \(Exception ex\))/.test(cr)   // re-based (revfix6, P184): one file that could not be put there is told by the same catch, after the others
        && (cr.match(/Logging\.error\(/g) || []).length === 0
        && flushCount === 2
        && flushAtA > 0 && startAtA > 0 && flushAtA > startAtA
@@ -26726,7 +26727,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && /private static void flushStartupDiagnostics\(\)\s*\{[\s\S]{0,300}?Logging\.error\(startupDiagnostic\);/.test(appNC)
        && /if \(!Directory\.Exists\(sourceDirectory\)\)\s*\{\s*recordStartupDiagnostic\("copyResources: the 'html' asset folder is MISSING from the app folder"/.test(cr)
        && /nothing was copied to 'html' in the Spixi user folder/.test(cr)
-       && /return;\s*\}\s*try\s*\{\s*copyContents\(sourceDirectory, targetDirectory\);\s*\}\s*catch \(Exception ex\)\s*\{\s*recordStartupDiagnostic\("copyResources: copying 'html' from the app folder to the Spixi user"/.test(cr)
+       && /return;\s*\}\s*try\s*\{\s*htmlTime\.Start\(\); copyContents\(sourceDirectory, targetDirectory\); htmlTime\.Stop\(\);\s*if \(htmlFailed != null\) throw htmlFailed;\s*\}\s*catch \(Exception ex\)\s*\{\s*recordStartupDiagnostic\("copyResources: copying 'html' from the app folder to the Spixi user"/.test(cr)
        /* ★ Gate row O-23 — NEITHER DIAGNOSTIC MAY CARRY AN ABSOLUTE PATH. On Windows
           `sourceDirectory`/`targetDirectory` resolve under the user profile, so the line
           published the OS ACCOUNT NAME into ixian.log, which DevPage shares in one tap.
@@ -28183,8 +28184,8 @@ console.log('Session M: the apps layout · the present signal on the DATA pages'
       /* ⚠ RAW read, deliberately (see the block docblock): this asserts a COMMENT is gone. */
       && !/Otherwise it's just normal navigation/.test(readFileSync(join(root, 'Spixi/Pages/Contacts/ContactDetails.xaml.cs'), 'utf8')),
       '★ #797 ②: the tail re-allows ONLY a file: navigation (the shell\'s own load); an unknown ixian: verb stays on the page (the #335 OnboardPage rule) — the open "anything unmatched" else is gone');
-    const cdLeaveAt = cd797.indexOf('current_url.Equals("ixian:leave", StringComparison.Ordinal)');
-    const cdLeaveBr = cdLeaveAt < 0 ? '' : cd797.slice(cdLeaveAt, cd797.indexOf('ixian:enableNotifications', cdLeaveAt));
+    const cdLeaveAt = cd797.indexOf('private void askLeave()');   // re-based (clean1): the work of the word is the method askLeave, called from its branch
+    const cdLeaveBr = cdLeaveAt < 0 ? '' : cd797.slice(cdLeaveAt, cd797.indexOf('private void enableNotifications()', cdLeaveAt));
     const cdLeave = /leaveRoomNow\(\)/.test(cdLeaveBr) ? cdLeaveBr + leaveBodyOf797(cd797) : '';   // ★ Session Safety re-rebase (the body moved into leaveRoomNow, unchanged)
     /* ★ #46 r1 RE-REBASE — THIS PIN WENT RED AND IT WAS RIGHT TO. Round 1 made
        SContacts.leaveGroup REPORT the local removal (Session O ④), so both call sites now
@@ -33252,8 +33253,7 @@ console.log('\n— handover gate: the third pin pass (loop C repairs · the thre
     const IDENT39 = /\b(?:recipient|nickname|walletAddress|address|addr|pass|password)\b/i;
     const blank39 = (t) => t.replace(/@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"/g, '""');
     const subjects39 = [
-      ['HomePage.onSendRequest', 'Spixi/Pages/Home/HomePage.xaml.cs', 'private void onSendRequest(string current_url)'],
-      ['SPayments.handleSendRequest', 'Spixi/Utils/SPayments.cs', 'handleSendRequest'],
+      ['SPayments.sendRequest', 'Spixi/Utils/SPayments.cs', 'public static bool sendRequest('],   // re-based (small2): one body for the chat, the contact page and the wallet
     ];
     const bad39 = [];
     let seen39 = 0, calls39 = 0;
@@ -33267,10 +33267,10 @@ console.log('\n— handover gate: the third pin pass (loop C repairs · the thre
         if (IDENT39.test(a)) bad39.push(name + ' → ' + a.replace(/\s+/g, ' ').slice(0, 80));
       }
     }
-    ok(seen39 === 2 && calls39 >= 4 && bad39.length === 0,
-      '★★ GATE 39 (F-15): a WALK over every Logging call in the two request-composition twins — ' + calls39 + ' calls across ' + seen39 + ' methods — finds none that hands the logger a peer identity. `new Address(recipient)` succeeds two statements above HomePage\'s guard, so the value on that line is a WELL-FORMED wallet address and the refusal is a NORMAL path, not an error one. Leaking: [' + (bad39.join(' | ') || 'none') + ']');
+    ok(seen39 === 1 && calls39 >= 3 && bad39.length === 0 && !/Logging\./.test(csSlice3(stripCode(rd3('Spixi/Pages/Home/HomePage.xaml.cs')), 'private void onSendRequest(string current_url)') || 'Logging.'),
+      '★★ GATE 39 (F-15): a WALK over every Logging call in SPayments.sendRequest, the one body of a payment request — ' + calls39 + ' calls across ' + seen39 + ' method — finds none that hands the logger a peer identity. `new Address(recipient)` succeeds above its guard, so the value on that line is a WELL-FORMED wallet address and the refusal is a NORMAL path, not an error one. Leaking: [' + (bad39.join(' | ') || 'none') + ']');
     /* the diagnostic must survive the redaction, or the next author deletes the guard */
-    const hp39 = csSlice3(stripCode(rd3('Spixi/Pages/Home/HomePage.xaml.cs')), 'private void onSendRequest(string current_url)');
+    const hp39 = csSlice3(stripCode(rd3('Spixi/Utils/SPayments.cs')), 'public static bool sendRequest(');
     ok(/known: /.test(hp39) && /approved: /.test(hp39) && /state: /.test(hp39) && /type: /.test(hp39) && /bot: /.test(hp39),
       '★ GATE 39: the refusal still answers the diagnostic question — it prints the five FLAGS that decided it (known · approved · state · type · bot), which name nobody. A guard that logs nothing at all is a guard support cannot read, and that is how the address comes back');
   }
@@ -36435,12 +36435,10 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const cc = mb912(app912, 'private void copyContents(string sourceDirectory, string targetDirectory)');
   const loop = (cc.match(/foreach \(string file in Directory\.GetFiles\(sourceDirectory\)\)\s*\{([\s\S]*?)\n\s*\}\s*foreach \(string subdir/) || [, ''])[1];
   ok(loop.length > 0
-     && /var src = new FileInfo\(file\);\s*var dst = new FileInfo\(destFile\);/.test(loop)
-     && /if \(dst\.Exists && dst\.Length == src\.Length && dst\.LastWriteTimeUtc == src\.LastWriteTimeUtc\)\s*\{\s*htmlUnchanged\+\+;\s*continue;\s*\}/.test(loop)
-     && /continue;\s*\}\s*File\.Copy\(file, destFile, true\);[^\n]*\n\s*htmlCopied\+\+;/.test(loop)
+     && /bool same = PageFiles\.same\(file, destFile\);[^\n]*\n\s*if \(same\)\s*\{\s*htmlUnchanged\+\+;\s*continue;\s*\}\s*try \{ PageFiles\.put\(file, destFile\); htmlCopied\+\+; \} catch/.test(loop)   // re-based (revfix6, P184): the bytes, not the time (pins-revfix6 p1, csh RevFix6Tests)
      && /Logging\.info\("copyResources: \{0\} copied, \{1\} unchanged", htmlCopied, htmlUnchanged\);/.test(app912)
      && app912.indexOf('Logging.info("copyResources: {0} copied') > app912.indexOf('if (!Logging.start(Config.spixiUserFolder, Config.logVerbosity))'),
-    '★ #912 ③: the Windows html copy is PER FILE — a file is skipped only when it EXISTS with the same length AND the same UTC last-write time (both, on FileInfo, not one), otherwise File.Copy(…, true) still runs and is counted; the copied/unchanged receipt is logged AFTER Logging.start (a log line above it is dropped — the #46 r2 lesson). Got loop=' + loop.length);
+    '★ #912 ③: the Windows html copy is PER FILE — a file is skipped only when it is ours byte for byte, else ours is put there and counted; the copied/unchanged receipt is logged AFTER Logging.start (a log line above it is dropped — the #46 r2 lesson). Got loop=' + loop.length);
 
   /* ★ #912 ④ → RETIRED (Session AD). The five [STARTDIAG] milestones measured the cold
      start (DECISIONS #913 Debug · #925 Release, both platforms) and left with [CDPERF]'s
@@ -37679,7 +37677,7 @@ console.log('Office fix round (#974–#981)');
     '★ #978: SRequestIgnore keys on the CANONICAL address (parsed, so a spelling cannot slip past), is capped at 256 (oldest dropped), is an app preference (not a spixi.* WebView key), and its ' + logs.length + ' log lines carry counts and exception TYPES only (leaks: ' + JSON.stringify(logLeak) + ')');
 
   const sp = csO('Spixi/Network/StreamProcessor.cs');
-  const rd = bodyO(sp, 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)');
+  const rd = bodyO(sp, 'private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)');   // re-based (small2): receiveData stands in StreamProcessor.PushServer.cs and calls this body
   const peek = bodyO(sp, 'private static bool isIgnoredRequest(byte[] bytes)');
   /* each refusal is a WHOLE `if (<condition>) { return false; }` (a `false &&` or an inverted test fails the
      match), found in this order; the one acceptance follows the last */
@@ -41042,7 +41040,7 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
   {
     const home = stripCode(rdX('src/shells/home.html'));
     const fn = home.slice(home.indexOf('function excerptFor(address, raw, statusType, name, excerptKind, sender) {'));
-    ok(/const peerTyping = statusType === 'typing' \|\| excerptKind === 'typing';\s*const draft = peerTyping \? '' : getDraft\(address\);\s*if \(draft\) return \{ type: 'draft', text: stripFormat\(draft\) \};/.test(fn.slice(0, 400))   /* re-based by S20 F (#1378): the draft line is stripped of the format marks */
+    ok(/const peerTyping = statusType === 'typing' \|\| excerptKind === 'typing' \|\| excerptKind === 'working';\s*const draft = peerTyping \? '' : getDraft\(address\);\s*if \(draft\) return \{ type: 'draft', text: stripFormat\(draft\) \};/.test(fn.slice(0, 400))   /* re-based by S20 F (#1378): the draft line is stripped of the format marks */
        && /else if \(chat\.excerpt\.type !== 'draft' && chat\.excerpt\.type !== 'typing'\) chat\.excerpt = rx\.excerpt;/.test(home),
       '★★ B12 (office walk #1084, N2: "with a draft in the chat, peer typing does not show in the row"): the draft used to win over everything; a typing push now wins over the draft (and over the sticky reaction), and the draft returns without new code — C# re-pushes the row with no typing status when the peer sends or stops (StreamProcessor.handleFriendIsTyping sets shouldRefreshContacts on both edges)');
   }
@@ -41423,7 +41421,7 @@ console.log('#1101–#1107 — session 1');
     const si = stripCode(rdX('Spixi/Utils/SharedItems.cs'));
     const cd = threadsBack(stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt): "Show in chat" names the thread, too
     const items = cd.slice(cd.indexOf('current_url.Equals("ixian:sharedItems"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
-    const open = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'), cd.indexOf('current_url.Equals("ixian:sharedGroups"'));
+    const open = cd.slice(cd.indexOf('private void openSharedItem(string token)'), cd.indexOf('private void pushSharedGroups()'));   // re-based (clean1): the work of ixian:sharedOpen is the method openSharedItem, called from its branch
     const logs = (si.match(/Logging\.\w+\([^;]*\);/g) || []);
     const thumbAt = si.indexOf('private static string? thumbOf('), chansAt = si.indexOf('private static List<int> channelsOf(');
     const resolveFn = si.slice(si.indexOf('public static SharedItem? resolve('));
@@ -41590,13 +41588,13 @@ console.log('#1101–#1107 — session 1');
       /* (#46 r1 B2/A6) a delete re-push reuses the index; two overlapping builds publish only the newest */
       noRescanOnDelete: /if \(!rescan\)\s*\{\s*if \(downloadsSendersReady\)\s*\{[^}]*\}\s*return;\s*\}/.test(load) && /loadDownloads\(false\);/.test(sp),
       newestMessageWins: /if \(!map\.TryGetValue\(n, out DownloadSource\? had\) \|\| at > had\.receivedAt\)/.test(di) && /long at = fm\.receivedTimestamp > 0 \? fm\.receivedTimestamp : fm\.timestamp;/.test(di),   /* (#46 r1 M3 → r4 R4-1) newest ACROSS conversations */
-      sizeMustMatch: /if \(!SharedItems\.fileMatches\(fm, full\)\)\s*\{\s*continue;/.test(di) && /return fi\.Exists && \(ulong\)fi\.Length == want;/.test(stripCode(rdX('Spixi/Utils/FileMatch.cs')))
+      sizeMustMatch: /if \(!SharedItems\.fileMatches\(fm, full\)\)\s*\{\s*continue;/.test(di) && /return fi\.Exists && \(\(ulong\)fi\.Length == want \|\| SFileOwners\.owns\(fi\.Name, Crypto\.hashToString\(fm\.id\)\)\);/.test(stripCode(rdX('Spixi/Utils/FileMatch.cs')))
         && /public static bool fileMatches\(FriendMessage fm, string full\) => FileMatch\.matches\(fm, full\);/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs')))
         /* (#46 r5 R5-2) the rule is EXECUTED by MSTest; the pin holds the test's two size cases in place */
         && /Assert\.IsFalse\(FileMatch\.matches\(file\("u:a\.jpg", 10\), p\)/.test(rdX('Spixi-UnitTests/FileMatchTests.cs')) && /Assert\.IsFalse\(FileMatch\.matches\(file\("u:a\.jpg:10"\), p\)\);/.test(rdX('Spixi-UnitTests/FileMatchTests.cs'))
         /* (#46 r5 R5-3) every lookup re-checks the file: a path reused while the screen is open has no sender */
         && /return hit != null && FileMatch\.matches\(hit\.message, full\) \? hit : null;/.test(di) && /message = fm \};/.test(di)
-        && /return full != null && File\.Exists\(full\) && fileMatches\(fm, full\) \? full : null;/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs'))),   /* (#46 r4 R4-1/R4-4) a reused path is not this message's file */
+        && /return full != null && File\.Exists\(full\) && fileMatches\(fm, full\) \? full : null;/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs'))),   /* (#46 r4 R4-1/R4-4) a reused path is not this message's file; re-based (revfix6, P184): or the message that wrote the name last */
       readyGate: /if \(downloadsSendersReady\)\s*\{\s*pushDownloadSenders\(paths, screen\);/.test(load)   /* ★ S10 #46 r1 re-base: the delete re-push builds senders + avatars off the UI thread (behaviour: pins-s10/b-wiring.mjs) */ && /page\.downloadsSendersReady = true;/.test(load)
         && /if \(rescan\)\s*\{\s*downloadsSendersReady = false;\s*downloadsScreen\+\+;\s*\}\s*int screen = downloadsScreen;/.test(load)
         && /if \(screen != page\.downloadsScreen\)\s*\{\s*return;\s*\}\s*page\.downloadsSendersReady = true;/.test(load),   /* (#46 r4 R4-2, r5 R5-4) */
@@ -42183,7 +42181,7 @@ console.log('#1101–#1107 — session 1');
     const ci = stripCode(rdS2('src/components/chat-info.js'));
     const cdh = stripCode(rdS2('src/shells/contact_details.html'));
     const cd = threadsBack(stripCode(rdS2('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt)
-    const show = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedShow:"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
+    const show = cd.slice(cd.indexOf('private void showSharedItemInChat(string token)'), cd.indexOf('private void openSharedItem(string token)'));   // re-based (clean1): the work of ixian:sharedShow is the method showSharedItemInChat, called from its branch
     const css = rdS2('src/styles/components/shared-items.css');
     /* 1:1: LAST, after the danger group; (#46 r1 B3) a room: where it was, ABOVE the unbounded roster */
     r.last = ci.indexOf('if (sharedSec && !roomKind) body.append(sharedSec);') > ci.indexOf('body.append(danger);')
@@ -42714,6 +42712,8 @@ await (await import(new URL('./pins-pushfix/a-cs.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-small1/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // small1 (P177): the theme "System" after a start with no screen (Android); a packet with a wrong shape is dropped before anyone reads its tree
 await (await import(new URL('./pins-look1/a-font.mjs', import.meta.url))).default({ ok, root, stripCode, stripCssComments, readFileSync, join });   // look1 (P182): Android's pages show the font of the phone: one place, our own pages only, the stack of today behind it, SOURCE TEXT (limits in its head; the rules run in csh)
 await (await import(new URL('./pins-look1/b-welcome.mjs', import.meta.url))).default({ ok, root, readFileSync, join, JSDOM });   // look1: the picked colours of the first welcome screen (ruling 3267); the other three did not change
+await (await import(new URL('./pins-clean1/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean1: ContactDetails, the branch of each of 18 words is its test and one call of its method
+await (await import(new URL('./pins-revfix6/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix6 (P184): a chat is read when the user looks at it; an edited file is his; the page files of the start; the Mac's notices: SOURCE TEXT
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page
@@ -42721,6 +42721,8 @@ for (const m of ['a-cs', 'b-format', 'b-chat']) await (await import(new URL('./p
 for (const m of ['a-cs', 'b-field', 'c-row', 'd-hover']) await (await import(new URL('./pins-ag3/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the message field of an agent chat, on the BUILT chat page, and its switch in C#; the space beside an agent's text
 for (const m of ['a-cs', 'b-page']) await (await import(new URL('./pins-agt/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the threads of a 1:1 chat: the places in C# that ask the two rules, the wipe, the switches (source text; the rules run in csh); the title, the panel and the question before a delete on the BUILT pages
 await (await import(new URL('./pins-train11/a-usings.mjs', import.meta.url))).default({ ok, root });   // train11: a file that names a type of SPIXI.Meta has the namespace in sight (no check compiles most of these files whole; the first red was a whole build)
+for (const m of ['a-cs', 'b-held']) await (await import(new URL('./pins-revfix14/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix14 (P185): the mute without the contact list, the files of Delete account, a held text and its thread, free text that arrives as typed
+for (const m of ['a-cs', 'b-page']) await (await import(new URL('./pins-ag4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // an agent works: the receiver and the sender in C#, the line, the button and the word in the chats list; the breaks and the run with the real Core stay in pins-ag4
 for (const mod of ['a-cs', 'b-avatar']) await (await import(new URL('./pins-pushoff/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Android push unsubscribe and the group avatar value: a-cs = the consent order, the stored proof, the one request and its log lines as source text (limits in its head), b-avatar = setAvatarFor refuses ten hostile values on the built chat shell, and the C# origin of a group row's avatar by hash
 for (const mod of ['b-chips', 'c-cs', 'c-row', 'd-scan']) await (await import(new URL('./pins-fixb7/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb7: b-chips = the Chats filter chips' edge fade on the BUILT home shell (a fade only on a side where a chip is cut, the scroll and the keyboard reach every chip, no height change, no string) · c-cs = the OneSignal row switch as source text (the cap, the seed and the verb under PushRowRules, the getter, the start rule, the switch block, the tenth Developer row; limits in its head; the rules run in csh PushRowTests) · c-row = the built Settings page shows no OneSignal row without the cap · d-scan = the scanner opens with no "Allow camera" card when the camera was allowed before and falls back to the card, never to scanning (the store's link re-check runs in csh StoreRecheckTests)
 for (const mod of ['a-words']) await (await import(new URL('./pins-fixb8/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb8: a-words = the ruled privacy texts word for word: the three policy texts in the source, the baked policy and the two bundles, the held summary in the source and its new sentence in the two bundles; and the old sentences of the OneSignal switch in none of them
@@ -42739,6 +42741,8 @@ await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).defa
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
 for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
 for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
+for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
+for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

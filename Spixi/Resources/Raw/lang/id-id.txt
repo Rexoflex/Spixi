@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = Hapus dari kontak
 contact-details-delete-contact-modal-subtitle = Ini akan menghapus kontak dari daftar Anda. Anda tidak dapat mengirim atau menerima pesan kecuali Anda menambahkannya kembali.
 contact-details-delete-contact-modal-confirm = Ya, Hapus Kontak
 safety-confirm-removecontact-title = Hapus {0}?
-safety-confirm-removecontact-leave = Anda juga akan keluar dari grup yang Anda ikuti bersama kontak ini ({0}).
+safety-confirm-removecontact-leave = Anda juga akan keluar dari grup yang Anda ikuti bersama kontak ini ({0}). Grup milik Anda dihapus untuk semua anggotanya.
 safety-confirm-leave-title = Tinggalkan {0}?
-safety-confirm-leave-text = Anda tidak akan menerima pesan dari grup ini lagi.
+safety-confirm-leave-text = Anda tidak akan menerima pesan dari grup ini lagi. Salinan obrolan Anda akan dihapus dari perangkat ini.
+safety-confirm-leave-owner-text = Anda pemilik grup ini. Jika Anda keluar, grup dan pesannya dihapus dari perangkat Anda dan dari perangkat semua anggota.
+group-limit-title = Terlalu banyak anggota
+group-limit-text = Grup dapat memiliki hingga 10 anggota selain Anda.
 contact-details-cannotremovecontact-title = Tidak Dapat Menghapus Kontak
 contact-details-cannotremovecontact-text = Kontak ini tidak dapat dihapus karena merupakan peserta dalam grup.
 
@@ -656,7 +659,7 @@ onboarding-finish = Selesai
 ; Empty State
 empty-state-title = Selamat datang di Spixi
 empty-state-detail-1 = Aplikasi chat peer-to-peer Anda yang aman dengan dompet terintegrasi.
-empty-state-detail-2 = Nikmati percakapan terenkripsi yang memastikan pesan Anda hanya disimpan dan ditransmisikan antara perangkat Anda dan kontak Anda, menjaga privasi Anda tetap utuh.
+empty-state-detail-2 = Obrolan dengan kontak Anda dienkripsi end-to-end. Riwayat obrolan Anda disimpan di perangkat ini.
 
 ; Ixinames
 ixinames-request-title = IXI Names Ingin Terhubung
@@ -727,8 +730,8 @@ intro-new-walletexists-title = Akun sudah ada
 intro-new-walletexists-text = Sudah ada akun di perangkat ini, jadi akun baru tidak dapat dibuat di sini. Mulai ulang Spixi untuk melanjutkan dengan akun yang ada.
 intro-restore-walletexists-title = Akun sudah ada di perangkat ini
 intro-restore-walletexists-text = Sudah ada akun di perangkat ini. Untuk menggunakannya, mulai ulang Spixi. Untuk memulihkan akun lain: mulai ulang Spixi, buka Akun › Hapus data… › Hapus akun saya, lalu buka Pulihkan lagi.
-intro-restore-replace-title = Ganti kontak di perangkat ini?
-intro-restore-replace-text = Perangkat ini masih memiliki kontak dari akun yang file dompetnya hilang. Pemulihan menggantinya dengan kontak dari cadangan. Salinan kontak saat ini disimpan di folder data Spixi.
+intro-restore-replace-title = Pulihkan di perangkat ini?
+intro-restore-replace-text = Perangkat ini masih memiliki kontak dari akun yang file dompetnya hilang. Cadangan akun menggantinya dengan kontak dari cadangan itu, dan salinan kontak saat ini disimpan di folder data Spixi. File dompet saja tidak mengubahnya.
 intro-restore-replace-confirm = Pulihkan
 intro-restore-stashbusy-text = Ini adalah cadangan akun Spixi, tetapi tidak dapat dipulihkan: salinan kontak sebelumnya di perangkat ini tidak dapat disisihkan. Tidak ada yang diubah. Mulai ulang Spixi, lalu coba lagi.
 intro-oldaccount-title = Sudah ada akun di perangkat ini

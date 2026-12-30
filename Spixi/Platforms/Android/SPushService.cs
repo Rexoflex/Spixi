@@ -797,8 +797,11 @@ namespace Spixi
                  * push URL and the stream processor (`Node.cs:112`), and
                  * `IxianHandler.getWalletStorage().getPrimaryAddress()` — so there it cannot
                  * succeed; it can only throw, or burn an HTTP round-trip inside a push
-                 * callback. `Node.isRunning` is the honest predicate and it is strictly
-                 * narrowing: where the fetch works today the node IS running. */
+                 * callback. While the node starts it cannot take a message yet either. So the
+                 * question is `Node.fetchMayBegin()`. When the answer is no, our own row is
+                 * posted below, and the first pass of the node loop fetches the message. The
+                 * row of a 1:1 message has the same id and takes the place of ours; a call and
+                 * a group have their own, because `fa` names the sender only. */
                 /* ★★ m10 (#46 loop, ROUND 2): SERIALISE THE FETCH, AND WAIT FOR NOTHING.
                  *
                  * `decidePushUncached` runs OUTSIDE the memo lock on purpose, because the fetch
@@ -834,7 +837,7 @@ namespace Spixi
                  * ⚠ THREE-ARGUMENT TryEnter. The two-argument form takes the lock inside the
                  * call and assigns the flag after it returns; an asynchronous exception in that
                  * window would hold the lock for the life of the process. */
-                if (SPIXI.Meta.Node.isRunning)
+                if (SPIXI.Meta.Node.fetchMayBegin())
                 {
                     bool fetchTaken = false;
                     try

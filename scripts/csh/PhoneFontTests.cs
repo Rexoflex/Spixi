@@ -12,12 +12,11 @@ using System.Linq;
 public class PhoneFontTests
 {
     private const string Dir = "/product/fonts/", Manner = "font-display:optional;ascent-override:92.77%;descent-override:24.41%;line-gap-override:0%";
-    private static readonly PhoneFontRules.Face Roboto = f("/system/fonts/Roboto-Regular.ttf", 400);
     private static PhoneFontRules.Face f(string? path, int weight, bool italic = false, long bytes = 200_000, int ttc = 0, bool lost = false) => new(path, bytes, ttc, lost, weight, italic);
 
     /** What Android gives for 400, 500, 600, 700 and italic when the family has 400, 500, 700 and an italic (600 gives the bold). */
     private static PhoneFontRules.Face[] four() => new[] { f(Dir + "Own-Regular.ttf", 400), f(Dir + "Own-Medium.ttf", 500), f(Dir + "Own-Bold.ttf", 700), f(Dir + "Own-Bold.ttf", 700), f(Dir + "Own-Italic.otf", 400, true) };
-    private static string block(params PhoneFontRules.Face[] drawn) => PhoneFontRules.block(Roboto, drawn);
+    private static string block(params PhoneFontRules.Face[] drawn) => PhoneFontRules.block(drawn);
     private static string[] rules(string css) => css.Split("@font-face{").Skip(1).Select(x => x.Substring(x.IndexOf("url(\"file://") + 12, x.IndexOf("}") - x.IndexOf("url(\"file://") - 12)).ToArray();
 
     [TestMethod]
@@ -56,8 +55,6 @@ public class PhoneFontTests
     public void pf_no_change()
     {
         Assert.AreEqual("", block(), "no answer");
-        Assert.AreEqual("", block(Roboto, f("/system/fonts/Roboto-Regular.ttf", 700)), "a name that Android does not know gives Roboto");
-        Assert.AreEqual("", PhoneFontRules.block(f("/system/fonts/Roboto-Regular.ttf", 400, lost: true), new[] { Roboto }), "…whatever Android sets in it");
         Assert.AreEqual("", block(f(Dir + "Own-Italic.otf", 400, true), f(Dir + "Own-Bold.ttf", 700)), "the plain text weight is upright");
         var bad = new List<(string, PhoneFontRules.Face)> { ("no file", f(null, 500)), ("empty", f(Dir + "A.ttf", 500, bytes: 0)), ("too big", f(Dir + "A.ttf", 500, bytes: PhoneFontRules.MaxBytes + 1)), ("in a collection", f(Dir + "A.ttf", 500, ttc: 1)), ("an axis", f(Dir + "A.ttf", 500, lost: true)), ("weight", f(Dir + "A.ttf", 0)), ("weight", f(Dir + "A.ttf", 1001)) };
         foreach (string p in new[] { "", "A.ttf", Dir, Dir + ".ttf", Dir + "A.ttc", Dir + "A.woff2", Dir + "A", Dir + "../A.ttf", Dir + "sub/A.ttf", Dir + "..ttf", Dir + "A B.ttf", Dir + "A\".ttf", Dir + "A).ttf", Dir + "A<.ttf", Dir + "A'.ttf", Dir + "A\\.ttf", Dir + "A%2e.ttf",
@@ -65,6 +62,37 @@ public class PhoneFontTests
             bad.Add(("[" + p + "]", f(p, 500)));
         foreach (var (why, face) in bad)
             for (int i = 0; i < 5; i++) { var d = four(); d[i] = face; Assert.AreEqual("", block(d), why + " at " + i); }
+    }
+
+    /** The pages have Roboto already. The FILE says it, not the answer for "sans-serif": a phone maker can draw that with his own font too (note 1). */
+    [TestMethod]
+    public void pf_roboto_is_known_by_its_file()
+    {
+        foreach (string p in new[] { "/system/fonts/Roboto-Regular.ttf", "/system/fonts/RobotoStatic-Regular.ttf", "/product/fonts/Roboto-Medium.ttf" })
+        {
+            Assert.AreEqual("", block(f(p, 400), f(p, 700)), p);
+            Assert.AreEqual("rule=roboto weight=400 file=" + p.Split('/')[^1], PhoneFontRules.why(new[] { f(p, 400) }));
+        }
+        Assert.AreEqual("", block(f("/system/fonts/Roboto-Regular.ttf", 400, lost: true)), "whatever Android sets in it");
+        foreach (string p in new[] { "/product/fonts/RookeryNew-Regular.ttf", "/system/fonts/RobotoFlex-Regular.ttf", "/system/fonts/NotRoboto-Regular.ttf" })
+            Assert.AreEqual(1, rules(block(f(p, 400))).Length, p + " is not the Roboto of the pages");
+        Assert.AreEqual(2, rules(block(f(Dir + "Own-Regular.ttf", 400), f("/system/fonts/Roboto-Italic.ttf", 400, true))).Length, "the plain text decides: the phone itself takes its italic from Roboto here");
+    }
+
+    [TestMethod]
+    public void pf_why_names_the_rule_the_weight_and_the_file()
+    {
+        Assert.AreEqual("", PhoneFontRules.why(four()));
+        Assert.AreEqual("rule=upright", PhoneFontRules.why(Array.Empty<PhoneFontRules.Face>()));
+        Assert.AreEqual("rule=upright", PhoneFontRules.why(new[] { f(Dir + "A.ttf", 400, true) }));
+        foreach (var (rule, face) in new[] { ("nofile weight=500 file=", f(null, 500)), ("place weight=500 file=A.ttf", f("/data/fonts/files/A.ttf", 500)), ("size weight=500 file=A.ttf", f(Dir + "A.ttf", 500, bytes: 0)),
+            ("collection weight=500 file=A.ttf", f(Dir + "A.ttf", 500, ttc: 1)), ("axis weight=500 file=A.ttf", f(Dir + "A.ttf", 500, lost: true)), ("weight weight=0 file=A.ttf", f(Dir + "A.ttf", 0)), ("size weight=400i file=A.otf", f(Dir + "A.otf", 400, true, bytes: 0)) })
+        {
+            var d = four(); d[1] = face;
+            Assert.AreEqual("rule=" + rule, PhoneFontRules.why(d));
+        }
+        Assert.AreEqual("A_B_.ttf", PhoneFontRules.name(f("/data/x/A\nB\u00c4.ttf", 400)), "one plain word for the log");
+        Assert.AreEqual(64, PhoneFontRules.name(f(Dir + new string('a', 99), 400)).Length);
     }
 
     [TestMethod]

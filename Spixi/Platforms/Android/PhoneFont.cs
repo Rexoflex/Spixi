@@ -9,6 +9,7 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.Versioning;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Spixi;
@@ -25,13 +26,34 @@ internal static class PhoneFont
     }
 
     /** The page for a WebView with this ClassId. Never for a mini app. */
-    internal static string page(string html, string? classId) =>
-        !PhoneFontFlags.On || SafetyRules.isMiniAppMarker(classId) ? html : PhoneFontRules.page(html, block.Value);
+    internal static string page(string html, string? classId)
+    {
+        if (!PhoneFontFlags.On || SafetyRules.isMiniAppMarker(classId)) return html;
+        string css = block.Value;
+#if SPIXI_DEV_COEXIST
+        if (css.Length > 0 && Interlocked.Exchange(ref asked, 1) == 0) css += Probe;
+#endif
+        return PhoneFontRules.page(html, css);
+    }
+
+#if SPIXI_DEV_COEXIST
+    /** A test build only: the first page says in the log if it draws with the phone's font. used = a text in the font has another width than in the
+     *  fallback alone (a file that was refused or late has the same); body = the page's own text asks for the font first. */
+    private const string Probe = """
+        <script>addEventListener("load",function(){setTimeout(function(){try{
+        var f='"Spixi Phone Font"',s=document.createElement("span"),w=function(n){s.style.fontFamily=n;return s.getBoundingClientRect().width};
+        s.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font-size:99px";s.textContent="Hamburgefonstiv 0123";document.body.appendChild(s);
+        var used=w(f+",monospace")!==w("monospace");s.remove();
+        console.info("[FONT] page used="+(used?1:0)+" body="+(getComputedStyle(document.body).fontFamily.indexOf(f)===0?1:0));
+        }catch(e){}},300)})</script>
+        """;
+    private static int asked;
+#endif
 
     private static string find()
     {
         var watch = Stopwatch.StartNew();
-        string css = "", end = "old";   // the line in the log of a test build: Android 11 or older · no name · an exception · no change · own font
+        string css = "", end = "old";   // the line in the log of a test build: Android 11 or older · no name · an exception · no change, and why · own font, and its files
         try
         {
             if (OperatingSystem.IsAndroidVersionAtLeast(31))
@@ -44,8 +66,9 @@ internal static class PhoneFont
                 if (PhoneFontRules.named(family))
                 {
                     end = "error";
-                    css = ask(family!.Trim());
-                    end = css.Length == 0 ? "same" : "own";
+                    var drawn = ask(family!.Trim());
+                    css = PhoneFontRules.block(drawn);
+                    end = css.Length == 0 ? "same " + PhoneFontRules.why(drawn) : "own files=" + string.Join(",", drawn.Select(PhoneFontRules.name).Distinct());
                 }
             }
         }
@@ -57,12 +80,12 @@ internal static class PhoneFont
     }
 
     [SupportedOSPlatform("android31.0")]
-    private static string ask(string family)
+    private static PhoneFontRules.Face[] ask(string family)
     {
         using var paint = new Paint();
-        PhoneFontRules.Face drawn(string name, int weight, bool italic)
+        PhoneFontRules.Face drawn(int weight, bool italic)
         {
-            paint.SetTypeface(Typeface.Create(Typeface.Create(name, TypefaceStyle.Normal), weight, italic));
+            paint.SetTypeface(Typeface.Create(Typeface.Create(family, TypefaceStyle.Normal), weight, italic));
             var run = TextRunShaper.ShapeTextRun("a", 0, 1, 0, 1, 0, 0, false, paint);
             Font font = run.GetFont(0);
             /* A variable font of Android 15 has one entry for all weights: the weight that was drawn stands in the run (no override = a number near 0). */
@@ -71,7 +94,6 @@ internal static class PhoneFont
             bool lost = (font.GetAxes() ?? []).Any(a => !(a.Tag is "wght" or "ital" or "slnt" || a.Tag == "wdth" && a.StyleValue == 100));
             return new(font.File?.AbsolutePath, font.File?.Length() ?? 0, font.TtcIndex, lost, over >= 1 ? (int)over : font.Style.Weight, font.Style.Slant == FontSlant.Italic);
         }
-        return PhoneFontRules.block(drawn("sans-serif", 400, false),
-            new[] { 400, 500, 600, 700 }.Select(w => drawn(family, w, false)).Append(drawn(family, 400, true)).ToArray());
+        return new[] { 400, 500, 600, 700 }.Select(w => drawn(w, false)).Append(drawn(400, true)).ToArray();
     }
 }

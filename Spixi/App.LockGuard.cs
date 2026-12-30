@@ -15,6 +15,10 @@ public partial class App
 {
     private int lockShowTries = 0;
 
+    /** TRUE while OnResume decides about the lock: the app is in front again, and no message counts as seen before that decision. */
+    public static volatile bool returning = false;
+    private void returnBegins() { returning = true; if (!Dispatcher.Dispatch(() => returning = false)) returning = false; }   // the queue runs it after OnResume
+
     private static bool lockInReach() => SpixiContentPage.liveLockPage() != null || SpixiContentPage.isLockStaging();
 
     private void showAppLock(string cycleName)

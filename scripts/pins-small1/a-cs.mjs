@@ -1,6 +1,6 @@
 /* ==== small1 a-cs (P177) — the theme "System" after a start with no screen (Android); a packet with a wrong shape is dropped
  * SOURCE TEXT, comment-stripped. The same text is RUN by hand: scripts/pins-small1/run.mjs theme (over a model of MAUI) and proof (with the real Ixian-Core); the shape itself: scripts/csh/ProofStartTests.cs.
- *   t1 order    — MainActivity.OnCreate: the theme that the documents have, MAUI reads the theme of the phone, the documents again only when it changed; then `Instance`, then base.OnCreate.
+ *   t1 order    — MainActivity.OnCreate: MAUI reads the theme of the phone, the documents again only when a theme was pushed since they were made (small2); then `Instance`, then base.OnCreate.
  *   t2 only     — nobody else asks MAUI to read the theme, and nobody else calls reloadAllPages; the handler of App.xaml.cs pushes and does not reload.
  *   g1 before   — the case pitData2: who sent it, the look at the shape, Ixian-Core, ProofStart. The look has no switch; it stands before both readers and gives ProofStart the place of the tree.
  *   g2 one      — one look: treeAt is called one time in the app, `node` only from it and from itself, receivedPIT2 one time; ProofStart.proof looks at no shape.
@@ -14,11 +14,12 @@ export default async function (h) {
   const row = (id, text, keys) => { const bad = Object.entries(keys).filter(([, v]) => v !== true).map(([k]) => k); return ok(bad.length === 0, '★ small1 ' + id + ' ' + text + ' — failing: ' + JSON.stringify(bad)); };
   const cs = (d) => list(join(root, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (/^(obj|bin|node_modules)$/.test(e.name) ? [] : cs(d + '/' + e.name)) : /\.cs$/i.test(e.name) ? [d + '/' + e.name] : []));
   const ALL = cs('Spixi').map((f) => [f, rd(f)]), all = (re) => ALL.flatMap(([f, t]) => (t.match(re) || []).map(() => f.replace(/.*\//, ''))).join();
-  const MA = rd('Spixi/Platforms/Android/MainActivity.cs'), AP = rd('Spixi/App.xaml.cs'), NP = rd('Spixi/Network/NetworkProtocol.cs'), PS = rd('Spixi/Utils/ProofStart.cs');
+  const MA = rd('Spixi/Platforms/Android/MainActivity.cs'), AP = rd('Spixi/App.xaml.cs'), NP = rd('Spixi/Network/NetworkProtocol.cs'), PS = rd('Spixi/Utils/ProofStart.cs'), UI = rd('Spixi/Utils/UIHelpers.cs');
 
-  const HEAD = 'string theme = ThemeManager.getResolvedAppearanceName(); IPlatformApplication.Current?.Application?.ThemeChanged(); if (ThemeManager.getResolvedAppearanceName() != theme) { UIHelpers.reloadAllPages(); } Instance = this; base.OnCreate(bundle);';
+  const HEAD = 'IPlatformApplication.Current?.Application?.ThemeChanged(); if (UIHelpers.documentsHaveOldTheme) { UIHelpers.reloadAllPages(); } Instance = this; base.OnCreate(bundle);';
   row('t1', 'OnCreate reads the theme of the phone again before the activity makes its views', {
     head: count(MA, 'protected override void OnCreate(Bundle? bundle) { SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn); ' + HEAD) === 1, once: count(MA, 'base.OnCreate(') === 1 && count(MA, 'Instance = this;') === 1,
+    old: UI.includes('public static bool documentsHaveOldTheme { get; private set; }') && UI.includes('public static void pushThemeToAllPages() { string themeName = ThemeManager.getResolvedAppearanceName(); documentsHaveOldTheme = true;') && UI.includes('public static void reloadAllPages() { documentsHaveOldTheme = false;') && count(UI, 'documentsHaveOldTheme') === 3,
   });
   const from = AP.indexOf('Current.RequestedThemeChanged += (s, a) => {'), on = AP.slice(from, AP.indexOf('};', from));
   row('t2', 'one place asks for it, and the event does the rest', {

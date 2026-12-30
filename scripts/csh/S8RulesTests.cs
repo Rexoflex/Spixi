@@ -344,10 +344,10 @@ public class S8RulesTests
     [TestMethod]
     public void declined_store_parse_cap_and_wipe()
     {
-        CollectionEq(new[] { "A|0a", "B|ff" }, SAppDeclines.parse(" A|0a,,B|ff,A|0a,bad,|x,y|,a|b|c "), "valid entries, first wins, malformed skipped");
+        CollectionEq(new[] { "A|0a", "B|ff" }, SPeerRows.parse(" A|0a,,B|ff,A|0a,bad,|x,y|,a|b|c "), "valid entries, first wins, malformed skipped");
         var many = new List<string>(); for (int i = 0; i < 300; i++) many.Add("P|" + i.ToString("x2"));
-        Assert.AreEqual(SAppDeclines.CAP, SAppDeclines.serialize(many, SAppDeclines.CAP).Split(',').Length, "the newest CAP kept");
-        Assert.IsTrue(SAppDeclines.serialize(many, SAppDeclines.CAP).EndsWith("P|12b"), "…the newest last");
+        Assert.AreEqual(SAppDeclines.CAP, SPeerRows.serialize(many, SAppDeclines.CAP).Split(',').Length, "the newest CAP kept");
+        Assert.IsTrue(SPeerRows.serialize(many, SAppDeclines.CAP).EndsWith("P|12b"), "…the newest last");
         SAppDeclines.clearAll();
         Assert.IsFalse(SAppDeclines.has("Peer", "0A1B"), "empty store");
         Assert.IsTrue(SAppDeclines.add("Peer", "0A1B"), "added");
@@ -365,7 +365,7 @@ public class S8RulesTests
         /* ★ S8 #46 r4 (MINOR-3): remove / delete-history / re-add forget ONE contact's declined rows — not a prefix-sharing
            address, not another peer; a no-op writes nothing */
         var l = new List<string> { "Peer|0a", "Pe|0b", "Peer|0c", "Other|0d" };
-        Assert.IsTrue(SAppDeclines.clearInto(l, "Pe") && !SAppDeclines.clearInto(l, "Pe"), "clear once");
+        Assert.IsTrue(SPeerRows.clearInto(l, "Pe") && !SPeerRows.clearInto(l, "Pe"), "clear once");
         CollectionEq(new[] { "Peer|0a", "Peer|0c", "Other|0d" }, l, "only Pe's row went (Peer starts with Pe, stays)");
         SAppDeclines.clearAll();
         SAppDeclines.add("Peer", "0a"); SAppDeclines.add("Pe", "0b"); SAppDeclines.add("Peer", "0c"); SAppDeclines.add("Other", "0d");

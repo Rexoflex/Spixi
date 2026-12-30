@@ -968,7 +968,7 @@ export default async function (h) {
   /* ———— #1147 (5): photo fade on chat open — the BUILT shell, executed: a LOCAL photo tile waits QUIET (no face), the
      picture fades in when setFileThumb lands, the face fades in after PHOTO_QUIET_MS with no preview; an OFFERED /
      downloading received tile shows its face at once; the r3 "seen" re-show stays instant ———— */
-  {
+  for (let turn = 1; ; turn++) {   /* small2: the looks before the ~600 ms mean something only when this computer came in time; else the whole scene again, 4 times at most */
     const { dom, W, push, errs } = await boot('chat.html');
     const d = W.document;
     push('onChatScreenReady', 'addrPeer');
@@ -1020,13 +1020,15 @@ export default async function (h) {
     await until(350);
     push('addThem', 'q6', 'addrPeer', 'Bob', '', 'a live line', String(T0 + 9));
     await sleep(60);
-    r.rebuiltStillQuiet = quiet('q2');
+    const again = quiet('q2');
     /* no preview within the wait: the face fades in (no instant pop) — at ~600 ms from the FIRST build, not the rebuild */
     const tQuiet = Date.now() - t0;
     /* ★ S17 re-base (load flake, 3 of 6 full runs): the probe only means something BEFORE the ~600 ms reveal — a loaded run that
        reaches it later is inconclusive (it passes and says so below), never a fail of the code */
     r.stillQuietLate = tQuiet < 560 ? quiet('q2') : true;
+    r.rebuiltStillQuiet = tQuiet < 560 ? again : true;
     r.lateProbeMs = tQuiet;
+    if (tQuiet >= 560 && turn < 4) { dom.window.close(); continue; }
     await until(760);
     r.glyphAfter = faceShown('q2') && fades(faceOf('q2'), 'opacity');
     /* reduced motion: the fade token is 0 ms there (tokens.css) → no fades, instant */
@@ -1040,5 +1042,6 @@ export default async function (h) {
     ok(Object.values(r).every(Boolean),
       '★ #1147 (5) photo fade on chat open (Damir): a LOCAL photo tile (mine, or downloaded) waits QUIET — the tile ground, no glyph — and the preview fades in over it (--duration-200, the first-show fade); with no preview in ~600 ms (from the first build — a re-render does not restart it) the face fades in; MY sending photo\'s scrim face fades in with its picture; an offered / downloading tile shows its face at once; reduced motion = 0 ms; the r3 re-show stays instant — ' + JSON.stringify(r) + (errs.length ? ' errs=' + errs.slice(0, 2).join(' | ') : ''));
     dom.window.close();
+    break;
   }
 }

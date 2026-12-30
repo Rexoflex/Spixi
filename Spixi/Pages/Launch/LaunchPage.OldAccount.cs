@@ -44,7 +44,7 @@ namespace SPIXI
             {
                 string text = create
                     ? SpixiLocalization._SL("intro-oldaccount-create-text") ?? "If you create a new account, the old one is put aside and Spixi cannot open it again from here. To use the old account later, you need its backup file and password."
-                    : SpixiLocalization._SL("intro-oldaccount-restore-text") ?? "If you restore this backup, the old one is put aside and Spixi cannot open it again from here. To use the old account later, you need its backup file and password.";
+                    : SpixiLocalization._SL("intro-oldaccount-restore-text") ?? "If you restore this backup, the old account is put aside and Spixi cannot open it again from here. To use the old account later, you need its backup file and password.";
                 string confirm = create ? SpixiLocalization._SL("intro-oldaccount-create-confirm") ?? "Create new" : SpixiLocalization._SL("intro-restore-replace-confirm") ?? "Restore";
                 Task<bool> ask = displaySpixiAlert(SpixiLocalization._SL("intro-oldaccount-title") ?? "An account is already on this device", text, confirm, SpixiLocalization._SL("global-dialog-cancel") ?? "Cancel");
                 yes = ask != null && await ask;

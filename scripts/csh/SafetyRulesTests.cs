@@ -143,6 +143,12 @@ public class SafetyRulesTests
         Assert.AreEqual("SUB\n\nYou also leave the groups you share with this contact (3).", SafetyRules.confirmTexts(SafetyRules.ConfirmVerb.RemoveContact, "Bob", "", sl, 3).text);
         Assert.AreEqual("SUB", SafetyRules.confirmTexts(SafetyRules.ConfirmVerb.RemoveContact, "Bob", "", sl, 0).text, "no extra line without groups");
         Assert.AreEqual("SUB\n\nYou also leave the groups you share with this contact (1).", SafetyRules.confirmTexts(SafetyRules.ConfirmVerb.RemoveContact, "Bob", "", sl, 1).text, "★ #46 r3: ONE shared group is named too");
+        // the owner of a private group reads another text, and only for his leave
+        D["safety-confirm-leave-owner-text"] = "OTXT";
+        Assert.AreEqual("LTXT", SafetyRules.confirmTexts(SafetyRules.ConfirmVerb.Leave, "G", "", sl).text, "a member's leave");
+        Assert.AreEqual("OTXT", SafetyRules.confirmTexts(SafetyRules.ConfirmVerb.Leave, "G", "", sl, 0, true).text, "the owner's leave");
+        foreach (var verb in new[] { SafetyRules.ConfirmVerb.RemoveContact, SafetyRules.ConfirmVerb.RemoveHistory, SafetyRules.ConfirmVerb.Kick, SafetyRules.ConfirmVerb.Ban })
+            Assert.AreEqual(SafetyRules.confirmTexts(verb, "G", "", sl), SafetyRules.confirmTexts(verb, "G", "", sl, 0, true), verb + ": the same texts for an owner");
         D["chat-modal-kick-title"] = "Kick {1}?";   // a broken translation
         Assert.AreEqual("Kick {1}? bob", SafetyRules.confirmTexts(SafetyRules.ConfirmVerb.Kick, "bob", "", sl).title, "a malformed translation → text + name, no throw");
     }

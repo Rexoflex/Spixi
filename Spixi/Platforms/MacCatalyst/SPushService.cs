@@ -1,4 +1,5 @@
 using IXICore.Meta;
+using IXICore.Streaming;
 using Microsoft.Maui.ApplicationModel;
 using System;
 using System.Collections.Generic;
@@ -70,7 +71,7 @@ namespace Spixi
         /// <summary>Delete account: the rows and the number on the icon go. There is no push provider to sign off at.</summary>
         public static void forgetAccount()
         {
-            clearNotifications(0);
+            setBadge(0); try { UNUserNotificationCenter.Current.RemoveAllPendingNotificationRequests(); UNUserNotificationCenter.Current.RemoveAllDeliveredNotifications(); } catch (Exception e) { Logging.warn("forgetAccount: " + e.GetType().Name); }
         }
 
         /// <summary>★ #979: the unread count the caller computed IS the Dock badge.</summary>
@@ -79,13 +80,16 @@ namespace Spixi
             setBadge(unreadCount);
         }
 
+        /// <summary>A call row's identifier is "call-" + the id, as on the iPhone: only cancelNotification (its chat is open) takes it.</summary>
+        public const string CALL_PREFIX = "call-";
+
         // ★ 3.14: signature parity — see the Android implementation.
         public static void cancelNotification(int messageId)
         {
             try
             {
-                UNUserNotificationCenter.Current.RemoveDeliveredNotifications(new string[] { messageId.ToString() });
-                UNUserNotificationCenter.Current.RemovePendingNotificationRequests(new string[] { messageId.ToString() });
+                UNUserNotificationCenter.Current.RemoveDeliveredNotifications(new string[] { messageId.ToString(), CALL_PREFIX + messageId.ToString() });
+                UNUserNotificationCenter.Current.RemovePendingNotificationRequests(new string[] { messageId.ToString(), CALL_PREFIX + messageId.ToString() });
             }
             catch (Exception e)
             {
@@ -93,13 +97,28 @@ namespace Spixi
             }
         }
 
+        /// <summary>The home page calls this at each 2 s tick: only the rows of the chats that were read go (SeenGate.noticeGoes).</summary>
         public static void clearNotifications(int unreadCount)
         {
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 try
                 {
-                    UNUserNotificationCenter.Current.RemoveAllDeliveredNotifications();
+                    UNUserNotificationCenter.Current.GetDeliveredNotifications((delivered) =>
+                    {
+                        try
+                        {
+                            var ids = new List<string>();
+                            foreach (var n in delivered ?? Array.Empty<UNNotification>())
+                            {
+                                string id = n?.Request?.Identifier ?? "", from = n?.Request?.Content?.UserInfo?["fa"]?.ToString() ?? "";
+                                Friend? f = from.Length > 0 ? FriendList.getFriend(new IXICore.Address(from)) : null;
+                                if (id.Length > 0 && SPIXI.SeenGate.noticeGoes(id.StartsWith(CALL_PREFIX, StringComparison.Ordinal), f != null, f?.approved == true, f?.metaData.unreadMessageCount ?? 0)) ids.Add(id);
+                            }
+                            if (ids.Count > 0) UNUserNotificationCenter.Current.RemoveDeliveredNotifications(ids.ToArray());
+                        }
+                        catch (Exception e) { Logging.warn("clearNotifications sweep failed: " + e.GetType().Name); }
+                    });
                 }
                 catch (Exception e)
                 {
@@ -132,7 +151,7 @@ namespace Spixi
                         { (NSString) "fa", (NSString) (data ?? "") },
                     };
                     var trigger = UNTimeIntervalNotificationTrigger.CreateTrigger(0.25, false);
-                    var request = UNNotificationRequest.FromIdentifier(messageId.ToString(), content, trigger);
+                    var request = UNNotificationRequest.FromIdentifier((kind == "call" ? CALL_PREFIX : "") + messageId.ToString(), content, trigger);
                     UNUserNotificationCenter.Current.AddNotificationRequest(request, (err) =>
                     {
                         if (err != null)

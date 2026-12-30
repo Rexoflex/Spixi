@@ -120,8 +120,8 @@ public sealed class ThreadList
     public List<int> order(IEnumerable<int> disk) =>
         rows.OrderByDescending(r => r.at).Select(r => r.n).Concat(disk.Where(n => n != 0 && row(n) == null).OrderByDescending(n => n)).ToList();
 
-    /** One line of plain text, at most NameMax characters as a reader counts them; no control or direction characters. */
-    public static string nameOf(string words)
+    /** One line of plain text, at most `max` characters as a reader counts them; no control or direction characters. */
+    public static string nameOf(string words, int max = NameMax)
     {
         StringBuilder line = new StringBuilder();
         foreach (Rune c in words.EnumerateRunes())
@@ -133,7 +133,7 @@ public sealed class ThreadList
         }
         string all = line.ToString().Trim();
         System.Globalization.StringInfo cut = new System.Globalization.StringInfo(all);
-        return cut.LengthInTextElements <= NameMax ? all : cut.SubstringByTextElements(0, NameMax).TrimEnd() + "…";
+        return cut.LengthInTextElements <= max ? all : cut.SubstringByTextElements(0, max).TrimEnd() + "…";
     }
 
     public byte[] toBytes()

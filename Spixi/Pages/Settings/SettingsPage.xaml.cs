@@ -342,8 +342,8 @@ namespace SPIXI
 
             Utils.sendUiCommand(this, "setNickname", IxianHandler.localStorage.nickname);
             selectedAppearance = ThemeManager.getActiveAppearance();
-            int activeAppearanceIdx = (int)selectedAppearance;
-            Utils.sendUiCommand(this, "setAppearance", activeAppearanceIdx.ToString());
+            Utils.sendUiCommand(this, "setAppearance", ((int)selectedAppearance).ToString());
+            Utils.sendUiCommand(this, "setTheme", ThemeManager.getResolvedAppearanceName());   // after the choice: with "System" the document can be an older file, made in another theme
 
             if (Preferences.Default.ContainsKey("lockenabled"))
             {
@@ -1714,7 +1714,7 @@ namespace SPIXI
          *   2. block storage · activity storage · TIV cache · pending transactions
          *   3. avatars · account file · downloads · pending messages · chat history ·
          *      account folders · the friend list (wipeAccountData — the legacy body)
-         *   4. the WALLET file (deleteWallet) + the in-memory wallet list
+         *   4. the WALLET file (deleteWallet), then Core's copies of it + the in-memory wallet list
          *      + ★ IxianHandler.balances — NEVER cleared before: restoring the SAME
          *      wallet then hit `balances.Add(addr)` on a key that was still there
          *      (Node.loadWallet:279 — Dictionary.Add throws on a duplicate) = a fatal
@@ -1779,10 +1779,7 @@ namespace SPIXI
              * (the decrypted extraction folder, the staged envelope, the parked stale targets) and the Acc root (the
              * per-contact folders of contacts no longer in FriendList — e.g. a half restore — survive deleteAccounts).
              * Each its own try (the loop r1 MINOR-2 rule); a type-only log (paths carry the address). */
-            foreach (string stale in new[] { "avatar.jpg", Config.walletFile + ".tmp", Config.walletFile + ".tmp.zip", WalletPassChange.sideFile(Config.walletFile) })
-            {
-                try { string sp = Path.Combine(Config.spixiUserFolder, stale); if (File.Exists(sp)) { File.Delete(sp); } } catch (Exception ex) { Logging.error("wipe: restore leftover threw: " + ex.GetType().Name); }
-            }
+            WipeRest.namedFiles(Config.spixiUserFolder, Config.walletFile, type => Logging.error("wipe: restore leftover threw: " + type));   // and the last account backup
             foreach (string staleDir in new[] { "tmp_zip", LaunchPage.RestoreStashFolder })
             {
                 try { string sd = Path.Combine(Config.spixiUserFolder, staleDir); if (Directory.Exists(sd)) { Directory.Delete(sd, true); } } catch (Exception ex) { Logging.error("wipe: restore scratch threw: " + ex.GetType().Name); }
@@ -1825,6 +1822,7 @@ namespace SPIXI
                 }
             }
             catch (Exception ex) { Logging.error("wipe: deleteWallet threw: " + ex.GetType().Name); }
+            WipeRest.walletCopies(Config.spixiUserFolder, Config.walletFile, type => Logging.error("wipe: a copy of the wallet file threw: " + type));   // Core keeps some beside it
             try { IxianHandler.wallets.Clear(); } catch (Exception ex) { Logging.error("wipe: wallet list threw: " + ex.GetType().Name); }
             try { IxianHandler.balances.Clear(); } catch (Exception ex) { Logging.error("wipe: balances threw: " + ex.GetType().Name); } WebViewStoreWipe.run();   // after the wallet: the WebView store folder this run does not use
             /* ★ F5-3 r3 (#553, verdict R-3): the wipe hands the node BACK to the launch

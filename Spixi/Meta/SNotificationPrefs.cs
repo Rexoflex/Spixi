@@ -449,7 +449,8 @@ namespace SPIXI.Meta
         /// cannot apply the group's mute. That needs the payload to carry the group address
         /// and is a push-server/protocol change — BE. Until then a muted group can still leak
         /// a notification through this path whenever the fetch fails, and the honest scope of
-        /// this fix is: the global master, and 1:1 chats.
+        /// this fix is: the global master, and 1:1 chats. The one exception is a process without the
+        /// contact list (#3277, in the body): there a muted person's group messages stay silent too.
         /// </summary>
         public static bool shouldDisplayRawPush(string? fa)
         {
@@ -466,7 +467,15 @@ namespace SPIXI.Meta
                     // we can prove the user muted, and silently dropping it would lose mail.
                     return true;
                 }
+                bool listLoaded = FriendList.contactsLoaded;   // before the look-up: a load that ends in between does not make a contact a stranger
                 Friend? friend = FriendList.getFriend(sender);
+                /* No contact list in this process (a push started it, or nobody unlocked it): the stored mute of the address decides (#3277, #3331).
+                 * A group message of that person cannot be told apart then, and stays silent too until Spixi is opened. An empty list that WAS loaded
+                 * (a new account) is a loaded one. */
+                if (friend == null && !listLoaded && isContactMuted(sender.ToString()))
+                {
+                    return false;
+                }
                 if (friend == null)
                 {
                     /* ★ #978 (#970): an unknown sender the user DECLINED is the one unknown we can
@@ -476,7 +485,8 @@ namespace SPIXI.Meta
                     return !SRequestIgnore.contains(fa!);
                 }
 
-                /* ⚠ AUDIT MAJOR — this gate must not apply a 1:1 mute to a GROUP message.
+                /* ⚠ AUDIT MAJOR — with the contact list loaded, this gate must not apply a 1:1 mute to a GROUP message
+                 * (without the list Damir ruled the other way, #3277: above).
                  * `fa` on a group push is the SENDER'S address (that mis-attribution is the
                  * BE gap this whole finding rests on), so `getFriend(fa)` resolves to that
                  * person's 1:1 record. Consulting the per-chat mute there would mean: mute

@@ -104,7 +104,7 @@ app-action-response-payment-service-confirmation = {0} está solicitando un pago
 ; Chat Screen
 chat-sent-contact-request = ha enviado una solicitud de contacto
 chat-accept = Aceptar
-chat-ignore = Ignorar
+chat-ignore = Rechazar
 chat-type-placeholder = Escribe un mensaje...
 chat-send-media = Multimedia
 chat-send-file = Archivo
@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = Eliminar contacto
 contact-details-delete-contact-modal-subtitle = Este contacto será eliminado de tu lista. No podrás enviar ni recibir mensajes a menos que lo agregues nuevamente.
 contact-details-delete-contact-modal-confirm = Sí, eliminar contacto
 safety-confirm-removecontact-title = ¿Eliminar a {0}?
-safety-confirm-removecontact-leave = También saldrás de los grupos que compartes con este contacto ({0}).
+safety-confirm-removecontact-leave = También saldrás de los grupos que compartes con este contacto ({0}). Si un grupo es tuyo, se elimina para todos sus miembros.
 safety-confirm-leave-title = ¿Salir de {0}?
-safety-confirm-leave-text = Dejarás de recibir mensajes de este grupo.
+safety-confirm-leave-text = Dejarás de recibir mensajes de este grupo. Tu copia del chat se elimina de este dispositivo.
+safety-confirm-leave-owner-text = Este grupo es tuyo. Si sales, el grupo y sus mensajes se eliminan de tu dispositivo y de los dispositivos de todos los miembros.
+group-limit-title = Demasiados miembros
+group-limit-text = Un grupo puede tener hasta 10 miembros además de ti.
 contact-details-cannotremovecontact-title = No se puede eliminar el contacto
 contact-details-cannotremovecontact-text = Este contacto no se puede eliminar porque es participante de un grupo.
 
@@ -388,8 +391,8 @@ intro-new-walletexists-title = La cuenta ya existe
 intro-new-walletexists-text = Ya existe una cuenta en este dispositivo, así que no se puede crear una nueva aquí. Reinicia Spixi para continuar con la cuenta existente.
 intro-restore-walletexists-title = La cuenta ya está en este dispositivo
 intro-restore-walletexists-text = Ya existe una cuenta en este dispositivo. Para usarla, reinicia Spixi. Para restaurar otra cuenta: reinicia Spixi, abre Cuenta › Eliminar datos… › Eliminar cuenta permanentemente y vuelve a abrir Restaurar cuenta.
-intro-restore-replace-title = ¿Reemplazar los contactos de este dispositivo?
-intro-restore-replace-text = Este dispositivo aún tiene contactos de una cuenta a la que le falta el archivo de la billetera. Restaurar los reemplaza por los contactos de la copia de seguridad. Se guarda una copia de los contactos actuales en la carpeta de datos de Spixi.
+intro-restore-replace-title = ¿Restaurar en este dispositivo?
+intro-restore-replace-text = Este dispositivo aún tiene contactos de una cuenta a la que le falta el archivo de la billetera. Una copia de seguridad de la cuenta los reemplaza por sus propios contactos, y se guarda una copia de los actuales en la carpeta de datos de Spixi. Un archivo de billetera por sí solo no los cambia.
 intro-restore-replace-confirm = Restaurar
 intro-restore-stashbusy-text = Esta es una copia de seguridad de la cuenta Spixi, pero no se pudo restaurar: no se pudo apartar una copia de los contactos anteriores de este dispositivo. No se cambió nada. Reinicia Spixi y vuelve a intentarlo.
 intro-oldaccount-title = Ya hay una cuenta en este dispositivo
@@ -659,7 +662,7 @@ onboarding-bot-skip = Omitir por ahora
 ; Empty State
 empty-state-title = Bienvenido a Spixi
 empty-state-detail-1 = Tu aplicación segura de mensajería peer-to-peer con billetera integrada.
-empty-state-detail-2 = Disfruta de conversaciones cifradas donde los mensajes se almacenan y transmiten solo entre tu dispositivo y el de tu contacto, manteniendo tu privacidad intacta.
+empty-state-detail-2 = Los chats con tus contactos tienen cifrado de extremo a extremo. Tu historial de chat se guarda en este dispositivo.
 
 ; Ixinames
 ixinames-request-title = IXI Names solicita conexión

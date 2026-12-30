@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = 从联系人中移除
 contact-details-delete-contact-modal-subtitle = 这将把联系人从您的列表中移除。在您重新添加之前，将无法发送或接收消息。
 contact-details-delete-contact-modal-confirm = 是，移除联系人
 safety-confirm-removecontact-title = 移除 {0}？
-safety-confirm-removecontact-leave = 你还将退出与此联系人共同所在的群组（{0}）。
+safety-confirm-removecontact-leave = 您还将退出与此联系人共同所在的群组（{0}）。如果您是某个群组的群主，该群组将从所有成员的设备中删除。
 safety-confirm-leave-title = 退出 {0}？
-safety-confirm-leave-text = 你将不再收到此群组的消息。
+safety-confirm-leave-text = 您将不再收到此群组的消息。您的聊天副本将从此设备中删除。
+safety-confirm-leave-owner-text = 您是此群组的群主。如果您退出，该群组及其消息将从您的设备和所有成员的设备中删除。
+group-limit-title = 成员过多
+group-limit-text = 除您之外，一个群组最多可有 10 名成员。
 contact-details-cannotremovecontact-title = 无法移除联系人
 contact-details-cannotremovecontact-text = 无法移除此联系人，因为他们是某个群组的参与者。
 
@@ -656,7 +659,7 @@ onboarding-finish = 完成
 ; Empty State
 empty-state-title = 欢迎使用 Spixi
 empty-state-detail-1 = 您的安全点对点聊天应用，内置加密钱包。
-empty-state-detail-2 = 尽享加密聊天，确保您的消息仅在您与联系人之间存储和传输，保障您的隐私。
+empty-state-detail-2 = 您与联系人的聊天经过端到端加密。您的聊天记录保存在此设备上。
 
 ; Ixinames
 ixinames-request-title = IXI Names 请求连接
@@ -727,8 +730,8 @@ intro-new-walletexists-title = 账户已存在
 intro-new-walletexists-text = 此设备上已存在一个账户，因此无法在此创建新账户。请重新启动 Spixi 以继续使用现有账户。
 intro-restore-walletexists-title = 此设备上已有账户
 intro-restore-walletexists-text = 此设备上已存在一个账户。若要使用它，请重新启动 Spixi。若要恢复其他账户：请重新启动 Spixi，打开 账户 › 删除数据… › 永久删除账户，然后再次打开恢复功能。
-intro-restore-replace-title = 替换此设备上的联系人？
-intro-restore-replace-text = 此设备上仍有一个账户的联系人，但该账户的钱包文件已缺失。恢复会用备份中的联系人替换这些联系人。当前联系人的副本会保留在 Spixi 数据文件夹中。
+intro-restore-replace-title = 在此设备上恢复？
+intro-restore-replace-text = 此设备上仍有一个账户的联系人，但该账户的钱包文件已缺失。账户备份会用其中的联系人替换这些联系人，当前联系人的副本会保留在 Spixi 数据文件夹中。仅使用钱包文件不会更改这些联系人。
 intro-restore-replace-confirm = 恢复
 intro-restore-stashbusy-text = 这是 Spixi 账户备份，但无法恢复：无法移开此设备上先前联系人的副本。未做任何更改。请重新启动 Spixi，然后重试。
 intro-oldaccount-title = 此设备上已有一个账户

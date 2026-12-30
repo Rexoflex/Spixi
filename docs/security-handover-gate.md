@@ -3190,16 +3190,93 @@ Surface counts: verbs **+1** (three words) · pushes **+3** and one optional arg
 ## Session look1 (`look1`, #3291–#3294, rulings 3267, 3268) — Android: the pages show the font of the phone (packet P182); the colours of welcome screen 1
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
-| `PhoneFont.cs`, `PhoneFontRules.cs`: the font files that Android names go into the head of our own pages | one preference key `flagPhoneFont` (a switch, read only; a stored 0 acts only in dev mode); two texts in `ixian.log`: `[FLAGS] phonefont on=<0 or 1>` and, in a test build only, `[FONT] <one of old, unnamed, error, same, own> ms=<n>`, one time each | baseline: no such path. **ours, safe**: only a plain file name in one of four read-only folders gets into a page; any doubt = the page as it was (P182; pins f1–f4; csh `PhoneFontTests`) |
+| `PhoneFont.cs`, `PhoneFontRules.cs`: the font files that Android names go into the head of our own pages | one preference key `flagPhoneFont` (a switch, read only; a stored 0 acts only in dev mode); two texts in `ixian.log`: `[FLAGS] phonefont on=<0 or 1>` and, in a test build only, `[FONT] <one of old, unnamed, error, same, own>`, for the last two with the rule, the weight and the bare names of system font files, ` ms=<n>`, one time each. Note 1 (#3295), a test build only: one constant script in the first page of ours writes `[FONT] page used=<0 or 1> body=<0 or 1>` to the console | baseline: no such path. **ours, safe**: only a plain file name in one of four read-only folders gets into a page; any doubt = the page as it was; a store build has no `[FONT]` line and no script (P182; pins f1–f5; csh `PhoneFontTests`) |
 | The page loads up to five files by `file:` | the WebView settings are unchanged; the files are those that Android itself loads into the app to draw text; no network | **ours, safe**: a mini app never gets the block (pin f1, `run.mjs`) |
 | Welcome screen 1 | colours and places in a static drawing | **ours, safe** (pins w1–w3, `pins-artbuild2/a-welcome` (2)) |
 
-Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+1**, and one in a test build only · WebView settings **+0** · HTML sinks **+0** (the page text that C# gives to `LoadDataWithBaseURL` has one constant block more) · network fetches **+0** · file operations **+0** (the size of five system files is read) · switches **+1** · C# files **+2**.
+Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+1**, and two in a test build only · WebView settings **+0** · HTML sinks **+0** (the page text that C# gives to `LoadDataWithBaseURL` has one constant block more, and in a test build one constant script in one page) · network fetches **+0** · file operations **+0** (the size of five system files is read) · switches **+1** · C# files **+2**.
 
 ## Merge train 11 (`train11`, #3301) — the join of `agt`, the last commit of train 10 and `look1`; nothing new
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
 | The joined tree | each batch has its own section above; the join adds no line of app code | **ours, safe:** `gate-diff` over the whole branch: every item has its row |
 | The font of the phone (`look1`) on the pages that `agt` and `pages1` changed | one call of `LoadDataWithBaseURL` in the app, behind `PhoneFont.page`; a mini app keeps its marker | **ours, safe:** pins f1 to f4 on the joined tree, and `pins-look1/run.mjs` |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session small2 (`small2`, #3241–#3246, rulings 3207, 3262) — the late pass of the node loop, and small mends (packet P180)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| A message of the push server that this run of the node cannot take (`StreamProcessor.PushServer.cs`), and the question before each fetch (`Node.fetchMayBegin`) | none new; Core writes its own line for the exception, with a fixed text of ours | baseline: Core dropped it and took it off the server → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| `Node.pause`, `resume`, the end of `stop`; the price request (`updateIxiPrice`) takes the token of the loop | the same two requests to the same addresses, with the same content; one fixed log line | baseline: a wait with no limit at each leave → **inherited, MITIGATED-BY-US**, no flag |
+| `savePhotoFailed` | a push with no argument; one new text | **ours, safe** |
+| `MainActivity.SaveFile` (Android), the answers of "Save as" | the path is C#'s own (`SharedItems.localPathOf`), as before; the copy is the one of before | **ours, safe** |
+| `sendRequestResult(status, "")`, the capability word `requestAnswer` | a push with a fixed word; the verb `ixian:sendrequest` as before | **ours, safe** |
+| `SPayments.sendRequest` for the chat, the contact page and the wallet | a chat message, nothing is signed; the line of a refusal holds five flags and no address, a throw its type | baseline: two bodies with the same guards → **ours, safe** |
+| `UIHelpers.documentsHaveOldTheme`, the push `setTheme` to Account | none | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+2** · caps **+1** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session revfix8 (`revfix8`, #3311–#3314) — texts that were not true, in 14 languages (packet P183)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `addChat`, the 9th argument: one value more, `owner` | an existing push to the home page; it says only that I own this private group | baseline: the argument is ours → **ours, safe**: my own role, no address, no roster; the contact info page shows the same (P183, pins u7, p2) |
+| `SContacts.amOwner` | reads the roster and my own address; two copies of the rule went out | **ours, safe**: a doubt is "no" |
+| A new password with the nickname and ":" in it is accepted | the existing verb of the first start, unchanged; C# cuts at the first ":" and the nickname cannot hold one | **ours, safe**: no change on the C# side; the rule in the page was ours and refused a good password (pin p5) |
+| The texts | text nodes only | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** (one value more) · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session revfix14 (`revfix14`, #3331–#3334, rulings 3262, 3276, 3277) — a mute without the contact list, the files of an account, a held text and its thread, free text as typed (packet P185)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `Spixi/Utils/WipeRest.cs`, `files` (called by `namedFiles` and `walletCopies`): `File.Delete` in the user folder at Delete account | a file delete: five fixed names and one pattern, `wallet.ixi.*.bak`, in that one folder, the pattern only when the wallet file is gone; no name comes from a page | **ours, safe** (P185 § 2; csh `RevFix14Tests`; pin d2) |
+| `RestoreMoves.plan`: Core's copies of the old wallet file go aside with it | the moves of P168, more files; all or nothing | **ours, safe** (csh; `pins-revfix3/flow-run.mjs`) |
+| `SNotificationPrefs.shouldDisplayRawPush` | reads one stored preference (the mute of an address) in a process without the contact list | **ours, safe**: it only silences; a group message of a muted person is silent there too (ruling 3277) |
+| `ixian:creategroup:`, `ixian:fetch:` | the same verbs; their free text is encoded by the page and decoded one time by C#, as before | **ours, safe** (`pins-revfix14/b-held` e1) |
+| The mark of a held text in `spixi.draft.<address>` | the same key; the mark holds the number of the channel | **ours, safe**: the user's own text, as before |
+| `wipe: a copy of the wallet file threw: <type>` | a log line: fixed words, the type of an exception | **ours, safe** (pin d2) |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (the delete moved from `SettingsPage`) · switches **+0**.
+
+## Session ag4 (`ag4`, #3213–#3220) — "working" and Stop in an agent chat; the receiver for the packets of an agent
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| Data of the app protocol `spixi.agent.1` from a contact | no verb; `StreamProcessor.cs` gives it to `SAgentWork.receive` before the mini apps | baseline: such data went to an open mini app of that protocol, else nowhere. **ours, safe:** only from a normal contact whose chat the user turned into an agent chat, not through a group; 2,048 bytes before the parse; one "working" in a second (`AgentWorkTests` h1–h7) |
+| `ixian:agentstop:<n>` | verb; a whole number, equal to the thread on the page; else one fixed log line | **ours, safe** (s1) |
+| `setAgentWork`; the excerpt kind `working` of `addChat` | pushes; the label is the agent's word, one line, 24 characters: text nodes only (`pins-ag4/b-page` P2, P8) | **ours, safe** |
+| `mode`, `stop` to the agent | Core's `sendAppProtocolData`; fixed words and a number; `mode` only to a contact that said `spixi.agent.1`, `stop` only to one that said "working" | baseline: the capability question goes out one time in each run of the app. **ours, accepted:** `mode` tells the agent each open of its chat, one time in 10 s at most, because it forgets the mode when it starts again; only after the user's own yes for this chat (m1, s1); a question for the backend engineer in P178 |
+| `Chats/<address>.<thread>.held` | a file: `File.AppendAllText`, `File.ReadAllLines`, `File.Delete`; the path from the address of the page's contact and a number, never from the page; the bytes of messages of the user that wait at most 6 s; not encrypted, as the history beside it | **ours, safe:** it goes with the send, "Clear chat", the contact, "Delete all history" and Delete account (s3–s6) |
+| `flagAgentWork` | a preference, read at the start; written by the Developer page only | **ours, safe** |
+| `docs/bridge-contract.json`: the verb `agentstop` | one more entry, no mark: it stores nothing, opens nothing, names no path | **ours, safe** |
+| `[FLAGS] agentwork`; `agent work: could not …`; `ixian:agentstop refused` | log lines: fixed words, 0 or 1, the type of an exception | **ours, safe** (`pins-ag4/a-cs` c8) |
+
+Surface counts: verbs **+1** · pushes **+1** and one more value of an existing argument · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+3** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (two small packets through Core) · file operations **+1** (a file for each thread that stops, for seconds) · switches **+1**.
+
+## Session clean1 (`clean1`, #3341–#3343) — our C# in a cleaner form on three places (packet P186); nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `SPeerRows`: one class behind `SAppDeclines`, `SAppJoins`, `SVoicePlayed` | none new: the three keys, their places and their stored strings are those of before, byte for byte (`pins-clean1/storetrace-run.mjs`, csh `PeerRowsTests`) | **ours, safe:** no entry moves to another store |
+| `ContactDetails.onNavigating`: the work of 18 words in named methods | none: the 28 tests, their order and the verb contract file are unchanged (`bridge-contract --check`: 199 verbs equal) | **ours, safe:** `pins-clean1/dispatch-run.mjs`, pin `pins-clean1/a-chain` |
+| `BackupPage.alertBackupFailed`: the wait ends after 15 minutes | one log line of fixed words, `backup: the alert was dropped (no page, a lock or a question for too long)`: no path, no address | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** (fixed words) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session revfix6 (`revfix6`, #3321–#3324) — read when the user can look; whose a file is; the page files of the start; the notices of the Mac (packet P184)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| One question for "the user sees this message now" | one preference key `flagSeenNow` (a switch, read only; a stored 0 acts only in dev mode); one text in `ixian.log`: `[FLAGS] seennow on=<0 or 1>` | baseline: a message counted as read when the chat was open. **ours, safe**: a receipt goes only for a message that the user can look at (P184 § 1; csh `the_table_with_the_switch`; pins s1–s5) |
+| `SFileOwners` | one key in the store that no backup takes (`file_owners`): a cut hash of a file name and a message id, at most 1024 | **ours, safe**: no address, no name; the three wipes empty it (csh `the_store_keeps_the_newest_and_no_name`; pin f1) |
+| `PageFiles`: the start on Windows | reads our own page files and those in the user folder; writes ours; the names come from the app's own folder | **ours, safe**: no name from a page or a peer; the two texts of a failure are as before; one line with two numbers in a test build only (csh `the_page_files_are_ours_after_a_start`; pin p1) |
+| The Mac's notices | none | **ours, safe** (csh `only_the_notices_of_a_chat_that_was_read_go`; pin m1) |
+
+Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · keys in the local-only store **+1** · log lines **+1**, two warnings with a type, and one in a test build only · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations: the copy of the page files compares the bytes, writes a copy with the end `.new` beside the file and moves it into its place · switches **+1** · C# files **+2**.
+
+## Merge train 12 (`train12`, #3371) — the join of seven batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch has its own section above; the join adds no line of app code but two calls of `SPeerRows` in `SFileOwners.cs`, the same work under its new name | **ours, safe:** `gate-diff` over the whole branch: 22 items, each has its row |
+| Each send of a chat in an agent chat (`ag4`) beside the other batches | the four sends of text and files ask `SAgentWork.hold` first; no other batch adds a send | **ours, safe:** read, and pins of `ag4` on the joined tree |
+| The stores that go with the account | `Chats/*.held` (`ag4`), `file_owners` (`revfix6`), the three sets behind `SPeerRows` (`clean1`) | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

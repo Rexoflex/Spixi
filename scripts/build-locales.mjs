@@ -83,6 +83,12 @@ const NO_REUSE = new Set([
      ru "адрес", id "alamat", lt "adresas" — a label read in lowercase. (cn "地址" / ja "アドレス" have no case; the
      draft wins there too, one rule for the key.) */
   'address',
+  /* The title of a question. The compare drops the punctuation, so each took the text of its BUTTON and lost the question
+     mark: legacy settings-downloads-delete de "Alle Downloads löschen", contact-details-deletehistory de "Verlauf löschen",
+     chat-bot-leave de "Gruppe verlassen". */
+  'clearDownloadsTitle', 'deleteHistoryTitle', 'leaveGroupTitle',
+  // the state of ONE message; legacy index-sent is the name of a filter, a plural: it "Inviati", es "Enviadas", fr "Envoyées", pt "Enviadas"
+  'status-sent',
 ]);
 
 /* GATE 51 — see the tail of this file. */

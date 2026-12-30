@@ -279,6 +279,7 @@ public static class SThreads
     /** The messages of the contact are gone, or all of them (null): the list and its file go too, also one that was written since. */
     public static void forget(string? address)
     {
+        SAgentWork.forget(address);
         lock (gate)
         {
             forgets++;

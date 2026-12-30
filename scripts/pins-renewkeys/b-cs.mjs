@@ -10,7 +10,7 @@
  *                        SAddAgain.cs and HomePage.xaml.cs is a literal of the frozen list of the base, and no call has a non-literal
  *                        name (HomePage keeps its 83 calls: 79 literal, 4 not); (keys) the `spixi.<x>` words of the shell sources are in
  *                        the frozen lists of the base and no C# file of the batch has one.
- *   b2 HomePage        — Spixi/Pages/Home/HomePage.xaml.cs has exactly 7,323 lines (R6: it must not grow); `SAddAgain` stands once, on
+ *   b2 HomePage        — Spixi/Pages/Home/HomePage.xaml.cs has exactly 7,208 lines (R6: it must not grow); `SAddAgain` stands once, on
  *                        ONE line inside onShellContactRequest: `if (!SAddAgain.tryStart(this, address, outcome)) Utils.sendUiCommand(this,
  *                        "onRequestResult", "0", msg);`, after the `msg` is composed; with that line given back as the base line
  *                        (`Utils.sendUiCommand(this, "onRequestResult", "0", msg);`) the file hashes to the base file (SHA-256 of the
@@ -62,8 +62,8 @@ import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readdirSync as readDir } from 'node:fs';
 
-const HOME_BASE_SHA = 'ec1f5350ea9f67a5e5c32dcf7db78707567019ad5e9de1062864cf2bcfe24c48';   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
-const HOME_LINES = 7323;
+const HOME_BASE_SHA = '90eb47297b61c74e2350eb91b2112eb6f29891ca5eea4fbad6b57794d1bef424';   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
+const HOME_LINES = 7208;   // re-based (small2): the body of a request stands in SPayments.sendRequest
 
 /* the frozen lists of the base (read from the tree of the batch; the batch's added lines carry none that is new) */
 const VERBS = {
@@ -129,7 +129,7 @@ export default async function (h) {
   const cNew = raw('src/shells/contact_new.html'), pg = raw('src/bridge/contacts-page.js');
   const b1 = {
     verbsFrozen: Object.keys(VERBS).every((f) => sub(verbsOf(f), VERBS[f])),
-    contractFrozen: verbKeys.length === 199 && verbKeys.includes('request'),
+    contractFrozen: verbKeys.length === 200 && verbKeys.includes('request'),
     handlerHost1: count(cNew, "onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     handlerHost2: count(pg, "onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     keysFrozen: Object.keys(KEYS).every((f) => sub(keysOf(f), KEYS[f])),
@@ -290,8 +290,8 @@ export default async function (h) {
     noWriter: writers.length === 0,
     /* honesttick re-base: the tenth row ("openfail", OpenFailFlags.OnKey) follows addagain; the key names rowsEnd / nineRows stay (the rule is unchanged) */
     /* train7 re-base: then the eleventh row ("pushrow", PushRowFlags.OnKey) of fixb7 (the rule is unchanged) */
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 17,
+    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey)') && count(rowsText, '("addagain"') === 1,
+    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 19,
   };
   row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
 

@@ -20,7 +20,7 @@ using System.Linq;
 
 namespace SPIXI
 {    
-    class StreamProcessor : CoreStreamProcessor
+    partial class StreamProcessor : CoreStreamProcessor
     {
         public StreamProcessor(PendingMessageProcessor pendingMessageProcessor, StreamCapabilities streamCapabilities) : base(pendingMessageProcessor, streamCapabilities)
         {
@@ -337,8 +337,8 @@ namespace SPIXI
             }
         }
 
-        // Called when receiving S2 data from clients
-        public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)
+        // S2 data from clients and, with no endpoint, from the push server (StreamProcessor.PushServer.cs)
+        private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)
         {
             // ★ S8 (#1229): [P1] mailbox probe — the only null-endpoint caller is OfflinePushMessages.cs:165 (dev only, no-op otherwise)
             int p1Cls = endpoint == null ? PushFetchProbe.note(bytes) : PushFetchProbe.ClsOff;
@@ -661,7 +661,7 @@ namespace SPIXI
                         // ★ S8 (#1234): typing indicators OFF → an incoming typing is not shown (reciprocal)
                         if (PrivacyRules.showsTyping(SPrivacyPrefs.typingIndicators))
                         {
-                            handleFriendIsTyping(friend, group_sender_address);
+                            if (!SAgentWork.speaks(friend)) handleFriendIsTyping(friend, group_sender_address);
                         }
                         break;
 
@@ -1021,7 +1021,7 @@ namespace SPIXI
 
                     case SpixiMessageCode.appProtocolData:
                         // app data received, find the protocol id of the app and forward the data to it
-                        handleAppProtocolData(sender_address, spixi_message.data, group_sender_address);
+                        if (!SAgentWork.receive(friend, spixi_message.data, group_sender_address)) handleAppProtocolData(sender_address, spixi_message.data, group_sender_address);
                         break;
 
                     case SpixiMessageCode.transactionRequest:

@@ -85,7 +85,7 @@ export default async function (h) {
 
   const sweep = cut(MAC, 'public static void clearNotifications(int unreadCount)', 'public static void showLocalNotification(');
   row('m1', 'the Mac removes the notices of the chats that were read, not all of them', {
-    sweep: sweep.includes('GetDeliveredNotifications((delivered) =>') && sweep.includes('SPIXI.SeenGate.noticeGoes(id.StartsWith(CALL_PREFIX, StringComparison.Ordinal), f != null, f?.approved == true, f?.metaData.unreadMessageCount ?? 0)) ids.Add(id);') && sweep.includes('if (ids.Count > 0) UNUserNotificationCenter.Current.RemoveDeliveredNotifications(ids.ToArray());'),
+    sweep: sweep.includes('GetDeliveredNotifications((delivered) =>') && sweep.includes('SPIXI.Meta.SNotificationPrefs.rowGoes(id.StartsWith(CALL_PREFIX, StringComparison.Ordinal), from, null)) ids.Add(id);') && sweep.includes('if (ids.Count > 0) UNUserNotificationCenter.Current.RemoveDeliveredNotifications(ids.ToArray());'),
     all: count(MAC, 'RemoveAllDeliveredNotifications()') === 1 && cut(MAC, 'public static void forgetAccount()', 'public const string CALL_PREFIX').includes('RemoveAllDeliveredNotifications()'),
     call: MAC.includes('FromIdentifier((kind == "call" ? CALL_PREFIX : "") + messageId.ToString(), content, trigger)') && count(MAC, 'new string[] { messageId.ToString(), CALL_PREFIX + messageId.ToString() }') === 2,
     asTheIphone: /public const string CALL_PREFIX = "call-";/.test(MAC) && /public const string CALL_PREFIX = "call-";/.test(IOS),

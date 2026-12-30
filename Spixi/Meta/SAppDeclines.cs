@@ -10,12 +10,13 @@ namespace SPIXI.Meta
     /// account (<see cref="clearAll"/>). Per peer, <see cref="clear"/> is called by each place of the app that forgets a peer, one
     /// line before SPeerLocalStores.forget (or SentSweepOnForget.forget): a contact removed, a history deleted, a room
     /// left, a request declined or undone, a contact added again.
-    /// Kept in the app preferences (localOnly: false).
+    /// Kept in the local-only file (localOnly: true; the reason: SPeerRows): on a new device an old declined invite can show its
+    /// buttons again.
     /// </summary>
     public static class SAppDeclines
     {
         public const int CAP = 256;
-        private static readonly SPeerRows rows = new SPeerRows("app_declines", nameof(SAppDeclines), CAP, localOnly: false);
+        private static readonly SPeerRows rows = new SPeerRows("app_declines", nameof(SAppDeclines), CAP, localOnly: true);
 
         public static bool has(string? peer, string? msgIdHex) => rows.has(peer, msgIdHex);
 

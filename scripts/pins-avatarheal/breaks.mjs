@@ -58,11 +58,11 @@ const BREAKS = [
   csh('x35', RU, 'a contact who repeats his picture writes each time', 'if (i < 0 || rows[i].number == Due) return false;', 'if (i < 0) return false;', h(ANSWER)),
   csh('x28', RU, 'the mark of an older account stays', '{ MarkKey, AskedKey, OwnKey }', '{ AskedKey, OwnKey }', h(OTHER, SWITCH)),
   /* the name */
-  csh('m1', NR, 'an address is a name', 'name == null || isAddress(name) ? "" : name', 'name ?? ""', m('an_address_is_no_name', 'only_in_a_group_that_shows_its_members')),
+  csh('m1', NR, 'an address is a name', 'name == null || isAddress(name) ? "" : name', 'name ?? ""', m('an_address_is_no_name', 'only_in_a_private_group')),
   csh('m2', NR, 'a long word of other signs is an address', ' && name.All(Base58.Contains)', '', m('a_name_stays')),
   csh('m3', NR, 'a short word is an address', 'Shortest = 45', 'Shortest = 20', m('a_name_stays', 'the_lengths')),
-  csh('m4', NR, 'the later versions are not seen', 'Longest = 70', 'Longest = 50', m('an_address_is_no_name', 'the_lengths', 'only_in_a_group_that_shows_its_members')),
-  csh('m5', NR, 'a bot room and a group that hides its members lose names', 'openGroup ? orNone(name) : name ?? ""', 'orNone(name)', m('only_in_a_group_that_shows_its_members')),
+  csh('m4', NR, 'the later versions are not seen', 'Longest = 70', 'Longest = 50', m('an_address_is_no_name', 'the_lengths', 'only_in_a_private_group')),
+  csh('m5', NR, 'a bot room loses names', 'privateGroup ? orNone(name) : name ?? ""', 'orNone(name)', m('only_in_a_private_group')),
   /* the places in the app */
   pin('p1', LP, 'a restore leaves no mark', '                SAvatarHeal.restored();\n', '', { h1: ['mark', 'others'] }),
   pin('p2', LP, 'a new account keeps the marks of the older one', '                        SAvatarHeal.clear();\n', '', { h1: ['others'] }),
@@ -89,7 +89,8 @@ const BREAKS = [
   pin('n2', HP, 'the row of the chat list takes the address', 'var rosterNick = SMemberName.of(friend, addr);', 'var rosterNick = friend.users?.getUser(addr)?.getNick();', { n1: ['others', 'rule'] }),
   pin('n3', CD, 'the group info takes the address', 'string nick = SMemberName.of(friend, contact.Value.getNick());', 'string nick = contact.Value.getNick();', { n1: ['inside', 'rule'] }),
   pin('n4', ND, 'the notice takes the address', 'if (SMemberName.of(friend, who) != "")', 'if (friend.users.getUser(who)?.getNick() != "")', { n1: ['others', 'rule', 'tested'] }),
-  pin('n5', SM, 'a group that hides its members is looked at', ' && !Utils.hidesParticipants(room)', '', { n2: ['room'] }),
+  pin('n4b', HP, 'the name of a contact is not looked at', 'nick = SMemberName.ofContact(reactor_address);', 'nick = FriendList.getFriend(reactor_address)?.nickname ?? "";', { n2: ['contact'] }),
+  pin('n5', SM, 'a bot room is looked at', 'room.type == FriendType.Group)', 'true)', { n2: ['room'] }),
   pin('n6', HP, 'an address goes out as a name', '(string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname)', 'FriendList.getFriend(x.RoutingAddress)?.nickname', { n3: ['sent'] }),
   pin('n7', CH, 'the tip target is found with the rule', 'var contactNick = contact.Value?.getNick();', 'var contactNick = SMemberName.of(friend, contact.Key);', { n1: ['others', 'rule', 'tip'] }),
 ];

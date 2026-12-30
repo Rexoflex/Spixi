@@ -12,7 +12,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   const NP = rd('Spixi/Meta/SNotificationPrefs.cs'), ST = rd('Spixi/Pages/Settings/SettingsPage.xaml.cs'), WR = rd('Spixi/Utils/WipeRest.cs'), OA = rd('Spixi/Pages/Launch/LaunchPage.OldAccount.cs');
   row('d1', 'without the contact list the stored mute of the address decides', {
     order: NP.includes('bool listLoaded = FriendList.contactsLoaded; Friend? friend = FriendList.getFriend(sender); if (friend == null && !listLoaded && isContactMuted(sender.ToString())) { return false; } if (friend == null)'),
-    once: count(NP, 'contactsLoaded') === 1,
+    once: count(NP.slice(NP.indexOf('public static bool shouldDisplayRawPush(')), 'contactsLoaded') === 1,
   });
   const wipe = ST.slice(ST.indexOf('private void wipeEverything()'), ST.indexOf('private void pushPrivacySwitches()')), at = (s) => wipe.indexOf(s);
   const NAMED = 'WipeRest.namedFiles(Config.spixiUserFolder, Config.walletFile, type => Logging.error("wipe: restore leftover threw: " + type));', COPIES = 'WipeRest.walletCopies(Config.spixiUserFolder, Config.walletFile, type => Logging.error("wipe: a copy of the wallet file threw: " + type));';
@@ -24,5 +24,5 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('d3', 'the last account backup has one name', { writes: count(rd('Spixi/Pages/Settings/BackupPage.xaml.cs'), 'Path.Combine(Config.spixiUserFolder, ' + NAME + ')') === 1, start: count(rd('Spixi/Meta/Node.cs'), NAME) === 1, wipes: count(WR, NAME) === 1 });
   const SAYS = 'If you restore this backup, the old account is put aside and Spixi cannot open it again from here.';
   row('d4', 'the question before a restore names the old account', { file: readFileSync(join(root, 'Spixi/Resources/Raw/lang/en-us.txt'), 'utf8').includes('intro-oldaccount-restore-text = ' + SAYS), fallback: OA.includes('_SL("intro-oldaccount-restore-text") ?? "' + SAYS) });
-  row('d5', 'the test seam is set by no app code', { wipe: count(WR, 'beforeDelete') === 2 && !ST.includes('beforeDelete') });
+  row('d5', 'the test seam is set by no app code', { wipe: count(WR, 'beforeDelete') === 3 && !ST.includes('beforeDelete') });
 }

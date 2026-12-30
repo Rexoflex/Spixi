@@ -52,9 +52,10 @@ public sealed class SeenGate
      *  column (2) beside the conversation covers nothing while the window is wide. */
     public static bool covered(bool pushedOver, bool wide, IEnumerable<(bool closing, int column)> above) => pushedOver || above.Any(o => !o.closing && !(o.column == 2 && wide));
 
-    /** The Mac's notices at a tick: which rows go. A call row stays until its chat is open. A message row goes when its chat has nothing unread or
-     *  the contact is gone; the row of a contact request (it counts nothing) stays until the request is answered. */
-    public static bool noticeGoes(bool call, bool known, bool approved, int unread) => !call && (!known || (approved && unread == 0));
+    /** The notices of the iPhone and the Mac at a tick: which rows go. A call row stays until its chat is open. A message row goes when nothing is
+     *  unread in any chat that it can stand for, or when its contact is gone; the row of a contact request (it counts nothing) stays until the
+     *  request is answered. Which chats: SNotificationPrefs.rowGoes. */
+    public static bool noticeGoes(bool call, bool known, bool approved, int unread) => !call && unread == 0 && (!known || approved);
 }
 
 /* One switch; OFF = a chat that was seen one time takes each later message as read while the app is in front, and what came while it was away

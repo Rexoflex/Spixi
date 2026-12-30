@@ -3092,10 +3092,10 @@ namespace SPIXI
                 {
                     return rosterNick;
                 }
-                var contact = FriendList.getFriend(addr);
-                if (contact != null && !string.IsNullOrEmpty(contact.nickname))
+                string contactNick = SMemberName.ofContact(addr);
+                if (contactNick != "")
                 {
-                    return contact.nickname;
+                    return contactNick;
                 }
                 /* A BLIND room never shows an address (the bubble shows "Hidden member" there). A room whose info has
                  * not arrived counts as blind (Utils.hidesParticipants). */
@@ -3234,11 +3234,7 @@ namespace SPIXI
                     else
                     {
                         // a member who is also a CONTACT has a nick that this device knows
-                        Friend? asContact = FriendList.getFriend(reactor_address);
-                        if (asContact != null && !string.IsNullOrEmpty(asContact.nickname))
-                        {
-                            nick = asContact.nickname;
-                        }
+                        nick = SMemberName.ofContact(reactor_address);
                     }
                     // only the ADDRESS is held back in a blind room
                     if (!Utils.hidesParticipants(friend))

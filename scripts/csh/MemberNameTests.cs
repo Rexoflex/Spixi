@@ -40,11 +40,11 @@ public class MemberNameTests
     }
 
     [TestMethod]
-    public void mn_only_in_a_group_that_shows_its_members()
+    public void mn_only_in_a_private_group()
     {
-        Assert.AreEqual("", MemberNameRule.ofRoom(V2, true), "an open private group");
+        Assert.AreEqual("", MemberNameRule.ofRoom(V2, true), "a private group");
         Assert.AreEqual("Mia", MemberNameRule.ofRoom("Mia", true), "a name there");
-        Assert.AreEqual(V2, MemberNameRule.ofRoom(V2, false), "a bot room, or a group that hides its members: as it is");
+        Assert.AreEqual(V2, MemberNameRule.ofRoom(V2, false), "a bot room: as it is");
         Assert.AreEqual("", MemberNameRule.ofRoom(null, true) + MemberNameRule.ofRoom(null, false), "no entry");
     }
 }

@@ -18,7 +18,7 @@ What each platform does with these properties is read in its sources (WinUI, MAU
 
 | Platform | The pages under the lock | The lock |
 |---|---|---|
-| Windows | no tab stop, no focus by code or by a press; the host panel holds the focus while the lock loads | its WebView2 has the focus, the field has the caret; again at every window activation |
+| Windows | no tab stop, no focus by code or by a press; the host panel holds the focus while the lock loads | its WebView2 has the focus, the field has the caret; again at every window activation. A lock that is a modal page too: P187 |
 | Android | not focusable | its WebView has the focus; no soft keyboard opens by itself |
 | iPhone, Mac | the first responder and its keyboard go | its WebView is the first responder; on the Mac the caret stands in the field, after a refused Touch ID too |
 

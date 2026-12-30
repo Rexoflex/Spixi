@@ -1,6 +1,7 @@
 /* The name of a member in a private group. The app that makes a group sends the names of its members one time, as it knows them at that
  * moment, and a contact whose nickname has not come yet has his address as his name. So the list of a group can hold an address in the
- * place of a name: it counts as "no name", and each caller goes on with its next source (the own contacts, then the address).
+ * place of a name: it counts as "no name", and each caller goes on with its next source: the own contacts, then the address, or, in a
+ * group that hides its members, nothing (the page says "Hidden member").
  * Pure: the harness runs it (scripts/csh/MemberNameTests.cs). The app half is SMemberName. */
 using System;
 using System.Linq;
@@ -19,6 +20,7 @@ public static class MemberNameRule
     /** The name, or "" when there is none. */
     public static string orNone(string? name) => name == null || isAddress(name) ? "" : name;
 
-    /** The name that the list of a room gives a member. Only a private group that shows its members is looked at. */
-    public static string ofRoom(string? name, bool openGroup) => openGroup ? orNone(name) : name ?? "";
+    /** The name that the list of a room gives a member. Only a private group is looked at, one that hides its members too; a bot room gives its
+     *  names as they are. */
+    public static string ofRoom(string? name, bool privateGroup) => privateGroup ? orNone(name) : name ?? "";
 }

@@ -353,10 +353,10 @@ public class S8RulesTests
         Assert.IsTrue(SAppDeclines.add("Peer", "0A1B"), "added");
         Assert.IsFalse(SAppDeclines.add("Peer", "0a1b"), "the same row (hex case-insensitive) → not new");
         Assert.IsTrue(SAppDeclines.has("Peer", "0a1b") && !SAppDeclines.has("Other", "0a1b") && !SAppDeclines.has("Peer", "0a1c"), "keyed by peer AND row");
-        Assert.AreEqual("Peer|0a1b", P.Get("app_declines", ""), "ONE preference string");
+        Assert.AreEqual("Peer|0a1b", SLocalOnlyStore.get("app_declines"), "ONE string in the local-only file");
         Assert.IsFalse(SAppDeclines.add(null, "0a") || SAppDeclines.add("P", ""), "empty keys are refused");
         SAppDeclines.clearAll();
-        Assert.IsTrue(!SAppDeclines.has("Peer", "0a1b") && !P.d.ContainsKey("app_declines"), "the account wipe removes memory and the key");
+        Assert.IsTrue(!SAppDeclines.has("Peer", "0a1b") && SLocalOnlyStore.get("app_declines") == "" && !P.d.ContainsKey("app_declines"), "the account wipe removes memory and the key");
     }
 
     [TestMethod]
@@ -371,10 +371,10 @@ public class S8RulesTests
         SAppDeclines.add("Peer", "0a"); SAppDeclines.add("Pe", "0b"); SAppDeclines.add("Peer", "0c"); SAppDeclines.add("Other", "0d");
         SAppDeclines.clear("Peer");
         Assert.IsTrue(!SAppDeclines.has("Peer", "0a") && !SAppDeclines.has("Peer", "0c") && SAppDeclines.has("Pe", "0b") && SAppDeclines.has("Other", "0d"), "clear(peer): that peer only");
-        Assert.AreEqual("Pe|0b,Other|0d", P.Get("app_declines", ""), "…written to the ONE preference string");
-        P.d["app_declines"] = "sentinel";
+        Assert.AreEqual("Pe|0b,Other|0d", SLocalOnlyStore.get("app_declines"), "…written to the ONE string");
+        SLocalOnlyStore.setDeferred("app_declines", "sentinel");
         SAppDeclines.clear("Nobody"); SAppDeclines.clear(null); SAppDeclines.clear("");
-        Assert.AreEqual("sentinel", P.Get("app_declines", ""), "a clear with nothing to drop writes nothing");
+        Assert.AreEqual("sentinel", SLocalOnlyStore.get("app_declines"), "a clear with nothing to drop writes nothing");
         SAppDeclines.clearAll();
     }
 

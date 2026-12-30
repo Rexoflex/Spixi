@@ -1543,6 +1543,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
 | #3474 | The review. |
 
+### revfix15 (2026-12-30, #3491–#3494, L491, P187) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3491 | Windows: one function says who has the keys under a lock; the state is read again when the lock's page has loaded, a modal page went, the window became active. |
+| #3492 | Delete account empties `Chats`, `Voice`, `AppsStorage` and pauses the two client managers. |
+| #3493 | iPhone and Mac: one rule for a notice; a row of the push provider counts all chats that its writer can have written in. |
+| #3494 | The name rule in every private group; the declined invites are local only; the message that declines a call waits like a typed one. The review. |
+
 ### Two mends after the walk of train 13 (`walkfix13`, 2026-12-30, #3501–#3503, L492, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|

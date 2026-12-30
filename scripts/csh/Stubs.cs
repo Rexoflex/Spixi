@@ -21,13 +21,14 @@ namespace IXICore.Meta { public static class Logging { public static List<string
 namespace Microsoft.Maui.ApplicationModel { public static class MainThread { public static bool IsMainThread => true; public static void BeginInvokeOnMainThread(Action a){ a(); } } }   // ★ P-1: P1Perf.framesAfter
 namespace IXICore.Streaming {
   public enum FriendType { Normal, Group, Bot }
+  public class BotUsers { public HashSet<string> all = new HashSet<string>(); public bool hasUser(IXICore.Address a) => all.Contains(a.ToString()); }   // revfix15: who is in a group
   // ★ #1148 (3): Core's FriendMessageType, VALUE FOR VALUE (Ixian-Core Streaming/Friends/FriendMessage.cs:20-35) — UnreadRule takes it
   public enum FriendMessageType { standard, requestAdd, requestFunds, sentFunds, fileHeader, voiceCall, voiceCallEnd, appSession, appSessionEnd, kicked, banned, requestAddSent, reaction }
   public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; public string message = ""; public long receivedTimestamp; public ulong fileSize; public bool completed; }   // revfix12: the read marks of SingleChatPage.Seen.cs
   public class BotInfo { public bool sendNotification = true; }
   public class FriendMetaData { public BotInfo? botInfo; public FriendMessage? lastMessage { get; set; } public int unreadMessageCount { get; set; } public int lastMessageChannel; public void setLastMessage(FriendMessage? m, int channel) { lastMessage = m; lastMessageChannel = channel; } }
   public class Friend { public bool bot, isTyping; public string? nickname; public List<FriendMessage>? getMessages(int channel) { if (!rows.ContainsKey(channel)) rows[channel] = new List<FriendMessage>(); return rows[channel]; }   // Core makes the list of any channel that is asked for
-    public IXICore.Address walletAddress = new IXICore.Address("A"); public long lastSeenTime; public bool online; public bool approved = true; public FriendType type = FriendType.Normal; public FriendMetaData metaData = new FriendMetaData();
+    public IXICore.Address walletAddress = new IXICore.Address("A"); public long lastSeenTime; public bool online; public bool approved = true; public FriendType type = FriendType.Normal; public BotUsers? users; public FriendMetaData metaData = new FriendMetaData();
     public long addedTimestamp; public Dictionary<int, List<FriendMessage>> rows = new Dictionary<int, List<FriendMessage>>(); public void saveMetaData() { } public int getUnreadMessageCount() => metaData.unreadMessageCount;
     public FriendMessage? getMessage(int channel, byte[] id) => rows.TryGetValue(channel, out var l) ? l.Find(x => Convert.ToHexString(x.id) == Convert.ToHexString(id)) : null;   // revfix12
     public List<byte[]> supportedProtocols = new List<byte[]>(); }   // ★ S8 (#1234): Core Friend.cs:222 — PresenceDisplay reads it

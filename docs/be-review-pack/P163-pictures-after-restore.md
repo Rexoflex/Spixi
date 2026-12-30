@@ -24,7 +24,7 @@ A picture that comes goes the way of every received picture (`StreamProcessor`, 
 The app that makes a private group sends the names of the members one time, as it knows them then, and a contact whose nickname has not come yet has his address as name. The list of the group is asked before the own contacts, so the others saw the address.
 - **Read:** a name that has the shape of an address (one word of 45 to 70 base58 signs) counts as "no name", and each place goes on with its next source: the own contact, then the address as before. Two places have no step to the contacts, as before: the native question of a kick or a ban (the declared name, else the address that was parsed) and the quote of a reply (no name). This mends the groups that exist.
 - **Send:** such a name goes out empty in the message `createGroup`.
-- **Unchanged:** a bot room and a group that hides its members, on reading; the search of an address for a tip by the name of a member (`reverseResolveSenderByNick`) does not ask the rule.
+- **Unchanged:** a bot room, on reading (a group that hides its members has the rule since #3494, P187); the search of an address for a tip by the name of a member (`reverseResolveSenderByNick`) does not ask the rule.
 
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |

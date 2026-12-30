@@ -1208,3 +1208,8 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - ⚠ C# UNCOMPILED: `SingleChatPage.xaml.cs`, `LaunchPage.xaml.cs`.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-walkfix13.md`, with the next join.
   - Out of `CLAUDE.md`: `work/train13` (#3471) = train 12 (merged: 63) + eleven batches: `bub2`, `avatarheal`, `smooth1`, `selector2`, seven `clean`; walk `docs/walk-train13.md`; Smoke: 8843 · CSH 1604 · C# code lines 69,057 · switches 78; Last: `29-bub2`.
+- **2026-12-30 · revfix15** (MC `revfix15`; `work/revfix15` on `work/train13` @ `209d6fa5`; #3491–#3494, L491, P187). On Windows the lock in front has the keys, a modal one too; Delete account empties the folders of the chats, the voice recordings and the mini-app data and pauses the two client managers; one rule for the notices of the iPhone and the Mac; the name rule in every private group; the declined app invites local only; the message that declines a call waits like a typed one. No page, no verb, no push, no switch.
+  - Baselines on the branch: `smoke test CLEAN — 8851 pass` (one full run, alone) · CSH `pass=1612 fail=0` · app C# code lines 69,111 · switches 78 · verbs 202.
+  - ⚠ C# UNCOMPILED: 19 files, named in the handoff § 0. The Windows C# is type-checked against the libraries.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-revfix15.md` (5 cards).
+  - Out of `CLAUDE.md`: `work/train13` (#3471) = train 12 (merged: 63) + eleven batches: `bub2`, `avatarheal`, `smooth1`, `selector2`, seven `clean`. Walk owed: `docs/walk-train13.md`. Smoke: 8843 · CSH 1604 · C# code lines 69,057 · switches 78. Last: … `29-bub2`.

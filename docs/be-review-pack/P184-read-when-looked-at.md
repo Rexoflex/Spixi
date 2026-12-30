@@ -26,7 +26,7 @@ A file message finds its file by the name and the size. An edited file has anoth
 After each start the page files in the user folder are the files of the app, byte for byte; a file that is ours already is read and not written. A whole copy is made beside it first and then takes its place. One that cannot be put there stops no other, and the log says it as before.
 
 ## 4 · The Mac's notices
-A tick removes the notices of a chat that has nothing unread, not all of them. A call row stays until its chat is open (the identifier has the prefix of the iPhone), a contact request until it is answered. The iPhone still removes all message rows at a tick; that is not changed here. Only Delete account removes all.
+A tick removes the notices of a chat that has nothing unread, not all of them. A call row stays until its chat is open (the identifier has the prefix of the iPhone), a contact request until it is answered. The iPhone has the same rule since #3493 (P187). Only Delete account removes all.
 
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |

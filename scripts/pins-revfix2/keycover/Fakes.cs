@@ -2,6 +2,8 @@
 //   WinUI: Focus() answers false for an element that is no tab stop; IsTabStop = false does NOT take the focus away. Android: Focusable = false drops the
 //   focus and FocusableInTouchMode; a disposed view throws in every member AND in GetHashCode (here the
 //   focus moves at once; MAUI posts it to the next turn). UIKit: EndEditing drops the first responder of a subtree.
+//   WebView2 (WebView2.cpp, HandleGettingFocus / HandleGotFocus): the caret inside the page (Caret) comes only when the control GETS the focus of WinUI, with its page there
+//   (Page) and in an active window; a control that has the focus already gets nothing by Focus(). MAUI's modal container (WindowRootViewContainer): no focus outside the top page (Top).
 using System;
 using System.Collections.Generic;
 namespace IXICore.Meta { public static class Logging { public static List<string> lines = new(); public static void error(string s) => lines.Add("E " + s); public static void warn(string s) => lines.Add("W " + s); } }
@@ -9,20 +11,22 @@ namespace Microsoft.Maui { public interface IView { } public class IViewHandler 
 namespace Microsoft.Maui.ApplicationModel { public static class MainThread { public static bool IsMainThread => true; public static void BeginInvokeOnMainThread(Action a) => a(); } }
 namespace Microsoft.Maui.Controls
 {
-    public class Element { }
+    public class Element { public Element? Parent; }
+    public interface INavigation { IReadOnlyList<Page> ModalStack { get; } IReadOnlyList<Page> NavigationStack { get; } }
     public class VisualElement : Element, IView { public IViewHandler? Handler; public bool Focus() { FakePlatform.Focus(Handler?.PlatformView); return true; } }
     public class View : VisualElement { }
     public class ContentView : View { }
     public class WebView : View { }
     public class Grid : View { public IList<IView> Children = new List<IView>(); }
     public class Page : VisualElement { public Nav Navigation = new(); }
-    public class Nav { public List<Page> ModalStack = new(); }
+    public class ContentPage : Page { public View? Content; }
+    public class Nav : INavigation { public List<Page> ModalStack = new(), NavigationStack = new(); IReadOnlyList<Page> INavigation.ModalStack => ModalStack; IReadOnlyList<Page> INavigation.NavigationStack => NavigationStack; }
     public class NavigationPage : Page { }
     public class Application : Element { public static Application? Current = new(); public Page? MainPage = new NavigationPage(); }
 }
 public class FakeView
 {
-    public static FakeView? Focused; public string Name = ""; public bool Dead; public List<FakeView> Kids = new();
+    public static FakeView? Focused, Caret, Top; public static bool Active = true; public static int Popups; public bool Page = true; public string Name = ""; public bool Dead; public List<FakeView> Kids = new();
     protected void Live() { if (Dead) throw new ObjectDisposedException(Name); }
     public bool Has(FakeView? v) => v != null && (v == this || Kids.Exists(k => k.Has(v)));
 }
@@ -31,10 +35,16 @@ namespace Microsoft.UI.Xaml
 {
     public enum FocusState { Programmatic } public class XamlRoot { public static XamlRoot One = new(); }
     public class DependencyObject : FakeView { }
-    public class UIElement : DependencyObject { public bool Stop; public bool IsTabStop { get => Stop; set => Stop = value; } public XamlRoot? XamlRoot = XamlRoot.One; public bool Gone; public bool Focus(FocusState s) { if (!Stop || Gone) return false; Focused = this; return true; } }
+    public class UIElement : DependencyObject { public bool Stop; public bool IsTabStop { get => Stop; set => Stop = value; } public XamlRoot? XamlRoot = XamlRoot.One; public bool Gone; public bool Focus(FocusState s)
+        {
+            if (!Stop || Gone || (Top != null && !Top.Has(this))) return false;
+            if (Focused != this) { Focused = this; Caret = Page && Active && !Name.StartsWith("panel") ? this : null; }
+            return true;
+        }
+    }
 }
 namespace Microsoft.UI.Xaml.Input { public static class FocusManager { public static object? GetFocusedElement(XamlRoot r) => FakeView.Focused; } }
-namespace Microsoft.UI.Xaml.Media { public static class VisualTreeHelper { public static int GetChildrenCount(DependencyObject d) => d.Kids.Count; public static DependencyObject GetChild(DependencyObject d, int i) => (DependencyObject)d.Kids[i]; } }
+namespace Microsoft.UI.Xaml.Media { public static class VisualTreeHelper { public static IReadOnlyList<object> GetOpenPopupsForXamlRoot(XamlRoot r) => new object[FakeView.Popups]; public static int GetChildrenCount(DependencyObject d) => d.Kids.Count; public static DependencyObject GetChild(DependencyObject d, int i) => (DependencyObject)d.Kids[i]; } }
 public static class FakePlatform
 {
     public static FakeView Make(string n, bool web) => new Microsoft.UI.Xaml.UIElement { Name = n, Stop = web };

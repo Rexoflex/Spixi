@@ -1239,18 +1239,17 @@ namespace SPIXI
          * two. A log line holds the type of the exception only (a path can hold an address or a file name). */
         private void wipeEverything()
         {
-            // 0. The app's keys of the WebView store (spixi.* and the one key of the scanner), first: the push needs this
-            // page alive. NO platform file separates one SPIXI SHELL from another, so this page clears the keys of all; a
-            // page with a store of its own would need its own step here. On Android the mini-app WebView has DOM storage
-            // off (DomStorageEnabled), and on iOS its data store is in memory only (a NonPersistentDataStore).
+            // 0. The app's keys of the WebView store (spixi.* and the one key of the scanner), first: the push needs this page alive. NO platform file
+            // separates one SPIXI SHELL from another, so this page clears the keys of all; a page with a store of its own would need its own step here. On
+            // Android the mini-app WebView has DOM storage off (DomStorageEnabled), and on iOS its data store is in memory only (a NonPersistentDataStore).
             try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex.GetType().Name); }
 
-            // 1. stop everything that holds files open
-            try { NetworkUtils.isolate(); } catch (Exception ex) { Logging.error("wipe: isolate threw: " + ex.GetType().Name); }
+            // 1. stop everything that holds files open: the two client managers pause (Node.connectToNetwork resumes them for the next account), then the node stops
+            try { NetworkClientManager.pause(); } catch (Exception ex) { Logging.error("wipe: network pause threw: " + ex.GetType().Name); }
+            try { StreamClientManager.pause(); } catch (Exception ex) { Logging.error("wipe: stream pause threw: " + ex.GetType().Name); }
             try { IxianHandler.shutdown(); } catch (Exception ex) { Logging.error("wipe: shutdown threw: " + ex.GetType().Name); }
 
-            // 2. the chain caches. The two stores are stopped here too, before their folders are deleted: step 1 does
-            // not stop them when the node did not run.
+            // 2. the chain caches. The two stores are stopped here too, before their folders are deleted: step 1 does not stop them when the node did not run.
             try { PendingTransactions.clear(); } catch (Exception ex) { Logging.error("wipe: pending tx threw: " + ex.GetType().Name); }
             try { Node.storage.stopStorage(); } catch (Exception ex) { Logging.error("wipe: block storage stop threw: " + ex.GetType().Name); }
             try { Node.activityStorage.stopStorage(); } catch (Exception ex) { Logging.error("wipe: activity storage stop threw: " + ex.GetType().Name); }
@@ -1261,9 +1260,8 @@ namespace SPIXI
             // 3. the account. Each call in its own try: one open file must not skip the friend list.
             try { IxianHandler.localStorage.deleteAllAvatars(); } catch (Exception ex) { Logging.error("wipe: avatars threw: " + ex.GetType().Name); }
             try { IxianHandler.localStorage.deleteAccountFile(); } catch (Exception ex) { Logging.error("wipe: account file threw: " + ex.GetType().Name); }
-            // What a restore writes outside Core's own folders goes too: the named files of the user folder, the
-            // folder of the unpacked archive, the folder where a restore put the account of before, and (below) the
-            // Acc root with the folders of contacts that are in no friend list.
+            // What a restore writes outside Core's own folders goes too: the named files of the user folder, the folder of the unpacked archive, the
+            // folder where a restore put the account of before, and (below) the Acc root with the folders of contacts that are in no friend list.
             WipeRest.namedFiles(Config.spixiUserFolder, Config.walletFile, type => Logging.error("wipe: restore leftover threw: " + type));   // and the last account backup
             foreach (string staleDir in new[] { "tmp_zip", LaunchPage.RestoreStashFolder })
             {
@@ -1283,10 +1281,11 @@ namespace SPIXI
             try { FriendList.deleteEntireHistory(); } catch (Exception ex) { Logging.error("wipe: history threw: " + ex.GetType().Name); }
             try { FriendList.deleteAccounts(); } catch (Exception ex) { Logging.error("wipe: accounts threw: " + ex.GetType().Name); }
             try { FriendList.clear(); } catch (Exception ex) { Logging.error("wipe: friend list threw: " + ex.GetType().Name); }
+            // The folders of chats, own voice recordings and mini-app data, whole, and what mini apps stored in memory.
+            WipeRest.accountFolders(Config.spixiUserFolder, () => Node.MiniAppStorage.forget(), type => Logging.error("wipe: an account folder threw: " + type));
             try { string accRoot = Path.Combine(Config.spixiUserFolder, "Acc"); if (Directory.Exists(accRoot)) { Directory.Delete(accRoot, true); } } catch (Exception ex) { Logging.error("wipe: Acc root threw: " + ex.GetType().Name); }
 #if IOS
-            // The copy of the contact list for the notification extension goes too, AFTER FriendList.clear(): a sync
-            // that still runs then finds an empty list.
+            // The copy of the contact list for the notification extension goes too, AFTER FriendList.clear(): a sync that still runs then finds an empty list.
             try { Spixi.SPushPrefsShare.clear(); } catch (Exception ex) { Logging.error("wipe: push store threw: " + ex.GetType().Name); }
 #endif
 

@@ -65,7 +65,7 @@ const THREADS = [
 const WORK = [
   ['            AgentWorkFlags.read();\n', ''], [',\n        ("agentwork", AgentWorkFlags.WorkKey)', ''], [lastClass('One switch; OFF = the app says nothing to an agent'), ''],
   [' workPushed = "0";', ''], ['if (onWorkVerb(current_url)) { } else ', ''], [' pushWork();', ''], ['SAgentWork.opened(friend); ', ''],
-  [/if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm)\.id\)\) /g, ''],
+  [/if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm|fm)\.id\)\) /g, ''],
   ['if (!SAgentWork.receive(friend, spixi_message.data, group_sender_address)) ', ''], ['if (!SAgentWork.speaks(friend)) ', ''],
   [' SAgentWork.sendLeft();', ''], ['SAgentWork.forget(friend.walletAddress.ToString()); ', ''], [' SAgentWork.answered(friend, channel, friend_message);', ''], ['SAgentWork.tickRows(); ', ''],
   ['if (SAgentWork.rowOf(friend) is string work) { excerpt = work; excerptSender = ""; excerptKind = "working"; } else ', ''],

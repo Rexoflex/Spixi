@@ -12,7 +12,7 @@ The mute of a 1:1 chat is a preference under the address. When the list was neve
 While Core fills the list (the fact is true from the first moment of the load) a push can still be judged as from a stranger: it shows.
 
 ## 2 · Which file beside the wallet file goes where
-The table is about the user folder itself and the files of this packet. The other steps of Delete account (chats, downloads, mini apps, the stores) are as before and are not in it.
+The table is about the user folder itself and the files of this packet. The other steps of Delete account (downloads, mini apps, the stores) are as before and are not in it; the folders of the chats, the voice recordings and the data of the mini apps: P187.
 Ixian-Core keeps whole copies of the wallet file beside it: `wallet.ixi.<first letters of the address>.bak` (`WalletStorage.backup`).
 
 | File in the user folder | Delete account | Create over an old account | Restore over an old account |

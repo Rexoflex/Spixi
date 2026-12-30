@@ -57,10 +57,11 @@ export default async function (h) {
     tip: CH.includes('var contactNick = contact.Value?.getNick(); if (string.IsNullOrEmpty(contactNick) || contactNick != nick)'),
     dialogs: CH.includes('nick = SMemberName.of(friend, address); } } catch (Exception) { } var t = SConfirm.textsFor(verb, nick, address.ToString());') && rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs').includes('nick = SMemberName.of(friend, a); } } catch (Exception) { } confirmThen(verb, null, act, nick, a.ToString(),'),
   });
-  row('n2', 'a bot room and a group that hides its members keep their names', {
-    room: rd('Spixi/Utils/SMemberName.cs').includes('MemberNameRule.ofRoom(name, room.type == FriendType.Group && !Utils.hidesParticipants(room));') && where(/\bMemberNameRule\.ofRoom\(/g) === 'SMemberName.cs',
+  row('n2', 'the rule is for private groups, also one that hides its members; a bot room keeps its names', {
+    room: rd('Spixi/Utils/SMemberName.cs').includes('MemberNameRule.ofRoom(name, room.type == FriendType.Group);') && where(/\bMemberNameRule\.ofRoom\(/g) === 'SMemberName.cs',
+    contact: where(/\bSMemberName\.ofContact\(/g) === 'HomePage.xaml.cs,HomePage.xaml.cs,Node.cs' && rd('Spixi/Utils/SMemberName.cs').includes('ofContact(Address member) => MemberNameRule.orNone(FriendList.getFriend(member)?.nickname);'),
   });
   row('n3', 'an address does not go out as a name', {
-    sent: where(/\bMemberNameRule\.orNone\(/g) === 'HomePage.xaml.cs' && HP.includes('x => (string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());') && where(/SpixiMessageCode\.createGroup, new CreateGroupMessage\(/g) === 'HomePage.xaml.cs' && where(/\bGroupChat\.CreateGroup\(/g) === 'HomePage.xaml.cs',
+    sent: where(/\bMemberNameRule\.orNone\(/g) === 'HomePage.xaml.cs,SMemberName.cs' && HP.includes('x => (string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());') && where(/SpixiMessageCode\.createGroup, new CreateGroupMessage\(/g) === 'HomePage.xaml.cs' && where(/\bGroupChat\.CreateGroup\(/g) === 'HomePage.xaml.cs',
   });
 }

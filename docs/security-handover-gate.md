@@ -1786,7 +1786,7 @@ outside the 100-message cache (`0e85a4b8` `TransferManager.cs:582`, today `:~707
 | appRequestAccept on Join (NEW wire, #1233) | Core's `sendAppRequestAccept` (pending, no server copy, no push) when the newest row of that app is an INCOMING invite, once per peer + session per run; in a GROUP it reaches every member (Core's group send), not only the inviter | ours, safe — tells the inviter (in a group: the members) I joined (the feature) |
 | `app_state = "Declined"` (NEW push value, #1233) | a fixed word in addAppRequest's existing state arg | ours, safe |
 | Peer `appRequestReject` RECEIVE (#1233, `StreamProcessor.markDeclinedByPeer`) | UNTRUSTED (any peer can send one): a 1:1 only (`friend.type == Normal`; a group reject is ignored); it can mark only MY OWN newest invite row of that session (`AppInviteRules.isMyInviteForSession`, csh) as "Declined" — one stored entry + a card re-push; no text, no id from the peer is shown | ours, safe — the worst case is a peer marking its own invite to it as declined |
-| `app_declines` (NEW app preference, #1233) | ONE C# preference string of `<peer address>\|<message id hex>` (cap 256), never a `spixi.*` WebView key; wiped with the account, all history, and per contact on remove / delete-history / re-add (`SAppDeclines.clear(peer)` beside every per-contact `SReactionFlags.clear`, #46 r4 MINOR-3, csh + cs-wiring A4); replaces the shell's localStorage `spixi.app.declined.<peer>` | ours, safe — same class as `reaction_flags` |
+| `app_declines` (NEW app preference, #1233; since #3494 in the local-only file, P187) | ONE C# preference string of `<peer address>\|<message id hex>` (cap 256), never a `spixi.*` WebView key; wiped with the account, all history, and per contact on remove / delete-history / re-add (`SAppDeclines.clear(peer)` beside every per-contact `SReactionFlags.clear`, #46 r4 MINOR-3, csh + cs-wiring A4); replaces the shell's localStorage `spixi.app.declined.<peer>` | ours, safe — same class as `reaction_flags` |
 | `ixian:readReceipts:on\|off` · `ixian:typingIndicators:on\|off` · `ixian:hideOnline:on\|off` (NEW 🟡 verbs, #1234) + caps `readReceipts,typing,hideOnline` + echoes `setReadReceipts` / `setTypingIndicators` / `setHideOnline` | exact prefixes; "on" or not-"on"; stored then the STORED value echoed (the photoPreviews grammar) | ours, safe |
 | `privacyReadReceipts` · `privacyTypingIndicators` · `privacyHideOnline` (NEW app preferences, #1234) | three fixed keys, plain bools, no address, no content | ours, safe |
 | Read receipts / typing OFF (#1234) | LESS leaves the device (no msgRead, no typing); reciprocal: nothing read / typing is shown | ours, safe — reduces exposure |
@@ -3334,6 +3334,19 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; of `bub2` the copies for the share window stand in the cache folder that Delete account empties, and the photos in the gallery or in a folder are the user's own copies | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session revfix15 (`revfix15`, #3491–#3494) — the keys under the lock, Delete account, the notices, three small rules (P187)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The keys under a lock on Windows | none. Two events of the MAUI window are heard (`Activated`, `ModalPopped`), for the keys only | **ours, safe:** no unlock, no lock and no read state hangs on them (pin k2) |
+| Delete account empties three folders more | file operations: deletes (`WipeRest.empty`: `FileSystemInfo.Delete`) of the entries of `Chats`, `Voice`, `AppsStorage` below `Config.spixiUserFolder`; the names are constants, no name from a page or a peer; one log line with the type of an exception | **ours, safe:** csh `the_three_folders_are_emptied_and_nothing_beside_them`; no link is followed |
+| Delete account pauses the two client managers | no new network use; two log lines with the type of an exception | **ours, safe:** `pins-revfix15/wipe-net-run.mjs`, pin w3 |
+| The rows of the iPhone's notification centre | reads `custom.a.fa` of a delivered row: the address of the writer, never logged, never sent on | **ours, safe:** it only decides if a row goes; pins n1, n2 |
+| The names in a group that hides its members | none; a name with the shape of an address is not shown | **ours, safe:** less is shown |
+| `app_declines` | moves from the app preferences into `localonly.json`, which no system backup takes | **ours, safe:** wiped as before (`SAppDeclines.clearAll`), and the older preference goes too |
+| The message that declines a call | none new: `SAgentWork.hold` as for a typed text (P178) | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **−1** · values in `localonly.json` **+1** · log lines **+3** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (deletes in three folders) · switches **+0**
 
 ## Session walkfix13 (`walkfix13`, #3501–#3502) — the automatic download of photos asks its own setting; the menu of a long message (no packet)
 | item | verb / key / sink / fetch / log? | verdict |

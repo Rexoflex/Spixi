@@ -405,7 +405,8 @@ namespace Spixi
 
         /* The tag of a call row. The sweep of message rows (clearNotifications, at each tick of the home page and when a chat is read) cancels only
          * rows without this tag. A missed call is not part of a backlog that the user has just seen, so its row stays until the user opens the row or
-         * the chat, or until a later call with that contact ends without being missed. The id is the one of the contact for calls
+         * the chat, or until a later call with that contact: at the answer, at the end of one that the user declined or placed, or at the end of a
+         * missed one that may show no row (a muted contact, notifications off). The id is the one of the contact for calls
          * (SNotificationPrefs.notificationIdFor), so "Missed call" takes the place of "Incoming call". */
         public const string CALL_TAG = "spixi.call";
 

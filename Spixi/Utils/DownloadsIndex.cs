@@ -12,9 +12,9 @@ namespace SPIXI
     /* DOWNLOADS: who sent each file, and where it is in the chat.
      *
      * A stored file belongs to a sender ONLY through a RECEIVED file message whose stored path leads to it AND that FileMatch.matches accepts (a path
-     * is used again after a delete: the size, or the last message that wrote the name, decides). The newest such message wins. Never by the name: a
-     * second file of the same name is stored as `name-1.ext`, and a name does not say who sent it. A file with no such message has no sender and no
-     * "Show in chat"; nothing is guessed.
+     * is used again after a delete: the size, or the last message that wrote the name, decides; a message that knows no size is accepted by its path
+     * alone). The newest such message wins. Never by the name: a second file of the same name is stored as `name-1.ext`, and a name does not say who
+     * sent it. A file with no such message has no sender and no "Show in chat"; nothing is guessed.
      *
      * It runs OFF the UI thread, after the list is on the screen: it reads the history of each 1:1 chat and group from the disk, newest first, at
      * most HistoryCap messages for each channel (an older file shows no sender). Bots are left out. The log has counts and milliseconds only. The

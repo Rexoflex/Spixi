@@ -691,7 +691,8 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnNewIntent(intent);
 
-        // No fixed wait: tryNavigateToChat asks HomePage at once, and tries again for some seconds while there is none. After that the timer of
+        // No fixed wait: tryNavigateToChat asks HomePage at once. It tries again for some seconds while there is no HomePage or a page lies over it,
+        // and for as long as a lock is up. After that the timer of HomePage goes on.
         // HomePage goes on.
         MainThread.BeginInvokeOnMainThread(() => handleNotificationIntent(intent));
 #if SPIXI_DEV_COEXIST

@@ -54,7 +54,7 @@ namespace Spixi
 
         /* The picture for the full-screen viewer, and the encoder of the photos that the chat sends. As makeJpeg, with these differences: the whole
          * picture (no crop), the long edge scaled to ≤ maxEdge, and the EXIF rotation applied here (BitmapFactory ignores it). A photo that is larger
-         * than maxEdge is decoded with a LONG side ≥ maxEdge and < 2 × maxEdge (PhotoRules.decodeSample). JPEG q82. Bitmap.Compress writes no
+         * than maxEdge is decoded with a LONG side ≥ maxEdge and ≤ 2 × maxEdge (PhotoRules.decodeSample). JPEG q82. Bitmap.Compress writes no
          * metadata, so no EXIF and no place leaves with a photo. Not on the UI thread. The path and the test of the file: as makeJpeg. Anything
          * unexpected = null. */
         public static byte[]? makeViewerJpeg(string path, int maxEdge)
@@ -81,7 +81,7 @@ namespace Spixi
                     return null;
                 }
                 int longSide = Math.Max(bounds.OutWidth, bounds.OutHeight);
-                /* For a larger photo the decoded long side is ≥ maxEdge and < 2 × maxEdge. The Math.Min below never scales a smaller one UP. */
+                /* For a larger photo the decoded long side is ≥ maxEdge and ≤ 2 × maxEdge. The Math.Min below never scales a smaller one UP. */
                 int sample = SPIXI.PhotoRules.decodeSample(longSide, maxEdge);
                 /* Not a `using`: the decoded bitmap is released as soon as `oriented` is there, so the two do not live together while `derive` runs.
                  * The finally covers each early return. */

@@ -427,9 +427,10 @@ namespace SPIXI
             }
         }
 
-        /* The page's part of a delete that a CONTACT sends: Core has changed the row in the store before this (receiveData). Here the bubble goes,
-         * and the chats row is pushed again from the last message that Core has now. The user's own delete does not come here: SingleChatPage does
-         * the same steps itself and shares only refreshChatRow. */
+        /* The page's part of a delete that comes over the NETWORK (StreamProcessor, msgDelete): one of a contact or of a group member, and in a bot
+         * room also the user's own, which the server sends back. Core has changed the row in memory before this (receiveData). Here the bubble goes,
+         * and the chats row is pushed again from the last message that Core has now. In a chat that is no bot room the user's own delete does not
+         * come here: SingleChatPage does its steps itself and calls refreshChatRow. */
         public static void deleteMessage(Friend friend, int channel, byte[] msgId)
         {
             // Core changed the row in memory only: it must be on the disk before a chat open reads the list again.

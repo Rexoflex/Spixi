@@ -4,6 +4,7 @@ using IXICore.Streaming;
 using Microsoft.Maui.Storage;
 using System;
 using System.IO;
+using System.Linq;
 
 namespace SPIXI.Meta
 {
@@ -425,6 +426,30 @@ namespace SPIXI.Meta
             }
             int id = (int)Force.Crc32.Crc32Algorithm.Compute(address.addressNoChecksum);
             return isCall ? (id ^ 0x5A5A5A5A) : id;
+        }
+
+        /// <summary>When the last fetch began that brought everything the push server held (UTC). Node's loop writes it.</summary>
+        public static DateTime fetchedAt = DateTime.MinValue;
+
+        /// <summary>
+        /// iPhone and Mac, at each tick: may this row leave the notification centre (SeenGate.noticeGoes)? `from` = the address in the row.
+        /// A row that the app posted (`pushedAt` null) names its chat. A row of the push provider (`pushedAt` = when it was delivered, UTC)
+        /// names who WROTE: the message is in his chat or in a group with him, so both count; with no contact of that address its chat is not
+        /// known, and it goes only when no chat is unread at all. Before its message was fetched nothing is known of it: it stays, and so
+        /// does every row while the contact list is not loaded. An address that cannot be read is no contact. Any thread.
+        /// </summary>
+        public static bool rowGoes(bool call, string? from, DateTime? pushedAt)
+        {
+            if (call || !FriendList.contactsLoaded || pushedAt >= fetchedAt) return false;
+            lock (FriendList.friends)
+            {
+                Friend? f = null;
+                try { if (!string.IsNullOrEmpty(from)) f = FriendList.getFriend(new Address(from)); } catch (Exception) { }
+                int unread = f?.metaData.unreadMessageCount ?? 0;
+                if (pushedAt != null) unread = f == null ? FriendList.getUnreadMessageCount()
+                    : unread + FriendList.friends.Where(g => g.type == FriendType.Group && g.users?.hasUser(f.walletAddress) == true).Sum(g => g.getUnreadMessageCount());
+                return SeenGate.noticeGoes(call, f != null, f?.approved == true, unread);
+            }
         }
 
         /// <summary>

@@ -447,12 +447,8 @@ namespace SPIXI.Meta
 
         static public void connectToNetwork()
         {
-            // ★ #545 loop r1 MAJOR-1: NetworkUtils.isolate() (the wipe route) PAUSES the
-            // three static managers and NOTHING in this app ever resumed them — an
-            // in-process create/restore after a wipe reached this method and then
-            // reconnectLoop spun on `paused` forever ("no network, empty lists, a restart
-            // recovers" — F-3's third mechanism). Every connect path heals the latch first;
-            // a no-op when nothing was paused.
+            // Delete account pauses the client managers, and a paused manager makes no connection. A new or restored account
+            // in the same process comes through here, so each connect resumes them first; nothing changes when none is paused.
             NetworkUtils.resumeNetworkOperations();
 
             // Start the s2 client manager
@@ -584,9 +580,11 @@ namespace SPIXI.Meta
                                 {
                                     PushFetchProbe.begin();   // ★ S8 (#1229): per-pass rep / reid counters (dev only)
                                     ulong p1Before = P1Perf.enabled ? OfflinePushMessages.receivedOfflineMessages : 0;   // ★ 7b (#1222)
+                                    DateTime fetchBegan = DateTime.UtcNow;
                                     bool p1Ran = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false);
                                     // ★★ P0 #1155: the fetched messages are already removed from the push server — write them now
                                     CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);
+                                    if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;   // the messages of the pushes before that moment are in the chats now
                                     if (P1Perf.enabled)   // ★ 7b #46 r1 (A-NIT1 / A-MINOR-2): dev only
                                     {
                                         ulong p1Got = OfflinePushMessages.receivedOfflineMessages - p1Before;

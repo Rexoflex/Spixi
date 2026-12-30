@@ -156,7 +156,7 @@ namespace Spixi
                     if (clearNotificationsAfterInit)
                     {
                         clearNotificationsAfterInit = false;
-                        clearNotifications(0);
+                        clearNotifications(FriendList.getUnreadMessageCount());
                     }
                     return Task.CompletedTask;
                 });
@@ -329,6 +329,8 @@ namespace Spixi
             }
         }
 
+        /// <summary>The home page calls this at each 2 s tick: only the rows of the chats that were read go (SNotificationPrefs.rowGoes), and
+        /// `unreadCount` is the number on the icon.</summary>
         public static void clearNotifications(int unreadCount)
         {
             if (!isInitialized)
@@ -342,27 +344,21 @@ namespace Spixi
             {
                 try
                 {
-                    /* ★ D1 loop r1 MAJOR-4: OneSignalNative.Notifications.ClearAll() is the
-                     * SDK's app-wide removeAllDeliveredNotifications — it would erase the
-                     * `call-` rows one line before the sparing sweep below. DROPPED: the
-                     * enumerated removal covers the SDK's rows too (they are delivered
-                     * notifications like any other and carry no call- prefix). */
-                    // D1 (#549): remove the delivered rows EXCEPT the call rows (the missed call stays)
+                    /* Row by row, never a call that clears all of them: the SDK's ClearAll() is the system's
+                     * RemoveAllDeliveredNotifications and would take the rows of unread chats and of missed calls too. The
+                     * rows of the push provider are in the same list: their data is nested (custom, a, fa), and it says who
+                     * wrote, not in which chat. */
                     UNUserNotificationCenter.Current.GetDeliveredNotifications((delivered) =>
                     {
                         try
                         {
                             var ids = new System.Collections.Generic.List<string>();
-                            if (delivered != null)
+                            foreach (var n in delivered ?? Array.Empty<UNNotification>())
                             {
-                                foreach (var n in delivered)
-                                {
-                                    string id = n?.Request?.Identifier ?? "";
-                                    if (id.Length > 0 && !id.StartsWith(CALL_PREFIX, StringComparison.Ordinal))
-                                    {
-                                        ids.Add(id);
-                                    }
-                                }
+                                string id = n?.Request?.Identifier ?? "";
+                                NSDictionary? info = n?.Request?.Content?.UserInfo, pushed = info?["custom"] as NSDictionary;
+                                string? from = ((pushed?["a"] as NSDictionary)?["fa"] ?? info?["fa"])?.ToString();
+                                if (id.Length > 0 && SPIXI.Meta.SNotificationPrefs.rowGoes(id.StartsWith(CALL_PREFIX, StringComparison.Ordinal), from, pushed == null ? null : (DateTime)n!.Date)) ids.Add(id);
                             }
                             if (ids.Count > 0)
                             {

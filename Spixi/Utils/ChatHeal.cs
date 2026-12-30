@@ -98,7 +98,8 @@ namespace SPIXI
             return -1;
         }
 
-        private static bool sameId(byte[] a, byte[] b)
+        /** Two ids are the same id: by value, not by reference. */
+        internal static bool sameId(byte[] a, byte[] b)
         {
             if (a.Length != b.Length)
             {
@@ -124,21 +125,9 @@ namespace SPIXI
             for (int i = 0; i < list.Count; i++)
             {
                 byte[]? x = idOf(list[i]);
-                if (x != null && x.Length == id.Length)
+                if (x != null && sameId(x, id))
                 {
-                    bool same = true;
-                    for (int k = 0; k < x.Length; k++)
-                    {
-                        if (x[k] != id[k])
-                        {
-                            same = false;
-                            break;
-                        }
-                    }
-                    if (same)
-                    {
-                        return i;
-                    }
+                    return i;
                 }
             }
             return -1;

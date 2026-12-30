@@ -320,6 +320,7 @@ export default async function (h) {
   /* ★ photo1a re-base (2026-11-18, Fable round 2, F-2): the base body of enqueueThumb / enqueueVoiceInfo is now the 3-ARGUMENT form `(id, fm, long gen)` (the batch loops pass the load's one generation);
      with `, gen` taken out of the constructor call it is the base's, byte for byte. The 2-argument forms only read the generation under their switch and delegate (held whole by b10). */
   const GEN_EDITS = {
+    'private static string? chatThumbOf(FileInfo fi)': (t) => t.replace('SharedItems.readHead(', 'readHead16('),   // the first bytes come from SharedItems.readHead, whose body is the readHead16 of BASE_BODIES
     'private void enqueueThumb(string id, FriendMessage fm)': (t) => t.replace(/new ThumbJob\(thumbDoc, id, fm, gen\)/, 'new ThumbJob(thumbDoc, id, fm)'),
     'private void enqueueVoiceInfo(string id, FriendMessage fm)': (t) => t.replace(/new VoiceInfoJob\(thumbDoc, id, fm, gen\)/, 'new VoiceInfoJob(thumbDoc, id, fm)'),
   };
@@ -327,7 +328,7 @@ export default async function (h) {
     'private void enqueueThumb(string id, FriendMessage fm)': 'private void enqueueThumb(string id, FriendMessage fm, long gen)',
     'private void enqueueVoiceInfo(string id, FriendMessage fm)': 'private void enqueueVoiceInfo(string id, FriendMessage fm, long gen)',
   };
-  const bodyHashes = Object.entries(BASE_BODIES).map(([sig, want]) => [sig, sha((GEN_EDITS[sig] || ((t) => t))(norm(body(SCP, BODY_SIG[sig] || sig)))) === want]);
+  const bodyHashes = Object.entries(BASE_BODIES).map(([sig, want]) => [sig, sha((GEN_EDITS[sig] || ((t) => t))(norm(sig.includes(' readHead16(') ? body(load('Spixi/Utils/SharedItems.cs'), 'internal static byte[] readHead(string path)') : body(SCP, BODY_SIG[sig] || sig)))) === want]);
   const fieldLines = ['private const int ChatThumbCacheMax = 64;', 'private static readonly object chatThumbLock = new object();',
     'private static readonly Dictionary<string, string?> chatThumbCache = new Dictionary<string, string?>(StringComparer.Ordinal);', 'private static readonly Queue<string> chatThumbOrder = new Queue<string>();',
     'private const int VoiceInfoCacheMax = 256;', 'private static readonly object voiceInfoCacheLock = new object();',

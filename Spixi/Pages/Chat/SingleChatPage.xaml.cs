@@ -7366,27 +7366,13 @@ namespace SPIXI
             });
         }
 
-        private static byte[] readHead16(string path)
-        {
-            byte[] head = new byte[16];
-            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-            {
-                int n = fs.Read(head, 0, head.Length);
-                if (n < head.Length)
-                {
-                    Array.Resize(ref head, Math.Max(n, 0));
-                }
-            }
-            return head;
-        }
-
         /** The preview of a local file: sniffed, capped, decoded by the platform at ChatThumbPx; cached per file version
          *  (path + size + write time) for the process, a failed decode too. Null = no preview (the tile keeps its glyph). */
         private static string? chatThumbOf(FileInfo fi)
         {
             try
             {
-                if (fi.Length <= 0 || fi.Length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName)))
+                if (fi.Length <= 0 || fi.Length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName)))
                 {
                     return null;
                 }
@@ -7490,7 +7476,7 @@ namespace SPIXI
                     gen = ChatMediaStore.generationOf(chat);   // read HERE, before the source is looked at
                 }
                 long length = fi.Length;
-                if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName)))
+                if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName)))
                 {
                     return null;
                 }

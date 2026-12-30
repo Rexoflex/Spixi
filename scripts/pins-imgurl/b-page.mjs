@@ -170,7 +170,7 @@ export default async function (h) {
     '★ imgurl b3 no base64 (item 1b): on the URL path no base64 string of the picture is built — the partial names no ToBase64String / chatThumbUri / chatThumbFor / chatThumbOf / chatThumbOld / dataUriOf, MediaPushRules.valueOf returns the grant URL before it builds a data: URI, and ViewerImage.jpegOfAsync / jpegHeld build none — failing: ' + JSON.stringify(F(b3)));
 
   /* ── b4 · the same gate as chatThumbFor ── */
-  const SNIFF = 'if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName))) return null;';
+  const SNIFF = 'if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName))) return null;';
   const at = (s) => jpegFor.indexOf(s);
   const firstRead = Math.min(...['mediaThumbOld.tryGet(', 'chatThumbLru.tryGet(', 'chatThumbMisses.has(', 'ChatMediaStore.getThumb(', 'madeChatThumb('].map((s) => (at(s) < 0 ? 1e9 : at(s))));
   const b4 = {

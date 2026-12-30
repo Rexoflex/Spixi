@@ -803,7 +803,7 @@ export default async function (h) {
         && /string sentKey = job\.doc\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\) \+ "\|" \+ job\.id \+ "\|" \+ version;\s*lock \(thumbsSent\)\s*\{\s*if \(!thumbsSent\.Add\(sentKey\)\)/.test(proc)
         && /^private void processThumb\(ThumbJob job\)\s*\{\s*if \(isDisposed \|\| job\.doc != thumbDoc \|\| friend == null \|\| !SChatPrefs\.photoPreviews\)\s*\{\s*return;/.test(proc),
       /* the decode: sniffed first bytes, capped source, the platform thumbnailer at 320, result ≤ 64 KB, JPEG only */
-      decode: /fi\.Length > ChatThumbSourceMax \|\| !ImageSniff\.looksLikeImage\(readHead16\(fi\.FullName\)\)/.test(thumbOf)
+      decode: /fi\.Length > ChatThumbSourceMax \|\| !ImageSniff\.looksLikeImage\(SharedItems\.readHead\(fi\.FullName\)\)/.test(thumbOf)
         && /byte\[\]\? jpeg = Spixi\.SThumbnail\.makeJpeg\(fi\.FullName, ChatThumbPx\);/.test(thumbOf)
         && /jpeg != null && jpeg\.Length > 0 && jpeg\.Length <= ChatThumbMaxBytes\s*\? "data:image\/jpeg;base64," \+ Convert\.ToBase64String\(jpeg\)/.test(thumbOf)
         && thumbOf.indexOf('ImageSniff.looksLikeImage') < thumbOf.indexOf('SThumbnail.makeJpeg'),
@@ -814,7 +814,7 @@ export default async function (h) {
          hidden behind an alias or a changed call shape is not caught beyond the two counted names. */
       decodeStore: (() => {
         const forB = body('private string? chatThumbFor(FileInfo fi, string idHex, long gen, out bool hit)').replace(/\s+/g, ' ').trim();
-        const iSniff = forB.indexOf('if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName))) { return null; }');
+        const iSniff = forB.indexOf('if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName))) { return null; }');
         const iMake = forB.indexOf('Spixi.SThumbnail.makeJpeg(fi.FullName, ChatThumbPx);');
         return forB.length > 500 && (sc.match(/\bSThumbnail\.makeJpeg\(/g) || []).length === 2 && (forB.match(/\bmakeJpeg\(/g) || []).length === 1
           && iSniff > 0 && iMake > iSniff

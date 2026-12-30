@@ -490,7 +490,7 @@ export default async function (h) {
     ['private void enqueueThumb(string id, FriendMessage fm, long gen)', 'private void enqueueThumb(string id, FriendMessage fm)', true],
     ['private void enqueueVoiceInfo(string id, FriendMessage fm, long gen)', 'private void enqueueVoiceInfo(string id, FriendMessage fm)', true],
     ['private sealed class ThumbJob', 'private sealed class ThumbJob', true], ['private sealed class VoiceInfoJob', 'private sealed class VoiceInfoJob', true]];
-  const sameBody = ([sig, base, strip]) => { const b1 = body(SCP, sig); return b1.length > 40 && sha(strip ? noGen(b1) : norm(b1)) === BASE_SHA[base]; };
+  const sameBody = ([sig, base, strip]) => { const b1 = body(SCP, sig); return b1.length > 40 && sha(strip ? noGen(b1) : norm(b1).replace('SharedItems.readHead(', 'readHead16(')) === BASE_SHA[base]; };
   const a11 = {
     found: SCP.m.length > 100000,
     oldBodies: SAME_AS.every(sameBody),

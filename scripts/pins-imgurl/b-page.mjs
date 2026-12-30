@@ -64,7 +64,7 @@ export const THUMB_OLD = 'string? uri = chatThumbFor(fi, job.id, job.gen, out bo
    "Load pictures and GIFs" — `+ MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures)` (pins-mediagate/b-page b1 holds it);
    b5 / b7 / b8 read the statement whole, their rules are unchanged. Was: 'caps += mediaOriginCaps();' */
 export const DOC_LINE = 'mediaBeginDocument();', REVOKE_LINE = 'mediaRevoke();', CAPS_LINE = 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);';
-/* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's three untouched bodies */
+/* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's two untouched bodies */
 export const BASE = {
   page: '939e146cd8de3e572e8e176da8fc812a67c3564033d87435415a1f1ce1b48a08',   /* re-based after its diff: blocks that stood two or three times stand one time, members with no caller are gone */   /* re-based after its diff: the automatic download of a photo asks its own setting and not the one for pictures from the web */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was f9c88429cfd1… */   /* re-based by revfix13 (P179) after its diff of the page: updateRequestFundsStatus (one new statement, one written shorter); was f798ff935496… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
   dataUriOfAsync: '3f1303bde866c2f6eeaa9fc60d232b862c9dabf4edc65a29f485e6b3f8ce14e2',

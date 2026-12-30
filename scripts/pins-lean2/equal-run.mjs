@@ -14,6 +14,8 @@
  *   pane      "the rail pane": wide or not × each platform
  * The one difference that is expected and printed: a photo whose transfer cannot be removed writes the log line that the
  * other two routes write.
+ * The old photo block leaves the two fields of the stage as they are, the new one clears them: the program clears them after the old one, as the
+ * loop of the page does before its next read.
  * --breaks edits one member of the working tree's text at a time; each edit must make its table differ.
  * LIMIT: the stubs stand for Core and MAUI; the program shows the members, not their callers. */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -82,7 +84,7 @@ function sides(edit = (x) => x) {
     block(n[SCP], 'private FriendMessage? rowOfHex(string msg_id, string verb)'),
     'public FriendMessage? row(string msg_id, int v) => ' + ['private void onDeclineRequest(string msg_id)', 'private void onPayRequest(string msg_id)', 'public void onViewPayment(string msg_id)'].map((s, i) => `v == ${i} ? ` + /rowOfHex\(msg_id, "\w+"\)/.exec(block(n[SCP], s))[0]).join(' : ') + ' : null;',
     'public void voiceStarted() { ' + newVoice + ' }', block(n[SCP], 'internal void pushVoiceRecAsItIs()'),
-    block(n[SCP], 'private static bool isVoiceIdHex(string? s)'), 'public static class ReactionSet { public const int MaxIdHexChars = 128; ' + block(n[SET], 'public static bool isHexId(string? s)') + ' }',
+    block(n[SCP], 'private static bool isVoiceIdHex(string? s)'), 'public static class ReactionSet { ' + /public const int MaxIdHexChars = \d+;/.exec(n[SET])[0] + ' ' + block(n[SET], 'public static bool isHexId(string? s)') + ' }',
     'public bool hexId(string? s) => ' + /if \(!(ReactionSet\.isHexId)\(hexId\)\)/.exec(block(n[SCP], 'private void onViewImage(string hexId)'))[1] + '(s); public bool voiceId(string? s) => isVoiceIdHex(s);',
     'public static class ChatHeal { ' + block(n[HEAL], 'internal static bool sameId(byte[] a, byte[] b)') + block(n[HEAL], 'public static int indexOfId<T>(IList<T>? list, byte[]? id, Func<T, byte[]?> idOf) where T : class') + ' }', block(n[FIX], 'public static int lastIndexOfId<T>(IList<T>? list, byte[]? id, Func<T, byte[]?> idOf)'),
     'public int first(List<FriendMessage>? l, byte[]? id) => ChatHeal.indexOfId(l, id, m => m.id); public int last(List<FriendMessage>? l, byte[]? id) => lastIndexOfId(l, id, m => m.id);',
@@ -118,6 +120,7 @@ if (argv.includes('--breaks')) {
     ['row', 'the word of another verb', E(SCP, 'rowOfHex(msg_id, "onPayRequest")', 'rowOfHex(msg_id, "onDeclineRequest")')],
     ['voice', 'a recording at 0 ms is "idle"', E(SCP, 'if (recNow >= 0)', 'if (recNow > 0)')],
     ['hex', 'the voice id has no limit of its own', E(SCP, 'ReactionSet.isHexId(s) && s!.Length <= 2 * CoreConfig.maxMessageIdSize', 'ReactionSet.isHexId(s)')],
+    ['hex', 'a longer id from the page', E(SET, 'MaxIdHexChars = 128;', 'MaxIdHexChars = 130;')],
     ['index', 'an id that starts the same is the same', E(HEAL, 'if (a.Length != b.Length)', 'if (a.Length < b.Length)')],
     ['head', '15 bytes', E(SI, 'byte[] head = new byte[16];', 'byte[] head = new byte[15];')],
     ['pane', 'each platform has the rail', (x) => ({ ...x, [HP]: x[HP].replace(/bool railPane = rightContent\.IsVisible && isDesktopPlatform\(\);/, 'bool railPane = rightContent.IsVisible;') })],

@@ -20826,7 +20826,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
          && /payment == null \? "chat-payment-status-declined" : "chat-payment-status-pending"/.test(spayD),
         '★ DECISION 3: the local copy takes the settled `::` marker and the card flips through the ordinary status push — "the outcome shows on both sides"');
       const rAt = scpD.indexOf('private void onDeclineRequest(string msg_id)');
-      const rBody = rAt > 0 ? scpD.slice(rAt, rAt + 900) : '';
+      const rEnd = scpD.indexOf('private void onPayRequest(string msg_id)', rAt);   // this method alone: its Pay twin holds the same guard
+      const rBody = rAt > 0 && rEnd > rAt ? scpD.slice(rAt, rEnd) : '';
       ok(rAt > 0 && /friend\.bot \|\| friend\.type == FriendType\.Group/.test(rBody)
          && /SPayments\.declineRequest\(this, friend, rowOfHex\(msg_id, "onDeclineRequest"\), msg_id\);/.test(rBody)
          && /ixian:declineRequest:/.test(scpD),

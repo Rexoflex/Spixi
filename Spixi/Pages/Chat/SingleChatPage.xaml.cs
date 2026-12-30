@@ -8377,7 +8377,7 @@ namespace SPIXI
                 modalOpen: rootNav == null || rootNav.ModalStack.Count > 0);
         }
 
-        /** A refused recorder verb is answered with the state as it is NOW: this chat is
+        /** The answer to a refused recorder verb, and to a start: the state as it is NOW. This chat is
          *  recording → "recording", a kept clip → "stopped", else "idle". It takes nothing from
          *  the recorder. */
         internal void pushVoiceRecAsItIs()
@@ -8414,17 +8414,7 @@ namespace SPIXI
                 switch (VoiceClips.startRecording(this))
                 {
                     case VoiceRecStart.Started:
-                        int recMs = VoiceClips.recordingMs(this);
-                        if (recMs >= 0)
-                        {
-                            pushVoiceRec("recording", recMs);
-                        }
-                        else
-                        {
-                            // An interrupt ended it already (and pushed its own state): tell the state as it is now.
-                            int keptNow = VoiceClips.keptMs(voiceChatKey);
-                            pushVoiceRec(keptNow > 0 ? "stopped" : "idle", keptNow);
-                        }
+                        pushVoiceRecAsItIs();   // an interrupt can have ended it already (and pushed its own state)
                         break;
                     case VoiceRecStart.Kept:
                         pushVoiceRec("stopped", VoiceClips.keptMs(voiceChatKey));   // the kept clip must be dropped (✕) or sent (➤) first

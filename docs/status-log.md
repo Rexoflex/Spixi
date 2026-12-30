@@ -1226,3 +1226,8 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - ⚠ C# UNCOMPILED: `SingleChatPage.xaml.cs`, `SingleChatPage.MediaOrigin.cs`, `HomePage.xaml.cs`, `ViewerImage.cs`.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-lean2.md`, with the next join.
   - Out of `CLAUDE.md`: C# code lines 69,058; Last: `29-selector2`.
+- **2026-12-30 · Session Clean 13** (MC `clean13`; `work/clean13` on `redesign/frontend` @ `a1bc6b2c`; #3551–#3552, L497, no packet). The comments of `Spixi/Meta/Node.cs`, `Spixi/Utils/SpixiFlags.cs` and `Spixi/Network/StreamProcessor.cs` say what the code does, why, and the one warning; no history. WORDS only: `token-equal` says `RESULT EQUAL` for each commit and for the branch. The two partial files of `StreamProcessor` had no history and are not changed. Review: `docs/review-brief-clean13.md` § 5.
+  - Baselines on the branch: smoke 8843 rows, one full run on the last tree, alone · CSH `pass=1604 fail=0` · app C# code lines 69,057 · switches 78 · verbs 202 (all as the base; no new row).
+  - ⚠ C# UNCOMPILED: comments only (the three files).
+  - NEXT SESSION: by Mission Control. Owed: the compile. No walk, no card. A branch that changes `SpixiFlags.cs`, `Node.cs` or `StreamProcessor.cs` after this one re-bases the values that hold their raw text (`pins-histcs/a-path` `flagsRest`, `pins-lockb/b-csharp` `flags`, `pins-honesttick/b-cs` `flags` and `SP_LINES`, `pins-fixb1/g-sparekeep` `FLAGS_FROZEN`, `pins-pushoff/a-cs` `Node.cs`).
+  - `CLAUDE.md` is not changed: the four numbers are those of the base.

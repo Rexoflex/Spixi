@@ -39,26 +39,10 @@ namespace SPIXI.Meta
         public static int startCounter = 0;
 
         /// <summary>
-        /// ★★ ROUND 3 (review3-cs MAJOR-1) — "IS THE NODE CONNECTED?", AS HONESTLY AS THIS
-        /// TREE CAN ANSWER IT.
-        ///
-        /// `startCounter` records that `start()` COMPLETED. It does not record that the
-        /// node reached the network, because `connectToNetwork()` is a separate step that
-        /// every caller of `start()` makes for itself: App.xaml.cs:381, App.xaml.cs:1426 and
-        /// HomePage.xaml.cs:402. A throw inside that step leaves `running == true` and
-        /// `startCounter > 0` on a node that never connected — the same silent boot
-        /// MAJOR-1 closes, reached through a narrower door.
-        ///
-        /// This counter is incremented by the LAST statement of `connectToNetwork()`, so
-        /// `connectCounter > 0` means "a connect attempt COMPLETED this process-life".
-        /// It is not a live link state: Ixian-Core owns the client managers, it is FROZEN
-        /// at 097341a and it is not in this checkout, so nothing here can read the socket.
-        /// Consumers must AND it with `isRunning`, which `stop()` clears — a stale count
-        /// after a stop is then unreadable. HomePage.xaml.cs:389 is the one consumer.
-        ///
-        /// ⚠ Nothing resets it, and nothing needs to: it is only ever read beside
-        /// `isRunning`, and every path that clears `running` is followed by a fresh
-        /// `start()` + `connectToNetwork()` pair.
+        /// Goes up as the last statement of connectToNetwork(): above 0 = that method ran to its end in this process.
+        /// startCounter does not say that: the connect is a step of its own, and each caller of start() makes it.
+        /// It is not the state of the link, and nothing sets it back to 0: read it together with isRunning, which
+        /// stop() clears (HomePage, where it starts the node).
         /// </summary>
         public static int connectCounter = 0;
 
@@ -87,8 +71,9 @@ namespace SPIXI.Meta
         private static bool running = false;
 
         /// <summary>
-        /// ★ #493 (#483) — a read-only view of `running`: a start() began and no stop() after it. It is true while the storages still open, so it does NOT say that a
-        /// message can be taken: a caller of the push fetch asks `fetchMayBegin()`. Read-only on purpose: nothing outside this file may set it.
+        /// A read-only view of `running`: a start() began and no stop() came after it. It is true while the storages
+        /// still open, so it does not say that a message can be taken (ask fetchMayBegin()), and it does not say that
+        /// start() was completed (read startCounter).
         /// </summary>
         public static bool isRunning
         {
@@ -158,31 +143,9 @@ namespace SPIXI.Meta
             Logging.info("Node init done");
         }
 
-        /* ★★ #584 — THE CONTACTS ARE READ ONCE PER PROCESS, AND THAT IS THE #565 BUG.
-         *
-         * Damir's capture named it: `[RESTOREDIAG] loadChats run 2: friends=0 accFiles=15`
-         * — the restored Acc tree is on disk with 15 files and the in-memory list is empty.
-         *
-         * `FriendList.loadContacts()` is guarded by `FriendList.contactsLoaded`
-         * (Ixian-Core FriendList.cs), a PROCESS-LIFETIME latch cleared only in
-         * `FriendList.init()`, which runs once at node construction. This method is its
-         * only caller. So a SECOND account load in the same process — wipe → restore,
-         * restore → back to welcome → restore, restore → lock-cancel → restore — reaches
-         * `loadContacts()`, is turned away by the latch, and `friends` keeps whatever it
-         * held. After a wipe that is EMPTY, and it stays empty until the app restarts.
-         * That is exactly Damir's rule of thumb from the other side: "wipe, RESTART, then
-         * restore, and the contacts are populated."
-         *
-         * ★ The field is PUBLIC STATIC, so this is a Spixi-side fix. Ixian-Core stays
-         * frozen (097341a) and no §1e row is needed.
-         *
-         * ⚠ WHY IT IS SAFE TO CLEAR HERE, and only here. `loadContacts()` begins with
-         * `friends.Clear()`, so re-running it REPLACES the list. This method runs before
-         * the node starts, under `startLock`, on the launch/restore path — the one moment
-         * where no page is rendering from `friends` and no stream thread is reading it.
-         * Clearing the latch anywhere later would tear the list out from under a live
-         * chat list. The reset therefore sits INSIDE the `running` guard's shadow: if the
-         * node is already running we return without touching anything. */
+        /* Opens the local storage and reads the contacts, before start(). The callers: the constructor of App, a resume
+         * (App.EnsureNodeRunning) and the constructor of HomePage. Core reads the contacts one time for each process:
+         * FriendList.loadContacts() returns at once while FriendList.contactsLoaded is true. */
         static public void preStart()
         {
             lock (startLock)
@@ -195,30 +158,16 @@ namespace SPIXI.Meta
                 // Start local storage
                 IxianHandler.localStorage.start();
 
-                /* ★★ #584, round-2 MAJOR-1 — RE-ARM ONLY WHEN THE LIST IS EMPTY.
-                 * The first cut re-armed unconditionally, and that was a REGRESSION on a
-                 * far more common path than wipe→restore: `App.EnsureNodeRunning` calls
-                 * preStart on RESUME (App.xaml.cs), after a backgrounded process shut the
-                 * node down. `running` is false there, so the guard above does not fire —
-                 * and `loadContacts()` begins with `friends.Clear()` and rebuilds every
-                 * Friend as a NEW object. The app routes by REFERENCE identity
-                 * (`Utils.getChatPage` compares `page.friend == friend`; SingleChatPage
-                 * captures its Friend once in the ctor), so an open conversation would be
-                 * orphaned: an arriving message resolves the new object, finds no page and
-                 * never renders, and a reply written on the orphan is persisted from the
-                 * NEW object's message list — i.e. dropped.
-                 * An EMPTY list is the whole #565 state (`friends=0 accFiles=15`) and it is
-                 * the only state where a re-read can orphan nothing: there is no live Friend
-                 * for a page to be holding. On resume the list is populated, so this is a
-                 * no-op and the resume path behaves exactly as it did before #584. */
+                /* The list is empty at the first start, and also when a second account is opened in the same process (a
+                 * wipe, then a restore): clear the latch of Core, so that the contacts are read. ONLY when the list is
+                 * empty: loadContacts() clears the list and builds each Friend as a new object, and an open chat page
+                 * is found by the reference of its Friend (Utils.getChatPage). A resume comes here with a full list. */
                 if (FriendList.friends.Count == 0)
                 {
                     FriendList.contactsLoaded = false;
                 }
-                /* ⚠ round-2 NIT-2: loadContacts enumerates the Acc directory unguarded, and
-                 * one caller of preStart is HomePage's constructor. A missing Acc — reachable
-                 * when a restore throws between the delete and the move — must not throw out
-                 * of a page constructor. */
+                // loadContacts() throws when the folder of the accounts is not there, and a page constructor is one of the
+                // callers: no throw out of here.
                 try
                 {
                     FriendList.loadContacts();
@@ -242,63 +191,11 @@ namespace SPIXI.Meta
                 }
                 Logging.info("Starting node");
 
-                /* ★★ #46 loop ROUND 2 (review-cs MAJOR-1) — `running` IS LATCHED HERE, AND
-                 * IT IS NOT CLEARED ON A FAILURE. READ THIS BEFORE YOU TRUST IT.
-                 *
-                 * `running = true` is five lines above the first failure return below, and
-                 * every statement down to the `return true` at the end can throw. So
-                 * `running == true` means only "start() got past this line". It does NOT
-                 * mean the node started. A device log already records that state:
-                 * App.xaml.cs:1373-1378 (fatalexception.txt, 2026-08-24 12:28:00) — a
-                 * KeyNotFoundException on the wallet read left a half-started zombie.
-                 *
-                 * `startCounter` below is the honest signal, and ROUND 3 MOVED IT.
-                 *
-                 * ★★ ROUND 3 (review3-cs MAJOR-1) — THE COUNTER WAS ON THE WRONG SIDE OF
-                 * THE RECORDED THROW SITE, AND THE COMMENT THAT SHIPPED HERE WAS FALSE.
-                 * Round 2 wrote that the counter is incremented "past the wallet read".
-                 * It was not. `startCounter++` sat above `SPushService.initialize()`, above
-                 * the wallet read `IxianHandler.getWalletStorage().getPrimaryAddress()`,
-                 * above the UNFENCED `SPushService.setTag(tag)`, above `resume()` and above
-                 * the API server. The wallet read is the exact statement the device log
-                 * names as the observed zombie's throw site (App.xaml.cs:1373-1378,
-                 * fatalexception.txt, 2026-08-24 12:28:00). So the zombie satisfied BOTH
-                 * terms of `Node.isRunning && Node.startCounter > 0`, and HomePage read it
-                 * as healthy: the app booted onto a node that never called
-                 * `connectToNetwork()`, with no dialog and no repair path.
-                 *
-                 * `startCounter++` is now the LAST statement before `return true`. A start
-                 * that throws anywhere leaves the counter at its old value. `startCounter > 0`
-                 * now means what both consumers already claim it means: a start() COMPLETED
-                 * at least once this process-life. Two consumers ask it that way:
-                 * App.xaml.cs:1399 and HomePage.xaml.cs:389.
-                 * ⚠ A SUCCESSFUL start is unchanged. Every statement between the old
-                 * position and the new one runs before `return true` either way, and no
-                 * statement in that span reads `startCounter`.
-                 *
-                 * ⚠ AND `startCounter > 0` IS NOT "CONNECTED". `connectToNetwork()` is a
-                 * SEPARATE step, owned by the three callers of start(). `connectCounter`
-                 * (below :385) records that step. HomePage.xaml.cs:389 asks for both.
-                 *
-                 * ⚠ "NOTHING RESETS IT" IS NOT TRUE EITHER (review3-cs MINOR-3).
-                 * `SettingsPage.wipeEverything` sets `Node.startCounter = 0` at :1192,
-                 * beside `IxianHandler.shutdown()`, so a post-wipe restore is guarded like
-                 * a first boot. That is the ONE reset. Do not add a second one, and do not
-                 * reset the counter in `stop()`: `App.EnsureNodeRunning` reads
-                 * `startCounter == 0` as "the boot flow owns the first start", so a counter
-                 * cleared by stop() would stop that method from ever resuming a stopped node.
-                 *
-                 * ⚠ WHY THE FAILURE RETURNS DO NOT CLEAR `running`, AND WHY THAT WAS NOT
-                 * CHANGED IN THIS LOOP. An honest unwind is not one assignment. By this
-                 * point `IxianHandler.status` is already `warmUp` and `UpdateVerify.start()`
-                 * has run, and later returns sit above more started subsystems. Clearing
-                 * the flag alone would admit a SECOND start() over half-started Ixian-Core
-                 * services — NetworkQueue, TransferManager, UpdateVerify — and Ixian-Core
-                 * is FROZEN at 097341a and is not in this checkout, so "is a second start()
-                 * safe" cannot be answered here. The teardown that could answer it is
-                 * `stop()`, which itself early-returns on `!running`. A real repair is a
-                 * failure unwind written against Core; that is BE row CORE-6. Until then
-                 * every consumer must test `startCounter`, not `running` alone. */
+                /* `running` goes up HERE, above the statements that can fail, and a failure does not take it back: what has
+                 * started by then is not undone, and a second start() must not run over it. So `running` says "a start
+                 * began". "The node started" is startCounter: it goes up as the last statement of this method. Only the
+                 * wipe sets it back to 0 (SettingsPage.wipeEverything). stop() must not: App.EnsureNodeRunning reads 0 as
+                 * "the boot flow owns the first start". And it does not say "connected": see connectCounter. */
                 running = true;
                 IxianHandler.status = NodeStatus.warmUp;
 
@@ -306,7 +203,7 @@ namespace SPIXI.Meta
 
                 if (!storage.prepareStorage(false))
                 {
-                    // ⚠ `running` stays TRUE on this path. See the note above.
+                    // `running` stays true here: see the note above.
                     Logging.error("Error while preparing block storage! Aborting.");
                     return false;
                 }
@@ -371,14 +268,11 @@ namespace SPIXI.Meta
                 }
 
                 Logging.info("Node started");
-                VoiceFolderSweep.runOnce(Path.Combine(Config.spixiUserFolder, "Voice"));   // ★ 7b (#1224 (8)): background, bounded, broken files only
-                SingleChatPage.sweepPendingPhotos();   // ★ S9 (#1244): background, bounded — only C#'s own Sent/pending-* photos
-                SingleChatPage.warmSelfAvatar();   // ★ S8 picks #46 r1 A MINOR-2: my avatar's 128 px URI, made off the main thread (never throws)
+                VoiceFolderSweep.runOnce(Path.Combine(Config.spixiUserFolder, "Voice"));   // in the background: old voice files that cannot be played
+                SingleChatPage.sweepPendingPhotos();   // in the background: the prepared photos that a closed app left behind
+                SingleChatPage.warmSelfAvatar();   // my avatar for the chat page, made small off the main thread; never throws
 
-                /* ★★ ROUND 3 (review3-cs MAJOR-1) — THE LAST STATEMENT, ON PURPOSE.
-                 * Read the header of this method before you move this line. The counter
-                 * answers ONE question: "did a start() complete this process-life?" It can
-                 * only answer it from here, below every statement that can throw. */
+                // The last statement, below each one that can throw: see the note at `running = true`.
                 startCounter++;
 
                 return true;
@@ -399,9 +293,8 @@ namespace SPIXI.Meta
             return true;
         }
 
-        /* ★ S16 L8 (#1312, #909): the stored password comes from WalletPassStore (SecureStorage behind the
-         * SecureWalletPass flag; the legacy plaintext preference with the flag off). No value → false → the caller
-         * shows the retry view; never a plaintext fallback on the secure leg. */
+        /* Opens the wallet with the stored password (WalletPassStore: SecureStorage, or the plain preference with the switch
+         * SecureWalletPass off). No stored password: false, and the caller shows the view that asks for it. */
         static public bool loadWallet()
         {
             if (!WalletPassStore.readForColdStart(out string? password) || password == null)
@@ -410,9 +303,8 @@ namespace SPIXI.Meta
             return loadWallet(password);
         }
 
-        /* ★ S16 L8 (P03): the same body with a GIVEN password — the retry view verifies the typed password with this
-         * BEFORE it is stored (legacy cached it first, so a wrong one stayed on disk); the restore paths pass the
-         * password their verifyWallet just accepted. */
+        /* The same with a GIVEN password. The view that asks for the password tries it here BEFORE it is stored, and the
+         * restores give the password that verifyWallet has accepted. */
         static public bool loadWallet(string password)
         {
             WalletStorage walletStorage = new WalletStorage(Path.Combine(Config.spixiUserFolder, Config.walletFile));
@@ -457,9 +349,7 @@ namespace SPIXI.Meta
             // Start the network client manager
             NetworkClientManager.start(2);
 
-            /* ★★ ROUND 3 (review3-cs MAJOR-1) — THE LAST STATEMENT, ON PURPOSE. See the
-             * `connectCounter` header above. A throw in any line above leaves the count
-             * where it was, so the counter cannot claim a connect that did not finish. */
+            // The last statement: after a throw above, the count stays as it was (see connectCounter).
             connectCounter++;
         }
 
@@ -483,44 +373,11 @@ namespace SPIXI.Meta
             }
         }
 
-        /* ★★ m10 (#46 loop, ROUND 2, 2026-08-22) — THE OFFLINE FETCH LOCK LIVES HERE, BESIDE
-         * THE CALLER THAT MAKES IT NECESSARY.
-         *
-         * Round 1 put a lock inside `SPushService.decidePushUncached` and nowhere else. That
-         * guarded the push lane against itself. It did NOT guard the pair that actually
-         * collides: this loop tick and a push callback. `OfflinePushMessages.fetchPushMessages`
-         * mutates a static `nonce` in Ixian-Core with no lock of its own
-         * (`Ixian-Core/Streaming/OfflinePushMessages.cs:114` and `:181`), and it sets
-         * `lastUpdate = 0` whenever data was available, so the 60 s cooldown does not apply
-         * during a burst. The push lane passes `force: true` and skips the cooldown outright.
-         * The lock therefore had to move to the file that owns BOTH callers, and this is it.
-         *
-         * ⚠ WEIGHED, NOT ASSUMED — the cure is only worth its cost because of the SECOND leg.
-         * The fetch leg IS self-healing: the server answers `ERROR: Nonce too low N` and
-         * `OfflinePushMessages.cs:127` resets the nonce, so a lost race there costs one wasted
-         * round trip and nothing else. The REMOVE leg is not. `remove.php` at
-         * `OfflinePushMessages.cs:186` reads its answer and discards it, so a lost race leaves
-         * the message on the server and it is delivered a second time. A repeated message is a
-         * repeated notification, which is the NOTIF-4 family this batch exists to close. That
-         * one leg is why the lock stays.
-         *
-         * ⚠ THE WAIT IS ZERO, AND THAT IS THE POINT. Take the lock only when it is free. Both
-         * callers must skip rather than queue. A push callback has a 30 s budget inside the
-         * OneSignal SDK, and `fetchPushMessages` blocks on `.Result` over an `HttpClient` with
-         * NO Timeout set — 100 s of default, once per HTTP call, and there is one call per
-         * message on top of the first. Neither this loop nor a push callback may wait behind
-         * that. Any bound short enough to be safe is far too short to outlast an HTTP round
-         * trip, so a bound would only pretend to help. A skipped fetch is cheap: this loop
-         * returns in 2.5 s, `lastUpdate` was never touched, and the holder is fetching the SAME
-         * mailbox for the SAME wallet, so its result lands in this process anyway.
-         *
-         * ⚠ SO A SLOW PUSH-LANE FETCH CANNOT STALL THIS LOOP. It cannot deadlock either: this
-         * is a leaf lock. Nothing is held while it is taken, nothing is taken while it is held,
-         * and `fetchPushMessages` never re-enters itself.
-         *
-         * ⚠ THE ONE THING STILL OPEN IS NOT OURS. `HttpClient.Timeout` is never set, at
-         * `Ixian-Core/Streaming/OfflinePushMessages.cs:118`. Ixian-Core is frozen at 097341a.
-         * That line is the remaining exposure and it belongs to the BE owner. */
+        /* The loop below and the push callback of Android each take this lock around Core's fetchPushMessages. All fetches share
+         * one static nonce of Core: when two cross, a message can stay on the server and come a second time. A new caller takes
+         * the lock too.
+         * The wait is 0: a busy lock means SKIP, never wait. The other one fetches the same mailbox, and a fetch can take
+         * longer than this loop or the callback of a push may stand still. */
         internal static readonly object pushFetchLock = new object();
         internal const int PUSH_FETCH_TRY_MS = 0;
 
@@ -550,50 +407,33 @@ namespace SPIXI.Meta
                     {
                         PeerStorage.savePeersFile();
 
-                        /* ★ F5-3 (#553) — the same guard family as App.EnsureNodeRunning.
-                         * A half-started node can run this loop with NO wallet loaded
-                         * (running=true latches before the wallet read in start()).
-                         * fetchPushMessages signs with the primary key
-                         * (Ixian-Core/Streaming/OfflinePushMessages.cs:112) and threw the
-                         * same KeyNotFoundException at 12:28:06 in fatalexception.txt.
-                         * No wallet → skip the fetch, keep the loop alive. */
+                        /* A start() that failed leaves `running` true, and resume() then runs this loop also with no wallet.
+                         * A fetch needs the wallet (its address, its key): no wallet, no fetch, and the loop goes on. */
                         if (Config.enablePushNotifications && IxianHandler.wallets.Count > 0 && fetchMayBegin())
                         {
-                            /* ★★ m10 (#46 loop, ROUND 2): the OTHER caller of the fetch, and the
-                             * one that made the round-1 lock a promise the code did not keep.
-                             * See `pushFetchLock` above for the whole reasoning.
-                             *
-                             * ⚠ `fireLocalNotification` is cleared only when the fetch RAN. It
-                             * is true for the first pass alone, and that pass is what fires
-                             * local notifications for messages that arrived while the app was
-                             * closed. Clearing it on a skip would eat that pass.
-                             *
-                             * ⚠ THREE-argument TryEnter. The two-argument form takes the lock
-                             * inside the call and assigns the flag after it returns; an
-                             * asynchronous exception in that window would hold the lock for the
-                             * life of the process. */
+                            /* See pushFetchLock. `fireLocalNotification` goes off only after a fetch that RAN: the first pass
+                             * shows the notifications of what came while the app was closed. The three-argument TryEnter sets
+                             * the flag inside the call: the lock cannot be taken while the flag says that it is not. */
                             bool fetchTaken = false;
                             try
                             {
                                 Monitor.TryEnter(pushFetchLock, PUSH_FETCH_TRY_MS, ref fetchTaken);
                                 if (fetchTaken)
                                 {
-                                    PushFetchProbe.begin();   // ★ S8 (#1229): per-pass rep / reid counters (dev only)
-                                    ulong p1Before = P1Perf.enabled ? OfflinePushMessages.receivedOfflineMessages : 0;   // ★ 7b (#1222)
+                                    PushFetchProbe.begin();   // the counters of this pass, for the developer line below
+                                    ulong p1Before = P1Perf.enabled ? OfflinePushMessages.receivedOfflineMessages : 0;   // developer builds only
                                     DateTime fetchBegan = DateTime.UtcNow;   // the notices ask for it below
                                     bool p1Ran = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false);
-                                    // ★★ P0 #1155: the fetched messages are already removed from the push server — write them now
+                                    // The server does not have the fetched messages any more: write them to disk now.
                                     CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);
-                                    if (P1Perf.enabled)   // ★ 7b #46 r1 (A-NIT1 / A-MINOR-2): dev only
+                                    if (P1Perf.enabled)   // developer builds only
                                     {
                                         ulong p1Got = OfflinePushMessages.receivedOfflineMessages - p1Before;
-                                        /* ★ S8 (#1229): print also `ran=0 got=0` (the empty-entry stuck case) — but NOT the
-                                         * cooldown no-op. Core's cooldown (`lastUpdate`, private, OfflinePushMessages.cs:94)
-                                         * returns false at once with no network, so: returned false AND no note AND under
-                                         * PushFetchProbe.CooldownMs (50 ms) → skip. A HEURISTIC (`touched`), documented there. */
+                                        // No line for a pass that the cooldown of Core ended at once (PushFetchProbe.touched, a
+                                        // guess by the time that it took). A fetch that ran and got nothing has its line.
                                         if (p1Ran || p1Got > 0 || PushFetchProbe.touched)
                                         {
-                                            PushFetchProbe.line("loop", p1Ran, p1Got);   // ★ S8 (#1229): counts + type codes only
+                                            PushFetchProbe.line("loop", p1Ran, p1Got);   // counts and type codes only
                                         }
                                     }
                                     if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;   // what was pushed before that moment is in the chats now
@@ -683,7 +523,7 @@ namespace SPIXI.Meta
                     {
                         if (running)
                         {
-                            HomePage.InstanceOrNull()?.OnUpdateUI();   // AND-1 (#329): UI tick must never construct
+                            HomePage.InstanceOrNull()?.OnUpdateUI();   // never builds the page
                         }
                     }
                     catch (Exception e)
@@ -728,12 +568,8 @@ namespace SPIXI.Meta
                             && friend.relayNode != null)
                         {
                             friend.online = true;
-                            /* ★ THE BADGE DIAL (audit MAJOR): the TRUE count, matching the flush sites.
-                             * Ixian-Core's getUnreadMessageCount() returns 0 for a muted chat, so
-                             * leaving it here meant the row showed its count after a flush and then
-                             * lost it on the very next PRESENCE TICK (~1 Hz) — the badge would
-                             * appear and vanish, reading on device exactly like "the dial doesn't
-                             * work". The flush and the live tick must agree. */
+                            // The real count: getUnreadMessageCount() of Core answers 0 for a muted group or bot room, and
+                            // the chats list shows that count too.
                             UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);
                         }
                     }
@@ -742,18 +578,13 @@ namespace SPIXI.Meta
                         if (friend.online == true)
                         {
                             friend.online = false;
-                            /* ★ THE BADGE DIAL (audit MAJOR): the TRUE count, matching the flush sites.
-                             * Ixian-Core's getUnreadMessageCount() returns 0 for a muted chat, so
-                             * leaving it here meant the row showed its count after a flush and then
-                             * lost it on the very next PRESENCE TICK (~1 Hz) — the badge would
-                             * appear and vanish, reading on device exactly like "the dial doesn't
-                             * work". The flush and the live tick must agree. */
+                            // The real count, as above.
                             UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);
                         }
                     }
-                    /* ★★ #1103: the DISPLAYED state also changes with time alone (a sighting older than
-                     * PresenceDisplay.OnlineWindowSec while Core still holds the presence) — push the row on that edge
-                     * too. 1:1 only; setContactStatus applies the same gate. */
+                    /* What the app SHOWS as online also changes with time alone: the last sign of the contact gets older than
+                     * PresenceDisplay.OnlineWindowSec while Core still holds the presence. Push the row on that change too.
+                     * Only for a 1:1 chat, as in setContactStatus. */
                     if (friend.type == FriendType.Normal && PresenceDisplay.shownChanged(friend, out bool shownNow))
                     {
                         UIHelpers.setContactStatus(friend.walletAddress, shownNow, friend.metaData.unreadMessageCount, "", 0);
@@ -793,7 +624,7 @@ namespace SPIXI.Meta
                 try { packets.Wait(2000); } catch (Exception) { }
                 // Stop the block storage, then the wallet list
                 try { storage.stopStorage(); } finally { activityStorage.stopStorage(); }
-                // Both are closed. The rest of the wait has no limit, as before: a new start must not meet a queue that still ends
+                // Both are closed. The rest of the wait has no limit: a new start must not meet a queue that still ends
                 try { packets.Wait(); } catch (Exception e) { Logging.error("Error while stopping the packets " + e); }
 
                 TransferManager.stop();
@@ -875,7 +706,7 @@ namespace SPIXI.Meta
 
         public override void shutdown()
         {
-            HomePage.InstanceOrNull()?.stop();   // AND-1 (#329): shutdown must never construct-to-stop
+            HomePage.InstanceOrNull()?.stop();   // never builds the page
             stop();
         }
 
@@ -976,8 +807,7 @@ namespace SPIXI.Meta
 
         public static void onLowMemory()
         {
-            // ★★ P0 #1155: write every channel with an unwritten arrival (also one whose write request Core dropped,
-            // ArrivalGuard.cs (3)), then the plain flush as before.
+            // First write each channel that has an arrival which is not on disk yet (ArrivalGuard), then the flush.
             CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);
             IxianHandler.localStorage?.flush();
             storage?.sleep();
@@ -988,8 +818,8 @@ namespace SPIXI.Meta
             {
                 excludeAddresses.Add(p.friend.walletAddress);
             }
-            // ★★ P0 #1155 (2): never free a chat with an arrival in the last ArrivalGuard.RECENT_MS — an arrival between
-            // the flush above and Core's free would otherwise live only in the list being freed.
+            // Never free a chat with an arrival in the last ArrivalGuard.RECENT_MS: a message that came after the write above
+            // is only in the list that Core frees.
             var recent = CoreMessageWriter.arrivals.recentAddresses(CoreMessageWriter.nowMs());
             if (recent.Count > 0)
             {
@@ -1005,14 +835,10 @@ namespace SPIXI.Meta
                 }
             }
             FriendList.onLowMemory(excludeAddresses);
-            // #315 (#46 r1 MINOR-3): the parked warm Account WebView is the memory
-            // dial iOS-46 (a) bought — under REAL pressure it is the first thing to
-            // give back (an opacity-0 WKWebView is also a prime jetsam target whose
-            // content-process death would re-present a dead blank page; disposing
-            // here shrinks that window to presented-only, the pre-#315 world).
+            // The closed Account page is kept warm in a hidden WebView: the first thing to give back. On iOS the system can
+            // also end the process of a hidden WebView, and the page would come back empty.
             SPIXI.SpixiContentPage.disposeParkedOverlay();
-            // ★ Session P: the blank chat spare is the same class of memory dial (#778 in
-            // reverse) — one hidden WebView that costs nothing but the speed-up to drop.
+            // The spare chat page is a hidden WebView too. Without it the next chat only opens more slowly.
             SPIXI.SpixiContentPage.dropSpareChat("lowmem");
         }
 
@@ -1065,15 +891,9 @@ namespace SPIXI.Meta
             return addMessageWithType(type, wallet_address, channel, new ChatStreamMessage(id, message, 0, false), local_sender, sender_address, timestamp, fire_local_notification, alert, payable_data_len);
         }
 
-        // AND-15 (#334): localized per-type notification body. _SL returns NULL for a
-        // missing key (SpixiLocalization:141) and locales outside the shipped set can
-        // be active (OS-culture first-run, #258) — every branch carries an English
-        // fallback. voiceCallEnd deliberately falls through to the default (a call-end
-        // push isn't reliably a missed call — dial). requestAdd included: a contact
-        // request notifying as "New Message" was the same information loss.
-        /* ★ #1208 (S7, Damir): an inline voice message notifies as "🎤 Voice message (0:12)" — the per-type label plus the
-         * clip LENGTH (VoiceCodec.tryPeekInline reads the marker line only: no decode, no text of the message). null = not
-         * a voice message (or a bot room, where a voice-shaped text renders as plain text — rendersAsVoice) → the type label. */
+        /* An inline voice message: "🎤 Voice message (0:12)". Only the first part of the text is read, for the length; no text
+         * of the message goes into the notification. null = not a voice message, or a bot room, where such a text is shown as
+         * plain text: the caller then takes the text of the type. */
         private static string? voiceNotificationText(Friend friend, FriendMessageType type, FriendMessage? friend_message)
         {
             if (type != FriendMessageType.standard || friend_message == null || !VoiceCodec.rendersAsVoice(friend.bot)
@@ -1081,12 +901,12 @@ namespace SPIXI.Meta
             {
                 return null;
             }
-            return "🎤 " + VoiceCodec.lengthLabel(SpixiLocalization._SL("chat-voice-message-length"), durMs);   // ★ #46 r2: the localized template
+            return "🎤 " + VoiceCodec.lengthLabel(SpixiLocalization._SL("chat-voice-message-length"), durMs);
         }
 
-        /* ★ #1208 (#46 r1, contract §5): a voice FILE offer notifies as "🎤 Voice message" — the same rule as its row and
-         * its reply excerpt (ReplyQuote: the name + the header's size; not in a bot room). Reads the header's NAME only to
-         * test the pattern; the name never reaches the text. null → the #1178 file-offer copy. */
+        /* The same for a voice message that comes as a FILE, by the rule of its row (ReplyQuote.excerptOf). The name in the
+         * header is only tested, never shown. null = not a voice file, or a bot room: the caller takes the
+         * text of a file offer. */
         private static string? voiceFileNotificationText(Friend friend, FriendMessage? friend_message)
         {
             if (friend_message == null || !VoiceCodec.rendersAsVoice(friend.bot)
@@ -1098,6 +918,8 @@ namespace SPIXI.Meta
             return "🎤 " + (SpixiLocalization._SL("chat-voice-message") ?? "Voice message");
         }
 
+        /* The text of each type. _SL answers null for a key that the language does not have: each branch has an English text.
+         * The end of a call takes the default: it does not say that the call was missed. */
         private static string notificationTextForType(FriendMessageType type)
         {
             string key, fallback;
@@ -1107,22 +929,17 @@ namespace SPIXI.Meta
                 case FriendMessageType.sentFunds: key = "notification-payment-message"; fallback = "New payment message"; break;   // the contact's word: no payment was checked when this text shows
                 case FriendMessageType.requestFunds: key = "notification-payment-request"; fallback = "Payment request"; break;
                 case FriendMessageType.appSession: key = "notification-app-invite"; fallback = "App invite"; break;
-                case FriendMessageType.fileHeader: key = "notification-file-neutral"; fallback = "New file"; break;   // ★ #1178: the offer path is fileOfferNotificationText
+                case FriendMessageType.fileHeader: key = "notification-file-neutral"; fallback = "New file"; break;   // not for a file offer: fileOfferNotificationText
                 case FriendMessageType.requestAdd: key = "notification-contact-request"; fallback = "Contact request"; break;
                 default: key = "notification-new-message"; fallback = "New Message"; break;
             }
             return SpixiLocalization._SL(key) ?? fallback;
         }
 
-        /* ★ #1178 (Damir): a file OFFER notified "<Name>: File received" — nothing is received at offer time (the header
-         * arrives; the bytes come only after Accept). The copy says what happened, never the file NAME (lock screen):
-         *   1:1  → "<Name>: Sent you a file" / "Sent you a photo";
-         *   room → "<Group>: <Member> sent a file" / "… sent a photo" (the group stays the prefix);
-         *   the sender-name preference OFF → "New file" / "New photo" — no subject and no name, like every other type
-         *   with the preference off (the member is a sender name too, so it follows the same switch).
-         * Photo = the header's file name by extension (SharedItems.isImageName, the chat-info / preview rule); the name
-         * itself never leaves this method. The key choice + fill is FileRowRules (executed by scripts/csh). Never throws:
-         * any failure = the neutral "New file". */
+        /* A file OFFER: nothing is received yet (the bytes come after Accept), so the text says what the sender did, and never
+         * the name of the file, because a notification can stand on the lock screen. 1:1: "Sent you a file"; a room:
+         * "<member> sent a file"; with the sender name switched off, or a member with no usable name: "New file". For an image
+         * (by the extension) "photo" stands in place of "file". The choice is in FileRowRules. After a failure: "New file". */
         private static string fileOfferNotificationText(Friend friend, FriendMessage friend_message, Address? sender_address)
         {
             try
@@ -1134,7 +951,7 @@ namespace SPIXI.Meta
                 Address? who = friend_message.senderAddress ?? sender_address;
                 if (isRoom && showSender && who != null)
                 {
-                    // the room's own roster nick first, then a contact's nick (HomePage.updateChatReaction's order)
+                    // the name that the list of the room has, else the nickname of a contact
                     if (SMemberName.of(friend, who) != "")
                     {
                         member = friend.users.getUser(who).getNick();
@@ -1161,69 +978,25 @@ namespace SPIXI.Meta
             var friend_message = friend_message_with_status.message;
             if (friend_message != null)
             {
-                // ★★ P0 #1155: Core keeps this message in memory only until its delayed write (~2 s) — the guard keeps it
-                // until it is safe (ArrivalGuard.cs). FIRST, before anything below can return.
+                // FIRST, before anything below can return: Core writes this message to disk later, from its memory. The guard
+                // keeps the message until then (ArrivalGuard.cs).
                 CoreMessageWriter.arrivals.note(wallet_address.ToString(), channel, friend_message, CoreMessageWriter.nowMs(), friend_message_with_status.updated);
 
                 bool oldMessage = false;
 
                 Friend friend = FriendList.getFriend(wallet_address); if (!friend_message_with_status.updated) { SThreads.arrived(friend, channel, friend_message); SLastMessage.stored(friend, friend_message, formerLast); }
 
-                /* ★★ #617 — GIVE A BOT ROOM'S MESSAGE ITS SENDER BACK.
-                 *
-                 * The Spixi bot group renders every message with NO name and NO avatar
-                 * — not a nickname, not an address, not a placeholder. Damir's report,
-                 * and his memory of it was exact: "it worked for the first few weeks,
-                 * then one session broke it."
-                 *
-                 * The session was ours — `4ca77a1c`, 2026-08-14, "the Ixian-Core bump to
-                 * 0.9.8k". That bump pulled in core's `5643e5b` (2026-08-03), which added
-                 * this to `FriendList.addMessage`:
-                 *
-                 *     if (friend.type == FriendType.Normal) { set_sender_address = null; }
-                 *
-                 * ⚠ A BOT ROOM'S FRIEND IS `FriendType.Normal`. `setBotMode()` sets
-                 * `bot = true` and calls `setGroupMode()`, and neither ever touches
-                 * `type` — so the null fires on every message a bot channel carries.
-                 * (Legacy is unaffected because spixi-0.9.22 is dated 2026-06-16, seven
-                 * weeks before that line existed. It is not evidence that today's core is
-                 * fine; it is evidence that June's core was.)
-                 *
-                 * ONE nulled field, and it is the key for FOUR separate lookups, so they
-                 * all die together: the render-time roster lookup in `resolveNick`, the
-                 * truncated-address fallback, `FriendList.setNickname`'s backfill (which
-                 * bails with "Sender address is null" — that line is in the device log),
-                 * and the `updateGroupChatNicks` live upgrade. The avatar goes with them:
-                 * it is stored on disk under the address as its filename, so a nameless
-                 * row also cannot find a face. ★ That is why every disc in the report is
-                 * the SAME colour — the identity hue is derived from the address, and a
-                 * uniform hue means no seed ever reached it.
-                 *
-                 * ★ WE DO NOT NEED A CORE CHANGE, because we never lost the address —
-                 * we handed it in. `StreamProcessor` reads `group_sender_address` off
-                 * the wire and passes it here as `sender_address`; core keeps it long
-                 * enough to resolve `senderNick` from the roster, then discards it. So
-                 * put it back on the message we were just handed. Everything downstream
-                 * is already correct and waiting: the shell's sender ladder (nick, else
-                 * truncated address), the `groupNicks` map, `resolveNick`, the avatar
-                 * seed and the member sheet all key on exactly this field.
-                 *
-                 * ⚠ Deliberately narrow. It restores ONLY what the caller already gave
-                 * us, ONLY when core returned nothing, so a room where core keeps the
-                 * address (a real Group) is untouched, and a 1:1 chat — which passes no
-                 * `sender_address` at all — cannot be reached by this at all.
-                 * ⚠ Messages already on disk with a null address cannot be recovered:
-                 * that field is gone from the file. In practice the room re-syncs from
-                 * the bot server, which is what heals a device that has this build. */
+                /* Give a message of a bot room its sender back. The Friend of a bot room is a FriendType.Normal, and Core stores
+                 * no sender address for a message of that type. The name of the sender, the short address, a later nickname and
+                 * the avatar (its file has the address as the name) all need it. Only the address that the caller gave, and
+                 * only when Core left none: a private group keeps its own, and a 1:1 chat gives none. */
                 if (friend != null
                     && friend.bot
                     && sender_address != null
                     && friend_message.senderAddress == null)
                 {
                     friend_message.senderAddress = sender_address;
-                    // the insert above only REQUESTED a write, so the queued serialize
-                    // still sees the live object — this re-request is the belt that makes
-                    // the restore survive a restart rather than living only in memory.
+                    // Core asked for the write before the address was back. Ask again, so that the address is on disk too.
                     try
                     {
                         IxianHandler.localStorage.requestWriteMessages(wallet_address, channel);
@@ -1245,11 +1018,9 @@ namespace SPIXI.Meta
                     oldMessage = true;
                 }
                 
-                /* ★★ #1148 (3) — THE UNREAD RULE (Spixi/Utils/UnreadRule.cs, executed in scripts/csh). Before, this raised the
-                 * count for EVERY new message whose `read` was false — my own included (Core sets read=false for them), my call
-                 * card, an update of a message already shown. Now only what UnreadRule.countsAsUnread admits: an incoming
-                 * message / file / payment / payment request / app invite / contact request; never local_sender, an update,
-                 * the "connected" line or a call card at insert (a MISSED incoming call counts at its end, VoIPManager). */
+                /* The unread count: only what UnreadRule.countsAsUnread admits (an incoming message, file, payment, payment
+                 * request or app invite). `read` alone cannot decide: Core leaves it false for my own messages too. An incoming
+                 * call counts when it ENDS missed (VoIPManager), not here. */
                 if (!UIHelpers.isMessageSeenNow(friend, channel)
                     &&!friend_message.read)
                 {
@@ -1264,19 +1035,13 @@ namespace SPIXI.Meta
                 // If a chat page is visible, insert the message directly
                 if (friend_message_with_status.updated)
                 {
-                    /* ★★ #1199 (session 6b): THE CHATS ROW OF AN EDITED LAST MESSAGE. Core's update branch
-                     * (FriendList.addMessageWithType, the `tmp_msg` replace) returns BEFORE it calls
-                     * metaData.setLastMessage, and metaData.lastMessage is a SERIALIZED COPY (Friend.cs:128
-                     * `new FriendMessage(msg.getBytes())`), not the list's object — so the row kept the OLD text
-                     * (HomePage.getFriendMessageHelper re-reads the live message only for MY last message). When the
-                     * updated message IS the last message of this chat (same id + channel), re-copy it — the same
-                     * step Core's own Friend.setMessageRead takes (Friend.cs:706) — BEFORE the row is pushed below
-                     * (UIHelpers.updateMessage → HomePage.updateChat when HomePage is the live root; else the
-                     * shouldRefreshContacts flush after it). No new verb. */
+                    /* Core returns an update before it sets metaData.lastMessage, and that is a COPY of the message, not the
+                     * object of the list: the row in the chats list would keep the old text. So when the updated message IS the
+                     * last one of this chat (id and channel), copy it again, BEFORE the row is pushed below. */
                     try
                     {
                         FriendMessage? last = friend.metaData.lastMessage;
-                        // #46 r1 A MINOR-5: a bot room's own streams raise the sequence too — not an edit, not this re-copy
+                        // not for a bot room: its streams raise the sequence too, and that is no edit
                         if (!friend.bot && last != null && last.id != null && friend_message.id != null
                             && friend.metaData.lastMessageChannel == channel
                             && last.id.SequenceEqual(friend_message.id))
@@ -1298,13 +1063,8 @@ namespace SPIXI.Meta
 
                 UIHelpers.shouldRefreshContacts = true;
 
-                /* Only send alerts if this is a new message.
-                 * ★★ #1199 (session 6b): …and NEVER for an UPDATE (`friend_message_with_status.updated`: an edit, a
-                 * stream chunk — Core's replace of a message already shown). An edit raised a second notification
-                 * ("New Message"), flashed and played the message sound for text the user had already seen; the unread
-                 * count already ignores an update (UnreadRule.countsAsUnread's isUpdate). The whole alert block —
-                 * the notification, SSystemAlert.flash and the SND-1 in-app sound — is skipped; my own edit
-                 * (local_sender, fire_local_notification false) no longer plays "message sent" either. */
+                /* Only for a new message. An update (an edit, a part of a stream) changes a message that is already here: no
+                 * notification, no SSystemAlert.flash and no in-app sound, for my own edit too. */
                 if (oldMessage == false && !friend_message_with_status.updated)
                 {
                     // Send a local push notification if Spixi is not in the foreground
@@ -1314,53 +1074,21 @@ namespace SPIXI.Meta
                         {
                             // don't fire notification for nickname and avatar
                             if (!friend_message.id.SequenceEqual(new byte[] { 4 }) && !friend_message.id.SequenceEqual(new byte[] { 5 })
-                                && !UnreadRule.isAddedToGroupLineId(friend_message.id))   // ★ S8 (#1231): nor the added-to-group line {7} (#46 r1: not Core's avatar id {6})
+                                && !UnreadRule.isAddedToGroupLineId(friend_message.id))   // nor for the line "added you to this group"
                             {
-                                // ★ NOTIF-1 (Damir on device: "notifications work on the bot
-                                // group but not private groups"). The old predicate here was
-                                // `friend.bot == false || (botInfo != null && sendNotification)`.
-                                // `Friend.bot` has a PRIVATE setter and is turned on only by
-                                // setBotMode() (Ixian-Core Friend.cs:250-253); a private group is
-                                // built by setGroupMode() and never sets it. So for every private
-                                // group the first clause short-circuited TRUE and the mute toggle
-                                // was ignored, while bots fell to the second clause and were
-                                // honored — exactly the split reported.
-                                //
-                                // The predicate now lives in ONE place (SNotificationPrefs), which
-                                // also folds in the NOTIF-2 global master and the local per-1:1
-                                // mute. A 1:1 contact has no botInfo, so it is unaffected unless
-                                // the user muted that specific chat.
-                                //
-                                // ⚠ This does NOT introduce the muted-badge behaviour: Ixian-Core
-                                // Friend.getUnreadMessageCount() (:513-520) already returns 0 on
-                                // the same botInfo predicate WITHOUT consulting friend.bot, so a
-                                // muted private group has had a zeroed badge all along while still
-                                // firing notifications. This makes the two agree. Whether muting
-                                // SHOULD also zero the badge is a product question — raised in the
-                                // DECISIONS row, not silently inherited.
+                                // One place answers "may this chat notify": the main switch, the mute of a group or a bot room, the
+                                // mute of a contact. Do not test friend.bot here: a private group can be muted too, and its `bot` is false.
                                 if (SNotificationPrefs.shouldNotify(friend))
                                 {
-                                    int unreadCount = SChatPrefs.unreadTotalForBadge();   // CH4: the OS badge count, mute-aware like the in-app one
-                                    // AND-15 (#334): per-type copy — payments, app invites and
-                                    // INCOMING CALLS all read "New Message" before (calls were
-                                    // lost entirely). kind routes calls to the Android
-                                    // Incoming-calls channel; other platforms ignore it.
-                                    //
-                                    // ★ NOTIF-2: the sender's name is prefixed ONLY when the user
-                                    // opted in (default off = today's copy, byte-identical).
-                                    // Message TEXT is never included, on any setting.
+                                    int unreadCount = SChatPrefs.unreadTotalForBadge();   // the count on the app icon: muted chats are not in it
+                                    // One text for each type of message; the text of the message itself is never in it.
                                     string notifText = type == FriendMessageType.fileHeader
-                                        ? (voiceFileNotificationText(friend, friend_message) ?? fileOfferNotificationText(friend, friend_message, sender_address))   // ★ #1178 · ★ #1208: a voice file
-                                        : voiceNotificationText(friend, type, friend_message) ?? notificationTextForType(type);   // ★ #1208
+                                        ? (voiceFileNotificationText(friend, friend_message) ?? fileOfferNotificationText(friend, friend_message, sender_address))   // a voice file has its own text
+                                        : voiceNotificationText(friend, type, friend_message) ?? notificationTextForType(type);
                                     if (SNotificationPrefs.showSenderName)
                                     {
-                                        /* ⚠ AUDIT MINOR: friend.nickname falls back to _nick, and
-                                         * two call sites seed _nick with the RAW ADDRESS
-                                         * (SpixiContentPage:2858, SingleChatPage:1510) — so a
-                                         * contact who never sent a nick would put 60+ characters
-                                         * of base58 in the notification. IsNullOrEmpty does not
-                                         * catch that. The #211/#212 truncation canon is FE-only,
-                                         * so the same rule is applied here. */
+                                        // The name of the chat (the contact or the room) stands in front, unless the user switched it off.
+                                        // displayNameFor cleans and shortens it: the name comes from the other side and can be a whole address.
                                         string senderName = SNotificationPrefs.displayNameFor(friend);
                                         if (!string.IsNullOrEmpty(senderName))
                                         {
@@ -1368,41 +1096,17 @@ namespace SPIXI.Meta
                                         }
                                     }
 
-                                    // ★ NOTIF-4 (Damir: "five notifications for one chat"). The id
-                                    // was CRC32 of the MESSAGE id, so every message posted a NEW
-                                    // notification and ten messages made ten rows. It is now CRC32
-                                    // of the CHAT address, so the next message from the same chat
-                                    // REPLACES the previous row instead of stacking beside it —
-                                    // one row per conversation, which is what SetGroup(data) was
-                                    // already reaching for without a summary to group into.
-                                    // chatUnread lets the platform say "N new messages"; it was
-                                    // already computed per friend and thrown away.
+                                    // The id comes from the CHAT, not from the message: the next message of a chat replaces its
+                                    // notification, so a chat has one. chatUnread lets the platform say "N new messages".
                                     int chatUnread = friend.getUnreadMessageCount(); SThreads.noticed(friend, channel);
-                                    // addressNoChecksum, NOT getInputBytes(): the latter
-                                    // returns the PUBLIC KEY whenever one is populated
-                                    // (Ixian-Core Address.cs:426-437), so the same chat
-                                    // would hash two different ways depending on what was
-                                    // known at the time — and the one-row-per-chat property
-                                    // would flap. The canonical address bytes are always
-                                    // present and never change for a given chat.
-                                    /* ⚠ AUDIT MAJOR: a CALL must not share the chat's id.
-                                     * Calls and messages route to DIFFERENT channels, so with one
-                                     * id a text arriving after a missed call silently replaced the
-                                     * missed-call row (and an incoming call wiped the "3 new
-                                     * messages" row). The id lives in SNotificationPrefs so this
-                                     * poster and 3.14's canceller cannot drift apart. */
+                                    // A call has another id than the messages of the same chat: they go to different channels, and a text
+                                    // after a missed call must not replace the notification of that call. The id is made in one place,
+                                    // because VoIPManager and the chat page must cancel the same one.
                                     bool isCallNotif = type == FriendMessageType.voiceCall;
                                     int notifId = SNotificationPrefs.notificationIdFor(friend.walletAddress, isCallNotif);
-                                    // ★ the sound BELT (#518, extended by #46 r1 auditor D): the
-                                    // notification lane is an audio source too (the channel carries
-                                    // the system sound), and it logged nothing on success — so a
-                                    // "random sound on an idle app" report could not tell a channel
-                                    // sound from an in-app effect. Kind + alert only; no address.
-                                    // r2 P-MINOR-4: "attempt", not "posted" — this line precedes the
-                                    // call and consults neither its outcome nor the channel state.
-                                    // ⚠ The BACKGROUND push lanes (SPushService.postOurPushRow and
-                                    // the SDK's own row) log under [NOTIFDIAG], not SND — a triage
-                                    // of an idle-app sound greps BOTH prefixes.
+                                    // A notification can make a sound of its own. This line tells it from an in-app sound in the log: call or
+                                    // message, and alert, never an address. "attempt": it stands before the call and does not know the result.
+                                    // The push that Android shows with the app closed is logged under [NOTIFDIAG], not here.
                                     Logging.info("SND notif attempt: " + (isCallNotif ? "call" : "message") + " alert=" + alert);
                                     SPushService.showLocalNotification(notifId, "Spixi", notifText, friend.walletAddress.ToString(), alert, unreadCount, isCallNotif ? "call" : "message", chatUnread);
                                     SPushService.clearRemoteNotifications(unreadCount);
@@ -1413,57 +1117,14 @@ namespace SPIXI.Meta
 
                     SSystemAlert.flash();
 
-                    // ★ SND-1 (2026-08-21): the app made no sound for a chat message —
-                    // SSystemAlert.flash() above is an empty method body on every
-                    // platform. Fail-soft and gated on the in-app-sounds preference, and
-                    // silent until Damir's assets land (SSounds documents the contract).
-                    //
-                    // Placed inside `oldMessage == false` so a history re-flush cannot
-                    // replay a burst of sounds, and split by direction because the two
-                    // are different events to a user.
-                    //
-                    // ⚠ A RECEIVED message only sounds when the chat is MUTABLE-audible:
-                    // an in-app sound for a chat the user muted would walk straight
-                    // around the mute they just set.
-                    //
-                    // ⚠ AUDIT MAJOR — THE GUARDS. The first cut of this block sat OUTSIDE
-                    // every gate the notification above respects, which would have made the
-                    // app chime for things that deliberately show nothing:
-                    //   · `fire_local_notification == false` callers — VoIPManager starting
-                    //     and ending a call, app-session bookkeeping in SingleChatPage and
-                    //     HomePage — all silent by design, all would have chimed.
-                    //   · the id {4}/{5} carriers, which are a peer's NICKNAME and AVATAR
-                    //     updates. A contact editing their nickname would ring your phone
-                    //     with nothing on screen to explain it, and a peer can set that id
-                    //     on an ordinary chat message.
-                    //   · voiceCall, which would have chirped UNDER its own ringtone.
-                    //   · kicked/banned system messages, which arrive as local_sender and
-                    //     would have sounded like something you sent.
-                    // So the sound answers the same questions the notification does.
-                    //
-                    // The FUNDS types are excluded separately. ⚠ 2026-08-23: SND-2 is
-                    // REMOVED (Damir's design reversal — a restored account's chain
-                    // walk chimed for every historical transaction), so these
-                    // exclusions now mean "funds events play NO IN-APP EFFECT" — not
-                    // "another chime owns them". They stay: a funds message must not
-                    // start making message sounds because the transaction sound died.
-                    // ⚠ Scope honesty (#46 r1 D MINOR-4): the NOTIFICATION lane above
-                    // has no funds exclusion — a funds message arriving backgrounded
-                    // still posts a notification whose channel carries the system
-                    // sound. Inherited, unchanged, and not what #518 removed.
-                    /* ⚠ AUDIT MINOR: also gate on `alert` and on the SAME visibility test the
-                     * notification uses. Without them, once the assets land a backgrounded
-                     * message would fire the notification (channel sound + vibrate) AND an
-                     * in-app effect — two sounds for one message — and the `alert == false`
-                     * callers, which are silent by design on the notification side, would be
-                     * audible here. `voiceCallEnd` joins the excluded types for the same reason
-                     * `voiceCall` did: an answered call ending must not play "message received". */
+                    /* The in-app sound: only while the app is in front AND the user sees this chat, which is exactly where the
+                     * notification above is not shown, so one message never makes two sounds. It is silent where the notification
+                     * is silent by design: a caller that wants no notification or no alert, the lines that carry a nickname or an
+                     * avatar, the line "added you to this group", a muted chat. Payments and calls make no in-app sound at all (a
+                     * call has its ringtone); the notification of a payment can still make the sound of its channel. */
                     bool soundable = fire_local_notification
                         && alert
-                        // ⚠ The notification fires when `isInForeground == false || chatPage == null`.
-                        // The in-app effect must therefore fire on the COMPLEMENT of that, or the
-                        // two double up: app in the foreground WITH this chat open, where no
-                        // notification is posted and the sound is the only feedback there is.
+                        // the opposite of the test at the notification above
                         && App.isInForeground && UIHelpers.isMessageSeenNow(friend, channel)
                         && type != FriendMessageType.sentFunds
                         && type != FriendMessageType.requestFunds
@@ -1471,30 +1132,24 @@ namespace SPIXI.Meta
                         && type != FriendMessageType.voiceCallEnd
                         && !friend_message.id.SequenceEqual(new byte[] { 4 })
                         && !friend_message.id.SequenceEqual(new byte[] { 5 })
-                        && !UnreadRule.isAddedToGroupLineId(friend_message.id);   // ★ S8 (#1231)
+                        && !UnreadRule.isAddedToGroupLineId(friend_message.id);
                     if (!soundable)
                     {
-                        // nothing — this event plays no in-app effect by design
-                        // (SND-2 is removed; the notification lane is separate)
+                        // no in-app sound for this message
                     }
                     else if (local_sender)
                     {
-                        // ⚠ AUDIT MINOR: gated on the PER-CHAT mute and the sound switch, NOT
-                        // on the notification master. isChatMuted was built to exclude the
-                        // master for exactly this reason — otherwise turning notifications off
-                        // would leave sending audible while receiving went silent, which
-                        // neither switch describes.
+                        // The mute of the chat, NOT the main switch for notifications: with that switch off, sending and receiving
+                        // must still sound alike.
                         if (!SNotificationPrefs.isChatMuted(friend))
                         {
-                            // ★ sound belt (handoff §3): the trigger names its context.
-                            // SSounds.play logs the asset; this line logs WHY it fired.
+                            // This line says why the sound plays; SSounds.play writes which file.
                             Logging.info("SND-1 message-sent sound: type=" + type);
                             SSounds.messageSent();
                         }
                     }
                     else if (!SNotificationPrefs.isChatMuted(friend))
                     {
-                        // ★ sound belt (handoff §3): the receive leg names its context too.
                         Logging.info("SND-1 message-received sound: type=" + type);
                         SSounds.messageReceived();
                     }

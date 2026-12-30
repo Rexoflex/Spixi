@@ -24,7 +24,7 @@ Run from the repo root (after `npm ci`): `node scripts/quality/css-equal.mjs --b
 | `7c256bac` | shared parts (sheets, buttons, chips, avatars) and the mini app pages |
 | `524ef304`, `4da9ab9b` | the comments after review rounds 1 and 2 |
 | `a298427c` | values of three pins (§ 3) |
-| the last script commit | `css-equal` starts through a linked path too, like the other checks |
+| `800133d4` | `css-equal` starts through a linked path too, like the other checks |
 
 The whole branch: `--base 209d6fa5 --head HEAD` → `RESULT EQUAL`. All 80 files: 22,562 → 19,686 lines; comment lines 6,767 → 3,768. A new CSS comment is wrapped at 112 characters.
 
@@ -50,3 +50,4 @@ A reader is read-only. Grades: MAJOR = a comment that would lead the next person
 **Round 2.** Three MINOR (one token's reader, one canvas mark, the cap of a tile on desktop) and six NIT, mended in the words of the reader. No reader read these ten comments again: a third round would have gone further over the cost target. So the branch says "0 MAJOR in both rounds, the last points mended", not "clean".
 Not checked by a reader: the numbers of the sender names on Iris and Mist, statements on WebView behaviour, pixel sizes of old measurements.
 Cost: sub-agents 840,581 tokens (323,766 + 365,359 + 151,456); the target was 800,000.
+Smoke 8843 → 8843, `smoke test CLEAN` · CSH 1604 → 1604 · `size-check` PASS · `gate-diff` OK.

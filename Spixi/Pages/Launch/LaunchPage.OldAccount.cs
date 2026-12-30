@@ -1,4 +1,4 @@
-// P168. LaunchPage, the half that owns an OLD ACCOUNT ON THE DEVICE: a wallet file that did not open (a new phone after a transfer, a lost stored
+// LaunchPage, the half that owns an OLD ACCOUNT ON THE DEVICE: a wallet file that did not open (a new phone after a transfer, a lost stored
 // password), and Create or Restore on top of it. One question; after a yes the old files go to restore-previous/<stamp>, all or nothing, directly
 // before the new wallet file takes the place. No screen opens them again; Delete account removes them.
 // What a stop leaves (a killed process, a full disk, a held file): the wallet file is the old one until the last step, so the next start shows

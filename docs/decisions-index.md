@@ -1504,3 +1504,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #3401 | Comments only, proved by the token stream; a map at the class head; six smoke rows read code (or the new words) in place of history comments; three review rounds, 1 MINOR and 2 NIT recorded. |
 | #3402 | A fourth review round by Damir's word in the work session: the three recorded sentences are mended; the round is clean, one NIT recorded. |
+
+### Clean C# for the reviewer: the start, the lock and `App` (`clean3`, 2026-12-29, #3411–#3412, L483, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3411 | WORDS only: the comments of `LaunchPage*`, `LockPage` and `App.xaml.cs` say what and why; each latch says when it is set and cleared; the warnings of the lock, the password parses and the restore stay. The token proof for each commit. Hashes and neighbour lines of three pins have their new words. |
+| #3412 | The review. |

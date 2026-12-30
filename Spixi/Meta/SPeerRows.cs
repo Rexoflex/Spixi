@@ -14,7 +14,7 @@ namespace SPIXI.Meta
     /// `localOnly` says where the string is kept. true = the SLocalOnlyStore file, which no system backup takes: the place
     /// for entries that name PEER ADDRESSES. Each write there is deferred to one background write, so that no file is
     /// written on the UI thread; the first read moves a value that an older version left in the preferences. false = an
-    /// app preference. A new set takes true.
+    /// app preference. Every set takes true: what a user did with a message stays on the device.
     /// Never a `spixi.*` WebView key; nothing here crosses the bridge. Log lines carry exception TYPES only. The instance
     /// members never throw; of the pure statics, `entry` throws for a null id and `serialize` / `clearInto` for a null list.
     /// </summary>

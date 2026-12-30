@@ -9,5 +9,5 @@ public static class SMemberName
     public static string of(Friend room, Address member) => of(room, room.users?.getUser(member)?.getNick());
 
     /** `name` = what the list of `room` holds. */
-    public static string of(Friend room, string? name) => MemberNameRule.ofRoom(name, room.type == FriendType.Group && !Utils.hidesParticipants(room));
+    public static string of(Friend room, string? name) => MemberNameRule.ofRoom(name, room.type == FriendType.Group);
 }

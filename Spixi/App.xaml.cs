@@ -102,9 +102,10 @@ public partial class App : Application
     private long? backgroundedMono = null;
 
     /* THE DESKTOP LOCK MODEL. On a phone "in the background" means that the phone left the hand. On Windows MAUI raises OnSleep
-     * when the window loses the focus (a click in another window), and the window stays fully visible. No grace makes that
-     * mean "the user went away". So Windows does not lock on that edge: it locks when the machine was not touched for the idle
-     * time (SDesktopIdle calls lockOnIdle). Each lock branch tests this ONE value.
+     * only when the window is minimized; a window that stands behind another one raises nothing. A minimized window does not
+     * mean "the user went away", and a user who went away leaves no such edge. So Windows does not lock on that edge: it
+     * locks when the machine was not touched for the idle time (SDesktopIdle calls lockOnIdle). Each lock branch tests this
+     * ONE value.
      * `static readonly`, NOT `const`: with a constant, `if (locksOnBackground && …)` is unreachable code on one platform or
      * the other (warning CS0162). */
 #if WINDOWS
@@ -122,8 +123,8 @@ public partial class App : Application
     private DateTime lastLockPresentAt = DateTime.MinValue;
     private const double LOCK_PRESENT_GRACE_SECONDS = 5;
 
-    /** Stamp the moment at which the app went away; the first edge of the cycle wins. NOT on Windows: a window that loses the
-     *  focus is no leaving edge there, and a stamp is what makes OnResume treat it as one. */
+    /** Stamp the moment at which the app went away; the first edge of the cycle wins. NOT on Windows: a minimized
+     *  window is no leaving edge there, and a stamp is what makes OnResume treat it as one. */
     private void markBackgrounded()
     {
         if (!locksOnBackground)
@@ -1024,7 +1025,7 @@ public partial class App : Application
          * can reach it. Only while the lock is on (else there is nothing to protect), and then at EACH background, also a
          * short one that will not lock: OnSleep cannot know how long the user will be away.
          * NOT while a lock is up: the lock is the cover, and a cover over it could be left there, or stand over the password
-         * field. NOT on Windows: OnSleep there is a window that loses the focus and stays fully visible. The lock's own
+         * field. NOT on Windows: OnSleep there is a window that was minimized, and no lock comes from it. The lock's own
          * cover (presentAppLock) is there on each platform. Android: a cover that is added at this edge is not drawn before the
          * app is gone (see `pauseLock`); the pause lock and MainActivity.applyRecentsPrivacy do this work there. */
 #if !WINDOWS
@@ -1034,8 +1035,7 @@ public partial class App : Application
         }
 #endif
         /* The app goes to the BACKGROUND: a voice recording stops and is kept, a voice clip stops. Phones only (the #if):
-         * on Windows, OnSleep is a window that loses the focus and stays on the screen; on Windows and the Mac a recording
-         * goes on. */
+         * on Windows, OnSleep is only a window that was minimized; on Windows and the Mac a recording goes on. */
 #if ANDROID || IOS
         SPIXI.VoIP.VoiceClips.interruptAll("background");
 #endif

@@ -2358,15 +2358,13 @@ namespace SPIXI
             // of the rail: the rail (inside the home WebView) stays visible and live beside it. Inside, the settings
             // shell shows the hub where the list column is (SettingsPage gets that width) and the sublevels in the
             // detail region. One WebView for the settings only. A narrow window gets the takeover.
-            bool wide = rightContent.IsVisible;
 
             /* The pane needs the rail, and the home WebView draws the rail on desktop only (its data-desktop flag).
              * So the pane is for WinUI and Mac Catalyst: a wide Android or iOS window (a phone in landscape, a tablet)
              * gets the takeover, where the settings shell shows its own bottom navigation.
              * By the PLATFORM, not DeviceInfo.Idiom: the idiom changes with the posture of the device, the flag of
              * the shells does not. The same value rules the parked page below, so the two cannot disagree. */
-            bool railPane = wide && (DeviceInfo.Platform == DevicePlatform.WinUI
-                                     || DeviceInfo.Platform == DevicePlatform.MacCatalyst);
+            bool railPane = rightContent.IsVisible && isDesktopPlatform();
 
             // In NARROW mode one warm SettingsPage is kept: a close parks it (hidden, its WebView alive) and the next
             // open presents it again in place. Only while the window is still narrow and the page was built with no
@@ -2374,9 +2372,7 @@ namespace SPIXI
             // A tap while the warm page still LOADS: claimWarmingOverlay makes that load present at its end (without
             // it, pushPageLoaded would cancel that load and start a new one). Not for the rail pane: the warm page
             // was built narrow.
-            bool railPaneNow = rightContent.IsVisible && (DeviceInfo.Platform == DevicePlatform.WinUI
-                                                          || DeviceInfo.Platform == DevicePlatform.MacCatalyst);
-            if (!railPaneNow && SpixiContentPage.claimWarmingOverlay<SettingsPage>())
+            if (!railPane && SpixiContentPage.claimWarmingOverlay<SettingsPage>())
             {
                 return;
             }
@@ -3442,9 +3438,7 @@ namespace SPIXI
                 try
                 {
                     await Task.Delay(900);   // let the first list paint and its images settle
-                    bool wide = rightContent.IsVisible;
-                    bool railPane = wide && (DeviceInfo.Platform == DevicePlatform.WinUI
-                                             || DeviceInfo.Platform == DevicePlatform.MacCatalyst);
+                    bool railPane = rightContent.IsVisible && isDesktopPlatform();
                     if (railPane)
                     {
                         return;

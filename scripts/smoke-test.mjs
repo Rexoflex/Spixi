@@ -7199,7 +7199,8 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      A landscape phone is 700-950 DIP wide, so the old width-only test handed it the
      desktop branch: a 72dip strip left uncovered over a layout with no rail in it, and
      a settings shell that hid its own tab bar in favour of that missing rail. */
-  ok(/bool railPane = wide && \(DeviceInfo\.Platform == DevicePlatform\.WinUI[\s\S]{0,120}?DevicePlatform\.MacCatalyst\)/.test(hp)
+  ok((hp.match(/bool railPane = [^;]*;/g) || []).join('') === 'bool railPane = rightContent.IsVisible && isDesktopPlatform();'.repeat(2)
+    && /private static bool isDesktopPlatform\(\)\s*\{\s*return DeviceInfo\.Platform == DevicePlatform\.WinUI \|\| DeviceInfo\.Platform == DevicePlatform\.MacCatalyst;\s*\}/.test(hp)
     && !/DeviceIdiom\.Desktop/.test(hp),
     '★ A9 (#348): the Account pane gate is the PLATFORM, never the IDIOM. Idiom is posture-dependent — a Surface with its keyboard detached reports Tablet, Mac Catalyst reports Tablet by default — while the shells set data-desktop on both regardless. Gating on Idiom relocates the A9 symptom instead of removing it');
   ok(/if \(railPane\)\s*\r?\n\s*\{\s*\r?\n\s*pushPageLoaded\(new SettingsPage\(true, leftPaneWidth - railWidthDip\)/.test(hp),

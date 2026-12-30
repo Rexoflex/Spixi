@@ -4,6 +4,7 @@ using IXICore.Utils;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 
@@ -172,6 +173,10 @@ namespace SPIXI.MiniApps
             }
             lock (madc)
             {
+                if (madc.firstRequestWrite == 0)
+                {
+                    return;   // nothing waits: forget() ran since the loop looked
+                }
                 madc.firstRequestWrite = 0;
                 madc.lastRequestWrite = 0;
 
@@ -189,6 +194,19 @@ namespace SPIXI.MiniApps
                         fs.Write(IxiUtils.GetIxiBytes(entry.Value));
                     }
                 }
+            }
+        }
+
+        /** Delete account: nothing that an app stored is in memory any more, and nothing waits for the write loop. A write that runs ends first. */
+        public void forget()
+        {
+            lock (appDataCache)
+            {
+                foreach (MiniAppDataCache madc in appDataCache.Values.SelectMany(tables => tables.Values))
+                {
+                    lock (madc) { madc.firstRequestWrite = 0; }
+                }
+                appDataCache.Clear();
             }
         }
 

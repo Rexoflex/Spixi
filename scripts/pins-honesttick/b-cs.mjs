@@ -73,7 +73,7 @@
 import { createHash } from 'node:crypto';
 import { agentBack, threadsBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
-const SP_LINES = 1800, SCP_LINES = 9863;
+const SP_LINES = 1519, SCP_LINES = 9863;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
   spCode: '4bd8e006b64797a4f473747fa05ca40c1387eae6cb6280e2d076a189a72acf42',   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based by revfix13 (P179) after its diff: one line, the answer to a request is noted before its write; was dd2e95cd6185… · re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */

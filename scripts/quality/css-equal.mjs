@@ -15,8 +15,9 @@
  * Exit: 0 = equal · 1 = a difference, a new file or a deleted file · 2 = usage, git or tokenizer error (never a pass).
  * It does not say that a comment is true, and it does not read a custom property the way a page script would. */
 import { spawnSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { tokenize } from '@csstools/css-tokenizer';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -119,6 +120,10 @@ function main(argv) {
   return bad ? 1 : 0;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+function invokedDirectly() {
+  try { return Boolean(process.argv[1]) && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); } catch { return false; }
+}
+
+if (invokedDirectly()) {
   try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error('css-equal: ' + e.message); process.exitCode = 2; }
 }

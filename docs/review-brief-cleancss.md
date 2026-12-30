@@ -24,6 +24,7 @@ Run from the repo root (after `npm ci`): `node scripts/quality/css-equal.mjs --b
 | `7c256bac` | shared parts (sheets, buttons, chips, avatars) and the mini app pages |
 | `524ef304`, `4da9ab9b` | the comments after review rounds 1 and 2 |
 | `a298427c` | values of three pins (§ 3) |
+| the last script commit | `css-equal` starts through a linked path too, like the other checks |
 
 The whole branch: `--base 209d6fa5 --head HEAD` → `RESULT EQUAL`. All 80 files: 22,562 → 19,686 lines; comment lines 6,767 → 3,768. A new CSS comment is wrapped at 112 characters.
 

@@ -68,7 +68,8 @@
 }
 
 
-/* The same card on the Iris ground, for a mark on <html> and for a mark on a descendant. */
+/* The card on the Iris ground. For a mark on <html> the end of this file replaces it; only a mark on a
+   descendant still takes this fill. */
 :root:not([data-theme='dark'])[data-chat-ground='gradient'] .c-sysnotice__card,
 :root:not([data-theme='dark']) [data-chat-ground='gradient'] .c-sysnotice__card {
   background: var(--surface-notice-card); /* the same role as the base card rule */

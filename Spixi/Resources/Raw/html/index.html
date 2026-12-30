@@ -1507,7 +1507,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 /* Selected: a pale fill, the action ink and an outline, which tells it from a tonal button with the same fill.
    The pressed state keeps the fill and changes only the outline, because the pressed outline on the pressed
-   fill is under 3:1 in dark. This plain pair on the fill reads 4.73 at rest, 6.28 hover, 9.67 pressed in light;
+   fill is under 3:1 in dark. The outline on the fill reads 4.73 at rest, 6.29 hover, 9.68 pressed in light;
    5.47, 3.44, 8.62 in dark. Hover and pressed have the same :not() chain, or hover would win over pressed.
    :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {
@@ -6398,7 +6398,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
   align-self: flex-end;                      /* BOTTOM */
   height: 96px;
   width: auto;
-  max-width: 42%;                            /* replaced at the end of this file */
+  max-width: 42%;                            /* replaced at the end of this file, on desktop by the 38 % below */
   object-fit: contain;
   object-position: bottom right;             /* RIGHT — and stays cornered when capped */
   margin-inline-end: calc(-1 * var(--spacing-12));   /* replaced at the end of this file */

@@ -136,9 +136,9 @@
   inset: 0;
   display: block;
 }
-/* The size of a pattern in a tile, for a pattern without a rule of its own below. It must keep the shape of the
-   drawing (width to height): in a square cell the mask is fitted and centred, and the tile shows bands with
-   gaps. */
+/* The size of a pattern in a tile, for a pattern without a rule of its own (below, or in chat-pattern.css). It
+   must keep the shape of the drawing (width to height): in a square cell the mask is fitted and centred, and
+   the tile shows bands with gaps. */
 .c-settings-swatch .c-settings-swatch__canvas::before {
   -webkit-mask-size: 110px 191px;
   mask-size: 110px 191px;

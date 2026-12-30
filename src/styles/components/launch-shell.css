@@ -147,12 +147,11 @@
    (launch-shell.js). */
 .c-launch__illo-img {
   display: block;
-  /* It is square, its height is the measure and the width follows, so flex-shrink makes it smaller as a whole.
-     */
+  /* It is square, its height is the measure and the width follows, so flex-shrink makes it smaller as one. */
   flex: 0 1 auto;
   min-height: 0;
   height: min(58vw, 232px);         /* sanctioned: art measure on the 419px frame */
-  max-height: min(40vh, var(--launch-art-room, 40vh));   /* one size for all slides, when --launch-art-room is set */
+  max-height: min(40vh, var(--launch-art-room, 40vh));   /* one size for all slides, when --launch-art-room is set (no page sets it now) */
   width: auto;
   max-width: 100%;
   aspect-ratio: 1 / 1;

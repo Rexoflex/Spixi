@@ -1776,8 +1776,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-account .c-settings__row-label--stack { padding-inline-start: calc(30px + var(--spacing-16)); }
 .c-account .c-settings__row-sub { margin-top: 2px; }
 /* With a mouse the hover of the Account rows is one quiet neutral step (--surface-account-row-* in tokens.css).
-   On desktop the press fill, which reads --surface-press-row*, is halved here. The selected row has its rule in
-   settings.html. */
+   On desktop the press fill, which reads --surface-press-row*, is about half as strong here. The selected row
+   has its rule in settings.html. */
 @media (hover: hover) and (pointer: fine) {
   .c-account .c-settings__row:not(.c-settings__row--static):not([aria-current="true"]):hover { background-color: var(--surface-account-row-hover); }   /* a selected row keeps its tone under the mouse */
 }
@@ -1956,7 +1956,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 /* Selected: a pale fill, the action ink and an outline, which tells it from a tonal button with the same fill.
    The pressed state keeps the fill and changes only the outline, because the pressed outline on the pressed
-   fill is under 3:1 in dark. This plain pair on the fill reads 4.73 at rest, 6.28 hover, 9.67 pressed in light;
+   fill is under 3:1 in dark. The outline on the fill reads 4.73 at rest, 6.29 hover, 9.68 pressed in light;
    5.47, 3.44, 8.62 in dark. Hover and pressed have the same :not() chain, or hover would win over pressed.
    :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {
@@ -3709,12 +3709,11 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
    (launch-shell.js). */
 .c-launch__illo-img {
   display: block;
-  /* It is square, its height is the measure and the width follows, so flex-shrink makes it smaller as a whole.
-     */
+  /* It is square, its height is the measure and the width follows, so flex-shrink makes it smaller as one. */
   flex: 0 1 auto;
   min-height: 0;
   height: min(58vw, 232px);         /* sanctioned: art measure on the 419px frame */
-  max-height: min(40vh, var(--launch-art-room, 40vh));   /* one size for all slides, when --launch-art-room is set */
+  max-height: min(40vh, var(--launch-art-room, 40vh));   /* one size for all slides, when --launch-art-room is set (no page sets it now) */
   width: auto;
   max-width: 100%;
   aspect-ratio: 1 / 1;
@@ -4082,9 +4081,9 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   inset: 0;
   display: block;
 }
-/* The size of a pattern in a tile, for a pattern without a rule of its own below. It must keep the shape of the
-   drawing (width to height): in a square cell the mask is fitted and centred, and the tile shows bands with
-   gaps. */
+/* The size of a pattern in a tile, for a pattern without a rule of its own (below, or in chat-pattern.css). It
+   must keep the shape of the drawing (width to height): in a square cell the mask is fitted and centred, and
+   the tile shows bands with gaps. */
 .c-settings-swatch .c-settings-swatch__canvas::before {
   -webkit-mask-size: 110px 191px;
   mask-size: 110px 191px;

@@ -76,7 +76,7 @@
   align-self: flex-end;                      /* BOTTOM */
   height: 96px;
   width: auto;
-  max-width: 42%;                            /* replaced at the end of this file */
+  max-width: 42%;                            /* replaced at the end of this file, on desktop by the 38 % below */
   object-fit: contain;
   object-position: bottom right;             /* RIGHT — and stays cornered when capped */
   margin-inline-end: calc(-1 * var(--spacing-12));   /* replaced at the end of this file */

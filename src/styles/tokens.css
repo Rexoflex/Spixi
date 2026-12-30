@@ -1516,7 +1516,7 @@
   --surface-wash-on-hero: rgba(255, 255, 255, 0.12);
   --surface-bubble-sent-quote: var(--surface-wash-on-hero);   /* the box of a quote on my own bubble; darker on the colours where white on this wash is under 4.5:1 */
   --surface-wash-on-hero-pressed: rgba(255, 255, 255, 0.18);
-  --surface-wash-on-hero-strong: rgba(255, 255, 255, 0.24);   /* the pressed action circle of the wallet hero, and the hover in a code block on a sent bubble */
+  --surface-wash-on-hero-strong: rgba(255, 255, 255, 0.24);   /* the pressed action circle of the wallet hero, and the pressed Copy button of a code block on a sent bubble */
   --outline-on-hero: rgba(255, 255, 255, 0.30);   /* the edge of a code chip or code block on a sent bubble; nothing else reads it */
   --surface-wash-on-success: rgba(0, 0, 0, 0.08);
   --surface-wash-on-success-pressed: rgba(0, 0, 0, 0.14);
@@ -1970,7 +1970,7 @@
   --gradient-chat: linear-gradient(150deg, #99DAC6 0%, #7AB2DA 48%, #8F88D7 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.1536;  /* white lines on a vivid ground need more strength */
-  --chat-pattern-tile-max: 0.8;   /* the lines are strong on this ground, so the boost of a tile stops at 0.8 */
+  --chat-pattern-tile-max: 0.8;   /* the lines are strong on this ground, so the boost of a tile stops at 0.8 (0.64 on desktop) */
   --surface-select-row-gap: #6EA2D5;
   --outline-select-ring: #2B47A9;   /* the ring of a jumped-to message: a deeper blue, 3.02:1 on the band; #3050BD would give 2.59 */
   --surface-bubble-sent: #7844BB;
@@ -2072,7 +2072,8 @@
   --chat-glow-a: 1, 26, 43; --chat-glow-b: 7, 15, 51; --chat-dunes-k: 1.2;
 }
 /* A preview tile must not inherit from the ground of the page: where its own rule is silent, it takes the value
-   of <html>. Only the light Aurora ground lowers the cap, so every other tile resets it here. */
+   of <html>. Of the grounds only light Aurora lowers the cap, so every other tile resets it here. Desktop has
+   its own caps and its own reset below. */
 :root:not([data-theme='dark']) [data-chat-ground]:not([data-chat-ground='aurora']) {
   --chat-pattern-tile-max: 1;
 }

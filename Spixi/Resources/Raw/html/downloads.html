@@ -1830,8 +1830,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-account .c-settings__row-label--stack { padding-inline-start: calc(30px + var(--spacing-16)); }
 .c-account .c-settings__row-sub { margin-top: 2px; }
 /* With a mouse the hover of the Account rows is one quiet neutral step (--surface-account-row-* in tokens.css).
-   On desktop the press fill, which reads --surface-press-row*, is halved here. The selected row has its rule in
-   settings.html. */
+   On desktop the press fill, which reads --surface-press-row*, is about half as strong here. The selected row
+   has its rule in settings.html. */
 @media (hover: hover) and (pointer: fine) {
   .c-account .c-settings__row:not(.c-settings__row--static):not([aria-current="true"]):hover { background-color: var(--surface-account-row-hover); }   /* a selected row keeps its tone under the mouse */
 }
@@ -1970,7 +1970,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 
 /* Selected: a pale fill, the action ink and an outline, which tells it from a tonal button with the same fill.
    The pressed state keeps the fill and changes only the outline, because the pressed outline on the pressed
-   fill is under 3:1 in dark. This plain pair on the fill reads 4.73 at rest, 6.28 hover, 9.67 pressed in light;
+   fill is under 3:1 in dark. The outline on the fill reads 4.73 at rest, 6.29 hover, 9.68 pressed in light;
    5.47, 3.44, 8.62 in dark. Hover and pressed have the same :not() chain, or hover would win over pressed.
    :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {

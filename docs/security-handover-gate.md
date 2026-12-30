@@ -3334,3 +3334,11 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; of `bub2` the copies for the share window stand in the cache folder that Delete account empties, and the photos in the gallery or in a folder are the user's own copies | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session cleancss (`cleancss`, #3511–#3513) — comments of the styles; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `scripts/quality/css-equal.mjs` (new) | none in the app: it runs `git show` and `git diff` on the given range and compares CSS tokens; writes nothing | **ours, safe:** read only |
+| All CSS files of `src/styles` and the built pages | none: comments only (`quality/css-equal.mjs`) | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

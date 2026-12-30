@@ -1542,3 +1542,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3472 | The leftovers of `u-tabular`, the recorded comment words, the test tools, the values; no limit raised. |
 | #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
 | #3474 | The review. |
+
+### Clean styles for the reviewer: the comments of `src/styles` (`cleancss`, 2026-12-30, #3511–#3513, L493, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3511 | Comments only, all CSS files; the proof is `scripts/quality/css-equal.mjs`; dead rules stay; generated words change in the generator. |
+| #3512 | 🟡 The size claim of the lean package: 15 %, was 25 %. |
+| #3513 | The review: two rounds, 0 MAJOR; the last points mended in the words of the reader. |

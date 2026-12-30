@@ -1396,7 +1396,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .c-settings__ignored-row .c-button { flex: none; }
 
@@ -1579,9 +1578,8 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   line-height: 1.15;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.5px;
-  font-feature-settings: "tnum" 1;
 }
-.c-settings-dl__total { color: var(--text-neutral-02); font-size: 15px; line-height: 1.3; font-feature-settings: "tnum" 1; }
+.c-settings-dl__total { color: var(--text-neutral-02); font-size: 15px; line-height: 1.3; }
 .c-settings-dl__bar {
   display: flex;
   gap: 2px;
@@ -1611,7 +1609,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-02);
   font-size: 13px;                  /* sanctioned: the render's legend */
   line-height: 1.4;
-  font-feature-settings: "tnum" 1;
 }
 .c-settings-dl__legend > span::before {
   content: "";
@@ -1710,7 +1707,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: 14px;
   line-height: 1.3;
   font-weight: var(--font-weight-semibold);
-  font-feature-settings: "tnum" 1;
 }
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__grid:first-child,
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__files:first-child { margin-block-start: var(--spacing-16); }
@@ -1801,7 +1797,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: 11px;                  /* sanctioned: the render's size badge */
   line-height: 1.4;
   font-weight: var(--font-weight-semibold);
-  font-feature-settings: "tnum" 1;
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -2053,7 +2048,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-contrib__name {
   font-size: 15px;
   line-height: 1;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
 }
 .c-settings-contrib__spark {
@@ -2119,7 +2114,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-size: 15.5px;
   line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
 }
 .c-settings-contrib__credit-who {
   color: var(--text-neutral-02);
@@ -2254,7 +2249,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-about__version-num {
   color: var(--text-accent);
   font-weight: var(--font-weight-semibold);
-  font-feature-settings: "tnum" 1;
 }
 /* ONE entrance (the glass-card precedent): the band's gradient drifts into place while the icon settles .92 → 1;
    createSettingsAbout sets `data-held` after it (or its backstop), so a re-layout never replays it; reduced motion =
@@ -2321,7 +2315,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   flex-direction: column;
   gap: var(--spacing-2);
 }
-.c-settings-links__label { font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.c-settings-links__label { font-weight: var(--row-title-weight); overflow-wrap: anywhere; }
 /* ★ S12 B (r1 R2 NIT): a label that sits straight in a row (the dev-seed rows, the static link rows) still takes the
    free width, so the trailing chevron stays at the edge; in the tiled rows the text column carries flex: 1 */
 .c-settings-links__row > .c-settings-links__label { flex: 1; }
@@ -3351,6 +3345,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
     ['phonefont', 'Android: the font of the phone in Spixi; off = Roboto, as before — flagPhoneFont (next start)'],
     ['seennow', 'Chats: a message counts as read when the chat is really on the screen: again after a return and after the app lock, not under another page; off = one look is enough — flagSeenNow (next start)'],
     ['agentwork', 'Agent chats: "Working" and Stop; off = nothing is said to an agent, and only its messages count — flagAgentWork (next start)'],
+    ['albumgeo', 'Chats: an album that comes in has its full size from the first photo on; off = the bubble grows with each photo — flagD2AlbumGeo (next start)'],
+    ['avatarheal', 'After a restore each contact is asked for the picture, and who answers gets the own one; a chat with no picture asks one time a day; off = nothing is asked or sent — flagAvatarHeal (next start)'],
   ];
   const RESET_QUIET_MS = 1000;   // ★ S19 F8 (#1371): taps on Reset moment sheets inside this window after one are ignored
   let lastResetAt = -1e9;

@@ -1360,7 +1360,7 @@
   --row-time-size: 12px;                              /* ★ Session J (walk A7 "the chats-row timestamp still reads huge"): MEASURED on the reference screenshots — digit height TG 21–22 px · WA 28 · ours 25 at 14 CSS; TG's row time is ≈12 CSS on this phone. Reversal = var(--font-size-body-sm) (14) */
   --row-time-line-height: 16px;                       /* reversal = var(--line-height-body-sm) (20) */
   --tx-name-size: 15px;                               /* was var(--font-size-body-lg) = 18 mobile */
-  --tx-name-weight: var(--font-weight-semibold);      /* was regular (#277) */
+  --tx-name-weight: var(--row-title-weight);          /* the names of all lists have one weight */
   --chip-weight: var(--font-weight-medium);           /* ★ #1148 (1) (Damir walk, session 4): 600 → 500 — supersedes #735 P.S. "weight UP" for every c-chip (chats / wallet filters); the selected chip keeps 500, its fill shows the state. Reversal = var(--font-weight-semibold); before #735 = inherited regular */
 
   /* ★ SESSION I — THE GAP CANON (sheets 3a/3b/3c, "canon everywhere"). Four row heights
@@ -1392,9 +1392,6 @@
   --menu-row-h: 40px;                                 /* was var(--size-target-min) = 44 */
   --menu-row-gap: 10px;                               /* was var(--spacing-12) */
   --menu-gap: 4px;                                    /* was var(--spacing-8) */
-
-  /* balance figures: tabular numerals so digits align and don't jitter on update
-     (Sora + Source Sans 3 both ship tnum). Usage: .u-tabular { font-feature-settings: "tnum" 1; } */
 
   /* ★ S11 B (#1262) — illustration set. The inline art (illustrations.js) reads these, so
      one drawing serves both themes; values = the design file's .t-light set. The art's
@@ -1563,6 +1560,27 @@
   --ab-icon-light: rgba(75, 156, 239, .45);
   --ab-icon-deep: rgba(34, 58, 89, .2);
 }
+
+/* the round buttons of the attach sheet: a soft ground and a strong sign, one pair for each action. Each sign has 4.5 : 1 or more on its
+   ground (light: 4.56 at the lowest, dark: 5.56). The four hues of the ramps are the ramp's; pink, teal and the blue are of this sheet. */
+:root {
+  --attach-photo: #decfee; --attach-photo-ink: var(--purple-600);
+  --attach-camera: var(--orange-100); --attach-camera-ink: var(--orange-600);
+  --attach-file: #c9d5ed; --attach-file-ink: #3050bd;
+  --attach-app: #efcbdc; --attach-app-ink: #a3266a;
+  --attach-pay: var(--green-100); --attach-pay-ink: var(--green-700);
+  --attach-request: #c2dcd9; --attach-request-ink: #00695f;
+}
+[data-theme="dark"] {
+  --attach-photo: var(--purple-800); --attach-photo-ink: var(--purple-300);
+  --attach-camera: var(--orange-800); --attach-camera-ink: var(--orange-300);
+  --attach-file: #192853; --attach-file-ink: #98b5fc;
+  --attach-app: #4f1734; --attach-app-ink: #f09bc4;
+  --attach-pay: var(--green-800); --attach-pay-ink: var(--green-300);
+  --attach-request: #0f3632; --attach-request-ink: #6cc9bd;
+}
+/* a button on a photo (the ground is --surface-scrim-strong), under the mouse and pressed; the same in both themes */
+:root { --surface-scrim-pressed: rgba(17, 18, 19, 0.86); }
 
 /* Contextual region override (DECISIONS.md #20): hero screens repaint the top
    region by reassigning region tokens in scope — components underneath don't change. */

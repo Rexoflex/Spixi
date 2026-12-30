@@ -1,4 +1,4 @@
-/* ★ S19 F6 (AA-LINK, Damir 2026-10-12) — the mini-app link fetch's failure REASON for a request exception, PURE (executed by
+/* The mini-app link fetch's failure REASON for a request exception, PURE (executed by
  * scripts/csh, S19FetchTests.cs). MiniAppManager.fetchWithReason calls it from its HttpRequestException catch.
  *
  *   · an HTTP status came back (EnsureSuccessStatusCode, GetByteArrayAsync on a non-2xx) → `http`

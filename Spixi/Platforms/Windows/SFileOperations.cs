@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -7,6 +8,7 @@ using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Storage;
 using IXICore.Meta;
 using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
 using SPIXI;
 
 namespace Spixi
@@ -34,6 +36,33 @@ namespace Spixi
          *  pick the file in Spixi's own folder, and the saver empties its target before it reads. */
         public static Task<string> shareBackup(string filepath, string title) => saveAs(filepath, true);
         public static Task<string> savePhoto(string filepath, string name) => saveAs(filepath, true);
+        public const string PhotoCaps = ",savePhoto,savePhotos,sharePhotos";
+
+        /** One question for a folder, then all photos into it; nothing that is there is written over. A cancel = (0, 0). */
+        public static async Task<(int done, int failed)> savePhotos(List<(string path, string name)> files)
+        {
+            FolderPickerResult picked = await FolderPicker.Default.PickAsync(CancellationToken.None);
+            if (picked.IsCancelled) return (0, 0);
+            picked.EnsureSuccess();
+            string folder = picked.Folder.Path;
+            return await Task.Run(() =>
+            {
+                int done = 0;
+                foreach (var f in files)
+                {
+                    try { S11MediaRules.copyInto(folder, f.path, f.name); done++; }
+                    catch (Exception e) { Logging.warn("A photo was not saved (" + e.GetType().Name + ")"); }
+                }
+                return (done, files.Count - done);
+            });
+        }
+
+        /** The share window of Windows; what the other app does is not reported. */
+        public static async Task<(int done, int failed)> sharePhotos(List<(string path, string name)> files)
+        {
+            await Share.Default.RequestAsync(new ShareMultipleFilesRequest { Files = files.ConvertAll(f => new ShareFile(f.path)) });
+            return (files.Count, 0);
+        }
 
         /* ★ S12 D (#1266 candidate): the platform "Save as" for C#'s own file → S11MediaRules.SaveOk | SaveCancel | SaveFail.
          *   · the source opens SHARE-TOLERANT (read; others may keep it open for read / write / delete) — File.OpenRead

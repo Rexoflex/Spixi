@@ -157,10 +157,10 @@
           <div class="hero__balance">
             <div class="hero__balance-label">Available Balance</div>
             <div class="hero__amount-row">
-              <div class="hero__amount u-tabular">923,852.00 <span class="unit">IXI</span></div>
+              <div class="hero__amount">923,852.00 <span class="unit">IXI</span></div>
               <button class="hero__eye" id="eye" aria-label="Hide balance"></button>
             </div>
-            <div class="hero__fiat u-tabular">$1,845.62</div>
+            <div class="hero__fiat">$1,845.62</div>
           </div>
           <div class="hero__actions">
             <button class="quick-action quick-action--primary"><span class="quick-action__circle" id="qa-send"></span>Send</button>
@@ -421,7 +421,7 @@
   reqBody.append(reqActions);
   req.append(reqBody);
   const reqTime = document.createElement('span');
-  reqTime.className = 'contact-request__time u-tabular';
+  reqTime.className = 'contact-request__time';
   reqTime.textContent = window.Spixi.formatChatTimestamp(at(2 * H));
   req.append(reqTime);
   list.append(req);

@@ -7,7 +7,7 @@ using System.Text;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ #1148 (4) (Damir: "not a number but a heart in a neutral or very light blue circle") — WHO REACTED TO MY MESSAGE
+    /// WHO REACTED TO MY MESSAGE
     /// SINCE I LAST OPENED THE CHAT, kept on this device.
     ///
     /// Set by StreamProcessor (msgReaction: a like / tip on MY message, from someone else, chat not open —
@@ -15,7 +15,7 @@ namespace SPIXI.Meta
     /// read by HomePage for the chats-row push (`addChat`'s 13th arg, the heart). Never a count: the Unread chip and every
     /// badge read the unread count only.
     ///
-    /// Storage (the SSightingStore #1116 shape): ONE app preference string, the flagged ADDRESSES joined by ',' (base58
+    /// Storage (the shape of SSightingStore): ONE app preference string, the flagged ADDRESSES joined by ',' (base58
     /// carries no ','), oldest first, capped at <see cref="CAP"/> (the oldest flag goes first). A fixed key, an
     /// app preference — never a <c>spixi.*</c> WebView key; the addresses never cross the bridge (the shell gets a bool on a
     /// row it already has). Wiped with the account (<see cref="clearAll"/>), forgotten with the contact

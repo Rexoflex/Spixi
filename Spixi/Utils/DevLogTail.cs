@@ -1,17 +1,17 @@
-/* ★ 7b (#1222, AND-47) — DEV-ONLY: Core's log FILE mirrored to logcat on Android.
+/* DEV-ONLY: Core's log FILE mirrored to logcat on Android.
  *
- * THE MECHANISM (Ixian-Core @097341a, Meta/Logging.cs): with the console mirror ON, `log_internal` sets
+ * Why (Ixian-Core, Meta/Logging.cs): with the console mirror ON, `log_internal` sets
  * Console.ForegroundColor for a warn / error line BEFORE Console.WriteLine, Debug.WriteLine and the file write, inside one
  * try — on Android that setter throws PlatformNotSupportedException and the WHOLE line is lost from logcat AND from the
- * file. So the dev build keeps the console mirror OFF (App.xaml.cs) and this tail copies `<folder>/ixian.log` (Logging.cs:62
- * `logfilename`, :111 the path; Core rolls it on start and on size, :331-390) to logcat instead.
+ * file. So the dev build keeps the console mirror OFF (App.xaml.cs), and this tail copies `<folder>/ixian.log`
+ * (Core's `logfilename`; Core rolls it on start and on size) to logcat instead.
  *
  * One background thread per process (never stops), a poll every PollMs: open the file (FileShare.ReadWrite | Delete — Core
  * holds it open for writing), read from the last offset to the end, hand each COMPLETE line to Android.Util.Log.Info
  * ("DOTNET", line). A file SHORTER than the offset = Core rolled it → read the new one from 0. Never throws out.
  * The pure rules (startOf, takeLines) compile under SPIXI_DEV_COEXIST (scripts/csh executes them: Run.cs "logtail:");
  * the thread under SPIXI_DEV_COEXIST && ANDROID only. A STORE build compiles nothing of this file.
- * SECURITY (handover gate): dev builds only; logcat gets exactly the lines Core already writes to the app-private file. */
+ * SECURITY: dev builds only; logcat gets exactly the lines Core already writes to the app-private file. */
 #if SPIXI_DEV_COEXIST
 using System;
 using System.Collections.Generic;

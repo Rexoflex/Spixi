@@ -1460,3 +1460,85 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
 | #3373 | One walk: 16 cards in five parts, about 95 minutes. |
 | #3374 | The review. |
+
+### Bubbles 2: the album, the photo in full screen (`bub2`, 2026-12-29, #3141–#3144, L462, packet P174) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3141 | 🟡 An album has its size from the first photo on (120 s, live only, switch `flagD2AlbumGeo`); one button, then one ring. |
+| #3142 | 🟡 The photo in full screen: each action names the photo on the screen; Android 10+ saves into the gallery album "Spixi"; Android 9 and older: one photo with "Save as", "Share all"; iPhone: Share only. |
+| #3143 | Event lines with a face; agent answers in line with the message field; colours of the attach sheet; an own block of code in the chats list; the menu clear of its button; a reaction makes no card narrower. |
+| #3144 | The review. |
+
+### The pictures of the contacts after a restore; the name of a member in a private group (`avatarheal`, 2026-12-29, #2971–#2974, L449, packet P163) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2971 | One time after the restore of an account backup the app asks each approved 1:1 contact for his picture, one in a pass of the node's loop; a chat with no picture asks at most one time a day. Switch `flagAvatarHeal`. |
+| #2972 | 🟡 The own picture goes only to a contact who answered: Core repeats a message without a receipt every 2.5 seconds. |
+| #2973 | A name with the shape of an address is no name, on reading in a private group that shows its members, and in `createGroup`. |
+| #2974 | The review. |
+
+### smooth1 (2026-12-29, #3391–#3394, L481, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3391 | 🟡 The format bar that rises with the field is not in the branch: stopped after the last review round. |
+| #3392 | One function for a part that opens in its place (`unfold.js`); the tapped row stays as far as the page can scroll. |
+| #3393 | The names of all lists: weight 500 by `--row-title-weight`. Digits of one width only where a number runs or is typed: one rule in `base.css`. |
+| #3394 | The review. |
+
+### The list of threads and channels (`selector2`, 2026-12-29, #3441–#3443, L486, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3441 | 🟡 The bar opens: one list (`title-panel.js`) for threads and channels; phone: bar and list are one piece; computer: a card. |
+| #3442 | 🟡 First page of a thread, no security notice in a thread; the line about the main chat waits until the page is seen; "App invite"; the torch; 12 agent texts. |
+| #3443 | The review. |
+
+### Clean C# for the reviewer: Settings and Backup (`clean8`, 2026-12-29, #3421–#3423, L484, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3421 | Comments of `SettingsPage` say what, why and the one warning; the work of 8 words of its `onNavigating` in named methods (the chain stays); `backupAccount()` answers one of three words, no flag. |
+| #3422 | 🟡 `ixian:changepass:` and the branches with a `return` stay in the chain. The proofs: `dispatch-run --class SettingsPage`, `backup-run`, pin `pins-clean8/a-chain`. A refused backup has no walk step. |
+| #3423 | The review. |
+
+### Clean C# for the reviewer: the comments of `SpixiContentPage.cs` (`clean2`, 2026-12-29, #3401–#3402, L482, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3401 | Comments only, proved by the token stream; a map at the class head; six smoke rows read code (or the new words) in place of history comments; three review rounds, 1 MINOR and 2 NIT recorded. |
+| #3402 | A fourth review round by Damir's word in the work session: the three recorded sentences are mended; the round is clean, one NIT recorded. |
+
+### Clean C# for the reviewer: the start, the lock and `App` (`clean3`, 2026-12-29, #3411–#3412, L483, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3411 | WORDS only: the comments of `LaunchPage*`, `LockPage` and `App.xaml.cs` say what and why; each latch says when it is set and cleared; the warnings of the lock, the password parses and the restore stay. The token proof for each commit. Hashes and neighbour lines of three pins have their new words. |
+| #3412 | The review. |
+
+### Clean C# for the reviewer: four shared files and ten pages (`clean4`, 2026-12-29, #3381, L480, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3381 | WORDS only: the comments of `Utils.cs`, `iOSWebViewHandler.cs`, `WebViewRenderer.cs`, `VoIPManager.cs` and ten pages say what and why; the token proof for each commit. Four hashes that hold comments have one new value; the words that a pin or `gate-diff` reads are kept. The review. |
+
+### Clean C# for the reviewer: comments of the small files (`clean6`, 2026-12-29, #3431–#3432, L485, no packet) — in force when Damir merges
+
+| Row | What it rules |
+|---|---|
+| #3431 | Comments only, 100 files of `Utils`, `Meta`, `Network`, `Data`, `MiniApps`, `VoIP`, `Interfaces`; the token proof; what is not done and why. |
+| #3432 | The review: four rounds, 2 → 1 → 0 → 0 MAJOR; 2 MINOR and 2 NIT of the last round recorded; the cost. |
+
+### Clean C# for the reviewer: the comments of `HomePage.xaml.cs` (`clean9`, 2026-12-29, #3451–#3452, L487, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3451 | Comments only, proved by the token stream; a map at the class head; the nine hook lines and three comments that a check reads keep their words; two checks read code in place of a comment word. |
+| #3452 | The review: clean at round 4 (MAJOR 1, 0, 0, 0); three NIT recorded. |
+
+### Clean C# for the reviewer: the comments of the chat page (`clean10`, 2026-12-29, #3461–#3462, L488, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3461 | The comments of `SingleChatPage.xaml.cs` say what, why and the one warning; a map of the file; no code token changed; hook lines and one file-write tail are not touched; pins that read comment words have new anchors. |
+| #3462 | The review: CLEAN at round 4; cost over the target. |
+
+### Merge train 13 (`train13`, 2026-12-30, #3471–#3474, L489, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3471 | `bub2`, `avatarheal`, `smooth1`, `selector2`, `clean8`, `clean2`, `clean3`, `clean4`, `clean6`, `clean9`, `clean10` in one branch on train 12: 21 Developer rows, 78 switches; no line of C# code by the train. |
+| #3472 | The leftovers of `u-tabular`, the recorded comment words, the test tools, the values; no limit raised. |
+| #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
+| #3474 | The review. |

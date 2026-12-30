@@ -49,7 +49,7 @@ export function setScrollLatestCount(el, count, strings = getStrings()) {
   }
   if (!badge) {
     badge = document.createElement('span');
-    badge.className = 'c-scroll-latest__badge u-tabular';
+    badge.className = 'c-scroll-latest__badge';
     badge.setAttribute('aria-hidden', 'true'); // count lives in the button label
     el.append(badge);
   }

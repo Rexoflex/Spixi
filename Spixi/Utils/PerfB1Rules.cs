@@ -1,14 +1,13 @@
-/* ★ perfb1 (Speed batch 1a, #1312 rule 1, P38–P41) — the PURE half of the four runtime switches: the one [FLAGS] line,
- * the dev switch names and the dev verb map (★ fixb1 item 7: the opt-in rule (a stored 1 in dev mode) is gone — SpareKeepShortSleep
- * takes S16PassRules.effectiveFlag like the other three). No MAUI, no Core type: the harness runs it
- * (scripts/csh/PerfB1FlagsTests.cs). SpixiFlags.init reads the preferences; DevPage stores them (the safety switches' rules). */
+/* The PURE half of the four runtime speed switches: the one [FLAGS] line, the dev switch names and the dev verb map
+ * (all four take S16PassRules.effectiveFlag). No MAUI, no Core type: the harness runs it
+ * (scripts/csh/PerfB1FlagsTests.cs). SpixiFlags.init reads the preferences; DevPage stores them. */
 using System;
 
 namespace SPIXI
 {
     public static class PerfB1Rules
     {
-        /** The one start line of this batch: fixed words and 0|1 only. */
+        /** The one start line of these four switches: fixed words and 0|1 only. */
         public static string flagsLine(bool warmIdle, bool spareRearm, bool spareKeep, bool noEmptyDetail)
         {
             return "[FLAGS] warmidle=" + b(warmIdle) + " sparerearm=" + b(spareRearm) + " sparekeep=" + b(spareKeep)

@@ -32,7 +32,7 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
     folders: where(/["(|\/]fonts\/|fonts\.xml|fonts_customization/g) === 'PhoneFontRules.cs' && RU.includes('@"\\A/(system|system_ext|product|vendor)/fonts/'),
     once: PF.includes('private static readonly Lazy<string> block = new(find);') && count(PF, 'find') === 2 && PF.includes('if (PhoneFontFlags.On && !block.IsValueCreated) Task.Run(() => block.Value);'),
     start: count(WV, 'public SpixiWebviewRenderer2(Context context) : base(context) { PhoneFont.warm();') === 1 && where(/\bPhoneFont\.warm\(/g) === 'WebViewRenderer.cs',
-    oneSwitch: where(/\bPhoneFontFlags\s*\.\s*On\b/g) === 'PhoneFont.cs,PhoneFont.cs' && count(rd('Spixi/Utils/SpixiFlags.cs'), 'AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); bool dev = false;') === 1,
+    oneSwitch: where(/\bPhoneFontFlags\s*\.\s*On\b/g) === 'PhoneFont.cs,PhoneFont.cs' && count(rd('Spixi/Utils/SpixiFlags.cs'), 'AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); AlbumGeoFlags.read(); AvatarHealFlags.read(); bool dev = false;') === 1,
   });
 
   const PFraw = raw('Spixi/Platforms/Android/PhoneFont.cs'), store = PFraw.replace(/^#if SPIXI_DEV_COEXIST\r?\n[\s\S]*?^#endif/gm, ''), probe = (/const string Probe = """([\s\S]*?)""";/.exec(PFraw) || ['', ''])[1];
@@ -54,6 +54,6 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
   const rows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), at = rows.findIndex(([n]) => n === 'phonefont'), last = rows[at] || ['', ''];
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
   row('f4', 'the Developer row: right behind agentthreads, its label names the key', {
-    last: at > 0 && rows[at - 1][0] === 'agentthreads' && rows.filter(([n]) => n === 'phonefont').length === 1, label: last[1].includes('— flagPhoneFont (next start)'), sameNames: names.length === 19 && JSON.stringify(rows.map(([n]) => n)) === JSON.stringify(names),
+    last: at > 0 && rows[at - 1][0] === 'agentthreads' && rows.filter(([n]) => n === 'phonefont').length === 1, label: last[1].includes('— flagPhoneFont (next start)'), sameNames: names.length === 21 && JSON.stringify(rows.map(([n]) => n)) === JSON.stringify(names),
   });
 }

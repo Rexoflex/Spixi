@@ -3280,3 +3280,57 @@ Surface counts: verbs **+0** (one name more in the table of the existing Develop
 | The stores that go with the account | `Chats/*.held` (`ag4`), `file_owners` (`revfix6`), the three sets behind `SPeerRows` (`clean1`) | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session bub2 (`bub2`, #3141–#3144) — the album that keeps its size, the photo in full screen, small looks of the chat (packet P174)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| Save all, Share one, Share all | two verbs `ixian:savePhotos:<ids>`, `ixian:sharePhotos:<ids>`; one push `photosDone`; caps `savePhotos`, `sharePhotos`; log: "photos: the ids were refused", "photos failed: <type>", "The gallery did not take a photo (<type>)", "A photo was not saved (<type>)" | baseline: Save of one photo (`savePhoto`, #1263). **ours, safe:** 1 to 10 message ids, the lookup of the viewer, C#'s own path; no value of the page names a file or a folder (P174 § 1; csh `PhotoViewTests`; pins bub2 C1, C2) |
+| Android: the gallery | writes into `Pictures/Spixi` through MediaStore on Android 10+; no new permission | **ours, safe:** only after a tap on Save; a picture that is there is never read; a half copy is taken back |
+| Windows: a folder of the user | `copyInto` with `CreateNew` | **ours, safe:** never over a file; the name passes `SafeFileName` |
+| Share | copies in `share/` through the FileProvider, as `share()` does (P34) | **ours, safe:** the source is never granted |
+| The first push of a photo names its album | one preference key `flagD2AlbumGeo` (a switch, read only; a stored 0 acts only in dev mode); one text in `ixian.log`: `[FLAGS] albumgeo on=<0 or 1>` | **ours, safe:** the same validated group string as before, one push earlier; what is recorded did not change (csh `the_first_push…`) |
+| The list of the verbs | `docs/bridge-contract.json`: the two new verbs with their one handler; `savePhoto` and `viewImage` are sent by `photo-view.js` now | **ours, safe:** made by `bridge-contract.mjs --write` |
+| Names and sentences in the new lines and in full screen | none | **ours, safe:** text nodes only (pins V7, V9, L1) |
+
+Surface counts: verbs **+2** · pushes **+1** · caps **+3** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+5** (fixed words and a type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations: copies of a photo on this device to the gallery, to a folder that the user picks, or for the share window, each after a tap · switches **+1**.
+
+## Session avatarheal (`avatarheal`, #2971–#2973, rulings 2956, 2965) — the pictures of the contacts after a restore; the name of a member in a private group (packet P163)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The question `getAvatar` to each contact one time after a restore, and the own picture `avatar` to each one who answers | two of Core's messages in a new use (row 1312); no push, no new form. New for a contact with a changed app: the question tells him that this user restored his account a short time ago | baseline: the own picture goes to each contact when it is saved or with the keys; the question goes out only for a group and in a bot room. **ours, safe:** only after a restore, only to approved 1:1 contacts with finished keys, one message in a pass; the own picture not before the contact answered, because Core repeats a message without a receipt every 2.5 seconds (csh `AvatarHealTests`; pins h1, h2) |
+| The question when a 1:1 chat with no picture opens | the same message, at most one time in 24 hours for each contact | **ours, safe:** a contact with no picture can learn that his chat was opened that day; the app already sends him one question in each run when his chat opens (`askCapabilitiesOnce`) |
+| `avatarheal`, `avatarasked`, `avatarown` in `localonly.json` | three values with addresses of contacts, in the file that no system backup takes | **ours, safe:** the first one goes when the round ends; a new account and the restore of a wallet file clear all three; a row of the others with its contact, or at the first question after the round and after its day (`avatarasked`), or when the own picture went out (`avatarown`); the account wipe empties the file |
+| The picture that comes | none new: the case `avatar` of `StreamProcessor` as it is (500,000 bytes, resize) | inherited |
+| `flagAvatarHeal`; `[FLAGS] avatarheal on=`, `[AVATARHEAL] failed (…)` | one preference (a switch, read only; a stored 0 acts only in dev mode); two log lines: fixed words, 0 or 1, the type of an exception | **ours, safe** (pin h3) |
+| The names of the members (`MemberNameRule`) | none; the message `createGroup` holds an empty name where it held an address | **ours, safe:** on reading, a bot room and a group that hides its members are not touched (pins n1 to n3; csh `MemberNameTests`) |
+
+Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · values in `localonly.json` **+3** · log lines **+2** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (two of Core's messages in a new use) · file operations **+0** · switches **+1** · C# files **+5**.
+
+## Session selector2 (`selector2`, #3441–#3443) — the list of threads and channels, the agent texts, the torch (no packet: page code only)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The list under the title | none new: `threads:list`, `threads:open`, `threads:new`, `populateChannelSelector`, `selectChannel`, `chatoverlay` as before | **ours, safe:** names, lines and the text of a room are text nodes only (pins Q3, Q11) |
+| "Thread from {name}" | the name of the contact in a sentence of ours | **ours, safe:** cleaned of direction signs, at most 60 characters, isolated (pin Q11) |
+| The security notice | not in a thread; in the main chat, a group and a room as before | **ours, safe:** a ruling of Damir; pin Q6 |
+| The question for an agent chat | new words; the promise "no extra permissions" is the one of before ("no other rights") | **ours, safe** |
+| The list of the verbs | `docs/bridge-contract.json`: `populateChannelSelector` and `selectChannel` are sent by `chat-channels.js` now | **ours, safe:** made by `bridge-contract.mjs --write` |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session clean8 (`clean8`, #3421–#3423) — Settings and Backup in a cleaner form; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `SettingsPage.onNavigating`: the work of 8 words in named methods (`openDevPage`, `landOnTabThenExit`, `openStorePage`, `openAboutLink`, `openDownload`, `showDownloadInChat`, `deleteDownload`, `switchPaymentAuth`) | none: the 46 tests, their order and the verb contract file are unchanged (`bridge-contract --check`: 200 verbs equal). The `File.Delete` of `deleteDownload` is the one of the branch of before, on the path that `TransferManager.resolveDownloadPath` gives for the name | **ours, safe:** `pins-clean1/dispatch-run.mjs --class SettingsPage`, pin `pins-clean8/a-chain` |
+| `SettingsPage.xaml.cs` and `SettingsPage.MediaWord.cs`: comments only; and four comments of `BackupPage.xaml.cs` | none: no code token changed (`quality/token-equal.mjs`). The line of `wipeEverything` that deletes the `Acc` root (`Directory.Delete`) lost its comment, nothing else | **ours, safe** |
+| `BackupPage.backupAccount`: the answer is one of three words (`BackupResult`), not `true` / `false` and a static flag | none: no key, no log line, no file operation and no text is new; each caller shows the alert of before for the word (`alertBackupNotMade`) | **ours, safe:** `pins-clean8/backup-run.mjs` (50 rows, before and now equal) |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Merge train 13 (`train13`, #3471) — the join of eleven batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch with code has its own section above; the join adds no line of C# code, and five page files lost one CSS class or rule | **ours, safe:** `gate-diff` over the whole branch: 9 items, each has its row |
+| The photo in full screen (`bub2`) beside "read only when seen" (`revfix6`) and the app lock | the view stands in the page of the chat; no new page, no new push for it | **ours, safe:** read; the rule of the chat page holds for it as before |
+| The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; of `bub2` the copies for the share window stand in the cache folder that Delete account empties, and the photos in the gallery or in a folder are the user's own copies | **ours, safe:** each one is emptied by Delete account |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

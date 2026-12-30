@@ -18,7 +18,7 @@ namespace SPIXI
         private static ThemeAppearance activeAppearance = ThemeAppearance.automatic;
         private static string activeTheme = "spixiui";
 
-        // ★ N66 (#385) — the OS theme, resolved. "automatic" means FOLLOW THE OS,
+        // The OS theme, resolved. "automatic" means FOLLOW THE OS,
         // so it must NOT be read off UserAppTheme: App.xaml.cs now keeps that
         // Unspecified for the whole session (a concrete value freezes
         // Application.RequestedTheme, and MAUI then never raises
@@ -35,7 +35,7 @@ namespace SPIXI
         public static bool loadTheme(string name, ThemeAppearance appearance)
         {
             activeAppearance = appearance;
-            applyMacWindowAppearance();   // ★ E-W7: BEFORE isPlatformDark() — an override would otherwise be read back as the OS theme
+            applyMacWindowAppearance();   // BEFORE isPlatformDark() — an override would otherwise be read back as the OS theme
             string appearance_name = appearance switch
             {
                 ThemeAppearance.dark => "dark",
@@ -48,20 +48,17 @@ namespace SPIXI
 
             Preferences.Default.Set("appearance", (int)activeAppearance);
             SpixiLocalization.addCustomString("SpixiThemeName", appearance_name);
-            // ★ Session N (legacy purge): the second carrier, SpixiThemeMode
-            // ("<theme>-<appearance>.css"), is GONE. Its only consumers were the four
-            // legacy documents' `<link href="css/*SL{SpixiThemeMode}">`, deleted with
-            // css/. SpixiThemeName stays — ten redesigned shells read it.
+            // The second carrier, SpixiThemeMode ("<theme>-<appearance>.css"), is gone: nothing reads it.
+            // SpixiThemeName stays: the shells read it.
 
             return true;
         }
 
-        /* ★ E-W7 (#1114 (7), #1118: Damir picked "follow the app theme"). On the Mac the title bar ("Spixi IM") is drawn
-         * in the WINDOW's appearance, which follows macOS — with the app in Light and macOS in Dark the title was white on
-         * the app's light ground (invisible). The window now takes the APP's pick: Light → Light, Dark → Dark, System →
-         * Unspecified (follow macOS, which is what the app does too). Called by loadTheme (boot, every pick, every OS flip
-         * under System) and when the window is created (App.CreateWindow) — at boot loadTheme runs before any window
-         * exists. Mac only; a no-op elsewhere. Never throws. */
+        /* On the Mac the title bar is drawn in the WINDOW's appearance, which follows macOS; with the app in Light and macOS
+         * in Dark the title would be white on the app's light ground. So the window takes the APP's pick: Light → Light,
+         * Dark → Dark, System → Unspecified (follow macOS, as the app does). Called by loadTheme (boot, every pick, every
+         * OS flip under System) and when the window is created (App.CreateWindow): at boot loadTheme runs before any
+         * window exists. Mac only; does nothing elsewhere. Never throws. */
         public static void applyMacWindowAppearance()
         {
 #if MACCATALYST
@@ -138,20 +135,14 @@ namespace SPIXI
             return Color.FromArgb(getBackgroundColorString());
         }
 
-        // Redesigned-shell SCREEN SURFACE (N1/N3 flicker fix). MUST match the shells'
-        // instant-bg (src/shells/*: html{background:#f9fafb} / [data-theme=dark]{#13171b},
-        // mirroring --surface-screen = neutral-10 / neutral-900) so the native frame shown
-        // before the WebView paints is indistinguishable from the shell that follows.
-        // THEME-AWARE by requirement: a hardcoded dark value breaks light mode (the
-        // reported light-mode dark flash). getBackgroundColor() above keeps the LEGACY
-        // launch-blue values for the remaining legacy call sites (WalletSentPage;
-        // Android edge-to-edge REPOINTED to getSurfaceColorString at #334 AND-6);
-        // do not repoint the legacy sites here.
-        // The ACTIVE appearance resolved to the shell theme name ("light"/"dark") —
-        // the single C#-side truth handed to the WebViews (the *SL{SpixiThemeName}
-        // boot substitution and the live "setTheme" push). Shells must NOT re-derive
-        // "auto" from matchMedia — the WebView's prefers-color-scheme can disagree
-        // with the app theme (Damir F5: Account read light while the app was dark).
+        // The SCREEN SURFACE of the shells. MUST match the shells' instant background (src/shells/*:
+        // html{background:#f9fafb} / [data-theme=dark]{#13171b}, the mirror of --surface-screen), so that the native
+        // frame shown before the WebView paints looks like the shell that follows. THEME-AWARE: a fixed dark value
+        // breaks light mode. getBackgroundColor() above keeps the LEGACY launch-blue values for the legacy call sites
+        // (WalletSentPage); do not repoint those here.
+        // The ACTIVE appearance resolved to the shell theme name ("light" / "dark") is the single C#-side truth handed
+        // to the WebViews (the *SL{SpixiThemeName} boot substitution and the live "setTheme" push). Shells must NOT
+        // derive "auto" from matchMedia again: the WebView's prefers-color-scheme can disagree with the app theme.
         public static string getResolvedAppearanceName()
         {
             return getActiveAppearanceString() == "spixiui-light" ? "light" : "dark";
@@ -169,11 +160,11 @@ namespace SPIXI
             return Color.FromArgb(getSurfaceColorString());
         }
 
-        /* ★ AND-7b (#407, Damir F5 2026-08-19): the WALLET HERO surface — the colour the
+        /* The WALLET HERO surface — the colour the
          * home shell actually paints under the status bar while the Wallet tab is open.
          * Mirrors tokens.css --surface-hero: --primary-600 (#3050bd) in light,
          * --primary-800 (#192853) in dark. Both are dark enough to demand LIGHT bar
-         * glyphs, which is the rule Damir set: the wallet and the launch flow always
+         * glyphs, which is the rule: the wallet and the launch flow always
          * carry white glyphs, every other screen follows the app theme.
          * The hero also paints --gradient-hero-overlay on top, which only darkens it —
          * so this base value can never flip the luminance decision the wrong way. */

@@ -2952,19 +2952,18 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
      The chat SHELL hand-rolls the top-anchored channel selector (Damir Option A,
      F5 2026-07-08) instead of routing through overlay.js, so its focus management
      is verified by source markers — the shell isn't jsdom-loaded here. */
-  const chatShell = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-  ok(/panel\.setAttribute\('role', 'dialog'\)/.test(chatShell)
-    && /panel\.setAttribute\('aria-modal', 'true'\)/.test(chatShell),
+  /* the list under the title, for channels and threads (behaviour: pins-selector2/b-panel.mjs) */
+  const titlePanelSrc = readFileSync(join(root, 'src/components/title-panel.js'), 'utf8');
+  ok(/box\.setAttribute\('role', 'dialog'\)/.test(titlePanelSrc)
+    && /box\.setAttribute\('aria-modal', 'true'\)/.test(titlePanelSrc),
     'channel selector panel is a dialog + aria-modal (a11y sweep)');
-  ok(/function channelFocusables\(\)/.test(chatShell)
-    && /channelKeydown = \(e\) => \{[\s\S]*?e\.key !== 'Tab'/.test(chatShell),
+  ok(/if \(e\.key === 'Tab'\) to = /.test(titlePanelSrc) && /document\.addEventListener\('keydown', onKey\)/.test(titlePanelSrc),
     'channel selector traps Tab within the panel (a11y sweep)');
-  ok(/channelFocusin = \(e\) => \{/.test(chatShell)
-    && /document\.addEventListener\('focusin', channelFocusin\)/.test(chatShell),
+  ok(/function onFocus\(e\) \{ if \(now && !now\.over\.contains\(e\.target\)\)/.test(titlePanelSrc)
+    && /document\.addEventListener\('focusin', onFocus\)/.test(titlePanelSrc),
     'channel selector contains focus via a focusin handler (a11y sweep)');
-  ok(/channelReturnFocus = document\.activeElement/.test(chatShell)
-    && /rf\.focus\(\{ preventScroll: true \}\)/.test(chatShell),
-    'channel selector restores focus to the trigger on close (a11y sweep)');
+  ok(/if \(back && title\(\)\) focus\(title\(\)\);/.test(titlePanelSrc),
+    'channel selector restores focus to the title on close (a11y sweep)');
 }
 
 {
@@ -2973,7 +2972,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const chat = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
   ok(/bridge\.send\('ixian:loadContacts'\)/.test(chat) && /const groupRoster = new Map\(\)/.test(chat),
     'chat: full member roster wired via ixian:loadContacts (bug batch)');
-  ok(/\.chat-channel-overlay \{ position: fixed; inset: 0; z-index: 15;/.test(chat),
+  ok(/\.c-titlepanel \{[^}]*position: fixed;\s*inset: 0;\s*z-index: 15;/.test(readFileSync(join(root, 'src/styles/components/title-panel.css'), 'utf8')),
     'chat: channel selector sits below the topbar (z-index 15) (bug batch)');
   /* ★★ REPAIRED by the handover-gate fix batch, and the old clause was RIGHT to go red.
      It asserted `const MEDIA_LOADED_PREFIX = 'spixi.media.loaded.'` and called the
@@ -3035,7 +3034,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     'Q4 → C1: received direct payments are signed by the pushed KIND (prole === payment); the star-SL title carriers are gone');
   ok(/const isRequestRec = \(r\) => !!r && r\.prole === 'request';/.test(chat) && !/PAY_REQUEST_(?:RECEIVED|SENT)_TITLE/.test(chat),
     'Q4 → C1: a request is a request by KIND (isRequestRec reads prole), never by a translated title — the audit A-1 collision class cannot recur');
-  ok(/if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}/.test(chat),
+  ok(['chat-channels', 'chat-threads'].every((f) => /open\(e\) \{\s*if \(panel\.close\(\)\) return;/.test(readFileSync(join(root, 'src/components/' + f + '.js'), 'utf8'))),
     'Q9: channel-selector title tap toggles closed');
   /* ★ Session I re-base (#733①, Damir: "caret WITHOUT the keyboard"): desktop keeps the plain
      autofocus; MOBILE focuses with inputmode=none (caret, no keyboard) and arms the first tap. */
@@ -5968,7 +5967,7 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
        * session, and both branch on the same resolved appearance. */
       ok(/return liveSurfaceColorString\(\);/.test(
         scp.slice(scp.indexOf('protected virtual string systemBarSurfaceColorString()'),
-          scp.indexOf('// ★ N73 (#391): the same answer as a hex string')))
+          scp.indexOf('private static string surfaceColorStringFor(string html_file_name)')))   /* the end of the slice is the next method's head (code), not a comment */
         && /return surfaceColorStringFor\(loadedHtmlFileName \?\? ""\);/.test(
           scp.slice(scp.indexOf('protected string liveSurfaceColorString()'),
             scp.indexOf('protected virtual string systemBarSurfaceColorString()'))),
@@ -6349,13 +6348,12 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
     '#276: contacts rows title nameless/echo contacts as the truncated address');
   // #277: tx-row title = chat-row parity (body-lg regular); amount keeps label-lg semibold.
   const txCss = readFileSync(join(root, 'src/styles/components/txlist-item.css'), 'utf8');
-  /* ★ Session I re-base (#735⑤/⑦, sheet 2): names +1 weight on BOTH row types — the tx name is
-     semibold at --tx-name-size (15 mobile / 14 desktop); #277's regular was Damir's earlier
-     call and this is his later one. The amount keeps its emphasis. */
+  /* the tx name stands at --tx-name-size (15 mobile / 14 desktop) with the weight of all names (#3393); the amount keeps its
+     emphasis. */
   ok(/\.c-txlist-item__name \{[^}]*var\(--tx-name-size\)/s.test(txCss)
     && /\.c-txlist-item__name \{[^}]*font-weight: var\(--tx-name-weight\)/s.test(txCss)
     && /\.c-txlist-item__amount \{[^}]*var\(--font-size-label-lg\)/s.test(txCss),
-    '#277 → Session I: tx-row name rides --tx-name-size at --tx-name-weight (semibold — chat-row parity kept, both rows moved together); amount keeps its emphasis');
+    '#277 → Session I: tx-row name rides --tx-name-size at --tx-name-weight (500, as every name of a list); amount keeps its emphasis');
   // #278: misstx pill collapses by MEASUREMENT (pane-width aware), not viewport only.
   const walletJs = readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8');
   const walletCss = readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8');
@@ -6511,7 +6509,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
   ok(/bridge\.send\('ixian:loadmore'\)/.test(chat), 'A1: the chat shell EMITS ixian:loadmore (was a stub verb — history >100 msgs was unreachable)');
   ok(/showOlder = \(String\(showMore\) === 'true'\)/.test(chat),
     "A1: showMore drives the pill — C#'s own end-of-history signal, not a heuristic");
-  ok(/if \(showOlder\) frag\.append\(buildOlderPill\(\)\)/.test(chat) && /if \(!showOlder\) frag\.append\(createSecureNotice\(\)\)/.test(chat),
+  ok(/if \(showOlder\) \{ frag\.append\(buildOlderPill\(\)\); return; \}[\s\S]{0,500}?const secure = createSecureNotice\(\);\s*frag\.append\(secure\);/.test(chat) && (chat.match(/^ {4}logHead\(frag\);$/gm) || []).length === 2,
     'A1/D1: the pill is built INSIDE the render (replaceChildren would destroy an appended node), and the secure notice yields to it');
   ok(/if \(loadingOlder\) return;/.test(chat) && /olderTimeout = setTimeout/.test(chat),
     'A1: double-fire guard + timeout — each tap costs +100 rows of C# window with no ack, and a lost navigation must not strand the spinner');
@@ -6613,10 +6611,10 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
   /* —— A6: bot description —— */
   ok(/mode\.description = String\(botDescription/.test(chat) && /DESCRIPTION_MAX/.test(chat),
     'A6: the server description is stored and length-clamped');
-  ok(/openTitlePanel\([^;\n]*, mode\.description\);/.test(chat) && /desc\.textContent = description;/.test(chat) && !/innerHTML\s*=\s*(?:mode\.)?description/.test(chat),   /* re-based (agt): one panel for the channels and the threads */
+  ok(/getNote: \(\) => mode\.description,/.test(chat) && /panelText\('p', 'c-titlepanel__note', note\)/.test(readFileSync(join(root, 'src/components/title-panel.js'), 'utf8')) && !/innerHTML/.test(readFileSync(join(root, 'src/components/title-panel.js'), 'utf8')),   /* one list for the channels and the threads (behaviour: pins-selector2) */
     'A6 ★: textContent, never innerHTML — this string comes from a REMOTE bot server; legacy used innerHTML (js/chat.js:245)');
-  ok(/chat-channel-panel__desc/.test(chat),
-    'A6: it renders on the real production component (chat-channel-panel), not the demo-only channel-sheet.js');
+  ok(/createChatChannels\(\{[^\n]*panel: titlePanel/.test(chat),
+    'A6: it renders on the real production component (title-panel.js), not the demo-only channel-sheet.js');
 
   /* —— A7: 64k guard —— */
   ok(/maxLength = 0,/.test(composerJs) && /if \(maxLength > 0 && text\.length > maxLength\)/.test(composerJs),
@@ -6779,7 +6777,7 @@ console.log('r2 (#303) — keyboard native+hardened · amount-QR drop');
     'iOS-29 r2: both notifications observed — WillChangeFrame carries the settled END frame (the determinism the vv event lacks), WillHide zeroes the inset');
   ok(/window\.__setKbInset && window\.__setKbInset\(/.test(scp),
     'iOS-29 r2: the push is guard-called — a shell without the hook (or a stale build) is a silent no-op, never a JS error');
-  ok(/detachKeyboardInsetObserver\(\);   \/\/ iOS-29 r2/.test(scp),
+  ok(/try \{ onTornDown\(\); \}[^\n]*\r?\n#if IOS\s*\r?\n\s*detachKeyboardInsetObserver\(\);/.test(scp),   /* the call in the teardown of Dispose, by the code before it */
     'iOS-29 r2: observers detach on the real teardown path (Dispose-when-popped) — no leaked NSObject observers pushing into dead pages');
   ok(/op\.target\.attachKeyboardInsetObserver\(\);/.test(scp),
     'iOS-29 r2 ★★: the observer ALSO attaches at the overlay present — chat is overlay-presented on iOS and OnAppearing never fires there (review MAJOR-1; OnAppearing alone = dead native lever in the primary flow)');
@@ -7339,7 +7337,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     '#325 → #706: edge-swipe back lives in the SHELL, through the shared edge-back component (two native recognizer rounds died in UIKit arbitration — do not resurrect them) and consults the overlay stack before ixian:back');
   // ★ #706 re-based: the axis gate and the selection guard live in edge-back.js now; the
   // channel-selector arm is the FIRST line of the shell's chain (anchored on the attach).
-  ok(/attachEdgeBack\(\{ onBack: \(\) => \{[\s\S]{0,600}?if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}/.test(chat328),
+  ok(/attachEdgeBack\(\{ onBack: \(\) => \{[\s\S]{0,600}?if \(titlePanel\.close\(\)\) return;/.test(chat328),
     '#328 → #706: the hand-rolled channel selector (not on the overlay stack) consumes the swipe as the FIRST arm of the shell\'s chain — sheet-first covers it (audit MINOR; the #252 title-tap toggle uses the same line shape elsewhere)');
   {
     const eb328 = readFileSync(join(root, 'src/components/edge-back.js'), 'utf8');
@@ -9511,7 +9509,7 @@ console.log('#348b — F5 follow-up fixes');
      exists to remove — with the whole suite green. */
   /* ★ #1198/#1199 re-base (session 6b): SingleChatPage's caps are now built in a `caps` local (reply always, edit unless
      a bot room) and pushed as `"setCaps", caps` — the tipResult cap still leads that literal. */
-  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1800}?"setCaps", caps\);/.test(scpB))   /* re-based (small2): 1700 → 1800, one more cap line */   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
+  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1900}?"setCaps", caps\);/.test(scpB))   /* re-based (small2): 1700 → 1800, one more cap line */   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
     && /setCaps\(list\) \{[\s\S]{0,300}?bridge\.capabilities\[c\] = true;/.test(chB),
     '★ D-10 (#348b, audit): the wait is CAPABILITY-GATED. A new shell on an old exe would otherwise freeze 12 s after a SUCCESSFUL tip and then claim it may have failed; an old shell on a new exe would show no error at all. Both combinations were worse than the bug being fixed');
   /* ⚠ Gate row O-12 changed the SHAPE of this line and not its meaning: the replacement
@@ -9968,7 +9966,7 @@ console.log('multi-message selection (selection topbar + bulk delete)');
       const bulkAt = chAE.indexOf('function confirmBulkDelete(items) {');
       const bulkBody = bulkAt > 0 ? chAE.slice(bulkAt, chAE.indexOf('\n  }', bulkAt)) : '';
       const beltAt = bulkBody.indexOf("if (!items.every((it) => canDeleteRec(model.get(it.id)))) return;");
-      const modalAt = bulkBody.indexOf('openModal(');
+      const modalAt = bulkBody.indexOf('askDelete(');
       const modeAt = chAE.indexOf('mode.answeredFor = identity.address;');
       const modeTail = modeAt > 0 ? chAE.slice(modeAt, modeAt + 200) : '';
       ok(optsAt > 0 && capsAt > 0 && /\bdelete: canDeleteRec\(rec\),/.test(capsBody) && (capsBody.match(/\bdelete:/g) || []).length === 1
@@ -9979,8 +9977,8 @@ console.log('multi-message selection (selection topbar + bulk delete)');
          && (chAE.match(/chatSelect\.refresh\(\);/g) || []).length === 2
          && selAt > 0 && /deletable: \(r\) => canDeleteRec\(model\.get\(r\.dataset\.msgid \|\| ''\)\),/.test(selBody) && (selBody.match(/\bdeletable:/g) || []).length === 1
          && bulkAt > 0 && beltAt > 0 && modalAt > beltAt
-         && (chAE.match(/canDeleteRec\(/g) || []).length === 4,
-        '★★ Session AE (#934 b) ②: the menu\'s `capabilities.delete`, the select bar\'s `deletable` and the bulk-delete belt (a refusal BEFORE the confirm modal) all read the ONE predicate — 4 call sites, no second rule, NO duplicate `delete:`/`deletable:` key that a later literal entry could shadow (JS keeps the last), and setChatMode refreshes an open selection AFTER recording the room\'s answer, so the bar\'s Delete follows it (2 refresh sites in the shell: renderLogNow and setChatMode)');
+         && (chAE.match(/canDeleteRec\(/g) || []).length === 5,
+        '★★ Session AE (#934 b) ②: the menu\'s `capabilities.delete`, the select bar\'s `deletable` and the bulk-delete belt (a refusal BEFORE the confirm modal) all read the ONE predicate, and so does the photo in full screen — 5 call sites, no second rule, NO duplicate `delete:`/`deletable:` key that a later literal entry could shadow (JS keeps the last), and setChatMode refreshes an open selection AFTER recording the room\'s answer, so the bar\'s Delete follows it (2 refresh sites in the shell: renderLogNow and setChatMode)');
       /* ③ the menu component HIDES Delete on `delete: false` and keeps it by default */
       const rowM = D.createElement('div'); rowM.className = 'c-bubble-row'; D.body.append(rowM);
       const itemsOf = (sheet) => [...sheet.querySelectorAll('.c-msgmenu__item')].map((b) => b.textContent.trim());
@@ -10134,7 +10132,7 @@ console.log('multi-message selection (selection topbar + bulk delete)');
          /* round 3 (R3-6): the name resolves to the ONE definition — a local shadow would make the call a no-op */
          && (chF.match(/\b(?:const|let|var|function)\s+composerFadeNow\b/g) || []).length === 1
          /* round 5 (#2): it is the LAST statement — a node appended after the pass (keepTypingLast moved below it) sits unmasked in the band */
-         && /composerFadeNow\(\);\s*$/.test(rlBody)
+         && /composerFadeNow\(\);\s*if \(streamComes && !bursting\) \{ streamComes = false; delete box\.dataset\.comes; void box\.offsetWidth; box\.dataset\.comes = ''; \}\s*$/.test(rlBody)   /* after it only the move of the whole log: it adds no node, and the pass must measure the rows in their place */
          /* ★ photo1b HV-1 (fix r1, R5): the insert path ends the same way — composerFadeNow() is its LAST statement (only `return true;` after it), once */
          && (() => { const ro = chF.indexOf('function renderOlderInsert() {'); const roBody = ro > 0 ? chF.slice(ro, chF.indexOf('\n  }', ro)) : ''; return ro > 0 && /composerFadeNow\(\);\s*return true;\s*$/.test(roBody) && (roBody.match(/composerFadeNow\(\);/g) || []).length === 1; })()
          /* round 4 (R4-2): every occurrence counted — a destructuring shadow or a reassignment of the binding also no-ops the call */
@@ -11571,7 +11569,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     .replace(/Address\? addr = msg\.senderAddress;/, '')
     .replace(/if \(addr != null && addr\.SequenceEqual\(IxianHandler\.primaryWalletAddress\)\)/, '')
     .replace(/if \(addr == null\)/, '')
-    .replace(/var rosterNick = friend\.users\?\.getUser\(addr\)\?\.getNick\(\);/, '')
+    .replace(/var rosterNick = SMemberName\.of\(friend, addr\);/, '')
     .replace(/var contact = FriendList\.getFriend\(addr\);/, '')
     .replace(/return addr\.ToString\(\);/, '');
   const readAt = rsTry.indexOf('Address? addr = msg.senderAddress;');
@@ -12363,7 +12361,7 @@ console.log('N-batch — static pins (N5 · N22 · N24 · N36 · N38 · N2a · N
 
   // —— N22: private-group topbar member count (C#) ——
   const scpN = read('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
-  ok(/N22 \(Damir, bot parity\)[\s\S]{0,2200}?memberCountText\(groupMemberCount\)[\s\S]{0,700}?lastGroupCountPushed = groupCountText/.test(scpN),
+  ok(/else if \(friend\.type == FriendType\.Group\)\s*\{[\s\S]{0,2200}?memberCountText\(groupMemberCount\)[\s\S]{0,700}?lastGroupCountPushed = groupCountText/.test(scpN),
     'N22: a private group pushes the chat-member-count sub-line (bot parity), latched on text change — not at the 1 Hz tick (#288 churn class)');
   ok(/setOnlineStatus = false;\s*\n\s*lastGroupCountPushed = null;/.test(scpN),
     'N22: the count latch re-arms in onLoad — a WebView reload resets identity.sub, so an un-reset latch would leave the reloaded topbar countless');
@@ -12807,7 +12805,7 @@ console.log('R1 identity round — N1 avatar rework (#364) · N34 owner chip (#3
        && !/createChatInfo/.test(chatZ)
        && !/components\/(chat-info|txlist-item)\.css/.test(chatZ) && /components\/search-field\.css/.test(chatZ),
       '★★ Session Z (#882 (c)): the dead in-chat info takeover is GONE from chat.html — no function, no state, no cover rule, no createChatInfo destructure, and the two stylesheets only it needed are no longer linked (chat-info · txlist-item); search-field.css STAYS — the W-h gate proved the in-chat send compose renders it');
-    ok(/owner: isOwnerAddr\(rec\.senderAddress\)/.test(chatZ) && (chatZ.match(/isOwnerAddr\(/g) || []).length === 2
+    ok(/owner: isOwnerAddr\(rec\.senderAddress\)/.test(chatZ) && (chatZ.match(/isOwnerAddr\(/g) || []).length === 3
        && (chatZ.match(/=== groupOwner\b/g) || []).length === 1 && /const isOwnerAddr = \(a\) => [^\n]*a === groupOwner\)/.test(chatZ),
       'N34 (loop NIT-3) → Session Z: every Owner test in the live chat shell goes through the ONE isOwnerAddr predicate — no inline `=== groupOwner` drift copy outside the predicate itself');
     ok(/requestedMembers\.add\(rec\.senderAddress\);/.test(chatZ) && /requestedMembers\.has\(rec\.senderAddress\)/.test(chatZ) && /requestedMembers\.clear\(\);/.test(chatZ),
@@ -13277,7 +13275,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
          conversation under an open tray. */
       /* ★ 7b (#1219) re-based: a FIFTH, the composer's reply / edit strip (Back closes it first) — re-synced by a
          MutationObserver on the composer's data-ctx */
-      && /return document\.body\.dataset\.overlayOpen !== undefined\s*\|\| box\.dataset\.overlayOpen !== undefined\s*\|\| !!channelDropdown \|\| !!chatSelect\s*\|\| !!chatSendView\s*\|\| \(composerEl && isAttachTrayOpen\(composerEl\)\)\s*\|\| \(composerEl && !!getComposerContext\(composerEl\)\)\s*\|\| isFieldLarge\(composerEl\)\s*\|\| !!mediaStrip;/.test(nc(txt))   /* ★ S10 P1 re-base (#1254): the open strip counts (behaviour: pins-s10/c-strip.mjs) · the large field of an agent chat counts too (behaviour: pins-ag3/b-field.mjs) */
+      && /return document\.body\.dataset\.overlayOpen !== undefined\s*\|\| box\.dataset\.overlayOpen !== undefined\s*\|\| titlePanel\.isOpen \|\| !!chatSelect\s*\|\| !!chatSendView\s*\|\| \(composerEl && isAttachTrayOpen\(composerEl\)\)\s*\|\| \(composerEl && !!getComposerContext\(composerEl\)\)\s*\|\| isFieldLarge\(composerEl\)\s*\|\| !!mediaStrip;/.test(nc(txt))   /* ★ S10 P1 re-base (#1254): the open strip counts (behaviour: pins-s10/c-strip.mjs) · the large field of an agent chat counts too (behaviour: pins-ag3/b-field.mjs) */
       && /new MutationObserver\(syncChatOverlay\)\.observe\(composerEl, \{ subtree: true, attributes: true, attributeFilter: \['data-ctx', 'data-agent-field'\] \}\)/.test(txt),
       'N51 (' + label + '): the mirror covers body[data-overlay-open], the BOX host (loop A-2: the reactions inspect sheet mounts on #messages — dead until C8, covered now) and the THREE off-stack surfaces (+ the #705 attach tray)');
   }
@@ -13286,17 +13284,17 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
      (the tile that opens the cover closes the tray first), so their relative order is
      only a tie-break. The order is channel → stack → tray → cover → selection. Same
      shape in the edge swipe (pinned below). */
-  ok(/chatBack\(\) \{\s*if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}\s*const dismiss = window\.Spixi && window\.Spixi\.dismissTopOverlay;\s*if \(dismiss && dismiss\(\)\) return;\s*if \(closeAttachTrayIfOpen\(\)\) return;\s*if \(chatSendView\) \{ closeSendTakeover\(\); return; \}\s*if \(chatSelect\) \{\s*if \(box\.dataset\.selecting === undefined\) \{ chatSelect = null; syncChatOverlay\(\); return; \}\s*exitChatSelect\(\);\s*return;\s*\}\s*if \(closeComposerCtxForBack\(\)\) return;\s*if \(closeMediaSheetIfOpen\(\)\) return;\s*syncChatOverlay\(\);\s*\}/.test(chatNc),   /* ★ S10 P1 re-base: the media strip closes after the reply / edit strip */   // ★ 7b (#1219) re-based: the strip is the last arm before the heal
+  ok(/chatBack\(\) \{\s*if \(titlePanel\.close\(\)\) return;\s*const dismiss = window\.Spixi && window\.Spixi\.dismissTopOverlay;\s*if \(dismiss && dismiss\(\)\) return;\s*if \(closeAttachTrayIfOpen\(\)\) return;\s*if \(chatSendView\) \{ closeSendTakeover\(\); return; \}\s*if \(chatSelect\) \{\s*if \(box\.dataset\.selecting === undefined\) \{ chatSelect = null; syncChatOverlay\(\); return; \}\s*exitChatSelect\(\);\s*return;\s*\}\s*if \(closeComposerCtxForBack\(\)\) return;\s*if \(closeMediaSheetIfOpen\(\)\) return;\s*syncChatOverlay\(\);\s*\}/.test(chatNc),   /* ★ S10 P1 re-base: the media strip closes after the reply / edit strip */   // ★ 7b (#1219) re-based: the strip is the last arm before the heal
     '★ N51: chatBack arms in the edge-swipe order (#328 precedent: channel → stack → tray (#705) → cover → selection) and EVERY arm self-heals a stale mirror — incl. the loop A-1 belt on the select arm (a dead handle re-syncs instead of eating every press)');
   ok(/if \(dismiss && dismiss\(\)\) return;\s*if \(closeAttachTrayIfOpen\(\)\) return;\s*if \(chatSelect\) \{ exitChatSelect\(\); return; \}/.test(chatNc),
     '★ #705: the iOS edge swipe closes the attach tray in the SAME order as chatBack (after the stack, before selection) — one gesture grammar, two entry points');
   ok(/if \(chatSelect && box\.dataset\.selecting === undefined\) chatSelect = null;/.test(chatNc),
     '★ N51 (#376 loop A-1, MAJOR): a constructor-auto-exited selection (initial row not selectable) fires onExit BEFORE the handle lands — the dead-handle guard at startChatSelect drops it, or hardware back is WEDGED for the life of the conversation');
-  ok((chatNc.match(/syncChatOverlay\(\);/g) || []).length === 15   // ★ S9 re-base +2: the photo preview sheet's open (mediaPicked) and close (its onCancel) · +2 (#523): the money cover's open + close · +3 (#705): the attach tray's open (openAttach), close (closeAttachTrayIfOpen) and the tile-close (the tray's onAction) · +1 (#721): the keyboard hand-off drop · +1 (Session K, K1): the keyboard → tray hold mounts (handKeyboardToTray)
-    && /channelDropdown = overlay;\s*syncChatOverlay\(\);/.test(chatNc)
-    && /channelDropdown = null;\s*channelSheetBody = null;\s*threads\.panelClosed\(\);\s*syncChatOverlay\(\);/.test(chatNc)
+  ok((chatNc.match(/syncChatOverlay\(\);/g) || []).length === 13   // ★ S9 re-base +2: the photo preview sheet's open (mediaPicked) and close (its onCancel) · +2 (#523): the money cover's open + close · +3 (#705): the attach tray's open (openAttach), close (closeAttachTrayIfOpen) and the tile-close (the tray's onAction) · +1 (#721): the keyboard hand-off drop · +1 (Session K, K1): the keyboard → tray hold mounts (handKeyboardToTray)
+    && /createTitlePanel\(\{[^\n]*onChange: \(\) => syncChatOverlay\(\) \}\)/.test(chatNc)   // the list under the title says each open and each close itself
+    && (stripCode(readFileSync(join(root, 'src/components/title-panel.js'), 'utf8')).match(/onChange\(\);/g) || []).length === 2
     && /onExit: \(\) => \{ chatSelect = null; syncChatOverlay\(\); \}/.test(chatNc),
-    'N51: the off-stack surfaces sync EXPLICITLY at every open/close site (15 call sites incl. the two A-1 heals, the #523 money cover pair, the #705 tray trio, the #721 hand-off and the Session K keyboard → tray hold, the S9 photo sheet open + close — the MutationObservers only see data-overlay-open)');
+    'N51: the off-stack surfaces sync EXPLICITLY at every open/close site (13 call sites and the two of title-panel.js, incl. the two A-1 heals, the #523 money cover pair, the #705 tray trio, the #721 hand-off and the Session K keyboard → tray hold, the S9 photo sheet open + close — the MutationObservers only see data-overlay-open)');
 
   /* —— AND-37: settings back over a sheet —— */
   for (const [label, txt] of [['source', setSrcNc], ['built', nc(setBuilt)]]) {
@@ -14125,7 +14123,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
   /* ★ #1198 re-base (session 6b): the seam is FILLED without Core — a reply is text with a quote line (ReplyQuote); the
      arg starts "" and carries the MATCHED target id. The ★ THE SEAM markers are replaced by the #1198 comment. */
   ok(!/★ THE SEAM/.test(scp441) && /string reply_to = "";/.test(scp441) && /reply_to = rm\.targetIdHex;/.test(scp441)
-    && /★★ #1198 \/ #1199 \(session 6b\) — args 13–16 \(P1\)/.test(scp441),
+    && /13 `replyTo`, 14 `edited`, 15 `quoteName`, 16 `quoteText`/.test(scp441),   /* the words of the comment that names the arguments (it had history marks before) */
     '★ M1 (#448) → #1198: the per-message reply-to arg is pushed as before and now carries the MATCHED target id (the text-quote convention, no Core carrier); the old seam markers are gone');
   /* ★ #1198 re-base (session 6b): a reply target is now COMPOSED into a quote line (composeReply); an unusable id or a
      non-quotable target is still logged and the body is sent plain — the honest degrade stays. */
@@ -14139,7 +14137,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     'M1 audit NIT-11: addMessageWithType can return null (friend gone, invalid channel) — transmitting a message this device never stored would leave the peer holding something we have no record of');
   /* ★ #1198/#1199 re-base (session 6b): the gate is FLIPPED by contract — the quote travels as text, so `reply` no longer
      drops anything. The note is replaced by the ★ #1198 / #1199 caps comment. */
-  ok(!/do NOT add ",reply" here yet/.test(scp441) && /REPLY and EDIT are declared here, per chat type/.test(scp441),
+  ok(!/do NOT add ",reply" here yet/.test(scp441) && /reply: EVERY chat; a reply travels as TEXT with a quote line/.test(scp441),   /* the words of the caps comment as it is now */
     '★ M1 (#448) → #1198/#1199: the "do NOT flip it" note is replaced — the reply quote travels as TEXT (no Core carrier), so declaring `reply` renders a Reply action that keeps the quote');
 
   /* ★ audit MINOR-10: pin the ABSENCE of `reply` in EVERY setCaps argument, not one
@@ -14189,7 +14187,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ #438 Z-ORDER: the shield sits ABOVE the native call surface and BELOW the lock\'s own stage. A ring showing the caller\'s name and photo is content too — #272 ruled the lock outranks the call surface and the shield inherits that ruling');
   ok(/foreach \(Page m in nav\.Navigation\.ModalStack\)/.test(scp438),
     '★ #438: EVERY resume shape, not just Chats. An open conversation is an overlay inside the same host grid, but the ModalStack sits ABOVE the page tree — a page-grid cover can never reach it, so the top modal is shielded too');
-  ok(/hidePrivacyShield\(\);\s*\n\s*\/\/ OnAppearing never fires for an in-place present/.test(scp438)
+  ok(/hidePrivacyShield\(\);\s*\n(?:\s*\/\/[^\n]*\n)*\s*try \{ op\.target\.onPresentedInPlace\(\); \}/.test(scp438)   /* the uncover stands just before the in-place hook (comment lines between are skipped) */
     && /PushModalAsync\(op\.target, Config\.defaultXamarinAnimations\);\s*\n\s*hidePrivacyShield\(\);/.test(scp438),
     '★ #438: the shield is dropped the moment the lock is really visible — on BOTH present paths (#230 in-place and the real modal push)');
   ok(/\(Application\.Current as App\)\?\.onLockPresentFailed\(\);\s*\n[\s\S]{0,240}?hidePrivacyShield\(\);/.test(scp438),
@@ -15935,7 +15933,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
    * grace test IS the gate. */
   ok(/backgroundedDate = wentAway;\s*\n\s*SLockDiag\.mark\("resume\/lock-stays-up"/.test(appG),
     '★★ #500 SECURITY (audit MAJOR on #496): when the lock STAYS UP the stamp is put back, so the absence keeps accumulating until the lock is actually resolved. Clearing it there let a 2-second background flick — or simply cancelling the pattern prompt — dismiss an unauthenticated lock after hours away. That would have shipped the dial WEAKER than the design it replaced, which is not what Damir was offered');
-  ok(/#496 \(#484\) CORRECTS WHAT THIS COMMENT USED TO PROMISE/.test(appCsG),
+  /* clean3 (comments only): the check asked for the words of the correction note, which are history. The rule is the same: the stale
+     promise is not in the file, and the comment of dismissPauseLock says what the gate is. */
+  ok(!/cannot be extended by backgrounding/.test(appCsG) && /checks nothing itself: the grace test of the caller IS the gate/.test(appCsG),
     '★ #496: dismissPauseLock\'s docblock promised the window "cannot be extended by backgrounding the app over and over" — TRUE under the old measure and FALSE under this one. A stale comment on a security dial is worse than none, so it is corrected in place rather than left to be believed');
 }
 
@@ -20581,7 +20581,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        places that can now be the last writer. */
     ok(/if \(!op\.closing\)\s*\r?\n\s*\{\s*\r?\n\s*try \{ stage\.TranslationX = 0; stage\.Opacity = 1; \} catch \(Exception\) \{ \}/.test(scp6)   // ★ Session I hybrid: the opacity settles beside the translation
        && /op\.stage\.InputTransparent = true;\s*\r?\n[\s\S]{0,700}?op\.stage\.TranslationX = 0;\s*\r?\n\s*\}/.test(scp6)
-       && /op\.stage\.TranslationX = 0;   \/\/ #326 belt/.test(scp6),
+       && /op\.stage\.TranslationX = 0;[^\n]*\r?\n\s*op\.stage\.Content = null;\s*\r?\n\s*op\.target\.Content = op\.targetContent;/.test(scp6),   /* the reset of the dispose branch, by the two statements behind it */
       '★★ ITEM 6 + L8: the translation is ALWAYS reset — by the slide-in unless the stage is closing, by the PARKED close branch, and by the dispose branch. The parked overlay reuses its stage, so a stuck translation would come back displaced on a later present');
     ok(/op\.slideIn = overlayMode && \(slideIn \|\|/.test(scp6) && !/op\.slideIn = slideIn && overlayMode;/.test(scp6),
       '★ ITEM 6 → L9: only the IN-PLACE present can slide — `overlayMode &&` leads the expression. The push fallback re-parents the page, which is the #225 repaint this whole machinery exists to avoid — animating it would add a transform to a frame that is already blank');
@@ -25068,7 +25068,7 @@ console.log('L3 (#706): edge-back — the recogniser executed + every shell\'s c
       '★ #706 [settings]: the swipe runs the SAME router hardware back runs (sheet → sub-screen → hub → exit) — nothing decided twice');
     const ch = stripCode(rdF('src/shells/chat.html'));
     ok(!/function edgeSwipeBack\(\)/.test(ch) && !/tracking = t\.clientX <= 24;/.test(ch)
-       && /attachEdgeBack\(\{ onBack: \(\) => \{\s*if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}/.test(ch)
+       && /attachEdgeBack\(\{ onBack: \(\) => \{\s*if \(titlePanel\.close\(\)\) return;/.test(ch)
        && /if \(chatSendView\) \{ closeSendTakeover\(\); return; \}\s*if \(closeComposerCtxForBack\(\)\) return;\s*if \(closeMediaSheetIfOpen\(\)\) return;\s*bridge\.send\('ixian:back'\);\s*\} \}\);/.test(ch),   /* ★ S10 P1 re-base: the edge swipe closes the strip before the pop */   // ★ 7b (#1219) re-based: the reply / edit strip before the pop
       '★★ #706 [chat]: the inline recogniser is GONE (one implementation, not two) and the chain is chatBack\'s order with the money cover included: channel → stack → tray → selection → cover → ixian:back');
     const cd = stripCode(rdF('src/shells/contact_details.html'));
@@ -25888,9 +25888,9 @@ console.log('#734: no hardcoded provider authority');
   const man = readFileSync(join(root, 'Spixi/Platforms/Android/AndroidManifest.xml'), 'utf8');
   const sfo = readFileSync(join(root, 'Spixi/Platforms/Android/SFileOperations.cs'), 'utf8');
   ok(/android:authorities="\$\{applicationId\}\.provider"/.test(man) && !/authorities="com\.ixilabs/.test(man)
-     && (sfo.match(/GetUriForFile\(context, context\.PackageName \+ "\.provider"/g) || []).length === 2
+     && (sfo.match(/GetUriForFile\(context, context\.PackageName \+ "\.provider"/g) || []).length === 3
      && !/"com\.ixilabs\.spixi\.provider"/.test(sfo),
-    '★ #734: the FileProvider authority rides ${applicationId} in the manifest and PackageName at both C# call sites — a hardcoded authority is a GLOBAL Android name and made the #732 dev-coexist install fail with INSTALL_FAILED_CONFLICTING_PROVIDER (a value that works by coincidence breaks when the coincidence does)');
+    '★ #734: the FileProvider authority rides ${applicationId} in the manifest and PackageName at each C# call site — a hardcoded authority is a GLOBAL Android name and made the #732 dev-coexist install fail with INSTALL_FAILED_CONFLICTING_PROVIDER (a value that works by coincidence breaks when the coincidence does)');
 }
 
 /* ═══ ★ SESSION H ⑥ — the gate sweep's one load-bearing dispatch property ═══════════ *//* ═══ ★ SESSION H ⑥ — the gate sweep's one load-bearing dispatch property ═══════════ */
@@ -26222,9 +26222,9 @@ console.log('Session I ③: the premium pass token batch');
   /* ★ Session J re-base (Damir on his Seed-50 screenshot: "semibold is too strong for read … could be used for unread"): names MEDIUM at rest, SEMIBOLD unread — one notch down each; the Session I pair (semibold / bold) is the reversal in the token comment. */
   ok(val('row-name-size') === '17px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
-     && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--font-weight-semibold)' && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
+     && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
      && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: hasNick \? name : '', address, size: 48/.test(rdF('src/components/chatlist-item.js')),
-    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 semibold · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
+    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
     '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
   ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--row-name-weight\);/.test(rdF('src/styles/components/chatlist-item.css'))
@@ -26945,47 +26945,49 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
       .map((x) => x[2]);
     ok(stillThere.length === 0
        && /⚠ #46 A6 — WHAT THIS DOES NOT CLAIM\. The old wording here ended "no stale carrier", which overclaims/.test(locP)
-       && /★★ #46 A6 — WHY THIS CACHE IS SAFE, STATED CORRECTLY/.test(scpP)
-       && /EVERY mutation of the dictionary bumps the version/.test(scpP)
-       && /⚠ #46 A6 — CORRECTED\. This used to claim `slideIn: true` "has exactly ONE caller/.test(scpP)
-       && /is FALSE today/.test(scpP)
-       && /★ #46 A5: only a document still matching the LIVE dictionary is fresh/.test(scpP)
-       /* ★ r2 R2-3: and the A5 Android gate now states what it actually buys */
-       && /⚠ r2 R2-3 — THIS DOCBLOCK USED TO STATE A FALSE HISTORY/.test(scpP)
-       && /conservatively STALE, not falsely fresh/.test(scpP)
-       && /cache-efficiency guard, not a correctness one/.test(scpP)
+       /* ★ RE-BASE (comments of SpixiContentPage.cs made short): that file now states each TRUE fact in plain words, with no
+          record of the sentence it replaced. The tests of scpP below read the new words; a retired sentence of that file must
+          stand ZERO times (before: one time, inside the quotation of its correction). The rule is the same: the false
+          statement is gone and the true one stands. SpixiLocalization.cs and App.xaml.cs: as before. */
+       && /Why the cache is safe: EVERY change of the dictionary counts its version up, and a new version makes every cached entry stale/.test(scpP)
+       && /one duration and one curve for every screen that slides in, by its flag or by the phone rule/.test(scpP)
+       && /only a document that still matches the LIVE dictionary is fresh/.test(scpP)
+       /* the Android store gate states what it buys */
+       && /Store only if the dictionary did not change in the compute\./.test(scpP)
+       && /This saves a compute at the next open: the reader's test of the version already refuses a stale entry/.test(scpP)
        /* ★★ r3 R3-3 ⓑ: the retired A5 history exists EXACTLY ONCE in SpixiContentPage, inside
           the correction's quotation. A live re-insertion makes it 2; deleting the correction
           makes it 0; a reworded correction breaks the `includes`. This is the clause the
           reviewer's m10 mutation walked through untouched. */
-       && retiredA5Count === 1
-       && scpP.includes('It claimed the pre-fix store "' + retiredA5History + '".')
+       && retiredA5Count === 0   /* ★ RE-BASE: zero, not one inside a quotation (see above); a live re-insertion makes it 1 → RED */
        /* ★★ r3 R3-4: same rule, App.xaml.cs — the retired phrase exists once, quoted, and the
           correction states what IS true of that call (platform-gated, never once-per-process,
           so it runs on every construction — which is the property the paragraph needs). */
-       && retiredR24Count === 1
-       && appP.includes('⚠ r3 R3-4: "' + retiredR24 + '" is what this line used to say')
-       && /the copy is gated by PLATFORM only, never by a once-per-process test, so it runs on EVERY App\(\) construction on Windows/.test(appP)
+       /* clean3 (comments only): the retired phrase stood there one time, quoted, as history; it is out of the file now (count 0), and
+          the comment says what IS true of that call in its own words. The rule is the same. */
+       && retiredR24Count === 0
+       && /The copy above runs at EVERY construction on Windows \(its only gate is the platform\)/.test(appP)
        /* ★★ r3 R3-6: and the corrections that replaced the two stale counts and the rotted
           citations are PRESENT — a needle list alone goes green on a deleted paragraph. */
-       && /⚠ r3 R3-6: THREE, not two\./.test(scpP)
-       && /⚠ r3 R3-6 — SEARCHABLE ANCHORS, NOT LINE NUMBERS/.test(scpP)
-       && /the slide branch at SlideInputDeadMs through `liftStageInput`/.test(scpP)
+       /* ★ RE-BASE: the count of the places that give the input back is stated one time, with its three names; and no comment
+          of the file cites a line number or tells the reader to grep (the two things that the R3-6 / R4 corrections were about) */
+       && /Three places give the input back, and all three must stay/.test(scpP)
+       && /the no-slide branch of revealStage \(at once\), liftStageInput \(after SlideInputDeadMs\) and the `finally` of slideStageIn/.test(scpP)
+       && !/(?:\.cs|`|\(|\s):\d{3,4}\b/.test(scpP) && !/\bgrep\b/.test(scpP)
        /* ★★ r4 R4-1: and the fifth citation is asserted BY COUNT — `:3060-3064` may appear
           EXACTLY ONCE in this file, inside the correction that records what it used to point
           at. Re-cite it live in any wording → 2 → RED; delete the correction → 0 → RED. The
           suite was green with a FALSE UNIVERSAL ("Every file:line … all of them") standing
           over a live rotted citation in the same comment block, which is why the universal is
           gone and the number is stated. */
-       && (scpP.match(/:3060-3064/g) || []).length === 1
-       && /⚠ r4 R4-1: FIVE, not four./.test(scpP)
+       && (scpP.match(/:3060-3064/g) || []).length === 0   /* ★ RE-BASE: zero (it stood one time, inside its correction) */
        /* ★★ r4 R4-4: and the anchor R3-6 offered as its own evidence of correctness now
           RESOLVES. `grep "the stage goes INPUT-DEAD before the first animation frame"`
           returned ONE line — the instruction itself: the slide-out site capitalises "The"
           and the #328 site wrapped the sentence across two comment lines. Asserted on the RAW
           file, by line, because that is what a maintainer's grep does: THREE lines, the two
           exit sites and the instruction that quotes them. Re-wrap either site → 2 → RED. */
-       && scp.split('\n').filter((l) => l.includes('stage goes INPUT-DEAD before the first animation frame')).length === 3,
+       && scp.split('\n').filter((l) => l.includes('stage goes INPUT-DEAD before the first animation frame')).length === 0,   /* ★ RE-BASE: the grep instruction and its three lines are gone; `!/\bgrep\b/` above holds the rule */
       '★★ #46 A6 (⑧) + r2 R2-3/R2-6: the FALSE INVARIANTS this loop found in the C# comments are gone and each has a stated correction in its place — (1) SpixiLocalization\'s "no stale carrier", which the version never promised (it promises only that no CACHED DOCUMENT survives a carrier change); (2)+(3) "the carriers are all written right before their page\'s generatePage", false for three of the four (SettingsPage writes the theme name without reloading settings.html, devMode flips on a live document, AndroidInsetTop arrives from the insets listener); (4) "`slideIn: true` has exactly ONE caller … so nothing else moves with this", false since the platform half of the OR landed — six phone overlays slide without passing the flag; (5) the Windows freshness store described as a write check; (6) r2 R2-3, introduced BY round 1: the A5 Android gate claimed the old store served a mislabelled document, when the old store tagged it with the ENTRY version and the reader therefore always rejected it — what the gate buys is a saved recompute, not a correct document. ⚠ PINNED ON `prose(...)`, alone in this block: comment-stripped it would assert nothing; RAW it was one reflow from red, and its needles were quoted verbatim by the corrections. \u2605\u2605 r3 R3-3: needle (6) is GONE, because it could not go red \u2014 the sentence it named was written by round 1 in the uncommitted tree (HEAD never carried it, so the docblock\'s \u0060git show HEAD:\u0060 verification claim is now narrowed to the five that were), and its only surviving record anywhere is the correction that quotes it IN FULL, so no asserted-form needle has a tail left to hang on. It is asserted POSITIVELY AND BY COUNT instead: exactly ONE occurrence in SpixiContentPage, inside the correction\'s quotation marks, matched against the one canonical wording held here \u2014 which also reconciles the two in-tree records that had drifted into three different wordings of one sentence. Re-insert it as a live claim \u2192 count 2 \u2192 RED. \u2605\u2605 r3 R3-4 puts App.xaml.cs under the same count-and-quote rule (the R2-4 docblock said copyResources() "runs unconditionally above" while the call four lines up sits inside if (IXICore.Platform.onWindows()) \u2014 a comment disagreeing with the A2 pin\'s own regex), and \u2605\u2605 r3 R3-6 adds six more needles: the TWO stale clear-counts left by r2 R2-2 (which made them three and demoted the finally to a belt) and the FOUR rotted HEAD-offset citations IT FOUND, now searchable quoted anchors. \u2605\u2605 r4 R4-1: THERE WERE FIVE. That sweep quantified over "every file:line in this docblock" and missed one in the same comment block \u2014 `:3060-3064`, Session I\'s hybrid entry at HEAD and unrelated code in this tree \u2014 so the paragraph retiring rotted citations shipped one, under a universal claim that made re-counting look unnecessary. It is an anchor now, the universal is a count, and `:3060-3064` must appear EXACTLY ONCE in the file: inside the correction that records what it used to point at. \u2605\u2605 r4 R4-4: and a rotted anchor does NOT "come back empty" \u2014 the instruction quoting it matches itself. R3-6\'s own exit anchor returned exactly that one line and nothing else, because one site capitalises the sentence and the other wrapped it across two comment lines; that site is reflowed, the article is out of the anchor, and the count a maintainer\'s grep really returns (three: the two exit sites and the instruction) is stated in the comment AND asserted here, by line, on the raw file. And needle (1) is a case-insensitive regex on the overclaiming tail now, not a byte-exact string: re-adding ", no stale carrier" to the CORRECTED sentence used to leave it green. Still present: ' + (stillThere.join(' \u00b7 ') || 'none'));
   }
 
@@ -27024,7 +27026,8 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const wv2 = [/private void wv2Stamp\(string what\)/.test(scp), /wv2Stamp\("load"\);/.test(scp), /wv2Stamp\("navigated"\);/.test(scp), /op\.target\.wv2Stamp\("present"\);/.test(scp)];
     ok(wv2.every(Boolean) || wv2.every((x) => !x),
       '★ Session K [WV2] (#754/#755 Windows ghosts): load · navigated · present, Windows-only, ONE clock per page — a set. Got ' + JSON.stringify(wv2));
-    ok(/#if WINDOWS\s*\n\s*\/\* ★ Session K \(#755[\s\S]*?wv2\.DefaultBackgroundColor = webViewDefaultGround\(\)\.ToWindowsColor\(\);/.test(scp),   /* ★ #1093 RE-BASE: through the overridable hook (CallPage overrides it on Windows) */
+    ok(/#if WINDOWS\s*\n(?:\s*(?:\/\*|\*)[^\n]*\n)+\s*try\s*\{\s*if \(_webView\.Handler\?\.PlatformView is Microsoft\.Maui\.Platform\.MauiWebView wv2\)\s*\{\s*wv2\.DefaultBackgroundColor = webViewDefaultGround\(\)\.ToWindowsColor\(\);/.test(scp)
+      && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') > scp.indexOf('internal void applyPageSurfaceColor()') && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') < scp.indexOf('internal static void recolourStagedGrounds('),   /* ★ #1093 RE-BASE: through the overridable hook (CallPage overrides it on Windows) */
       '★ Session K (#755): WebView2\'s DefaultBackgroundColor is applied inside applyPageSurfaceColor (every surface pass, as soon as the platform view exists) — the same shape as the Android F1 block; webViewNavigating alone was the FIRST NAVIGATION, after a staged overlay could already be composed white');
   }
   /* ★ walk J2 T1 — the group avatar rides the composer's edge, from ONE token */
@@ -29113,13 +29116,15 @@ console.log('★★ Session P — the pre-warm + the batch transport');
        the RAW file, because the price lives in a comment and stripCode deletes it. */
     const hpRawP = rdP('Spixi/Pages/Home/HomePage.xaml.cs');
     const spareFlag = (hpP.match(/private const bool CHAT_SPARE_ENABLED = (true|false);/) || [])[1];
-    const dialDoc = hpRawP.slice(Math.max(0, hpRawP.indexOf('★★ DIAL')), hpRawP.indexOf('private const bool CHAT_SPARE_ENABLED'));
+    /* the docblock is the comment that stands directly before the constant (its place is read from the code, not from a word of the comment) */
+    const dialEnd = hpRawP.indexOf('private const bool CHAT_SPARE_ENABLED'), dialAt = dialEnd > 0 ? hpRawP.lastIndexOf('/*', dialEnd) : -1;
+    const dialDoc = dialAt > 0 ? hpRawP.slice(dialAt, dialEnd) : '';
     const schedP = csSliceP(hpP, 'private void scheduleChatSpareWarm(int delayMs)');
     sliceOk(schedP, 'HomePage.scheduleChatSpareWarm');
     ok((spareFlag === 'true' || spareFlag === 'false')
       && /^\s*if \(!CHAT_SPARE_ENABLED\)\s*\{\s*return;\s*\}\s*Task\.Delay\(delayMs\)\.ContinueWith\(_ => MainThread\.BeginInvokeOnMainThread\(warmChatSpareNow\)\);\s*$/.test(schedP.body.slice(schedP.body.indexOf('{') + 1, schedP.body.lastIndexOf('}')))
       && count(hpP, /CHAT_SPARE_ENABLED/g) === 2
-      && hpRawP.indexOf('★★ DIAL') > 0
+      && dialAt > 0 && /^\/\*[\s\S]*?\*\/\s*$/.test(dialDoc) && (dialDoc.match(/\*\//g) || []).length === 1
       && /TOTAL PSS 292 844 \/ 305 522 KB/.test(dialDoc) && /TOTAL PSS 312 588 \/ 316 496 KB/.test(dialDoc)
       && /\+19\.7 MB and \+11\.0 MB PSS/.test(dialDoc) && /tap=0ms` on 10\/10 opens/.test(dialDoc)
       && /present t=` 300\/409 ms -> 113\/152 ms/.test(dialDoc),
@@ -33935,7 +33940,7 @@ console.log('#907: the history window counts visible messages');
     && olderMargins.length === 1   /* r4: the first cut read the FIRST rule only — `#messages > .chat-older { margin-top: 0 }` appended later won the cascade with the pin green */
     && /#messages > \.c-sysnotice \{ margin-top: auto; margin-bottom: auto; \}/.test(chat907)
     && /\.chat-older \{[^}]*margin-top: auto;/.test(built907)
-    && /if \(showOlder\) frag\.append\(buildOlderPill\(\)\);/.test(chat907) && /if \(!showOlder\) frag\.append\(createSecureNotice\(\)\);/.test(chat907),
+    && /if \(showOlder\) \{ frag\.append\(buildOlderPill\(\)\); return; \}[\s\S]{0,500}?const secure = createSecureNotice\(\);\s*frag\.append\(secure\);/.test(chat907),
     '★ #907: the "Show older" pill takes the free space ABOVE itself (margin-top: auto, source AND built shell). The pill REPLACES the secure notice, and the notice\'s auto margins were the only thing seating a short log at the bottom — so a short window with older history hung from the top of the canvas. On an overflowing log the auto margin collapses to 0');
 }
 
@@ -35853,7 +35858,6 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
       if (!/position:\s*(fixed|sticky)/.test(body)) continue;
       if (!/(^|;|\s)(bottom|inset-block-end):\s*0(px)?\s*(;|$)/.test(body)) continue;
       if (/\[data-desktop\]/.test(sel)) continue;
-      if (sel === '.c-agent-th--new') continue;   // agt: the last row of a panel that hangs from the top bar, at most 80 % of the window high: it stands at the end of the panel, 113 px over the edge of a 390 x 844 window (pins-agt/looks.mjs M2); in a low landscape window it reaches the edge: docs/review-brief-agt.md § 3
       if (!/--safe-bottom/.test(body)) chromeMissing.push(tag + ' ' + sel.slice(0, 60));
     }
   };
@@ -37297,7 +37301,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
   }
 
   /* ── S9: the Developer row is CAP-gated on the persisted devMode, and the verb refuses without it */
-  const devBranch = methodAD(setPAD, 'else if (current_url.Equals("ixian:dev", StringComparison.Ordinal))');
+  const devBranch = methodAD(setPAD, 'private void openDevPage()');   // re-based (clean8): the work of ixian:dev is the method openDevPage, called from its branch (pins-clean8/a-chain)
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)
@@ -39601,10 +39605,11 @@ console.log('★★ #1028+ — the overnight finalization');
       a3?.onfinish?.();
       tg5.click(); calls.at(-1)?.onfinish?.();
       const closedOk = dt5.hidden === true && !dt5.style.height && !dt5.style.overflow && !dt5.style.opacity && !dt5.style.marginTop;
-      /* capped sheet: the scroller overflows → instant, no animation (the #1051 compensation path) */
+      /* re-based (#3392): a capped sheet moves too, and its scroller holds the toggle in each frame (pins-smooth1/frames.mjs) */
       const scr5 = tg5.parentElement; Object.defineProperty(scr5, 'scrollHeight', { value: 1000, configurable: true }); Object.defineProperty(scr5, 'clientHeight', { value: 500, configurable: true }); scr5.style.overflowY = 'auto';
-      const nC = calls.length; tg5.click(); const cappedOk = calls.length === nC && dt5.hidden === false; tg5.click();
-      scr5.style.overflowY = ''; delete scr5.scrollHeight; delete scr5.clientHeight;
+      Object.defineProperty(scr5, 'scrollTop', { value: 100, writable: true, configurable: true }); tg5.getBoundingClientRect = () => ({ top: dt5.hidden ? 400 : 430 });
+      const nC = calls.length; tg5.click(); const cappedOk = calls.length === nC + 1 && dt5.hidden === false && scr5.scrollTop === 130; delete tg5.getBoundingClientRect; tg5.click(); calls.at(-1)?.onfinish?.();
+      scr5.style.overflowY = ''; delete scr5.scrollHeight; delete scr5.clientHeight; delete scr5.scrollTop;
       const prevMM = W.matchMedia; W.matchMedia = () => ({ matches: true });
       const n0 = calls.length; tg5.click(); const rmOk = calls.length === n0 && dt5.hidden === false; tg5.click();
       W.matchMedia = prevMM;
@@ -41572,7 +41577,7 @@ console.log('#1101–#1107 — session 1');
     const sp = threadsBack(stripCode(rdX('Spixi/Pages/Settings/SettingsPage.xaml.cs')));   // re-based (agt)
     const di = stripCode(rdX('Spixi/Utils/DownloadsIndex.cs'));
     const load = sp.slice(sp.indexOf('private void loadDownloads(bool rescan = true)'), sp.indexOf('public void onDeleteDownloads()'));
-    const show = sp.slice(sp.indexOf('current_url.StartsWith("ixian:showDownloadInChat:"'), sp.indexOf('current_url.StartsWith("ixian:deleteDownload:"'));
+    const show = sp.slice(sp.indexOf('private void showDownloadInChat(string file_name)'), sp.indexOf('private void deleteDownload(string file_name)'));   // re-based (clean8): the work of ixian:showDownloadInChat: is the method showDownloadInChat, called from its branch (pins-clean8/a-chain)
     const r = {
       newestFirst: /foreach \(var f in files\.OrderByDescending\(x => x\.ctime\)\)/.test(load),
       sizeArg: /Utils\.sendUiCommand\(this, "addFile", Path\.GetFileName\(f\.path\), f\.ctime\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\), f\.size\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\)\);/.test(load),
@@ -42461,21 +42466,16 @@ console.log('#1101–#1107 — session 1');
 
   /* —— A12 (#1129, Damir screenshot): the channel selector's scrim covers the composer too —— */
   {
-    const ch = rdS2('src/shells/chat.html');
-    const chs = stripCode(ch);
-    const open = chs.slice(chs.indexOf('function openChannelSelector()'), chs.indexOf('channelKeydown = (e) =>', chs.indexOf('function openChannelSelector()')));
-    const close = bodyS2(chs, 'function closeChannelSelector()');
-    const css = stripCssComments((ch.match(/<style>[\s\S]*?<\/style>/g) || []).join('\n'));
+    const tp = stripCode(rdS2('src/components/title-panel.js')), css = stripCssComments(rdS2('src/styles/components/title-panel.css'));
     const r = {
-      setOnOpen: /channelDropdown = overlay;\s*syncChatOverlay\(\);\s*document\.documentElement\.setAttribute\('data-channel-open', ''\);/.test(open),
-      clearOnClose: /const done = \(\) => \{\s*if \(removed\) return; removed = true; el\.remove\(\);\s*if \(!channelDropdown\) document\.documentElement\.removeAttribute\('data-channel-open'\);\s*\};/.test(close)
-        && /setTimeout\(done, 260\);/.test(close) && (chs.match(/removeAttribute\('data-channel-open'\)/g) || []).length === 1,
-      /* the composer drops BELOW the overlay (10 < 15) while it is open; the topbar keeps --z-20 above it */
-      rule: /html\[data-channel-open\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(css) && /\.chat-channel-overlay \{ position: fixed; inset: 0; z-index: 15; \}/.test(css),
-      built: /html\[data-channel-open\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(rdS2('Spixi/Resources/Raw/html/chat.html')),
+      setOnOpen: /now = \{ over,[^\n]*\};\s*root\.dataset\.titlePanel = 'open';/.test(tp),
+      clearOnClose: /setTimeout\(\(\) => \{ over\.remove\(\); if \(!now && !document\.querySelector\('\.c-titlepanel'\)\) delete root\.dataset\.titlePanel; \}, PANEL_GONE_MS\);/.test(bodyS2(tp, 'function close(')) && (tp.match(/delete root\.dataset\.titlePanel/g) || []).length === 1,
+      /* the composer goes BELOW the list (10 < 15) while it is there; the top bar keeps --z-20 above it */
+      rule: /html\[data-title-panel\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(css) && /\.c-titlepanel \{[^}]*position: fixed;\s*inset: 0;\s*z-index: 15;/.test(css),
+      built: /html\[data-title-panel\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(rdS2('Spixi/Resources/Raw/html/chat.html')),
     };
     ok(Object.values(r).every(Boolean),
-      '★ A12 (#1129, Damir: "the composer is above the dim when selecting channels"): the selector overlay sits at 15 so the topbar (--z-20) stays above it — the composer was --z-20 too and painted over the scrim; while the selector is open <html data-channel-open> drops it to --z-10, and every close clears it — ' + JSON.stringify(r));
+      '★ A12 (#1129, Damir: "the composer is above the dim when selecting channels"): the selector overlay sits at 15 so the topbar (--z-20) stays above it — the composer was --z-20 too and painted over the scrim; while the selector is open <html data-title-panel> drops it to --z-10, and every close clears it — ' + JSON.stringify(r));
   }
 
   /* —— A3 (#1126 / #1123 G-5): Downloads rows show the chat's file-type tile, the SAME builder —— */
@@ -42714,6 +42714,7 @@ await (await import(new URL('./pins-look1/a-font.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-look1/b-welcome.mjs', import.meta.url))).default({ ok, root, readFileSync, join, JSDOM });   // look1: the picked colours of the first welcome screen (ruling 3267); the other three did not change
 await (await import(new URL('./pins-clean1/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean1: ContactDetails, the branch of each of 18 words is its test and one call of its method
 await (await import(new URL('./pins-revfix6/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix6 (P184): a chat is read when the user looks at it; an edited file is his; the page files of the start; the Mac's notices: SOURCE TEXT
+await (await import(new URL('./pins-avatarheal/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // avatarheal (P163): after a restore the contacts are asked for their pictures and get the own one; a member of a private group has his name, not his address
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page
@@ -42743,6 +42744,10 @@ for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(
 for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
 for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
+for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
+for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
+await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
+await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

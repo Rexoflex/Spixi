@@ -1,21 +1,21 @@
-/* ★ #1166 P-03 / P-04 / V-4 (session 5b) — the PURE rules behind the chats list and the group cap.
+/* The PURE rules behind the chats list and the group cap.
  *
- * HomePage is MAUI-bound and compiles nowhere outside the app, so the three decisions it now makes are stated HERE
- * (strings / ints in → one answer out) and scripts/csh executes them (#46 r1 M2). No MAUI type, no Core type.
+ * HomePage is MAUI-bound and compiles nowhere outside the app, so three decisions that it makes are stated HERE
+ * (strings / ints in → one answer out), and the harness runs them (scripts/csh). No MAUI type, no Core type.
  *
- *   ChatsBatch   — the ONE-push transport for a full chats / contacts flush (the #801 wire, `addMessages` grammar):
+ *   ChatsBatch   — the ONE-push transport for a full chats / contacts flush (the `addMessages` grammar):
  *                  { "strs": [], "items": [ { "f": "<command>", "a": [ …the OLD argument list, in the OLD order… ] } ] }
  *                  The JSON is written by hand (no serializer: the harness has no NuGet, and the app must not depend on
  *                  reflection-based serialization under the iOS trimmer). Every char outside printable ASCII is a
  *                  \uXXXX escape, so the base64 the bridge adds decodes on the shell's ASCII fast path, and a lone
  *                  surrogate in a peer nick survives byte for byte. The object's FIRST key is "strs", so the payload
- *                  can never take Utils.sendUiCommand's raw `data:` fast path (the #801 structural rule).
- *   AvatarLedger — P-04: one `setAvatarFor(address, dataUri)` per address per DOCUMENT, again only when the avatar
+ *                  can never take Utils.sendUiCommand's raw `data:` fast path.
+ *   AvatarLedger — one `setAvatarFor(address, dataUri)` per address per DOCUMENT, again only when the avatar
  *                  changed. The ledger keeps address → length:hash of the data URI (never the URI itself); reset() when
  *                  the document dies. A row then carries "" in its avatar argument (the position is kept), or the short
  *                  non-data value it always carried (the "img/…" sentinels, a raw-path fallback).
- *   GroupLimit   — V-4 (#1141): Core rejects a createGroup with more than 10 participants
- *                  (Ixian-Core Streaming/Models/CreateGroupMessage.cs:58), the creator is not in the list → 10 picks.
+ *   GroupLimit   — Core rejects a createGroup with more than 10 participants
+ *                  (Ixian-Core Streaming/Models/CreateGroupMessage.cs), the creator is not in the list → 10 picks.
  */
 using System;
 using System.Collections.Generic;

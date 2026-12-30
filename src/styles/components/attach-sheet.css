@@ -31,13 +31,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface-action-tonal-default);
-  color: var(--icon-action-default);
-  transition: background-color var(--duration-100) var(--easing-standard);
+  background: var(--attach-ground);
+  color: var(--attach-ink);
 }
-@media (hover: hover) and (pointer: fine) {
-  .c-attach__tile:hover .c-attach__medallion { background: var(--surface-action-tonal-hover); }
-}
+/* one colour for each action (tokens.css); under the mouse the tile takes its wash and the disc keeps its ground, so the sign stays as clear */
+.c-attach__tile[data-action="photo"] { --attach-ground: var(--attach-photo); --attach-ink: var(--attach-photo-ink); }
+.c-attach__tile[data-action="camera"] { --attach-ground: var(--attach-camera); --attach-ink: var(--attach-camera-ink); }
+.c-attach__tile[data-action="file"] { --attach-ground: var(--attach-file); --attach-ink: var(--attach-file-ink); }
+.c-attach__tile[data-action="app"] { --attach-ground: var(--attach-app); --attach-ink: var(--attach-app-ink); }
+.c-attach__tile[data-action="pay"] { --attach-ground: var(--attach-pay); --attach-ink: var(--attach-pay-ink); }
+.c-attach__tile[data-action="request"] { --attach-ground: var(--attach-request); --attach-ink: var(--attach-request-ink); }
 .c-attach__label {
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-sm);
@@ -87,13 +90,4 @@
 .c-composer[data-tray-open] { padding-block-end: var(--spacing-8); }
 @media (prefers-reduced-motion: reduce) {
   .c-attach-tray { transition: none; }
-}
-
-/* ★★ #1355: the attach tray / sheet discs + glyphs take the canvas colour (tokens.css --chat-accent*). */
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .c-attach {
-    --surface-action-tonal-default: var(--chat-accent-tonal);
-    --surface-action-tonal-hover: var(--chat-accent-tonal-hover);
-    --icon-action-default: var(--chat-accent-ink);
-  }
 }

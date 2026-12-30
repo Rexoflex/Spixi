@@ -1,12 +1,12 @@
-/* ★ S17 (#1338 What's new · #1339 the About / Contributors bar ink) — the PURE rules behind the S17 bridge, executed by
- * scripts/csh (S17Tests.cs). The MAUI glue (HomePage / SettingsPage push + verb, the flag, the system-bar repaint) only
- * calls these. Review packet: docs/be-review-pack/P26-whats-new.md.
+/* The PURE rules behind the "What's new" card and the ink of the About / Contributors bar; the harness runs them
+ * (scripts/csh/S17Tests.cs). The MAUI glue (HomePage / SettingsPage push + verb, the flag, the system-bar repaint)
+ * only calls these. Review packet: docs/be-review-pack/P26-whats-new.md.
  *
  *   · setWhatsNew {"version":"<digits>","show":true|false} — version = Config.version with its "spixi-" prefix taken off,
  *     digits and dots only (^[0-9.]{1,16}$), else NOTHING is pushed; show = the stored seen version differs. The FE owns
- *     the per-release table: a release with no table answers ixian:whatsnew:done at once (a silent bump, #1143).
+ *     the per-release table: a release with no table answers ixian:whatsnew:done at once (a silent bump).
  *   · ixian:whatsnew:done — EXACT (no argument): store seen = this version (SLocalOnlyStore "whatsnew.seen"; local only,
- *     never in a backup, cleared with the account). Damir 20:43: a fresh install (create OR restore) has no seen value, so
+ *     never in a backup, cleared with the account). A fresh install (create OR restore) has no seen value, so
  *     it gets the card once — LaunchPage writes nothing.
  *   · ixian:topsurface:<plain|about|contrib> — EXACT tails; the colour behind the Android status bar while the settings
  *     WebView shows a full-bleed header (About / Contributors) under it, so the glyphs are chosen against the band, not

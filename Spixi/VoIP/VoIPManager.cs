@@ -26,25 +26,23 @@ namespace SPIXI.VoIP
         static IAudioPlayer? audioPlayer = null;
         static IAudioRecorder? audioRecorder = null;
 
-        /* ★ #1074 (call premium, 1:1): the three LOCAL call controls. Each is state the
-         * call surface SHOWS — CallPage.pushAudio echoes it back, so a button always shows
-         * what C# did, never its own guess. All of them (+ the ring generation below) reset at
-         * the start of a call AND in endVoIPSession (resetCallControls): a new call never
-         * inherits a mute, a loudspeaker or a silenced ring from the last one. */
+        /* The three LOCAL call controls. The call page SHOWS this state: CallPage.pushState sends it back
+         * (setCallAudio), so a button always shows what C# did and never its own guess. They, and the ring
+         * generation below, are reset at the start of a call AND in endVoIPSession (resetCallControls): a new
+         * call never takes over a mute, a loudspeaker or a silenced ring. */
         public static bool currentCallMuted { get; private set; }
         public static bool currentCallSpeaker { get; private set; }
         public static bool currentCallRingSilenced { get; private set; }
-        /* ★ #1074 (#46 r2 MAJOR-1): bumps when an Accept is REFUSED (no mic permission) and
-         * the ring must come back. The shell latches a ring the user answered; a higher
-         * generation is the one signal that lifts that latch, so a stale echo can never
-         * rebuild an answered ring and a refused Accept always can. */
+        /* Goes up when an Accept is REFUSED (no microphone permission) and the ring must come back. The page
+         * latches a ring that the user answered; a higher generation is the one signal that lifts the latch,
+         * so an old echo never builds an answered ring again, and a refused Accept always does. */
         public static int currentCallRingGen { get; private set; }
         /* the control setters (UI thread), startVoIPSession's recorder hand-over and the
          * reset at call start/end (network, UI or ring-timeout thread) all take this lock */
         private static readonly object controlLock = new object();
-        /* set inside controlLock when a call ends, cleared when the next one starts: a
-         * setSpeaker that reaches the lock just after the teardown cannot re-raise the flag
-         * (#46 r3 NIT-4 — the session id is cleared only after the lock is released) */
+        /* set inside controlLock when a call ends, cleared when the next one starts: a setSpeaker that
+         * reaches the lock just after the teardown cannot raise the flag again (the session id is cleared
+         * only after the lock is released) */
         private static bool controlsClosed = false;
 
         /* The largest decline-with-message text C# accepts. Presets are one short line; a
@@ -56,30 +54,14 @@ namespace SPIXI.VoIP
         private static readonly object lastPacketReceivedLock = new object();
 
         static bool currentCallInitiator = false;
-        static bool currentCallDeclinedLocally = false;   // F5-1 r3 (R-2): THIS device rejected the call (user decline, or the codec auto-reject where no row/message ever existed) — cancel the row, never "Missed call"
+        static bool currentCallDeclinedLocally = false;   // THIS device rejected the call (the user declined, or no codec matched): its notification is cancelled, never "Missed call"
 
-        /* ★★ #572 ④ — A CALL THE USER DECLINED IS NOT A MISSED CALL, AND THE BUBBLE
-         * MUST SAY SO AFTER A RESTART TOO.
-         *
-         * #554's R-2 fixed the NOTIFICATION with the latch above. The chat bubble and
-         * the chats-list row were still wrong, because both read the stored message:
-         * an ended call with an EMPTY message body means "never connected", and for an
-         * incoming call that reads as "Missed call" (SingleChatPage:2387-2396,
-         * HomePage:2200-2206). A live latch cannot help them — history is re-read on
-         * every chat open, long after the latch reset.
-         *
-         * So the decline is written INTO the message body, which is what persists.
-         *
-         * ⚠ WHY "-1" AND NOT A WORD. The body of an ENDED call is parsed as the call
-         * duration by a BARE `Int32.Parse` (SingleChatPage, inside insertMessage — there
-         * is no try/catch on that path, in this build or an older one). The marker never
-         * reaches it, because the declined branch short-circuits first. But the value
-         * still has to be safe if it ever did, and a DOWNGRADE to an older binary has no
-         * short circuit at all: a word there throws inside the message render, while "-1"
-         * parses, fails the `seconds > 0` test and degrades to a harmless "(0:00)".
-         * A wrong label is a bug; a throw is a broken chat screen.
-         * ⚠ No real duration can collide: `callDuration` is a non-negative difference of
-         * timestamps, and it is only written when the call was ACCEPTED. */
+        /* The mark of a call that the user DECLINED on this device. It is the body of the ended-call message, so
+         * that the chat bubble and the chats row say "declined" after a restart too: both read the stored message,
+         * and an ended incoming call with an empty body reads as a missed call.
+         * Why "-1" and not a word: the body of an ended call is its duration, and a build that does not know the
+         * mark reads it with a bare Int32.Parse. "-1" parses, fails the test `seconds > 0` and shows "(0:00)"; a
+         * word would throw in the render of the message. A real duration is not negative. */
         public const string declinedLocallyMarker = "-1";
 
         /// <summary>True when THIS device declined the call this message records.</summary>
@@ -89,12 +71,8 @@ namespace SPIXI.VoIP
                 && msg.type == FriendMessageType.voiceCallEnd
                 && msg.message == declinedLocallyMarker;
         }
-        /* ★ #1080 F11 (Damir, walk C.5/C.6: "the caller gets no 'call declined' bubble"): the CALLER's half of
-         * #572 ④. When the peer turns the call down, onRejectedCall ends the session — and with an empty body
-         * the caller's card read "No answer", the same as a call that simply rang out. The decline is written
-         * into the body the same way, as "-2" — a negative that Int32.Parse accepts and that fails the
-         * `seconds > 0` test, so a DOWNGRADED binary degrades to "(0:00)" instead of throwing (the "-1" note
-         * above holds for this value too). Never collides: a real duration is written only when ACCEPTED. */
+        /* The same for the caller: the PEER declined (onRejectedCall). With an empty body the caller's card would
+         * read "No answer". "-2" is safe for a build that does not know the mark, for the reason given at "-1". */
         public const string declinedRemotelyMarker = "-2";
 
         /// <summary>True when the PEER declined the call this message records (the caller's side).</summary>
@@ -105,7 +83,7 @@ namespace SPIXI.VoIP
                 && msg.message == declinedRemotelyMarker;
         }
 
-        private static bool currentCallDeclinedRemotely = false;   // ★ #1080 F11: set by onRejectedCall, reset with every call field
+        private static bool currentCallDeclinedRemotely = false;   // set by onRejectedCall; reset with the other call fields
 
         public static long currentCallInitiated { get; private set; } = 0;
 
@@ -127,10 +105,10 @@ namespace SPIXI.VoIP
 
             SSpixiPermissions.requestAudioRecordingPermissions();
 
-            lock (controlLock) { resetCallControls(false); }   // ★ #1074 (#46 r1 MINOR-3): a new call never inherits a control
+            lock (controlLock) { resetCallControls(false); }   // a new call never takes over a control
             currentCallSessionId = Guid.NewGuid().ToByteArray();
-            /* ★ #1208 (S7; #46 r1 A M1: AFTER the session id is set — a voice record / play that checks isInitiated() under
-             * VoiceClips' gate from now on is refused, and whatever already runs is stopped here): a recording is kept */
+            /* After the session id is set: from now on VoiceClips refuses a voice record or a play (it tests
+             * isInitiated()), and what already runs is stopped here. A recording is kept. */
             VoiceClips.interruptAll("call");
             currentCallContact = friend;
             currentCallCalleeAccepted = false;
@@ -143,21 +121,19 @@ namespace SPIXI.VoIP
 
             var sm = StreamProcessor.sendAppRequest(friend, "spixi.voip", currentCallSessionId, Encoding.UTF8.GetBytes(codecs), "spixi.voip");
             Node.addMessageWithType(currentCallSessionId, FriendMessageType.voiceCall, friend.walletAddress, 0, "", true, null, 0, false);
-            // C18/C19 (#265): BROADCAST — stack-last is HomePage under the #225 overlay
-            // model, so an outgoing call started FROM A CHAT showed no bar at all.
+            // Shows the dialing state on the one call surface (CallPage). The method kept its name of before:
+            // it sends nothing to the other pages.
             SpixiContentPage.broadcastCallBar(currentCallSessionId, SpixiLocalization._SL("global-call-dialing") + " " + friend.nickname + "...", 0);
             
             aquirePowerLocks();
-            // ★ the sound BELT (#518, extended by #46 r1 auditor D): every audio
-            // trigger names itself at info level — the platform helpers log only
-            // exceptions, so a stale tone was undiagnosable from the log.
+            // Each audio trigger logs its name at info level: the platform helpers log exceptions only.
             Logging.info("SND call-tone: dialing");
             SPlatformUtils.startDialtone(DialtoneType.dialing);
-            startRingTimeout();   // #265: an unanswered call must not ring forever
+            startRingTimeout();   // an unanswered call must not ring forever
         }
 
-        /// <param name="agedSeconds">#574 ① (round-2 MAJOR-4): how much of the caller's ring
-        /// budget this request already spent in transit. 0 for every live call.</param>
+        /// <param name="agedSeconds">How much of the caller's ring budget this request already spent in
+        /// transit. 0 for every live call.</param>
         public static bool onReceivedCall(Friend friend, byte[] session_id, byte[] data, long agedSeconds = 0)
         {
             if (currentCallSessionId != null)
@@ -169,14 +145,14 @@ namespace SPIXI.VoIP
                 return false;
             }
 
-            lock (controlLock) { resetCallControls(false); }   // ★ #1074 (#46 r1 MINOR-3)
+            lock (controlLock) { resetCallControls(false); }   // a new call never takes over a control
             currentCallSessionId = session_id;
             currentCallContact = friend;
             currentCallCalleeAccepted = true;
             currentCallAccepted = false;
             currentCallCodec = null;
             currentCallInitiator = false;
-            // #574 ①: backdate the budget by what the request already burned in transit.
+            // Backdate the ring budget by the time that the request already spent in transit.
             currentCallInitiated = Clock.getTimestamp() - (agedSeconds > 0 ? agedSeconds : 0);
 
             string codecs_str = Encoding.UTF8.GetString(data);
@@ -196,13 +172,11 @@ namespace SPIXI.VoIP
                 rejectCall(session_id);
                 return false;
             }
-            VoiceClips.interruptAll("call");   // ★ #1208 (S7; #46 r1 A M1: after the session id is set, above): a recording is kept, a clip stops
+            VoiceClips.interruptAll("call");   // after the session id is set (see initiateCall): a recording is kept, a clip stops
             aquirePowerLocks();
-            // #334 AND-11: pre-request the mic at RING time (messenger practice) so
-            // the grant dialog resolves while the phone is still ringing instead of
-            // inside the answer tap (see the acceptCall gate). Loop MINOR-6: this
-            // runs on the STREAM thread — Android's RequestPermissions must launch
-            // from the main thread or it's OEM-flaky/unsupported.
+            // Ask for the microphone at RING time, so that the system dialog is answered while the phone
+            // rings and not inside the answer tap (see acceptCall). This runs on the stream thread, and
+            // Android must start a permission request from the main thread.
             if (!SSpixiPermissions.hasAudioRecordingPermissions())
             {
                 Microsoft.Maui.ApplicationModel.MainThread.BeginInvokeOnMainThread(() =>
@@ -210,22 +184,11 @@ namespace SPIXI.VoIP
                     SSpixiPermissions.requestAudioRecordingPermissions();
                 });
             }
-            /* ★★ #586 item 33 — THE MUTE HAS TO REACH THE RING, not only the tray.
-             * Damir's walk: a muted contact raised no notification (the push gate works)
-             * and the phone rang anyway, with nothing on screen to explain it. Only
-             * SPushService consulted SNotificationPrefs; this call did not.
-             *
-             * ★★ AND NOT WHILE OUR OWN LOCK IS UP (Damir, this round — he re-dialled the
-             * #272 rule himself: "fix it up so it doesn't ring"). #272 made the lock and
-             * the call surface mutually exclusive with the lock winning, so a call that
-             * arrives behind the lock rang for the full 45 s budget with NO UI and no way
-             * to stop it. The notification lane still fires and IS actionable, so the
-             * user is told; they are simply not rung at by a screen they cannot answer.
-             * ⚠ This SUPERSEDES #272's "rings audibly but shows no UI" clause, on his say.
-             *
-             * ⚠ The session is still created either way. Only the SOUND is gated — the
-             * call must remain answerable from the notification, and the #265 timeout
-             * must still run so an unanswered call still becomes a missed call. */
+            /* Only the ring SOUND is gated here; the session is made in each case. No ring for a muted
+             * contact, and none while the app lock is up: the lock shows no call UI, so the user could not
+             * stop the ring. The notification still comes and can be answered. The call must stay
+             * answerable from the notification, and the ring timeout must still run, so that an unanswered
+             * call becomes a missed call. */
             bool ringAllowed = true;
             try
             {
@@ -248,12 +211,12 @@ namespace SPIXI.VoIP
             }
             if (ringAllowed && !SNotificationPrefs.callRingtone)
             {
-                ringAllowed = false;   // ★ E-W4: Account → Notifications → "Call ringtone" is off; the call UI still shows
+                ringAllowed = false;   // Account → Notifications → "Call ringtone" is off; the call UI still shows
                 Logging.info("SND call-tone: SUPPRESSED, the call ringtone is off (E-W4)");
             }
             if (ringAllowed)
             {
-                Logging.info("SND call-tone: ringing");   // sound belt (#518)
+                Logging.info("SND call-tone: ringing");
                 SPlatformUtils.startRinging();
             }
             startRingTimeout();   // #265: the incoming overlay auto-clears on the SAME budget
@@ -291,12 +254,10 @@ namespace SPIXI.VoIP
                 audioPlayer = SAudioPlayer.Instance();
                 audioPlayer.start(currentCallCodec);
 
-                // ★ #1074: a mute tapped while DIALING lands here — the recorder did not exist
-                // yet. Set BEFORE start (r1 NIT) so not one unmuted frame is encoded; under
-                // controlLock (#46 r4 MINOR-1) so a mute tapped at the same moment is never lost
-                // between the recorder's creation and its first frame.
-                // #46 r5 MINOR-1: a hang-up that raced this Accept already closed the controls —
-                // never start a recorder for a call that has ended (the mic would stay live).
+                // A mute that was tapped while dialing is applied here (the recorder did not exist before),
+                // BEFORE start, so that no frame goes out unmuted, and under controlLock, so that a mute tapped
+                // at the same moment is not lost. A hang-up that raced this Accept has closed the controls:
+                // never start a recorder for a call that has ended (the microphone would stay live).
                 IAudioRecorder recorder = SAudioRecorder.Instance();
                 bool closedMeanwhile;
                 lock (controlLock)
@@ -314,10 +275,9 @@ namespace SPIXI.VoIP
                     return;
                 }
                 recorder.start(currentCallCodec);
-                // ★ #1074: the recorder and player each (re)set the platform audio session on
-                // start (iOS SetCategory resets a route override), so the route goes on AFTER
-                // them — and the flag follows the platform's answer (r1 MINOR-8): a refused
-                // route must not stay "on" in the UI.
+                // The recorder and the player each set the platform audio session at their start (on iOS that
+                // resets a route override), so the route is set AFTER them. The flag follows the answer of the
+                // platform: a refused route must not stay "on" in the UI.
                 lock (controlLock)
                 {
                     if (currentCallSpeaker)
@@ -362,9 +322,9 @@ namespace SPIXI.VoIP
                 Logging.error("Exception occured in endVoIPSession 1: " + e);
             }
 
-            // #46 r5 MINOR-1: take the recorder AND close the controls in one step, so a
-            // startVoIPSession racing this teardown either hands its recorder over before this
-            // (and it is disposed here) or sees controlsClosed and never starts it.
+            // Take the recorder AND close the controls in one step: a startVoIPSession that races this
+            // teardown either hands its recorder over before (it is disposed here) or sees controlsClosed
+            // and never starts it.
             IAudioRecorder? endingRecorder;
             lock (controlLock)
             {
@@ -381,8 +341,8 @@ namespace SPIXI.VoIP
                 Logging.error("Exception occured in endVoIPSession 2: " + e);
             }
 
-            /* #46 r2 NIT (A-M1): the call card can throw (Core endCall / the stores); a throw must not skip the missed-call
-             * notification (A-M1 moved it after this block) or the call-field resets below. */
+            /* The call card can throw (Core endCall, the stores); a throw must not skip the missed-call notification
+             * or the resets of the call fields below. */
             try
             {
                 if (currentCallContact != null)
@@ -395,14 +355,9 @@ namespace SPIXI.VoIP
                         Logging.warn("Cannot end call, no message with session ID exists.");
                     } else
                     {
-                        /* ★ C4 (Session AD): ONE branch. The "answered, and messages were sent during
-                         * the call" arm used to call Node.addMessageWithType with the SAME id as the
-                         * call's own message — and Ixian-Core refuses a duplicate id at an equal
-                         * sequence (FriendList.addMessageWithType, "already in message list"), so
-                         * that arm wrote NOTHING: the card kept its in-call label and its "Call back"
-                         * link, the duration never reached the store, and only a chat re-open showed
-                         * a stale voiceCall row with no duration. The in-place mutation below is what
-                         * the other arm always did, and it is correct for both. */
+                        /* One branch for an answered and for an unanswered call: the call's own message is
+                         * changed in place. A second message with the same id is no way: Ixian-Core refuses
+                         * it as a duplicate and writes nothing. */
                         {
                             fm.type = FriendMessageType.voiceCallEnd;
                             if (callAccepted)
@@ -411,27 +366,21 @@ namespace SPIXI.VoIP
                             }
                             else if (currentCallDeclinedLocally)
                             {
-                                // #572 ④: the ONE writer of the durable decline marker. The
-                                // latch is true only when this device rejected the call, so
-                                // a call that simply rang out keeps its empty body and stays
-                                // a genuine "Missed call".
+                                // The one writer of the decline mark. The latch is true only when this device
+                                // rejected the call, so a call that rang out keeps its empty body and stays a
+                                // "Missed call".
                                 fm.message = declinedLocallyMarker;
                             }
                             else if (currentCallDeclinedRemotely)
                             {
-                                // ★ #1080 F11: the peer declined — the caller's card says so ("Call declined"),
-                                // not "No answer".
+                                // The peer declined: the caller's card says "Call declined", not "No answer".
                                 fm.message = declinedRemotelyMarker;
                             }
-                            /* ★★ #572 ④, review MAJOR-1: THE CHATS ROW READS A DEEP COPY.
-                             * `metaData.setLastMessage` stores `new FriendMessage(msg.getBytes())`
-                             * (Ixian-Core Friend.cs:126-129), so mutating `fm` here reaches the
-                             * message list and NOT the row. Without this refresh the bubble said
-                             * "Call declined" and the chats row said "Missed call" — the exact
-                             * two-surface disagreement this row exists to remove — and the stale
-                             * copy is what gets persisted, so a restart kept the wrong label
-                             * forever. The same refresh carries an ANSWERED call's duration and
-                             * its voiceCallEnd type across, which never reached the row either. */
+                            /* The chats row reads a COPY: metaData.setLastMessage stores a new FriendMessage made
+                             * from the bytes, so a change of `fm` reaches the message list and not the row. Without
+                             * this refresh the bubble and the row disagree, and the old copy is the one that is
+                             * stored. The refresh also carries the duration and the voiceCallEnd type of an
+                             * answered call. */
                             var callMeta = currentCallContact.metaData;
                             if (callMeta.lastMessage != null && fm.id != null
                                 && callMeta.lastMessage.id != null && callMeta.lastMessage.id.SequenceEqual(fm.id))
@@ -439,9 +388,9 @@ namespace SPIXI.VoIP
                                 callMeta.setLastMessage(fm, 0);
                                 currentCallContact.saveMetaData();
                             }
-                            /* ★★ #1148 (3): a MISSED INCOMING call raises the unread count HERE, at its end — its voiceCall row no
-                             * longer counts at insert (UnreadRule.countsAsUnread), so a call I placed, answered or declined on this
-                             * device never counts. Rule executed in scripts/csh (UnreadRule.missedCallCounts). */
+                            /* A MISSED INCOMING call raises the unread count HERE, at its end: its voiceCall row does not
+                             * count at insert (UnreadRule.countsAsUnread), so a call that I placed, answered or declined on
+                             * this device never counts. The rule: UnreadRule.missedCallCounts. */
                             if (UnreadRule.missedCallCounts(currentCallInitiator, callAccepted, currentCallDeclinedLocally, UIHelpers.isMessageSeenNow(currentCallContact, 0)))
                             {
                                 SThreads.count(currentCallContact, 0);
@@ -459,88 +408,44 @@ namespace SPIXI.VoIP
                 Logging.error("Exception occured in endVoIPSession (call card): " + e.GetType().Name);
             }
 
-            /* #46 r1 A-M1 (session 4 fix): the missed-call notification is posted AFTER the call card above has COUNTED the
-             * missed call (#1148 (3), UnreadRule.missedCallCounts) — its badge (unreadTotalForBadge) was one short when it
-             * ran first. Nothing else moved: the call fields it reads are reset only below. */
-            /* ★ 3.14 (Damir on device 2026-08-21): "despite being a missed call the
-             * notification says 'Incoming call'."
-             *
-             * It is not wrong copy — it is STALE copy. The row is posted while the call is
-             * genuinely incoming and then outlives the call, because nothing ever took it
-             * down. NOTIF-4 made that more visible: the call keeps its own id instead of
-             * being overwritten by the next message, so the lie persists until tapped.
-             *
-             * ⚠ MY FIRST FIX WAS WRONG, and Damir caught it on device: I CANCELLED the row.
-             * That deleted the missed call instead of correcting it — "the missed call row
-             * doesn't remain in the notification tray, it disappears". A missed call is
-             * exactly the kind of thing a notification tray exists to hold on to; the
-             * verdict said to REWORD it and I over-simplified to a cancel.
-             *
-             * So it is RE-POSTED under the same id with missed-call copy. Same id means it
-             * REPLACES the stale row rather than stacking beside it, and it is call-flavoured
-             * so it can never take down a message row. Silent (`alert: false`) — the ringtone
-             * already happened, and a second buzz for a call you just missed is noise.
-             *
-             * ⚠ Only when the call was NOT answered. `acceptCall` cancels instead: once you
-             * are talking, there is nothing left to tell you. */
+            /* The call notification at the end of a call. It comes AFTER the call card above has counted the missed
+             * call, so that its badge number is right. The "Incoming call" row is posted while the call rings and
+             * would outlive it. A missed call is posted again under the SAME id with the missed-call text: it
+             * replaces the row (silent: the ring already happened). It is not cancelled, because the tray must keep
+             * a missed call. An answered call is cancelled in acceptCall. */
             try
             {
                 var endedWith = currentCallContact;
                 if (endedWith != null && endedWith.walletAddress != null)
                 {
                     int callNotifId = SPIXI.Meta.SNotificationPrefs.notificationIdFor(endedWith.walletAddress, true);
-                    /* ★★ F5-1 r2 (#554, loop A-1) — THE REAL EATER, one predicate. The old
-                     * test was `currentCallAccepted || currentCallCalleeAccepted ||
-                     * currentCallInitiator` — but onReceivedCall sets
-                     * currentCallCalleeAccepted = true AT RING TIME for EVERY incoming
-                     * call (:92), so the OR was always true, the cancel branch always ran
-                     * (and cancelNotification takes the TAGGED row too), and the
-                     * "Missed call" re-post below was UNREACHABLE code. That is the row
-                     * Damir watched vanish. ANSWERED means BOTH ends accepted — the same
-                     * `callAccepted` this file already computes for the chat card (:266).
-                     * A call we PLACED still cancels (nothing was missed). */
+                    /* ANSWERED means that BOTH ends accepted. onReceivedCall sets currentCallCalleeAccepted at
+                     * RING time for every incoming call, so that flag alone says nothing. */
                     bool answeredCall = currentCallAccepted && currentCallCalleeAccepted;
-                    /* r3 (verdict R-2): + declined-locally — the user SAW the call and
-                     * dismissed it; posting "Missed call" at the decline would be a lie. */
+                    /* Declined here: the user SAW the call and dismissed it, so "Missed call" would be false. */
                     if (answeredCall || currentCallInitiator || currentCallDeclinedLocally)
                     {
-                        // Answered, or we placed it — nothing was missed, so take the row down.
+                        // Answered, placed by us, or declined here: nothing was missed, so take the row down.
                         SPushService.cancelNotification(callNotifId);
                     }
                     else if (!SNotificationPrefs.shouldNotify(endedWith))
                     {
-                        /* ★★ #611 (device row 33, 2026-08-27): A MUTED CONTACT DOES NOT GET A
-                         * MISSED-CALL ROW EITHER.
-                         *
-                         * #586 made the MUTE reach the RING, and its own comment records that
-                         * only the SOUND was gated on purpose — "a suppressed ring still
-                         * becomes a missed call". That is still true and this does not change
-                         * it: the session, the #265 timeout and the call's place in the chat
-                         * history are all untouched. What changes is the BANNER.
-                         *
-                         * There were three producers of a missed-call notification and only
-                         * two asked. `Node.cs` asks, `StreamProcessor.cs` asks, and this one
-                         * — the only one that fires for a genuinely missed LIVE call — did
-                         * not, because `showLocalNotification` is the raw poster and applies
-                         * no policy of its own. So a muted contact rang silently, exactly as
-                         * designed, and then posted a banner 45 seconds later anyway.
-                         *
-                         * `shouldNotify`, not `shouldRingForCall`: this IS a banner, so it
-                         * inherits the global notifications master. #586's separate predicate
-                         * exists so that silencing banners does not silence a live call — the
-                         * opposite direction, and it still holds. */
+                        /* A muted contact gets no missed-call row. Only the banner is gated: the session, the
+                         * ring timeout and the call in the chat history are as for every call. shouldNotify and
+                         * not shouldRingForCall: this is a banner, so the master switch of the notifications
+                         * holds for it too. showLocalNotification itself applies no policy. */
                         SPushService.cancelNotification(callNotifId);
                     }
                     else
                     {
-                        // ★ A genuinely MISSED incoming call. Correct the row; do not delete it.
+                        // A truly MISSED incoming call: correct the row, do not delete it.
                         SPushService.showLocalNotification(
                             callNotifId,
                             "Spixi",
                             SpixiLocalization._SL("notification-missed-call") ?? "Missed call",
                             endedWith.walletAddress.ToString(),
                             false,      // alert: silent — the ring already happened
-                            SChatPrefs.unreadTotalForBadge(),   // CH4: mute-aware
+                            SChatPrefs.unreadTotalForBadge(),   // muted chats are not counted
                             "call");
                     }
                 }
@@ -550,10 +455,9 @@ namespace SPIXI.VoIP
                 Logging.warn("endVoIPSession: could not update the call notification: " + e.Message);
             }
 
-            // ★ #1074: the local controls never outlive their call. The route is reset
-            // UNCONDITIONALLY where the platform can route (#46 r2 MINOR-8: a setSpeaker that
-            // raced this teardown could leave the loudspeaker on for the next call), under
-            // the same lock the setters take.
+            // The local controls never outlive their call. Where the platform can route, the route is reset
+            // in every case (a setSpeaker that raced this teardown could leave the loudspeaker on for the
+            // next call), under the lock that the setters take.
             lock (controlLock)
             {
                 if (SPlatformUtils.callSpeakerRoute)
@@ -568,9 +472,9 @@ namespace SPIXI.VoIP
             currentCallContact = null;
             currentCallCalleeAccepted = false;
             currentCallAccepted = false;
-            currentCallInitiator = false;   // F5-1 r2 (loop A-8): every other call field resets here — a latched initiator would poison the A-1 predicate on the NEXT call
-            currentCallDeclinedLocally = false;   // r3 (R-2): same rule — a latched decline would eat the NEXT call's missed row
-            currentCallDeclinedRemotely = false;   // ★ #1080 F11: same rule
+            currentCallInitiator = false;   // every call field is reset here: a latched initiator would be wrong for the NEXT call
+            currentCallDeclinedLocally = false;   // the same: a latched decline would take the missed row of the NEXT call away
+            currentCallDeclinedRemotely = false;   // the same
             currentCallCodec = null;
             currentCallStartedTime = 0;
             currentCallInitiated = 0;
@@ -597,15 +501,13 @@ namespace SPIXI.VoIP
             {
                 Logging.error("Exception occured in endVoIPSession 3: " + e);
             }
-            SpixiContentPage.broadcastHideCallBar();   // C18 (#265): every surface drops bar + ring
+            SpixiContentPage.broadcastHideCallBar();   // the call surface (CallPage) is dismissed
         }
 
         public static void acceptCall(byte[] session_id)
         {
-            /* ⚠ AUDIT MINOR (3.14): clear the "Incoming call" row on ANSWER too. Cancelling
-             * only at end-of-call left it standing for the whole conversation — the user
-             * answers from the in-app overlay and never taps the notification, so SetAutoCancel
-             * never fires. Stale copy for the length of every answered call. */
+            /* Clear the "Incoming call" notification at the ANSWER too: the user answers in the app and never
+             * taps the notification, so it would stand for the whole call. */
             try
             {
                 var acceptedWith = currentCallContact;
@@ -629,29 +531,21 @@ namespace SPIXI.VoIP
                 return;
             }
 
-            // #334 AND-11: the permission request is ASYNC — execution used to fall
-            // straight into sendAppRequestAccept + startVoIPSession with the OS
-            // dialog still up; without RECORD_AUDIO the AudioRecord ctor throws →
-            // the session catch hangs up → the peer saw accept-then-instant-hangup
-            // (≈ decline) and the user's "Allow" landed on a dead call. GATE the
-            // accept instead: no permission → fire the request and DON'T accept —
-            // the call keeps ringing (45s budget), a second Accept lands after the
-            // grant (the ring-time pre-request in onReceivedCall makes this rare).
+            // The permission request is ASYNC. Without the microphone permission the recorder throws, the
+            // session hangs up, and the peer sees an accept and then a hang-up. So the accept is GATED: no
+            // permission → make the request and do NOT accept. The call keeps ringing, and a second Accept
+            // comes after the grant (the request at ring time in onReceivedCall makes this rare).
             if (!SSpixiPermissions.hasAudioRecordingPermissions())
             {
                 Microsoft.Maui.ApplicationModel.MainThread.BeginInvokeOnMainThread(() =>
                 {
                     SSpixiPermissions.requestAudioRecordingPermissions();
                 });
-                // ★ Loop MAJOR-1: the FE ring overlay one-shots + dismisses itself on
-                // the Accept tap — without a re-render the user faces a BLANK,
-                // back-swallowing, still-ringing cover whenever no OS dialog appears
-                // (permanently-denied mic). Re-arm the app-request refresh so the next
-                // UI tick (~2s cadence, Node.updateUILoop) re-presents the ring on
-                // EVERY path — dialog or no dialog. A denied user still can't accept
-                // (correct — no mic) but can always Decline; an explain-affordance
-                // (copy + settings deep-link) = Damir dial, DECISIONS #335.
-                lock (controlLock) { currentCallRingGen++; }   // ★ #1074: lift the shell's answered-ring latch
+                // The ring overlay of the page closes itself at the Accept tap. Set the refresh of the app
+                // requests, so that the next UI tick (about 2 s, Node.updateUILoop) shows the ring again
+                // on every path, with a system dialog or with none (a microphone that is denied for
+                // good). Such a user cannot accept, but can always decline.
+                lock (controlLock) { currentCallRingGen++; }   // lifts the page's latch of an answered ring
                 UIHelpers.refreshAppRequests = true;
                 return;
             }
@@ -661,9 +555,8 @@ namespace SPIXI.VoIP
             startVoIPSession();
             if (currentCallContact != null)
             {
-                // C18 (#265): broadcast — every surface that rang swaps its ring for the
-                // bar (the FE drops the local ring on displayCallBar), so no stale
-                // Decline survives to kill the live call (C18b(a)).
+                // The one call surface (CallPage) changes from the ring to the in-call view, so no old
+                // Decline button stays that could end the live call.
                 SpixiContentPage.broadcastCallBar(currentCallSessionId, SpixiLocalization._SL("global-call-in-call") + " - " + currentCallContact.nickname, currentCallStartedTime);
             }
         }
@@ -685,7 +578,7 @@ namespace SPIXI.VoIP
             startVoIPSession();
             if (currentCallContact == null)
                 return;
-            SpixiContentPage.broadcastCallBar(currentCallSessionId, SpixiLocalization._SL("global-call-in-call") + " - " + currentCallContact.nickname, currentCallStartedTime);   // C18
+            SpixiContentPage.broadcastCallBar(currentCallSessionId, SpixiLocalization._SL("global-call-in-call") + " - " + currentCallContact.nickname, currentCallStartedTime);
         }
 
         public static void rejectCall(byte[] session_id)
@@ -694,20 +587,16 @@ namespace SPIXI.VoIP
             {
                 return;
             }
-            // C18b(a) (#265): NEVER reject an ALREADY-ACCEPTED call. A surface that rang
-            // and missed the answer (pre-C18 delivery gap, or a page presented mid-ring)
-            // could still fire ixian:appReject → this method tore down the LIVE call.
-            // Now a decline on an accepted session is ignored; the FE also drops its ring
-            // on displayCallBar, so both halves of the hazard are closed.
+            // NEVER reject a call that is ALREADY ACCEPTED: a ring that is still on the screen after the
+            // answer could send ixian:appReject and end the LIVE call. A decline for an accepted session
+            // is ignored.
             if (currentCallAccepted && currentCallCalleeAccepted)
             {
                 Logging.warn("rejectCall ignored: the call is already accepted (stale UI).");
                 return;
             }
-            /* ★ F5-1 r3 (#554, verdict R-2): a call the USER declined is not a missed
-             * call — they saw it and answered it with a decline. Without this flag the
-             * corrected A-1 predicate (answered || initiator) would fall to the re-post
-             * branch and put a "Missed call" row up AT the decline. */
+            /* A call that the USER declined is not a missed call. Without this flag endVoIPSession would
+             * post a "Missed call" notification at the decline. */
             currentCallDeclinedLocally = true;
             StreamProcessor.sendAppRequestReject(currentCallContact, session_id);
             endVoIPSession();
@@ -719,10 +608,10 @@ namespace SPIXI.VoIP
             {
                 return;
             }
-            currentCallDeclinedRemotely = true;   // ★ #1080 F11: endVoIPSession writes the caller's "Call declined" marker
-            Logging.info("SND call-tone: busy");   // sound belt (#518)
+            currentCallDeclinedRemotely = true;   // endVoIPSession writes the caller's "Call declined" mark
+            Logging.info("SND call-tone: busy");
             SPlatformUtils.startDialtone(DialtoneType.busy);
-            SpixiContentPage.broadcastHideCallBar();   // C18
+            SpixiContentPage.broadcastHideCallBar();
             endVoIPSession();
         }
 
@@ -732,9 +621,8 @@ namespace SPIXI.VoIP
             {
                 session_id = currentCallSessionId;
             }
-            // C18b(b) (#265): a STALE call bar's Hang-up used to run with no session —
-            // sendAppEndSession(currentCallContact = null, …) on a dead call. Guard it:
-            // no live session → just make sure every surface drops its bar.
+            // The Hang-up of an old call bar can come with no live session: send no end-session packet
+            // for a dead call, and only make sure that the call surface is dismissed.
             if (session_id == null || !hasSession(session_id))
             {
                 Logging.warn("hangupCall ignored: no live session (stale UI) — clearing the bars.");
@@ -743,7 +631,7 @@ namespace SPIXI.VoIP
             }
             if (error)
             {
-                Logging.info("SND call-tone: error");   // sound belt (#518)
+                Logging.info("SND call-tone: error");
                 SPlatformUtils.startDialtone(DialtoneType.error);
             }
             else
@@ -751,7 +639,7 @@ namespace SPIXI.VoIP
                 SPlatformUtils.stopDialtone();
             }
             StreamProcessor.sendAppEndSession(currentCallContact, session_id);
-            SpixiContentPage.broadcastHideCallBar();   // C18
+            SpixiContentPage.broadcastHideCallBar();
             endVoIPSession();
         }
 
@@ -762,7 +650,7 @@ namespace SPIXI.VoIP
                 return;
             }
             SPlatformUtils.stopDialtone();
-            SpixiContentPage.broadcastHideCallBar();   // C18
+            SpixiContentPage.broadcastHideCallBar();
             endVoIPSession();
         }
 
@@ -811,26 +699,18 @@ namespace SPIXI.VoIP
             }
         }
 
-        /* ————— #265 (Damir): RING TIMEOUT ————————————————————————————————————————
-         * An unanswered call used to ring FOREVER on both ends (his F5: "the incoming
-         * call overlay persists"). Industry practice is ~45s (Telegram/WhatsApp), and
-         * BOTH ends must use the SAME budget so the caller's "No answer" and the
-         * callee's "Missed call" land together.
-         *   caller (initiator) → hangupCall → end-session packet + "No answer" log
-         *   callee            → endVoIPSession ONLY (no reject packet — the call was
-         *                       MISSED, not declined; the caller's own timeout is what
-         *                       tells them) → the ring clears, the message logs missed.
-         * The thread self-exits the moment the call connects (currentCallStartedTime),
-         * is answered, or the session ends. */
+        /* The ring timeout. An unanswered call ends after this time on BOTH ends, with the SAME budget, so that
+         * the caller's "No answer" and the callee's "Missed call" come together.
+         *   caller → hangupCall: the end-session packet, and "No answer";
+         *   callee → endVoIPSession ONLY, with no reject packet: the call was MISSED, not declined.
+         * The thread ends when the call connects (currentCallStartedTime) or when the session ends. */
         public const int RING_TIMEOUT_SECONDS = 45;
 
-        /* ★ #574 ①, review MAJOR-2: the margin the staleness gate adds on top of the ring
-         * budget. The receiver compares its own clock against the SENDER's stamp, and
-         * `Clock.networkTimeDifference` is 0 until a time-synced client connects — which on
-         * a cold boot is exactly when the gate runs. A receiver whose clock is fast would
-         * otherwise refuse a call that is ringing right now. 120 s covers ordinary device
-         * skew and relay latency; past that the gate still fires, and the gated call is
-         * announced as missed rather than dropped in silence. */
+        /* The margin that the stale-call gate (StreamProcessor) adds to the ring budget. The receiver compares
+         * its own clock with the SENDER's stamp, and Clock.networkTimeDifference is 0 until a time-synced client
+         * connects (so at a cold start, when the gate runs). 120 s covers the usual clock difference of devices
+         * and the relay delay, so that a receiver with a fast clock does not refuse a call that rings now. A call
+         * that the gate refuses is recorded as a missed call. */
         public const int STALE_CALL_MARGIN_SECONDS = 120;
         static Thread? ringTimeoutThread = null;
 
@@ -868,8 +748,7 @@ namespace SPIXI.VoIP
                         }
                         else
                         {
-                            // review MINOR-3 (TOCTOU): re-check under the same rule
-                            // hangupCall uses — the session could have ended (and a NEW
+                            // Test again under the rule of hangupCall: the session could have ended (and a NEW
                             // call been accepted) between the snapshot and here.
                             if (!hasSession(sid))
                             {
@@ -924,14 +803,12 @@ namespace SPIXI.VoIP
             }
         }
 
-        /* ════ ★ #1074 — THE CALL CONTROLS (1:1) ═══════════════════════════════════════
-         * Entry points for CallPage's LOCAL verbs (callMute / callSpeaker / callSilence /
-         * callDeclineMsg). Every one is session-checked: a stale card on a dead or a
-         * different call does nothing. None of them signs, moves keys, or touches a file. */
+        /* The call controls (1:1): the entry points of CallPage's LOCAL verbs (callMute, callSpeaker, callSilence,
+         * callDeclineMsg). Each one tests the session: a card of a dead call or of another call does nothing.
+         * None of them signs, moves keys or touches a file. */
 
-        /** ★ #1074: the three local controls back to off. Called at every call START (a tap that
-         *  raced a teardown on the UI thread can no longer carry into the next call — r1 MINOR-3)
-         *  and at the end. */
+        /** The three local controls back to off: at every call START (a tap that raced a teardown on the UI
+         *  thread cannot go into the next call) and at the end. */
         private static void resetCallControls(bool closed)
         {
             controlsClosed = closed;
@@ -941,9 +818,9 @@ namespace SPIXI.VoIP
             currentCallRingGen = 0;
         }
 
-        /** ★ #1074 (#46 r1 MINOR-7): the setters run on the UI thread (CallPage.onNavigating);
-         *  broadcastCallState reaches CallPage.showBar/showRing, which read the avatar file
-         *  (imageToDataUri) BEFORE they dispatch — so it runs on the pool, never inline. */
+        /** The setters run on the UI thread (CallPage.onNavigating). broadcastCallState reaches
+         *  CallPage.showBar / showRing, which read the avatar file (imageToDataUri) BEFORE they dispatch, so it
+         *  runs on the pool and never inline. */
         private static void broadcastControlsAsync()
         {
             System.Threading.Tasks.Task.Run(() => SpixiContentPage.broadcastCallState());
@@ -953,12 +830,12 @@ namespace SPIXI.VoIP
          *  dialing too — startVoIPSession applies it when the recorder exists. */
         public static void setMuted(byte[] session_id, bool muted)
         {
-            lock (controlLock)   // #46 r4 MINOR-1: paired with startVoIPSession's recorder hand-over
+            lock (controlLock)   // paired with the recorder hand-over of startVoIPSession
             {
                 if (!hasSession(session_id) || controlsClosed)
                 {
-                    Logging.info("Call: mute {0} ignored (no live call)", muted ? "on" : "off");   // ★ #1080 F12
-                    broadcastControlsAsync();   // ★ #1080 F12: echo the real state (the shell flipped optimistically)
+                    Logging.info("Call: mute {0} ignored (no live call)", muted ? "on" : "off");
+                    broadcastControlsAsync();   // echo the real state (the page changed its button at the tap)
                     return;
                 }
                 currentCallMuted = muted;
@@ -982,7 +859,7 @@ namespace SPIXI.VoIP
         {
             if (!hasSession(session_id))
             {
-                // ★ #1080 F12: the shell flips the toggle optimistically — a refused tap must echo the real state
+                // The page changes its button at the tap: a refused tap must echo the real state.
                 Logging.info("Call: speaker {0} ignored (no live session)", on ? "on" : "off");
                 broadcastControlsAsync();
                 return;
@@ -1006,17 +883,17 @@ namespace SPIXI.VoIP
                     currentCallSpeaker = on;
                 }
             }
-            // ★ #1080 F12: every arrival is logged and ECHOED, refused or not — the shell flips the toggle
-            // optimistically, so C#'s answer must always come back to overwrite it.
+            // Each arrival is logged and ECHOED, refused or not: the page changes its button at the tap, so
+            // the answer of C# must always come back and overwrite it.
             Logging.info("Call: speaker {0} ({1})", on ? "on" : "off", ended ? "ignored, the call ended" : applied ? "applied" : "refused");
             broadcastControlsAsync();
         }
 
-        /** Silence the LOCAL ring only. The call keeps ringing for the caller and the #265
-         *  ring timeout still ends it; Accept / Decline stay live. */
+        /** Silence the LOCAL ring only. The call keeps ringing for the caller and the ring timeout still
+         *  ends it; Accept / Decline stay live. */
         public static void silenceRinging(byte[] session_id)
         {
-            lock (controlLock)   // #46 r4 MINOR-1: stopRinging is global — never silence the NEXT ring
+            lock (controlLock)   // stopRinging is global: never silence the NEXT ring
             {
                 if (!hasSession(session_id) || controlsClosed || currentCallAccepted || currentCallInitiator)
                 {
@@ -1047,7 +924,7 @@ namespace SPIXI.VoIP
             }
             Friend? friend = currentCallContact;
             rejectCall(session_id);
-            // r1 NIT: rejectCall has its own guards — send only if the reject really ended THIS call
+            // rejectCall has its own guards: send only if the reject really ended THIS call
             if (friend == null || hasSession(session_id))
             {
                 return false;

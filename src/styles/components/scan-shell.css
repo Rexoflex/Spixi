@@ -99,6 +99,8 @@
   background: #ffffff;              /* sanctioned: torch lit */
   color: #101214;                   /* sanctioned: matches the camera bed */
 }
+/* off: no light comes out of it, so the state is not told by the colour alone */
+.c-scan__torch:not([aria-pressed='true']) svg > path:last-child { display: none; }
 .c-scan__torch:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;

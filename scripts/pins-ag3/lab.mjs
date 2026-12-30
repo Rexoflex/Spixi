@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const browser = await pw.chromium.launch({ args: ['--allow-file-access-from-files'] });
+export const browser = await pw.chromium.launch({ args: ['--allow-file-access-from-files'], ...(process.env.SCROLLBARS ? { ignoreDefaultArgs: ['--hide-scrollbars'] } : {}) });
 const UA = 'Mozilla/5.0 (Linux; Android 14; SM-A528B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36';
 export const LINES = (n, w = 'line') => Array.from({ length: n }, (_, i) => w + ' ' + (i + 1)).join('\n');
 

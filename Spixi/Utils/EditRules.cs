@@ -1,15 +1,15 @@
-/* ★★ #1199 (session 6b, #1137 (4)) — MAY THIS MESSAGE BE EDITED? An edit travels as a chatStream REPLACE (Core 0.9.8k:
+/* May this message be edited? An edit travels as a chatStream REPLACE (Core 0.9.8k:
  * the same id, sequence + 1, IsStream false — FriendList.addMessageWithType overwrites text, sequence AND timestamp),
  * so every condition below guards a way the edit could go wrong on one of the two devices:
- *   · own (localSender) · type standard and not an inline voice text (★ #1208 VoiceCodec.tryPeekInline — and the new
+ *   · own (localSender) · type standard and not an inline voice text (VoiceCodec.tryPeekInline; the new
  *     text may not be voice-shaped either: the receiver drops such a replace, StreamProcessor) · not a fixed-id system line (UnreadRule.isSystemLineId) · the stored text is not
  *     empty (a deleted row) · not a bot room (the bot server re-serves its own history; Core takes no stream update of a
  *     bot message from us);
- *   · now − `timestamp` < 24 h (Damir P1): every replace passes the message's EXISTING time back to Core
- *     (SingleChatPage.onEditMessage, StreamProcessor's chatStream case — #46 r2 MAJOR-1), so `timestamp` stays the
+ *   · now − `timestamp` < 24 h: every replace passes the message's EXISTING time back to Core
+ *     (SingleChatPage.onEditMessage, StreamProcessor's chatStream case), so `timestamp` stays the
  *     original send time and the window is a true 24 h from send;
  *   · sequence < 20 — a bound on the edit chain;
- *   · among the newest 25 of its channel (#46 r1 A MINOR-1) — Core looks an edit's id up in the IN-MEMORY list only and
+ *   · among the newest 25 of its channel: Core looks an edit's id up in the IN-MEMORY list only and
  *     ADDS one it does not hold as a NEW message (this app drops it, StreamProcessor; a legacy app cannot). A legacy
  *     receiver holds its last 100, but a NEW-app receiver holds only ~51 after an open (SingleChatPage.loadMessages'
  *     getMessages(channel, window) REPLACES the list with the load window: want 50 + 1), and tombstones count there too;
@@ -57,10 +57,10 @@ namespace SPIXI
             return string.IsNullOrEmpty(quoteLine) ? trimmedBody : quoteLine + "\n" + trimmedBody;
         }
 
-        /** ★ #1199: `newerCount` = how many messages of the channel are newer than this one (0 = the newest);
+        /** `newerCount` = how many messages of the channel are newer than this one (0 = the newest);
          *  `currentBody` = what the bubble shows (the body of a matched reply, else the text); `quoteLine` = the original
          *  quote line of a quote-shaped text, else null; `nowSec` / `originalTimeSec` = seconds (Clock.getTimestamp;
-         *  originalTimeSec = the message's `timestamp`, which an edit keeps — Damir P1, #46 r2 MAJOR-1). */
+         *  originalTimeSec = the message's `timestamp`, which an edit keeps). */
         public static EditVerdict canEdit(bool localSender, FriendMessageType type, bool isSystemLine, string? storedText,
                                           bool isBotRoom, long nowSec, long originalTimeSec, int sequence, int newerCount,
                                           string? newBody, string? currentBody, string? quoteLine, int maxSize)
@@ -71,7 +71,7 @@ namespace SPIXI
             }
             if (type != FriendMessageType.standard || VoiceCodec.tryPeekInline(storedText, out _))
             {
-                return EditVerdict.notText;   // ★ #1208: an inline voice text is not text either
+                return EditVerdict.notText;   // an inline voice text is not text either
             }
             if (isSystemLine)
             {
@@ -109,7 +109,7 @@ namespace SPIXI
             }
             if (VoiceCodec.tryPeekInline(full, out _))
             {
-                return EditVerdict.notText;   // ★ #1208: an edit never turns a text row into a voice row (the receiver drops it)
+                return EditVerdict.notText;   // an edit never turns a text row into a voice row (the receiver drops it)
             }
             if (string.Equals(body, currentBody ?? "", System.StringComparison.Ordinal))
             {
@@ -118,8 +118,8 @@ namespace SPIXI
             return EditVerdict.ok;
         }
 
-        /** ★ #1199: "edited" = a standard message of a NON-bot chat whose sequence moved (on disk, Core
-         *  FriendMessage.sequence). #46 r1 A MINOR-5: a bot room raises the sequence for its own streams — never "edited". */
+        /** "edited" = a standard message of a NON-bot chat whose sequence moved (on disk, Core
+         *  FriendMessage.sequence). A bot room raises the sequence for its own streams: never "edited". */
         public static bool isEdited(FriendMessageType type, int sequence, bool isBot)
         {
             return !isBot && type == FriendMessageType.standard && sequence > 0;

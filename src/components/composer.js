@@ -964,7 +964,7 @@ export function setComposerRecording(el, state, elapsedMs) {
     dot.className = 'c-composer__rec-dot';
     dot.setAttribute('aria-hidden', 'true');
     const time = document.createElement('span');
-    time.className = 'c-composer__rec-time u-tabular';
+    time.className = 'c-composer__rec-time';
     time.setAttribute('aria-hidden', 'true');   // the status line below speaks; a per-second count would spam
     const live = document.createElement('span');
     live.className = 'c-composer__rec-live';
@@ -980,7 +980,7 @@ export function setComposerRecording(el, state, elapsedMs) {
       wave.append(b);
     }
     const hint = document.createElement('span');
-    hint.className = 'c-composer__rec-hint u-tabular';
+    hint.className = 'c-composer__rec-hint';
     hint.setAttribute('aria-hidden', 'true');
     /* ★ #46 r1 (S8 picks m-3 / m-4): the wave and the hint share ONE track — the hint lies over the wave's leading end
        (absolute), so it never takes width from the wave (it squeezed it to 0 px at 320 px in it / fr / ru) */

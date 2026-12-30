@@ -23,7 +23,7 @@ namespace IXICore.Streaming {
   public enum FriendType { Normal, Group, Bot }
   // ★ #1148 (3): Core's FriendMessageType, VALUE FOR VALUE (Ixian-Core Streaming/Friends/FriendMessage.cs:20-35) — UnreadRule takes it
   public enum FriendMessageType { standard, requestAdd, requestFunds, sentFunds, fileHeader, voiceCall, voiceCallEnd, appSession, appSessionEnd, kicked, banned, requestAddSent, reaction }
-  public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; public string message = ""; public long receivedTimestamp; public ulong fileSize; }   // revfix12: the read marks of SingleChatPage.Seen.cs
+  public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; public string message = ""; public long receivedTimestamp; public ulong fileSize; public bool completed; }   // revfix12: the read marks of SingleChatPage.Seen.cs
   public class BotInfo { public bool sendNotification = true; }
   public class FriendMetaData { public BotInfo? botInfo; public FriendMessage? lastMessage { get; set; } public int unreadMessageCount { get; set; } public int lastMessageChannel; public void setLastMessage(FriendMessage? m, int channel) { lastMessage = m; lastMessageChannel = channel; } }
   public class Friend { public bool bot, isTyping; public string? nickname; public List<FriendMessage>? getMessages(int channel) { if (!rows.ContainsKey(channel)) rows[channel] = new List<FriendMessage>(); return rows[channel]; }   // Core makes the list of any channel that is asked for

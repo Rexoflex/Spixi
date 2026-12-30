@@ -229,7 +229,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-amount-pad__key {
   height: clamp(48px, 8vh, 64px); display: grid; place-items: center; margin: 0; padding: 0;
   border: 0; border-radius: var(--radius-16); background: transparent; color: var(--text-neutral-01);
-  font-family: var(--font-primary); font-size: 28px; font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums;
+  font-family: var(--font-primary); font-size: 28px; font-weight: var(--font-weight-medium);
   cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }

@@ -14,12 +14,13 @@ namespace Spixi
     /// another window, and an unlock could leave a black window with no way back in. He
     /// asked whether desktop needs a longer grace — "5 minutes?".
     ///
-    /// ★ THE GRACE PERIOD WAS THE WRONG DIAL, BECAUSE THE SIGNAL WAS WRONG. MAUI raises
-    /// Application.OnSleep on window DEACTIVATION on WinUI, and a deactivated window is
-    /// still fully visible on screen. So the app was treating "you clicked a browser" as
-    /// "you walked away" — and no length of grace can make that mean the right thing.
-    /// App.locksOnBackground is false on Windows now, and this watcher is what locks
-    /// instead: the machine has been UNTOUCHED for the configured window.
+    /// ★ THE GRACE PERIOD WAS THE WRONG DIAL, BECAUSE THE SIGNAL WAS WRONG. On Windows MAUI
+    /// raises Application.OnSleep only when the window is MINIMIZED; a window that stands
+    /// behind another one raises nothing (so what locked him out then was not measured). A
+    /// minimized window does not say "you walked away", and walking away minimizes nothing —
+    /// no length of grace can make that edge mean the
+    /// right thing. App.locksOnBackground is false on Windows, and this watcher is what
+    /// locks instead: the machine has been UNTOUCHED for the configured window.
     ///
     /// ★ WHY ONE SIGNAL COVERS BOTH OF HIS REQUIREMENTS. He asked for a lock on system
     /// lock/sleep AND on idle. While Windows is locked there is no input to the session,

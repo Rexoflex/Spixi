@@ -158,9 +158,9 @@ const APP_F = 'Spixi/App.xaml.cs', LOCK_F = 'Spixi/Pages/Launch/LockPage.xaml.cs
 
 /* FROZEN from the base 462ba3e4: `git show 462ba3e4:<path> | sha256sum` (the exact bytes) */
 const BASE = {
-  app: 'a0abdd36640e00145ce09cd041d9ae08cb068242c3402c32c24549e38818a12c',   // re-based by revfix6 after `git diff 94388f93 -- Spixi/App.xaml.cs` read: OnResume starts with returnBegins(); the start copy reads each page file (PageFiles) and its dev line; pins-revfix6/a-cs holds them (was 154951eb2243…); before it: Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
-  lock: '20e6d1f3cfe24a53bf361b37b8ec175301ebfd0c782d0504941100703b89a1e5',   // Spixi/Pages/Launch/LockPage.xaml.cs
-  flags: '285e8fabf1746cc9d1eb1da18b2dfd83acc11e0c552f97d23032d1aaa568c6a3',  // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 1ffff5a1e642…; rule unchanged. Before it: Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
+  app: 'f381007f72025a95b7e952f2f94764b7f10f9300cf58cfdcf998e774b4de7ba4',   /* re-based by train13: comments; token-equal says EQUAL (was 3d55da93f5a4…) */   // re-based by clean3: comments only in App.xaml.cs (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); seven neighbour lines of APP_HUNKS are comment lines and have their new words; rule unchanged (was a0abdd36640e…); before it: re-based by revfix6 after `git diff 94388f93 -- Spixi/App.xaml.cs` read: OnResume starts with returnBegins(); the start copy reads each page file (PageFiles) and its dev line; pins-revfix6/a-cs holds them (was 154951eb2243…); before it: Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
+  lock: '26190bbc14f3465f9c8463c4b032176d012834aec9aab77eaf9c6d0ed41c0818',   // Spixi/Pages/Launch/LockPage.xaml.cs — re-based by clean3: comments only (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); three neighbour lines of LOCK_HUNKS are comment lines and have their new words; rule unchanged; was 20e6d1f3cfe2…
+  flags: '439fda80f6e5f787b21bffd7d3bed39ca89d0f16ccc42846265f98c8e0576130',   /* re-based by train13: the head comment and two comment lines; token-equal says EQUAL (was 8370cb35dfeb…) */   /* re-based after its diff: one line, `AlbumGeoFlags.read();` */  // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 1ffff5a1e642…; rule unchanged. Before it: Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
 };
 /* FROZEN: sha256 of the masked, whitespace-collapsed CODE of the LockbFlags block (from the first line of its leading comment to its closing brace; comments free) */
 const FLAGS_BLOCK_CODE = 'fc47b9288f1c14ba7508967fedc524a952281a708985605df1243c8b208196c7';
@@ -176,19 +176,19 @@ export const APP_HUNKS = [
   { n: 'markBackgrounded', after: ['if (backgroundedDate == null)', '{', 'backgroundedDate = DateTime.Now;'], before: '}', put: [],
     code: 'backgroundedMono = LockClockRules.nowMs();' },
   { n: 'onUnlock', after: ['backgroundedDate = DefaultsRules.stampAfterUnlock(backgroundedDate, SpixiFlags.LockDelayOneMinute);   // ★ defaultsb (#1750): a verified unlock clears the leaving stamp'],
-    before: '/* ★ #438 break-my-verdict MAJOR-2: AUTH IS THE DEFINITIVE RELEASE. Background', put: [],
+    before: '/* A VERIFIED UNLOCK ALWAYS TAKES THE COVER DOWN. Whatever left a cover up, it must not stay over an unlocked app: the', put: [],
     code: 'unlockedMono = LockClockRules.nowMs(); backgroundedMono = LockClockRules.keepTwin(backgroundedDate, backgroundedMono);' },
   { n: 'OnResume read+clear', after: ['DateTime? wentAway = backgroundedDate;', 'backgroundedDate = null;'],
     before: 'TimeSpan sinceBackground = wentAway.HasValue ? (DateTime.Now - wentAway.Value) : sinceUnlock;', put: [],
     code: 'long? wentAwayMono = backgroundedMono; backgroundedMono = null;' },
   { n: 'OnResume second clock', after: ['bool withinGrace = DefaultsRules.withinGrace(sinceBackground.TotalSeconds, SpixiFlags.LockDelayOneMinute);'],
-    before: '/* ★ F3 (audit MINOR): log the resume UNCONDITIONALLY. Instrumented only inside the', put: [],
+    before: '/* The resume is logged in EACH case, not only inside the branch: else a log with no line can mean "OnResume did not run"', put: [],
     code: 'bool secondClock = LockbFlags.SecondClock; long? nowMono = secondClock ? LockClockRules.nowMs() : null; long? stampMono = wentAway.HasValue ? wentAwayMono : unlockedMono; '
       + 'if (secondClock && withinGrace) { withinGrace = LockClockRules.withinGrace(sinceBackground.TotalSeconds, nowMono, stampMono, SpixiFlags.LockDelayOneMinute); }' },
   { n: 'OnResume diag tail', after: ['+ " stamped=" + wentAway.HasValue'], before: 'if (!(ownIntentReturn || withinGrace) || !dismissPauseLock(held))',
     put: ['                + " withinGrace=" + withinGrace);'],
     code: '+ " withinGrace=" + withinGrace + LockClockRules.diagSuffix(secondClock, nowMono, stampMono));' },
-  { n: '#500 twin', after: ['* was offered to him. */'], before: 'backgroundedDate = wentAway;', put: [],
+  { n: '#500 twin', after: ['* leaving edge in place. */'], before: 'backgroundedDate = wentAway;', put: [],
     code: 'backgroundedMono = wentAwayMono;' },
   { n: 'note before the Android arm', after: ['SLockDiag.mark("resume/lock-stays-up", "releasing deferred auth · stamp restored (#500)");'], before: '#if ANDROID', put: [],
     code: '' },
@@ -196,13 +196,13 @@ export const APP_HUNKS = [
     code: 'LockPage? up = pauseLock; if (up != null) { up.releaseHold("post-resume"); }' },
   { n: 'dismissPauseLock pop-failed', after: ['Logging.error("dismissPauseLock: pop failed: " + e);'], before: '}', put: [],
     code: 'lp.releaseHold("pop-failed");' },
-  { n: 'lockOnPause handler release', after: ['pendingForegroundAuth = null;', 'isLockScreenActive = false;', '// AUDIT MINOR-2: hideSurface() already ran. Nothing else re-asserts a', '// live call\'s ring or bar on this path.', 'UIHelpers.refreshAppRequests = true;'], before: '});', put: [],
+  { n: 'lockOnPause handler release', after: ['pendingForegroundAuth = null;', 'isLockScreenActive = false;', '// CallPage.hideSurface() ran above: show the state of a live call again.', 'UIHelpers.refreshAppRequests = true;'], before: '});', put: [],
     code: 'lockPage.releaseHold("not-presented");' },
-  { n: 'lockOnPause failed capture', after: ['Logging.error("lockOnPause failed: " + e);'], before: '// ★ F3 (audit MINOR): the deferred-auth handoff dies with the lock. Now that the', put: [],
+  { n: 'lockOnPause failed capture', after: ['Logging.error("lockOnPause failed: " + e);'], before: '// The hand-off of the deferred prompt ends with the lock, as in the handler above.', put: [],
     code: 'LockPage? failed = pauseLock;' },
-  { n: 'lockOnPause catch release', after: ['UIHelpers.refreshAppRequests = true;   // AUDIT MINOR-2, the other failure path'], before: '}', put: [],
+  { n: 'lockOnPause catch release', after: ['UIHelpers.refreshAppRequests = true;   // as in the handler above: the state of a live call again'], before: '}', put: [],
     code: 'failed?.releaseHold("not-presented");' },
-  { n: 'promptWindowOpens call', after: ['* reasoning about is worse than none. The latch itself is untouched. */'], before: 'pendingForegroundAuth = held;', put: [],
+  { n: 'promptWindowOpens call', after: ['* activity is really resumed. A named edge and not a delay, on purpose. authDeferred is not touched here. */'], before: 'pendingForegroundAuth = held;', put: [],
     code: 'held.promptWindowOpens();' },
 ];
 /* the masked, collapsed code of LockPage.releaseHold (review r1): held inside the b7 hunk of the methods and, with its call sites, by b10 */
@@ -216,19 +216,19 @@ export const LOCK_HUNKS = [
     code: 'string? loadHold = LockShellRules.holdPushAtLoad(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred, promptWindowOpened || holdReleased, authAttempted); if (loadHold != null) sendAuthPending(loadHold);' },
   { n: 'R2 push at the prompt', after: ['authAttempted = true;'], before: '// Show biometric and alternative authentication methods', put: [],
     code: 'string? promptHold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred); if (promptHold != null) sendAuthPending(promptHold);' },
-  { n: 'R3 pop', after: ['if (Navigation.ModalStack.LastOrDefault() == this)', '{'], before: '// ★ F-4 (#399, audit): the MODAL-FALLBACK leg needs the repaint too.',
+  { n: 'R3 pop', after: ['if (Navigation.ModalStack.LastOrDefault() == this)', '{'], before: '// This modal leg needs the repaint of the system bars too. It is taken when the lock was not shown in place, and',
     put: ['                    Navigation.PopModalAsync();'],
     code: 'if (LockShellRules.popAnimated(LockbFlags.HoldWhileDeferred, builtDeferred)) { Navigation.PopModalAsync(); } else { Navigation.PopModalAsync(false); }' },
   { n: 'builtDeferred = true', after: ['SPIXI.Meta.SLockDiag.mark("lock/deferAuthentication");', 'authDeferred = true;'], before: '}', put: [],
     code: 'builtDeferred = true;' },
-  { n: 'promptWindowOpens + releaseHold methods', after: ['authDeferred = true;', '}', ''], before: '/* #454: the app is in the foreground again — run the prompt that was deferred', put: [],
+  { n: 'promptWindowOpens + releaseHold methods', after: ['authDeferred = true;', '}', ''], before: '/* The app is in the foreground again: run the prompt that was deferred above. Does nothing when one ran already, when the', put: [],
     code: 'public void promptWindowOpens() { try { string? hold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred); if (hold == null) { return; } '
       + 'promptWindowOpened = true; sendAuthPending(hold); } catch (Exception e) { Logging.error("LockPage: promptWindowOpens failed (" + e.GetType().Name + ")"); } } '
       + RELEASE_HOLD_CODE },
   { n: 'sendAuthPending helper', after: ['Logging.error("LockPage: setAuthPending push failed: " + e);', '}', '}', ''],
     before: 'private async Task AuthenticateAsync(string reason, string cancel = null, string fallback = null, string tooFast = null)', put: [],
     code: 'private void sendAuthPending(string value) { try { Utils.sendUiCommand(this, "setAuthPending", value); } catch (Exception e) { Logging.error("LockPage: setAuthPending hold push failed (" + e.GetType().Name + ")"); } }' },
-  { n: 'R4 alert', after: ['// (i18n-C#, Session AD: the alert\'s button only dismisses it — the localized Ok)', 'revealPasswordForm();'], before: 'return Task.CompletedTask;',
+  { n: 'R4 alert', after: ['// of the alert below only closes it.', 'revealPasswordForm();'], before: 'return Task.CompletedTask;',
     put: ['                _ = displaySpixiAlert(SpixiLocalization._SL("global-lock-invalidpassword-title"), SpixiLocalization._SL("global-lock-invalidpassword-text"), SpixiLocalization._SL("global-dialog-ok"));', '            }', ''],
     code: 'if (LockShellRules.alertAfterPrompt(LockbFlags.NoAlertNoCredential, result.Status.ToString())) { _ = displaySpixiAlert(SpixiLocalization._SL("global-lock-invalidpassword-title"), SpixiLocalization._SL("global-lock-invalidpassword-text"), SpixiLocalization._SL("global-dialog-ok")); } }' },
 ];

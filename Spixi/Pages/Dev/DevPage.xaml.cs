@@ -1,5 +1,5 @@
-﻿using IXICore.Meta;                                   // #321: Logging (sendlog failure path)
-using Microsoft.Maui.ApplicationModel.DataTransfer;   // #321: Share.RequestAsync (log share sheet)
+﻿using IXICore.Meta;                                   // Logging
+using Microsoft.Maui.ApplicationModel.DataTransfer;   // Share.RequestAsync (the share sheet for the log)
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Storage;                         // Preferences (the dev-mode test of Send log)
@@ -65,11 +65,9 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:sendlog", StringComparison.Ordinal))
             {
-                // #321 (R5 parity, Damir 2026-08-10): legacy dev mode could SEND the
-                // log. Mobile/Catalyst = OS share sheet with the file attached;
-                // Windows = a "Save as" dialog (★ S15 O-19: was a silent write into
-                // Downloads). C# names every path itself — nothing WebView-supplied
-                // touches the filesystem (§3). ★ S15 O-19: refused unless dev mode is on.
+                // Send the log. Phones and the Mac: the system share sheet with the file. Windows: a
+                // "Save as" dialog. C# names every path itself: nothing from the WebView reaches the
+                // file system. Refused unless dev mode is on (onSendLog).
                 onSendLog();
             }
             else if (current_url.Equals("ixian:back", StringComparison.Ordinal))
@@ -92,17 +90,16 @@ namespace SPIXI
 
         private void onLoad()
         {
-            // #321: declare the sendlog verb BEFORE the log lands (dev.html rebuilds
-            // its screen with the Send button when the cap arrives; an old shell
-            // ignores the unknown push).
+            // Declare the sendlog verb BEFORE the log comes: dev.html builds its screen again with the
+            // Send button when the cap arrives.
             Utils.sendUiCommand(this, "setCaps", "sendlog");
             onLoadDev();
 
             string srcLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log");
             string destLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log.tmp");
-            /* ★ #1153 (#46 r1 C-n3): onLoad runs on EVERY OnAppearing (also the return from a call over this modal). A
-             * file error here (the log locked or rotating) was an uncaught exception on the UI thread — a candidate for
-             * the Windows UnhandledException break. Log its type only and show no log rather than crash. */
+            /* onLoad runs at EVERY OnAppearing (also at the return from a call over this page). A file error here
+             * (the log is locked or rotates) must not be an exception on the UI thread: log its type only, and
+             * show no log. */
             string logContents = "";
             try
             {
@@ -127,16 +124,16 @@ namespace SPIXI
 
         private bool logBusy = false;   // UI thread only: one zip at a time, because its name is fixed
 
-        // #321 (R5 parity): share/save the log, every part of it in one zip (LogParts). C# names the file; it is made
-        // new per send and never deleted mid-share: the sheet reads it async.
+        // Share or save the log, every part of it in one zip (LogParts). C# names the file; it is made new for
+        // each send and is not deleted while a share runs: the sheet reads it async.
         private async void onSendLog()
         {
             bool mine = false;   // this tap set logBusy
             try
             {
-                /* ★ S15 (O-19, #1293): the log leaves the device ONLY from dev mode. `ixian:dev` opens this page with no
-                 * dev-mode test and the ten-tap gate lives in the home shell, so C# asks its own record of that gate — the
-                 * "devMode" preference HomePage writes on ixian:enableDevMode / ixian:disableDevMode — before any copy. */
+                /* The log leaves the device ONLY from dev mode. `ixian:dev` opens this page with no dev-mode test, and the
+                 * gate of ten taps is in the home page, so C# asks its own record of that gate (the "devMode" preference,
+                 * which HomePage writes at ixian:enableDevMode / ixian:disableDevMode) before any copy. */
                 if (!S15SecRules.devLogExportAllowed(Preferences.Default.Get("devMode", false)))
                 {
                     Logging.warn("DevPage: sendlog refused, dev mode is off");
@@ -154,11 +151,10 @@ namespace SPIXI
                 }
 #endif
 #if WINDOWS
-                /* Desktop dial (Damir 2026-08-10): SAVE, not share. ★ S15 (O-19, #1293): the user picks the destination in
-                 * the FileSaver "Save as" dialog — the app's one Windows save helper (SFileOperations.saveAs: share-tolerant
-                 * open, the dialog on the UI thread; the backup and the photo Save use it) — never a silent copy into
-                 * Downloads. Saved = the dialog was the confirmation (the backup's precedent); a cancel says nothing; a
-                 * failure keeps saveAs's own toast and type-only warn. */
+                /* Desktop: SAVE, not share. The user picks the place in the "Save as" dialog of
+                 * SFileOperations.saveAs (the one Windows save helper of the app; the backup and the photo Save use
+                 * it), never a silent copy into Downloads. Saved: the dialog was the confirmation; a cancel says
+                 * nothing; a failure keeps the toast and the type-only warning of saveAs. */
                 await Spixi.SFileOperations.saveAs(shareLogPath);
 #else
                 await Share.RequestAsync(new ShareFileRequest

@@ -93,7 +93,7 @@ export function createContactRequest({ name = '', nick = '', address = '', avata
   row.append(body);
 
   const time = document.createElement('span');
-  time.className = 'c-contact-request__time u-tabular';
+  time.className = 'c-contact-request__time';
   if (timestamp) time.dataset.ts = String(timestamp);   // refreshTimestamps moves it to "Yesterday"
   time.textContent = formatChatTimestamp(timestamp, strings);
   row.append(time);

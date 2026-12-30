@@ -20,33 +20,12 @@ using System.Web;
 
 namespace SPIXI
 {
-    /* ★ N75 (#391): THE LAUNCH FLOW IS ONE PAGE.
-     *
-     * It used to be four: LaunchPage (welcome) → LaunchCreatePage → LaunchRestorePage,
-     * plus LaunchRetryPage as its own cold-start root. Every one of them built its own
-     * WebView and loaded its own copy of the SAME generated document (intro.html,
-     * intro_new.html, intro_restore.html, intro_retry.html — one source, four outputs),
-     * so each step cost a full document parse plus a native page push. That is the
-     * flicker Damir reported, and the redesigned shell already held every view.
-     *
-     * So this page hosts them all and switches IN PLACE:
-     *   · the shell switches itself on a CTA and tells us which view it moved to
-     *     (ixian:create / ixian:restore / ixian:back) — we only track it, for the
-     *     hardware back button;
-     *   · we can drive it the other way with the setLaunchView push (the retry
-     *     lockout falls back to welcome);
-     *   · the FIRST view rides a generatePage carrier (*SL{LaunchBootView}) so a cold
-     *     unlock paints the retry view on its first frame instead of flashing welcome.
-     *
-     * The four verb sets were disjoint and moved here verbatim — in particular the
-     * create/restore/proceed password parses are UNCHANGED (see the guardrail comment
-     * on ixian:create: below; existing wallets were encrypted under today's parse).
-     *
-     * ★ N76 (#391): the onboarding tail (OnboardPage) is gone with this batch — create
-     * and restore now land straight in the app.
-     * ★ N72 (#391): the welcome appearance picker is gone — the whole launch flow is
-     * fixed dark in both themes, so the pick changed nothing the user could see.
-     */
+    /* The launch flow is ONE page: the views welcome, create, restore and retry (unlock) are in one document (intro.html) and switch in place.
+     *   · the shell changes the view by itself and reports it (ixian:view:<name>); C# keeps the view only for the hardware back button;
+     *   · C# changes the view with the push setLaunchView (hardware back; too many wrong passwords);
+     *   · the first view is in the document from its first frame (the string LaunchBootView), so a cold unlock starts on the retry view.
+     * A create or a restore that ends well goes to Home. The three password parses (create, restore, proceed) must stay as they
+     * are: see the note at ixian:create: in onNavigating. */
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class LaunchPage : SpixiContentPage
     {
@@ -56,9 +35,8 @@ namespace SPIXI
         // Which view the shell is showing. C# only needs this for the hardware back
         // button; the shell owns the actual switch.
         private string currentView = "welcome";
-        /* ★ #614: does the launch shell currently have an overlay up? Pushed by the shell,
-         * absolute (never a toggle), and re-synced by `launchBack` on every press so a
-         * stale `true` heals itself rather than latching the back button off. */
+        /* True when the shell reports an open sheet (ixian:launchoverlay:1); cleared when it reports :0 and at each view report. The shell
+         * sends the state itself, never a toggle, and sends it again after each `launchBack`, so a stale value corrects itself. */
         private bool shellOverlayOpen = false;
 
         public LaunchPage() : this("welcome")
@@ -76,10 +54,8 @@ namespace SPIXI
 
             if (currentView == "welcome")
             {
-                // Legacy behaviour, kept: a fresh install starts in English and the
-                // welcome language pill changes it from there. NOT applied to the retry
-                // entry — that account already has a language, and resetting it to
-                // en-us on a cold unlock would be a silent language change.
+                // A new install starts in English; the language control of the welcome view changes it. Not on the retry view: that
+                // account has a language already.
                 string lang = "en-us";
                 if (SpixiLocalization.loadLanguage(lang))
                 {
@@ -90,20 +66,15 @@ namespace SPIXI
             loadIntro();
         }
 
-        // ONE document, ONE WebView. The boot view rides a generatePage carrier so it
-        // is substituted into the very first frame (the devMode carrier grammar, #314).
+        // One document, one WebView. The first view is in the document from its first frame (the string LaunchBootView).
         private void loadIntro()
         {
             setCurrentView(currentView);
             loadPage(webView, "intro.html");
         }
 
-        /* ★ review MINOR-2: the boot carrier is re-registered on EVERY view change, not
-         * only in the constructor. reload() and reloadAllPages() re-run generatePage at any
-         * time (an OS theme flip does exactly that since N66), and a stale carrier would
-         * re-boot the shell on WELCOME while this field still said "create" — after which
-         * setLaunchView early-returns on an unchanged view and one hardware back does
-         * nothing. Cheap: it is a dictionary write. */
+        /* The boot string is written at EVERY view change, not only in the constructor: reload() and reloadAllPages() make the document
+         * again at any time (a theme change does), and the shell then starts on the view of this string. */
         private void setCurrentView(string view)
         {
             currentView = view;
@@ -126,12 +97,9 @@ namespace SPIXI
         private void onLoad()
         {
             Utils.sendUiCommand(this, "setVersion", Config.version);
-            /* ★ S15 (O-04, #1293): no wallet file on this device = no live account, so every spixi.* key in the shared
-             * WebView store is a leftover (an old wipe, a half restore) that a create or restore would inherit. Clear it
-             * HERE, at the launch page's own load — long before any create / restore navigates away (a push queued just
-             * before goHome could die with this page's WebView), and never on a failed restore's account, because a
-             * failed restore leaves no wallet either. The retry view and LockPage's "change" path keep their store: a
-             * wallet file exists there (the store belongs to that live account). The existing push, no new verb. */
+            /* No wallet file on this device = no live account: each spixi.* key in the shared WebView store is a leftover that a create or a
+             * restore would inherit. It is cleared HERE, at the load of this page, before a create or a restore starts.
+             * The retry view keeps its store: a wallet file is there, and the store belongs to that account. */
             if (!File.Exists(Path.Combine(Config.spixiUserFolder, Config.walletFile)))   // Node.checkForExistingWallet's own test, without its error log line
             {
                 Utils.sendUiCommand(this, "wipeLocalState");
@@ -150,41 +118,27 @@ namespace SPIXI
         private void onNavigating(object sender, WebNavigatingEventArgs e)
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
-            // #797: cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
+            // Cancel first: a throw in a branch must not leave an ixian: navigation for the WebView to load.
             e.Cancel = true;
 
-            /* ★ review MAJOR-2: DISPATCH on the verb anchored at its start, never on a
-             * Contains() over the whole URL. Four pages used to own one verb set each, so
-             * no precedence existed between them; in one page a Contains("ixian:create:")
-             * test runs BEFORE the restore and unlock branches and matches a PASSWORD that
-             * happens to contain that literal — a restore would have generated a brand-new
-             * wallet with an EMPTY password instead of restoring. Anchoring kills the whole
-             * class, for every current and future launch verb.
-             * ⚠ The PARSES below still slice `current_url` exactly as they always did
-             * (IndexOf for create, Split for restore and proceed). That is deliberate: the
-             * guardrail on this file is that existing wallets were encrypted under TODAY'S
-             * decode-and-parse behaviour, so only the branch SELECTION changes here. For
-             * every legitimate payload the two agree byte for byte. */
+            /* The branch is chosen by a test at the START of `verb` (the URL from its first `ixian:`), never by Contains() on the
+             * whole URL: the payload is free text (a password) and must never choose the branch.
+             * The PARSES below still cut `current_url` as they always did (IndexOf for create, Split for restore and proceed), on
+             * purpose: wallets are encrypted under the passwords that today's decode and parse give. Only the choice of the branch
+             * uses `verb`. */
             int verb_start = current_url.IndexOf("ixian:", StringComparison.Ordinal);
             string verb = verb_start >= 0 ? current_url.Substring(verb_start) : current_url;
 
-            /* ★ F-2 (#395/#399) INSTRUMENTATION — Damir asked for this instead of a guess.
-             * Hardware back exits the app from create/restore while the view switch and the
-             * topbar Back both work, so either the verb never arrives or the field is reset
-             * later. One line here answers it in one F5 (the N65 precedent).
-             * ★ SECURITY: log the verb NAME ONLY. Three of the verbs on this page carry a
-             * WALLET PASSWORD (ixian:create:<nick>:<pass> · ixian:restore:<pass> ·
-             * ixian:proceed:<pass>) and ixian.log is a file the user SHARES with the
-             * engineer from Account → Developer. Cut at the second ':' — never the payload,
-             * never the nickname, never the URL. */
+            // The log gets the NAME of the verb only: three verbs of this page carry a wallet password, and the user can share the log file.
             logVerbName(verb);
 
-            // The bare view verbs are matched with Equals, the payload verbs with
-            // StartsWith on the anchored verb.
+            // A verb with no payload is matched with Equals on the whole URL; a verb with a payload with StartsWith on `verb`
+            // (ixian:language: on the whole URL).
             if (current_url.Equals("ixian:introload", StringComparison.Ordinal))
             {
                 onLoad();
             }
+            // ixian:create, ixian:restore and ixian:back are the view words of an older built page; today's page sends ixian:view:<name>.
             else if (current_url.Equals("ixian:create", StringComparison.Ordinal))
             {
                 trackView("create");
@@ -195,33 +149,25 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:back", StringComparison.Ordinal))
             {
-                // The shell already switched back to welcome — this only keeps us in step.
+                // The shell is on welcome already; this only keeps C# in step.
                 trackView("welcome");
             }
-            /* ★ F-2 (#399): THE view report. The shell now tells us from its ONE switch
-             * point (`show()` in launch-shell.js), so every way a view can move is covered —
-             * the welcome CTAs, the form Back controls, the retry lockout, anything later.
-             * The three bare verbs above are KEPT: they cost nothing, and a stale built
-             * intro.html (the #288 class) still tracks create/restore/back through them.
-             * Dispatched on the ANCHORED verb, like every payload verb (#393 MAJOR-2), and
-             * the value is clamped to the four views we know — this field decides whether
-             * the hardware back button is swallowed, so it never takes an arbitrary string. */
-            /* ★ #614: the shell tells us when it has a sheet open (Terms / Privacy, the
-             * language picker), so hardware back closes that first instead of changing the
-             * view underneath it — the route every other shell has had since #225. */
+            // The shell opened a sheet (Terms, Privacy, the language list) or closed it: hardware back closes the sheet first.
             else if (verb.StartsWith("ixian:launchoverlay:", StringComparison.Ordinal))
             {
                 shellOverlayOpen = verb.EndsWith(":1", StringComparison.Ordinal);
                 e.Cancel = true;
                 return;
             }
+            /* The view report, from the one place where the shell changes its view. The value is held to the four known views: this field
+             * decides if hardware back is swallowed. */
             else if (verb.StartsWith("ixian:view:", StringComparison.Ordinal))
             {
                 string v = verb.Substring("ixian:view:".Length);
                 if (v == "welcome" || v == "create" || v == "restore" || v == "retry")
                 {
-                    // ★ #614: a view change closes whatever was open with it (the shell
-                    // rebuilds the view), so the flag must not survive into the new view.
+                    // A new view starts with no open sheet for C#: the flag must not live on into the next view. (The shell
+                    // sends its own state at each open and close of a sheet, and again after each `launchBack`.)
                     shellOverlayOpen = false;
                     trackView(v);
                 }
@@ -232,20 +178,15 @@ namespace SPIXI
             }
             else if (verb.StartsWith("ixian:reportTranslation:", StringComparison.Ordinal))
             {
-                /* ★ S9 A3 #1246 (🟡 NEW verb; Launch had no link path): the language note's "Report a translation problem" —
-                 * a language CODE only; C# validates it against the app's languages and builds the mailto itself
-                 * (Utils.openTranslationReport → the one external-open gate, MailCompose kind). No password-bearing verb is
-                 * touched: dispatched on the anchored verb like every payload verb here (#393 MAJOR-2). */
+                // The link "Report a translation problem". The payload is a language CODE only: C# checks it against the languages of the
+                // app and builds the mail address itself (Utils.openTranslationReport).
                 Utils.openTranslationReport(verb.Substring("ixian:reportTranslation:".Length));
             }
             else if (current_url.StartsWith("ixian:language:", StringComparison.Ordinal))
             {
                 string lang = current_url.Substring("ixian:language:".Length);
-                /* ★ A-1 walk: fenced for the FILESYSTEM op, not for a secret — this URL
-                 * carries a language code only. loadLanguage reads a dictionary file and
-                 * loadIntro regenerates the document through generatePage/localizeHtml, and
-                 * #768 showed that leg can fail. Without the fence one failed write kills
-                 * the whole navigation handler for the rest of the page's life. */
+                // Fenced: loadLanguage reads a dictionary file and loadIntro makes the document again, and both can throw. No secret is
+                // here: the URL carries a language code only.
                 runFencedVerb("ixian:language:", () =>
                 {
                     if(SpixiLocalization.loadLanguage(lang))
@@ -264,37 +205,23 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:error", StringComparison.Ordinal))
             {
-                // #334 L5: "global -dialog-ok" (stray space) resolved to null → fixed key.
-                displaySpixiAlert(SpixiLocalization._SL("intro-new-emptynick-title") ?? "Nickname required", SpixiLocalization._SL("intro-new-emptynick-text") ?? "Please enter a nickname to continue.", SpixiLocalization._SL("global-dialog-ok") ?? "OK");   // loop: hidden-locale fallback
+                displaySpixiAlert(SpixiLocalization._SL("intro-new-emptynick-title") ?? "Nickname required", SpixiLocalization._SL("intro-new-emptynick-text") ?? "Please enter a nickname to continue.", SpixiLocalization._SL("global-dialog-ok") ?? "OK");   // English when the locale has no text
             }
             else if (verb.StartsWith("ixian:create:", StringComparison.Ordinal))
             {
-                // #334 L2: single IndexOf slice. The old parse rebuilt the password via
-                // split[1].Replace(nick + ":", "") — Replace removes ALL occurrences, so a
-                // password containing "<nick>:" (nick "bob", pass "xbob:y") was silently
-                // corrupted to "xy" at CREATE time, while unlock/restore use the raw
-                // remainder → the wallet was encrypted under a password the user can never
-                // re-enter (silent lockout). Slice on the FIRST ':' only: nick = the text
-                // before it, password = the raw remainder, separator chars and all —
-                // matching the unlock (ixian:proceed:) and restore (ixian:restore:)
-                // remainder semantics. Behavior-identical for every payload the redesigned
-                // shell can emit (it gates colon-nicks,
-                // launch-shell.js).
-                // ⚠ GUARDRAIL: do NOT change the HttpUtility.UrlDecode above and do NOT
-                // "harmonize" the unlock/restore parse paths — existing wallets were
-                // encrypted under passwords produced by TODAY'S decode+parse behavior;
-                // a unilateral decode/parse change there is a lockout vector. N75 moved
-                // all three parses into this one file WITHOUT touching them, for exactly
-                // that reason.
+                /* ONE cut at the FIRST ':' — nick = the text before it, password = the rest as it is, with every later ':'. The shell
+                 * refuses a nick with ':'.
+                 * DO NOT change the HttpUtility.UrlDecode above, and do not make the three password parses (create, restore, proceed)
+                 * alike: wallets are encrypted under the passwords that today's decode and parse give. Another decode or parse locks
+                 * users out of their wallets. */
                 string payload = current_url.Substring(current_url.IndexOf("ixian:create:", StringComparison.Ordinal) + "ixian:create:".Length);
                 int sep = payload.IndexOf(':');
                 string nick = sep >= 0 ? payload.Substring(0, sep) : payload;
                 string pass = sep >= 0 ? payload.Substring(sep + 1) : "";
 
                 // Create the account
-                // ★ A-1: fenced. The parse above is total (StartsWith proved the literal is
-                // present, and both Substring indexes come from it), so the call is the only
-                // statement in this branch that can throw.
+                // Fenced: the parse above cannot throw (StartsWith proved that the text is there, and both cuts come from it), so the
+                // call is the one statement of this branch that can.
                 runFencedVerb("ixian:create:", () => onCreateAccount(nick, pass));
             }
             else if (current_url.Equals("ixian:selectfile", StringComparison.Ordinal))
@@ -313,20 +240,10 @@ namespace SPIXI
                     return;
                 }
 
-                /* ★ W14 (#348, Damir's call): the SAME guard create already has.
-                 * Delete-account now routes to the welcome screen and deliberately KEEPS
-                 * the wallet, so a live wallet can sit behind onboarding for the first
-                 * time. Create refuses in that state (onCreateAccount below); Restore
-                 * had no equivalent check, so it was the one door that would have run
-                 * over the wallet the user had just chosen to keep.
-                 * Same honest alert, same shape, same strings as Create. */
+                // A wallet is loaded in this process: a restore must not run over it. The same guard as in onCreateAccount.
                 if (IxianHandler.getWalletList().Count > 0)
                 {
-                    /* D-7 (#371): RESTORE gets its OWN copy. The Create message
-                     * ("restart to continue with it") answers a question the
-                     * restoring user did not ask and names no way forward — one
-                     * dangerous door had become zero doors. This one names the
-                     * path out (findings §D-7, correct regardless of D-6). */
+                    // Its own text, not the text of create: it names the way to restore another account.
                     displaySpixiAlert(SpixiLocalization._SL("intro-restore-walletexists-title") ?? "Account already on this device",
                         SpixiLocalization._SL("intro-restore-walletexists-text") ?? "An account already exists on this device. To use it, restart Spixi. To restore a different account: restart Spixi, open Account › Delete data… › Delete account, then open Restore again.",
                         SpixiLocalization._SL("global-dialog-ok") ?? "OK");
@@ -336,21 +253,17 @@ namespace SPIXI
                 }
 
                 string password = split[1]; // Todo: secure this
-                /* ★ S20G P0 (2) (flag S20G, P30): ASK FIRST. No wallet is loaded here (the W14 guard above), yet the
-                 * user folder can still hold the contact list of an account whose wallet file is missing (Damir's PC:
-                 * wallet.ixi renamed away, 25 contacts on disk) — a restore replaces it. A native two-button alert;
-                 * Cancel = nothing changes (the overlay is released, the staged file stays). Asked once per staged
-                 * file (a wrong-password retry does not ask again; onSelectFile re-arms it).
-                 * ★ #46 r1 (A-3): not while a wallet FILE is still on disk (a lockout → welcome): that restore is a
-                 * WalletConflict and replaces nothing. */
+                /* ASK FIRST. No wallet is loaded here, but the user folder can still hold the contacts of an account whose wallet file is
+                 * gone, and an account backup replaces them. Cancel changes nothing: the form is free again, the staged file stays. Asked
+                 * one time for each staged file (a retry with a wrong password does not ask again; onSelectFile clears the answer).
+                 * With a wallet file on the disk, the question about the old account stands for both (askThenReplace). */
                 if (SpixiFlags.S20G && !restoreReplaceConfirmed && S20GRules.needsReplaceConfirm(Config.spixiUserFolder, Config.walletFile))
                 {
-                    runFencedVerb("ixian:restore:", () => confirmReplaceThenRestore(password));   // A-1: fenced like every password call (gate 15)
+                    runFencedVerb("ixian:restore:", () => confirmReplaceThenRestore(password));   // fenced, as each call that has the password
                     return;
                 }
-                // ★ A-1: fenced. onRestore reads the staged file, decrypts it, extracts an
-                // archive and moves files — every one of those can throw, and the URL that
-                // reaches the iOS catch would carry this password.
+                // Fenced: onRestore reads the staged file, decrypts it, unpacks an archive and moves files. Each of these can throw, and
+                // the password is in reach.
                 runFencedVerb("ixian:restore:", () =>
                 {
                     if(!onRestore(password))
@@ -371,9 +284,7 @@ namespace SPIXI
                 }
 
                 string password = split[1]; // Todo: secure this
-                // ★ A-1: fenced. proceed opens and decrypts the wallet file, so a corrupt
-                // or locked wallet.ixi is a live throw path on the ONE verb a user retypes
-                // until it works.
+                // Fenced: proceed opens and decrypts the wallet file, and a damaged or held file throws.
                 runFencedVerb("ixian:proceed:", () => proceed(password));
             }
             else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
@@ -386,31 +297,14 @@ namespace SPIXI
 
         }
 
-        /* Hardware back. The form views used to be separate pages, so back popped one;
-         * now it walks the view back to welcome inside the same document. On welcome
-         * (and on a cold-unlock retry, which is the root page) we fall through to the
-         * default — leaving the app, exactly as before. */
-        /* ★ F-2 SECURITY-SAFE instrumentation. Returns the verb NAME with no payload:
-         * "ixian:create:bob:hunter2" logs as "ixian:create:". Anything that is not an
-         * ixian: verb is reported by shape only, never by content — this method's input
-         * comes off a WebView navigation URL, and DevPage renders ixian.log and offers it
-         * through the share sheet (the #385 NIT-3 rule). */
-        /* ★ SECURITY (handover sweep A-1): the FENCE for the branches that carry a
-         * plaintext wallet password.
-         * onNavigating has no outer try, so a managed throw from ixian:create:,
-         * ixian:restore: or ixian:proceed: unwinds out of this handler and into the iOS
-         * navigation delegate, whose tail catch logs the WHOLE navigation URL
-         * (Platforms/iOS/iOSWebViewHandler.cs, SecureNavigationDelegate.DecidePolicy).
-         * DevPage renders ixian.log and offers it through the share sheet, so that one
-         * line publishes the user's wallet password. The fence stops the throw inside the
-         * branch, before it can reach that catch.
-         * WHAT THE CATCH MAY SAY: the verb NAME and the exception TYPE. Never the URL.
-         * Never ex.Message — an exception message repeats the value that caused it, and on
-         * this page that value is the password. This is the logVerbName rule below.
-         * WHAT THE CATCH MUST DO: release the shell. The create and restore forms show an
-         * indefinite morph, and only removeLoadingOverlay re-enables them, so swallowing a
-         * throw without this call would trade a leak for a dead form (#334 L1). The
-         * release is itself fenced, because it must never re-throw into the handler. */
+        /* The fence for the branches that carry a wallet password in plain text (ixian:create:, ixian:restore:, ixian:proceed:, and
+         * the questions that go on with one of them: askThenReplace, confirmReplaceThenRestore); ixian:language: uses it too.
+         * A throw of such a branch must stop HERE, inside the branch: the URL of such a navigation must not leave this handler in
+         * an exception.
+         * The catch says the NAME of the verb and the TYPE of the exception. Never the URL, never ex.Message: a message can repeat the
+         * value that caused it, and on this page that value is the password.
+         * The catch must also free the form: the forms wait, disabled, for an answer of C#, and removeLoadingOverlay is that answer.
+         * The push has its own fence, so that it cannot throw into the handler. */
         private void runFencedVerb(string verb_name, Action branch)
         {
             try
@@ -426,11 +320,14 @@ namespace SPIXI
                 }
                 catch (Exception)
                 {
-                    // best effort only — the release must not become a second throw
+                    // best effort: the push must not become a second throw
                 }
             }
         }
 
+        /* The NAME of a verb for the log. It ends at the second ':', so "ixian:create:<nick>:<password>" is logged as "ixian:create:";
+         * a verb with no second ':' is logged whole. A name with another character than a letter, a digit or ':' and a URL with no
+         * `ixian:` in it are logged as a fixed word, never by their content. Never throws. */
         private static void logVerbName(string verb)
         {
             try
@@ -442,7 +339,6 @@ namespace SPIXI
                 }
                 int sep = verb.IndexOf(':', "ixian:".Length);
                 string name = sep >= 0 ? verb.Substring(0, sep + 1) : verb;
-                // belt: only the fixed alphabet our own verbs use ever reaches the log
                 foreach (char c in name)
                 {
                     if (!char.IsLetterOrDigit(c) && c != ':')
@@ -455,19 +351,18 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                // instrumentation must never break the dispatch it observes
+                // the log line must never break the dispatch
             }
         }
 
+        /* Hardware back. An open sheet closes first; create and restore go back to welcome in the same document. On welcome and on the
+         * retry view, back leaves the app when this page is the root (a new install, a cold unlock): see the test of the stack below. */
         protected override bool OnBackButtonPressed()
         {
-            /* ★ F-2: the OTHER half of the answer. If this line never appears in the log
-             * when back is pressed, the handler is not reached at all and the field is
-             * innocent; if it appears with the wrong view, the report is the problem. */
             Logging.info("LaunchPage back: view=" + currentView + " overlay=" + shellOverlayOpen);
             if (shellOverlayOpen)
             {
-                // ★ #614: one level at a time — the sheet closes, the view stays put.
+                // one level at a time: the sheet closes, the view stays
                 Utils.sendUiCommand(this, "launchBack");
                 return true;
             }
@@ -477,19 +372,9 @@ namespace SPIXI
                 return true;
             }
 
-            /* ★★ #585, THE BELT. The defect is that the wiped account's HomePage used to be
-             * left underneath this page (SettingsPage.goToWelcome now removes it), and back
-             * at `welcome` fell through to base, popped this page and revealed it —
-             * connecting forever on an account that no longer exists.
-             * Independently of that fix: while NO WALLET IS LOADED there is nothing behind
-             * this page worth showing, on any path that reaches here. Swallow back, exactly
-             * as the create/restore views do. A wallet-less app that pops its launch screen
-             * has nowhere honest to land. */
-            /* ⚠ round-2 MINOR-1: "no wallet" ALONE traps the user. On a fresh install and
-             * on the retry view this page IS the navigation root (App.xaml.cs), and back
-             * there is how you leave the app — swallowing it made the first screen of the
-             * app inescapable. The property the belt actually wants is "there is something
-             * behind me", and after a wipe the stack is exactly [HomePage, LaunchPage]. */
+            /* A page is behind this one and no wallet is loaded: back is swallowed, because the page behind belongs to no account.
+             * The test of the stack is needed: on a new install and on the retry view this page is the root, and back there must
+             * leave the app. */
             if (Navigation.NavigationStack.Count > 1 && IxianHandler.wallets.Count == 0)
             {
                 Logging.info("LaunchPage back: swallowed, a page sits behind us and no wallet is loaded (#585)");
@@ -537,23 +422,19 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                await displaySpixiAlert(SpixiLocalization._SL("intro-new-avatarerror-title") ?? "Could not set the avatar", ex.ToString(), SpixiLocalization._SL("global-dialog-ok") ?? "OK");   // loop: hidden-locale fallback
+                await displaySpixiAlert(SpixiLocalization._SL("intro-new-avatarerror-title") ?? "Could not set the avatar", ex.ToString(), SpixiLocalization._SL("global-dialog-ok") ?? "OK");   // English when the locale has no text
                 return;
             }
 
-            Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(file_path));   // X1
+            Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(file_path));
         }
 
-        // #334 L1: every failure path must ALSO push removeLoadingOverlay — the shell's
-        // create submit disables the form + shows an indefinite morph (launch-shell.js
-        // submit/launchCtrl) and only ctrl.fail (wired to removeLoadingOverlay in
-        // launch.html) re-enables it. A native alert alone left the form dead forever.
+        // Each failure path must ALSO push removeLoadingOverlay: the create form waits, disabled, and that push frees it. An alert
+        // alone leaves the form dead.
         private void showCreateFailed(bool nothingChanged = false)
         {
             MainThread.BeginInvokeOnMainThread(() => {
-                // loop MINOR (hidden locales): _SL returns NULL under the 5 hidden
-                // OS-culture locales (cn/id/it/ja/lt, #258) — an English fallback
-                // beats an information-free empty dialog (Node.cs #334 posture).
+                // _SL answers null when the locale has no such text: an English text is better than an empty alert.
                 displaySpixiAlert(SpixiLocalization._SL("intro-new-walleterror-title") ?? "Could not create account",
                     nothingChanged ? SpixiLocalization._SL("intro-oldaccount-failed-text") ?? OldAccountStays
                         : SpixiLocalization._SL("intro-new-walleterror-text") ?? "Something went wrong while creating your account. Please try again.",
@@ -564,10 +445,7 @@ namespace SPIXI
 
         public void onCreateAccount(string nick, string pass)
         {
-            // #334 L5 (optional leg): Node.generateWallet conflates "a wallet already
-            // exists" (getWalletList().Count != 0, Node.cs:273) with real generation
-            // failure — distinguish the exists case up front with its own honest alert.
-            // Same-thread read Node.generateWallet itself performs; trivially safe here.
+            // Node.generateWallet answers false for "a wallet is loaded" as for a real failure: this case gets its own alert here.
             if (IxianHandler.getWalletList().Count > 0)
             {
                 displaySpixiAlert(SpixiLocalization._SL("intro-new-walletexists-title") ?? "Account already exists",
@@ -590,9 +468,8 @@ namespace SPIXI
             // Generate the account on a different thread
             new Thread(() =>
             {
-                // #334 L1: the whole body is fenced — an unhandled exception AFTER
-                // generateWallet previously wedged the shell with no alert at all;
-                // wake locks now release on every path (finally).
+                // The whole body is in one try: a throw after the wallet is made still ends in an alert and a free form, and the wake
+                // locks are released on each path.
                 bool wake_lock_sd = false;
                 bool wake_lock_p = false;
                 try
@@ -603,40 +480,29 @@ namespace SPIXI
 
                     if (makeWallet(replaceOld, pass, out bool nothingChanged))
                     {
-                        /* ★ S15 #46 r1 (R2 m-2): a NEW wallet has no live store. onLoad's O-04 push runs only when no wallet
-                         * file exists, so the retry view → welcome → Create over a stale wallet file kept the old spixi.*
-                         * keys; clear them here, before the navigation is posted (the same queue, so it runs first). */
+                        /* A NEW wallet has no live store. onLoad clears the store only when no wallet file is there, so a create over an
+                         * old wallet file clears it here, before the navigation is posted (the same queue: this push runs first). */
                         Utils.sendUiCommand(this, "wipeLocalState");
-                        ChatMediaStore.wipe();   // ★ photo1a review round 1 (F2): a NEW account starts with no kept thumbnail or peaks of whatever was on this device before (a create over a stale wallet; never throws)
+                        ChatMediaStore.wipe();   // a new account starts with no thumbnail or voice peaks of an account that was on this device before; never throws
+                        SAvatarHeal.clear();
                         IxianHandler.localStorage.nickname = nick;
                         IxianHandler.localStorage.writeAccountFile();
 
                         Preferences.Default.Remove("lockenabled");
                         DefaultsRules.writeNewAccount(SpixiFlags.DefaultAppLockOn, SpixiFlags.DefaultPayConfirmOn, SPayments.paymentAuthSupported(), SPayments.PAYMENT_AUTH_PREF);   // ★ defaultsb (#1750)
-                        pushNewAccountPageDefaults();   // ★ fixb4 (#1750): the page defaults of a new account (one push, before the navigation below)
-                        Preferences.Default.Remove("walletpass");   // ★ A-13 (#1245): the `waletpass` typo removed a key nothing ever wrote (none at 0e85a4b8 either)
-                        /* ★ N12 (#383), amended by N76 (#391): a CREATE is not a restore.
-                         * Clearing the reminder stamp is what ARMS the first-asset backup
-                         * nudge (HomePage.displayBackupReminder): absent stamp + no asset =
-                         * silence, absent stamp + the first contact/message/incoming balance
-                         * = the nudge, once. onRestore SETS the stamp instead, so a failed
-                         * restore followed by a create must not inherit it. */
+                        pushNewAccountPageDefaults();   // the page defaults of a new account (one push, before the navigation below)
+                        Preferences.Default.Remove("walletpass");
+                        /* A create is not a restore: with no reminder stamp, the backup reminder shows when the account has something
+                         * to lose (HomePage.displayBackupReminder). A restore SETS the stamp, so a failed restore before this create
+                         * must not leave it. */
                         Preferences.Default.Remove("backupReminderTimestamp");
-                        /* ★ #456 (Damir): a wallet GENERATED on this device cannot have
-                         * history behind it, so the blockchain-scan row on the wallet tab
-                         * is noise for it — there is nothing to find. Nothing else in the
-                         * app can tell a new wallet from a restored one: both start with
-                         * empty block storage at CoreConfig.bakedBlockHeight, and the only
-                         * existing restore flag (LocalStorage.accountRestored) is consumed
-                         * inside Node.preStart, before HomePage exists. So the create site
-                         * records it, the restore site clears it, and delete-account clears
-                         * it with the rest. Absent = the old behaviour, which is the right
-                         * way for this to degrade on an upgraded install. */
+                        /* A wallet made on this device has no history, so the wallet tab does not show the blockchain scan for it.
+                         * Nothing else tells a new wallet from a restored one: the create writes the mark, a restore removes it,
+                         * Delete account removes it. No mark = the scan is shown. */
                         Preferences.Default.Set("walletCreatedHere", "1");
 
-                        /* ★ S16 L8 (#1312, #909): the new wallet's password, through the store (secure + verified with the
-                         * flag on, never plaintext; the legacy Set with it off). A false return is logged inside; the create
-                         * goes on and the next cold start asks the password once (the retry view). */
+                        /* The password of the new wallet goes through the store. A false answer is logged inside; the create goes on,
+                         * and the next cold start asks for the password one time (the retry view). */
                         WalletPassStore.write(pass);
 
                         // Prepare the balances list
@@ -650,13 +516,13 @@ namespace SPIXI
                     }
                     else
                     {
-                        showCreateFailed(nothingChanged);   // #334 L1: alert + shell release
+                        showCreateFailed(nothingChanged);   // the alert, and the form is free again
                     }
                 }
                 catch (Exception ex)
                 {
                     Logging.error("Exception in account creation: " + ex);
-                    showCreateFailed();       // #334 L1: no silent wedge
+                    showCreateFailed();       // the same after a throw
                 }
                 finally
                 {
@@ -669,20 +535,17 @@ namespace SPIXI
             }).Start();
         }
 
-        // Shows a file picker to select the wallet file
-        /* ★ S20G P0 (2): the user said "Restore" to the replace question for the file staged now — a wrong-password retry
-         * of the same file does not ask again. Re-armed when a new file is staged (onSelectFile). */
+        /** True when the user said "Restore" to the question about the contacts for the file staged now; cleared when a new file is
+         *  staged (onSelectFile). A retry of the same file with another password does not ask again. */
         private bool restoreReplaceConfirmed = false;
 
-        /* ★ S20G P0 (2): the replace question, then the restore. Awaited on the main thread like the other confirms: the
-         * branch above runs on it (WebView Navigating), the helper posts the alert there, and the continuation comes back
-         * there — onRestore runs on the same thread as before. The password is passed through, never logged (the fence
-         * logs the exception TYPE only). The 4-argument displaySpixiAlert returns null when it could not post the alert:
-         * that is a Cancel. */
+        /* The question about the contacts, then the restore. The branch runs on the main thread, the alert is posted there and the answer
+         * comes back there, so onRestore runs on the same thread as without the question. The password is passed on and never logged.
+         * No task (the alert could not be posted) counts as Cancel. */
         private async void confirmReplaceThenRestore(string password)
         {
-            /* ★ #46 r1 (A-N1): an async void — the WHOLE body sits in one try, so nothing can escape to the main-thread
-             * context (an unhandled throw there ends the app); the type only in the log (the password is in scope). */
+            // async void: the WHOLE body is in one try, so that no throw reaches the main-thread context (that ends the app). The log
+            // gets the type of the exception only: the password is in scope.
             try
             {
                 bool replace = false;
@@ -722,13 +585,12 @@ namespace SPIXI
             }
         }
 
+        // Shows a file picker to select the wallet file
         private async void onSelectFile()
         {
             byte[] _data = null;
-            // #334 L7: the shell previously displayed the STAGING filename
-            // ("wallet.ixi.tmp") — surface the picked file's real display name
-            // (SpixiImageData.name, filled by every platform SFilePicker) instead;
-            // the staging path stays the fallback when a platform leaves it null.
+            // The page shows the name of the file that the user picked (SpixiImageData.name), not the name of the staging file; the
+            // staging path is the fallback when a platform gives no name.
             string pickedName = null;
             try
             {
@@ -772,51 +634,34 @@ namespace SPIXI
                 return;
             }
 
-            restoreReplaceConfirmed = false;   // ★ S20G P0 (2): a new file → the replace question is asked again
+            restoreReplaceConfirmed = false;   // a new file: the question about the contacts is asked again
             oldAccountConfirmed = false;       // and the old account question
-            // #334 L7: push the picked display name (shell baseName() handles a bare
-            // filename unchanged); the staging path only when no name was available.
             Utils.sendUiCommand(this, "setUploadedFileName", pickedName ?? filepath);
         }
 
-        /* ★ A-13 (#1245): the restore's preference writes, run ONLY after the wallet verified (both restore paths call
-         * this right before Node.loadWallet(pass) — ★ S16: which opens with the verified password, not a stored one). A
-         * wrong-password restore used to clear `lockenabled` and overwrite the stored password before any check; now it
-         * leaves every preference and the store untouched. */
+        /* The preference writes of a restore. Both restore paths call this only AFTER the wallet verified, before
+         * Node.loadWallet(pass): a restore with a wrong password changes no preference and not the stored password. */
         private static void applyRestorePrefs(string pass)
         {
             Preferences.Default.Remove("lockenabled");
             DefaultsRules.writeNewAccount(SpixiFlags.DefaultAppLockOn, SpixiFlags.DefaultPayConfirmOn, SPayments.paymentAuthSupported(), SPayments.PAYMENT_AUTH_PREF);   // ★ defaultsb (#1750)
 
-            /* ★ N12 (#383, Damir 2026-08-18): "when restoring an account, we shouldn't
-             * nudge the user to back up immediately, since it's restoring from backup."
-             * The onboarding tail carried one of those two nudges and is gone (N76), so
-             * only this leg is left: displayBackupReminder fires as soon as
-             * backupReminderTimestamp is absent AND the account holds a real asset — and
-             * a restored account holds its contacts from the first tick. Seeding the
-             * stamp here starts the 30-day period (Config.backupReminder) at the restore,
-             * which is exactly "don't ask someone who just restored from a backup".
-             * Existing key, existing period — nothing new. */
+            /* A restored account comes from a backup, so the backup reminder must not show at once (without a stamp it shows as soon
+             * as the account has a contact). The stamp starts the reminder period (Config.backupReminder) at the restore. */
             Preferences.Default.Set("backupReminderTimestamp", Clock.getTimestamp().ToString());
-            /* #456: a RESTORE may carry years of history. Clear the create marker here —
-             * this leg runs for BOTH restore paths (the account zip and the bare wallet
-             * file; ★ A-13: after each one verified), so neither can inherit it from an
-             * earlier create on the same device. */
+            // A restore can bring years of history: the mark of a create goes. Both restore paths come through here.
             Preferences.Default.Remove("walletCreatedHere");
 
-            // ★ S16 L8 (#1312): through the store (verified secure write with the flag on); a false return is logged inside.
+            // Through the store; a false answer is logged inside.
             WalletPassStore.write(pass);
         }
 
-        /* ★ fixb4 (items 3 + 4, ruling 1750; contract-fixb4 § 3; PageDefaultsRules.cs): the two WebView-store defaults of a NEW
-         * account — P1 "Load pictures and GIFs" Off, and A9 "List density" Compact on the desktop only. Called from the three
-         * new-account sites ONLY (the create body right after the defaultsb new-account write, and both restore paths after
-         * applyRestorePrefs — after the verify); never from proceed, onLoad, the retry view or a start path. Two FIXED digits
-         * ("1"/"0") from two switches and the platform test of HomePage.isDesktopPlatform (WinUI or MacCatalyst); both 0 = no
-         * push (the old path). The push goes through sendMessage on THIS page before the caller posts its navigation to Home, so
-         * it is evaluated first (the wipeLocalState ordering of the create body). Never throws: a throw is logged by its exception
-         * TYPE only and the create / restore goes on. ★ review round 1 (reader S MINOR-1): when the push turns P1 Off, C#'s own
-         * mirror of P1 (SAutoDownload.loadPictures) is written Off as well — a fixed value; with the switch off nothing is written. */
+        /* The two WebView-store defaults of a NEW account (PageDefaultsRules): "Load pictures and GIFs" off, and "List density" compact
+         * on the desktop only. Called from the three new-account sites only (the create; both restore paths after applyRestorePrefs,
+         * so after the verify), never from proceed, onLoad or a start path. Two fixed digits from two switches and the platform; both
+         * "0" = no push. The push goes out on THIS page before the caller posts its navigation to Home, so it runs first. When it
+         * turns the pictures off, C#'s own copy (SAutoDownload.loadPictures) is written off too. Never throws: a throw is logged by
+         * its exception TYPE only, and the create or restore goes on. */
         private void pushNewAccountPageDefaults()
         {
             try
@@ -830,7 +675,7 @@ namespace SPIXI
                     Utils.sendUiCommand(this, PageDefaultsRules.PushName, args[0], args[1]);
                     if (PageDefaultsRules.mirrorLoadPicturesOff(args))
                     {
-                        SAutoDownload.loadPictures = false;   // ★ fixb4 r1: C#'s mirror of P1 Off too (the auto-download decision reads it); the setter logs a failure by TYPE
+                        SAutoDownload.loadPictures = false;   // C#'s own copy of the setting (the auto-download decision reads it); the setter logs a failure by its type
                     }
                 }
             }
@@ -851,15 +696,9 @@ namespace SPIXI
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
                 return false;
             }
-            /* ★★ #565 residual (Damir): "not an account backup" and "an account backup
-             * that failed mid-restore" were the SAME return value, and both fell through
-             * to the bare-wallet path. That fall-through is right for the first and wrong
-             * for the second, because by then the header has already matched and
-             * `source_path` has been OVERWRITTEN with the raw zip bytes — so
-             * restoreWalletFile verifies a zip as a wallet, fails, and reports a PASSWORD
-             * ERROR for what was actually a disk or extraction failure. The user retypes
-             * a correct password for as long as they can bear it.
-             * Three outcomes now, and only one of them falls through. */
+            /* restoreAccountFile has five ends, and only ONE of them goes on to the bare-wallet path: "not an account backup". An account
+             * backup that failed must not go there: the wallet path would check a backup as a wallet and tell the user "wrong
+             * password" for a disk fault. */
             switch (restoreAccountFile(source_path, pass))
             {
                 case RestoreOutcome.Restored:
@@ -874,13 +713,8 @@ namespace SPIXI
                     return true;   // the form waits for the answer
 
                 case RestoreOutcome.Failed:
-                    /* The file WAS an account backup, proved by its header. Say what went
-                     * wrong (#334 L1: never a silent wedge, never a wrong reason) and stop.
-                     * The bare-wallet path must NOT run: an account backup is not a wallet
-                     * file, so it would fail verification and report "wrong password" for a
-                     * disk or extraction fault. (Since review MAJOR-3 the envelope is no
-                     * longer destroyed, so a retype with the same file is now possible —
-                     * this branch stops the WRONG REASON, not a lost file.) */
+                    // The file IS an account backup (its header matched): say that it could not be restored, free the form and stop.
+                    // The bare-wallet path must NOT run (see above). The staged file stays, so the user can try again with it.
 #pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
                     displaySpixiAlert(SpixiLocalization._SL("intro-restore-file-error-title") ?? "Could not read the backup file", SpixiLocalization._SL("intro-restore-account-failed-text") ?? "This is a Spixi account backup, but it could not be restored. Check the free space on this device, then try again with the original backup file.", SpixiLocalization._SL("global-dialog-ok") ?? "Ok");
 #pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
@@ -889,25 +723,22 @@ namespace SPIXI
 
                 case RestoreOutcome.NotAnAccountBackup:
                 default:
-                    // A bare wallet file (or the wrong password, which cannot be told
-                    // apart before the header). The wallet path owns both, unchanged.
+                    // A bare wallet file, or a wrong password (the two cannot be told apart before the header). The wallet path
+                    // handles both.
                     restoreWalletFile(source_path, pass);
                     return true;
             }
         }
 
-        /* #565 residual: the three ways a restore can end. `NotAnAccountBackup` is the
-         * only one that may fall through to the bare-wallet path. */
-        /* ★ S15 (#1297): where RestoreMoves parks stale targets during a restore; deleted on success and on rollback,
-         * and by the account wipe (SettingsPage.wipeEverything) — it can only hold this device's own stale account files.
-         * ★ S20G P0 (1) (flag S20G): on success a NON-EMPTY stash is no longer deleted — keepPreviousContacts renames it
-         * to restore-previous/<yyyyMMdd-HHmmss> (the wipe deletes those too; #46 r1 A-2: one fixed parent). */
+        /* Where RestoreMoves parks the files that a restore replaces: it can only hold older account files of this device. After a
+         * restore, a stash that is not empty becomes restore-previous/<yyyyMMdd-HHmmss> (keepPreviousContacts; with the switch S20G
+         * off it is deleted: see putInPlace). The account wipe removes the stash and the kept folders. */
         internal const string RestoreStashFolder = "tmp_restore_prev";
 
-        /* ★ S20G P0 (1): keep what the restore parked (the previous Acc tree, account.ixi, own avatar) in a dated folder in
-         * the user folder. Fixed words + a count in the log — no path, no address. A failure logs the exception TYPE and
-         * leaves the stash where it is (never deleted; the next restore tries to keep it first and, if that fails again,
-         * parks into a fresh stash instead — #46 r1 A-1, S20GRules.chooseStash). */
+        /* Keep what the restore parked (the contacts tree, account.ixi and the own avatar of before) in a dated folder in the user
+         * folder. The log gets fixed words and a count: no path, no address. A failure logs the exception type and leaves the stash
+         * where it is (never deleted): the next restore tries to keep it first and, if that fails again, parks into a fresh stash
+         * (S20GRules.chooseStash). */
         private static void keepPreviousContacts(string stashDir)
         {
             try
@@ -925,10 +756,9 @@ namespace SPIXI
             excludeKeptFromBackup();
         }
 
-        /* ★ S20G #46 r1 (A-2): the kept contact lists stay on THIS device — iOS / Mac Catalyst flag their one parent
-         * (restore-previous/) excluded from the iCloud / Finder backup, the SLocalOnlyStore way (Android excludes it in
-         * backup_rules.xml + data_extraction_rules.xml; Windows has no device backup). Set every time a restore touched
-         * it (cheap; a folder restored without the flag is healed). Never throws; a type-only log. */
+        /* The kept contact lists stay on THIS device: iOS and Mac Catalyst mark their one parent folder (restore-previous/) as not in
+         * the iCloud / Finder backup. Android excludes it in backup_rules.xml and data_extraction_rules.xml; Windows has no device
+         * backup. Set each time a restore touched the folder. Never throws; the log gets the type only. */
         private static void excludeKeptFromBackup()
         {
 #if IOS || MACCATALYST
@@ -952,14 +782,14 @@ namespace SPIXI
 #endif
         }
 
+        /* The ways in which restoreAccountFile can end. NotAnAccountBackup is the only one that goes on to the bare-wallet path. */
         private enum RestoreOutcome
         {
             NotAnAccountBackup,
             Restored,
             Failed,
-            /* An account backup whose inner wallet did not verify. The method has ALREADY
-             * shown the password error and released the shell, so the caller must not
-             * speak over it with a second, wrong reason. */
+            /* An account backup that failed, and the method has ALREADY told the user why (the password error, or its own alert)
+             * and freed the form: the caller must add nothing. */
             FailedReported,
             /* The backup opened with its password and an old account is on the device: the user decides first. Nothing moved. */
             AskFirst,
@@ -969,12 +799,10 @@ namespace SPIXI
         {
             // TODO add file header
             string tmpDirectory = Path.Combine(Config.spixiUserFolder, "tmp_zip");
-            // #565 residual: declared OUTSIDE the try so the catch can tell the two
-            // failure kinds apart (see the note at the header check).
+            // Declared outside the try: the catch needs it to tell the two kinds of failure apart.
             bool headerMatched = false;
-            /* round-2 MINOR-2: set once the wallet and the Acc tree are actually in place.
-             * A throw in the CLEANUP after that point must not report a failed restore for
-             * an account that is already installed. */
+            /* True from the point where the account files are in place and the wallet is loaded. A throw in the clean-up after that
+             * point must not report a failed restore for an account that is installed. */
             bool restoreCommitted = false;
             try
             {
@@ -982,9 +810,8 @@ namespace SPIXI
                 {
                     Directory.Delete(tmpDirectory, true);
                 }
-                /* round-2 MINOR-3: a process killed between writing the scratch archive and
-                 * its finally leaves the DECRYPTED account zip on disk, and nothing later
-                 * knows the name. Sweep it here, where the name is known. */
+                // A run that was killed can leave the scratch archive of an earlier try on the disk, and nothing later knows its
+                // name: it is removed here.
                 try
                 {
                     string strayZip = source_path + ".zip";
@@ -995,15 +822,14 @@ namespace SPIXI
                 byte[] decrypted = CryptoManager.lib.decryptWithPassword(File.ReadAllBytes(source_path), pass, true);
                 if (decrypted == null)
                 {
-                    // Wrong password, or not our envelope. Indistinguishable here, and both
-                    // belong to the wallet path — which asks for the password honestly.
+                    // A wrong password, or not our envelope: the two cannot be told apart here, and both belong to the wallet path,
+                    // which tells the user about the password.
                     Directory.Delete(tmpDirectory, true);
                     return RestoreOutcome.NotAnAccountBackup;
                 }
                 byte[] header = UTF8Encoding.UTF8.GetBytes("SPIXIACCB1");
-                /* #565 residual: a file SHORTER than the header is not an account backup
-                 * either — and reading past its end would throw into the catch, where it
-                 * would be reported as a failed account restore instead. */
+                // A file shorter than the header is not an account backup either (a read past its end would throw into the catch,
+                // which would report a failed account restore).
                 if (decrypted.Length < header.Length)
                 {
                     Directory.Delete(tmpDirectory, true);
@@ -1017,20 +843,12 @@ namespace SPIXI
                         return RestoreOutcome.NotAnAccountBackup;
                     }
                 }
-                /* ★ Past this line the file IS an account backup. Every exit from here is a
-                 * FAILED ACCOUNT RESTORE, never "not ours": falling through to the
-                 * bare-wallet path would verify an account backup as a wallet and report a
-                 * password error for a disk or extraction fault. */
+                /* Past this line the file IS an account backup: each exit from here is a FAILED ACCOUNT RESTORE, never "not ours". The
+                 * bare-wallet path would check an account backup as a wallet and report a password error for a disk fault. */
                 headerMatched = true;
                 byte[] zipFileBytes = decrypted.Skip(header.Length).ToArray();
-                /* ★★ review MAJOR-3 (#565 residual): DO NOT CONSUME THE STAGED FILE.
-                 * This used to write the zip bytes OVER `source_path` (wallet.ixi.tmp).
-                 * The inner wallet is verified AFTER that, so one mistyped password
-                 * destroyed the envelope: the retry then decrypted a raw zip, fell through
-                 * to the bare-wallet path, and reported "wrong password" for the CORRECT
-                 * password — forever, with nothing on screen saying to pick the file again.
-                 * The zip goes to its own scratch file, and the staged envelope survives
-                 * every failure so a retype can succeed. */
+                /* The staged file is NOT used up: the archive goes to its own scratch file. The wallet inside is verified after this
+                 * point, so the staged file must stay whole through each failure — the user types again with the same file. */
                 string zipPath = source_path + ".zip";
                 File.WriteAllBytes(zipPath, zipFileBytes);
                 try
@@ -1041,43 +859,20 @@ namespace SPIXI
                 {
                     try { if (File.Exists(zipPath)) { File.Delete(zipPath); } } catch (Exception) { }
                 }
-                /* ★ #565 (Damir, A2 walk): heal WINDOWS-MADE backups on Unix platforms.
-                 * BackupPage used to write zip entries with the PLATFORM separator, so a
-                 * backup made on the PC carries names like "Acc\xxx\file" — and
-                 * extraction on Android/iOS creates FILES with backslashes in the name
-                 * instead of the Acc tree. Rehome them so old backups restore fully. */
-                /* ★★ SECURITY (handover sweep H-1): this loop is a ZIP-SLIP unless it is
-                 * fenced. ZipFile.ExtractToDirectory blocks a "/" traversal, but on Android,
-                 * iOS and MacCatalyst a "\" is an ordinary filename character. A crafted
-                 * entry named "..\wallet.ixi\x" therefore survives extraction as ONE legal
-                 * file, and the rehome below turns that name into a REAL path outside
-                 * tmp_zip. Path.GetFileName cannot strip it, because on Unix it splits on
-                 * "/" only.
-                 * Two facts decide the severity, and both must stay true in this comment:
-                 *   · the loop runs BEFORE verifyWallet, so the attacker needs only the
-                 *     archive password and the SPIXIACCB1 header, never a valid wallet;
-                 *   · Directory.CreateDirectory below cannot throw on an existing target,
-                 *     so a crafted entry can create a DIRECTORY where a file must go. An
-                 *     entry named "..\wallet.ixi\x" makes <spixiUserFolder>/wallet.ixi a
-                 *     folder, after which the restore's own File.Move and every future
-                 *     account create or restore fail forever. That is the sharper half:
-                 *     a permanent denial of service on the wallet path.
-                 * The fence is fail-closed. An entry must be a plain relative name, and the
-                 * resolved file AND its parent directory must stay under tmp_zip. A refused
-                 * entry is skipped and counted. Only the COUNT reaches the log: the name
-                 * comes from the archive, and ixian.log is a file the user shares from
-                 * Account -> Developer (the #385 NIT-3 rule).
-                 * A real Windows-made backup is unaffected. BackupPage writes exactly
-                 * "Acc/<address>/<file>", "account.ixi", "own_avatar.jpg" (★ S15 #46 r1; a legacy backup: "avatar.jpg",
-                 * never read now) and "wallet.ixi", the
-                 * address is base58 and the file names are account.ixi, meta.ixi,
-                 * contacts.dat, groups.dat and channels.dat - every segment is a plain
-                 * relative name. */
+                /* Backups that an older version made on Windows have entry names with "\" ("Acc\<address>\<file>"). On Android, iOS
+                 * and the Mac the unpack makes FILES with a backslash in the name, not the Acc tree: this loop moves them to their
+                 * folders.
+                 * THE FENCE of that move: on these platforms "\" is an ordinary character of a file name, so the unpack does not stop
+                 * a name that leaves the folder once the "\" becomes a separator. The loop fails closed: an entry must be a plain
+                 * relative name (isPlainRelativeEntry), and the moved file AND its parent folder must stay under tmp_zip. It runs
+                 * BEFORE the wallet of the backup is verified. A refused entry is skipped and counted. Only the COUNT is logged: the
+                 * name comes from the archive, and the user can share the log file. The entries of a backup of ours are plain names
+                 * ("Acc/<address>/<file>", "account.ixi", "own_avatar.jpg", "wallet.ixi"). */
                 string fenceRoot = Path.GetFullPath(tmpDirectory);
                 if (!fenceRoot.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal))
                 {
-                    // The prefix test compares a DIRECTORY. Without the trailing separator a
-                    // sibling folder named "tmp_zip_evil" would pass a "tmp_zip" test.
+                    // The prefix test compares a FOLDER: without the separator at the end, a folder beside it whose name starts
+                    // with "tmp_zip" would pass.
                     fenceRoot += Path.DirectorySeparatorChar;
                 }
                 int refusedStrays = 0;
@@ -1096,8 +891,8 @@ namespace SPIXI
                     }
                     string rehomed = Path.GetFullPath(Path.Combine(tmpDirectory, strayRelative));
                     string? rehomedParent = Path.GetDirectoryName(rehomed);
-                    // Both tests, and both fail closed. The parent is tested separately
-                    // because CreateDirectory runs on it before the file ever moves.
+                    // Both tests, and both fail closed. The parent has its own test because CreateDirectory runs on it before the
+                    // file moves.
                     if (!rehomed.StartsWith(fenceRoot, StringComparison.Ordinal)
                         || string.IsNullOrEmpty(rehomedParent)
                         || !rehomedParent.StartsWith(fenceRoot, StringComparison.Ordinal))
@@ -1120,10 +915,8 @@ namespace SPIXI
                     Utils.sendUiCommand(this, "showPasswordError");
                     // Remove overlay
                     Utils.sendUiCommand(this, "removeLoadingOverlay");
-                    /* #565 residual: NOT NotAnAccountBackup. The header matched, so this IS
-                     * an account backup and source_path already holds the zip — the wallet
-                     * fallback would verify a zip as a wallet and report the same password
-                     * error a second time, from the wrong layer. */
+                    // Not NotAnAccountBackup: the header matched, and the user is told about the password already. The wallet path
+                    // would tell the same a second time.
                     return RestoreOutcome.FailedReported;
                 }
                 bool replaceOld = oldAccountOnDevice;
@@ -1132,22 +925,13 @@ namespace SPIXI
                     Directory.Delete(tmpDirectory, true);   // the question can stand for minutes: no opened backup lies on the disk meanwhile
                     return RestoreOutcome.AskFirst;
                 }
-                /* ★★ S15 (#1297) — ALL OR NOTHING. The S14 walk (android-s14.txt 13:09:42): with the CORRECT password the
-                 * old sequence replaced Acc, moved account.ixi, then threw IO_FileExists on avatar.jpg (a leftover no wipe
-                 * ever deleted) → a HALF restore; every retry then threw on account.ixi and showed the "free space" alert.
-                 * RestoreMoves (Utils/RestoreMoves.cs, executed in scripts/csh/S15RestoreTests.cs) checks every target first,
-                 * parks stale non-wallet targets (no wallet is loaded on this path — the W14 guard in onNavigating), moves
-                 * all, and rolls everything back on any failure. An existing wallet target that the user was not asked about is a
-                 * CONFLICT: nothing is touched, and the text says so, never "free space". Asked above, it goes aside.
-                 * The own avatar goes where the app READS it (Core getOwnAvatarPath(false) = html/Avatars/avatar.jpg), not
-                 * the user-folder root that only a restore ever wrote (legacy, baseline 0e85a4b8 — Damir 2026-10-10 picked
-                 * the full fix; BackupPage packs the real avatar now). The #565 Acc exists-guards are inside the plan:
-                 * a backup with no Acc tree restores the rest.
-                 * ★ S15 #46 r1 (MINOR-1): only the new "own_avatar.jpg" entry becomes the own avatar; a legacy backup's
-                 * "avatar.jpg" is ignored (pre-S15 behaviour: never shown). (NIT-1) a slot the backup does not fill is
-                 * still cleared, so the restored account inherits nothing. (NIT-5) RestoreMoves' all-or-nothing ends at
-                 * Done: applyRestorePrefs and loadWallet below run AFTER that boundary and are not rolled back by it — a
-                 * throw there lands in the catch with restoreCommitted false and reports Failed with the files in place. */
+                /* ALL OR NOTHING (RestoreMoves; run in scripts/csh/S15RestoreTests.cs): each target is checked first, files in the way
+                 * are parked, then all files move, and a failure puts all of it back. A wallet file in place that the user was not
+                 * asked about is a CONFLICT: nothing is touched, and the text says so. Asked above, it goes aside. The own avatar goes
+                 * where the app reads it (getOwnAvatarPath(false)), only from the entry "own_avatar.jpg"; a slot that the backup does
+                 * not fill is still cleared. A backup with no Acc tree restores the rest.
+                 * The all-or-nothing ENDS at Done: applyRestorePrefs and loadWallet below are not put back by it. A throw there lands
+                 * in the catch with restoreCommitted false and reports Failed, with the files in place. */
                 if (!Directory.Exists(Path.Combine(tmpDirectory, "Acc")))
                 {
                     Logging.warn("restoreAccountFile: the backup carries NO Acc tree - contacts cannot restore from it");
@@ -1162,8 +946,7 @@ namespace SPIXI
                         tellNotRestored(true);
                         return RestoreOutcome.FailedReported;
                     }
-                    /* ★ S20G #46 r1 (A-1): unreachable on the flag path (chooseStash) — if it ever happens, say what it was:
-                     * nothing moved (not "rolled back"), and not the "free space" text. */
+                    // Not reached with the switch S20G on (chooseStash). If it happens, the text says what it was: nothing moved.
                     if (moveFail == RestoreMoves.StashBusy)
                     {
                         Logging.warn("restoreAccountFile: an earlier restore stash is still in place - nothing was moved");
@@ -1175,10 +958,10 @@ namespace SPIXI
                         Utils.sendUiCommand(this, "removeLoadingOverlay");
                         return RestoreOutcome.FailedReported;
                     }
-                    // a genuine IO failure, rolled back: the device is as it was; the type only (paths carry the address)
+                    // an IO failure: the log gets the type only (a path holds the address)
                     if (rollbackIncomplete(moveFail))
                     {
-                        // ★ S15 #46 r2 (M-1): never claim "rolled back" when it was not — the stash is kept (RestoreMoves)
+                        // never "rolled back" when it was not: the stash is kept (RestoreMoves)
                         Logging.warn("restoreAccountFile: the moves failed and the rollback is INCOMPLETE (" + moveFail + ")");
                     }
                     else
@@ -1193,12 +976,13 @@ namespace SPIXI
                     return RestoreOutcome.Failed;
                 }
                 if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // over an old account: onLoad did not push it (a wallet file was there)
-                ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: the restored account starts with no kept thumbnail or peaks of whatever was on this device before (never throws; needs no wallet)
+                ChatMediaStore.wipe();   // the restored account starts with no thumbnail or voice peaks of an account that was on this device before; never throws, needs no wallet
+                SAvatarHeal.restored();
 
-                applyRestorePrefs(pass);   // ★ A-13: verified above — only now the preferences change
-                pushNewAccountPageDefaults();   // ★ fixb4 (#1750): the page defaults of a restored account (one push, before goHome)
-                Node.loadWallet(pass);   // ★ S16 L8: the password verifyWallet accepted — the open never depends on the store's round trip
-                restoreCommitted = true;          // round-2 MINOR-2: past this line the account IS restored
+                applyRestorePrefs(pass);   // verified above: only now the preferences change
+                pushNewAccountPageDefaults();   // the page defaults of a restored account (one push, before goHome)
+                Node.loadWallet(pass);   // the password that verifyWallet accepted: the open does not depend on the stored password
+                restoreCommitted = true;          // past this line the account IS restored
                 Directory.Delete(tmpDirectory, true);
                 File.Delete(source_path);
                 IxianHandler.localStorage.accountRestored = true;
@@ -1207,12 +991,9 @@ namespace SPIXI
             }catch(Exception e)
             {
                 Logging.warn("Exception occured while trying to restore account file: " + e);
-                // #565 residual: the cleanup must not become the reported failure.
+                // The clean-up must not become the failure that is reported.
                 try { if (Directory.Exists(tmpDirectory)) { Directory.Delete(tmpDirectory, true); } } catch (Exception) { }
-                /* ★ round-2 MINOR-2: the wallet move, loadWallet, the tmp delete and the
-                 * staged-file delete run in that order, so a throw from either DELETE would
-                 * have reported "could not be restored" for an account already on disk —
-                 * with goHome never called and the user stuck on the restore screen. */
+                // A throw of one of the two deletes above comes here with the account already in place: go Home, report no failure.
                 if (restoreCommitted)
                 {
                     IxianHandler.localStorage.accountRestored = true;
@@ -1225,18 +1006,11 @@ namespace SPIXI
             }
         }
 
-        /* ★ SECURITY (handover sweep H-1), part 1 of the fence. The rehomed name must be a
-         * PLAIN RELATIVE path: every segment a real name, no root, no drive.
-         *   · ".." walks out of the extraction folder;
-         *   · "" comes from a doubled or trailing separator;
-         *   · "." is a no-op segment that hides a "..";
-         *   · a rooted name replaces the root, because Path.Combine DISCARDS its first
-         *     argument as soon as the second one is rooted;
-         *   · ":" names a drive on Windows ("C:x" is drive-relative, not a file name).
-         * The method refuses everything it does not recognise. It never inspects the name
-         * for a pattern, so a new escape shape cannot slip past a pattern that missed it.
-         * Both separators are split on: the platform one, and "/" for a name that survived
-         * extraction with a forward slash still in it. */
+        /* The first part of the fence in restoreAccountFile: a PLAIN RELATIVE name. Each segment is a real name; no root, no drive.
+         *   · ".." leaves the folder; "." and "" (a doubled or last separator) are no names;
+         *   · a rooted name replaces the root (Path.Combine drops its first argument when the second one is rooted);
+         *   · ":" names a drive on Windows.
+         * Each segment is tested whole. Both separators split the name: the platform's, and "/". */
         private static bool isPlainRelativeEntry(string relative)
         {
             if (string.IsNullOrEmpty(relative))
@@ -1289,10 +1063,11 @@ namespace SPIXI
                     File.Move(source_path, target_filepath); BackupPage.forgetDate();
                 }
                 if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // as the account restore above
-                ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: as the account restore above — the restored wallet starts with nothing kept (never throws; needs no wallet)
-                applyRestorePrefs(pass);   // ★ A-13: verified above — only now the preferences change
-                pushNewAccountPageDefaults();   // ★ fixb4 (#1750): the page defaults of a restored account (one push, before goHome)
-                Node.loadWallet(pass);   // ★ S16 L8: the verified password (as the account restore above)
+                ChatMediaStore.wipe();   // as the account restore above: nothing kept of an older account
+                SAvatarHeal.clear();
+                applyRestorePrefs(pass);   // verified above: only now the preferences change
+                pushNewAccountPageDefaults();   // the page defaults of a restored account (one push, before goHome)
+                Node.loadWallet(pass);   // the verified password (as the account restore above)
             }
             goHome();
             return true;
@@ -1300,9 +1075,9 @@ namespace SPIXI
 
         private void proceed(string pass)
         {
-            /* ★ S16 L8 (P03, #909): VERIFY FIRST. Legacy stored the typed password before the check, so a wrong one stayed on
-             * disk. The given-password overload opens the wallet; only a password that opened it is stored (below). */
-            // a password change that was cut off left a whole copy beside the file: it opens with the password from before
+            /* VERIFY FIRST: Node.loadWallet(pass) opens the wallet with the typed password, and only a password that opened it is
+             * stored (below). A password change that was cut off leaves a whole copy beside the file, which opens with the password
+             * of before: that is the second try. */
             string walletPath = Path.Combine(Config.spixiUserFolder, Config.walletFile);
             takeBackCutOffReplace();   // a roll-back that could not finish in this run: the account opens with its own contacts
             bool wallet_decrypted = Node.loadWallet(pass)
@@ -1316,11 +1091,8 @@ namespace SPIXI
                 attempts++;
                 if(attempts > Config.encryptionRetryPasswordAttempts)
                 {
-                    // ★ N75: this used to push a SECOND LaunchPage and remove itself.
-                    // One page holds every view now, so the lockout is a view switch —
-                    // no navigation, no second WebView, and the welcome screen offers
-                    // create/restore exactly as before. Both refuse while a wallet is LOADED; for a
-                    // wallet file that did not open they ask first and put it aside.
+                    // A view switch, not a second page. On welcome, create and restore refuse while a wallet is LOADED; for a wallet
+                    // file that did not open they ask first and put it aside.
                     switchView("welcome");
                 }
 
@@ -1331,16 +1103,12 @@ namespace SPIXI
             }
 
             WalletPassChange.drop(walletPath);   // the file itself opened
-            WalletPassStore.write(pass);   // ★ S16 L8: opened the wallet above; a false return is logged inside (the next cold start asks again)
+            WalletPassStore.write(pass);   // it opened the wallet above; a false answer is logged inside (the next cold start asks again)
             goHome();
         }
 
-        /* ★ review MINOR-3: hand over to Home and only THEN drop this page. Since N75 this
-         * page is the NavigationPage ROOT, and RemovePage on a root that is still the
-         * DISPLAYED page is rejected — removePage swallows that and Disposes the page
-         * anyway, which would leave a disposed LaunchPage under Home. The create path
-         * always awaited its push; restore and unlock did not have to, because they ran in
-         * a page that had been pushed on top of one. Now they do. */
+        /* Home is pushed first, and only THEN this page goes: this page is the root of the NavigationPage, and RemovePage on a root
+         * that is still on the screen is refused (removePage would then dispose a page that stays in the stack). */
         private void goHome()
         {
             /* Core makes the contacts folder at the start of the process only; Delete account, a create that put an old account aside and a

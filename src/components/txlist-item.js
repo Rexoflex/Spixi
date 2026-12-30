@@ -164,7 +164,7 @@ export function createTxItem({
     : (timestamp != null ? (timeOnly ? txTimeOnly(timestamp) : formatTxTimestamp(timestamp)) : null);
   if (timeStr) {
     const time = document.createElement('span');
-    time.className = 'c-txlist-item__time u-tabular';
+    time.className = 'c-txlist-item__time';
     time.textContent = timeStr;
     row2.append(time);
   }
@@ -175,7 +175,7 @@ export function createTxItem({
   const right = document.createElement('span');
   right.className = 'c-txlist-item__amounts';
   const amountEl = document.createElement('span');
-  amountEl.className = 'c-txlist-item__amount u-tabular';
+  amountEl.className = 'c-txlist-item__amount';
   // ★ S20 J2 (#1440): wallet mode — a real minus (U+2212), and the unit after the amount
   amountEl.textContent = unit ? realMinus(amount) : amount;
   if (unit && amount) {
@@ -185,7 +185,7 @@ export function createTxItem({
     amountEl.append(u);
   }
   const fiatEl = document.createElement('span');
-  fiatEl.className = 'c-txlist-item__fiat u-tabular';
+  fiatEl.className = 'c-txlist-item__fiat';
   fiatEl.textContent = unit ? realMinus(fiat) : fiat;
   right.append(amountEl, fiatEl);
   el.append(right);

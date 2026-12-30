@@ -2678,7 +2678,7 @@
         "chat.html"
       ],
       "emitFiles": [
-        "src/shells/chat.html"
+        "src/components/chat-channels.js"
       ],
       "handlers": [
         {
@@ -2980,7 +2980,7 @@
         "chat.html"
       ],
       "emitFiles": [
-        "src/shells/chat.html"
+        "src/components/photo-view.js"
       ],
       "handlers": [
         {
@@ -2989,6 +2989,24 @@
         }
       ],
       "payload": "ixian:savePhoto:*",
+      "marks": [
+        "path"
+      ]
+    },
+    "savePhotos": {
+      "senders": [
+        "chat.html"
+      ],
+      "emitFiles": [
+        "src/components/photo-view.js"
+      ],
+      "handlers": [
+        {
+          "file": "Spixi/Pages/Chat/SingleChatPage.Photos.cs",
+          "member": "onPhotosVerb"
+        }
+      ],
+      "payload": "ixian:savePhotos:",
       "marks": [
         "path"
       ]
@@ -3020,7 +3038,7 @@
         "chat.html"
       ],
       "emitFiles": [
-        "src/shells/chat.html"
+        "src/components/chat-channels.js"
       ],
       "handlers": [
         {
@@ -3227,6 +3245,22 @@
         }
       ],
       "payload": "ixian:share",
+      "marks": []
+    },
+    "sharePhotos": {
+      "senders": [
+        "chat.html"
+      ],
+      "emitFiles": [
+        "src/components/photo-view.js"
+      ],
+      "handlers": [
+        {
+          "file": "Spixi/Pages/Chat/SingleChatPage.Photos.cs",
+          "member": "onPhotosVerb"
+        }
+      ],
+      "payload": "ixian:sharePhotos: | ixian:sharePhotos:*",
       "marks": []
     },
     "sharedDeleteLocal": {
@@ -3729,7 +3763,7 @@
         "chat.html"
       ],
       "emitFiles": [
-        "src/shells/chat.html"
+        "src/components/photo-view.js"
       ],
       "handlers": [
         {

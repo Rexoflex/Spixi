@@ -8,7 +8,7 @@ namespace SPIXI
 {
     public enum MediaKind { Thumb = 1, Viewer = 2 }
 
-    /* THE MEDIA ORIGIN'S GRANT TABLE (#1642). A chat picture reaches its WebView as a local URL instead of a base64 value on the
+    /* THE MEDIA ORIGIN'S GRANT TABLE. A chat picture reaches its WebView as a local URL instead of a base64 value on the
      * bridge. The page hands C#'s OWN re-encoded JPEG bytes to grant() and pushes the URL it gets; the WebView's request handler
      * (Android ShouldInterceptRequest, Windows WebResourceRequested, iOS / Mac MediaSchemeHandler) asks tryServe() and answers
      * the bytes or a 404 — never the network, never a file.

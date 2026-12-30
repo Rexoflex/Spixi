@@ -35,6 +35,7 @@ import { settingsConfirm, settingsOptionSheet } from './settings-shell.js';
 import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
 import { fillFileName, fileKind } from './typed-bubbles.js';   // ★ #1005: one file-name truncation, the extension kept
 import { formatFileSize } from './timestamp.js';            // ★★ #1107: one size format (chat info + Downloads) — ★ S11 F4 (#1263): its home is timestamp.js
+import { unfold, keepInPlace } from './unfold.js';
 import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the file type tile, shared with chat info › Files (its CSS: file-tile.css)
 import { createAvatar, safeImageSrc } from './avatar.js';                 // ★ S10 F7 (#1254): the From sheet's sender avatars
 import { illoChatsEmpty, illoAddContact, illoSendIxi, illoAppsEmpty, illoBackup, illoPriv, illoAboutGlass, illoContribHeart } from './illustrations.js';   // ★ S12 B (#1267): the How-to step art (the S11 set)
@@ -1504,20 +1505,18 @@ export function createSettingsHowTo({
   card.className = 'c-settings__group c-settings-howto__steps';
   howToSeq += 1;
   const items = [];
-  const setOpen = (it, open) => {
+  const setOpen = (it, open, swap = false) => {
     it.head.setAttribute('aria-expanded', String(open));
-    it.region.hidden = !open;
-    it.item.toggleAttribute('data-open', open);
+    if (open) it.item.setAttribute('data-open', '');
     if (open && !it.region.firstChild) {
-      /* the art is drawn when the row opens (six drawings at once is wasted work), and dropped when it closes */
+      /* the art is drawn when the row opens (six drawings at once is wasted work), and dropped when it is shut */
       if (typeof it.s.art === 'function') it.region.append(it.s.art({ className: 'c-settings-howto__art' }));
       const t = document.createElement('p');
       t.className = 'c-settings-howto__text';
       t.textContent = it.s.body;
       it.region.append(t);
-    } else if (!open) {
-      it.region.replaceChildren();
     }
+    unfold(it.region, open, { swap, done: () => { if (!open) { it.item.removeAttribute('data-open'); it.region.replaceChildren(); } } });
   };
   list.forEach((s, idx) => {
     const n = idx + 1;
@@ -1549,11 +1548,14 @@ export function createSettingsHowTo({
     it.markSeen = markSeen;
     markSeen();
     items.push(it);
-    setOpen(it, false);
+    region.hidden = true;
+    head.setAttribute('aria-expanded', 'false');
     head.addEventListener('click', () => {
       const opening = head.getAttribute('aria-expanded') !== 'true';
-      for (const o of items) if (o !== it && o.head.getAttribute('aria-expanded') === 'true') setOpen(o, false);   // one open at a time
-      setOpen(it, opening);
+      keepInPlace(head, () => {
+        for (const o of items) if (o !== it && o.head.getAttribute('aria-expanded') === 'true') setOpen(o, false, opening);   // one open at a time
+        setOpen(it, opening);
+      });
       if (opening && !seen.has(n)) {
         seen.add(n);
         writeHowToSeen(storage, seen);

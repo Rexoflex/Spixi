@@ -335,8 +335,6 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-mgrid .c-mbubble__ring > .c-fbubble__icon { display: none; }   /* the ring alone reads at cell size; the % sits under it */
 .c-mgrid > .c-mgrid__cell:not(:last-child) .c-mbubble__time,
 .c-mgrid > .c-mgrid__cell:not(:last-child) .c-mbubble__stamp { display: none; }
-/* ★ S11 G: with a footer the time is the footer's — no cell carries one */
-.c-mgrid-box[data-dlall] .c-mgrid .c-mbubble__time { display: none; }
 /* ★ S11 G (#1263 a): past MOSAIC_MAX a passive "+N" label over the last cell (never a button or an event target) */
 .c-mgrid__more {
   position: absolute;
@@ -351,48 +349,60 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   font-weight: var(--font-weight-semibold);
   pointer-events: none;
 }
-/* ★ S11 G (#1263 a): the FOOTER under the photos (and the caption) of a received group with offers left —
-   "Download all (n) · size" on the start side, the time on the end side */
-.c-mgrid__foot {
+/* the place of a photo that has not come yet */
+.c-mgrid > .c-mgrid__place { position: relative; background: linear-gradient(135deg, var(--chat-accent-tonal-hover), var(--chat-accent-tonal)); }
+.c-mgrid__place .c-mbubble__time { background: var(--surface-scrim); color: var(--text-on-scrim); }
+/* the middle of an album that waits or comes in: one button for all, then a ring that counts. The photos under it keep their own tap; one that was
+   asked for alone has its ring in its corner */
+.c-mgrid { position: relative; }
+.c-mgrid__load {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--spacing-8);
-  padding: var(--spacing-4) var(--spacing-8) var(--spacing-2) var(--spacing-4);
-}
-.c-mgrid__dlall {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  min-width: 0;
-  min-height: var(--size-target-min);
+  width: max-content;
+  max-width: calc(100% - var(--spacing-16));
+  min-height: 40px;   /* sanctioned: the drawing; ::after makes it 44 to tap */
+  box-sizing: border-box;
   margin: 0;
-  padding: var(--spacing-4) var(--spacing-8);
+  padding: var(--spacing-4) var(--spacing-16) var(--spacing-4) var(--spacing-12);
   border: 0;
-  border-radius: var(--radius-8);
-  background: transparent;
-  color: var(--text-action-default);
-  font: inherit;
+  border-radius: var(--radius-full);
+  background: var(--surface-scrim-strong);
+  color: var(--text-on-scrim);
+  font-family: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   font-weight: var(--font-weight-semibold);
   text-align: start;
-  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.c-mgrid__dlall svg { flex: none; }
-@media (hover: hover) and (pointer: fine) {
-  .c-mgrid__dlall:hover { background: var(--surface-action-tonal-default); }
+[dir="rtl"] .c-mgrid__load { padding: var(--spacing-4) var(--spacing-12) var(--spacing-4) var(--spacing-16); }
+button.c-mgrid__load { cursor: pointer; }
+button.c-mgrid__load::after { content: ''; position: absolute; inset: -2px 0; }
+button.c-mgrid__load:active { background: var(--surface-scrim-pressed); }
+@media (hover: hover) and (pointer: fine) { button.c-mgrid__load:hover { background: var(--surface-scrim-pressed); } }
+button.c-mgrid__load:focus-visible { outline: 2px solid var(--icon-on-scrim); outline-offset: -4px; }
+div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
+.c-mgrid__load-sign { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; }
+.c-mgrid[data-load] .c-mbubble__overlay { display: none; }
+.c-mgrid[data-load] .c-mbubble[data-file="progress"][data-pv]:not([data-file="offer"]):not([data-state="loaded"]) .c-mbubble__file { background: none; }
+.c-mgrid[data-load] .c-mbubble[data-file="progress"] .c-mbubble__cap { display: none; }
+.c-mgrid[data-load] .c-mbubble[data-file="progress"] .c-mbubble__ring {
+  position: absolute;
+  top: var(--spacing-8);
+  inset-inline-end: var(--spacing-8);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--surface-scrim-strong);
+  color: var(--icon-on-scrim);
 }
-.c-mgrid__dlall:active { background: var(--surface-action-tonal-default); }
-.c-mgrid__dlall:disabled { opacity: 0.6; cursor: default; }
-.c-mgrid__dlall:focus-visible { outline: 2px solid var(--outline-action-default); outline-offset: -2px; }
-.c-mgrid__time {
-  flex: none;
-  font-size: var(--font-size-label-xs);
-  line-height: var(--line-height-label-xs);
-  color: var(--text-neutral-02);
-}
+.c-mgrid[data-load="run"] .c-mgrid__cell:not([data-alone]) .c-mbubble__ring { display: none; }
 .c-mgrid__caption {
   padding: 6px 9px 4px;
   font-size: calc(var(--font-size-body-md) * var(--chat-text-scale, 1));
@@ -426,10 +436,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-mbubble[data-pv]:not([data-file="offer"]):not([data-state="loaded"]) .c-mbubble__hint { color: var(--text-on-scrim); }
 .c-mbubble[data-pv]:not([data-file="offer"]):not([data-state="loaded"]) .c-mbubble__ring { color: var(--icon-on-scrim); }
 .c-mbubble[data-file][data-pv]:not([data-state="loaded"]) .c-mbubble__time { background: var(--surface-scrim); color: var(--text-on-scrim); }
-/* ★ S20F W-3 (#1444): the tile's action line and Download all on the chat accent */
+/* the tile's action line on the chat accent */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-mbubble__cta { color: var(--chat-accent-ink-recv); }
-  .c-mgrid__dlall { color: var(--chat-accent-ink-recv); --surface-action-tonal-default: var(--chat-accent-tonal); }
-  .c-mgrid__dlall:active { color: var(--chat-accent-ink-strong); }
-  @media (hover: hover) and (pointer: fine) { .c-mgrid__dlall:hover { color: var(--chat-accent-ink-strong); } }
 }

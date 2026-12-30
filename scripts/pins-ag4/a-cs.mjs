@@ -6,7 +6,7 @@
  *   c3 hold    — each place that sends a new message of the user from the chat page asks SAgentWork.hold first.
  *   c4 left    — what waited goes out behind the start of the stream; the file goes with "Clear chat", the contact and the wipe.
  *   c5 page    — setAgentWork on a change only, reset with each document, asked at the tick and at a switch of the thread; the row asks before "typing".
- *   c6 switch  — one, read once; receive, hold and the state ask it; the last Developer row.
+ *   c6 switch  — one, read once; receive, hold and the state ask it; the nineteenth Developer row.
  *   c7 undo    — pins-ag1/undo.mjs takes each hook out: older pins hold the rest of these files by a hash.
  *   c8 log     — a log line holds fixed words and the type of an exception; the receiver logs nothing.
  * LIMITS: text, not behaviour. A new place in another file that sends a chat message is seen by c3 only when it stands in SingleChatPage*.cs. Breaks: breaks.mjs. */
@@ -60,12 +60,12 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", (\w+)\.\w+\)/g)].map((m) => m[1]);
-  const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].pop() || ['', '', ''];
+  const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)][18] || ['', '', ''];
   row('c6', 'one switch, ON without a stored value', {
-    init: count(SF, 'PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); bool dev = false;') === 1 && where(/AgentWorkFlags\.read\(/) === 'SpixiFlags.cs',
+    init: count(SF, 'PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); AlbumGeoFlags.read(); AvatarHealFlags.read(); bool dev = false;') === 1 && where(/AgentWorkFlags\.read\(/) === 'SpixiFlags.cs',
     on: WK.includes('public static class AgentWorkFlags { public const string WorkKey = "flagAgentWork"; public static bool On { get; private set; } = true;'),
     asks: where(/AgentWorkFlags\.On\b/) === 'SAgentWork.cs,SAgentWork.cs,SAgentWork.cs,SwitchRowRules.cs'.replace(',SwitchRowRules.cs', ''),
-    rows: names[names.length - 1] === 'agentwork' && names.length === 19 && dev[1] === 'agentwork' && dev[2].includes('— flagAgentWork (next start)'),
+    rows: names[18] === 'agentwork' && names.length === 21 && dev[1] === 'agentwork' && dev[2].includes('— flagAgentWork (next start)'),
   });
 
   const NEW = /\/(?:SAgentWork|AgentWorkRules|SingleChatPage\.(?:Work|Threads)|SThreads|SAgentChat)\.cs$/, hooked = files.filter((f) => /SAgentWork|AgentWorkFlags|onWorkVerb|pushWork|workPushed/.test(raw(f)) && !NEW.test(f));

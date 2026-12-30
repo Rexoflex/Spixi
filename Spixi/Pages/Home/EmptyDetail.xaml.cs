@@ -24,7 +24,7 @@ namespace SPIXI
         private void onNavigating(object sender, WebNavigatingEventArgs e)
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
-            // #797: cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
+            // Cancel first: a throw in a branch below must not leave an ixian: address for the WebView to load.
             e.Cancel = true;
 
             if (onNavigatingGlobal(current_url))

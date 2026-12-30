@@ -97,6 +97,7 @@ namespace SPIXI.Meta
         static readonly Quiet MiniAppManager = new(); static GenericAPIServer apiServer = null; static IxiNumber fiatPrice;
         static void updateFriendStatuses() { Bench.steps++; }
         static void connectToBotNodes() { }
+        static class SAvatarHeal { public static void step() { } }   // the pictures after a restore (scripts/pins-avatarheal/run.mjs)
         public static long priceAt { get => lastPriceUpdate; set => lastPriceUpdate = value; }
 #if LIMIT
         public static bool workLeft => !mainLoopTask.IsCompleted;

@@ -1,12 +1,21 @@
 /* The agent chat's texts, and the hooks of the threads of a 1:1 chat, taken out of the C# files that other pins hold as "the rest of the file = the base" by a SHA-256. Each text
  * is exact (a changed hook stays in and the reader's hash is red), and pins-ag1/a-cs holds the hooks at their places. Takes the raw
- * text (LF) or the text with its comments out. The hooks of the switch SeenNow (its class is in SeenGate.cs) and of an edited file go first (pins-revfix6/a-cs), then the phone's font (pins-look1/a-font), then the two of the threads and
+ * text (LF) or the text with its comments out. The hooks of avatarheal go first (pins-avatarheal/a-cs), then those of the switch SeenNow (its class is in SeenGate.cs) and of an edited file (pins-revfix6/a-cs), then the phone's font (pins-look1/a-font), then the two of the threads and
  * their hooks (pins-agt/a-cs), before them the two texts of revfix8 and the hooks of "working" (pins-ag4/a-cs), then the texts of the switch of the message field, then those of the formatting switch: the classes stand in the order look,
  * formatting, field, threads, font (pins-ag2/a-cs and pins-ag3/a-cs hold the first three). A class block is taken
  * out only while no other commented block stands behind it. Not a pin. */
 const PUSH = 'SAgentChat.push(this, friend, ref agentPushed);';
 const lastClass = (head) => new RegExp('\\n\\n {4}/\\* ' + head + '(?:(?!\\n\\n {4}/\\*)[\\s\\S])*?\\n {4}\\}(?=\\n\\}\\n$)');
 const COUNT = 'friend.metaData.unreadMessageCount', NOW = 'UIHelpers.isMessageSeenNow(friend, channel)';
+/* the pictures after a restore and the name of a member in a private group (pins-avatarheal/a-cs holds them at their places) */
+const HEAL = [
+  ['            AvatarHealFlags.read();\n', ''], [',\n        ("avatarheal", AvatarHealFlags.OnKey)', ''],
+  [/\s+SAvatarHeal\.(?:restored\(\)|clear\(\)|step\(\)|chatOpened\(friend\));/g, ''], ['            if (peer != null) SAvatarHeal.forget(peer);\n', ''], [/\s+SAvatarHeal\.answered\(friend, group_sender_address\);/, ''],
+  ['resolveNick(SMemberName.of(friend, contact.Value.getNick()), contactAddress)', 'resolveNick(contact.Value.getNick(), contactAddress)'], ['string nick = SMemberName.of(friend, contact.Value.getNick());', 'string nick = contact.Value.getNick();'],
+  [/((?:return|nick =) )SMemberName\.of\(friend, (who|address|a)\);/g, '$1friend.users.getUser($2)?.getNick() ?? "";'], ['var tmp_nick = SMemberName.of(friend, senderAddress);', 'var tmp_nick = friend.users.getUser(senderAddress)?.getNick();'],
+  ['var rosterNick = SMemberName.of(friend, addr);', 'var rosterNick = friend.users?.getUser(addr)?.getNick();'], [/if \(SMemberName\.of\(friend, (typist|reactor_address|who)\) != ""\)/g, 'if (friend.users.hasUser($1) && friend.users.getUser($1).getNick() != "")'],
+  ['(string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname)', 'FriendList.getFriend(x.RoutingAddress)?.nickname'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
+];
 const SEEN = [
   ['            SeenNowFlags.read();\n', ''], [',\n        ("seennow", SeenNowFlags.Key)', ''],
   ['notesWhenSeen();', 'if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();'],
@@ -62,6 +71,7 @@ const WORK = [
   ['if (SAgentWork.rowOf(friend) is string work) { excerpt = work; excerptSender = ""; excerptKind = "working"; } else ', ''],
 ];
 const TEXTS = [
+  ...HEAL,
   /* who owns a private group (revfix8, pins-revfix8/a-texts u7): the leave dialog of the chat page, the kind of a chats row */
   [', owner: SContacts.amOwner(friend));', ');'], ['SContacts.rowKind(friend)', 'friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : "")'],
   ...WORK,
@@ -91,4 +101,5 @@ const TEXTS = [
 const back = (texts) => (text) => texts.reduce((t, [now, was]) => (typeof now === 'string' ? t.split(now).join(was) : t.replace(now, was)), text);
 export const agentBack = back(TEXTS);
 /* only the hooks of the threads, for a pin that quotes the line that a hook stands on (for SpixiFlags.cs take agentBack: the class of the phone's font stands behind the two of the threads) */
-export const threadsBack = back([...WORK.slice(3), ...THREADS]);
+export const threadsBack = back([...HEAL, ...WORK.slice(3), ...THREADS]);
+export const healBack = back(HEAL);

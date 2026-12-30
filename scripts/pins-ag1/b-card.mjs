@@ -73,7 +73,7 @@ export default async function (h) {
       const l = s.line()[0];
       if (type === 'text') out['no line after no'] = !l;
       else {
-        out.line = !!l && l.textContent === 'Now an agent chat. Change it in chat info';
+        out.line = !!l && l.textContent === 'Agent chat is on. Change in chat info';
         s.push('addThem', ...K.txt('m10', false, K.NOW + 1, 'newer').a); await s.wait();
         out.lineStays = !!l && l.isConnected && l.previousElementSibling.dataset.msgid === 'm9' && l.nextElementSibling.dataset.msgid === 'm10';
         if (l) l.querySelector('button').click(); await s.wait(120);

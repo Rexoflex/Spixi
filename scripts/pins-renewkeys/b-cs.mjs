@@ -62,8 +62,8 @@ import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readdirSync as readDir } from 'node:fs';
 
-const HOME_BASE_SHA = '90eb47297b61c74e2350eb91b2112eb6f29891ca5eea4fbad6b57794d1bef424';   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
-const HOME_LINES = 7208;   // re-based (small2): the body of a request stands in SPayments.sendRequest
+const HOME_BASE_SHA = 'eeef46b52949f795f5bb2f6bb5bdc2dfda2daf16257b239ea9392e2c9f3853e4';   /* re-based by train13: two comments; token-equal says EQUAL; the three lines of avatarheal go out with the hooks (was ce87609eb6f9…) */   /* re-based (clean9) after its token proof: comments only (token-equal says RESULT EQUAL against 75752018); was 76dddff812a8… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
+const HOME_LINES = 5879;   // re-based (train13): one comment has a line more; (clean9): the comments are shorter (was 7208); (small2): the body of a request stands in SPayments.sendRequest
 
 /* the frozen lists of the base (read from the tree of the batch; the batch's added lines carry none that is new) */
 const VERBS = {
@@ -129,7 +129,7 @@ export default async function (h) {
   const cNew = raw('src/shells/contact_new.html'), pg = raw('src/bridge/contacts-page.js');
   const b1 = {
     verbsFrozen: Object.keys(VERBS).every((f) => sub(verbsOf(f), VERBS[f])),
-    contractFrozen: verbKeys.length === 200 && verbKeys.includes('request'),
+    contractFrozen: verbKeys.length === 202 && verbKeys.includes('request'),
     handlerHost1: count(cNew, "onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     handlerHost2: count(pg, "onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     keysFrozen: Object.keys(KEYS).every((f) => sub(keysOf(f), KEYS[f])),
@@ -271,9 +271,9 @@ export default async function (h) {
   const code = Object.fromEntries(cs.map((f) => [f, rd(f)]));
   const withLit = cs.filter((f) => code[f].includes('"flagAddAgain"')).sort();
   /* honesttick round 1 fix: the new OpenFailFlags.OnKey must not satisfy this row. A file names the key by `AddAgainFlags . OnKey` (qualified, white space allowed) or by a bare `OnKey`; a bare
-     `OnKey` counts in SpixiFlags.cs only INSIDE the AddAgainFlags block (`afl`), and in another file only when it is not the tail of another qualifier (`Other.OnKey`; each match is read with its qualifier). */
+     `OnKey` counts in SpixiFlags.cs only INSIDE the AddAgainFlags block (`afl`), and in another file only when it is not the tail of another qualifier (`Other.OnKey`; each match is read with its qualifier). avatarheal: the file with the class AvatarHealFlags has a key of its own. */
   const namesKey = (f) => /\bAddAgainFlags\s*\.\s*OnKey\b/.test(code[f])
-    || (f === SF_F ? /\bOnKey\b/.test(afl) : [...code[f].matchAll(/\b(\w+)\s*\.\s*OnKey\b|\bOnKey\b/g)].some((m) => m[1] === undefined || m[1] === 'AddAgainFlags'));
+    || (/public static class AvatarHealFlags\b/.test(code[f]) ? false : f === SF_F ? /\bOnKey\b/.test(afl) : [...code[f].matchAll(/\b(\w+)\s*\.\s*OnKey\b|\bOnKey\b/g)].some((m) => m[1] === undefined || m[1] === 'AddAgainFlags'));
   const withName = cs.filter(namesKey).sort();
   const writers = cs.filter((f) => /\b(?:Set|Remove)\s*\([^;]*(?:\bOnKey\b|"flagAddAgain")/.test(code[f])).sort();
   const rowsText = norm((/Rows = \{([\s\S]*?)\};/.exec(RU) || ['', ''])[1]);
@@ -290,8 +290,8 @@ export default async function (h) {
     noWriter: writers.length === 0,
     /* honesttick re-base: the tenth row ("openfail", OpenFailFlags.OnKey) follows addagain; the key names rowsEnd / nineRows stay (the rule is unchanged) */
     /* train7 re-base: then the eleventh row ("pushrow", PushRowFlags.OnKey) of fixb7 (the rule is unchanged) */
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 19,
+    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey), ("albumgeo", AlbumGeoFlags.Key), ("avatarheal", AvatarHealFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
+    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 21,
   };
   row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
 

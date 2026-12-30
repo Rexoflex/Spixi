@@ -167,7 +167,7 @@ export function enterChatSelect(listEl, {
   cancel.append(icon('x', { size: 20 }));
   cancel.addEventListener('click', () => exit());
   const count = document.createElement('span');
-  count.className = 'c-chatselect-bar__count u-tabular';
+  count.className = 'c-chatselect-bar__count';
   count.setAttribute('role', 'status');
   count.setAttribute('aria-live', 'polite');               // count changes are announced
   const actions = document.createElement('div');

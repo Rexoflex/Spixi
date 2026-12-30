@@ -18,7 +18,7 @@ API: `createBadge({ label, type='warning', weight='tonal', icon=null, trailingIc
 
 `button.c-txlist-item[data-type=sent|received|pending|failed]` — padding 16×12, gap 12; interactive (→ `ixian:txdetails`), hover/pressed via #23 tokens (Figma rows are static — states added per #43/#49 coverage rule).
 
-Anatomy: direction circle 48 (1px border, centered 24 arrow) · content (name label-lg; row2) · right column (amount label-lg + fiat body-md, both `.u-tabular` #21).
+Anatomy: direction circle 48 (1px border, centered 24 arrow) · content (name label-lg; row2) · right column (amount label-lg + fiat body-md, normal digits #3393).
 
 | type | circle border / arrow ink | row2 | amount | fiat |
 |---|---|---|---|---|

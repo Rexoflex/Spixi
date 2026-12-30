@@ -26,6 +26,7 @@ import { createChip } from './chip.js';
 import { createBadge } from './badge.js';
 import { createModal, openModal } from './modal.js';
 import { showToast } from './toast.js';
+import { unfold } from './unfold.js';
 import { icon } from './icons.js';
 
 const APP_CAP_LABELS = {
@@ -268,10 +269,10 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
     more.textContent = strings.readMore || 'Read more';
     more.setAttribute('aria-expanded', 'false');
     more.addEventListener('click', () => {
-      const clamped = desc.dataset.clamped !== undefined;
-      if (clamped) delete desc.dataset.clamped; else desc.dataset.clamped = '';
-      more.textContent = clamped ? (strings.readLess || 'Read less') : (strings.readMore || 'Read more');
-      more.setAttribute('aria-expanded', clamped ? 'true' : 'false');
+      const open = more.getAttribute('aria-expanded') !== 'true';
+      unfold(desc, open, { shut: (on) => desc.toggleAttribute('data-clamped', on) });
+      more.textContent = open ? (strings.readLess || 'Read less') : (strings.readMore || 'Read more');
+      more.setAttribute('aria-expanded', String(open));
     });
     // only show "Read more" when the text actually clamps (overflows the line-clamp).
     // measured after layout — the view isn't in the DOM at build time.
@@ -343,7 +344,18 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
     const sum = document.createElement('summary');
     sum.className = 'u-hover';
     sum.textContent = strings.advanced || 'Advanced';
-    adv.append(sum);
+    /* what opens is one box. The element keeps its own keys and its name for the screen reader; only its jump is replaced:
+       `open` goes off after the box is shut */
+    const box = document.createElement('div');
+    box.className = 'c-app-details__advbox';
+    box.hidden = true;
+    let advOpen = false;
+    sum.addEventListener('click', (e) => {
+      e.preventDefault();
+      advOpen = !advOpen;
+      unfold(box, advOpen, { shut: (on) => { box.hidden = on; adv.open = !on; } });
+    });
+    adv.append(sum, box);
     if (app.url) {
       const urlRow = document.createElement('div');
       urlRow.className = 'c-app-details__url';
@@ -361,19 +373,19 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
           : { text: strings.sharedCopyFailed || 'Couldn’t copy', tone: 'error', host }));
       });
       urlRow.append(u, copyBtn);
-      adv.append(urlRow);
+      box.append(urlRow);
       const shareHint = document.createElement('p');
       shareHint.className = 'c-app-details__sharehint';
       shareHint.textContent = strings.shareHint
         || 'Share this link with anyone. They can add the app in Spixi from it.';
-      adv.append(shareHint);
+      box.append(shareHint);
     }
     if (app.id) {
       const idRow = document.createElement('div');
       idRow.className = 'c-app-details__metarow';
       const l = document.createElement('span'); l.className = 'c-app-details__metalabel'; l.textContent = strings.appId || 'App ID';
       const v = document.createElement('span'); v.className = 'c-app-details__metavalue'; v.textContent = String(app.id);
-      idRow.append(l, v); adv.append(idRow);
+      idRow.append(l, v); box.append(idRow);
     }
     el.append(adv);
   }

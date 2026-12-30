@@ -528,7 +528,7 @@ export default async function (h) {
     const s = await open({ caps: 'reply' });
     const { W, d, push } = s;
     const r = {};
-    W.SL = Object.assign({}, W.SL || {}, { payment: 'Zahlung', app: 'Anwendung', call: 'Sprachanruf' });   // a German UI: the label is NOT the wire word
+    W.SL = Object.assign({}, W.SL || {}, { payment: 'Zahlung', appInvite: 'App-Einladung', call: 'Sprachanruf' });   // a German UI: the label is NOT the wire word
     const quoteOf = (id) => rowOf(d, id) && rowOf(d, id).querySelector('.c-bubble__reply');
     const textOf = (q) => (q && q.querySelector('.c-bubble__reply-text') || {}).textContent;
     push('addThem', 'cc01', 'addrPeer', 'Bob', '', 'paid?', String(NOW - 90), 'True', 'True', 'True', 'False', 'False', '', 'd00d01', '', 'Me', '💸 Payment');
@@ -537,7 +537,7 @@ export default async function (h) {
     push('addThem', 'cc04', 'addrPeer', 'Bob', '', 'pic', String(NOW - 87), 'True', 'True', 'True', 'False', 'False', '', 'd00d04', '', 'Ann', '📷 IMG_1.jpg');
     await sleep(120);
     r.payLocalised = textOf(quoteOf('cc01')) === 'Zahlung' && !!quoteOf('cc01').querySelector('.c-bubble__reply-glyph');
-    r.appLocalised = textOf(quoteOf('cc03')) === 'Anwendung';
+    r.appLocalised = textOf(quoteOf('cc03')) === 'App-Einladung';
     r.prefixTextStays = textOf(quoteOf('cc02')) === '🚀 launching today' && !quoteOf('cc02').querySelector('.c-bubble__reply-glyph');
     r.photoKeepsName = textOf(quoteOf('cc04')) === 'IMG_1.jpg' && !!quoteOf('cc04').querySelector('.c-bubble__reply-glyph');
     /* Damir P2: a valid quote line that matched NOTHING — replyTo "" + the line's own name / text → a box with NO tap */
@@ -608,7 +608,7 @@ export default async function (h) {
     r.graphemeCap = Array.from(et).length === 140 && et.endsWith('…') && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(et);
     r.noErr = noErr(s.errs);
     ok(Object.values(r).every((x) => x === true),
-      '★★ #1198 r1 QUOTE on the built chat shell (a GERMAN label set): the typed kind is drawn ONLY on an exact wire excerpt ("💸 Payment" → "Zahlung", "🚀 App" → "Anwendung"); "🚀 launching today" stays text with no glyph; "📷 IMG_1.jpg" keeps its name with the glyph (B-3); Damir P2 — replyTo "" + quoteName/quoteText draws a box with NO tap and no send, also through a full-form updateMessage; the explicit "" for both clears the quote (C S2/S3); an unanswered quotejump shows the "further back" toast after ~2 s and a jumpToMessage cancels it (B-5), and so do the widened load\'s prepend and clearMessages (r2 MINOR-5); the excerpt cap cuts whole graphemes (C NIT) — ' + JSON.stringify(r));
+      '★★ #1198 r1 QUOTE on the built chat shell (a GERMAN label set): the typed kind is drawn ONLY on an exact wire excerpt ("💸 Payment" → "Zahlung", "🚀 App" → "App-Einladung"); "🚀 launching today" stays text with no glyph; "📷 IMG_1.jpg" keeps its name with the glyph (B-3); Damir P2 — replyTo "" + quoteName/quoteText draws a box with NO tap and no send, also through a full-form updateMessage; the explicit "" for both clears the quote (C S2/S3); an unanswered quotejump shows the "further back" toast after ~2 s and a jumpToMessage cancels it (B-5), and so do the widened load\'s prepend and clearMessages (r2 MINOR-5); the excerpt cap cuts whole graphemes (C NIT) — ' + JSON.stringify(r));
     s.dom.window.close();
   });
 }

@@ -1,12 +1,12 @@
-/* ★ defaultsb (Defaults batch, Damir's ruling 1750; #1478: one switch per change, the old path is the fallback; contract
- * docs/contract-defaultsb.md § 3) — the small rules behind three switches of SpixiFlags:
+/* The small rules behind three switches of SpixiFlags (one switch per change, the old path is the fallback;
+ * contract: docs/contract-defaultsb.md):
  *   DefaultAppLockOn    — OFF by default (appLockSwitch); ON: a NEW account (create / restore) starts with App lock On;
  *   DefaultPayConfirmOn — a NEW account starts with Confirm payments On, where the platform has that row;
  *   LockDelayOneMinute  — the no-auth window after leaving the app is 60 s (the old path: 5 s).
  * An EXISTING account keeps its behaviour: no reader changes; an absent key still reads Off; only the two new-account sites of
  * LaunchPage (the create body, applyRestorePrefs) call writeNewAccount, and it writes the two FIXED values below — no value
  * from a WebView, no password, no other key. Nothing here unlocks: the bound only says whether a lock that is already on
- * screen needs an authentication (L157, fail closed). No MAUI type but Preferences, no Core type but Logging: the harness
+ * screen needs an authentication (fail closed). No MAUI type but Preferences, no Core type but Logging: the harness
  * runs this file (scripts/csh/DefaultsTests.cs). Log text: fixed words and digits only. */
 using IXICore.Meta;
 using Microsoft.Maui.Storage;
@@ -53,8 +53,8 @@ namespace SPIXI
             return secondsAway >= 0 && secondsAway <= graceSeconds(oneMinute);
         }
 
-        /** ★ defaultsb (#1750, #46 round 1 R1-2): the leaving stamp after App.onUnlock. A VERIFIED unlock resolves the absence
-         *  the stamp measured, so the stamp goes and the next leaving edge lays a new one. The #500 rule keeps the stamp only
+        /** The leaving stamp after App.onUnlock. A VERIFIED unlock resolves the absence
+         *  the stamp measured, so the stamp goes and the next leaving edge lays a new one. The stamp is kept only
          *  while the lock is unresolved (App.OnResume puts it back). Switch off = the old path: the stamp is kept. This
          *  changes the measure only; it unlocks nothing and reads no clock. */
         public static DateTime? stampAfterUnlock(DateTime? stamp, bool oneMinute)
@@ -98,7 +98,7 @@ namespace SPIXI
             Logging.info("[DEFAULTS] new account: applock=" + (lockWritten ? "1" : "0") + " pay=" + (payWritten ? "1" : "0"));
         }
 
-        /** The one start line of this batch (SpixiFlags.init, all builds): fixed words, 0|1 and 60|5 only. */
+        /** The one start line of these three switches (SpixiFlags.init, all builds): fixed words, 0|1 and 60|5 only. */
         public static string flagsLine(bool appLock, bool pay, bool delay)
         {
             return "[FLAGS] defaultsb applock=" + (appLock ? "1" : "0") + " paydefault=" + (pay ? "1" : "0")

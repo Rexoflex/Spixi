@@ -1,4 +1,4 @@
-/* ★ S16 (#1312 rule 1, L8 / #909, P03) — the PURE half of the walletpass move to SecureStorage. No MAUI, no Core type, no
+/* The PURE half of the walletpass move to SecureStorage. No MAUI, no Core type, no
  * disk: the harness executes every rule AND the store's whole decision core over a stub store (scripts/csh/S16PassTests.cs).
  * Spixi/Meta/WalletPassStore.cs is the thin platform shell: it implements IStore with Preferences + bounded SecureStorage
  * calls (each one inside Task.Run, waited with the bounds below) and calls coldStart / write / read / clear.
@@ -21,7 +21,7 @@ namespace SPIXI
         public const int ReadBackMs = 1000;
         public const int RemoveMs = 1000;
 
-        /** ★ S16 #46 r1 (R2 MINOR-1): the wait on one secure read — the cold bound only for the prefetch task taken by the
+        /** The wait on one secure read — the cold bound only for the prefetch task taken by the
          *  first cold-start read, the read-back bound for everything else. */
         public static int readBoundMs(bool prefetchTaken)
         {
@@ -213,7 +213,7 @@ namespace SPIXI
                         {
                             pass = sec;
                             s.plainSet(sec);
-                            /* ★ S16 #46 r1 (R2 NIT-1): this re-read hits MAUI Preferences' in-memory copy, so it proves the Set
+                            /* This re-read hits MAUI Preferences' in-memory copy, so it proves the Set
                              * call, not the disk; kept as a cheap guard on this dev-only (flag OFF) path. */
                             if (s.plainHas() && string.Equals(s.plainGet(), sec, StringComparison.Ordinal))
                             {
@@ -266,7 +266,7 @@ namespace SPIXI
             return true;
         }
 
-        /** ★ S16 #46 r1 (R2 MINOR-2): after a failed flag-ON write, a plaintext value that DIFFERS from the verified new
+        /** After a failed flag-ON write, a plaintext value that DIFFERS from the verified new
          *  password is known-wrong (an old password left by a failed migration) — remove it; an equal one is still the live
          *  password on a device whose secure store fails, so it stays. Never a plaintext write. */
         private static void dropStalePlain(IStore s, string pass)

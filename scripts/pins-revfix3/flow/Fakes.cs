@@ -171,6 +171,7 @@ namespace SPIXI
     }
     public static class SConfirm { public static bool isOpen; }
     public static class ChatMediaStore { public static void wipe() { } }
+    public static class SAvatarHeal { public static void restored() { } public static void clear() { } }   // the marks for the pictures after a restore (scripts/pins-avatarheal/run.mjs)
     public static class SAutoDownload { public static bool loadPictures; }
     public static class SPayments { public const string PAYMENT_AUTH_PREF = "paymentauth"; public static bool paymentAuthSupported() => false; }
     public static class SpixiFlags { public static bool S20G = true, DefaultAppLockOn = false, DefaultPayConfirmOn = false, DefaultMediaTapToLoad = false, DefaultListCompact = false; }

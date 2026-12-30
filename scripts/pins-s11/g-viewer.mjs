@@ -29,10 +29,10 @@ export default async function (h) {
     K.rowOf(d, 'ab01').querySelector('.c-mbubble').click();
     await sleep(120);
     const v = d.querySelector('.c-mviewer');
-    const rb = v && v.querySelector('.c-mviewer__reply');
-    const save = v && [...v.querySelectorAll('.c-mviewer__bar .c-mviewer__btn')].find((b) => b.getAttribute('aria-label') === 'Save');
+    const rb = v && v.querySelector('[data-act="reply"]');
+    const save = v && v.querySelector('[data-act="save"]:not([hidden])');
     r.singleBar = !!v && !v.querySelector('.c-mviewer__track') && !!rb && !rb.hidden && !!save
-      && v.querySelector('.c-mviewer__bar').firstElementChild === rb && v.querySelector('.c-mviewer__bar').lastElementChild === save;
+      && rb.parentNode === save.parentNode && rb.parentNode.firstElementChild === rb;   // which actions, in which order: pins-bub2/c-view.mjs
     const before = s.sent.length;
     if (save) save.click();
     await sleep(40);
@@ -47,12 +47,12 @@ export default async function (h) {
     K.rowOf(d, 'cd00').querySelectorAll('.c-mgrid__cell')[0].querySelector('.c-mbubble').click();
     await sleep(120);
     const vg = [...d.querySelectorAll('.c-mviewer')].pop();
-    vg.querySelector('.c-mviewer__next').click();
+    vg.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     await sleep(40);
     const b2 = s.sent.length;
-    [...vg.querySelectorAll('.c-mviewer__bar .c-mviewer__btn')].find((b) => b.getAttribute('aria-label') === 'Save').click();
+    vg.querySelector('[data-act="save"]').click();
     await sleep(40);
-    r.groupSave = vg.querySelector('.c-mviewer__count').textContent === '2 / 3' && s.sent.slice(b2).join() === 'ixian:savePhoto:cd01';
+    r.groupSave = vg.querySelector('.c-mviewer__count').textContent === ' · 2 of 3' && s.sent.slice(b2).join() === 'ixian:savePhoto:cd01';
     /* R2-m6: the first pass — both neighbours of the middle page show their thumbnail */
     W.Spixi.dismissOverlay(vg);
     await sleep(300);
@@ -77,12 +77,12 @@ export default async function (h) {
     K.rowOf(s.d, 'ab01').querySelector('.c-mbubble').click();
     await sleep(120);
     const v2 = s.d.querySelector('.c-mviewer');
-    r.noCapNoSave = !!v2 && !!v2.querySelector('.c-mviewer__reply') && ![...v2.querySelectorAll('.c-mviewer__btn')].some((b) => b.getAttribute('aria-label') === 'Save');
+    r.noCapNoSave = !!v2 && !!v2.querySelector('[data-act="reply"]') && v2.querySelector('[data-act="save"]').hidden;
   } catch (e) { r.err = e.message + ' ' + (e.stack || '').split('\n')[1]; }
   finally { if (s) { try { s.W.close(); } catch (_) {} s = null; } }
   if (process.env.GDBG) console.log(JSON.stringify(r));
   ok(Object.values(r).length > 6 && Object.values(r).every((x) => x === true),
-    '★ S11 G (#1263 a) the viewer toolbar on the built chat shell: a LONE photo\'s viewer has Reply (leading) and Save (trailing); Save → ixian:savePhoto:<that id> (the viewer stays), Reply → the composer replies to that photo; a group viewer\'s Save names the photo on screen; an exe without the savePhoto cap shows no Save; R2-m6: both neighbour slides show their known thumbnail on the first pass (the current picture keeps #1180\'s pending) — ' + JSON.stringify(r));
+    '★ S11 G (#1263 a) the viewer toolbar on the built chat shell: a LONE photo\'s viewer has Reply first, and Save; Save → ixian:savePhoto:<that id> (the viewer stays), Reply → the composer replies to that photo; a group viewer\'s Save names the photo on screen; an exe without the savePhoto cap shows no Save; R2-m6: both neighbour slides show their known thumbnail on the first pass (the current picture keeps #1180\'s pending) — ' + JSON.stringify(r));
 
   /* —— R3-MINOR-3: pinch limits settle; pointercancel never pages —— */
   const z = {};
@@ -103,7 +103,7 @@ export default async function (h) {
     };
     const items = [1, 2, 3].map((n) => ({ src: JPG, token: 'k' + n, alt: 'k' + n + '.jpg' }));
     const pages = [];
-    const v = W.Spixi.openMediaViewer({ host: d.body, items, index: 1, kind: 'image', strings: {}, onPage: (i) => pages.push(i) });
+    const v = W.Spixi.openMediaViewer({ host: d.body, items, index: 1, kind: 'image', strings: {}, onPage: (it) => pages.push(items.indexOf(it)) });
     const stage = v.querySelector('.c-mviewer__stage');
     const img = v.querySelector('.c-mviewer__img');
     stage.getBoundingClientRect = () => rect(0, 0, 1000, 800);
@@ -147,7 +147,7 @@ export default async function (h) {
     await frames();
     const moved = track.style.transform;
     pe(stage, 'pointercancel', 380, 400, 7, true);
-    z.cancelNoPage = moved === 'translate3d(-300.0px, 0, 0)' && v.querySelector('.c-mviewer__count').textContent === '2 / 3' && pages.length === 0
+    z.cancelNoPage = moved === 'translate3d(-300.0px, 0, 0)' && v.querySelector('.c-mviewer__count').textContent === '2 of 3' && pages.length === 0
       && track.style.transform === '' && W.Spixi.isOverlayOpen(v);
     W.Spixi.dismissOverlay(v);
     z.noErr = K.noErr(s.errs);

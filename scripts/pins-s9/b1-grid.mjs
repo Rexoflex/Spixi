@@ -6,7 +6,7 @@
  *     ordinary tile; an OLD exe (no arg 18) → seven ordinary tiles
  *   · per-cell states: an offered cell is the offer tile and its tap sends acceptfile for THAT file; a live updateFile on a
  *     member patches only its own cell; a late member joins the bubble
- *   · a tap on a complete cell → the viewer over the group's complete photos ("2 / 3"), its next page asks viewImage for that
+ *   · a tap on a complete cell → the viewer over the group's complete photos ("2 of 3"), its next page asks viewImage for that
  *     photo; a long-press menu Select selects the group; a bulk Delete deletes every photo + the caption
  * #46 r1: M2 one summed pill set on the bubble (groupPills) · M7 the viewer's focus stays on a button at the end (navFocus).
  * Deliberate breaks (S9 B1 hand-back): planPhotoGroups' `list.length < 2 && !caption` → `< 1` → single · the caption
@@ -81,14 +81,14 @@ export default async function (h) {
     cells[1].querySelector('.c-mbubble').click();
     await sleep(120);
     const v = d.querySelector('.c-mviewer');
-    r.viewer = !!v && (v.querySelector('.c-mviewer__count') || {}).textContent === '2 / 6' && s.sent.slice(before).includes('ixian:viewImage:f1');
-    const next = v && v.querySelector('.c-mviewer__next');
-    if (next) next.click();
+    r.viewer = !!v && (v.querySelector('.c-mviewer__count') || {}).textContent === ' · 2 of 6' && s.sent.slice(before).includes('ixian:viewImage:f1');
+    const turn = () => v && v.dispatchEvent(new s.W.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    turn();
     await sleep(60);
-    r.page = !!v && v.querySelector('.c-mviewer__count').textContent === '3 / 6' && s.sent.includes('ixian:viewImage:f3');
-    /* ★ #46 M7: paging to the END with focus on › hands focus to ‹ (a disabled button would drop it to BODY) */
-    for (let i = 0; i < 6 && next && !next.disabled; i++) { next.focus(); next.click(); await sleep(20); }
-    r.navFocus = !!next && next.disabled && d.activeElement === v.querySelector('.c-mviewer__prev');
+    r.page = !!v && v.querySelector('.c-mviewer__count').textContent === ' · 3 of 6' && s.sent.includes('ixian:viewImage:f3');
+    /* the last photo is the end: one more turn changes nothing and takes the focus nowhere */
+    for (let i = 0; i < 6; i++) { turn(); await sleep(20); }
+    r.navFocus = !!v && v.querySelector('.c-mviewer__count').textContent === ' · 6 of 6' && v.contains(d.activeElement);
     if (v) v.dispatchEvent(new s.W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await sleep(500);
     /* ★ #46 M2: ONE summed pill set on the bubble (photos + caption + photos past the fourth), none on a cell */

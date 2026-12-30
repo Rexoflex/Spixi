@@ -36,7 +36,7 @@
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

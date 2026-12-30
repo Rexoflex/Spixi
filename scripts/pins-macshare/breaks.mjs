@@ -12,7 +12,7 @@ runBreaks('pins-macshare/a-share', 'macshare', [
   P('h1', MAC, 'the handler is set in each case', 'if (!SPIXI.MacShareFlags.NoItemsHandler)\n', '', { a1: ['tested'] }),
   P('h2', MAC, 'the test is turned round', 'if (!SPIXI.MacShareFlags.NoItemsHandler)', 'if (SPIXI.MacShareFlags.NoItemsHandler)', { a1: ['tested'], a2: ['wait'] }),
   P('h3', MAC, 'a handler on the text menu', 'anchor(menu, host);\n            await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', 'menu.CompletionWithItemsHandler = (a, b, c, d) => { };\n            anchor(menu, host);\n            await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', { a1: ['once'], a4: ['shareText'] }),
-  P('o1', MAC, 'the photo no longer goes alone', 'new NSObject[] { url } : new NSObject[] { NSObject.FromObject(title), url }', 'new NSObject[] { NSObject.FromObject(title), url } : new NSObject[] { url }', { a2: ['wait'] }),
+  P('o1', MAC, 'the photo no longer goes alone', 'isPhoto(name) ? new NSObject[]', 'isPhoto(name + "x") ? new NSObject[]', { a2: ['wait'] }),
   P('o2', MAC, 'the menu loses its anchor', 'menu.PopoverPresentationController.SourceView = host.View;', '', { a2: ['wait'] }),
   P('o3', DEV, 'another title on the old path', 'Title = "Spixi log",', 'Title = "Log",', { a2: ['sendLog'] }),
   P('o4', HOME, 'the old call is gone', 'Share.RequestAsync(new ShareTextRequest { Text = IxianHandler.getWalletStorage().getPrimaryAddress().ToString(), });', '', { a2: ['home'] }),

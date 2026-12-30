@@ -71,6 +71,7 @@ import { createTopbar } from './topbar.js';
 import { createBadge } from './badge.js';
 import { createSearchField } from './search-field.js';
 import { createTxItem } from './txlist-item.js';
+import { unfold } from './unfold.js';
 import { createModal, openModal } from './modal.js';
 import { overlayId, setOverlayOpts, dismissOverlay } from './overlay.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
@@ -381,7 +382,7 @@ export function createChatInfo({
     if (onAddressSheet) addrRow.type = 'button';
     addrRow.className = 'c-chat-info__addr-row c-chat-info__hero-addr';
     const addrVal = document.createElement('span');
-    addrVal.className = 'c-chat-info__addr-value u-tabular';
+    addrVal.className = 'c-chat-info__addr-value';
     addrVal.textContent = truncateAddressMiddle(address, 9, 6);
     addrRow.append(addrVal);
     if (onAddressSheet) {
@@ -1087,7 +1088,7 @@ export function createChatInfo({
     toggle.setAttribute('aria-controls', list.id);
     let built = false;
     toggle.addEventListener('click', () => {
-      const open = list.hidden;
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
       if (open && !built) {                    // lazy — same reveal grammar as the QR
         for (const tx of txs.slice(0, TX_PREVIEW)) {
           list.append(createTxItem({ ...tx, onClick: onTx ? () => onTx(tx) : tx.onClick, strings }));
@@ -1109,7 +1110,7 @@ export function createChatInfo({
         }
         built = true;
       }
-      list.hidden = !open;
+      unfold(list, open);
       toggle.setAttribute('aria-expanded', String(open));
       try { p1Shown(open ? 'chatinfo-txs-open' : 'chatinfo-txs-close'); } catch (e) {}   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
     });
@@ -1177,7 +1178,7 @@ export function createChatInfo({
   if (kind !== 'group' && onDeleteHistory) {
     dangerRow(strings.deleteHistory || 'Delete chat history', 'trash', () => ({
       title: strings.deleteHistoryTitle || 'Delete chat history?',
-      bodyText: (strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.') + (hasThreads() ? ' ' + (strings.threadsDeleted || 'All threads of this chat are deleted.') : ''),
+      bodyText: (strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.') + (hasThreads() ? ' ' + (strings.threadsDeleted || 'This also deletes all threads in this chat.') : ''),
       confirmLabel: strings.deleteConfirm || 'Delete',
       run: (ctrl) => onDeleteHistory(ctrl),
     }), { tone: 'quiet' });
@@ -1351,7 +1352,7 @@ export function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, onlin
     const help = document.createElement('span');
     help.className = 'c-agent-look__help';
     help.id = overlayId('agent-look-help');
-    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks, shows when the agent works and lets you stop it.';
+    help.textContent = strings.agentSwitchHelp || 'Gives this chat its own look, shows when the agent is working and lets you stop it.';
     text.append(title, help);
     label.append(rowGlyph('message'), text);
     const sw = document.createElement('button');

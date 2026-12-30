@@ -160,8 +160,7 @@ export function chatsUnreadTotal(chats) {
  *  zero state (All, no query, nothing in the roster) is a different object —
  *  chatsEmptyState below hands that one to the shared c-empty block. */
 function chatsEmptyCopy(state, strings) {
-  // an empty Agents view reads as a miss on that word, never as "No chats yet"
-  const q = (state.query || '').trim() || (state.filter === 'agents' ? (strings.chatsFilter_agents || 'Agents') : '');
+  const q = (state.query || '').trim();
   // split/join, not replace(): a query with $-patterns ($&, $', $1…) would be
   // interpreted as replacement specials by String#replace and corrupt the text.
   if (q) return (strings.chatsEmptySearch || 'No chats match “{q}”').split('{q}').join(q);
@@ -169,6 +168,7 @@ function chatsEmptyCopy(state, strings) {
     case 'unread': return strings.chatsEmptyUnread || 'No unread chats';
     case 'groups': return strings.chatsEmptyGroups || 'No groups yet';
     case 'favorites': return strings.chatsEmptyFavorites || 'No favorites yet';
+    case 'agents': return strings.chatsEmptyAgents || 'No agent chats yet';
     case 'requests': return strings.chatsEmptyRequests || 'No pending requests';
     case 'all':
     default: return strings.chatsEmptyAll || 'No chats yet';
@@ -332,7 +332,7 @@ function buildSectionHead(listEl, state, sec, opts, strings) {
   label.className = 'c-chats-section__label';
   label.textContent = sec.key === 'pinned' ? (strings.pinnedSection || 'Pinned') : (strings.chats || 'Chats');
   const count = document.createElement('span');
-  count.className = 'c-chats-section__count u-tabular';
+  count.className = 'c-chats-section__count';
   count.textContent = String(sec.count);
   b.append(label, count);
   b.addEventListener('click', () => {

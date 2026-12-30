@@ -2,7 +2,7 @@
 using IXICore.Meta;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Xaml;
-using Microsoft.Maui.Storage;     // #341 audit MAJOR-2 (★ S16 L8: the password now follows the wallet through WalletPassStore)
+using Microsoft.Maui.Storage;
 using SPIXI.Lang;
 using System;
 using System.Web;
@@ -33,7 +33,7 @@ namespace SPIXI
         private void onNavigating(object sender, WebNavigatingEventArgs e)
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
-            // #797: cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
+            // Cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
             e.Cancel = true;
 
             if (onNavigatingGlobal(current_url))
@@ -56,24 +56,12 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:changepass:", StringComparison.Ordinal))
             {
-                // #341 audit: this is the MOBILE route. The desktop pane runs the same
-                // verb inside SettingsPage. Both legs carry the same two defects, fixed
-                // here in the same shape — keep them in step if you touch either.
-                //  · ★ MAJOR-1: an unguarded throw escapes onNavigating. It used to leave
-                //    e.Cancel unset, and iOSWebViewHandler then logged the WHOLE URL into
-                //    ixian.log — a shareable file with both passwords in cleartext. #797
-                //    cancels first, so the try/catch now keeps this branch answering.
-                //  · ★ MAJOR-2: Node.loadWallet reads the cached "walletpass" preference
-                //    at every cold start (Node.cs:248-256), and BackupPage.xaml.cs:153
-                //    encrypts the backup archive with it. Re-encrypting the wallet without
-                //    updating it means the next launch cannot open the wallet, and a
-                //    backup taken in between cannot be restored.
-                //  · The Length test is EXACT: a longer split means a password contained
-                //    the delimiter, and writing split_url[2] would re-encrypt the wallet
-                //    with a truncated password the user can never reproduce.
-                // #341 review NIT-11: decide FIRST, speak SECOND. The alert and the pop
-                // sit outside the try, so a throw after a successful write can no longer
-                // show "wrong password" over a change that completed.
+                // The phone route of the password change (on desktop the same verb runs inside SettingsPage:
+                // keep the two in step). The Length test is EXACT: a longer split means that a password held
+                // the delimiter, and split_url[2] would be a cut password that the user cannot type again. The
+                // new password is also stored (WalletPassStore): the next start opens the wallet with the
+                // stored one, and a backup is encrypted with it. Decide FIRST, speak SECOND: the alert and the
+                // pop are outside the try, so a throw after a write that succeeded cannot show "wrong password".
                 bool pass_changed = false;
                 bool current_ok = false;   // the current password was right, so a failure is not "wrong password"
                 try
@@ -85,8 +73,8 @@ namespace SPIXI
                         current_ok = true;
                         if (changeWalletPassword(split_url[1], split_url[2]))
                         {
-                            // ★ S16 L8 (#1312): through the store. A store failure still counts as changed — the wallet IS
-                            // re-encrypted (see the SettingsPage twin); logged inside, the retry view asks once at the next start.
+                            // Through the store. A store failure still counts as changed: the wallet IS encrypted with the new
+                            // password (as in SettingsPage). The store logs it, and the retry view asks one time at the next start.
                             WalletPassStore.write(split_url[2]);
                             pass_changed = true;
                         }

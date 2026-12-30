@@ -1,6 +1,6 @@
-/* ★★ P0 #1155 — the Core side of ArrivalGuard (Spixi/Utils/ArrivalGuard.cs): the ONE guard instance and the adapter to
- * Core's LocalStorage. Kept out of the pure file so scripts/csh can execute the guard against a model of Core.
- * Both calls are Core's own public API (LocalStorage.cs:638 requestWriteMessages, :177 flush); no Core change. */
+/* The Core side of ArrivalGuard (Spixi/Utils/ArrivalGuard.cs): the ONE guard instance and the adapter to Core's
+ * LocalStorage. Kept out of the pure file so that the harness can run the guard against a model of Core.
+ * Both calls are Core's own public API (LocalStorage.requestWriteMessages, flush); no Core change. */
 using System;
 using System.Collections.Generic;
 using IXICore;
@@ -17,7 +17,7 @@ namespace SPIXI
         public static readonly ArrivalGuard<FriendMessage> arrivals =
             new ArrivalGuard<FriendMessage>(m => m.id, m => m.receivedTimestamp);
 
-        /** ★ 7b (#1223 (a)): the app goes to the BACKGROUND (Android OnPause, App.OnSleep) — every dirty channel (an arrival
+        /** The app goes to the BACKGROUND (Android OnPause, App.OnSleep) — every dirty channel (an arrival
          *  or a change ArrivalGuard knows is not on disk yet) is drained + requested + flushed (afterPushBatch → writeNow)
          *  BEFORE the caller's plain flush, which writes only requests that still exist. Never throws. */
         public static void writeArrivalsNow()
@@ -32,14 +32,14 @@ namespace SPIXI
             }
         }
 
-        /** ★ 7b (#1223) F9 heal (ChatHeal.cs): put the saved last message's COPY back into the re-read `list` when
+        /** The heal of ChatHeal.cs: put the saved last message's COPY back into the re-read `list` when
          *  ChatHeal.healAt allows it — in Core's storage order (receivedTimestamp, the guard's own order). Returns the
          *  position, or -1 (nothing changed). The caller writes the channel. */
         public static int healLast(List<FriendMessage> list, FriendMessage last, int lastChannel, int readChannel, bool bot)
         {
             lock (list)
             {
-                // ★ 7b #46 r1 (C09): the whole predicate is ChatHeal.eligible (executed in scripts/csh)
+                // the whole predicate is ChatHeal.eligible (executed in scripts/csh)
                 bool eligible = ChatHeal.eligible(last.localSender, last.type == FriendMessageType.reaction, last.message, bot, lastChannel, readChannel);
                 int at = ChatHeal.healAt(list, last, eligible, m => m.id, m => m.receivedTimestamp);
                 if (at >= 0)
@@ -50,16 +50,16 @@ namespace SPIXI
             }
         }
 
-        /** ★ 7b #46 r1 (A-MINOR-1): call after EVERY friend.deleteMessage. Core's delete recomputes metaData.lastMessage only
-         *  when it finds the row (Friend.cs:958-975); in the F9 state the row exists only as that saved excerpt, so the excerpt
-         *  kept the deleted text and the next loadMessages healed it back. → replace it with the newest live row of its
-         *  channel (★ S10 F3: ChatHeal.isLive — Core's predicate minus the blanked file row), or clear it, and save. Returns true when it changed. Never throws. */
+        /** Call after EVERY friend.deleteMessage. Core's delete recomputes metaData.lastMessage only when it finds the row;
+         *  when the row exists only as that saved excerpt, the excerpt keeps the deleted text and the next loadMessages
+         *  would heal it back. So: replace it with the newest live row of its channel (ChatHeal.isLive), or clear it, and
+         *  save (also when the excerpt is the blanked fileHeader row that Core's own recompute kept). Returns true when it changed. Never throws. */
         public static bool clearDeletedLast(Friend friend, byte[] msgId)
         {
             try
             {
                 FriendMessage? last = friend.metaData.lastMessage;
-                // ★ S10 F3 (#1254): a fileHeader excerpt is replaced even when Core already blanked it (its recompute kept it)
+                // a fileHeader excerpt is replaced even when Core already blanked it (its recompute kept it)
                 if (last == null || !ChatHeal.deleteLeftLast(last.id, last.type == FriendMessageType.fileHeader, last.message, msgId))
                 {
                     return false;
@@ -71,7 +71,7 @@ namespace SPIXI
                 {
                     lock (list)
                     {
-                        int at = ChatHeal.newestLive(list, m => ChatHeal.isLive(m.type, m.message), m => m.id, msgId);   // ★ S10 F3: a blanked file row is dead too
+                        int at = ChatHeal.newestLive(list, m => ChatHeal.isLive(m.type, m.message), m => m.id, msgId);   // a blanked file row is dead too
                         next = at >= 0 ? list[at] : null;
                     }
                 }

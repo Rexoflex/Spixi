@@ -1,4 +1,4 @@
-/* ★ 7b (#1224 (8), #1210 (8)) — THE VOICE-FOLDER SWEEP. <spixiUserFolder>/Voice holds the voice FILES this device SENT
+/* The sweep of the Voice folder. <spixiUserFolder>/Voice holds the voice FILES this device SENT
  * (SingleChatPage.sendVoiceFile). A complete .ogg is referenced by its own row (the sender plays it) and serves a peer's
  * later download, so it ALWAYS stays; VoiceClips' kept clips are memory-only (nothing of them is on disk). At node start ONE
  * background pass deletes only what VoiceCodec.isSweepable allows: C#'s own name, ≥ 24 h old, and not a playable Ogg (a send

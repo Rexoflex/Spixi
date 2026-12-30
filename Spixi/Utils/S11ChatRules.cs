@@ -1,14 +1,14 @@
-/* ★ S11 C (#1262) — the PURE half of the 10-FLASH probe build (the hold's release decision + the dev switches + the
+/* The PURE half of the 10-FLASH probe build (the hold's release decision + the dev switches + the
  * [P1] probe lines) and of the photo auto-download (the decision + the setting's grammar) (scripts/csh: S11ChatTests.cs).
  * No MAUI, no Core type, no disk — the harness executes every rule. The call sites (SpixiContentPage's hold, DevPage's
  * `ixian:devflash:` verb, SettingsPage's `ixian:photoAutoDl:` verb, SingleChatPage's offer path) are pinned by
  * scripts/pins-s11/c-wiring.mjs.
  *
- * SECURITY (CLAUDE.md ★): both verbs carry only fixed words / one digit, validated HERE before C# stores anything; the
+ * SECURITY: both verbs carry only fixed words / one digit, validated HERE before C# stores anything; the
  * auto-download decision never sees a WebView value (the offer's size + name come from Core's stored file header).
- * ★ S11 C2 (#1263, the #46 r1 fixes): the stale-answer rule (ackStep / isStaleAck), the deferred-action owner check
+ * The stale-answer rule (ackStep / isStaleAck), the deferred-action owner check
  * (deferredOwns), the contact rule (contactOkForAuto — bot rooms never), the network rule (unmeteredProfiles) and the
- * flood guard (autoBudgetOk + S11AutoLedger: 4 in flight, 50 MB per chat per 24 h; ★ S11 G3 #1263 MINOR-6: an offer refused by
+ * flood guard (autoBudgetOk + S11AutoLedger: 4 in flight, 50 MB per chat per 24 h; an offer refused by
  * the in-flight cap ALONE waits in a bounded per-chat pending queue — offer / takeReady) — all executed in S11ChatTests. */
 using System;
 using System.Collections.Generic;
@@ -29,7 +29,7 @@ namespace SPIXI
          *  "and one more frame"). */
         public const int AckFrames = 1;
 
-        /** ★ S11 C2 (#1263, #46 r1 R1-m1 — a STALE answer): the hold pushes `paintAck` at frame 0, and the genuine answer
+        /** The hold pushes `paintAck` at frame 0, and the genuine answer
          *  needs two shell rAFs + the bridge trip, so it cannot come before Choreographer frame 2. Any `ixian:painted` that
          *  arrives earlier is another one (an `onChatScreenLoaded` painted queued behind the present, a re-flush) and is
          *  NOT the answer: ignored (counted as stale on the release line); the real answer still releases. */
@@ -52,7 +52,7 @@ namespace SPIXI
             return !ended && ackAt < 0 && frames < AckMinFrames;
         }
 
-        /** ★ S11 C2 (#1263, R1-m5): a dev-switch action deferred FlashDeferMs by a release still belongs to that hold only
+        /** A dev-switch action deferred FlashDeferMs by a release still belongs to that hold only
          *  if no newer hold of the same stage started since (a re-present of a parked chat inside the 400 ms) — the op's
          *  hold counter at the release vs now. */
         public static bool deferredOwns(int holdSeqAtRelease, int holdSeqNow)
@@ -77,15 +77,12 @@ namespace SPIXI
             return ackSeen && framesSinceAck >= AckFrames ? WhyPaint : "";
         }
 
-        /* ★ S12 E (#1266 / #1267, V-26) — THE GROUNDS WAIT FOR THE WEBVIEW'S DRAW. Walk #1266 measured the S11 candidate:
-         * every held open released on the shell's paint answer (why=paint ackf=2), yet the recording showed ONE flat frame of
-         * the page ground (#f9f9fb) between the list and the chat, lined up with the release to ±20 ms on 15 opens. The probe
-         * read: the native chat WebView was NOT dirty on any held frame and became dirty two frames AFTER the release — the
-         * shell had painted inside Chromium, but the Android view had not drawn that frame into the window, so the opaque
-         * grounds the release wrote showed alone for a frame. The fix: at the release the grounds stay transparent (the list
-         * still shows through) and come back only after the WebView's visual-state callback (the content is ready; C# then
-         * invalidates the view), a view-tree draw counted after it (OnDrawListener) and GroundAfterDrawFrames more frame(s);
-         * GroundCapMs is the backstop (never a hole). #46 r1 / r2 replaced an IsDirty reading that could not see the draw. */
+        /* THE GROUNDS WAIT FOR THE WEBVIEW'S DRAW. A held open releases on the shell's paint answer, but the shell can have
+         * painted inside Chromium while the Android view has not yet drawn that frame into the window: opaque grounds
+         * written at the release would then show alone for a frame. So at the release the grounds stay transparent (the
+         * list still shows through) and come back only after the WebView's visual-state callback (the content is ready;
+         * C# then invalidates the view), a view-tree draw counted after it (OnDrawListener) and GroundAfterDrawFrames more
+         * frame(s). GroundCapMs is the backstop (never a hole). */
         public const string GroundWhyDrawn = "drawn";
         public const string GroundWhyCap = "cap";
 
@@ -93,12 +90,11 @@ namespace SPIXI
          *  to reach the glass before an opaque ground can sit under it. */
         public const int GroundAfterDrawFrames = 1;
 
-        /** The longest the grounds stay transparent after the release (the S11 FlashDeferMs was 400; a held open releases
-         *  at ~115–207 ms, so release + 300 ms stays under the old 250 + 400 worst case). */
+        /** The longest time that the grounds stay transparent after the release (a held open releases at about 115–207 ms). */
         public const int GroundCapMs = 300;
 
-        /** One Choreographer step of the grounds wait: "" = keep waiting, else why the grounds come back now. ★ #46 r1
-         *  (R1-MAJOR-2) + r2 (m-2): `ready` = the WebView's visual-state callback has completed (Chromium has the current
+        /** One Choreographer step of the grounds wait: "" = keep waiting, else why the grounds come back now.
+         *  `ready` = the WebView's visual-state callback has completed (Chromium has the current
          *  state for the next draw); `drawsAfterReady` = view-tree draws counted after it (OnDrawListener — the draw that
          *  carries the content); `framesAfterDraw` = frame callbacks since the first such draw. The cap always wins. */
         public static string groundStep(bool ready, int drawsAfterReady, int framesAfterDraw, long elapsedMs, int capMs)
@@ -187,7 +183,7 @@ namespace SPIXI
                 + (flashOn(bits, FlashSkipInput) ? "0" : "1");
         }
 
-        // —— ★ S14 (#1282): the Developer "Overlay container" switch (Android) — its own int preference, the flash bits untouched ——
+        // —— The Developer "Overlay container" switch (Android) — its own int preference, the flash bits untouched ——
 
         /** What gives an Android overlay stage its permanent WrapperView. CLIP (default) = a huge RectangleGeometry clip (no
          *  shadow → no software shadow draw); SHADOW = the 13c zero shadow (a SOLID shadow paint → PlatformWrapperView draws
@@ -227,7 +223,7 @@ namespace SPIXI
 
         /** The container one stage gets: NONE only for a stage that needs no input flip (a held chat — and a parking stage,
          *  hidden input-dead at Opacity 0 — keep the clip, the hold needs an input-dead permanent container). */
-        /** #46 fix r1 (R1 MINOR-1/-2): what needs the input flip (so never None): a held / parking stage, any stage that does
+        /** What needs the input flip (so never None): a held / parking stage, any stage that does
          *  NOT slide in (None probes only the slide-in present), and nothing else. A None-mode chat info is refused as a
          *  rider instead (SpixiContentPage.rideNextChatSwap) — it keeps probing the chat-info slide. */
         public static bool stageNeedsInputFlip(bool held, bool parks, bool slidesIn)
@@ -248,7 +244,7 @@ namespace SPIXI
          *  so the path is this fixed rect (× density on Android) — far beyond any screen, any slide translation included. */
         public const double ContainerClipHalf = 100000;
 
-        // —— ★ S14 (#1283): chat info rides the chat → group swap (SpixiContentPage.rideAlong) — the two decisions ——
+        // —— Chat info rides the chat → group swap (SpixiContentPage.rideAlong) — the two decisions ——
 
         /** A staging chat push owns the armed ride only when it is the held chat → chat swap of the full-screen layout
          *  (`qualifies`), nothing owns it yet, and it carries the armed navigation key (an ordinal, non-null match). */
@@ -266,7 +262,7 @@ namespace SPIXI
             return heldClosing && riderOpen && riderIndex >= 0 && topChatIndex >= 0 && topChatIndex < riderIndex;
         }
 
-        /** #46 fix r1 (R3 MAJOR-1): the rider's end as an EFFECTS list (bits) — settleRider applies every bit it gets, in this
+        /** The rider's end as an EFFECTS list (bits) — settleRider applies every bit it gets, in this
          *  order: clear swappedOut · stage input-live · clear the hook · close (instant). Restore = the first two (it covers the
          *  chat it describes again, tappable); close = hook cleared + closed; a rider already closing / gone = hook cleared only. */
         public const int RiderFxClearSwapped = 1;
@@ -288,7 +284,7 @@ namespace SPIXI
             return (fx & bit) != 0;
         }
 
-        /** #46 fix r1 (R1 MINOR-4): the ride's timers. The short timeout drops only an UNOWNED ride (onChat never staged a
+        /** The ride's timers. The short timeout drops only an UNOWNED ride (onChat never staged a
          *  push); once a staging push owns it, the owner's outcomes end it (present → takeRide, cancel / fallback →
          *  rideCancelled) and only the long backstop — past the chat push's own 4 s load timeout — may still drop it. */
         public static bool rideTimeoutDrops(bool owned, bool backstop)
@@ -311,7 +307,7 @@ namespace SPIXI
             string w = why == WhyVsc || why == WhyPaint || why == WhyCap || why == "noview" || why == "novsc" ? why : "other";
             return "hold release why=" + w + " frames=" + clampInt(frames) + " ms=" + clampLong(ms)
                 + " cand=" + (candidate ? "1" : "0") + " vsc=" + (vscSeen ? "1" : "0") + " ack=" + (ackAt >= 0 ? "1" : "0")
-                + " ackf=" + (ackAt >= 0 ? clampInt(ackAt) : "none") + " stale=" + clampInt(staleAcks)   // ★ S11 C2 (#1263, R1-m1)
+                + " ackf=" + (ackAt >= 0 ? clampInt(ackAt) : "none") + " stale=" + clampInt(staleAcks)
                 + " skip=" + clampInt(skipBits & (FlashSkipGrounds | FlashSkipInput));
         }
 
@@ -380,8 +376,8 @@ namespace SPIXI
             return true;
         }
 
-        /** ★ S11 C2 (#1263, #46 r1 R1-M1): the CONTACT half of the decision, pure. A ROOM is `friend.bot || type == Group`
-         *  (Ixian-Core `Friend.setBotMode` sets `bot` and keeps `type == Normal`, so a type test alone missed every bot
+        /** The CONTACT half of the decision, pure. A ROOM is `friend.bot || type == Group`
+         *  (Ixian-Core `Friend.setBotMode` sets `bot` and keeps `type == Normal`, so a type test alone does not see a bot
          *  room / public channel). Never: a chat that is not approved (a pending request) or is being deleted · a BOT room
          *  (strangers post there — a tap still downloads) · a room that hides its participants · a group photo whose
          *  sender is not an approved contact. A 1:1 with an approved contact passes. */
@@ -402,7 +398,7 @@ namespace SPIXI
             return true;
         }
 
-        /** ★ S11 C2 (#1263, R3-MAJOR-4): "Wi-Fi only" over the device's profile list (MAUI `ConnectionProfile` names:
+        /** "Wi-Fi only" over the device's profile list (MAUI `ConnectionProfile` names:
          *  Unknown · Bluetooth · Cellular · Ethernet · WiFi). Wi-Fi or Ethernet (a desktop's link) = unmetered; null / empty
          *  / anything else = NOT (a failed read is never Wi-Fi). Exact names (ordinal). */
         public static bool unmeteredProfiles(IEnumerable<string>? profiles)
@@ -421,7 +417,7 @@ namespace SPIXI
             return false;
         }
 
-        /* ★ S11 C2 (#1263, #46 r1 R1-m4 — nothing capped the NUMBER of automatic downloads): at most AutoMaxInFlight
+        /* At most AutoMaxInFlight
          * automatic transfers run at once, and one chat gets at most AutoChatBudgetBytes of automatic downloads per
          * AutoBudgetWindowMs (declared sizes, counted when admitted). In memory (a restart forgets it — the cap is a
          * flood guard, not a quota). A transfer that has not finished AutoInFlightStaleMs after its admission stops
@@ -432,7 +428,7 @@ namespace SPIXI
         public const long AutoBudgetWindowMs = 24L * 60 * 60 * 1000;
         public const long AutoInFlightStaleMs = 10L * 60 * 1000;
 
-        /* ★ S11 G3 (#1263 MINOR-6 — a 10-photo album left 6 offers for good): an offer refused ONLY by the in-flight cap waits
+        /* An offer refused ONLY by the in-flight cap waits
          * in a per-chat PENDING queue (at most AutoPendingPerChat per chat, AutoPendingMax in all, each at most
          * AutoPendingMaxAgeMs) and is re-admitted when a slot frees (a transfer completed, failed or went stale); a budget
          * refusal stays final. AutoPendingRecheckMs = the backstop re-check while anything waits (fails + stales leave no
@@ -470,7 +466,7 @@ namespace SPIXI
             return s == AutoAlways || onWifi;
         }
     }
-    /** ★ S11 C2 (#1263, R1-m4): the in-memory ledger behind autoBudgetOk — one entry per ADMITTED automatic download
+    /** The in-memory ledger behind autoBudgetOk — one entry per ADMITTED automatic download
      *  (chat key, transfer id, declared bytes, admission time on a monotonic ms clock). Pure: the caller passes the clock
      *  and a "still running" probe (SingleChatPage: TransferManager.getIncomingTransfer(id) != null), so the harness
      *  executes it. Thread-safe (one lock); entries older than the window are dropped. */
@@ -488,7 +484,7 @@ namespace SPIXI
         }
 
         private readonly List<Entry> entries = new List<Entry>();
-        private readonly List<Entry> pending = new List<Entry>();   // ★ S11 G3 (MINOR-6): oldest first
+        private readonly List<Entry> pending = new List<Entry>();   // Oldest first
         private readonly object gate = new object();
         private volatile int pendingCount = 0;
 
@@ -539,7 +535,7 @@ namespace SPIXI
             return offer(chatKey, transferId, sizeBytes, nowMs, stillRunning, null, false) == S11AutoAdmit.Admitted;
         }
 
-        /** ★ S11 G3 (#1263 MINOR-6): Admitted (recorded — start it now) · Queued (refused ONLY by the in-flight cap: it waits
+        /** Admitted (recorded — start it now) · Queued (refused ONLY by the in-flight cap: it waits
          *  in its chat's pending queue, bounded — `queue` false never queues) · Refused (final: the chat's budget — counting
          *  the bytes already waiting in that chat — an unknown size, or a full pending queue). The same transfer id is never
          *  queued twice. */
@@ -582,7 +578,7 @@ namespace SPIXI
             }
         }
 
-        /** ★ S11 G3 (#1263 MINOR-6): the OLDEST waiting offer that fits NOW (a free slot + its chat's budget), taken OFF the
+        /** The OLDEST waiting offer that fits NOW (a free slot + its chat's budget), taken OFF the
          *  queue (not recorded — the caller re-decides and offers it again, which records it). On the way: one too old, or
          *  one its chat's budget no longer fits (final), is dropped. false = nothing fits now (or nothing waits). */
         public bool takeReady(long nowMs, Func<string, bool> stillRunning, out string chatKey, out string transferId, out object? tag)

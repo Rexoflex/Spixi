@@ -1,6 +1,6 @@
 ﻿using IXICore;
-using IXICore.Meta;   // #457: Logging
-using Microsoft.Maui.ApplicationModel;   // ★ F-4: MainThread
+using IXICore.Meta;   // Logging
+using Microsoft.Maui.ApplicationModel;   // MainThread
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Xaml;
 using Plugin.Fingerprint.Abstractions;
@@ -8,7 +8,7 @@ using SPIXI.Lang;
 using SPIXI.Meta;
 using System;
 using System.IO;
-using System.Linq;   // #229: ModalStack (IReadOnlyList<Page>).Contains
+using System.Linq;   // ModalStack: Contains, LastOrDefault
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
@@ -20,36 +20,20 @@ namespace SPIXI
     {
         private CancellationTokenSource _cancel;
         private bool justConfirmAction = false;
-        /* ★ #234 (closed 2026-08-20, Damir): App's OWN locks — the cold-start one is not
-         * one of these, see below. They are justConfirm pages so that they pop a modal
-         * instead of rewriting the navigation stack, and confirm mode renders Cancel,
-         * which fires authSucceeded(false) → App.onUnlock → UNLOCKED, with no password.
-         * appLockMode suppresses both exits. The COLD-START lock keeps its "use a different
-         * wallet" hatch, but since ★ S16 (#1311 (b), RESTORE-B) its sheet only explains the
-         * way (Settings › Delete account / clear the app data) and sends no verb; C# refuses
-         * `ixian:change` on every lock that has no Cancel (#46 r1, S16SecRules.changeLeg). */
+        /* True for App's own locks (idle, pause, resume): `new LockPage(true, true)`. They are justConfirm pages, so that they close as
+         * a modal or an overlay and do not rewrite the navigation stack. Confirm mode alone draws Cancel, and Cancel ends the page with
+         * authSucceeded(false), with no password: appLockMode takes Cancel away. The page hides it (setAppLock), and C# refuses
+         * `ixian:change` on each lock but a Settings authorise lock (S16SecRules.changeLeg). */
         private bool appLockMode = false;
         public event EventHandler<SPIXI.EventArgs<bool>> authSucceeded;
         public event EventHandler<SPIXI.EventArgs<bool>> authWithPassword;
 
-        /* ★ C4.1 (#457, Damir on device): "cold start flashes the password screen before
-         * the OS prompt takes over". maybeAuthenticate fires Plugin.Fingerprint as soon
-         * as the page is loaded AND visible, so the form painted and the system sheet
-         * landed on top of it — two screens for one action.
-         *
-         * A push would arrive a navigation round-trip after the first paint, i.e. it
-         * would BE the flash. So the shell is told in the FIRST FRAME, through the same
-         * generatePage carrier grammar as *SL{LaunchBootView} (#213: every C# datum
-         * reaches a redesigned shell as a push OR a carrier — never addCustomString for
-         * a live value, but this one is read once at parse time, which is what carriers
-         * are for). While it is pending lock.html holds its boot spinner.
-         *
-         * ⚠ The carrier is a PLATFORM CONSTANT; maybeAuthenticate's gate is stateful
-         * (uiReady, pageVisible, authAttempted, foreground). They are allowed to
-         * disagree — a WebView reload of a live lock re-arms the hold for an attempt
-         * that already happened — and onLoad releases the hold explicitly in that case.
-         * The 3 s belt in the shell is what makes any residual disagreement harmless.
-         * Set on EVERY construction, so the value can never go stale for a later load. */
+        /* On each platform but Windows the biometric prompt opens as soon as the page is loaded and visible, so the password form must
+         * not show before it. The page knows it in its FIRST FRAME, from the string LockAuthPending in the document ("1" = hold the form
+         * behind the spinner; "0" on Windows, where no prompt comes): a push would arrive after the first paint.
+         * The string is a constant of the platform; the gate of maybeAuthenticate has state. The two can disagree (a reload of a live
+         * lock holds the form again for a prompt that was started already): onLoad ends the hold in that case, and the page ends
+         * it by itself after 3 s. Written at EVERY construction, so that a later load never reads an old value. */
         private static void markAuthPending()
         {
             SpixiLocalization.addCustomString("LockAuthPending",
@@ -85,111 +69,52 @@ namespace SPIXI
             // Deprecated due to WPF, use onLoad
         }
 
-        // #229 (reviewer MINOR-1/-3): the lock may load while STAGED INVISIBLE
-        // (pushModalLoaded). Biometrics must only fire once the page is actually
-        // on screen — firing during staging popped the OS auth sheet over the
-        // PREVIOUS screen's content, and a fast auth could PopModalAsync an empty
-        // modal stack (the modal push had not happened yet).
-        private bool uiReady = false;        // ixian:onload received
-        private bool pageVisible = false;    // OnAppearing fired (really presented)
-        private bool authAttempted = false;
-        /* ★ #460 (Damir on device, first leg): the #454 audit fix for MAJOR-2 DID NOT
-         * WORK, and the reason is a lifecycle detail worth writing down. It guarded on
-         * `App.isInForeground` — but that flag is cleared in `App.OnSleep`, which MAUI
-         * raises from Android's **OnStop**. The pause lock is created at **OnPause**,
-         * one step earlier, so the flag was still TRUE when this ran: the prompt fired
-         * into the pausing activity exactly as before, androidx.biometric cancelled it,
-         * `authAttempted` latched, and the user came back to a password field with no
-         * fingerprint offered. A lifecycle flag that turns over at the wrong moment is
-         * worse than none — this is an EXPLICIT latch that App sets and clears itself. */
+        // The lock can load while it is STAGED and not visible (pushModalLoaded). The prompt opens only when the page is really on the
+        // screen: before that it would stand over the screen of before, and a fast answer would pop a modal that is not pushed yet.
+        private bool uiReady = false;        // true when lock.html sent ixian:onload; never cleared
+        private bool pageVisible = false;    // true when the page is on the screen (OnAppearing, onPresentedInPlace); never cleared
+        private bool authAttempted = false;  // true when the prompt was started (maybeAuthenticate, the PROMPT branch); never cleared
+        /* True when App built this lock while the app goes to the background (deferAuthentication); cleared when App says that the app
+         * is back (onForegroundReturned). While it is true no prompt opens: the system cancels a prompt into an activity that pauses.
+         * App.isInForeground cannot do this work: it turns over later than the moment at which the pause lock is made. */
         private bool authDeferred = false;
-        /* ★ lockb (#1825 (1)): TRUE once deferAuthentication() ran on this lock — App.lockOnPause (Android) is its only caller,
-         * so only the pause lock is "built deferred". Never cleared: it names how the lock was built, not a state. With
-         * LockbFlags.HoldWhileDeferred off, or false, every rule of LockShellRules gives the base. */
+        /* True when deferAuthentication() ran on this lock. Its one caller is App.lockOnPause (Android), so this is the pause lock.
+         * Never cleared: it says how the lock was built. With LockbFlags.HoldWhileDeferred off, or with false here, each rule of
+         * LockShellRules gives the behaviour without the hold. */
         private bool builtDeferred = false;
-        /* ★ lockb (#1825 (1)): TRUE once App.OnResume said "the lock stays up" (promptWindowOpens), so a load after it sends
-         * "1" (the belt from now), never "True". Never unlocks anything. */
+        /* True when App.OnResume said that this lock stays up (promptWindowOpens; with the switch on, for the pause lock only);
+         * never cleared. A load after that sends "1" (the hold with the 3 s limit) or nothing (the prompt was started), never
+         * "True". It never unlocks anything. */
         private bool promptWindowOpened = false;
-        /* ★ lockb (#1825 (1), review r1 M-1 — the reload gap): TRUE once releaseHold revealed this lock's form with no prompt to
-         * come. Never cleared; set only by releaseHold, and only when it reveals. onLoad passes it to R1 beside
-         * promptWindowOpened, so a reload of a released lock (a theme change re-generates the live page) sends "1" (hold + the
-         * base's 3 s belt), never "True" (hold, no belt). Touches no other latch; never unlocks anything. */
+        /* True when releaseHold showed the form of this lock with no prompt to come; never cleared, and only releaseHold sets it. onLoad
+         * passes it to the rule beside promptWindowOpened, so a reload of such a lock (a theme change makes the live page again)
+         * sends "1" (the hold with the 3 s limit), never "True" (a hold with no limit). It never unlocks anything. */
         private bool holdReleased = false;
 
-        /* ★★★ #46 loop, W-4.6 ON #507 — A LOCK THAT PRESENTS WITH NO UI.
-         *
-         * THE EVIDENCE. Damir's failing Windows session, 2026-08-22. Three idle locks
-         * fired. Two logged `lock/webview-onload` at 129 ms and 169 ms. The third logged
-         * `lock/surface-applied`, then `lock/onPresentedInPlace` at +1347 ms, and then
-         * NOTHING for two hours. `uiReady` stayed false, so every `maybeAuthenticate` said
-         * "SKIP: gate not ready". The dark surface #13171B painted. The HTML never
-         * arrived. That is the black window the user could not unlock.
-         *
-         * WHY NOBODY SAW IT. The evidence was the ABSENCE of a line. #503 taught the same
-         * lesson twice: a state that logs nothing cannot be diagnosed. So a lock that
-         * presents blank now SAYS SO, at the moment it happens.
-         *
-         * WHY IT MUST REPAIR ITSELF. `presentPreload(op, "timeout")` presents the lock
-         * whatever the WebView did, and there was no retry. ⚠ REFUSING TO PRESENT IS NOT
-         * THE ANSWER — that fails OPEN and leaves the app unlocked, which is worse than a
-         * blank lock. The lock stays up; the UI is repaired underneath it.
-         *
-         * THE BOUNDS, and why each number is that number:
-         *   · BLANK_LOCK_REPAIR_DELAY_MS = 2500. The healthy locks signalled in 129 ms and
-         *     169 ms; the slowest COLD start in the restart log took 1036 ms. 2500 ms is
-         *     more than twice the worst load ever measured, so a slow load is never
-         *     mistaken for a dead one, and it is above pushModalLoaded's own 1200 ms
-         *     timeout, so the timeout present cannot race the first check.
-         *   · BLANK_LOCK_MAX_REPAIRS = 3. Three reloads and the watchdog stops, so the
-         *     automatic recovery lives inside about 10 s and cannot loop for the session.
-         *     A WebView that ignores three fresh sources in ten seconds is not going to
-         *     answer a fourth ten seconds later.
-         *   · BLANK_LOCK_MAX_SWEEP_REPAIRS = 3, AND IT IS A SEPARATE BUDGET. This is the
-         *     one bound that took a second pass to get right. The escape hatch runs on a
-         *     window activation, which in Damir's log came HOURS after the present — and
-         *     with one shared budget the watchdog had already spent every attempt, so the
-         *     eight clicks he made would each have logged "budget spent" and reloaded
-         *     nothing. Three automatic retries against one bad second are not the same
-         *     sample as one retry an hour later after the user acted. Total over the page's
-         *     whole life: at most six reloads.
-         *   · BLANK_LOCK_MIN_AGE_SECONDS = 3. What the ESCAPE HATCH uses before it calls a
-         *     lock blank. It has to be longer than one watchdog wait, so a window
-         *     activation during a normal load can never report a healthy lock as broken.
-         *   · The SWEEP arms no timer. The next window activation is the next check, and the
-         *     user clicking a black window is what produces it. That keeps the whole (c) leg
-         *     free of anything that could outlive the page.
-         *
-         * ⚠ NOT WINDOWS-ONLY, DELIBERATELY. Damir hit this on Windows, but nothing in the
-         * mechanism is WinUI's: the `ixian:onload` handshake, the load-then-present staging
-         * and the timeout present are the same code on Android and iOS. A WebView that does
-         * not load is not a Windows defect. The repair is inert when `uiReady` is true, so
-         * the platforms that never hit it pay nothing.
-         *
-         * ⚠ FAIL CLOSED, EVERY PATH. Nothing here pops a page, clears a latch or calls
-         * authSucceeded. The worst outcome is the outcome we already have — a lock with no
-         * UI — and now the log names it. */
+        /* A LOCK THAT IS PRESENTED WITH NO PAGE. The staged present shows the lock after its time limit, whatever the WebView did. So a
+         * lock can stand as a plain dark surface: lock.html did not load, `uiReady` stays false, and nobody can unlock. Not to present
+         * is NOT the answer: that fails OPEN. The lock stays up, and its page is loaded again under it: (a) notePresented logs the
+         * state, (b) a watchdog reloads on its own count, (c) App asks isBlankLock at a window activation and calls repairBlankUi.
+         * On each platform; with `uiReady` true none of it does anything.
+         * FAIL CLOSED on each path: nothing here pops a page, clears a latch or calls authSucceeded. */
         private DateTime presentedAt = DateTime.MinValue;   // the present, then each reload
-        private int blankRepairs = 0;        // the watchdog's budget (b)
-        private int sweepRepairs = 0;        // the escape hatch's own budget (c)
-        private int repairGeneration = 0;
-        private bool lockClosing = false;
-        private const int BLANK_LOCK_REPAIR_DELAY_MS = 2500;
+        private int blankRepairs = 0;        // reloads by the watchdog (b)
+        private int sweepRepairs = 0;        // reloads asked by App (c). Its own count: an activation can come hours later, when the watchdog has used its tries
+        private int repairGeneration = 0;    // goes up at each new wait, at the load and at the end of the lock: an older timer then does nothing
+        private bool lockClosing = false;    // true when this lock ends (unlock, Cancel); never cleared: no reload after that
+        private const int BLANK_LOCK_REPAIR_DELAY_MS = 2500;   // one wait of the watchdog: longer than the time limit of the staged present, and than a slow load
         private const int BLANK_LOCK_MAX_REPAIRS = 3;
-        private const int BLANK_LOCK_MAX_SWEEP_REPAIRS = 3;
-        private const double BLANK_LOCK_MIN_AGE_SECONDS = 3;
+        private const int BLANK_LOCK_MAX_SWEEP_REPAIRS = 3;   // with the three above: at most six reloads in the life of the page
+        private const double BLANK_LOCK_MIN_AGE_SECONDS = 3;   // longer than one wait of the watchdog, so that an activation during a normal load does not call a good lock blank
 
-        /** ★★ (a) — the question `App` could not ask. TRUE once lock.html has signalled
-         *  `ixian:onload`. FALSE means the page on screen is a coloured rectangle. */
+        /** (a) TRUE when lock.html sent `ixian:onload`. FALSE = the page on the screen is a plain surface. */
         public bool hasWebUi()
         {
             return uiReady;
         }
 
-        /** ★★ (c) — "a USABLE lock is on screen", the test `sweepStrandedCover.lockReachable`
-         *  did not make. TRUE only when this lock has been PRESENTED, has had at least
-         *  BLANK_LOCK_MIN_AGE_SECONDS since its last load attempt, and still has no UI. A
-         *  negative age (the clock moved backwards) reads as "not yet", the same guard
-         *  `ownIntentFresh()` carries. */
+        /** (c) TRUE only when this lock was PRESENTED, at least BLANK_LOCK_MIN_AGE_SECONDS passed since its last load try, and it
+         *  still has no page. A negative age (the clock went back) counts as "not yet". */
         public bool isBlankLock()
         {
             if (uiReady || lockClosing || presentedAt == DateTime.MinValue)
@@ -200,19 +125,12 @@ namespace SPIXI
             return age >= BLANK_LOCK_MIN_AGE_SECONDS;
         }
 
-        /** ★★ (c) — THE ESCAPE HATCH'S REPAIR. Re-generate lock.html into the same
-         *  WebView. `reload()` is used rather than `loadPage()` on purpose: `loadPage`
-         *  re-subscribes `Navigating`/`Navigated`, so a second call would deliver every
-         *  `ixian:` verb twice, including `ixian:unlock`. `reload()` re-generates the source
-         *  only, and it is a no-op once `Dispose` has nulled the WebView — which is what
-         *  keeps a late watchdog from touching a dead page.
-         *
-         *  ⚠ A RELOAD OF A LIVE LOCK IS AN ALREADY-HANDLED CASE, not a new one: `onLoad`
-         *  calls `revealPasswordForm()` when `authAttempted` is set, exactly so a re-armed
-         *  boot hold is released at once (#457 audit MINOR-7).
-         *
-         *  Returns TRUE when a reload was issued, FALSE when the budget is spent. FALSE
-         *  never means "the lock came down" — the lock stays up either way. */
+        /** (c) Load lock.html again into the same WebView. `reload()`, not `loadPage()`: loadPage subscribes the base
+         *  handlers of Navigating / Navigated again, and each of them would then run two times for each navigation. reload() makes
+         *  the source again and does nothing when Dispose has cleared the WebView. A reload of a lock that has a page is no new
+         *  case: onLoad ends the hold when the prompt was started already.
+         *  TRUE = a reload was started. FALSE = no reload: the page is there, the lock is ending, or the count is used up. FALSE
+         *  never means that the lock came down. */
         public bool repairBlankUi(string why)
         {
             if (lockClosing || uiReady)
@@ -229,15 +147,11 @@ namespace SPIXI
             }
             sweepRepairs++;
             issueReload("sweep " + sweepRepairs + "/" + BLANK_LOCK_MAX_SWEEP_REPAIRS + " reason=" + why);
-            /* ⚠ NO TIMER IS ARMED HERE, deliberately. The next window activation is the next
-             * check, and a user staring at a black window supplies those — Damir made eight
-             * in three minutes. It also keeps the (c) leg free of anything that can outlive
-             * the page. */
+            // No timer is armed here, on purpose: the next window activation is the next check, and nothing can outlive the page.
             return true;
         }
 
-        /** ★★ (b) — the watchdog's own reload, on its own budget. See the field block for
-         *  why the two budgets are separate. Returns TRUE when a reload was issued. */
+        /** (b) The reload of the watchdog, on its own count. TRUE = a reload was started. */
         private bool watchdogRepair(string why)
         {
             if (lockClosing || uiReady)
@@ -259,14 +173,9 @@ namespace SPIXI
             return true;
         }
 
-        /** The reload itself. It says what it is doing BEFORE it does it, so a reload that
-         *  kills the process still leaves the reason in the log.
-         *
-         *  ⚠ IT RESTARTS THE BLANK CLOCK. `isBlankLock()` measures from `presentedAt`, and
-         *  a reload is a new attempt that deserves the same window a present gets. Without
-         *  this line a user clicking a black window fast — Damir made eight activations in
-         *  three minutes — would spend all three sweep reloads in a few seconds, each one
-         *  cancelling the load the one before it started. */
+        /** The reload. It logs what it does BEFORE it does it, so the reason is in the log also when the reload ends the process.
+         *  It starts the age of isBlankLock again (`presentedAt`): a reload is a new try and gets the same time as a present.
+         *  Without that, fast window activations use all sweep reloads in some seconds, each one ending the load before it. */
         private void issueReload(string detail)
         {
             presentedAt = DateTime.Now;
@@ -281,10 +190,9 @@ namespace SPIXI
             }
         }
 
-        /** ★★ (b) — one bounded wait, then one check. Re-armed only by `watchdogRepair`, so
-         *  the chain is at most BLANK_LOCK_MAX_REPAIRS + 1 waits long. The generation guard
-         *  makes a superseded timer inert, and `lockClosing` plus `reload()`'s own null
-         *  check make a timer that outlives the page harmless. */
+        /** (b) One wait, then one check. Only watchdogRepair arms it again, so the chain has at most BLANK_LOCK_MAX_REPAIRS + 1
+         *  waits. The generation makes an older timer do nothing; `lockClosing` and the null test of reload() cover a timer that
+         *  outlives the page. */
         private void armBlankUiWatchdog(string why)
         {
             if (lockClosing)
@@ -312,9 +220,8 @@ namespace SPIXI
             });
         }
 
-        /** ★★ (a) — the lock is REALLY on screen now. Called from both present paths:
-         *  OnAppearing (the modal push) and onPresentedInPlace (#230, the in-place stage).
-         *  Damir's failing lock took the in-place path. */
+        /** (a) The lock is really on the screen now. Called from both present paths: OnAppearing (the modal push) and
+         *  onPresentedInPlace (the present in place). */
         private void notePresented(string where)
         {
             presentedAt = DateTime.Now;
@@ -322,8 +229,7 @@ namespace SPIXI
             {
                 return;
             }
-            /* ★ THE LINE THE FAILING LOG DID NOT HAVE. Absence of `lock/webview-onload` is
-             * not a diagnostic — #503 taught that twice. This states the fault. */
+            // The log line for "presented with no page". Without it, this state shows only as a line that is missing.
             SPIXI.Meta.SLockDiag.mark("lock/presented-blank",
                 where + " — presented with NO UI (ixian:onload has not arrived) · appLockMode=" + appLockMode);
             armBlankUiWatchdog(where);
@@ -333,35 +239,30 @@ namespace SPIXI
         {
             if(justConfirmAction)
                 Utils.sendUiCommand(this, "setJustConfirm", "True");
-            // #234: AFTER setJustConfirm — this mode supersedes it, and last push wins.
+            // AFTER setJustConfirm: the app-lock mode replaces it, and the last push wins.
             if (appLockMode)
                 Utils.sendUiCommand(this, "setAppLock", "True");
 
-            /* #457 (audit MINOR-7): a WebView reload of a LIVE lock re-arms the shell's
-             * hold from the carrier, but the attempt has already happened and no further
-             * push is coming — so say so at once instead of making the user wait out the
-             * 3 s belt. The carrier is a platform constant; this gate is stateful, and
-             * they are allowed to disagree exactly here. */
+            // A reload of a live lock holds the form again (the string in the document), but the prompt was started already and
+            // no push will come: end the hold at once, so that the user does not wait for the 3 s limit.
             if (authAttempted)
                 revealPasswordForm();
-            // ★ lockb (#1825 (1)): the pause lock's hold, sent as a STATE at every load (a reload re-boots the shell from the
-            // carrier): "True" while the prompt is deferred, "1" once its window opened; null (no push) = the base.
-            string? loadHold = LockShellRules.holdPushAtLoad(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred, promptWindowOpened || holdReleased, authAttempted);   // ★ lockb (#1825 (1)); holdReleased: review r1 M-1
-            if (loadHold != null)   // ★ lockb (#1825 (1))
-                sendAuthPending(loadHold);   // ★ lockb (#1825 (1))
+            // The hold of the pause lock, sent as a STATE at every load (a reload starts the page from the string again): "True"
+            // while the prompt is deferred and neither its window opened nor releaseHold showed the form, else "1". null = no
+            // push: not the pause lock, the switch off, or the prompt was started (in that last case the reveal above stands).
+            string? loadHold = LockShellRules.holdPushAtLoad(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred, promptWindowOpened || holdReleased, authAttempted);
+            if (loadHold != null)
+                sendAuthPending(loadHold);
 
             uiReady = true;
-            /* ★★ #46 loop W-4.6 on #507: the UI arrived. Bump the generation so any armed
-             * watchdog is inert — the guard also re-checks `uiReady`, so this is a belt. */
+            // The page arrived: a watchdog that is armed does nothing from now (the generation; it tests `uiReady` too).
             repairGeneration++;
             if (blankRepairs > 0 || sweepRepairs > 0)
             {
                 SPIXI.Meta.SLockDiag.mark("lock/blank-repaired",
                     "the UI arrived after " + blankRepairs + " watchdog and " + sweepRepairs + " sweep reload(s)");
             }
-            // ★ F1 INSTRUMENTATION (log only): the WebView has parsed and signalled. The
-            // gap between the push and THIS line is the window showing through — the
-            // leading candidate for the white flash.
+            // Log only: the time from the present to this line is the time in which the lock had no page.
             SPIXI.Meta.SLockDiag.mark("lock/webview-onload", "appLockMode=" + appLockMode);
             maybeAuthenticate();
         }
@@ -371,25 +272,22 @@ namespace SPIXI
             base.OnAppearing();
             pageVisible = true;
             SPIXI.Meta.SLockDiag.mark("lock/OnAppearing");
-            notePresented("OnAppearing");   // ★★ #46 loop W-4.6 on #507
+            notePresented("OnAppearing");
             maybeAuthenticate();
         }
 
-        // #230: in-place presents don't fire OnAppearing — same "really visible" signal.
+        // A present in place does not fire OnAppearing: this is the same "really visible" signal.
         public override void onPresentedInPlace()
         {
             pageVisible = true;
             SPIXI.Meta.SLockDiag.mark("lock/onPresentedInPlace");
-            notePresented("onPresentedInPlace");   // ★★ #46 loop W-4.6 on #507
+            notePresented("onPresentedInPlace");
             maybeAuthenticate();
         }
 
         private async void maybeAuthenticate()
         {
-            /* ★ F3 INSTRUMENTATION (log only — NO behaviour change here, deliberately).
-             * Two failed fixes have already been made on this method. Every entry now
-             * prints all four gates and the branch taken, so the next F5 says which one
-             * is closing rather than leaving it to be guessed a third time. */
+            // Each entry logs the four gates and the branch that it takes.
             if (!uiReady || !pageVisible || authAttempted)
             {
                 SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
@@ -404,13 +302,11 @@ namespace SPIXI
                 return;
             }
 
-            /* ★ #454 AUDIT MAJOR-2, corrected by #460: never prompt into a BACKGROUNDED
-             * app. The pause lock is pushed while the activity is pausing, so OnAppearing
-             * fires there and the WebView keeps running — this reached Plugin.Fingerprint
-             * against a paused activity. androidx.biometric cancels on pause, which meant
-             * `authAttempted` latched and the real lock the user then looked at offered NO
-             * fingerprint at all. Deferred, and deliberately NOT latched — App sets this
-             * when it creates a pause lock and clears it from OnResume. */
+            /* Never prompt into an app that is in the BACKGROUND. The pause lock is pushed while the activity pauses, so OnAppearing fires
+             * there and the WebView runs on; the system cancels a prompt at that moment. The prompt is deferred and NOT counted in
+             * authAttempted (a prompt that the system cancels would use up the one try of this lock). App sets authDeferred when it
+             * builds a pause lock; onForegroundReturned clears it when the activity is really resumed (on Android:
+             * App.releaseDeferredAuth, after OnResume, never from inside it). */
             if (authDeferred)
             {
                 SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
@@ -421,25 +317,20 @@ namespace SPIXI
             SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
                 authAttempted, authDeferred, "PROMPT");
             authAttempted = true;
-            // ★ lockb (#1825 (1)): the prompt's window opens — "1" (hold, the 3 s belt from now) for the pause lock; null = the base.
-            string? promptHold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred);   // ★ lockb (#1825 (1))
-            if (promptHold != null)   // ★ lockb (#1825 (1))
-                sendAuthPending(promptHold);   // ★ lockb (#1825 (1))
+            // The window of the prompt opens: "1" (the hold, with the 3 s limit from now) for the pause lock; null = no push.
+            string? promptHold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred);
+            if (promptHold != null)
+                sendAuthPending(promptHold);
             // Show biometric and alternative authentication methods
             try
             {
                 await AuthenticateAsync(SpixiLocalization._SL("global-lock-auth-text"));
-                // ★ F3: the prompt RESOLVED. If this line appears but no prompt was seen,
-                // the plugin returned without showing anything — which moves the fault out
-                // of our gating and into Plugin.Fingerprint's device-credential path
-                // (Damir uses a PATTERN, i.e. AllowAlternativeAuthentication).
+                // Log only: the prompt came back. If this line is there and the user saw no prompt, the plugin returned without one.
                 SPIXI.Meta.SLockDiag.mark("lock/auth-returned");
             }
             catch (Exception e)
             {
-                /* #457: the prompt never happened. The shell is holding its spinner for
-                 * us, so a throw here would strand the user behind it until the 3 s
-                 * belt. Say so at once and let the password field take over. */
+                // No prompt came. The page holds its spinner for one: end the hold at once and let the password field take over.
                 Logging.error("LockPage: biometric authentication threw: " + e);
                 revealPasswordForm();
             }
@@ -448,7 +339,7 @@ namespace SPIXI
         private void onNavigating(object sender, WebNavigatingEventArgs e)
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
-            // #797: cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
+            // Cancel first: a throw in a branch must not leave an ixian: navigation for the WebView to load.
             e.Cancel = true;
 
             if (current_url.Equals("ixian:onload", StringComparison.Ordinal))
@@ -470,24 +361,21 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:change", StringComparison.Ordinal))
             {
-                /* ★ S16 (#1320 F1): only a Settings authorise lock (confirm mode, not an app lock) has a Cancel. An APP lock
-                 * has no way past it in C# either — the shell draws no Cancel (#458), but a script in lock.html (Windows
-                 * DevTools) could still send the verb. ★ #46 r1 (R1-n6): the cold-start lock's old leg (push LaunchPage) has
-                 * no sender since RESTORE-B (#1311 (b)) and is refused too. Refused FIRST; e.Cancel stays true. */
+                /* Only a Settings authorise lock (confirm mode, not an app lock) has a Cancel. An app lock and the cold-start lock have
+                 * none: the page draws no control for it, and C# refuses the verb too. Refused FIRST; e.Cancel stays true. */
                 if (S16SecRules.changeLeg(justConfirmAction, appLockMode) == S16SecRules.ChangeLeg.Refuse)
                 {
                     Logging.warn("LockPage: ixian:change refused (no Cancel on this lock)");
                     return;
                 }
-                /* ★★ #46 loop W-4.6 on #507: the Cancel leg below ends this page. Stop the
-                 * blank-UI watchdog first. */
+                // The Cancel leg below ends this page: stop the watchdog first.
                 lockClosing = true;
                 repairGeneration++;
                 if (authSucceeded != null)
                 {
                     authSucceeded(this, new SPIXI.EventArgs<bool>(false));
                 }
-                // #230: shown-in-place lock closes via the overlay path.
+                // A lock that is shown in place closes by the overlay path; else its modal pops.
                 if (!closeModalOverlay(this))
                 {
                     popOwnModal("cancel");
@@ -509,9 +397,7 @@ namespace SPIXI
             WalletStorage ws = new WalletStorage(target_filepath);
             if (!ws.verifyWallet(target_filepath, pass))
             {
-                /* ★ S20H X-1 (m009, legacy since the fork point): the old intro-restore-file-invalidpassword-* keys exist in NO lang file
-                 * (upstream 9e519975 deleted them), so _SL returned null and the alert showed no title and no text. The retry
-                 * keys are the same case (LaunchPage uses them for a wrong password) and exist in all 14 lang files. */
+                // The texts that LaunchPage uses for a wrong password: they are in every language file.
                 displaySpixiAlert(SpixiLocalization._SL("intro-retry-invalidpassword-title"), SpixiLocalization._SL("intro-retry-invalidpassword-text"), SpixiLocalization._SL("global-dialog-ok"));
             }
             else
@@ -526,8 +412,7 @@ namespace SPIXI
 
         private async void performUnlock()
         {
-            /* ★★ #46 loop W-4.6 on #507: this lock is finished. Stop the blank-UI watchdog
-             * so no armed timer can reload a page that is on its way out. */
+            // This lock ends: stop the watchdog, so that no timer reloads a page that is going away.
             lockClosing = true;
             repairGeneration++;
             if (authSucceeded != null)
@@ -537,8 +422,8 @@ namespace SPIXI
 
             if (justConfirmAction)
             {
-                // #230: shown-in-place lock closes via the overlay path; else pop the
-                // modal — but never pop a stack this page is not on (#229 guard).
+                // A lock that is shown in place closes by the overlay path; else its modal pops, but only when this page is the
+                // top of the modal stack (popOwnModal).
                 if (!closeModalOverlay(this))
                 {
                     popOwnModal("unlock");
@@ -550,60 +435,38 @@ namespace SPIXI
 
             removePage(this);
 
-            /* ★ F-4 (#399), SECOND SITE. The COLD-START lock (App.xaml.cs:193, `new
-             * LockPage()`) is not an overlay and not a modal — it unlocks by REWRITING the
-             * navigation stack, so nothing navigates and no overlay teardown runs. The
-             * lock paints the Android strip its own fixed dark with light icons; without
-             * this, the first screen after a cold unlock kept that strip over a light Home
-             * until the next real page navigation. The resume lock is the sibling case and
-             * is fixed in closeModalOverlay. No-op off Android. */
+            /* The cold-start lock (`new LockPage()` in App) is no overlay and no modal: it unlocks by a change of the navigation stack,
+             * so nothing navigates. The lock paints the Android system bars dark; without this repaint the first screen after a cold
+             * unlock keeps them over a light Home. Does nothing off Android. */
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 repaintSystemBarsFor(home);
             });
         }
 
-        /** ★★ #46 loop MAJOR on #507 — POP THIS PAGE, NEVER "THE TOP ONE".
-         *
-         *  THE DEFECT. Both legs used to read
-         *  `Navigation.ModalStack.Contains(this)` and then call `Navigation.PopModalAsync()`.
-         *  `Contains` proves only that this page is SOMEWHERE on the stack. `PopModalAsync`
-         *  pops the TOP. Round 1's MAJOR-1 fix is what first puts two LockPages on the stack
-         *  at once: the idle app lock now presents ABOVE a settings authorise lock. If that
-         *  covered authorise lock can still take input, its Cancel pops the APP LOCK —
-         *  dismissed with no password, and `isLockScreenActive` stays latched true, so
-         *  SDesktopIdle never locks again for the rest of the session.
-         *
-         *  ★ THIS GUARD IS CallPage.hideSurface's, copied verbatim in intent. That method
-         *  carries the same hazard and its comment explains it: "never pop a modal we don't
-         *  own". Copying it makes the open platform question — whether a WebView2 under a
-         *  WinUI modal can take input — IRRELEVANT. The guard is correct whatever the
-         *  answer, which is why it ships without waiting for one.
-         *
-         *  ⚠ FAIL CLOSED. When this page is covered we pop NOTHING and log. The result is a
-         *  spent authorise lock left under the app lock, which is reachable only after the
-         *  app password is entered. That is strictly better than dismissing the app lock. */
+        /** POP THIS PAGE, NEVER "THE TOP ONE". PopModalAsync pops the TOP of the modal stack, and `Contains(this)` proves only that
+         *  this page is somewhere on it. Two locks can be on the stack: the app lock stands above a Settings authorise lock. So this
+         *  pops only when this page IS the top — the rule of CallPage.hideSurface: never pop a modal that is not ours.
+         *  FAIL CLOSED: when this page is covered, nothing pops and one line is logged. A used authorise lock then stays under the
+         *  app lock, in reach only after the app password. That is better than an app lock that goes away. */
         private void popOwnModal(string leg)
         {
             try
             {
                 if (Navigation.ModalStack.LastOrDefault() == this)
                 {
-                    // ★ lockb (#1825 (1)): the pause lock (built deferred) pops with no animation, as dismissPauseLock does (flash 2);
-                    // every other lock, and the switch off, the base's animated pop.
-                    if (LockShellRules.popAnimated(LockbFlags.HoldWhileDeferred, builtDeferred))   // ★ lockb (#1825 (1))
+                    // The pause lock (built deferred) pops with no animation, as App.dismissPauseLock does; each other lock, and the
+                    // switch off: the pop with the animation.
+                    if (LockShellRules.popAnimated(LockbFlags.HoldWhileDeferred, builtDeferred))
                     {
                         Navigation.PopModalAsync();
                     }
                     else
                     {
-                        Navigation.PopModalAsync(false);   // ★ lockb (#1825 (1))
+                        Navigation.PopModalAsync(false);
                     }
-                    // ★ F-4 (#399, audit): the MODAL-FALLBACK leg needs the repaint too.
-                    // It is taken whenever the lock could not be shown in place — which
-                    // is ALWAYS for the SettingsPage delete flows, because the lock is
-                    // staged on SettingsPage while the overlay host is HomePage. Popping
-                    // a modal is not a navigation, so nothing else gives the strip back.
+                    // This modal leg needs the repaint of the system bars too. It is taken when the lock was not shown in place, and
+                    // a pop of a modal is not a navigation: nothing else gives the status strip its colours back.
                     MainThread.BeginInvokeOnMainThread(() => repaintSystemBarsFor(null));
                     return;
                 }
@@ -619,80 +482,68 @@ namespace SPIXI
             }
         }
 
-        /* #460: App creates this lock while the activity is PAUSING. Hold the biometric
-         * prompt until it says the app is really back. */
+        /* App builds this lock while the activity PAUSES: hold the biometric prompt until App says that the app is really back. */
         public void deferAuthentication()
         {
             SPIXI.Meta.SLockDiag.mark("lock/deferAuthentication");
             authDeferred = true;
-            builtDeferred = true;   // ★ lockb (#1825 (1)): this lock is the pause lock
+            builtDeferred = true;   // this lock is the pause lock
         }
 
-        /** ★ lockb (#1825 (1)) — App.OnResume, the lock-stays-up branch (Android), directly before `pendingForegroundAuth = held;`:
-         *  the deferred prompt's window opens now. With LockbFlags.HoldWhileDeferred on and this lock built deferred: marks the
-         *  window open and sends setAuthPending("1") (hold, the shell's 3 s belt counts from now; queued by sendMessage when the
-         *  page is not loaded). Otherwise a no-op that logs nothing. It never unlocks, never pops, never changes authDeferred, and
-         *  never throws (its own try / catch). */
+        /** App.OnResume calls this on Android when the lock stays up, directly before it hands the prompt over: the window of the
+         *  deferred prompt opens now. With LockbFlags.HoldWhileDeferred on and this lock built deferred, it notes that and sends
+         *  setAuthPending("1"): the hold, and the 3 s limit of the page counts from now. Else it does nothing and logs nothing.
+         *  It never unlocks, never pops, never changes authDeferred, and never throws (its own try / catch). */
         public void promptWindowOpens()
         {
             try
             {
-                string? hold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred);   // ★ lockb (#1825 (1)): "1" or null
-                if (hold == null)   // ★ lockb (#1825 (1)): the switch off, or not the pause lock — the base
+                string? hold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred);   // "1" or null
+                if (hold == null)   // the switch off, or not the pause lock
                 {
                     return;
                 }
-                promptWindowOpened = true;   // ★ lockb (#1825 (1))
-                sendAuthPending(hold);   // ★ lockb (#1825 (1))
+                promptWindowOpened = true;
+                sendAuthPending(hold);
             }
             catch (Exception e)
             {
-                Logging.error("LockPage: promptWindowOpens failed (" + e.GetType().Name + ")");   // ★ lockb (#1825 (1)): fixed words, the TYPE only
+                Logging.error("LockPage: promptWindowOpens failed (" + e.GetType().Name + ")");   // fixed words, the type only
             }
         }
 
-        /** ★ lockb (#1825 (1), review r1 M-1 / m-1 / m-2) — App calls this when the pause lock is up and NO prompt will be handed
-         *  to it: App.releaseDeferredAuth with nothing handed over ("post-resume": a return with no stop, or a throw in App.OnResume
-         *  before the hand-off), dismissPauseLock's failed pop ("pop-failed") and lockOnPause's two failure paths ("not-presented").
-         *  R1's "True" stopped the shell's belt, so without this the form would stay behind the spinner. With
-         *  LockbFlags.HoldWhileDeferred on, this lock built deferred and its prompt still deferred (R5; review r2 X2 MINOR-1: a
-         *  consumed hand-off is never revealed):
-         *  revealPasswordForm() — the base's own reveal, setAuthPending("False") — and one diag line of fixed words; otherwise a
-         *  no-op that logs nothing. When it reveals it also sets holdReleased (so a reload re-boots into "1", the belt, never
-         *  "True"). It never unlocks, never pops, never changes authDeferred / authAttempted / promptWindowOpened,
-         *  and never throws (its own try / catch). `why` is logged only as one of the fixed words below ("other" for any other
-         *  text): no caller text reaches the log. */
+        /** App calls this when the pause lock is up and NO prompt will be handed to it: releaseDeferredAuth with nothing handed over
+         *  ("post-resume"), the failed pop of dismissPauseLock ("pop-failed"), the two failure paths of lockOnPause ("not-presented").
+         *  "True" stopped the 3 s limit of the page, so without this call the form stays behind the spinner. With
+         *  LockbFlags.HoldWhileDeferred on, this lock built deferred and its prompt still deferred, it shows the form
+         *  (revealPasswordForm), sets holdReleased and logs one line of fixed words. Else it does nothing: a prompt that was handed
+         *  over is never followed by this reveal. It never unlocks, never pops, changes no other latch, and never throws.
+         *  `why` is logged only as one of the fixed words below ("other" for each other text). */
         public void releaseHold(string why)
         {
             try
             {
-                if (!LockShellRules.releaseHoldWithoutPrompt(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred))   // ★ lockb (#1825 (1)): R5
+                if (!LockShellRules.releaseHoldWithoutPrompt(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred))
                 {
-                    return;   // ★ lockb (#1825 (1)): the switch off, not the pause lock (the base: its 3 s belt runs), or the hand-off consumed (the shell has "1")
+                    return;   // the switch off, not the pause lock (the 3 s limit of the page runs), or the prompt was handed over (the page has or gets "1")
                 }
-                holdReleased = true;   // ★ lockb (#1825 (1)): a later load of this lock sends "1" (the belt), never "True"
-                revealPasswordForm();   // ★ lockb (#1825 (1)): the base's reveal; the shell never hides the form again
-                string word = why == "post-resume" || why == "pop-failed" || why == "not-presented" ? why : "other";   // ★ lockb (#1825 (1)): the fixed set
-                SPIXI.Meta.SLockDiag.mark("lock/hold-released", "why=" + word);   // ★ lockb (#1825 (1))
+                holdReleased = true;   // a later load of this lock sends "1" (with the limit), never "True"
+                revealPasswordForm();   // the page never hides the form again
+                string word = why == "post-resume" || why == "pop-failed" || why == "not-presented" ? why : "other";   // the fixed set
+                SPIXI.Meta.SLockDiag.mark("lock/hold-released", "why=" + word);
             }
             catch (Exception e)
             {
-                Logging.error("LockPage: releaseHold failed (" + e.GetType().Name + ")");   // ★ lockb (#1825 (1)): fixed words, the TYPE only
+                Logging.error("LockPage: releaseHold failed (" + e.GetType().Name + ")");   // fixed words, the type only
             }
         }
 
-        /* #454: the app is in the foreground again — run the prompt that was deferred
-         * above. No-op when one already ran, when the page is not ready, or on WinUI.
-         * ⚠ Clears the latch FIRST: maybeAuthenticate reads it, and the WebView may not
-         * be loaded yet, in which case onLoad calls maybeAuthenticate again later and
-         * must find the latch already down. */
+        /* The app is in the foreground again: run the prompt that was deferred above. Does nothing when one ran already, when the
+         * page is not ready, or on WinUI. The latch is cleared FIRST: maybeAuthenticate reads it, and when the WebView is not loaded
+         * yet, onLoad calls maybeAuthenticate again later and must find the latch down. */
         public void onForegroundReturned()
         {
-            /* ★ F3 INSTRUMENTATION (log only): the verdict asks explicitly whether
-             * App.OnResume reached this method at all. If this line is ABSENT from a
-             * resume cycle, the fault is upstream in App.OnResume's branching; if it is
-             * PRESENT and the following maybeAuthenticate still says SKIP, the gate that
-             * closed is named on that line. Either way the next F5 answers it. */
+            // One log line at each call: it shows that App reached this method (through releaseDeferredAuth on Android).
             SPIXI.Meta.SLockDiag.mark("lock/onForegroundReturned", "clearing authDeferred");
             authDeferred = false;
             maybeAuthenticate();
@@ -703,9 +554,7 @@ namespace SPIXI
             return true;
         }
 
-        /* #457: release the shell's C4.1 hold. Harmless when nothing is held — a shell
-         * built before this change ignores an unknown push, and one built after defines
-         * setAuthPending unconditionally (the #258 bare-global rule). */
+        /* End the hold of the page: the password form shows. Does no harm when nothing is held. */
         private void revealPasswordForm()
         {
             try
@@ -718,17 +567,17 @@ namespace SPIXI
             }
         }
 
-        /* ★ lockb (#1825 (1)): the hold values of the existing push (mechanisms § 3) — "True" / "1" only, from LockShellRules.
-         * The revealPasswordForm style: its own try / catch, so a failed push never breaks the caller. */
+        /* The hold values of the same push: "True" / "1" only, from LockShellRules. Its own try / catch, as revealPasswordForm has: a
+         * push that fails never breaks the caller. */
         private void sendAuthPending(string value)
         {
             try
             {
-                Utils.sendUiCommand(this, "setAuthPending", value);   // ★ lockb (#1825 (1))
+                Utils.sendUiCommand(this, "setAuthPending", value);
             }
             catch (Exception e)
             {
-                Logging.error("LockPage: setAuthPending hold push failed (" + e.GetType().Name + ")");   // ★ lockb (#1825 (1)): fixed words, the TYPE only
+                Logging.error("LockPage: setAuthPending hold push failed (" + e.GetType().Name + ")");   // fixed words, the type only
             }
         }
 
@@ -759,13 +608,12 @@ namespace SPIXI
             }
             else
             {
-                // #457: the prompt is done and it did not let the user in — the password
-                // field is the way forward, so stop holding it behind the boot spinner.
-                // (i18n-C#, Session AD: the alert's button only dismisses it — the localized Ok)
+                // The prompt is over and it did not let the user in: the password form is the way on, so the hold ends. The button
+                // of the alert below only closes it.
                 revealPasswordForm();
-                // ★ lockb (#1825 (2)): no alert when the plugin showed no prompt (NotAvailable: no credential; Denied: Face ID refused) —
-                // the form above is the way in. Every other status, and the switch off, the base's alert.
-                if (LockShellRules.alertAfterPrompt(LockbFlags.NoAlertNoCredential, result.Status.ToString()))   // ★ lockb (#1825 (2))
+                // No alert when the plugin showed no prompt (NotAvailable: no credential; Denied: Face ID refused): the form above
+                // is the way in. Each other status, and the switch off: the alert.
+                if (LockShellRules.alertAfterPrompt(LockbFlags.NoAlertNoCredential, result.Status.ToString()))
                 {
                     _ = displaySpixiAlert(SpixiLocalization._SL("global-lock-invalidpassword-title"), SpixiLocalization._SL("global-lock-invalidpassword-text"), SpixiLocalization._SL("global-dialog-ok"));
                 }

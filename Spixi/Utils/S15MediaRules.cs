@@ -1,4 +1,4 @@
-/* ★ S15 F (#1302, Damir 2026-10-10: "both") — the PURE half of "tiles at once" for the photo strip (scripts/csh:
+/* The PURE half of "tiles at once" for the photo strip (scripts/csh:
  * S15MediaTests.cs). No MAUI, no disk — the harness executes every rule. The call sites (SingleChatPage: onPickPhotos →
  * the early mediaPicked with one placeholder per picked photo, photoReady → the per-photo update, finishPick → the final
  * push, onMediaDrop → a pending tile's ✕) are MAUI-bound — scripts/pins-s15/f-strip.mjs.
@@ -7,8 +7,7 @@
  * (pending = true, no thumb, its key reserved up front); when the photo is prepared its placeholder is REPLACED in place
  * (same key, same position); when it fails — or its tile was ✕-ed while it was still being prepared — the placeholder is
  * gone and the prepared file is discarded. A key is "still wanted" only while its placeholder is in the list, so a
- * dropped key never comes back. Every push is pickedJson(shown): the placeholders carry `"pending":"1"` (the 🟡 contract
- * field). */
+ * dropped key never comes back. Every push is pickedJson(shown): the placeholders carry `"pending":"1"`. */
 using System;
 using System.Collections.Generic;
 

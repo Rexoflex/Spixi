@@ -94,10 +94,11 @@ export default async function (h) {
     back: inOrder(run, 'try { write(oldPass); } catch (Exception) { }', 'GC.Collect(); GC.WaitForPendingFinalizers();', 'File.Move(side, walletFile, true); return false;'),
   });
 
-  const backup = cut(BP, 'public static async Task<bool> backupAccount()', 'protected override void OnDisappearing()'), exp = cut(BP, 'public static async Task backupWallet()', 'public static async Task<bool> backupAccount()');
+  const backup = cut(BP, 'public static async Task<BackupResult> backupAccount()', 'protected override void OnDisappearing()'), exp = cut(BP, 'public static async Task backupWallet()', 'public static async Task<BackupResult> backupAccount()');
   row('r7', 'a backup that failed says so, and no contacts folder is no failure', {
-    catchFalse: backup.includes('catch (Exception ex) { Logging.error("Exception backing up account: " + ex.ToString()); backupThrew = true; return false; } return true; }') && count(backup, 'return true;') === 1,
-    text: inOrder(BP, 'public static void alertBackupRefused(SpixiContentPage page)', 'backupThrew ? SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText : SpixiLocalization._SL("settings-backup-refused-text")') && backup.startsWith('public static async Task<bool> backupAccount() { try { backupThrew = false;'),
+    /* re-based (clean8): backupAccount answers one of three words in place of true / false and the flag backupThrew; the rule is the same: an exception is no backup, and its alert has its own text */
+    catchFalse: backup.includes('catch (Exception ex) { Logging.error("Exception backing up account: " + ex.ToString()); return BackupResult.Failed; } return BackupResult.Made; }') && count(backup, 'return BackupResult.Made;') === 1,
+    text: inOrder(BP, 'public static void alertBackupNotMade(SpixiContentPage page, BackupResult result)', 'result == BackupResult.Failed ? SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText : SpixiLocalization._SL("settings-backup-refused-text")') && !BP.includes('backupThrew') && count(backup, 'return BackupResult.Failed;') === 1 && count(backup, 'return BackupResult.Refused;') === 1,
     folder: backup.includes('Directory.Exists(root_path) ? Directory.GetDirectories(root_path) : Array.Empty<string>()') && !backup.includes('EnumerateDirectories'),
     walletFile: inOrder(exp, 'catch (Exception ex)', 'alertBackupFailed("settings-backup-failed-text", BackupFailedText); } }', 'private static void alertBackupFailed(string key, string english)', 'MainPage.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title")', '_SL(key) ?? english'),   // re-based (revfix10, P170): the alert takes its text
   });

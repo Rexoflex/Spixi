@@ -1,17 +1,16 @@
-/* ★ lockb (Lock batch, ruling #1825 (1)/(2); #1478: one switch per change, the old path is the fallback; contract
- * docs/contract-lockb.md § 3, mechanisms docs/lockb-mechanisms.md § 3 / § 4) — the small rules LockPage asks before it sends a
- * hold push, pops the pause lock or shows the "Authentication Failed" alert:
- *   R1 holdPushAtLoad   — item 1: the value of the existing push setAuthPending at onLoad ("True" = the deferred prompt still
+/* The small rules that LockPage asks before it sends a hold push, pops the pause lock or shows the "Authentication
+ * Failed" alert (one switch per change, the old path is the fallback; contract: docs/contract-lockb.md):
+ *   R1 holdPushAtLoad   — the value of the existing push setAuthPending at onLoad ("True" = the deferred prompt still
  *                         waits: hold, no belt; "1" = the prompt's window is open: hold, the 3 s belt from now; null = no push);
- *   R2 holdPushAtPrompt — item 1: the value at each PROMPT of maybeAuthenticate ("1" or null);
- *   R3 popAnimated      — item 1: the pause lock (built deferred) is popped with no animation (flash 2);
- *   R4 alertAfterPrompt — item 2: no alert when the prompt returned NotAvailable or Denied (no prompt was shown);
- *   R5 releaseHoldWithoutPrompt — item 1 (review r1 M-1 / m-1 / m-2): LockPage.releaseHold reveals the form (the base's own
- *                         "False") when the pause lock is up and no prompt will come (Android's OnPostResume with no hand-off, a
- *                         failed pop, a lock that did not present): R2's condition AND the prompt still deferred (review r2
- *                         X2 MINOR-1: a consumed hand-off is never revealed).
- * Why: the pause lock loads at the PAUSE and prompts at the RETURN, so the shell's 3 s belt drew the password form before the
- * prompt (flash 1); a device with no credential got the alert at every lock (D-1).
+ *   R2 holdPushAtPrompt — the value at each PROMPT of maybeAuthenticate ("1" or null);
+ *   R3 popAnimated      — the pause lock (built deferred) is popped with no animation;
+ *   R4 alertAfterPrompt — no alert when the prompt returned NotAvailable or Denied (no prompt was shown);
+ *   R5 releaseHoldWithoutPrompt — LockPage.releaseHold reveals the form (the base's own "False") when the pause lock is
+ *                         up and no prompt will come (Android's OnPostResume with no hand-off, a failed pop, a lock that
+ *                         did not present): R2's condition AND the prompt still deferred (a consumed hand-off is never
+ *                         revealed).
+ * Why: the pause lock loads at the PAUSE and prompts at the RETURN, so without the hold the shell's 3 s belt draws the
+ * password form before the prompt; and a device with no credential gets the alert at every lock.
  * The switches: LockbFlags.HoldWhileDeferred (R1–R3, R5) and LockbFlags.NoAlertNoCredential (R4), each passed in as `on`.
  * OFF = the base: R1 / R2 null (no push), R3 true (the animated pop), R4 true (the alert after every not-authenticated prompt),
  * R5 false (no extra reveal: with no hold push the base's 3 s belt is the release).
@@ -23,7 +22,7 @@ namespace SPIXI
 {
     public static class LockShellRules
     {
-        /** The two "pending" values of the existing push setAuthPending this batch sends (no new value, mechanisms § 3). */
+        /** The two "pending" values of the existing push setAuthPending that these rules send (no new value). */
         public const string HoldDeferred = "True";
         public const string HoldWindowOpen = "1";
 
@@ -68,7 +67,7 @@ namespace SPIXI
 
         /** R5 — LockPage.releaseHold: true (reveal the form with the base's setAuthPending("False")) only when the switch is on,
          *  this lock was built deferred (the only lock R1 can hold with no belt, "True") AND its prompt is still deferred
-         *  (`authDeferred`: no hand-off consumed yet); false (a no-op) otherwise. Review r2 X2 MINOR-1: after a consumed hand-off
+         *  (`authDeferred`: no hand-off consumed yet); false (a no-op) otherwise. After a consumed hand-off
          *  (onForegroundReturned cleared authDeferred; a PROMPT ran or runs at onLoad) the shell already has "1" (the belt) or gets
          *  it at onLoad, so a later OnPostResume with no restart must not reveal. A reveal only: it never unlocks, never pops and
          *  changes no latch. */

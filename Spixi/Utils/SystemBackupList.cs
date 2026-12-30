@@ -1,4 +1,4 @@
-// P170. What the system backup of an iPhone and a Mac leaves out: the names of the Android list (Platforms/Android/Resources/xml/backup_rules.xml; a test
+// What the system backup of an iPhone and a Mac leaves out: the names of the Android list (Platforms/Android/Resources/xml/backup_rules.xml; a test
 // compares the two), relative to Config.spixiUserFolder. Not here, so in the backup: wallet.ixi and its side copies, Acc, account.ixi, html (the own
 // picture), peers.ixi. The two other rules of Android (the WebView storage, the preferences) are no paths of this folder.
 using System;

@@ -26,7 +26,7 @@ export function createAgentWork({ getLog, getRow, getComposer, getStrings, send,
 
   const words = () => {
     const strings = getStrings() || {};
-    return { working: strings.agentWorking || 'Working', stopping: strings.agentStopping || 'Stopping…', stopped: strings.agentStopped || 'Stopped', silent: strings.agentStopSilent || 'The agent did not respond to Stop.' };
+    return { working: strings.agentWorking || 'Working', stopping: strings.agentStopping || 'Stopping…', stopped: strings.agentStopped || 'Stopped', silent: strings.agentStopSilent || 'No response. It may still be working.' };
   };
   function makeLine() {
     const sign = workEl('span', 'c-agent-work__sign', ...[0, 1, 2].map(() => workEl('span', 'c-typing__dot')), icon('hourglass-empty', { size: 20 }));

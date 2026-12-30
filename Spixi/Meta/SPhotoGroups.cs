@@ -7,27 +7,27 @@ using System.Text;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ S9 (#1244, CONTRACT §1d): WHICH FILE ROWS BELONG TO A PHOTO GROUP, kept on this device (Core's FriendMessage has no
-    /// field for it — Core is v1.1). Two writers: the RECEIVER (StreamProcessor.handleFileHeader, AFTER Core stored an
-    /// INCOMING row — #46 r1 M-2) and the SENDER (SingleChatPage's mediaSend, for its own rows, so the sender sees the same
+    /// WHICH FILE ROWS BELONG TO A PHOTO GROUP, kept on this device (Core's FriendMessage has no
+    /// field for it). Two writers: the RECEIVER (StreamProcessor.handleFileHeader, AFTER Core stored an
+    /// INCOMING row) and the SENDER (SingleChatPage's mediaSend, for its own rows, so the sender sees the same
     /// grid). Read by SingleChatPage's addFile push (arg 18, PhotoRules.groupArg) and HomePage's chats-list excerpt.
     ///
-    /// ★ #46 r1 M-2: FIRST WRITER WINS (a row's group is never rewritten — a hostile peer replaying a message id cannot
-    /// regroup or ungroup a row), and every entry records WHO sent the row (`from`: "me" for my own rows, else the sender's
+    /// FIRST WRITER WINS (a row's group is never rewritten, also when a message id comes a second time), and every
+    /// entry records WHO sent the row (`from`: "me" for my own rows, else the sender's
     /// address) so a caption is matched only to a text from the SAME sender (isCaption).
-    /// ★ #46 r1 m-5: a per-peer cap (<see cref="PEER_CAP"/>) on top of the global one, and a LINEAR parse.
+    /// A per-peer cap (<see cref="PEER_CAP"/>) on top of the global one, and a LINEAR parse.
     ///
-    /// Storage (the SAppDeclines shape): ONE app preference string, entries
+    /// Storage: ONE string under one key of the backup-excluded SLocalOnlyStore file, entries
     /// `<peer>|<msgIdHex>|<gid>|<index>|<count>|<captionId>|<from>` joined by ',' (base58, hex, digits and "me" carry neither
-    /// ',' nor '|'; a 6-field entry from before r1 reads with from = ""), oldest first. A3 may swap the backend (load / save)
-    /// — the public API stays. Wiped with the account (<see cref="clearAll"/>) and per contact (<see cref="clear"/>, via
+    /// ',' nor '|'; a 6-field entry of an older version reads with from = ""), oldest first.
+    /// Wiped with the account (<see cref="clearAll"/>) and per contact (<see cref="clear"/>, via
     /// SPeerLocalStores.forget). Lines carry exception TYPES only. Never throws.
     /// </summary>
     public static class SPhotoGroups
     {
         private const string KEY = "photo_groups";
-        public const int CAP = 4096;        // ★ #46 r3 m3: an entry is ~155–220 chars (two addresses, 2 × 32 hex) → ≤ ~0.9 MB
-        public const int PEER_CAP = 1024;   // ★ #46 r3 m3: ≈ 100 groups of 10 per chat
+        public const int CAP = 4096;        // An entry is ~155–220 chars (two addresses, 2 × 32 hex) → ≤ ~0.9 MB
+        public const int PEER_CAP = 1024;   // ≈ 100 groups of 10 per chat
         public const string FromMe = "me";
         private static readonly object gate = new object();
         private static List<string>? cache;
@@ -154,7 +154,7 @@ namespace SPIXI.Meta
         }
 
         /** Pure (the chats-list excerpt): is `captionIdHex` the caption id of a group of `peer` whose rows came from `from`?
-         *  An empty id or an empty / unknown `from` never matches (#46 r1 M-2: a text is a caption only of ITS sender's photos). */
+         *  An empty id or an empty / unknown `from` never matches (a text is a caption only of ITS sender's photos). */
         public static bool findCaption(List<string> l, string peer, string captionIdHex, string from)
         {
             if (string.IsNullOrEmpty(captionIdHex) || string.IsNullOrEmpty(from))
@@ -216,13 +216,37 @@ namespace SPIXI.Meta
             {
                 lock (gate)
                 {
-                    return find(load(), peer, msgIdHex);
+                    string stored = find(load(), peer, msgIdHex);
+                    if (stored.Length > 0 || stage.key != rowKey(peer, msgIdHex)) return stored;
                 }
+                stage.drawn = true;
+                return stage.group;
             }
             catch (Exception e)
             {
                 Logging.warn("SPhotoGroups.get failed: " + e.GetType().Name);
                 return "";
+            }
+        }
+
+        /* The group of a row that Core is about to store. Core pushes a new row to the open chat from inside its own call, before anything can
+         * be recorded for it, so `get` answers for that ONE row on that ONE thread while the call runs, and the page draws the whole album from
+         * the first photo on. Nothing is recorded here: `set` comes after Core's word, as before. */
+        [ThreadStatic] private static (string? key, string group, bool drawn) stage;
+
+        /** Runs `store` with the group staged. `drawn` = a row went to the page with it. */
+        public static T staged<T>(string peer, string msgIdHex, string group, Func<T> store, out bool drawn)
+        {
+            if (AlbumGeoFlags.On && PhotoRules.parseGroupArg(group, out _, out _, out _, out _)) stage = (rowKey(peer, msgIdHex), group, false);
+            try
+            {
+                T stored = store();
+                drawn = stage.drawn;
+                return stored;
+            }
+            finally
+            {
+                stage = default;
             }
         }
 
@@ -273,7 +297,7 @@ namespace SPIXI.Meta
             }
         }
 
-        /** ★ #46 r3 m3: record SEVERAL rows of one peer (a sender's whole batch) — ONE persist, so the stored string is
+        /** Record SEVERAL rows of one peer (a sender's whole batch) — ONE persist, so the stored string is
          *  rebuilt once per batch, not once per photo. Each row as in set (refused unless valid; first writer wins). Returns
          *  how many were stored. */
         public static int setMany(string? peer, IList<KeyValuePair<string, string>> rows, string from = FromMe)
@@ -376,7 +400,7 @@ namespace SPIXI.Meta
                 lock (gate)
                 {
                     cache = new List<string>();
-                    SLocalOnlyStore.setDeferred(KEY, null);   // ★ S9 A3 #46 r1 (MINOR-3)
+                    SLocalOnlyStore.setDeferred(KEY, null);
                     Preferences.Default.Remove(KEY);   // a never-migrated backed-up copy goes too
                 }
             }
@@ -395,7 +419,7 @@ namespace SPIXI.Meta
             }
         }
 
-        /* ★ S9 A3 #46 r1 (MINOR-3, H-14 consistency): the entries name PEER ADDRESSES, so they live in the backup-excluded
+        /* The entries name PEER ADDRESSES, so they live in the backup-excluded
          * SLocalOnlyStore file (Android backup rules, iOS / Mac IsExcludedFromBackup), not in the backed-up Preferences;
          * the first read moves an old Preferences value in once and removes that key (getMigrating). Writes are deferred
          * to one background write (SLocalOnlyStore.setDeferred) — never a file write on the UI thread. Under the gate. */

@@ -1,6 +1,6 @@
 /* The threads of a 1:1 chat on the BUILT pages (jsdom), with C#'s pushes. Breaks: breaks.mjs.
  *   P1 a chat with only the main chat: no push, and the push "0", give the top bar of the base; a tap on the title opens the chat info
- *   P2 the title (the avatar stays the contact's): the contact in the main chat; else the name of the thread, its number, or "New thread"; the mark of what waits elsewhere
+ *   P2 the title (the avatar stays the contact's): the contact in the main chat; else the name of the thread, "Thread from" and the name of the contact, or "New thread"; the number of what waits elsewhere
  *   P3 the panel: the rows in C#'s order, their counts and lines, the shown one marked; a hostile name and line stay text; "Older threads"
  *   P4 a tap: another thread asks for it, the shown one only closes, "New thread" only where C# says so; the focus comes back to the title
  *   P5 a switch: the reply, the selection and the sentence for a screen reader of the old thread end before the new messages; the text in the field stays
@@ -8,7 +8,7 @@
  *   P7 a row of the user that went to the main chat is said; one that went to another thread is not
  *   P8 a bot room has its channels as before
  *   P9 the question before "Delete chat" and "Delete chat history" says that all threads go, only for a chat that has threads
- * LIMITS: jsdom has no layout: sizes, colours and overlaps are measured by looks.mjs (Chromium, by hand). C#'s side is a-cs and csh. */
+ * LIMITS: jsdom has no layout: sizes, colours and overlaps are measured by pins-selector2/looks.mjs (Chromium, by hand). C#'s side is a-cs and csh. */
 import { agentKit } from '../pins-ag1/b-kit.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
@@ -20,10 +20,10 @@ export default async function (h) {
     const s = await K.boot(o), q = (x) => s.d.querySelector(x);
     s.q = q; s.SL = WORDS(s.W);
     s.bar = () => q('.c-topbar').outerHTML.replace(/ id="[^"]*"| aria-describedby="[^"]*"/g, '');
-    s.title = () => q('.c-topbar__name').textContent; s.dot = () => q('.c-topbar__name .chat-channel-unread-dot'); s.chevron = () => !!q('.c-topbar__name svg');
+    s.title = () => q('.c-topbar__name').textContent; s.dot = () => q('.c-topbar__name .c-titlepanel__count'); s.chevron = () => !!q('.c-topbar__name svg');
     s.th = async (...a) => { s.push('setThreads', ...a); await s.wait(30); };
     s.tap = async () => { q('.c-topbar__identity-wrap').click(); await s.wait(30); };
-    s.panel = () => q('.chat-channel-overlay.is-open .chat-channel-panel'); s.rows = () => [...s.d.querySelectorAll('.chat-channel-overlay.is-open .c-agent-th')];
+    s.panel = () => q('.c-titlepanel[data-open] .c-titlepanel__box'); s.rows = () => [...s.d.querySelectorAll('.c-titlepanel[data-open] .c-titlepanel__row')]; s.fresh = () => q('.c-titlepanel[data-open] .c-titlepanel__foot [data-act="new"]');
     s.said = () => s.sent.filter((c) => /threads|details|Channel/.test(c)); s.mark = () => s.said().length; s.since = (n) => s.said().slice(n).join('|');
     s.list = (rows, from = '0', more = '0') => s.push('addThreads', J(rows), from, more);
     return s;
@@ -33,17 +33,17 @@ export default async function (h) {
 
   { /* P1 */
     const a = await boot(), base = a.bar(); await a.th('0'); const zero = a.bar(), n = a.mark(); await a.tap();
-    row('P1', 'a chat with only the main chat has the title of the base, and its tap opens the chat info', { same: zero === base, plain: !/agent-th|chevron|is-bot-channels|haspopup/.test(base), tap: a.since(n) === 'ixian:details' && !a.panel(), noErr: a.errs.length === 0 });
+    row('P1', 'a chat with only the main chat has the title of the base, and its tap opens the chat info', { same: zero === base, plain: !/titlepanel|chevron|haspopup|aria-expanded/.test(base), tap: a.since(n) === 'ixian:details' && !a.panel(), noErr: a.errs.length === 0 });
     a.close();
   }
   { /* P2 */
-    const s = await boot(), T = {}, face = () => s.q('.c-topbar .c-avatar').outerHTML, was = face();
+    const s = await boot(), T = {}, from = s.SL.threadOther.replace('{name}', '\u2068Atlas\u2069'), face = () => s.q('.c-topbar .c-avatar').outerHTML, was = face();
     await s.th('1', '0', '', '0', '0'); T.main = s.title() === 'Atlas' && s.chevron() && !s.dot() && s.q('.c-topbar__identity-wrap').getAttribute('aria-haspopup') === 'dialog';
-    await s.th('1', '0', '', '3', '0'); T.waits = !!s.dot() && s.dot().getAttribute('aria-label') === s.SL.unreadElsewhere && s.dot().getAttribute('role') === 'img';
-    await s.th('1', '7', '', '0', '0'); T.number = s.title() === s.SL.threadOther.replace('{n}', '7') && !s.dot() && s.sub().startsWith('Atlas');
+    await s.th('1', '0', '', '3', '0'); T.waits = !!s.dot() && s.dot().textContent === '3' && s.dot().getAttribute('aria-label') === '3 ' + s.SL.unread && s.dot().getAttribute('role') === 'img';
+    await s.th('1', '7', '', '0', '0'); T.number = s.title() === from && !s.dot() && s.sub().startsWith('Atlas');
     await s.th('2', '7', '', '0', '1'); T.mine = s.title() === s.SL.threadNew;
-    await s.th('2', '7', 'Clean up the backups', '1', '1'); T.name = s.title() === 'Clean up the backups' && s.sub().startsWith('Atlas') && !!s.dot(); T.face = face() === was;
-    await s.th('2', '-2147483648', '', '0', '0'); T.anyNumber = s.title() === s.SL.threadOther.replace('{n}', '-2147483648');
+    await s.th('2', '7', 'Clean up the backups', '1', '1'); T.name = s.title() === 'Clean up the backups1' && s.sub().startsWith('Atlas') && !!s.dot(); T.face = face() === was;
+    await s.th('2', '-2147483648', '', '0', '0'); T.anyNumber = s.title() === from;
     await s.th('1', '7', EVIL, '0', '1'); T.text = s.title() === EVIL && !s.q('.c-topbar__name img, .c-topbar__name b') && !s.W.__evil;
     await s.th('0'); T.gone = s.title() === 'Atlas' && !s.chevron() && !s.sub().startsWith('Atlas');
     row('P2', 'the title says which thread is on the page, and that something waits in the others', { ...T, noErr: s.errs.length === 0 }); s.close();
@@ -52,14 +52,14 @@ export default async function (h) {
     const s = await boot(), T = {}; await s.th('1', '5', 'Two', '4', '1'); const n = s.mark(); await s.tap();
     T.asked = s.since(n) === 'ixian:threads:list:0' && s.panel().getAttribute('role') === 'dialog' && s.panel().getAttribute('aria-label') === s.SL.threads;
     s.list([R(0, { text: 'hello', unread: 120 }), R(5, { name: 'Two', own: true, kind: 'image', text: 'not shown' }), R(-9, { name: EVIL, text: EVIL, unread: 1 }), R(12, { own: true, ts: 0 })], '0', '1');
-    const rows = s.rows(), name = (r) => r.querySelector('.c-agent-th__name').textContent, line = (r) => (r.querySelector('.c-agent-th__line') || { textContent: null }).textContent;
+    const rows = s.rows(), name = (r) => r.querySelector('.c-titlepanel__name').textContent, line = (r) => (r.querySelector('.c-titlepanel__line') || { textContent: null }).textContent;
     T.names = rows.slice(0, 4).map(name).join('|') === [s.SL.threadMain, 'Two', EVIL, s.SL.threadNew].join('|');
     T.lines = line(rows[0]) === 'hello' && line(rows[1]) !== 'not shown' && !!line(rows[1]) && line(rows[2]) === EVIL && line(rows[3]) === null;
     T.text = !s.panel().querySelector('img, b') && !s.W.__evil;
-    T.counts = rows.map((r) => (r.querySelector('.c-agent-th__count') || { textContent: '' }).textContent).join() === '99+,,1,,' && rows[0].querySelector('.c-agent-th__count').getAttribute('aria-label') === '120 ' + s.SL.unread;
-    T.shown = rows.filter((r) => r.getAttribute('aria-current') === 'true').map((r) => r.dataset.n).join() === '5' && rows[1].hasAttribute('data-selected');
-    T.buttons = rows.every((r) => r.tagName === 'BUTTON' && r.type === 'button'); T.time = !!rows[0].querySelector('.c-agent-th__time') && !rows[3].querySelector('.c-agent-th__time');
-    T.noNew = rows.length === 5 && !s.q('.c-agent-th--new') && rows[4].textContent === s.SL.threadsMore;
+    T.counts = rows.map((r) => (r.querySelector('.c-titlepanel__count') || { textContent: '' }).textContent).join() === '99+,,1,,' && rows[0].querySelector('.c-titlepanel__count').getAttribute('aria-label') === '120 ' + s.SL.unread;
+    T.shown = rows.filter((r) => r.getAttribute('aria-current') === 'true').map((r) => r.dataset.n).join() === '5';
+    T.buttons = rows.every((r) => r.tagName === 'BUTTON' && r.type === 'button'); T.time = !!rows[0].querySelector('.c-titlepanel__time') && !rows[3].querySelector('.c-titlepanel__time');
+    T.noNew = rows.length === 5 && !s.fresh() && rows[4].textContent === s.SL.threadsMore;
     const m = s.mark(); if (rows[4]) rows[4].click(); T.more = s.since(m) === 'ixian:threads:list:4';
     if (rows[4]) { rows[4].focus(); rows[4].click(); } s.list([R(77), R(78)], '4', '1'); T.focusNew = s.d.activeElement === s.rows()[4]; s.list([R(77), R(78)], '4', '1');   // two taps, two answers
     const order = () => s.rows().map((r) => r.dataset.n || r.dataset.act).join(); T.appended = order() === '0,5,-9,12,77,78,more';
@@ -69,11 +69,11 @@ export default async function (h) {
   }
   { /* P4 */
     const s = await boot(), T = {}; await s.th('2', '0', '', '1', '0'); const ROWS = [R(0), R(3, { name: 'Three', unread: 1 })]; const open = async () => { await s.tap(); s.list(ROWS); return s.mark(); };
-    s.q('.c-topbar__identity-wrap').focus(); let n = await open(); T.newLast = s.rows()[2].matches('.c-agent-th--new') && s.rows()[2].textContent === s.SL.threadNew;
+    s.q('.c-topbar__identity-wrap').focus(); let n = await open(); T.newLast = s.rows().length === 2 && s.fresh().textContent === s.SL.threadNew;
     s.rows()[0].click(); await s.wait(30); T.same = s.since(n) === '' && !s.panel();
     n = await open(); s.rows()[1].click(); await s.th('2', '3', 'Three', '0', '0'); T.other = s.since(n) === 'ixian:threads:open:3' && !s.panel() && s.title() === 'Three' && s.d.activeElement === s.q('.c-topbar__identity-wrap');
     n = await open(); s.rows()[1].focus(); await s.th('2', '3', 'Three', '7', '0'); s.rows()[0].click(); await s.th('2', '0', '', '7', '0'); T.newTitle = !s.panel() && s.d.activeElement === s.q('.c-topbar__identity-wrap');   // the title was made anew under the open panel
-    n = await open(); s.rows()[2].click(); T.fresh = s.since(n) === 'ixian:threads:new' && !s.panel();
+    n = await open(); s.fresh().click(); T.fresh = s.since(n) === 'ixian:threads:new' && !s.panel();
     n = await open(); s.d.dispatchEvent(new s.W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await s.wait(30); T.escape = !s.panel() && s.since(n) === '';
     await open(); await s.tap(); T.again = !s.panel();
     row('P4', 'a tap on a row asks for its thread, a tap on the shown one only closes the panel', { ...T, noErr: s.errs.length === 0 }); s.close();
@@ -100,13 +100,13 @@ export default async function (h) {
   }
   { /* P7 */
     const s = await boot(), toast = () => [...s.d.querySelectorAll('.c-toast')].map((n) => n.textContent).join(); await s.th('1', '3', 'x', '0', '1');
-    s.push('threadRowElsewhere', '5'); await s.wait(); const other = toast(); s.push('threadRowElsewhere', '0'); await s.wait();
+    s.push('threadRowElsewhere', '5'); await s.wait(1400); const other = toast(); s.push('threadRowElsewhere', '0'); await s.wait(1400);   // it waits a second: an app can open over the page
     row('P7', 'the user is told that his payment or app invite went to the main chat', { other: other === '', main: toast().includes(s.SL.threadElsewhere), noErr: s.errs.length === 0 }); s.close();
   }
   { /* P8 */
     const s = await boot({ pre(x) { x.push('setChatMode', '3', '0', '', 'False', 'about'); x.push('setSelectedChannel', '1', '', 'general'); } }), T = {}; await s.wait();
-    T.title = s.title().startsWith('# general') && !s.q('.c-agent-th__title') && !s.q('.c-topbar__identity-wrap').hasAttribute('aria-haspopup'); const n = s.mark(); await s.tap();
-    T.panel = s.since(n) === 'ixian:populateChannelSelector' && s.panel().getAttribute('aria-label') === s.SL.channels && !s.q('.c-agent-thp') && s.panel().textContent.includes('about');
+    T.title = s.title().startsWith('# general') && s.q('.c-topbar__identity-wrap').getAttribute('aria-haspopup') === 'dialog'; const n = s.mark(); await s.tap();
+    T.panel = s.since(n) === 'ixian:populateChannelSelector' && s.panel().getAttribute('aria-label') === s.SL.channels && !s.fresh() && s.panel().textContent.includes('about');
     row('P8', 'a bot room has its channels as before', { ...T, noErr: s.errs.length === 0 }); s.close();
   }
   { /* P9 */

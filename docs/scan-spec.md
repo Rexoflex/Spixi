@@ -56,7 +56,7 @@ auto-fills add-contact. Toasts label every mock bridge hop.
 
 ## 5. Flags for Damir's demo pass
 
-① Torch glyph = `eye` STAND-IN (no bulb/flashlight in Tabler registry — icon
+① Torch glyph = `torch`, drawn on the grid of the set (Tabler has no hand torch; its last path, the light, shows only while it is on). The denied disc is `eye-off` (icon
 gap, B2 export list; `eye-off` doubles as the denied disc). ② Frame size/scrim
 darkness (240px / 0.45) — eyeball on phone frame. ③ Denied copy wording. ④
 Success-flash duration (350ms) before the view closes.

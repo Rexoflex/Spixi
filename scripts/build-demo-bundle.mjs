@@ -60,6 +60,7 @@ const FILES = [
   'src/components/overlay.js',
   'src/components/sheet.js',
   'src/components/modal.js',
+  'src/components/unfold.js',       // a part that opens in its place (no imports): before every component that has one
   'src/components/desktop-anchors.js', // Batch C (#256 M6): desktop overlay anchoring (no imports — pure DOM)
   'src/components/banner.js',
   'src/components/glass-card.js',   // ★ S11 A (#1262): the update card + the hint cards (strings-runtime + icons)
@@ -67,6 +68,7 @@ const FILES = [
   'src/components/callbar.js',
   'src/components/link-rule.js',       // ★ S20 F (#46 r1): the one link rule — before msg-format + message-bubble (both read it)
   'src/components/msg-format.js',      // ★ S20 F (#1378): the formatting parse / render / strip — before message-bubble (its consumer) and the shells
+  'src/components/chat-event.js',      // a line of the app itself in a chat: after avatar.js
   'src/components/bubble-parts.js',    // the round button and the ring: before message-bubble, media-bubble and typed-bubbles
   'src/components/message-bubble.js',
   'src/components/format-bar.js',      // ★ S20 F (#1378): the Aa format bar — before composer (it mounts it)
@@ -82,7 +84,9 @@ const FILES = [
   'src/components/agent-work.js',  // "Working" and Stop of an agent chat: after composer.js and icons.js
   'src/components/agent-field.js', // the message field of an agent chat: after composer.js, before agent-chat.js, its consumer
   'src/components/agent-chat.js',   // the chat page of an agent chat: the state, the question, the sub-line
-  'src/components/chat-threads.js', // the threads of a 1:1 chat: the title and the rows of its panel
+  'src/components/title-panel.js',   // the list that opens from the title of a chat: before its two users
+  'src/components/chat-channels.js', // the channels of a bot room
+  'src/components/chat-threads.js', // the threads of a 1:1 chat: after agent-chat.js and title-panel.js
   'src/components/live-region.js',  // the one line that a screen reader hears of a new message
   'src/components/lazy-history.js',
   'src/components/attach-sheet.js',
@@ -91,6 +95,7 @@ const FILES = [
   'src/components/channel-sheet.js',
   'src/components/member-sheet.js',
   'src/components/media-viewer.js',
+  'src/components/photo-view.js',      // a photo of a chat in full screen: after media-viewer.js, message-menu.js and sheet.js
   'src/components/media-strip.js',   // ★ S10 P1 (#1254): the paste / attach strip (replaces the S9 media-send-sheet.js)
   'src/components/call-screen.js',   // ★ #1074: the expanded in-call view (imports callbar.js — must follow it)
   'src/components/call-overlay.js',  // ★ #1074: imports call-screen.js (backdrop + e2e chip) — must follow it

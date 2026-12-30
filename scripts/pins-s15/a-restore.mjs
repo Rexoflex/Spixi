@@ -35,7 +35,7 @@ export default async function (h) {
   };
   const restore = body(LP, 'private RestoreOutcome restoreAccountFile(string source_path, string pass)');
   const wipe = body(SP, 'private void wipeEverything()');
-  const backup = body(BP, 'public static async Task<bool> backupAccount()');   /* ★ S16 #46 r1 re-base (R2 MAJOR-1): it returns the refusal outcome */
+  const backup = body(BP, 'public static async Task<BackupResult> backupAccount()');   /* ★ S16 #46 r1 re-base (R2 MAJOR-1): it returns the refusal outcome · re-based (clean8): as one of three words */
   const OA = rd('Spixi/Pages/Launch/LaunchPage.OldAccount.cs'), place = body(OA, 'private static RestoreMoves.Result putInPlace('), tell = body(OA, 'private void tellNotRestored(bool nothingChanged)');
   const conflictAt = restore.indexOf('if (moveResult == RestoreMoves.Result.WalletConflict)');
   const conflict = conflictAt >= 0 ? body(restore.slice(conflictAt), 'if (moveResult == RestoreMoves.Result.WalletConflict)') : '';
@@ -94,7 +94,7 @@ export default async function (h) {
     guarded: /if \(!File\.Exists\(Path\.Combine\(Config\.spixiUserFolder, Config\.walletFile\)\)\)\s*\{\s*Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*\}/.test(onLoad),
     // ★ S15 #46 r1 (R2 m-2): onLoad's guarded push and the successful create's, first in its block; re-based (revfix3): and the two restores over an old account, before the preferences
     places: (LP.match(/"wipeLocalState"/g) || []).length === 4
-      && (LP.match(/if \(oldAccountConfirmed\) Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*ChatMediaStore\.wipe\(\);\s*applyRestorePrefs\(pass\);/g) || []).length === 2,
+      && (LP.match(/if \(oldAccountConfirmed\) Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*ChatMediaStore\.wipe\(\);\s*SAvatarHeal\.(?:restored|clear)\(\);\s*applyRestorePrefs\(pass\);/g) || []).length === 2,
     create: /if \(makeWallet\(replaceOld, pass, out bool nothingChanged\)\)\s*\{\s*Utils\.sendUiCommand\(this, "wipeLocalState"\);/.test(body(LP, 'private void createAccount(string nick, string pass, bool replaceOld)')),
   };
   let s4 = null;

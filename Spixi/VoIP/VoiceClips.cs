@@ -1,4 +1,4 @@
-/* ═══ ★★ #1208 (S7) — VOICE MESSAGES, THE AUDIO HALF ═══
+/* ═══ VOICE MESSAGES, THE AUDIO HALF ═══
  * One process-wide recording session and one process-wide player, both for VOICE MESSAGES only. A call never touches
  * this file: it keeps SAudioRecorder.Instance() / SAudioPlayer.Instance() (24 000 bit/s, its own stream types). Here
  * every clip gets its OWN platform instance (`new SAudioRecorder()` / `new SAudioPlayer()`) started in the voice mode
@@ -23,7 +23,7 @@
  * THREADS — every public method may be called from any thread. `gate` guards the state; no platform call (start,
  * stop, write) is made while holding it. Pushes go through IVoiceHost, which marshals to the main thread.
  * SECURITY — no audio byte, path or name crosses into the WebView: the host pushes a state word, milliseconds, the row
- * id C# itself pushed, and (★ S8 picks #1239) the live mic level as ONE integer 0–100. Logs carry fixed words and exception TYPES only — never an id, an address, a length of a
+ * id C# itself pushed, and the live mic level as ONE integer 0–100. Logs carry fixed words and exception TYPES only — never an id, an address, a length of a
  * peer's data or a path. */
 using IXICore.Meta;
 using Spixi;
@@ -46,13 +46,13 @@ namespace SPIXI.VoIP
         bool voiceHostAlive { get; }
 
         /** V6 `voiceRec(state, elapsedMs)`. `stillValid` (optional) is asked again ON the main thread right before the push
-         *  (#46 r1 B m-3: a `recording` resync posted just before the recording ended must not land after its `stopped`). */
+         *  (a `recording` resync posted just before the recording ended must not land after its `stopped`). */
         void pushVoiceRec(string state, int elapsedMs, Func<bool>? stillValid = null);
 
         /** V5 `voiceState(idHex, state, posMs, durMs)`. */
         void pushVoiceState(string idHex, string state, int posMs, int durMs);
 
-        /** ★ S8 picks (#1239) `voiceRecLevel(level)`: the live mic level 0–100 while recording (VoiceLevel.Gate: one per
+        /** `voiceRecLevel(level)`: the live mic level 0–100 while recording (VoiceLevel.Gate: one per
          *  100 ms cell of the recording clock = 10/s, ≥ 50 ms apart). `stillValid` is asked again ON the main thread (the
          *  recording may have ended since). */
         void pushVoiceRecLevel(int level, Func<bool>? stillValid = null);
@@ -90,13 +90,13 @@ namespace SPIXI.VoIP
         private static List<byte[]>? recPackets = null;
         private static Stopwatch? recClock = null;
         private static Timer? recTimer = null;
-        private static VoiceLevel.Gate? recLevelGate = null;   // ★ S8 picks (#1239): the level push throttle of the live recording
+        private static VoiceLevel.Gate? recLevelGate = null;   // the throttle of the level pushes of the live recording
         private static int recGen = 0;   // bumped by every start and end: a stale callback / tick is a no-op
-        /* #46 r1 A M6: while endRecording stops the recorder, the recorder FLUSHES its last buffered packets to the callback
+        /* While endRecording stops the recorder, the recorder FLUSHES its last buffered packets to the callback
            (voice mode, every platform) — they land in the ending clip: flushGen = that recording's generation, flushPackets
            = its list. Cleared once the recorder has stopped. */
         private static int flushGen = -1;
-        /* #46 r2: the recording being STARTED (not yet published) — its early packets land here (startRecording) */
+        /* The recording being STARTED (not yet published) — its early packets land here (startRecording) */
         private static int startingGen = -1;
         private static List<byte[]>? startingPackets = null;
         private static List<byte[]>? flushPackets = null;
@@ -114,7 +114,7 @@ namespace SPIXI.VoIP
         private static int playGen = 0;           // bumped by every run start, pause and stop
         private static int playPosMs = 0;         // the running clip's position (written by its thread)
         private static Thread? playThread = null;
-        private static Thread? lastRunThread = null;   // the newest run thread — the next one waits for it (#46 r1 A M8)
+        private static Thread? lastRunThread = null;   // the newest run thread — the next one waits for it
 
         /* ════════════════ RECORDING ════════════════ */
 
@@ -131,7 +131,7 @@ namespace SPIXI.VoIP
             }
         }
 
-        /** ★ lead (#46 r3 MINOR-2): is a recording running (or starting) anywhere? A finished download must not cut it.
+        /** Is a recording running (or starting) anywhere? A finished download must not cut it.
          *  (`startingGen` is set and cleared inside startRecording on the main thread: it matters only to a reader on another thread.) */
         public static bool isRecording
         {
@@ -194,7 +194,7 @@ namespace SPIXI.VoIP
             stopPlayback(true);                   // the microphone and the player share one audio session
 
             IAudioRecorder r = new SAudioRecorder();   // NOT Instance(): the call's recorder is never borrowed
-            /* #46 r2 MINOR: the recorder is STARTED before it is published, then published under `gate` only if no call
+            /* The recorder is STARTED before it is published, then published under `gate` only if no call
                began and nothing else took the generation meanwhile — a concurrent interruptAll (an incoming call on the
                network thread) can never meet a published-but-not-started recorder and leave the mic running unowned.
                Packets that arrive between the start and the publish go to startingPackets (same generation). */
@@ -209,7 +209,7 @@ namespace SPIXI.VoIP
             try
             {
                 r.setOnSoundDataReceived((data) => onRecData(gen, data));
-                r.setOnVoiceLevel((level) => onRecLevel(gen, level));   // ★ S8 picks (#1239): the live wave (voice mode only)
+                r.setOnVoiceLevel((level) => onRecLevel(gen, level));   // the live wave (voice mode only)
                 r.startVoiceMessage(VoiceCodec.BitrateBps, () => interruptAll("focus"));
                 if (!r.isRunning())
                 {
@@ -218,7 +218,7 @@ namespace SPIXI.VoIP
             }
             catch (Exception e)
             {
-                bool focusBusy = e is AudioFocusBusyException;   // ★ 7b (#1224 (4)): the platform holds the audio → `busy`, not an error
+                bool focusBusy = e is AudioFocusBusyException;   // The platform holds the audio → `busy`, not an error
                 if (focusBusy)
                 {
                     Logging.info("Voice: recording refused (focus)");
@@ -247,7 +247,7 @@ namespace SPIXI.VoIP
                     startingGen = -1;
                     startingPackets = null;
                 }
-                /* #46 r1 A M1 + r2: a call that started since the check above (its interruptAll ran before this recording
+                /* A call that started since the check above (its interruptAll ran before this recording
                    existed), or another start that took the generation — re-checked under `gate`, right before the publish */
                 callNow = VoIPManager.isInitiated();
                 if (!callNow && recGen == gen && recorder == null)
@@ -449,7 +449,7 @@ namespace SPIXI.VoIP
             }
             if (full)
             {
-                // ★ #1208 (1): 30 s — the recording stops and waits (kept). Never on the recorder's own thread.
+                // 30 s — the recording stops and waits (kept). Never on the recorder's own thread.
                 Task.Run(() =>
                 {
                     bool still;
@@ -465,9 +465,9 @@ namespace SPIXI.VoIP
             }
         }
 
-        /** ★ S8 picks (#1239) — the recorder's level callback (its capture thread): the LIVE recording of `gen` only (a
+        /** The recorder's level callback (its capture thread): the LIVE recording of `gen` only (a
          *  starting / ending / stale one pushes nothing), throttled by VoiceLevel.Gate (one push per 100 ms cell of the
-         *  recording clock = 10/s on every platform, ≥ 50 ms apart, the PEAK since the last push; #46 r1 A MINOR-1).
+         *  recording clock = 10/s on every platform, ≥ 50 ms apart, the PEAK since the last push).
          *  Only the integer leaves — to the page, which posts it to the main thread and re-checks isLiveRecording there. Never logged, never stored. */
         private static void onRecLevel(int gen, int level)
         {
@@ -514,7 +514,7 @@ namespace SPIXI.VoIP
                 endRecording(true, "backstop", true);
                 return;
             }
-            h.pushVoiceRec("recording", ms, () => isLiveRecording(gen));   // #46 r1 B m-3: re-checked on the main thread
+            h.pushVoiceRec("recording", ms, () => isLiveRecording(gen));   // re-checked on the main thread
         }
 
         /** Is `gen` still the running recording? (the main-thread re-check of a posted `recording` push) */
@@ -546,7 +546,7 @@ namespace SPIXI.VoIP
                 key = recKey;
                 packets = recPackets;
                 t = recTimer;
-                flushGen = recGen;          // #46 r1 A M6: the stop's flush still lands in THIS clip
+                flushGen = recGen;          // The stop's flush still lands in THIS clip
                 flushPackets = packets;
                 if (keep && key != null && packets != null) ending[packets] = key;
                 clearRecordingLocked();
@@ -600,7 +600,7 @@ namespace SPIXI.VoIP
             recPackets = null;
             recClock = null;
             recTimer = null;
-            recLevelGate = null;   // ★ S8 picks (#1239)
+            recLevelGate = null;
         }
 
         private static void putKeptLocked(string key, List<byte[]> packets)
@@ -648,7 +648,7 @@ namespace SPIXI.VoIP
         }
 
         /** V8: play a clip C# parsed (bounded). Any clip playing stops; a recording is stopped and kept.
-         *  #46 r1 A M8: the old clip's end, the new clip's state and its run thread are ONE critical section with a fresh
+         *  The old clip's end, the new clip's state and its run thread are ONE critical section with a fresh
          *  generation; the new run thread first waits for every earlier run thread (each disposes its player — the shared
          *  audio session / volume stream — before a newer one creates its own), then checks its generation. */
         public static void play(IVoiceHost host, string idHex, List<byte[]> packets, int durMs)
@@ -657,7 +657,7 @@ namespace SPIXI.VoIP
             if (VoIPManager.isInitiated())
             {
                 Logging.info("Voice: play refused (call active)");
-                host.pushVoiceState(idHex, "stopped", 0, dur);   // §7: a tap during a call is answered, never silent
+                host.pushVoiceState(idHex, "stopped", 0, dur);   // a tap during a call is answered, never silent
                 return;
             }
             if (packets == null || packets.Count == 0 || packets.Count > VoiceCodec.MaxPackets)
@@ -672,7 +672,7 @@ namespace SPIXI.VoIP
             Thread? t = null;
             lock (gate)
             {
-                // #46 r1 A M1: re-checked under `gate`, right before the clip is published
+                // re-checked under `gate`, right before the clip is published
                 if (!VoIPManager.isInitiated())
                 {
                     oldHost = playHost;
@@ -696,7 +696,7 @@ namespace SPIXI.VoIP
                 return;
             }
             t.Start();
-            // #46 r2 NIT: the same row re-played on the same host gets only its new run's `playing` — no `stopped` around it
+            // The same row re-played on the same host gets only its new run's `playing` — no `stopped` around it
             bool sameRow = oldHost == host && string.Equals(oldId, idHex, StringComparison.Ordinal);
             if (oldId != null && oldHost != null && !sameRow && oldHost.voiceHostAlive)
             {
@@ -704,7 +704,7 @@ namespace SPIXI.VoIP
             }
         }
 
-        /** #46 r1 B m-10: a deleted row (local or remote) that is the current clip stops. */
+        /** A deleted row (local or remote) that is the current clip stops. */
         public static void stopIfCurrent(IVoiceHost host, string idHex)
         {
             bool mine;
@@ -780,7 +780,7 @@ namespace SPIXI.VoIP
             if (VoIPManager.isInitiated())
             {
                 Logging.info("Voice: play refused (call active)");
-                stopPlayback(true);   // §7: a tap during a call → `stopped` with the clip's length
+                stopPlayback(true);   // a tap during a call → `stopped` with the clip's length
                 return;
             }
             Thread? t = null;
@@ -839,7 +839,7 @@ namespace SPIXI.VoIP
             IAudioPlayer? p = null;
             bool ended = false;
             bool failed = false;
-            /* #46 r1 A M8: an earlier run disposes its player (iOS SetActive(false), Android's volume-stream restore) before
+            /* An earlier run disposes its player (iOS SetActive(false), Android's volume-stream restore) before
                this one creates its own — then the generation decides whether this run still owns the clip */
             join(prev);
             lock (gate)

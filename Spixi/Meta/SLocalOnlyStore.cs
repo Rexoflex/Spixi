@@ -11,7 +11,7 @@ using Foundation;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ H-14 (#1245, #984; Damir) — A SMALL KEY/VALUE FILE THAT NEVER LEAVES THE DEVICE.
+    /// A SMALL KEY/VALUE FILE THAT NEVER LEAVES THE DEVICE.
     ///
     /// The app's Preferences are part of the system backup (Android full backup / data extraction, iCloud / iTunes),
     /// so `ignored_requests` (the addresses of DECLINED contact requests, SRequestIgnore) and `push_trace_salt`
@@ -35,7 +35,7 @@ namespace SPIXI.Meta
         private static readonly object gate = new object();
         private static Dictionary<string, string>? cache;
         private static readonly HashSet<string> migrated = new HashSet<string>(StringComparer.Ordinal);
-        /* ★ S9 A3 #46 r1 (MINOR-3): the deferred writer — a change through setDeferred marks the map dirty and ONE background
+        /* The deferred writer — a change through setDeferred marks the map dirty and ONE background
          * write follows DeferMs later (coalescing every change in between); `generation` moves on clearAll so a write that
          * was scheduled before an account wipe never brings the file back. */
         public const int DeferMs = 400;
@@ -173,14 +173,14 @@ namespace SPIXI.Meta
                 {
                     map[key] = value;
                 }
-                dirty = false;   // ★ S9 A3: the whole map is written — a pending deferred change rides along
+                dirty = false;   // The whole map is written — a pending deferred change rides along
                 return save(map);
             }
         }
 
         public static bool remove(string key) => set(key, null);
 
-        /// <summary>★ S9 A3 #46 r1 (MINOR-3): sets (or, with an empty value, removes) <paramref name="key"/> in memory NOW and
+        /// <summary>Sets (or, with an empty value, removes) <paramref name="key"/> in memory NOW and
         /// writes the file once, <see cref="DeferMs"/> later, on a background thread — for the per-peer stores whose value is
         /// rewritten on a user action (SAppJoins, SVoicePlayed — up to a few hundred KB —, SPhotoGroups): no file write on the
         /// UI thread, and a burst of changes costs one write. Reads see the new value at once (same in-memory map).</summary>
@@ -211,7 +211,7 @@ namespace SPIXI.Meta
             }
         }
 
-        /// <summary>★ S9 A3: write a pending deferred change now (the harness; an app pause may call it). True when nothing
+        /// <summary>Write a pending deferred change now (the harness; an app pause may call it). True when nothing
         /// was pending or the write succeeded.</summary>
         public static bool flush()
         {
@@ -248,7 +248,7 @@ namespace SPIXI.Meta
             lock (gate)
             {
                 cache = new Dictionary<string, string>(StringComparer.Ordinal);
-                generation++;   // ★ S9 A3: a deferred write scheduled before the wipe is dropped
+                generation++;   // A deferred write scheduled before the wipe is dropped
                 dirty = false;
                 flushScheduled = false;
                 try

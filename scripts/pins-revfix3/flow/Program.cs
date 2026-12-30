@@ -65,14 +65,14 @@ static class P
             case "setup":   // an old account (3 contacts) and, beside the folder, a backup of another account and a bare wallet file
             {
                 account("bak", Bak, 2);
-                if (!BackupPage.backupAccount().Result) throw new Exception("no backup");
+                if (BackupPage.backupAccount().Result != BackupPage.BackupResult.Made) throw new Exception("no backup");
                 File.WriteAllBytes(dir + ".backup", Spixi.SFileOperations.shared);
                 File.Copy(at("wallet.ixi"), dir + ".bare", true);
                 leave(); Directory.Delete(at("Acc"), true); foreach (string f in Directory.GetFiles(dir)) File.Delete(f);
                 account("old", Old, 3); noBak();
                 foreach (string n in new[] { "0", "1", "2" }) Directory.Move(at("Acc", "old" + n), at("Acc", "same" + n));   // an earlier backup of the SAME account: the same wallet bytes, other things
                 put(at("account.ixi"), "same-account"); put(at("html", "Avatars", "avatar.jpg"), "same-avatar");
-                if (!BackupPage.backupAccount().Result) throw new Exception("no second backup");
+                if (BackupPage.backupAccount().Result != BackupPage.BackupResult.Made) throw new Exception("no second backup");
                 File.WriteAllBytes(dir + ".same", Spixi.SFileOperations.shared);
                 foreach (string n in new[] { "0", "1", "2" }) Directory.Move(at("Acc", "same" + n), at("Acc", "old" + n));
                 put(at("account.ixi"), "old-account"); put(at("html", "Avatars", "avatar.jpg"), "old-avatar");
@@ -146,8 +146,8 @@ static class P
                 var lockApp = new Spixi.App(); Application.Current = lockApp;
                 if (a.Contains("locked")) { lockApp.isAppLockActive = true; Spixi.SFileOperations.shown = () => { }; }
                 if (a.Contains("other")) Spixi.SFileOperations.shown = () => { leave(); foreach (string f in Directory.GetFiles(dir, "wallet.ixi*")) File.Delete(f); Node.generateWallet(New); };   // another account is made while the picker is open
-                bool r = BackupPage.backupAccount().Result;
-                if (!r) BackupPage.alertBackupRefused(new LaunchPage());
+                BackupPage.BackupResult word = BackupPage.backupAccount().Result; bool r = word == BackupPage.BackupResult.Made;
+                if (!r) BackupPage.alertBackupNotMade(new LaunchPage(), word);
                 if (!a.Contains("other")) BackupPage.backupWallet().Wait();
                 if (a.Contains("locked")) { Console.WriteLine("RESULT underLock=" + UI.alerts.Count); lockApp.isAppLockActive = false; SConfirm.isOpen = true; Thread.Sleep(1200); Console.WriteLine("RESULT underQuestion=" + UI.alerts.Count); SConfirm.isOpen = false; Thread.Sleep(1200); }
                 Console.WriteLine("RESULT ok=" + r + " date=" + date());

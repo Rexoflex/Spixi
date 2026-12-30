@@ -1,32 +1,25 @@
-/* ★ photo1a PO-3 / PO-6 (P67 / P68) — the chat media cache's thin glue: the store ENGINE (ChatMediaStoreRules.cs — every
- * rule and its reasons are written there) over the app's own CACHE folder and the app's own account.
- *   root    = Path.Combine(FileSystem.CacheDirectory, "spixi-media1") — C#'s own folder in the app CACHE area (the OS may
- *             clear it at any time: a missing file is a plain miss);
- *   account = the wallet's own primary address (IxianHandler.getWalletStorage().getPrimaryAddress()). No wallet = every
- *             get is a miss and every put / per-chat delete a no-op (wipe needs no account: it removes the whole root).
- * Android only (platformOn): Windows, iOS and Mac keep the old path — there every member returns at once (a miss / a
- * no-op) and touches no disk. SpixiFlags AND-s the two switches (PhotoThumbStore, VoicePeaksStore) with platformOn.
- * ★ review round 1:
- *   F1 — GENERATIONS, no timer: a caller reads generationOf(chat) BEFORE it resolves and decodes a source and hands the
- *        number back with the put (putThumb / putPeaks) and with its memory entry (ifCurrent); a delete that ran in
- *        between — however long ago — moved the number and the put is refused. Every delete moves the number on the
- *        CALLER's thread, before it returns, and clears the registered memory caches after.
- *   F2 — the ORPHAN SWEEP (sweepSoon): once per process, off the caller's thread, the folders no delete path named go —
- *        every folder in the root that is not this account's, and (only when the app's contact list is loaded and NOT
- *        empty) every chat folder whose chat is not in it.
- * ★ review round 2 (G3) + round 6 (m-2): the chat part runs AGAIN whenever the contact list is not the one the last
- *        store call saw (chatMark: the count and an order-free sum — a contact left, or one left and another joined),
- *        and for an EMPTY list only when it is proven: this process read the list with a contact in it, for this
- *        account (chatsSeenOf) — the last contact left. A list that is not loaded, or an empty one that was never read
- *        with a contact in it, sweeps no chat.
- *   F3 — wipeThumbs: the Privacy switch "photo previews" turned OFF removes every kept thumbnail.
- *   F8 — the tree deletes and the header scan run off the caller's thread (the engine: one rename under its lock).
- *   F9 — the harness's doors (harnessOn, harnessChats, harnessSweepArm, deleteSourceNow) are compiled ONLY into
- *        scripts/csh (SPIXI_CSH); the app has no such member.
- * SECURITY (CLAUDE.md ★; docs/contract-photo1a.md § 4): no WebView value reaches this class (the callers pass the page's
- * own friend address, C#'s own message id and a source version built from C#'s own FileInfo / the stored message text);
- * nothing new crosses the bridge; NO log line — there is no line a path, a name, an id or an address could ride.
- * Every member never throws. */
+/* The thin glue of the chat media cache: the store ENGINE (ChatMediaStoreRules.cs, where every rule and its reason
+ * is written) over the app's own CACHE folder and the app's own account.
+ *   root    = Path.Combine(FileSystem.CacheDirectory, "spixi-media1"): C#'s own folder in the app CACHE area (the OS
+ *             may clear it at any time: a missing file is a plain miss);
+ *   account = the wallet's own primary address. No wallet = every get is a miss, and every put and per-chat delete
+ *             does nothing (wipe needs no account: it removes the whole root).
+ * Android only (platformOn): on Windows, iOS and Mac every member returns at once (a miss, or nothing done) and
+ * touches no disk. SpixiFlags AND-s the two switches (PhotoThumbStore, VoicePeaksStore) with platformOn.
+ *   GENERATIONS, no timer: a caller reads generationOf(chat) BEFORE it resolves and decodes a source, and hands the
+ *     number back with the put (putThumb / putPeaks) and with its memory entry (ifCurrent). A delete that ran in
+ *     between moved the number, and the put is refused. Every delete moves the number on the CALLER's thread,
+ *     before it returns, and clears the registered memory caches after.
+ *   THE ORPHAN SWEEP (sweepSoon): off the caller's thread, the folders that no delete path named go: every folder
+ *     in the root that is not this account's, and every chat folder whose chat is not in the contact list (the
+ *     rules for a list that is empty or not loaded stand at the sweep, below).
+ *   wipeThumbs: the Privacy switch "photo previews" turned OFF removes every kept thumbnail.
+ *   The tree deletes and the header scan run off the caller's thread (the engine: one rename under its lock).
+ *   The harness's doors (harnessOn, harnessChats, harnessSweepArm, deleteSourceNow) are compiled ONLY into
+ *     scripts/csh (SPIXI_CSH); the app has no such member.
+ * SECURITY: no WebView value reaches this class (the callers pass the page's own friend address, C#'s own message
+ * id and a source version built from C#'s own FileInfo or the stored message text); nothing new crosses the bridge;
+ * NO log line, so there is no line that a path, a name, an id or an address could ride. No member throws. */
 using IXICore;
 using IXICore.Meta;
 using IXICore.Streaming;
@@ -49,7 +42,7 @@ namespace SPIXI
 
 #if SPIXI_CSH
         /** The harness's door (scripts/csh: ChatMediaStoreTests.cs): run the glue on a platform where platformOn is false.
-         *  ★ F9: compiled only with SPIXI_CSH — the app has no such member. */
+         *  Compiled only with SPIXI_CSH — the app has no such member. */
         internal static bool harnessOn = false;
 
         private static bool active
@@ -104,7 +97,7 @@ namespace SPIXI
             ChatMediaStoreRules? e = engineOf();
             if (e != null)
             {
-                sweepSoon(e);   // ★ F2: the orphan sweep's safe point — a wallet is loaded (once per process; cheap after)
+                sweepSoon(e);   // the safe point of the orphan sweep: a wallet is loaded (once per process; cheap after)
             }
             return e;
         }
@@ -186,7 +179,7 @@ namespace SPIXI
             }
         }
 
-        // ———————————————————————————— the generation (★ review round 1, F1) ————————————————————————————
+        // ———————————————————————————— the generation ————————————————————————————
 
         /** What a caller reads BEFORE it resolves and decodes a source of `chat` — as early as it can: when the job is
          *  made from a row it knows to be there — and hands back with putThumb / putPeaks / ifCurrent. Any delete that
@@ -206,7 +199,7 @@ namespace SPIXI
             try { return engine()?.ifCurrent(textOf(chat), gen, remember) ?? false; } catch (Exception) { return false; }
         }
 
-        /** ★ review round 2 (G6) — the memory entry of ONE message's thumbnail / peaks: as ifCurrent, and refused as well
+        /** The memory entry of ONE message's thumbnail / peaks: as ifCurrent, and refused as well
          *  when the message was deleted (the store remembers it by name) — a job that only starts after the delete keeps
          *  nothing, on disk or in memory. */
         public static bool ifCurrentThumb(Address? chat, string idHex, long gen, Action remember)
@@ -219,7 +212,7 @@ namespace SPIXI
             try { return engine()?.ifCurrent(ChatMediaStoreRules.KindPeaks, textOf(chat), idHex, gen, remember) ?? false; } catch (Exception) { return false; }
         }
 
-        // ———————————————————————————— the 320 px chat thumbnail (PO-3) ————————————————————————————
+        // ———————————————————————————— the 320 px chat thumbnail ————————————————————————————
 
         /** What a memory cache keys this thumbnail by (ChatMediaStoreRules.memoryKey); null = no store here / no wallet. */
         public static string? thumbKeyOf(Address? chat, string idHex, string sourceVersion)
@@ -233,13 +226,13 @@ namespace SPIXI
             try { return engine()?.get(ChatMediaStoreRules.KindThumb, textOf(chat), idHex, sourceVersion); } catch (Exception) { return null; }
         }
 
-        /** `gen` = generationOf(chat) as the caller read it before the decode (★ F1). */
+        /** `gen` = generationOf(chat) as the caller read it before the decode. */
         public static void putThumb(Address? chat, string idHex, string sourceVersion, byte[]? jpeg, long gen)
         {
             try { engine()?.put(ChatMediaStoreRules.KindThumb, textOf(chat), idHex, sourceVersion, jpeg, gen); } catch (Exception) { }
         }
 
-        // ———————————————————————————— a voice message's duration + peaks (PO-6) ————————————————————————————
+        // ———————————————————————————— a voice message's duration + peaks ————————————————————————————
 
         public static string? peaksKeyOf(Address? chat, string idHex, string sourceVersion)
         {
@@ -260,7 +253,7 @@ namespace SPIXI
             }
         }
 
-        /** `gen` = generationOf(chat) as the caller read it before the decode (★ F1). */
+        /** `gen` = generationOf(chat) as the caller read it before the decode. */
         public static void putPeaks(Address? chat, string idHex, string sourceVersion, string? info, long gen)
         {
             try
@@ -291,7 +284,7 @@ namespace SPIXI
 
         /** A chat's history is deleted, the contact is removed, the group is left, a request is declined, the contact's
          *  files are purged. The generation moves and the folder leaves its place before this returns; the tree delete
-         *  runs off the caller's thread (★ F8). */
+         *  runs off the caller's thread. */
         public static void deleteChat(Address? chat)
         {
             if (!active)
@@ -316,7 +309,7 @@ namespace SPIXI
         }
 
 #if SPIXI_CSH
-        /** The harness's door to the same call, the scan on the caller's thread (★ F9: SPIXI_CSH only). */
+        /** The harness's door to the same call, the scan on the caller's thread (SPIXI_CSH only). */
         internal static int deleteSourceNow(string? path)
         {
             if (!active || string.IsNullOrEmpty(path))
@@ -332,7 +325,7 @@ namespace SPIXI
 
         /** Delete all histories / all downloads, the account wipe, the account restore, a NEW account: the whole store
          *  goes — every account's folder. Needs no wallet. Every generation moves and every folder leaves its place before
-         *  this returns; the tree deletes run off the caller's thread (★ F8). */
+         *  this returns; the tree deletes run off the caller's thread. */
         public static void wipe()
         {
             if (!active)
@@ -356,7 +349,7 @@ namespace SPIXI
             clearMemory();
         }
 
-        /** ★ review round 1 (F3) — the Privacy switch "photo previews" went OFF: every kept THUMBNAIL goes (every
+        /** The Privacy switch "photo previews" went OFF: every kept THUMBNAIL goes (every
          *  account), and the memory caches are cleared. The peaks stay: a waveform is not a photo preview, and the switch
          *  does not turn it off. Needs no wallet. The generations move before this returns (a thumbnail that is being
          *  made is not kept); the file deletes run off the caller's thread. */
@@ -370,14 +363,14 @@ namespace SPIXI
             clearMemory();
         }
 
-        // ———————————————————————————— the orphan sweep (★ review round 1, F2) ————————————————————————————
+        // ———————————————————————————— the orphan sweep ————————————————————————————
 
         /* What is still owed, as bits: 1 = the folders in the root that are not this account's · 2 = this account's chat
          * folders whose chat the app does not have. Each part runs once per process — the chat part again whenever the
-         * contact list CHANGED since the last store call (G3 / m-2, below). The safe point: a store call that found a
+         * contact list CHANGED since the last store call (below). The safe point: a store call that found a
          * wallet (engine()) — the first one runs part 1; part 2 waits for a call at which the app's contact list is
-         * loaded AND not empty (FriendList.contactsLoaded, FriendList.friends — an empty list can be a load that failed,
-         * #565 / #584: an empty list that was never seen with a contact in it never empties the store; a user with no
+         * loaded AND not empty (FriendList.contactsLoaded, FriendList.friends — an empty list can be a load that failed:
+         * an empty list that was never seen with a contact in it never empties the store; a user with no
          * contact at all keeps what is there until a delete path or a wipe names it). An EMPTY list sweeps only when it
          * is PROVEN (chatsSeenOf, below). Off the caller's thread; never on the UI thread. */
         private const int SweepOthers = 1, SweepChats = 2;
@@ -385,7 +378,7 @@ namespace SPIXI
         private static int sweepChatTries = 3;   // part 2 is given back at most this often (a list that could not be read)
 
 #if SPIXI_CSH
-        /** The harness's doors (★ F9: SPIXI_CSH only): the app's contact list as address texts (null = not loaded), and
+        /** The harness's doors (SPIXI_CSH only): the app's contact list as address texts (null = not loaded), and
          *  "a new process" for the sweep (armed = false: no sweep runs — the other glue tests keep two accounts in one root). */
         internal static Func<List<string>?>? harnessChats;
         private static bool harnessSweepOff = false;   // harnessSweepArm(false): no sweep at all, not even the re-arm (tests that keep two accounts in one root)
@@ -404,7 +397,7 @@ namespace SPIXI
          *  also on the main thread). `loaded`, `count` (0 = not loaded, or EMPTY) and the returned MARK: 0 = not loaded;
          *  else a number made of the count and an ORDER-FREE sum over the entries (the last 8 bytes of each address — an
          *  address is hash output). It moves when a contact leaves OR joins — also when one left and another joined
-         *  between two store calls (★ review round 6, m-2: the count alone stayed equal there) — and not when the list
+         *  between two store calls (the count alone stays equal there) — and not when the list
          *  is only sorted again. Read without the list's lock: a read that overlaps a change can give a number that is
          *  neither the old nor the new one — then the mark moved, which is all it has to say; the sweep reads the list
          *  again, under its lock (chatsNow). */
@@ -465,19 +458,17 @@ namespace SPIXI
             }
         }
 
-        /* ★ review round 2 (G3 / F-3) + round 6 (m-2): the list's MARK as the last store call saw it. When it MOVED — a
-         * contact, a request or a room left the list (also by a path in a file this batch may not edit: the Chats list's
-         * decline, Core's own removals, the heals, the dev unseed), or one left and another joined — the chat part of the
-         * sweep is owed AGAIN, so that chat's folder goes at this store call and not at the next process start. (A contact
-         * that only joined moves it too: that sweep finds nothing — the sweep, not the mark, says what is an orphan.)
-         * The bit stays owed across a drop to NO contact; whether an empty list may sweep is chatsSeenOf's question. */
+        /* The list's MARK as the last store call saw it. When it MOVED (a contact, a request or a room left the list, by
+         * any path, or one left and another joined), the chat part of the sweep is owed AGAIN, so that chat's folder goes
+         * at this store call and not at the next process start. (A contact that only joined moves it too: that sweep finds
+         * nothing. The sweep, not the mark, says what is an orphan.) The bit stays owed across a drop to NO contact;
+         * whether an empty list may sweep is chatsSeenOf's question. */
         private static long chatMarkSeen = 0;
 
-        /* ★ review round 6 (m-2): the account (its folder name) for which THIS process READ the contact list loaded with at
-         * least one entry (chatsNow, under the list's lock); null = never. Only then is a later "loaded and EMPTY" a
-         * proven list — the last contact left — and the chat sweep runs with an empty keep-set (the last contact's
-         * orphan folder waited for the next process). An empty list in a process that never read a contact, a list that
-         * is not loaded, a list read for another account: never — it sweeps no chat. */
+        /* The account (its folder name) for which THIS process READ the contact list loaded with at least one entry
+         * (chatsNow, under the list's lock); null = never. Only then is a later "loaded and EMPTY" a proven list (the last
+         * contact left), and the chat sweep runs with an empty keep-set. An empty list in a process that never read a
+         * contact, a list that is not loaded, a list read for another account: never; it sweeps no chat. */
         private static volatile string? chatsSeenOf = null;
 
         private static bool chatsSeenFor(ChatMediaStoreRules e)
@@ -487,7 +478,7 @@ namespace SPIXI
 
         /** The chats the app has NOW, as the texts the store names chat folders from (Address.ToString — textOf, the same
          *  call every put and get of a page's friend makes); null = not loaded, or one of them cannot be named: then no
-         *  chat folder is swept. An EMPTY list = loaded, no contact (★ m-2: the caller sweeps with it only when it is
+         *  chat folder is swept. An EMPTY list = loaded, no contact (the caller sweeps with it only when it is
          *  proven — chatsSeenFor). Read as the app reads the list elsewhere: a copy under the list's own lock. */
         private static List<string>? chatsNow()
         {
@@ -573,7 +564,7 @@ namespace SPIXI
                 if (Interlocked.Exchange(ref chatMarkSeen, mark) != mark)
                 {
                     Interlocked.Exchange(ref sweepChatTries, 3);
-                    giveSweepBack(SweepChats);   // ★ G3 / m-2: not the list the last store call saw — a contact may have left it
+                    giveSweepBack(SweepChats);   // not the list that the last store call saw: a contact may have left it
                 }
                 if (Volatile.Read(ref sweepOwed) == 0)
                 {
@@ -597,7 +588,7 @@ namespace SPIXI
                     bool provenEmpty = false;
                     if (chats != null && chats.Count > 0)
                     {
-                        chatsSeenOf = e.accountFolder;   // ★ m-2: this process read the list with a contact in it, for this account
+                        chatsSeenOf = e.accountFolder;   // this process read the list with a contact in it, for this account
                     }
                     else if (chats != null)
                     {

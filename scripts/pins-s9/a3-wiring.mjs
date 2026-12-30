@@ -229,7 +229,7 @@ export default async function (h) {
       }
     }
     const fg = bodyOf(stripCode(rd('Spixi/Meta/SPeerLocalStores.cs')), 'public static void forget(string? peer)');
-    const fgOk = /^\{\s*SAppJoins\.clear\(peer\);\s*SVoicePlayed\.clear\(peer\);\s*SPhotoGroups\.clear\(peer\);\s*if \(peer != null\) SThreads\.forget\(peer\);\s*\}$/.test(fg);
+    const fgOk = /^\{\s*SAppJoins\.clear\(peer\);\s*SVoicePlayed\.clear\(peer\);\s*SPhotoGroups\.clear\(peer\);\s*if \(peer != null\) SThreads\.forget\(peer\);\s*if \(peer != null\) SAvatarHeal\.forget\(peer\);\s*\}$/.test(fg);
     const sw = bodyOf(stripCode(rd('Spixi/Utils/SentSweepOnForget.cs')), 'public static void forget(string? peer)');
     const sweepFirst = /^\{\s*SPeerLocalStores\.forget\(peer\);/.test(sw);   // ★ quotebox2 size re-base: the helper forgets the stores first
     ok(decl >= 7 && paired === decl && all >= 3 && allPaired === all && fgOk && sweepFirst,

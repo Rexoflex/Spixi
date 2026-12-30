@@ -48,12 +48,9 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "setAddress", wallet_to_add);
             }
 #if MACCATALYST
-            /* ★ #993 (M5) DIAGNOSTIC (#294): "paste does nothing in this field" on the Mac. One bool,
-             * no content: does the system pasteboard hold TEXT when the add-contact page opens?
-             * False after the user copied an address = the copy never reached the pasteboard (the
-             * in-app Copy was a no-op on a file:// WKWebView before #993's copyText fallback), not
-             * a paste defect. `hasStrings` is a detection API — it reads no data and shows no
-             * paste-privacy prompt. */
+            /* A diagnostic for "paste does nothing in this field" on the Mac: one bool, no content. Does the
+             * system pasteboard hold TEXT when this page opens? False after a copy = the copy did not reach
+             * the pasteboard. `HasStrings` only detects: it reads no data and shows no paste prompt. */
             try { Logging.info("[M5] add-contact pasteboard hasStrings=" + UIKit.UIPasteboard.General.HasStrings); }
             catch (Exception ex) { Logging.warn("[M5] pasteboard probe failed: " + ex.GetType().Name); }
 #endif
@@ -107,28 +104,24 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:checkAddress:", StringComparison.Ordinal))
             {
-                /* ★ Session T: the body moved to `answerCheckAddress` so the shell-hosted
-                 * copy of this screen asks the identical question. #435(b)'s reasoning is
-                 * preserved there verbatim — report "already a contact" BEFORE the request,
-                 * as a line plus a View contact button, because an address you already know
-                 * is not a failure. */
+                /* The work is in answerCheckAddress, so that the home page, which shows the same screen,
+                 * asks the same question. An address that is a contact already is told BEFORE the request,
+                 * as a line with a "View contact" button: it is not a failure. */
                 answerCheckAddress(this, current_url.Substring("ixian:checkAddress:".Length));
             }
             else if (current_url.StartsWith("ixian:viewcontact:", StringComparison.Ordinal))
             {
-                // #435(b): the "View contact" affordance. Replaces this form with the
-                // contact's own page (same slot, same tag) — the SingleChatPage
-                // precedent (:442). Nothing is sent and nothing is added.
+                // "View contact": this form is replaced by the page of the contact (the same slot, the
+                // same tag). Nothing is sent and nothing is added.
                 string address = current_url.Substring("ixian:viewcontact:".Length);
                 try
                 {
                     Friend? known = FriendList.getFriend(new Address(address));
                     if (known != null)
                     {
-                        // tag/column left at their defaults ON PURPOSE: with `replaces`
-                        // set, pushPageLoaded INHERITS the replaced overlay's slot (the Q1
-                        // fix) — so on a wide window the contact page lands in the SAME
-                        // detail column the form occupied instead of a full-window takeover.
+                        // tag and column stay at their defaults ON PURPOSE: with `replaces` set,
+                        // pushPageLoaded takes the slot of the replaced overlay, so on a wide window the
+                        // contact page comes in the SAME detail column as the form, not over the whole window.
                         pushPageLoaded(new ContactDetails(known, false, null, false), 4000, null, -1, this);
                     }
                 }
@@ -157,14 +150,11 @@ namespace SPIXI
         {
             var scanPage = new ScanPage();
             scanPage.scanSucceeded += HandleScanSucceeded;
-            await hostNav.PushAsync(scanPage, Config.defaultXamarinAnimations);   // #225: root nav
+            await hostNav.PushAsync(scanPage, Config.defaultXamarinAnimations);   // on the root navigation
         }
 
-        /* ★ Session T walk A7: this used to split on ":ixi" alone, so `addr:send:<amount>`
-         * — the third arm of the same closed grammar — reached setAddress with its tail on.
-         * Utils.scanAddressOf answers "where does the address end" instead of "is this the
-         * one tail I thought of", which is the shape of the defect Damir hit in the shell.
-         * The length gate is UNCHANGED and still the only thing that rejects junk here. */
+        /* The address part of the scanned text, by Utils.scanAddressOf (each form of the grammar: addr · addr:ixi ·
+         * addr:send:<amount>). The length test is the only thing here that refuses other text. */
         public void processQRResult(string result)
         {
             string wal = Utils.scanAddressOf(result);
@@ -175,23 +165,10 @@ namespace SPIXI
             }
         }
 
-        /* ★★ Session T — ONE TRUTH FOR "SEND A CONTACT REQUEST".
-         * The body below used to live inside onRequest, on this page. The home shell now
-         * hosts the same screen in ITS OWN WebView (no page push, no cold Chromium boot —
-         * Damir reported the stutter twice), so two hosts run this logic and it must not
-         * be copied. Same pattern as `BackupPage.backupAccount()` forwarding to
-         * `SettingsPage` (#243/S15): the core lives with the page that owns the domain,
-         * and every host forwards to it.
-         *
-         * ★ IT RETURNS AN OUTCOME INSTEAD OF ALERTING, and that is the point. This page
-         * answers a rejection with a native alert and a pop; the shell-hosted screen has
-         * no page to pop and cannot see an alert, so it needs the verdict as data. The
-         * old comment in `contact_new.html` says so — it arms a 6-SECOND timer and then
-         * guesses ("If nothing happened, that address may already be a contact or
-         * invalid"), because C# returns silently on three of four paths. That guess is a
-         * wedge, it was logged as a BE fix that never came, and hosting the screen in the
-         * shell is what finally forces the honest answer.
-         * ⚠ The presentation stays with each host. Nothing here alerts, pops or pushes. */
+        /* The one place that sends a contact request. Two hosts run it: this page, and the home page, which shows
+         * the same screen in its own WebView. It RETURNS AN OUTCOME and does not alert, pop or push: this page
+         * answers a refusal with a native alert and a pop, and the home page has no page to pop, so it needs the
+         * result as data. The presentation stays with each host. */
         public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact, RemoveRefused, RemoveFailed }
 
         /* `addAgain` (SAddAgain, after a native yes): the stored entry the user confirmed. It is removed by the app's own Remove of
@@ -209,11 +186,9 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.error("Invalid address format: " + ex.GetType().Name);   // ★ Sweep G-3: NOT ex.Message —
-                // Ixian-Core's Address constructor formats the whole base58 token into its
-                // exception text, and ixian.log is rendered by DevPage and shared in one tap.
-                // Exposed by Session T: an outer try used to hide the second of these two
-                // sites from gate 18's brace-match, so the leak was latent rather than absent.
+                Logging.error("Invalid address format: " + ex.GetType().Name);   // the type, NOT ex.Message:
+                // the exception text of Ixian-Core's Address constructor holds the whole address, and ixian.log
+                // can be shared.
                 return AddContactOutcome.InvalidAddress;
             }
 
@@ -229,11 +204,11 @@ namespace SPIXI
                 if (old_friend.pendingDeletion)
                 {
                     FriendList.removeFriend(old_friend);
-                    SReactionFlags.clear(old_friend.walletAddress?.ToString());    // #46 r1 A-M3 (#1148 (4)): the re-added contact starts without the old heart
-                    SAppDeclines.clear(old_friend.walletAddress?.ToString());   // ★ S8 r4
-                    SentSweepOnForget.forget(old_friend.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
-                    CoreMessageWriter.arrivals.forgetAddress(old_friend.walletAddress.ToString());   // ★ P0 #1155: the re-added contact starts with no kept arrival
-                    SNotificationPrefs.forgetContact(old_friend.walletAddress?.ToString());   // ★ S15 (O-06, #1293): the re-added contact starts unmuted
+                    SReactionFlags.clear(old_friend.walletAddress?.ToString());    // the contact that is added again starts without the old heart
+                    SAppDeclines.clear(old_friend.walletAddress?.ToString());   // and without its declined app invites
+                    SentSweepOnForget.forget(old_friend.walletAddress?.ToString());   // the joined rows, the played clips and the photo groups leave with it too
+                    CoreMessageWriter.arrivals.forgetAddress(old_friend.walletAddress.ToString());   // and with no kept arrival
+                    SNotificationPrefs.forgetContact(old_friend.walletAddress?.ToString());   // and not muted
                     UIHelpers.shouldRefreshContacts = true;
                 }
                 else if (addAgain != null && ReferenceEquals(old_friend, addAgain))
@@ -264,11 +239,11 @@ namespace SPIXI
             if (friend != null)
             {
                 friend.save();
-                SRequestIgnore.remove(recipient_address.ToString());   // ★ #985 (r3): the user's own request is their latest word — take it off the ignore list BEFORE the send (a throwing send must not leave it listed)
+                SRequestIgnore.remove(recipient_address.ToString());   // the user's own request is their latest word: take the address off the ignore list BEFORE the send (a send that throws must not leave it listed)
 
                 StreamProcessor.sendContactRequest(friend);
 
-                HomePage.writeRequestSentMarker(recipient_address);   // #572 ①: the marker must not count as unread
+                HomePage.writeRequestSentMarker(recipient_address);   // the "request sent" marker of the chat; it must not count as unread
 
                 UIHelpers.shouldRefreshContacts = true;
             }
@@ -276,10 +251,8 @@ namespace SPIXI
             return friend == null && addAgain != null ? AddContactOutcome.RemoveFailed : AddContactOutcome.Sent;   // add again: no request went out
         }
 
-        /* ★ Session T — the same three checks the request itself makes, as a QUESTION.
-         * `ixian:checkAddress:` used to be answered only here. The shell-hosted screen
-         * asks the identical question, so the answer comes from one place: this page and
-         * the home shell can never disagree about what a request would do. */
+        /* The same tests that the request itself makes, as a QUESTION (ixian:checkAddress:). This page and the
+         * home page both ask here, so they cannot disagree about what a request would do. */
         public static void answerCheckAddress(SpixiContentPage page, string address)
         {
             SAddAgain.forgetOffer(page);   // every answer replaces the page's last offer of "Add again"
@@ -324,17 +297,15 @@ namespace SPIXI
                         routing.ToString(), known.nickname == null ? "" : known.nickname, address);
                     return;
                 }
-                // ★ CO4 (Session AD): the string we were ASKED about, echoed back (the
-                // onKnownAddress grammar) so a slow answer for A cannot show ✓ on B.
+                // The string that we were ASKED about, sent back (as onKnownAddress does), so that a slow
+                // answer for A cannot show ✓ on B.
                 Utils.sendUiCommand(page, "onValidAddress", address);
             }
             catch (Exception ex)
             {
-                Logging.error("Invalid address format: " + ex.GetType().Name);   // ★ Sweep G-3: NOT ex.Message —
-                // Ixian-Core's Address constructor formats the whole base58 token into its
-                // exception text, and ixian.log is rendered by DevPage and shared in one tap.
-                // Exposed by Session T: an outer try used to hide the second of these two
-                // sites from gate 18's brace-match, so the leak was latent rather than absent.
+                Logging.error("Invalid address format: " + ex.GetType().Name);   // the type, NOT ex.Message:
+                // the exception text of Ixian-Core's Address constructor holds the whole address, and ixian.log
+                // can be shared.
             }
         }
 
@@ -348,15 +319,13 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                // unchanged: this page has always swallowed an unexpected failure and
-                // fallen through to the pick/pop below.
+                // This page swallows a failure that is not expected and goes on to the pick or the pop
+                // below, as for a sent request.
                 outcome = AddContactOutcome.Sent;
             }
 
-            /* ★ CO3 (Session AD): every refusal ANSWERS the shell — `onRequestResult("0",
-             * msg)`, the push HomePage's in-shell host has answered with since Session T —
-             * so the Send button un-latches on the verdict instead of a 6 s guess. The
-             * native alert stays: it is the page's own surface. */
+            /* Each refusal ANSWERS the page with onRequestResult("0", msg), so that its Send button is free
+             * again at the result. The native alert stays: it is this page's own way to tell the user. */
             if (outcome == AddContactOutcome.InvalidAddress)
             {
                 Utils.sendUiCommand(this, "onRequestResult", "0", SpixiLocalization._SL("global-invalid-address-text"));

@@ -31,7 +31,7 @@ namespace SPIXI
 
         public int channel = 0;
 
-        /* ★ S9 (#1244, CONTRACT §1d — 🟡 wire, BE ask): THE PHOTO-GROUP TRAILER. One pick = one group: the sender tags each
+        /* THE PHOTO-GROUP TRAILER. One pick = one group: the sender tags each
          * file of the pick with the same group id, its index, the count and the caption message's id. Written AFTER
          * `channel` and only for a file of a group (a plain file's header is byte-for-byte the old one). An OLD reader
          * (0e85a4b8 FileTransfer(byte[]) and Core's FileHeaderMessage) reads sequentially and ignores the trailing bytes;
@@ -88,7 +88,7 @@ namespace SPIXI
                         fileSize = reader.ReadUInt64();
 
                         int data_length = reader.ReadInt32();
-                        /* ★ S9 #46 r1 NIT: the preview length is the PEER's — a preview above PhotoRules.MaxPreviewBytes is
+                        /* The preview length is the PEER's — a preview above PhotoRules.MaxPreviewBytes is
                          * skipped unread (never allocated); a length past the end of the header throws (the catch below). No
                          * sender sets a preview (0e85a4b8 and this app write 0), so nothing real is lost. */
                         if (PhotoRules.previewLengthOk(data_length))
@@ -117,7 +117,7 @@ namespace SPIXI
             }
         }
 
-        /** ★ S9 (#1244): the optional group trailer — read in its own try (a malformed trailer never spoils the header), kept
+        /** The optional group trailer — read in its own try (a malformed trailer never spoils the header), kept
          *  only when valid; anything else leaves the file ungrouped. A fixed-word log, no value. */
         private void readGroupTrailer(BinaryReader reader)
         {
@@ -176,7 +176,7 @@ namespace SPIXI
 
                     writer.Write(channel);
 
-                    // ★ S9 (#1244): the group trailer — only for a file of a valid group (see the fields above)
+                    // The group trailer — only for a file of a valid group (see the fields above)
                     if (groupId.Length > 0 && PhotoRules.trailerOk(groupId, groupIndex, groupCount, captionId))
                     {
                         writer.Write(groupId);
@@ -249,66 +249,39 @@ namespace SPIXI
 
         public static string downloadsPath = "Downloads";
 
-        /* Q1-② (#267) + security-review MAJOR (`..`-traversal on downloads open/
-         * delete): resolve a WEBVIEW-SUPPLIED file NAME against the Downloads root.
-         * Returns the full path only when the name is a plain leaf that stays
-         * inside the root; anything else (empty, separators, "..", rooted input,
-         * or a canonical path escaping the root) → null. Shared by SettingsPage
-         * (openDownload/deleteDownload) and DownloadsPage (open/delete) so the
-         * guard lives ONCE.
-         *
-         * ★ handover sweep O-39 (#772): THE LAST SENTENCE USED TO SAY "C# names its own
-         * paths (CLAUDE.md ground rule)", WHICH IS THE OPPOSITE OF WHAT THIS FUNCTION DOES.
-         * Accepting a name the WebView supplied is this function's entire purpose. A comment
-         * that states an invariant the code does not enforce is a defect by this project's own
-         * rule, so here is the contract the code actually keeps:
-         *
-         *   NO WebView-supplied string is ever used as a PATH. A WebView-supplied LEAF NAME is
-         *   accepted, and only through this function, which resolves it against a root C# owns
-         *   and refuses on any escape.
-         *
-         * What the guard PROVES about the name it returns a path for, in order:
-         *   · it contains no ".." anywhere, no '/' and no '\';
-         *   · `Path.IsPathRooted` is false, so it names no drive and no share;
-         *   · it is its own `Path.GetFileName`, so it carries no directory part at all;
-         *   · it contains no character from `Path.GetInvalidFileNameChars()` — on Windows that
-         *     set includes ':', which also kills an alternate-data-stream name;
-         *   · and after `Path.GetFullPath`, the result still begins with the Downloads root
-         *     followed by a separator, so a canonical form that escapes is refused as well.
-         * Every one of those refuses rather than admits, and the catch returns null too, so a
-         * name this function cannot resolve never reaches a filesystem call.
-         *
-         * ⚠ WHAT IT DOES NOT PROVE. It says nothing about how the file got its name at
-         * RECEIVE time (`transfer.fileName` off the wire — be-cutover S16), and it does not
-         * decide whether opening the file is safe, only which file is named. */
+        /* Resolve a WEBVIEW-SUPPLIED file NAME against the Downloads root. Returns the full path only when the name
+         * is a plain leaf that stays inside the root; anything else (empty, separators, "..", rooted input, or a
+         * canonical path that leaves the root) → null. Shared by SettingsPage and DownloadsPage (open / delete), so
+         * the guard stands ONCE. The contract: NO WebView-supplied string is ever used as a PATH; a WebView-supplied
+         * LEAF NAME is accepted, and only through this function.
+         * What the guard proves about the name, in order: no ".." anywhere, no '/' and no '\'; `Path.IsPathRooted` is
+         * false; it is its own `Path.GetFileName`; no character of `Path.GetInvalidFileNameChars()` (on Windows that
+         * set holds ':', so an alternate-data-stream name is refused too); and after `Path.GetFullPath` the result
+         * still begins with the Downloads root and a separator. Each test refuses, and the catch returns null too.
+         * It says WHICH file is named; it does not say whether it is safe to open that file. */
         public static string resolveDownloadPath(string file_name)
         {
             if (string.IsNullOrEmpty(file_name)) return null;
-            // Q1 review (#266/#267 loop): the name must be a plain LEAF. Two cheap additions
-            // to the existing rejects: (a) it must be its own Path.GetFileName (any directory
-            // part at all → reject), and (b) it must contain no invalid file-name character —
-            // on Windows that set includes ':', which kills an alternate-data-stream name
-            // ("file.txt:secret") that the separator checks alone would let through. Both are
-            // fail-closed and cannot reject a name that a real download could carry.
+            // The name must be a plain LEAF: (a) it is its own Path.GetFileName (any directory part → refused), and
+            // (b) it holds no invalid file-name character (on Windows that set holds ':', the mark of an
+            // alternate-data-stream name). Both fail closed, and neither refuses a name that a real download can have.
             if (file_name.Contains("..")
                 || file_name.IndexOfAny(new char[] { '/', '\\' }) != -1
                 || Path.IsPathRooted(file_name)
                 || !string.Equals(Path.GetFileName(file_name), file_name, StringComparison.Ordinal)
                 || file_name.IndexOfAny(Path.GetInvalidFileNameChars()) != -1)
             {
-                Logging.error("Rejected download file name from WebView (len={0})", file_name.Length);   // ★ #1107 gate: the shape, never the peer-chosen name
+                Logging.error("Rejected download file name from WebView (len={0})", file_name.Length);   // the shape, never the peer-chosen name
                 return null;
             }
             try
             {
-                // Q1 review (#266/#267 loop): anchor the root without a trailing separator — a
-                // downloadsPath that ends in one would make the root + separator re-check below
-                // reject every legitimate file.
+                // The root without a trailing separator: with one, the "root + separator" test below would refuse every file.
                 string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(downloadsPath));
                 string full = Path.GetFullPath(Path.Combine(root, file_name));
                 if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 {
-                    Logging.error("Rejected download path escaping the Downloads root (len={0})", file_name.Length);   // ★ #1107 gate: the shape, never the name
+                    Logging.error("Rejected download path escaping the Downloads root (len={0})", file_name.Length);   // the shape, never the name
                     return null;
                 }
                 return full;
@@ -319,7 +292,7 @@ namespace SPIXI
             }
         }
 
-        /* ★ CH3 (Session AD): is a FULL path a file INSIDE the Downloads root? The
+        /* Is a FULL path a file INSIDE the Downloads root? The
          * containment leg of resolveDownloadPath, split out so the media purge (SContacts.
          * collectReceivedMedia) can ask it about a path C# WROTE at receive time
          * (FriendMessage.filePath, set at TransferManager.completeFileTransfer) — that path is
@@ -331,7 +304,7 @@ namespace SPIXI
         {
             if (string.IsNullOrEmpty(full_path)) return false;
             // a RELATIVE path would resolve against the process's current directory, which can
-            // itself sit inside the root — refuse it before GetFullPath gets to guess (#772)
+            // itself sit inside the root — refuse it before GetFullPath gets to guess
             if (!Path.IsPathRooted(full_path)) return false;
             try
             {
@@ -362,14 +335,14 @@ namespace SPIXI
             tm_thread.Start();
         }
 
-        /* ★ S10 F7 (#1254): a received file's part file showed in Downloads ("incoming-….ixipart") while it downloaded, and
-         * an interrupted one stayed there for ever (an incoming transfer lives in memory only — nothing resumes it after a
-         * restart). The part files live in Downloads/.partial now (the Downloads list reads the root only); at start:
-         *   · ONCE (★ #46 r1 M2 — a legacy migration, recorded by .partial/.root-swept): every ROOT file whose leaf is C#'s
-         *     part-file shape (S10FixRules.isPartLeaf — the pre-S10 location) goes. Once only, because the root holds the
+        /* The part file of a download ("incoming-….ixipart") lives in Downloads/.partial (the Downloads list reads the
+         * root only). An incoming transfer lives in memory only, so nothing resumes an interrupted one after a
+         * restart, and its part file would stay. At start:
+         *   · ONCE (recorded by .partial/.root-swept): every ROOT file whose leaf is C#'s
+         *     part-file shape (S10FixRules.isPartLeaf: the old location) goes. Once only, because the root holds the
          *     user's received files; a received file can no longer carry that shape anyway (S10FixRules.finalLeaf);
          *   · every PART file (isPartLeaf) in .partial older than 24 h (S10FixRules.partialDeletes) goes.
-         * ★ #46 r1 (N1): a .partial that is a symlink / junction is never followed (S10FixRules.isReparse) — nothing in it is
+         * A .partial that is a symlink / junction is never followed (S10FixRules.isReparse) — nothing in it is
          * deleted and no marker is written. Leaf-named inside C#'s own folders (never a WebView-supplied name). Fixed words
          * only in the log. Never throws. */
         private static void sweepPartFiles()
@@ -408,7 +381,7 @@ namespace SPIXI
             }
         }
 
-        /** ★ #46 r1 (M3): Delete downloads (SettingsPage.onDeleteDownloads, after resetIncomingTransfers) — every part file
+        /** Delete downloads (SettingsPage.onDeleteDownloads, after resetIncomingTransfers) — every part file
          *  in .partial goes too. Returns the count. Never throws. */
         public static int deleteAllPartFiles()
         {
@@ -451,7 +424,7 @@ namespace SPIXI
 
         public static void onUpdate()
         {
-            sweepPartFiles();   // ★ S10 F7 (#1254): at start, on this thread (off the UI thread); never throws
+            sweepPartFiles();   // At start, on this thread (off the UI thread); never throws
             try
             {
                 while (running)
@@ -495,7 +468,7 @@ namespace SPIXI
                 }
                 outgoingTransfers.Clear();
             }
-            rearmClaims.clear();   // ★ S16 (#1311 (c)): a restarted manager may re-arm every unfinished sent file once again
+            rearmClaims.clear();   // A restarted manager may re-arm every unfinished sent file once again
             rearmLogged.clear();
 
             resetIncomingTransfers();
@@ -556,12 +529,10 @@ namespace SPIXI
             return transfer;
         }
 
-        // #334 (Damir ask: cancel a sent-but-unaccepted file): sender-side abort —
-        // dispose + drop the outgoing transfer and its packet log so a late Accept
-        // finds nothing to serve (the same posture as a sender restart; the peer's
-        // requestFileData loop then idles out). The DURABLE retraction rides the
-        // message delete (no fileCancel protocol code exists — BE row; the peer's
-        // row resurrect on reopen = the known C16 limitation).
+        // Cancel a file that was sent and not accepted yet (the sender's side): dispose and drop the outgoing
+        // transfer and its packet log, so that a late Accept finds nothing to serve (as after a restart of the
+        // sender; the peer's requestFileData loop then idles out). There is no "file cancelled" protocol code:
+        // the peer learns of it only through the delete of the message.
         public static void removeOutgoingTransfer(string uid)
         {
             if (uid == null || uid == "")
@@ -586,10 +557,10 @@ namespace SPIXI
 
         public static FileTransfer prepareIncomingFileTransfer(FileTransfer transfer)
         {
-            /* ★ S9 A-9 (#1244 / #1245, CONTRACT §1f): an offer above PhotoRules.MaxReceiveBytes (100 MB) is refused here, before
+            /* An offer above PhotoRules.MaxReceiveBytes (100 MB) is refused here, before
              * anything is created or SetLength reserves the space (acceptFile keeps a second check). The caller treats null
              * as "not accepted" (SingleChatPage.onAcceptFile). Fixed words only. */
-            if (transfer == null || transfer.fileSize > (ulong)PhotoRules.MaxReceiveBytes)   // ★ S10 P2 (#1254): the receive cap = the largest tier (100 MB)
+            if (transfer == null || transfer.fileSize > (ulong)PhotoRules.MaxReceiveBytes)   // The receive cap = the largest tier (100 MB)
             {
                 Logging.warn("File offer refused: above the size cap");
                 return null;
@@ -604,7 +575,7 @@ namespace SPIXI
                 incomingTransfers.Add(transfer);
             }
 
-            Logging.info("File Transfer Size: {0}", transfer.fileSize);   // ★ S9 A-6: the size only — the name is the peer's
+            Logging.info("File Transfer Size: {0}", transfer.fileSize);   // The size only — the name is the peer's
 
             return transfer;
         }
@@ -705,7 +676,7 @@ namespace SPIXI
                     fp = packet_number * 100 / totalPackets;
                 }
 
-                chat_page.updateFile(uid, fp.ToString(), complete, transfer.channel);   // ★ #1166 A-N4: the transfer's own channel
+                chat_page.updateFile(uid, fp.ToString(), complete, transfer.channel);   // The transfer's own channel
             }
 
             return true;
@@ -802,8 +773,8 @@ namespace SPIXI
         }
 
 
-        /* ★ S16 (#1311 (c)): the unfinished-sent-file re-arm (SpixiLocalStorageCallbacks) runs ONCE per transfer id per session —
-         * it ran on every message load and re-opened / re-failed the same file (1 436 error lines in 3.5 h). claimRearm is true
+        /* The unfinished-sent-file re-arm (SpixiLocalStorageCallbacks) runs ONCE per transfer id per session: a
+         * message load must not open the same file again. claimRearm is true
          * only the first time for an id; hasOutgoing is the EXACT id under the list lock (getOutgoingTransfer below is a
          * substring match, unlocked). The claims clear with the outgoing list at the manager's stop cleanup (onUpdate). */
         private static readonly S16FixRules.RearmLedger rearmClaims = new S16FixRules.RearmLedger();
@@ -813,7 +784,7 @@ namespace SPIXI
             return rearmClaims.claim(uid);
         }
 
-        /* ★ S16 #46 r1 (R3 m1): a re-arm that failed — the claim is KEPT only when the source is gone (a retry cannot help) and
+        /* A re-arm that failed — the claim is KEPT only when the source is gone (a retry cannot help) and
          * released on any other failure (the next message load tries again); true = write the error line (once per id, the
          * second ledger). S16FixRules.rearmFailure. */
         private static readonly S16FixRules.RearmLedger rearmLogged = new S16FixRules.RearmLedger();
@@ -870,10 +841,10 @@ namespace SPIXI
             
             if(incoming && transfer.fileName != null && transfer.fileName != "")
             {
-                /* ★ S9 A-6 (#1245, CONTRACT §1f): the stored name is the peer's name SANITIZED (PhotoRules.SafeFileName — a
+                /* The stored name is the peer's name SANITIZED (PhotoRules.SafeFileName — a
                  * plain leaf on every OS) and C# chooses the final path: Downloads/<safe name>, a collision → "<name> (n)<ext>".
                  * The result is re-checked against the Downloads root before the move (fail-closed). */
-                string safe_name = S10FixRules.finalLeaf(PhotoRules.SafeFileName(transfer.fileName));   // ★ S10 #46 r1 (M2): never a part-file leaf
+                string safe_name = S10FixRules.finalLeaf(PhotoRules.SafeFileName(transfer.fileName));   // Never a part-file leaf
                 string final_file_path = Path.Combine(downloadsPath, safe_name);
                 int instance_num = 0;
                 while (File.Exists(final_file_path) && instance_num < 10000)
@@ -919,7 +890,7 @@ namespace SPIXI
                 }
             }
 
-            /* ★ S9 #46 r4: the row of THIS direction only — a peer's offer that reuses MY transfer id must never complete (and
+            /* The row of THIS direction only — a peer's offer that reuses MY transfer id must never complete (and
              * re-path) my sent row, and the reverse (my Sent copy would stop being named and the sweep would delete it). */
             FriendMessage? fm = chat_friend.getMessages(transfer.channel)?.Find(x => x.transferId == uid && x.localSender != incoming);
             if (fm == null)
@@ -935,7 +906,7 @@ namespace SPIXI
             var chat_page = Utils.getChatPage(chat_friend);
             if (chat_page != null)
             {
-                chat_page.updateFile(uid, "100", true, transfer.channel);   // ★ #1166 A-N4: the transfer's own channel (it has left the lists by now)
+                chat_page.updateFile(uid, "100", true, transfer.channel);   // The transfer's own channel (it has left the lists by now)
             }
         }
 
@@ -1008,7 +979,7 @@ namespace SPIXI
                     {
                         fp = (packet_number - 1) * 100 / totalPackets;
                     }
-                    chat_page.updateFile(uid, fp.ToString(), false, transfer.channel);   // ★ #1166 A-N4
+                    chat_page.updateFile(uid, fp.ToString(), false, transfer.channel);
                 }
             }
         }
@@ -1026,7 +997,7 @@ namespace SPIXI
                 if (transfer == null)
                     return;
 
-                /* ★ S10 #46 r2 (m-6): already accepted (its part file is open) → nothing: no second part file, no second
+                /* Already accepted (its part file is open) → nothing: no second part file, no second
                  * acceptFile to the peer (a double tap, "Download all" over a started photo). */
                 if (transfer.fileStream != null)
                 {
@@ -1034,10 +1005,10 @@ namespace SPIXI
                     return;
                 }
 
-                Logging.info("Accepting file");   // ★ S9 A-6: fixed words — the name is the peer's
+                Logging.info("Accepting file");   // Fixed words — the name is the peer's
 
-                // ★ S9 A-9 (#1245): the belt behind prepareIncomingFileTransfer — never reserve more than the cap
-                if (transfer.fileSize > (ulong)PhotoRules.MaxReceiveBytes)   // ★ S10 P2 (#1254)
+                // The belt behind prepareIncomingFileTransfer — never reserve more than the cap
+                if (transfer.fileSize > (ulong)PhotoRules.MaxReceiveBytes)
                 {
                     Logging.warn("File accept refused: above the size cap");
                     lock (incomingTransfers)
@@ -1049,8 +1020,8 @@ namespace SPIXI
 
                 transfer.lastTimeStamp = Clock.getTimestamp();
 
-                // ★ S9 A-6 (#1245): the part file is C#'s own name (never the peer's name or uid in a path)
-                // ★ S10 F7 (#1254): …in Downloads/.partial (created on demand) — completeFileTransfer moves it into the root
+                // The part file is C#'s own name (never the peer's name or uid in a path)
+                // …in Downloads/.partial (created on demand) — completeFileTransfer moves it into the root
                 string partialDir = Path.Combine(downloadsPath, S10FixRules.PartialFolder);
                 Directory.CreateDirectory(partialDir);
                 transfer.filePath = Path.Combine(partialDir, PhotoRules.partFileName(Guid.NewGuid().ToString("N")));

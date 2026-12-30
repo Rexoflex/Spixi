@@ -1,4 +1,4 @@
-// gen <old file> <new file> <class name> <out dir> [<file with text constants> …]
+// gen <old file> <new file> <class name> <out dir> [<file with text constants> …] [--words <rule file that the run compiles as it is> …]
 // Writes Old.cs and New.cs (the REAL onNavigating of each side; the work of each word replaced by a call that records its number), Words.cs (every
 // text of the tests of both sides), Consts.cs, and bodies.txt (the work of each word, before against now, by the compiler's tokens; and every other
 // member of the class).
@@ -52,10 +52,16 @@ static class Gen
         foreach (Side s in new[] { old, now })
             foreach (var c in s.chain)
                 foreach (var lit in c.test.DescendantNodes().OfType<LiteralExpressionSyntax>().Where(l => l.IsKind(SyntaxKind.StringLiteralExpression))) words.Add(lit.ToString());
-        File.WriteAllText(Path.Combine(dir, "Words.cs"), "using SPIXI;\npublic static class Words { public static readonly string[] All = { " + string.Join(", ", words) + " }; public const int OldCount = " + (old.chain.Count - 1) + ", NewCount = " + (now.chain.Count - 1) + "; }\n");
+        // a test can name a text constant of a real rule file (S17Rules.TopSurfacePrefix) or call its method (S17Rules.isDoneVerb): its texts are words too
+        foreach (string real in a.SkipWhile(x => x != "--words").Skip(1))
+            foreach (FieldDeclarationSyntax f in CSharpSyntaxTree.ParseText(File.ReadAllText(real)).GetRoot().DescendantNodes().OfType<FieldDeclarationSyntax>().Where(f => f.Modifiers.Any(SyntaxKind.ConstKeyword) && f.Declaration.Type.ToString() == "string"))
+                foreach (var v in f.Declaration.Variables) if (v.Initializer?.Value is LiteralExpressionSyntax lit && lit.IsKind(SyntaxKind.StringLiteralExpression)) words.Add(lit.ToString());
+        File.WriteAllText(Path.Combine(dir, "Words.cs"), "using SPIXI;\npublic static class Words { public static readonly string[] All = { " + string.Join(", ", words) + " }; public const int OldCount = " + (old.chain.Count - 1) + ", NewCount = " + (now.chain.Count - 1) + "; }\n"
+            + "namespace OldSide { public partial class " + a[2] + " : PageStub { } }\nnamespace NewSide { public partial class " + a[2] + " : PageStub { } }\n"
+            + "public static class Sides { public static PageStub Old() => new OldSide." + a[2] + "(); public static PageStub New() => new NewSide." + a[2] + "(); }\n");
         // the text constants of the other files that a test can name: copied with their values, so that the run needs only the values
         var consts = new StringBuilder("namespace SPIXI {\n");
-        foreach (string extra in a.Skip(4))
+        foreach (string extra in a.Skip(4).TakeWhile(x => x != "--words"))
             foreach (ClassDeclarationSyntax c in CSharpSyntaxTree.ParseText(File.ReadAllText(extra)).GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
             {
                 var fields = c.Members.OfType<FieldDeclarationSyntax>().Where(f => f.Modifiers.Any(SyntaxKind.ConstKeyword) && f.Modifiers.Any(SyntaxKind.PublicKeyword) && f.Declaration.Type.ToString() == "string"
@@ -78,7 +84,7 @@ static class Gen
             else if (i < old.chain.Count - 1 && body2.Statements.Count == 1 && body2.Statements[0] is ExpressionStatementSyntax es && es.Expression is InvocationExpressionSyntax inv && inv.Expression is IdentifierNameSyntax id
                 && inv.ArgumentList.Arguments.Count <= 1 && inv.ArgumentList.Arguments.All(x => x.NameColon == null && x.RefKindKeyword.IsKind(SyntaxKind.None))
                 && methods.TryGetValue(id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, out var m) && m.Body != null
-                && !was.ContainsKey("method " + id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count) && m.ReturnType.ToString() == "void" && !m.Modifiers.Any(SyntaxKind.AsyncKeyword)
+                && !was.ContainsKey("method " + id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count) && m.ReturnType.ToString() == "void" && !m.Modifiers.Any(SyntaxKind.AsyncKeyword) && m.AttributeLists.Count == 0
                 && m.ParameterList.Parameters.All(p => p.Type!.ToString() == "string" && p.Modifiers.Count == 0 && p.Default == null))
             {
                 string key = id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, after = Inner(m.Body), note = "";
@@ -145,6 +151,10 @@ static class Gen
         if (Toks(old.cls.WithMembers(default)) != Toks(now.cls.WithMembers(default))) { sb.AppendLine("CHANGED: the head of the class"); bad++; }
         string outer(Side s) => Toks(s.cls.SyntaxTree.GetRoot().DescendantTokens().Where(t => !s.cls.Span.Contains(t.Span)));
         if (outer(old) != outer(now)) { sb.AppendLine("CHANGED: the file outside the class"); bad++; } else sb.AppendLine("the file outside the class: the same tokens");
+        // no symbol is defined in this parse, so the code under an #if is text to it: that text (as tokens) and every directive, in their order
+        string dark(Side s) => string.Join(" | ", s.cls.SyntaxTree.GetRoot().DescendantTrivia(descendIntoTrivia: true).Where(t => t.IsKind(SyntaxKind.DisabledTextTrivia) || t.IsDirective)
+            .Select(t => t.IsDirective ? Toks(t.GetStructure()!.DescendantTokens()) : Toks(SyntaxFactory.ParseTokens(t.ToFullString()).Where(x => !x.IsKind(SyntaxKind.EndOfFileToken)))));
+        if (dark(old) != dark(now)) { sb.AppendLine("CHANGED: a token under an #if, or a directive"); bad++; } else sb.AppendLine("the code under an #if, and the directives: the same tokens");
         sb.AppendLine(bad == 0 ? "BODIES EQUAL" : "BODIES NOT EQUAL (" + bad + ")");
         File.WriteAllText(Path.Combine(dir, "bodies.txt"), sb.ToString());
         Console.Write(sb.ToString());

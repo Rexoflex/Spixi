@@ -149,8 +149,12 @@ img, svg { display: block; max-width: 100%; }
 .t-body-sm { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); letter-spacing: var(--tracking-body-sm); }
 .t-body-xs { font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs); letter-spacing: var(--tracking-body-xs); }
 
-/* Balance figures (DECISIONS.md #21) */
-.u-tabular { font-feature-settings: "tnum" 1; }
+/* Digits of one width stand only where a number runs or is typed: in some phone fonts they are a set of their own, wide, the 1
+   with a foot. A rule beside its text: the percent on a picture (media-bubble.css), the table of an agent (agent.css). */
+.c-callbar__state, .c-callscreen__state,
+.c-composer__rec-time, .c-composer__rec-hint, .c-composer__counter, .c-voice__time,
+.c-scanprog__pct, .c-scanring__label, .c-fbubble[data-state="progress"] .c-fbubble__meta, .c-settings-appearance__val,
+.c-amount__row, .c-tipsheet__custom { font-variant-numeric: tabular-nums; }
 
 /* The hover of a small text or icon button that has none of its own: a wash over whatever ground it has, for a mouse only. The
    class stands on the element beside its own class; `:root` puts the wash over a ground that a longer selector sets. */

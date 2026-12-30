@@ -21,9 +21,10 @@
 /* In a 1:1 chat the shared items stand after the danger card, with a little more space. */
 .c-chat-info__body > .c-chat-info__danger + .c-shared { margin-block-start: var(--spacing-12); }
 
-/* Grouped sections: a transparent __group with the label outside, and one __card that holds the rows. No shadow
-   and no outline: the tone of the card carries it. The card clips, so that the washes of its full-width rows
-   end at its corners. It assigns --surface-input again, because an input has the colour of a card. */
+/* Grouped sections: a transparent __group with the label outside, and one __card that holds the rows. The
+   ground, the light and the shadow of the card come from the glass rule at the end of this file. The card
+   clips, so that the washes of its full-width rows end at its corners. It assigns --surface-input again,
+   because an input has the colour of a card. */
 .c-chat-info__group {
   display: flex;
   flex-direction: column;

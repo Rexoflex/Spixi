@@ -226,7 +226,7 @@
   flex: none;
   transition: filter var(--duration-100) var(--easing-standard);
 }
-/* A shade of 25 % under the gradient keeps the small white label at 4.5:1 or more. */
+/* A shade of 25 % over the gradient keeps the small white label at 4.5:1 or more. */
 .c-fbubble__icon { background: var(--tile-shade), var(--disc-grad-neutral); }
 .c-fbubble__icon[data-kind="pdf"]     { background: var(--tile-shade), var(--disc-grad-11); }   /* rose */
 .c-fbubble__icon[data-kind="doc"]     { background: var(--tile-shade), var(--disc-grad-7); }    /* blue */

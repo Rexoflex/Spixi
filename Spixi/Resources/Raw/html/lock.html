@@ -271,10 +271,10 @@
   flex-direction: column;
 }
 /* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
-   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. The `*`
-   selectors are needed: a child with pointer-events: auto would open the hole again. The scrim keeps its taps,
-   so that nothing reaches the page behind. Before an overlay is open the rule holds too: it cannot be seen yet,
-   so nobody aims at it. */
+   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. Keep
+   the html:root prefix and the `*` selectors: the rule must weigh more than any component rule, or a child with
+   pointer-events: auto opens the hole again. The scrim keeps its taps, so that nothing reaches the page behind.
+   The rule also holds before an overlay is open. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),

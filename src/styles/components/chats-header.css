@@ -1,6 +1,6 @@
-/* c-chats-header: search and the filter chips of the chat list (docs/chats-shell-spec.md). On desktop it folds
-   away when the list scrolls down and comes back only at the very top (attachChatsCollapse sets max-height and
-   opacity inline). Under reduced motion the duration is 0, so it jumps. */
+/* c-chats-header: search and the filter chips of the chat list (docs/chats-shell-spec.md). On desktop the
+   header is always visible: attachChatsCollapse (chats-header.js) is switched off, and the transition and
+   [data-collapsed] below serve only that function. */
 
 .c-chats-header {
   flex: none;

@@ -17,7 +17,8 @@
   font-size: 15px;                  /* sanctioned: inside a 56px ring, scales with it */
   font-weight: var(--font-weight-semibold);
 }
-/* In dark the token of the track equals this surface, so the ring would have no groove: one step stronger. */
+/* In dark the token of the track equals the card in the sheet and is only 1.11:1 on the row, so the ring would
+   have no groove: one step stronger. */
 [data-theme="dark"] .c-scanring__track { stroke: var(--surface-neutral-04); }
 
 /* Without numbers the ring claims none: a quarter of an arc turns and there is no percentage. As soon as both

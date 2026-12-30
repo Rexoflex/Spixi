@@ -321,14 +321,14 @@
 }
 [data-theme="dark"] .c-topbar[data-variant="view"] { border-bottom-color: var(--outline-neutral-02); }
 
-/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar and the
-   composer, so that the bar stands off the white bubbles. */
+/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar, so that the
+   bar stands off the white bubbles. */
 .c-topbar[data-variant="chat"] {
   gap: var(--spacing-12);
   padding-inline-end: var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* One step stronger in dark: the usual hairline equals the bar. */
+/* One step stronger in dark: the usual hairline is only 1.11:1 on the bar, this one 1.23:1. */
 [data-theme="dark"] .c-topbar[data-variant="chat"] { border-bottom-color: var(--outline-neutral-02); }
 /* A plain div, or a button where a tap opens something (the channels, the chat info). */
 .c-topbar__identity-wrap {
@@ -711,10 +711,10 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   flex-direction: column;
 }
 /* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
-   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. The `*`
-   selectors are needed: a child with pointer-events: auto would open the hole again. The scrim keeps its taps,
-   so that nothing reaches the page behind. Before an overlay is open the rule holds too: it cannot be seen yet,
-   so nobody aims at it. */
+   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. Keep
+   the html:root prefix and the `*` selectors: the rule must weigh more than any component rule, or a child with
+   pointer-events: auto opens the hole again. The scrim keeps its taps, so that nothing reaches the page behind.
+   The rule also holds before an overlay is open. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),
@@ -936,7 +936,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 @media (hover: hover) and (pointer: fine) {
   /* A selected row takes no hover colour (hence :not()), and there is no transition. */
   .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-interactive-hover); }
-  /* A row that is replaced under a still pointer keeps its hover (carryRowHover in wallet-shell.js). */
+  /* A row that is replaced under a still pointer keeps its hover (carryRowHover in chatlist-item.js;
+     wallet-shell.js calls it). */
   .c-txlist-item[data-hover]:not([aria-current]) { background-color: var(--surface-interactive-hover); }
   .c-txlist-item:hover:not([aria-current]), .c-txlist-item[data-hover]:not([aria-current]) { --mark-ring: var(--surface-interactive-hover); }
 }
@@ -1113,9 +1114,10 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 /* In a 1:1 chat the shared items stand after the danger card, with a little more space. */
 .c-chat-info__body > .c-chat-info__danger + .c-shared { margin-block-start: var(--spacing-12); }
 
-/* Grouped sections: a transparent __group with the label outside, and one __card that holds the rows. No shadow
-   and no outline: the tone of the card carries it. The card clips, so that the washes of its full-width rows
-   end at its corners. It assigns --surface-input again, because an input has the colour of a card. */
+/* Grouped sections: a transparent __group with the label outside, and one __card that holds the rows. The
+   ground, the light and the shadow of the card come from the glass rule at the end of this file. The card
+   clips, so that the washes of its full-width rows end at its corners. It assigns --surface-input again,
+   because an input has the colour of a card. */
 .c-chat-info__group {
   display: flex;
   flex-direction: column;
@@ -1860,7 +1862,6 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 /* A row that is replaced under a still pointer keeps its hover (carryRowHover in chatlist-item.js): the same
    fill as :hover. */
 @media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled)[data-hover] { background-color: var(--surface-card-hover); } }
-/* 5c-i/ii: the :active fill mirror is REMOVED — see chatlist-item.css. */
 /* Only the avatar and the name of a disabled row are dimmed: the badge and the line below say why it is
    disabled and must stay readable. */
 .c-contacts__row:disabled { cursor: default; }
@@ -2514,7 +2515,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   padding: var(--spacing-8) var(--spacing-12);
   border: var(--outline-width-1) solid transparent; /* Figma: none; see header */
   border-radius: var(--radius-full);
-  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to white, so that the field stands off it */
+  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to its own colour for that ground, so that the field stands off it */
   /* glyph ink shares the placeholder's text token — one resting ink for the
      whole empty field (deliberate; icon-neutral-* would split the pair) */
   color: var(--text-neutral-02);
@@ -3005,7 +3006,8 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
 }
-/* the address chip: a hairline, a larger radius and a little letter spacing */
+/* The address as a chip with a hairline. In the address sheet the rules at the end of this file replace this
+   look. */
 .c-addr-sheet__addr {
   padding-block: var(--spacing-12);
   padding-inline: var(--spacing-16) var(--spacing-8);
@@ -3020,14 +3022,13 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-addr-sheet__addr .c-wallet-receive__copy { width: 40px; height: 40px; }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='ok'] { color: var(--icon-success); }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='fail'] { color: var(--icon-error); }
-/* Share is a button beside Copy, of the same size. */
+/* The base size. In the address sheet Share has the full width below the card (the end of this file). */
 .c-addr-sheet__sharebtn { width: 40px; height: 40px; }
-/* An explanation block: a grid with one column for the glyph and one for the text, so that every line of text
-   has the same left edge. */
+/* An explanation block: a grid with one column for the glyph and one for the text. In the address sheet the
+   rules at the end of this file replace it. */
 .c-addr-sheet__explain {
   display: grid;
-  /* A fixed width: with `auto` the track would follow the glyph (20px or 16px), and the text of two blocks
-     would start at different places. */
+  /* a fixed width: with `auto` it would follow the size of the glyph */
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
   column-gap: var(--spacing-12);
@@ -4547,10 +4548,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-chip[data-readonly] .c-chip__icon { color: var(--icon-neutral-02); }
 .c-chip[data-readonly]::after { content: none; }   /* no expanded hit area — it's not a target */
 
-/* Selected: a pale fill, the action ink and an outline. The outline tells it from a tonal button, which has the
-   same fill. The pressed state keeps the fill and changes only the outline, because the pressed outline on the
-   pressed fill is under 3:1 in dark. Outline on fill in light: 4.73 at rest, 6.28 hover, 9.67 pressed; in dark
-   5.47, 3.44, 8.62. Hover and pressed have the same :not() chain, or hover would win over pressed.
+/* Selected: a pale fill, the action ink and an outline, which tells it from a tonal button with the same fill.
+   The pressed state keeps the fill and changes only the outline, because the pressed outline on the pressed
+   fill is under 3:1 in dark. This plain pair on the fill reads 4.73 at rest, 6.28 hover, 9.67 pressed in light;
+   5.47, 3.44, 8.62 in dark. Hover and pressed have the same :not() chain, or hover would win over pressed.
    :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {
   background: var(--surface-action-tonal-default);
@@ -4558,8 +4559,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   color: var(--text-chip-selected);
   box-shadow: inset 0 1px 0 var(--highlight-chip-selected);
 }
-/* A small light at the top and an outline of 60 %, which still reads 3:1 or more against the ground of the
-   page. Without color-mix() the plain pair above stays. */
+/* A small light at the top and an outline of 60 %. It is measured against the ground of the page, not against
+   the fill: 3:1 or more. Without color-mix() the plain pair above stays. */
 @supports (color: color-mix(in srgb, red, blue)) {
   .c-chip[aria-pressed="true"] {
     background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-action-tonal-default), var(--chip-lift-ink) 6%), var(--surface-action-tonal-default));
@@ -4624,7 +4625,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-shared__chips::-webkit-scrollbar { display: none; }
 .c-shared__chip { flex: none; }
 /* These chips are tabs, so they are selected by aria-selected and not by aria-pressed, and the selected look of
-   a chip is repeated here. Every state names its ink: the general hover ink reads under 4.5:1 on this fill in
+   a chip is repeated here. Every state names its ink: the general hover ink reads 3.44:1 on the hover fill in
    dark. */
 .c-shared__chip[aria-selected="true"]:not(:disabled),
 .c-shared-list__tab[aria-selected="true"] {

@@ -86,11 +86,11 @@
   font-size: var(--font-size-heading-lg);
   line-height: var(--line-height-heading-lg);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-heading-lg);  /* −1px — the sanctioned hero-amount tracking (#20/#36) */
+  letter-spacing: var(--tracking-heading-lg);  /* -1px: sanctioned, the tracking of a large amount */
   overflow-wrap: anywhere;
 }
 .c-wallet-hero__unit {
-  font-size: 0.62em;                           /* the tracking of a large amount */
+  font-size: 0.62em;                           /* sanctioned: a share of the amount, so that the unit shrinks with it */
   font-weight: var(--font-weight-bold);
   margin-inline-start: var(--spacing-8);
 }

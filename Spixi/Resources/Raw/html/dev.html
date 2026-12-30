@@ -319,14 +319,14 @@
 }
 [data-theme="dark"] .c-topbar[data-variant="view"] { border-bottom-color: var(--outline-neutral-02); }
 
-/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar and the
-   composer, so that the bar stands off the white bubbles. */
+/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar, so that the
+   bar stands off the white bubbles. */
 .c-topbar[data-variant="chat"] {
   gap: var(--spacing-12);
   padding-inline-end: var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* One step stronger in dark: the usual hairline equals the bar. */
+/* One step stronger in dark: the usual hairline is only 1.11:1 on the bar, this one 1.23:1. */
 [data-theme="dark"] .c-topbar[data-variant="chat"] { border-bottom-color: var(--outline-neutral-02); }
 /* A plain div, or a button where a tap opens something (the channels, the chat info). */
 .c-topbar__identity-wrap {
@@ -1294,9 +1294,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-account .c-settings__row-top { gap: var(--spacing-16); }
 .c-account .c-settings__row-label--stack { padding-inline-start: calc(30px + var(--spacing-16)); }
 .c-account .c-settings__row-sub { margin-top: 2px; }
-/* On desktop the hover and press of the Account rows are one quiet neutral step (--surface-account-row-* in
-   tokens.css). The press fill reads --surface-press-row*, which is halved here. The selected row has its rule
-   in settings.html. */
+/* With a mouse the hover of the Account rows is one quiet neutral step (--surface-account-row-* in tokens.css).
+   On desktop the press fill, which reads --surface-press-row*, is halved here. The selected row has its rule in
+   settings.html. */
 @media (hover: hover) and (pointer: fine) {
   .c-account .c-settings__row:not(.c-settings__row--static):not([aria-current="true"]):hover { background-color: var(--surface-account-row-hover); }   /* a selected row keeps its tone under the mouse */
 }
@@ -2358,10 +2358,10 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   flex-direction: column;
 }
 /* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
-   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. The `*`
-   selectors are needed: a child with pointer-events: auto would open the hole again. The scrim keeps its taps,
-   so that nothing reaches the page behind. Before an overlay is open the rule holds too: it cannot be seen yet,
-   so nobody aims at it. */
+   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. Keep
+   the html:root prefix and the `*` selectors: the rule must weigh more than any component rule, or a child with
+   pointer-events: auto opens the hole again. The scrim keeps its taps, so that nothing reaches the page behind.
+   The rule also holds before an overlay is open. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),

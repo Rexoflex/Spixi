@@ -114,7 +114,6 @@
 /* A row that is replaced under a still pointer keeps its hover (carryRowHover in chatlist-item.js): the same
    fill as :hover. */
 @media (hover: hover) and (pointer: fine) { .c-contacts__row:not(:disabled)[data-hover] { background-color: var(--surface-card-hover); } }
-/* 5c-i/ii: the :active fill mirror is REMOVED — see chatlist-item.css. */
 /* Only the avatar and the name of a disabled row are dimmed: the badge and the line below say why it is
    disabled and must stay readable. */
 .c-contacts__row:disabled { cursor: default; }

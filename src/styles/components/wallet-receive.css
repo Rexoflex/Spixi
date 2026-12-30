@@ -258,7 +258,8 @@
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
 }
-/* the address chip: a hairline, a larger radius and a little letter spacing */
+/* The address as a chip with a hairline. In the address sheet the rules at the end of this file replace this
+   look. */
 .c-addr-sheet__addr {
   padding-block: var(--spacing-12);
   padding-inline: var(--spacing-16) var(--spacing-8);
@@ -273,14 +274,13 @@
 .c-addr-sheet__addr .c-wallet-receive__copy { width: 40px; height: 40px; }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='ok'] { color: var(--icon-success); }
 .c-addr-sheet__addr .c-wallet-receive__copy[data-state='fail'] { color: var(--icon-error); }
-/* Share is a button beside Copy, of the same size. */
+/* The base size. In the address sheet Share has the full width below the card (the end of this file). */
 .c-addr-sheet__sharebtn { width: 40px; height: 40px; }
-/* An explanation block: a grid with one column for the glyph and one for the text, so that every line of text
-   has the same left edge. */
+/* An explanation block: a grid with one column for the glyph and one for the text. In the address sheet the
+   rules at the end of this file replace it. */
 .c-addr-sheet__explain {
   display: grid;
-  /* A fixed width: with `auto` the track would follow the glyph (20px or 16px), and the text of two blocks
-     would start at different places. */
+  /* a fixed width: with `auto` it would follow the size of the glyph */
   grid-template-columns: 20px minmax(0, 1fr);
   align-items: start;
   column-gap: var(--spacing-12);

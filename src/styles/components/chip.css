@@ -81,10 +81,10 @@
 .c-chip[data-readonly] .c-chip__icon { color: var(--icon-neutral-02); }
 .c-chip[data-readonly]::after { content: none; }   /* no expanded hit area — it's not a target */
 
-/* Selected: a pale fill, the action ink and an outline. The outline tells it from a tonal button, which has the
-   same fill. The pressed state keeps the fill and changes only the outline, because the pressed outline on the
-   pressed fill is under 3:1 in dark. Outline on fill in light: 4.73 at rest, 6.28 hover, 9.67 pressed; in dark
-   5.47, 3.44, 8.62. Hover and pressed have the same :not() chain, or hover would win over pressed.
+/* Selected: a pale fill, the action ink and an outline, which tells it from a tonal button with the same fill.
+   The pressed state keeps the fill and changes only the outline, because the pressed outline on the pressed
+   fill is under 3:1 in dark. This plain pair on the fill reads 4.73 at rest, 6.28 hover, 9.67 pressed in light;
+   5.47, 3.44, 8.62 in dark. Hover and pressed have the same :not() chain, or hover would win over pressed.
    :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {
   background: var(--surface-action-tonal-default);
@@ -92,8 +92,8 @@
   color: var(--text-chip-selected);
   box-shadow: inset 0 1px 0 var(--highlight-chip-selected);
 }
-/* A small light at the top and an outline of 60 %, which still reads 3:1 or more against the ground of the
-   page. Without color-mix() the plain pair above stays. */
+/* A small light at the top and an outline of 60 %. It is measured against the ground of the page, not against
+   the fill: 3:1 or more. Without color-mix() the plain pair above stays. */
 @supports (color: color-mix(in srgb, red, blue)) {
   .c-chip[aria-pressed="true"] {
     background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-action-tonal-default), var(--chip-lift-ink) 6%), var(--surface-action-tonal-default));

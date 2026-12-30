@@ -847,9 +847,9 @@
 .c-account .c-settings__row-top { gap: var(--spacing-16); }
 .c-account .c-settings__row-label--stack { padding-inline-start: calc(30px + var(--spacing-16)); }
 .c-account .c-settings__row-sub { margin-top: 2px; }
-/* On desktop the hover and press of the Account rows are one quiet neutral step (--surface-account-row-* in
-   tokens.css). The press fill reads --surface-press-row*, which is halved here. The selected row has its rule
-   in settings.html. */
+/* With a mouse the hover of the Account rows is one quiet neutral step (--surface-account-row-* in tokens.css).
+   On desktop the press fill, which reads --surface-press-row*, is halved here. The selected row has its rule in
+   settings.html. */
 @media (hover: hover) and (pointer: fine) {
   .c-account .c-settings__row:not(.c-settings__row--static):not([aria-current="true"]):hover { background-color: var(--surface-account-row-hover); }   /* a selected row keeps its tone under the mouse */
 }

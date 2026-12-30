@@ -396,14 +396,14 @@
 }
 [data-theme="dark"] .c-topbar[data-variant="view"] { border-bottom-color: var(--outline-neutral-02); }
 
-/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar and the
-   composer, so that the bar stands off the white bubbles. */
+/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar, so that the
+   bar stands off the white bubbles. */
 .c-topbar[data-variant="chat"] {
   gap: var(--spacing-12);
   padding-inline-end: var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* One step stronger in dark: the usual hairline equals the bar. */
+/* One step stronger in dark: the usual hairline is only 1.11:1 on the bar, this one 1.23:1. */
 [data-theme="dark"] .c-topbar[data-variant="chat"] { border-bottom-color: var(--outline-neutral-02); }
 /* A plain div, or a button where a tap opens something (the channels, the chat info). */
 .c-topbar__identity-wrap {
@@ -892,8 +892,8 @@ button.c-bubble__sender {
 .c-bubble[data-emoji-only] .c-bubble__meta .c-status-icon[data-tone="delivered"] { color: var(--text-neutral-02); }
 .c-bubble-row[data-direction="sent"] .c-bubble[data-emoji-only] { display: flex; flex-direction: column; align-items: flex-end; }
 /* On a sent sticker the time chip has the colour of a sent bubble: the inks of the sent ticks are nearly white
-   and vanish on the canvas chip in light mode. So the time and the ticks read as in every other sent message
-   (5.05:1 and 4.52:1 in light). A received sticker keeps the canvas chip. */
+   and vanish on the canvas chip in light mode. So the time and the ticks read as in every other sent message. A
+   received sticker keeps the canvas chip. */
 .c-bubble-row[data-direction="sent"] .c-bubble[data-emoji-only] .c-bubble__meta {
   background: var(--surface-bubble-sent);
   color: var(--text-bubble-sent-meta) !important;
@@ -1305,8 +1305,8 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 @media (prefers-reduced-motion: reduce) { .c-status-icon[data-enter], .c-status-icon[data-exit] { animation: none; } }
 
 /* A name above a message of only emoji stands on the canvas, not on a bubble, so in light it needs a darker
-   value for each hue. Solved against the darkest stop of the Iris ground, where it is lowest (the numbers: Iris
-   · Mist). In dark the canvas is darker than a bubble, so the table above is enough. */
+   value for each hue. The values are solved for two grounds: Iris (its darkest stop) and Mist; the numbers are
+   in this order. In dark the canvas is darker than a bubble, so the table above is enough. */
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="0"] { --sender-label-l: 36%; } /* 4.77 · 6.71 */
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="1"] { --sender-label-l: 30%; } /* 4.71 · 6.63 */
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="2"] { --sender-label-l: 25%; } /* 4.79 · 6.74 */
@@ -1512,8 +1512,8 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 .c-voice__who[data-tone="accent"] .c-marked__dot { background: var(--icon-action-default); color: var(--surface-bubble-received); }
 /* In light the badge of a played clip is a pale grey disc, so that "not played yet" is the one that stands out. */
 :root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--neutral-300); color: var(--text-bubble-received-meta); }
-/* Dark does the same: the disc of a played clip is quieter than the accent. It uses the colour of the quote
-   box, which every dark ground sets to fit its bubble. */
+/* Dark does the same: the disc of a played clip is quieter than the accent. Its fill is one that every dark
+   ground sets to fit its bubble. */
 [data-theme="dark"] .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--surface-bubble-received-quote); color: var(--text-bubble-received-meta); }
 
 .c-bubble-row[data-direction="sent"] .c-voice__who > .c-marked__dot { background: var(--text-bubble-sent); color: var(--surface-bubble-sent); }
@@ -2357,7 +2357,7 @@ button.c-round:active { filter: brightness(0.88); }
   flex: none;
   transition: filter var(--duration-100) var(--easing-standard);
 }
-/* A shade of 25 % under the gradient keeps the small white label at 4.5:1 or more. */
+/* A shade of 25 % over the gradient keeps the small white label at 4.5:1 or more. */
 .c-fbubble__icon { background: var(--tile-shade), var(--disc-grad-neutral); }
 .c-fbubble__icon[data-kind="pdf"]     { background: var(--tile-shade), var(--disc-grad-11); }   /* rose */
 .c-fbubble__icon[data-kind="doc"]     { background: var(--tile-shade), var(--disc-grad-7); }    /* blue */
@@ -2688,10 +2688,10 @@ button.c-round:active { filter: brightness(0.88); }
   flex-direction: column;
 }
 /* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
-   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. The `*`
-   selectors are needed: a child with pointer-events: auto would open the hole again. The scrim keeps its taps,
-   so that nothing reaches the page behind. Before an overlay is open the rule holds too: it cannot be seen yet,
-   so nobody aims at it. */
+   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. Keep
+   the html:root prefix and the `*` selectors: the rule must weigh more than any component rule, or a child with
+   pointer-events: auto opens the hole again. The scrim keeps its taps, so that nothing reaches the page behind.
+   The rule also holds before an overlay is open. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),
@@ -3508,8 +3508,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-selecting] .c-bubble-row[data-selected] {
   background: var(--surface-select-row);   /* translucent, so that the canvas shows through */
   border-radius: var(--radius-12);
-  /* In dark the edge of a sent card would vanish on this wash, so it gets stronger; in light it is transparent.
-     The card reads this property. */
+  /* The edge of a sent card nearly vanishes on this wash, so it gets stronger. The card reads this property. */
   --outline-card-sent: var(--outline-card-sent-selected);
 }
 
@@ -3554,9 +3553,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   transform: translateY(-70%) rotate(-45deg);
   pointer-events: none;
 }
-/* No reduced-motion media query here on purpose: the house convention zeroes the
-   duration TOKENS globally (tokens.css:967-973), so a token-based transition is
-   already still under `prefers-reduced-motion: reduce`. */
+/* No rule for reduced motion on purpose: tokens.css sets the duration tokens to 0 there, so a transition that
+   reads a token already stands still. */
 
 /* The bar with the actions. It lies over the top bar of the chat and covers it completely, so it has its height
    with the inset of the status bar. .c-chatselect-host is what it is placed in. */
@@ -3682,7 +3680,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The medallion takes the colour of a sent bubble on this canvas, with the bubble's white ink. */
+  /* Replaced at the end of this file: the fill and the ink. */
   background: var(--surface-bubble-sent);
   color: var(--text-bubble-sent);
   margin-bottom: var(--spacing-4);
@@ -3716,13 +3714,12 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 
 [data-theme="dark"] .c-sysnotice__card {
-  /* The shadow of the dark theme; the fill comes from the token. */
+  /* replaced at the end of this file */
   box-shadow: var(--elevation-2);
 }
 
 
-/* The same card on the Iris ground. Both forms are listed: a chat sets the mark on <html>, the settings preview
-   on a descendant. */
+/* The same card on the Iris ground, for a mark on <html> and for a mark on a descendant. */
 :root:not([data-theme='dark'])[data-chat-ground='gradient'] .c-sysnotice__card,
 :root:not([data-theme='dark']) [data-chat-ground='gradient'] .c-sysnotice__card {
   background: var(--surface-notice-card); /* the same role as the base card rule */
@@ -4054,10 +4051,10 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-chip[data-readonly] .c-chip__icon { color: var(--icon-neutral-02); }
 .c-chip[data-readonly]::after { content: none; }   /* no expanded hit area — it's not a target */
 
-/* Selected: a pale fill, the action ink and an outline. The outline tells it from a tonal button, which has the
-   same fill. The pressed state keeps the fill and changes only the outline, because the pressed outline on the
-   pressed fill is under 3:1 in dark. Outline on fill in light: 4.73 at rest, 6.28 hover, 9.67 pressed; in dark
-   5.47, 3.44, 8.62. Hover and pressed have the same :not() chain, or hover would win over pressed.
+/* Selected: a pale fill, the action ink and an outline, which tells it from a tonal button with the same fill.
+   The pressed state keeps the fill and changes only the outline, because the pressed outline on the pressed
+   fill is under 3:1 in dark. This plain pair on the fill reads 4.73 at rest, 6.28 hover, 9.67 pressed in light;
+   5.47, 3.44, 8.62 in dark. Hover and pressed have the same :not() chain, or hover would win over pressed.
    :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {
   background: var(--surface-action-tonal-default);
@@ -4065,8 +4062,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-chip-selected);
   box-shadow: inset 0 1px 0 var(--highlight-chip-selected);
 }
-/* A small light at the top and an outline of 60 %, which still reads 3:1 or more against the ground of the
-   page. Without color-mix() the plain pair above stays. */
+/* A small light at the top and an outline of 60 %. It is measured against the ground of the page, not against
+   the fill: 3:1 or more. Without color-mix() the plain pair above stays. */
 @supports (color: color-mix(in srgb, red, blue)) {
   .c-chip[aria-pressed="true"] {
     background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-action-tonal-default), var(--chip-lift-ink) 6%), var(--surface-action-tonal-default));
@@ -4273,7 +4270,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   padding: var(--spacing-8) var(--spacing-12);
   border: var(--outline-width-1) solid transparent; /* Figma: none; see header */
   border-radius: var(--radius-full);
-  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to white, so that the field stands off it */
+  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to its own colour for that ground, so that the field stands off it */
   /* glyph ink shares the placeholder's text token — one resting ink for the
      whole empty field (deliberate; icon-neutral-* would split the pair) */
   color: var(--text-neutral-02);

@@ -29,9 +29,8 @@
 /* The search row is always visible, also without any app. Do not hide it while the list is empty or loading: it
    would come and go on every change of tab. */
 
-/* The banner. The drawing stands beside the text and never behind it, so the two cannot overlap at any width:
-   the text shrinks (min-width: 0), and the drawing has a share of the banner. It stands in the lower corner at
-   the end, and a negative margin takes it to the edge. */
+/* The banner. The rules at the end of this file put the drawing behind the text, at the lower edge. The
+   max-width of the text keeps the two apart. */
 .c-apps-explore {
   position: relative;
   display: flex;
@@ -48,7 +47,7 @@
   overflow: hidden;
   /* The same in both themes, so it reads primitives: the action tokens turn to a lighter blue with a dark ink
      in the dark theme. */
-  background: linear-gradient(90deg, rgba(102, 102, 102, 0.00) 0%, rgba(2, 6, 25, 0.45) 100%), var(--primary-600); /* sanctioned: a fixed scrim, the same as over the cover in apps-details.css */
+  background: linear-gradient(90deg, rgba(102, 102, 102, 0.00) 0%, rgba(2, 6, 25, 0.45) 100%), var(--primary-600); /* sanctioned: a fixed scrim, the same in both themes */
   color: var(--neutral-10);
   /* Android's own tap highlight is a plain rectangle that ignores the round corners; pressable.js gives the
      answer to a press, as everywhere. */
@@ -77,10 +76,10 @@
   align-self: flex-end;                      /* BOTTOM */
   height: 96px;
   width: auto;
-  max-width: 42%;                            /* the copy always keeps ≥58% of the banner */
+  max-width: 42%;                            /* replaced at the end of this file */
   object-fit: contain;
   object-position: bottom right;             /* RIGHT — and stays cornered when capped */
-  margin-inline-end: calc(-1 * var(--spacing-12));   /* flush to the banner's trailing edge */
+  margin-inline-end: calc(-1 * var(--spacing-12));   /* replaced at the end of this file */
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;

@@ -130,7 +130,7 @@
   border-radius: var(--radius-full);
   background: var(--surface-error);
   /* The ink of the error fill (6.72:1 in dark, 6.36:1 in light): the white of the action fill reads 2.63:1 on
-     the light red of the dark theme, and this is the smallest text of the app. */
+     the light red of the dark theme, and this text is small. */
   color: var(--text-neutral-on-error);
   box-shadow: 0 0 0 2px var(--surface-bottombar);
   font-size: var(--font-size-label-xs);

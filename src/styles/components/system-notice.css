@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The medallion takes the colour of a sent bubble on this canvas, with the bubble's white ink. */
+  /* Replaced at the end of this file: the fill and the ink. */
   background: var(--surface-bubble-sent);
   color: var(--text-bubble-sent);
   margin-bottom: var(--spacing-4);
@@ -63,13 +63,12 @@
 }
 
 [data-theme="dark"] .c-sysnotice__card {
-  /* The shadow of the dark theme; the fill comes from the token. */
+  /* replaced at the end of this file */
   box-shadow: var(--elevation-2);
 }
 
 
-/* The same card on the Iris ground. Both forms are listed: a chat sets the mark on <html>, the settings preview
-   on a descendant. */
+/* The same card on the Iris ground, for a mark on <html> and for a mark on a descendant. */
 :root:not([data-theme='dark'])[data-chat-ground='gradient'] .c-sysnotice__card,
 :root:not([data-theme='dark']) [data-chat-ground='gradient'] .c-sysnotice__card {
   background: var(--surface-notice-card); /* the same role as the base card rule */

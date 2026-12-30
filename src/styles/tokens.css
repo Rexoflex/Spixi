@@ -447,8 +447,8 @@
   --surface-composer: var(--neutral-10);
   --surface-card: var(--neutral-50);
   --surface-card-raised: var(--neutral-100);
-  /* A card on a sheet. --surface-card is darker than the dark menu surface, so there it would look like a hole.
-     This group steps away from the sheet in both themes, with a hover step that the eye can see
+  /* A card on a sheet. In dark --surface-card equals the ground of a sheet, so a card there would vanish. This
+     group steps away from the sheet in both themes, with a hover step that the eye can see
      (--surface-interactive-hover equals the card's own colour in light mode). */
   --surface-sheet-card: var(--neutral-50);
   --surface-sheet-card-hover: var(--neutral-100);
@@ -468,16 +468,16 @@
   --surface-account-row-selected: #eceef2;
   --surface-account-row-pressed: #e3e6eb;    /* a selected Account row, pressed: one neutral step deeper (1.08:1 on the selected tone); without it base.css would press the row in the action tone */
   --surface-card-pressed: var(--neutral-300);
-  --surface-bubble-sent: #2160c2;      /* white text 5.97:1, the time and ticks 5.05:1; #1956b2 is the next stronger step. Keep it equal to --gradient-bubble-sent */
+  --surface-bubble-sent: #2160c2;      /* the text reads 5.71:1; #1956b2 is the next stronger step. Keep it equal to --gradient-bubble-sent */
   --surface-bubble-received: #ffffff;
-  --surface-bubble-received-quote: var(--surface-neutral-02);   /* the fill of a reply quote on a received bubble (message-bubble.css) */
+  --surface-bubble-received-quote: var(--surface-neutral-02);   /* a quiet fill on a received bubble: the badge of a played voice clip in dark, and cards in an agent chat */
   --surface-input: var(--neutral-50);
   /* The floating composer pill has its own pair: --surface-input with --outline-neutral-01 are the same colour
      in dark, so the edge would vanish. The outline is one step stronger than the outline of a card. */
   --surface-composer-pill: var(--surface-bubble-received);   /* in light the pill follows the received bubble */
   --outline-composer-pill: var(--neutral-200);
-  /* The card of the secure-chat notice has its own role. Other tokens are white in light too (received bubble,
-     composer pill), but the notice must not read as one more bubble, so it must not follow them. */
+  /* The card of the secure-chat notice has its own role, so that it does not follow the received bubble or the
+     composer pill, which are white in light too. The end of system-notice.css paints over it. */
   --surface-notice-card: #ffffff;
   --surface-qr: var(--neutral-10);
   --on-qr: #131415; /* QR module ink — FIXED dark in both themes (scan contrast on the near-white card) */
@@ -532,8 +532,7 @@
   /* on --surface-error — light --error-600 #b12525 = 6.36:1 · dark --error-400 #f1786e = 6.72:1.
      Consumers: bottomnav unread badge (11px bold), scroll-latest badge, chat.html mention FAB. */
   --text-neutral-on-error: var(--neutral-10);
-  /* on --surface-success — light --success-600 #007030 = 5.98:1 · dark --success-300 #91c69b = 9.45:1.
-     Consumers: callbar label, .c-button[data-success] label. */
+  /* on --surface-success: 5.98:1 in light, 9.45:1 in dark. Read by the label of .c-button[data-success]. */
   --text-neutral-on-success: var(--neutral-10);
   /* on --surface-destructive-default — light --error-600 #b12525 = 6.36:1; hover 10.30:1 and pressed 13.96:1.
      Consumer: .c-button[data-intent="destructive"][data-type="fill"] (Delete, Uninstall, Leave and remove). */
@@ -578,7 +577,7 @@
   /* text/region */
   --text-bubble-sent: var(--neutral-10);
   /* One ink for the time and the ticks on a sent bubble in both themes: 5.05:1 on the light mode bubble, 7.21:1
-     on the dark one, at 12px regular. */
+     on the dark one at full strength. message-bubble.css shows them at 0.7. */
   --text-bubble-sent-meta: var(--primary-50);
   --text-bubble-received: var(--neutral-950);
   --text-bubble-received-meta: var(--neutral-490);
@@ -609,17 +608,13 @@
   --icon-neutral-inverse-02: var(--neutral-300);
   --icon-neutral-disabled: var(--neutral-400);
   --icon-neutral-on-action: var(--neutral-10);
-  /* Glyph counterparts of the --text-neutral-on-* roles above, for the same reason. Only the roles with a
-     consumer exist. */
-  /* on --surface-error — light --error-600 #b12525 = 6.36:1 · dark --error-400 #f1786e = 6.72:1.
-     Consumer: the call-overlay DECLINE glyph. */
+  /* Glyph counterparts of the --text-neutral-on-* roles above, for the same reason. */
+  /* on --surface-error: 6.36:1 in light, 6.72:1 in dark. No page reads it now. */
   --icon-neutral-on-error: var(--neutral-10);
-  /* on --surface-success — light --success-600 #007030 = 5.98:1 · dark --success-300 #91c69b = 9.45:1.
-     Consumer: the call-overlay ACCEPT glyph. */
+  /* on --surface-success: 5.98:1 in light, 9.45:1 in dark */
   --icon-neutral-on-success: var(--neutral-10);
-  /* on --surface-accent — light --accent-600 #3050bd = 6.68:1 · dark --accent-300 #98b5fc = 9.09:1. Consumer:
-     the medallion glyph of the system notice. There is no text role for this fill because no label sits on it;
-     measure before you add one. */
+  /* on --surface-accent: 6.68:1 in light, 9.09:1 in dark. No page reads it now. There is no text role for this
+     fill because no label sits on it; measure before you add one. */
   --icon-neutral-on-accent: var(--neutral-10);
   --icon-select-check: var(--neutral-10);              /* the tick of a selected message is white in both themes */
   --surface-select-check: var(--surface-action-default);   /* the disc of a selected message: the action blue in light */
@@ -801,12 +796,12 @@
   --surface-account-row-pressed: #2e3136;    /* 1.12:1 on the selected tone */
   --surface-card-pressed: var(--neutral-500);        /* 1.47:1 on the card */
   --surface-bubble-sent: #1a4a96;      /* the hue of the light mode bubble, two steps deeper, because #2160c2 is too loud on the near-black canvas. Text reads 8.16:1; the bubble is 2.27:1 off the canvas */
-  --surface-bubble-received: var(--ink-750);  /* a half step above the cards: 1.18:1 off the canvas, text 12.3:1, time 8.77:1 */
+  --surface-bubble-received: var(--ink-750);  /* a half step above the cards: 1.18:1 off the canvas, text 12.3:1 */
   --surface-bubble-received-quote: var(--surface-neutral-04);   /* 1.20:1 on the bubble. Each dark canvas sets its own value beside its own bubble colour: on those bubbles this one step would look darker or lighter at random */
   --surface-input: var(--neutral-800);
   --surface-composer-pill: var(--ink-750);   /* neutral on every canvas: it does not follow the received bubble, which each dark canvas tints. The outline below reads 1.41:1 on the pill; neutral-800 and -700 would give 1.05 and 1.06, no edge */
   --outline-composer-pill: var(--neutral-500);
-  --surface-notice-card: var(--ink-800);   /* one step below the composer pill and lighter than the ground of every dark canvas; the card also has --elevation-2. Text 14.4:1. It equals the ground of a dark sheet, so it must not be used inside one */
+  --surface-notice-card: var(--ink-800);   /* one step below the composer pill and lighter than the ground of every dark canvas; the end of system-notice.css paints over it. It equals the ground of a dark sheet, so it must not be used inside one */
   --surface-qr: var(--neutral-10); /* stays near-white: QR scan readability */
   --on-qr: #131415; /* module ink stays dark too — the QR pair never theme-flips */
   --surface-presence-online: var(--success-400);
@@ -1027,8 +1022,8 @@
   --bubble-max-pct: 82%;
 
   /* The geometry of a message bubble has its own values. --font-size-body-md and its line height are shared by
-     menus, rows and forms, so a denser bubble must not change them. Only message-bubble.css and the parts of a
-     bubble read these. */
+     menus, rows and forms, so a denser bubble must not change them. Only the parts of a bubble and its preview
+     in the settings read these. */
   --bubble-line-height: 20px;
   --bubble-pad-y: 7px;
   --bubble-pad-x: 11px;
@@ -1089,8 +1084,8 @@
   --composer-input-pad: 6px;                          /* the block padding of the text field */
   --composer-attach-size: 36px;                       /* the attach disc inside the pill; its hit area is 44px through padding */
 
-  /* Menus (.c-msgmenu: the message menu and the menu of a chat row) are dense: the rows are 40px, and their hit
-     slop keeps the 44px target. */
+  /* Menus (.c-msgmenu: the message menu and the menu of a chat row) are dense: the rows are 40px high and stand
+     edge to edge, so a finger always lands on one of them. */
   --menu-row-h: 40px;
   --menu-row-gap: 10px;
   --menu-gap: 4px;
@@ -1290,9 +1285,9 @@
 
 :root {
 
-  /* The scrim that carries ink: media tiles, the media viewer, the call stage and the app hero paint
-     --text-on-scrim or --icon-on-scrim on it. It is the same in both themes, because those inks are near white:
-     a lighter scrim in light mode would put white text on a barely dimmed photo. */
+  /* The scrim that carries ink: the media tiles, the media strip and the media viewer paint --text-on-scrim or
+     --icon-on-scrim on it. It is the same in both themes, because those inks are near white: a lighter scrim in
+     light mode would put white text on a barely dimmed photo. */
   --surface-scrim: rgba(17, 18, 19, 0.6);
   /* Under the progress of a photo that is being sent (ring, percentage, "keep open"). Darker than
      --surface-scrim: --text-on-scrim reads 7.2:1 on it even over a white photo. */
@@ -1521,7 +1516,7 @@
   --surface-wash-on-hero: rgba(255, 255, 255, 0.12);
   --surface-bubble-sent-quote: var(--surface-wash-on-hero);   /* the box of a quote on my own bubble; darker on the colours where white on this wash is under 4.5:1 */
   --surface-wash-on-hero-pressed: rgba(255, 255, 255, 0.18);
-  --surface-wash-on-hero-strong: rgba(255, 255, 255, 0.24);   /* the pressed action circle of the wallet hero */
+  --surface-wash-on-hero-strong: rgba(255, 255, 255, 0.24);   /* the pressed action circle of the wallet hero, and the hover in a code block on a sent bubble */
   --outline-on-hero: rgba(255, 255, 255, 0.30);   /* the edge of a code chip or code block on a sent bubble; nothing else reads it */
   --surface-wash-on-success: rgba(0, 0, 0, 0.08);
   --surface-wash-on-success-pressed: rgba(0, 0, 0, 0.14);
@@ -1574,8 +1569,8 @@
   /* elevation — light: shadows */
   --elevation-0: none;
   --elevation-1: 0 1px 2px rgba(17, 18, 19, 0.06), 0 1px 3px rgba(17, 18, 19, 0.1);
-  /* The Account cards take a softer shadow with half the alpha of --elevation-1: enough to lift the white card,
-     without a hard line below it. */
+  /* The cards of the Account, contact and app pages take a softer shadow with half the alpha of --elevation-1:
+     enough to lift the white card, without a hard line below it. */
   --elevation-settings-card: 0 1px 2px rgba(17, 18, 19, 0.03), 0 1px 3px rgba(17, 18, 19, 0.05);
   --elevation-2: 0 2px 6px rgba(17, 18, 19, 0.08), 0 4px 12px rgba(17, 18, 19, 0.1);
   --elevation-3: 0 8px 16px rgba(17, 18, 19, 0.12), 0 12px 32px rgba(17, 18, 19, 0.14);
@@ -1946,10 +1941,10 @@
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
-/* Every dark ground sets one received bubble: 1.18:1 or more off its ground, with a quote box that is 1.25:1
-   darker than the bubble. This rule holds the plain ground, for the chat page (data-chat-ground="flat" on
-   <html>) and for the tiles. Outside a canvas the dark block's ink-750 stays. The composer pill stays neutral
-   on every ground. scripts/pins-s19/r-dark-bubbles.mjs guards the numbers. */
+/* Every dark ground sets one received bubble, about 1.16:1 or more off its ground, with a quiet fill for a part
+   on it that is about 1.25:1 darker than the bubble. This rule holds the plain ground, for the chat page
+   (data-chat-ground="flat" on <html>) and for the tiles. Outside a canvas the dark block's ink-750 stays. The
+   composer pill stays neutral on every ground. scripts/pins-s19/r-dark-bubbles.mjs guards the numbers. */
 :root[data-theme='dark'][data-chat-ground='flat'],
 :root[data-theme='dark'] [data-chat-ground='flat'] {
   --gradient-chat: #0C0E10;
@@ -1967,7 +1962,7 @@
 /* ─── More grounds, and the bubble colours ───
    Aurora, Dusk and Ocean follow the pattern above: ground, pattern ink, selection band, own sent bubble and card.
    The bubble colours ([data-chat-sent]) stand after the grounds on purpose: the weight is the same and the later rule
-   wins, so a chosen colour beats the "Auto" colour of a ground. In light white reads 4.8:1 or more on each colour; dark
+   wins, so a chosen colour beats the "Auto" colour of a ground. In light the text reads 4.6:1 or more on each colour; dark
    takes a deeper step. The sent card follows the colour: a pale tint with an edge at 18 % (45 % while selected), in
    dark a tint over the card grey with an edge at 22 % (55 %). */
 :root:not([data-theme='dark'])[data-chat-ground='aurora'],
@@ -1975,7 +1970,7 @@
   --gradient-chat: linear-gradient(150deg, #99DAC6 0%, #7AB2DA 48%, #8F88D7 100%), var(--chat-canvas-base);
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.1536;  /* white lines on a vivid ground need more strength */
-  --chat-pattern-tile-max: 0.8;   /* the strength times the boost of a tile is above 1 on this ground, so without a cap every step would look the same */
+  --chat-pattern-tile-max: 0.8;   /* the lines are strong on this ground, so the boost of a tile stops at 0.8 */
   --surface-select-row-gap: #6EA2D5;
   --outline-select-ring: #2B47A9;   /* the ring of a jumped-to message: a deeper blue, 3.02:1 on the band; #3050BD would give 2.59 */
   --surface-bubble-sent: #7844BB;
@@ -2077,7 +2072,7 @@
   --chat-glow-a: 1, 26, 43; --chat-glow-b: 7, 15, 51; --chat-dunes-k: 1.2;
 }
 /* A preview tile must not inherit from the ground of the page: where its own rule is silent, it takes the value
-   of <html>. Only the light Aurora ground raises the cap, so every other tile resets it here. */
+   of <html>. Only the light Aurora ground lowers the cap, so every other tile resets it here. */
 :root:not([data-theme='dark']) [data-chat-ground]:not([data-chat-ground='aurora']) {
   --chat-pattern-tile-max: 1;
 }

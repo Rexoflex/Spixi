@@ -24,9 +24,8 @@
 }
 .c-apps-list[data-layout="grid"] .c-apps-empty { grid-column: 1 / -1; }   /* empty spans both columns */
 
-/* NOTHING INSTALLED — the illustrated c-empty-state (not the no-search-match note).
-   The list grows to fill the scroller so the state sits optically centred instead of
-   hanging off the top; in grid layout it spans both tracks. */
+/* No app is installed: the list fills the scroller. The empty state itself stands at its top (empty-state.css).
+   In the grid it goes over both columns. */
 .c-apps-list[data-empty] {
   flex: 1;                 /* when the scroller is a flex column (demo shell) */
   min-height: 100%;        /* when it is a plain block scroller (home shell) */

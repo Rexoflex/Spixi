@@ -9,7 +9,7 @@
   padding: var(--spacing-8) var(--spacing-12);
   border: var(--outline-width-1) solid transparent; /* Figma: none; see header */
   border-radius: var(--radius-full);
-  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to white, so that the field stands off it */
+  background: var(--surface-input, var(--surface-neutral-02));   /* on a card the page sets --surface-input to its own colour for that ground, so that the field stands off it */
   /* glyph ink shares the placeholder's text token — one resting ink for the
      whole empty field (deliberate; icon-neutral-* would split the pair) */
   color: var(--text-neutral-02);

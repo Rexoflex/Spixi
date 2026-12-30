@@ -7,7 +7,7 @@
 .c-shared__chips::-webkit-scrollbar { display: none; }
 .c-shared__chip { flex: none; }
 /* These chips are tabs, so they are selected by aria-selected and not by aria-pressed, and the selected look of
-   a chip is repeated here. Every state names its ink: the general hover ink reads under 4.5:1 on this fill in
+   a chip is repeated here. Every state names its ink: the general hover ink reads 3.44:1 on the hover fill in
    dark. */
 .c-shared__chip[aria-selected="true"]:not(:disabled),
 .c-shared-list__tab[aria-selected="true"] {

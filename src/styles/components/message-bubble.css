@@ -202,8 +202,8 @@ button.c-bubble__sender {
 .c-bubble[data-emoji-only] .c-bubble__meta .c-status-icon[data-tone="delivered"] { color: var(--text-neutral-02); }
 .c-bubble-row[data-direction="sent"] .c-bubble[data-emoji-only] { display: flex; flex-direction: column; align-items: flex-end; }
 /* On a sent sticker the time chip has the colour of a sent bubble: the inks of the sent ticks are nearly white
-   and vanish on the canvas chip in light mode. So the time and the ticks read as in every other sent message
-   (5.05:1 and 4.52:1 in light). A received sticker keeps the canvas chip. */
+   and vanish on the canvas chip in light mode. So the time and the ticks read as in every other sent message. A
+   received sticker keeps the canvas chip. */
 .c-bubble-row[data-direction="sent"] .c-bubble[data-emoji-only] .c-bubble__meta {
   background: var(--surface-bubble-sent);
   color: var(--text-bubble-sent-meta) !important;
@@ -615,8 +615,8 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 @media (prefers-reduced-motion: reduce) { .c-status-icon[data-enter], .c-status-icon[data-exit] { animation: none; } }
 
 /* A name above a message of only emoji stands on the canvas, not on a bubble, so in light it needs a darker
-   value for each hue. Solved against the darkest stop of the Iris ground, where it is lowest (the numbers: Iris
-   · Mist). In dark the canvas is darker than a bubble, so the table above is enough. */
+   value for each hue. The values are solved for two grounds: Iris (its darkest stop) and Mist; the numbers are
+   in this order. In dark the canvas is darker than a bubble, so the table above is enough. */
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="0"] { --sender-label-l: 36%; } /* 4.77 · 6.71 */
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="1"] { --sender-label-l: 30%; } /* 4.71 · 6.63 */
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="2"] { --sender-label-l: 25%; } /* 4.79 · 6.74 */
@@ -822,8 +822,8 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 .c-voice__who[data-tone="accent"] .c-marked__dot { background: var(--icon-action-default); color: var(--surface-bubble-received); }
 /* In light the badge of a played clip is a pale grey disc, so that "not played yet" is the one that stands out. */
 :root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--neutral-300); color: var(--text-bubble-received-meta); }
-/* Dark does the same: the disc of a played clip is quieter than the accent. It uses the colour of the quote
-   box, which every dark ground sets to fit its bubble. */
+/* Dark does the same: the disc of a played clip is quieter than the accent. Its fill is one that every dark
+   ground sets to fit its bubble. */
 [data-theme="dark"] .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--surface-bubble-received-quote); color: var(--text-bubble-received-meta); }
 
 .c-bubble-row[data-direction="sent"] .c-voice__who > .c-marked__dot { background: var(--text-bubble-sent); color: var(--surface-bubble-sent); }

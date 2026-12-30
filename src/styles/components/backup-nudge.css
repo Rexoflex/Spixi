@@ -9,7 +9,8 @@
   padding: var(--spacing-8) var(--spacing-8) var(--spacing-16);
   text-align: center;
 }
-/* The drawing is inline (illustrations.js), at most 240px wide. Without one the disc below stands in its place. */
+/* The drawing is inline (illustrations.js). The rules at the end of this file give it its size. Without one the
+   disc below stands in its place. */
 .c-backup-nudge__illo {
   width: 100%;
   max-width: 240px;

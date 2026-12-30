@@ -34,8 +34,7 @@
 [data-selecting] .c-bubble-row[data-selected] {
   background: var(--surface-select-row);   /* translucent, so that the canvas shows through */
   border-radius: var(--radius-12);
-  /* In dark the edge of a sent card would vanish on this wash, so it gets stronger; in light it is transparent.
-     The card reads this property. */
+  /* The edge of a sent card nearly vanishes on this wash, so it gets stronger. The card reads this property. */
   --outline-card-sent: var(--outline-card-sent-selected);
 }
 
@@ -80,9 +79,8 @@
   transform: translateY(-70%) rotate(-45deg);
   pointer-events: none;
 }
-/* No reduced-motion media query here on purpose: the house convention zeroes the
-   duration TOKENS globally (tokens.css:967-973), so a token-based transition is
-   already still under `prefers-reduced-motion: reduce`. */
+/* No rule for reduced motion on purpose: tokens.css sets the duration tokens to 0 there, so a transition that
+   reads a token already stands still. */
 
 /* The bar with the actions. It lies over the top bar of the chat and covers it completely, so it has its height
    with the inset of the status bar. .c-chatselect-host is what it is placed in. */

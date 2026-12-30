@@ -126,14 +126,14 @@
 }
 [data-theme="dark"] .c-topbar[data-variant="view"] { border-bottom-color: var(--outline-neutral-02); }
 
-/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar and the
-   composer, so that the bar stands off the white bubbles. */
+/* The chat variant: the person, with a line below. A hairline and no shadow, as in the bottom bar, so that the
+   bar stands off the white bubbles. */
 .c-topbar[data-variant="chat"] {
   gap: var(--spacing-12);
   padding-inline-end: var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
 }
-/* One step stronger in dark: the usual hairline equals the bar. */
+/* One step stronger in dark: the usual hairline is only 1.11:1 on the bar, this one 1.23:1. */
 [data-theme="dark"] .c-topbar[data-variant="chat"] { border-bottom-color: var(--outline-neutral-02); }
 /* A plain div, or a button where a tap opens something (the channels, the chat info). */
 .c-topbar__identity-wrap {

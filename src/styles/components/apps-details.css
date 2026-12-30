@@ -46,7 +46,7 @@
 /* bottom scrim keeps the overlapping icon/name legible over bright covers (theme-stable) */
 .c-app-hero__scrim {
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(2, 6, 25, 0) 45%, rgba(2, 6, 25, 0.35) 100%); /* sanctioned: a scrim over the cover of an app, the same in both themes (apps-header.css has the same scrim) */
+  background: linear-gradient(180deg, rgba(2, 6, 25, 0) 45%, rgba(2, 6, 25, 0.35) 100%); /* sanctioned: a scrim over the cover of an app, the same in both themes */
 }
 
 /* —— header (ONLY the icon overlaps the hero; text stays clear of the cover) —— */

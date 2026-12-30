@@ -24,7 +24,8 @@
 @media (hover: hover) and (pointer: fine) {
   /* A selected row takes no hover colour (hence :not()), and there is no transition. */
   .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-interactive-hover); }
-  /* A row that is replaced under a still pointer keeps its hover (carryRowHover in wallet-shell.js). */
+  /* A row that is replaced under a still pointer keeps its hover (carryRowHover in chatlist-item.js;
+     wallet-shell.js calls it). */
   .c-txlist-item[data-hover]:not([aria-current]) { background-color: var(--surface-interactive-hover); }
   .c-txlist-item:hover:not([aria-current]), .c-txlist-item[data-hover]:not([aria-current]) { --mark-ring: var(--surface-interactive-hover); }
 }

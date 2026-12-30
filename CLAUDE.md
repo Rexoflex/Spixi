@@ -72,11 +72,11 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- `work/selector2` (#3441) = train 12 + `bub2` + `selector2`. Walks owed: `docs/walk-train11.md`, `-train12`, `-bub2`, `-selector2`.
-- Smoke: 8827 · CSH 1583 · C# code lines 68,803 · switches 77.
+- `work/train13` (#3471) = train 12 (merged: 63) + eleven batches: `bub2`, `avatarheal`, `smooth1`, `selector2`, `clean2`–`10`. Walk owed: `docs/walk-train13.md`.
+- Smoke: 8843 · CSH 1604 · C# code lines 69,057 · switches 78.
 - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: log.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.
-- Last (`docs/handoff-2026-12-…`): `29-selector2` · `29-bub2` · `29-train12`.
+- Last (`docs/handoff-2026-12-…`): `30-train13` · `29-selector2` · `29-bub2`.
 - The main chat's rows up to 2766 are in `DECISIONS.md`, nine held out (#2846).

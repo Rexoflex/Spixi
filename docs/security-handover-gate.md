@@ -3325,3 +3325,12 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `BackupPage.backupAccount`: the answer is one of three words (`BackupResult`), not `true` / `false` and a static flag | none: no key, no log line, no file operation and no text is new; each caller shows the alert of before for the word (`alertBackupNotMade`) | **ours, safe:** `pins-clean8/backup-run.mjs` (50 rows, before and now equal) |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Merge train 13 (`train13`, #3471) — the join of eleven batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch with code has its own section above; the join adds no line of app code | **ours, safe:** `gate-diff` over the whole branch: 9 items, each has its row |
+| The photo in full screen (`bub2`) beside "read only when seen" (`revfix6`) and the app lock | the view stands in the page of the chat; no new page, no new push for it | **ours, safe:** read; the rule of the chat page holds for it as before |
+| The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; `bub2` keeps nothing on the disk but the user's own copies | **ours, safe:** each one is emptied by Delete account |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

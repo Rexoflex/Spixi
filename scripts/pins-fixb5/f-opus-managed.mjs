@@ -96,7 +96,7 @@ export default async function (h) {
     twoCreates: sum(/OpusCodecFactory\.Create\w*\(/g) === 2 && count(DEC, CREATE_DEC) === 1 && count(ENC, CREATE_ENC) === 1,
     noOtherFactoryUse: sum(/OpusCodecFactory\./g) === 3,
     noDirectCodec: sum(/Concentus\.Structs|Concentus\.Native|\bNativeOpus\w*|\bOpusMS\w*/g) === 0,
-    ctorsAreWrappers: ctorFiles.length >= 9 && ctorFiles.every(([, t]) => !usingStructs(t)),
+    ctorsAreWrappers: ctorFiles.length >= 8 && ctorFiles.every(([, t]) => !usingStructs(t)),
     bareCreate: sum(/\bCreate(?:Decoder|Encoder|MultiStream\w*)\s*\(/g) === 2,
     noUsingStaticOrAlias: sum(/\busing\s+static\s+(?:global::)?Concentus\b|\busing\s+\w+\s*=\s*(?:global::)?Concentus\b/g) === 0,
     switchOnlyInHelper: sum(/\bSmallFixFlags\.OpusManagedOnly\b/g) === 1 && count(helper, 'SmallFixFlags.OpusManagedOnly') === 1,

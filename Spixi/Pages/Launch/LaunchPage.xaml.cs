@@ -600,9 +600,7 @@ namespace SPIXI
 
                 pickedName = fileData.name;
 
-                var stream = fileData.stream;
-                _data = new byte[stream.Length];
-                stream.Read(_data, 0, (int)stream.Length);
+                _data = AuditRules.readAll(fileData.stream);
             }
             catch (Exception ex)
             {

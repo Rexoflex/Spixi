@@ -635,10 +635,10 @@ public class AddAgainRulesTests
         Assert.AreEqual("Bob", AddAgainRules.dialogName("\u2066Bo\u2069b", ADDR), "bidi isolates dropped");
         Assert.AreEqual("Bob", AddAgainRules.dialogName("B\u200Eo\u200Fb", ADDR), "the left / right marks dropped");
         Assert.AreEqual("Bob", AddAgainRules.dialogName("Bo\u2028b", ADDR), "a line separator dropped");
-        string sixty = new string('A', 60);
+        string sixty = new string('#', 60);
         string cut = AddAgainRules.dialogName(sixty, ADDR);
         Assert.AreEqual(48, cut.Length, "capped at 48 characters");
-        Assert.AreEqual(new string('A', 47) + "…", cut, "47 characters and the ellipsis");
+        Assert.AreEqual(new string('#', 47) + "…", cut, "47 characters and the ellipsis");
     }
 
     [TestMethod]

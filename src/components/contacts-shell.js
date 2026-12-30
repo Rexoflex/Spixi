@@ -41,7 +41,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad } from './disc.js';
-import { createAvatar, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createTopbar } from './topbar.js';
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createSearchField } from './search-field.js';
@@ -78,12 +78,9 @@ const pickerState = new WeakMap(); // el → { mode, selected, query, contacts, 
  * grammar as group creation, different rules (min 1 · groups allowed · back exits). */
 function isAppPick(st) { return st.opts.purpose === 'app'; }
 
-/* #276 (#211 canon sweep): a nick wins; a nameless row — or one whose "nick" is
- * really its address echoed back (C# addContact sends nickname = address for
- * contacts without one) — shows the address MIDDLE-TRUNCATED, never in full
- * (Damir F5: directory rows rendered full base58 titles). Same guard as
- * chatlist-item.js:134. Full address stays on the profile's address FIELD. */
-function hasNick(c) { return !!c.name && c.name !== c.address; }
+/* A name wins (realNick); a row without one shows its address cut in the middle. The full address stays in the address field
+ * of the profile. */
+function hasNick(c) { return !!realNick(c.name, c.address); }
 function displayName(c) {
   if (hasNick(c)) return c.name;
   return c.address ? truncateAddressMiddle(c.address, 9, 6) : (c.name || '');
@@ -256,7 +253,7 @@ function renderPickerList(st) {
   const kind = pinPeople ? 'people' : (st.kind || 'all');
   const kindOk = (c) => kind === 'all' || (kind === 'groups' ? !!c.isGroup : !c.isGroup);
   const matches = sortedContacts(st.contacts).filter((c) => kindOk(c) && (!needle
-    || (c.name || '').toLocaleLowerCase().includes(needle)
+    || realNick(c.name, c.address).toLocaleLowerCase().includes(needle)   // the name that the row shows
     || (c.address || '').toLocaleLowerCase().includes(needle)));
 
   if (st.contacts.length === 0) {                 // noContacts (bridge-audit-A.md:537)
@@ -866,7 +863,7 @@ export function createAddContact({
       knownBtn.hidden = true;
     } else {
       knownAddress = info.address || '';
-      const who = (info.nick || '').trim();
+      const who = realNick(info.nick, knownAddress).trim();
       /* ★ #1360: who, as a 32 px avatar — the host's photo when it has one (#141-m4: a throwing or
          non-string lookup falls to the placeholder), else the deterministic nick + address placeholder.
          Decorative: the sentence beside it names them. */
@@ -890,7 +887,7 @@ export function createAddContact({
       knownBtn.hidden = !knownAddress || !onViewContact;
       if (info.offer === 'addagain' && knownAddress && typeof onAddAgain === 'function') {
         // Gate row O-12: a FUNCTION replacement, so a "$&" in the nickname stays the nickname
-        const whom = who && who !== knownAddress ? who : truncateAddressMiddle(knownAddress);
+        const whom = who || truncateAddressMiddle(knownAddress);
         againText.textContent = (strings.addAgainLine || 'Use this when messages with {name} do not arrive.').replace('{name}', () => whom);
         again.hidden = false;
       }
@@ -1353,11 +1350,8 @@ export function createPendingContact({
   hero.append(createAvatar({ src: avatar, name, address, size: 80 }));
   const nameEl = document.createElement('p');
   nameEl.className = 'c-contacts-pending__name';
-  // #276: nameless (or address-echo) profile titles as the TRUNCATED address;
-  // the full address moves to the addr line below — the profile's sanctioned
-  // full-address FIELD (#211 canon), now shown for nameless contacts too.
-  const heroNick = !!name && name !== address;
-  nameEl.textContent = heroNick ? name : (address ? truncateAddressMiddle(address, 9, 6) : (name || ''));
+  // without a name the title is the short address; the full one stands in the line below
+  nameEl.textContent = displayName({ name, address });
   hero.append(nameEl);
   if (address) {
     const addrEl = document.createElement('p');

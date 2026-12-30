@@ -62,7 +62,7 @@ const BREAKS = [
   csh('m2', NR, 'a long word of other signs is an address', ' && name.All(Base58.Contains)', '', m('a_name_stays')),
   csh('m3', NR, 'a short word is an address', 'Shortest = 45', 'Shortest = 20', m('a_name_stays', 'the_lengths')),
   csh('m4', NR, 'the later versions are not seen', 'Longest = 70', 'Longest = 50', m('an_address_is_no_name', 'the_lengths', 'only_in_a_private_group')),
-  csh('m5', NR, 'a bot room loses names', 'privateGroup ? orNone(name) : name ?? ""', 'orNone(name)', m('only_in_a_private_group')),
+  csh('m5', NR, 'a bot room loses names', 'privateGroup ? shown(name) : name ?? ""', 'shown(name)', m('only_in_a_private_group')),
   /* the places in the app */
   pin('p1', LP, 'a restore leaves no mark', '                SAvatarHeal.restored();\n', '', { h1: ['mark', 'others'] }),
   pin('p2', LP, 'a new account keeps the marks of the older one', '                        SAvatarHeal.clear();\n', '', { h1: ['others'] }),

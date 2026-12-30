@@ -164,7 +164,7 @@ export default async function (h) {
 
     /* ★ #46 R2-MINOR-1: a long UNBROKEN peer nick wraps inside the text (rule-resolved — jsdom has no layout): the text
        is the flex item that shrinks (min-width 0) and breaks anywhere; View contact keeps its size (flex none) */
-    const LONG = 'X'.repeat(96);
+    const LONG = 'Ж'.repeat(96);
     s.push('onKnownAddress', 'contact', ANN, LONG, ANN);
     await sleep(40);
     const text2 = known.querySelector(':scope > .c-contacts-add__known-text');

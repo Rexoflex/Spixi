@@ -288,8 +288,8 @@ namespace SPIXI
         }
 #endif
         /** The dialog texts per verb: SafetyRules.confirmTexts (pure, executed in csh over a hostile-name corpus) with the
-         *  app's localisation lookup. */
+         *  app's localisation lookup. A name that may not stand as one is left out: the question names the address. */
         public static (string title, string text, string ok) textsFor(SafetyRules.ConfirmVerb verb, string? name, string? fallback, int alsoLeaveGroups = 0, bool owner = false) =>
-            SafetyRules.confirmTexts(verb, name, fallback, SpixiLocalization._SL, alsoLeaveGroups, owner);
+            SafetyRules.confirmTexts(verb, MemberNameRule.shown(name), fallback, SpixiLocalization._SL, alsoLeaveGroups, owner);
     }
 }

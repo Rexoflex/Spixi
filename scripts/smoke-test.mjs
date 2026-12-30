@@ -2167,10 +2167,10 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   ok(swatchGroups.length === 1 && !!styleGroup && swatchGroups[0] === styleGroup
     && !appear.querySelector('.c-settings-swatches:not(.c-settings-swatches--style)'),
     '★★★ #774: ONE swatch group on the screen, and it is the Background one. The Opacity row is GONE — its two levels are members of Background now (None = the old level 0). A second tile pair reappearing on this screen, under any label, turns this red');
-  /* ★ S17 C RE-BASE (#1334 / #1335): the text size is a 12–22 px SLIDER now (the render; no 4-pill segGroup on the
+  /* ★ S17 C RE-BASE (#1334 / #1335): the text size is a 12–24 px SLIDER now (the render; no 4-pill segGroup on the
      screen), and Background = None + Waves (the contours id, its tile redrawn) + Contours (the NEW rings id) */
   const sizeRange = appear.querySelector('.c-settings-appearance__size input[type="range"]');
-  ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '22' && sizeRange.value === '16'
+  ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '24' && sizeRange.value === '16'
     && swatches.length === 4
     && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours,dunes'   /* ★ artbatch2 RE-BASE (ruling 2682 (3)): + dunes */
     && swatches.every((t) => t.getAttribute('role') === 'radio' && t.getAttribute('aria-label')),
@@ -6334,16 +6334,16 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
   ok(/friend\.state != FriendState\.Approved && friend\.state != FriendState\.RequestReceived/.test(scp),
     '#275: onLoad locks the composer for ANY non-approved 1:1 (legacy states included)');
   const home276 = readFileSync(join(root, 'src/shells/home.html'), 'utf8');
-  ok(/const cpIsAddr = isAddressShaped\(cp\);/.test(home276)
-    && /const cpDisplay = cpIsAddr \? truncateAddressMiddle\(cp\) : cp;/.test(home276)
+  ok(/const cpIsAddr = !realNick\(cp\) && \/\^\\w\+\$\/\.test\(cp\);/.test(home276)
+    && /const cpDisplay = cpIsAddr \? truncateAddressMiddle\(cp\) : realNick\(cp\);/.test(home276)
     && /address: walletHidden \? '' : \(cpIsAddr \? cp : ''\)/.test(home276)
     && /tx\.address = walletHidden \? '' : \(tx\._raw\.address \|\| ''\)/.test(home276),
     '#276: wallet tx rows truncate an address-shaped counterparty (raw kept for search while visible; masked under global hide — #273-#281 review)');
   const txShell276 = readFileSync(join(root, 'src/shells/wallet_sent.html'), 'utf8');
-  ok(/nameIsAddr \? truncateAddressMiddle\(e\.name\) : e\.name/.test(txShell276),
+  ok(/name: masked \? WALLET_MASK : \(unknown \? '' : e\.name\),/.test(txShell276) && /who\.textContent = nick \|\| truncateAddressMiddle\(tx\.address\);/.test(readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8')),
     '#276: tx detail title truncates an address-shaped counterparty (full address stays on the copy row)');
   const contactsSrc = readFileSync(join(root, 'src/components/contacts-shell.js'), 'utf8');
-  ok(/function hasNick\(c\) \{ return !!c\.name && c\.name !== c\.address; \}/.test(contactsSrc)
+  ok(/function hasNick\(c\) \{ return !!realNick\(c\.name, c\.address\); \}/.test(contactsSrc)
     && /truncateAddressMiddle\(c\.address, 9, 6\)/.test(contactsSrc),
     '#276: contacts rows title nameless/echo contacts as the truncated address');
   // #277: tx-row title = chat-row parity (body-lg regular); amount keeps label-lg semibold.
@@ -7141,7 +7141,7 @@ console.log('#314 — polish batch (selectability · mention pill · toast/CTA �
   ok(/const byAddr = raw\.address \? contactsRoster\.find\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
     /* re-based by S20 U (#1404): the name leg is now `named` — a FILTER over people, joined only when exactly one person
        carries the nickname (#46 F1); still people only (the money fence). Behaviour: pins-s20/u-spoof.mjs ③. */
-    && /const named = !byAddr && raw\.name \? contactsRoster\.filter\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
+    && /const named = !byAddr && raw\.nick \? contactsRoster\.filter\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
     && /const hit = byAddr \|\| \(named\.length === 1 \? named\[0\] : null\);/.test(homeSh),
     'R6 (#46 r1 MINOR-2): the roster join resolves counterparties over PEOPLE only — a name-collision must never print a GROUP address as the copyable payment counterparty (the #255 money-fence reasoning)');
   ok(/opts\.enrichTx === 'function'\) \? \(opts\.enrichTx\(tx\) \|\| tx\) : tx/.test(walletJs),
@@ -9777,7 +9777,7 @@ console.log('#341 — Change password renders inside the Account pane');
     '★ #342 review MAJOR-1: the tip recipient photo NEVER falls back to identity.avatar in a group. identity.avatar is the GROUP photo there (SingleChatPage pushes getAvatarPath(friend)), and file/app/payment rows carry no avatar at all — so the unguarded fallback put the group face beside an individual member name, on the surface where the user checks who is about to be paid. A gradient is neutral; the wrong face is not');
   /* ★ #346 (review of #342): the NAME ladder one line above the avatar ladder had the
      very fallback the avatar ladder was written to remove. */
-  ok(/name: \(senderHasNick\(rec\) \? rec\.senderNick : ''\)\s*\r?\n\s*\|\| \(mode\.isMulti\s*\r?\n\s*\? \(\(n\) => \(n && !isPseudoAddressNick\(n\)\) \? n : ''\)\(\(\(groupRoster\.get\(rec\.senderAddress\) \|\| \{\}\)\.name \|\| ''\)\)\s*\r?\n\s*: identity\.name\)/.test(chatEnc)
+  ok(/name: \(senderHasNick\(rec\) \? rec\.senderNick : ''\)\s*\r?\n\s*\|\| \(mode\.isMulti \? \(groupRoster\.get\(rec\.senderAddress\) \|\| \{\}\)\.name : identity\.name\)/.test(chatEnc)
     && !/name: rec\.senderNick \|\| identity\.name/.test(chatEnc),
     '★ #346 (+#370 loop B-6): the tip recipient NAME follows the same ladder as the photo, and its first rung is now senderHasNick-guarded — the C# address-echo printed a FULL base58 as the payee name on the money surface. identity.name stays 1:1-only (it is the GROUP name in a group)');
 
@@ -11455,6 +11455,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     for (const row of [
       r('g1', 'Team room', 'Hi there', 'group', 'text', 'George'),
       r('g2', 'Bot room', 'File', 'bot', 'file', ADDR),
+      r('g2b', 'File room', 'File', 'bot', 'file', 'George'),
       r('g3', 'Old exe group', 'no sender arg', 'group', 'text'),
       r('p1', 'Alice', 'hello', '', 'text', ''),
       r('g4', 'Typing room', 'typing…', 'group', 'typing', 'Mallory'),
@@ -11472,9 +11473,9 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     ok(senderOf('Team room') === 'George:'
       && (rowOf('Team room').querySelector('.c-excerpt__text') || {}).textContent === 'Hi there',
       '★ #944: a group row carries the pushed sender as its own styled span — "George:" beside the untouched text');
-    const botEx = rowOf('Bot room') && rowOf('Bot room').querySelector('.c-excerpt');
-    ok(senderOf('Bot room') !== null && !senderOf('Bot room').includes(ADDR) && senderOf('Bot room').includes('…'),
-      '#944: an address-shaped sender is SHORTENED (#211 — never a full base58 in an excerpt)');
+    const botEx = rowOf('File room') && rowOf('File room').querySelector('.c-excerpt');
+    ok(!!rowOf('Bot room') && senderOf('Bot room') === null && !rowOf('Bot room').textContent.includes(ADDR.slice(0, 6)),
+      '#944: an address in the place of the sender names nobody; the push does not say whose address it is');
     ok(!!botEx && botEx.firstElementChild && botEx.firstElementChild.classList.contains('c-excerpt__sender')
       && !!botEx.querySelector('.c-excerpt__sender + svg'),
       '#944: the sender LEADS, the kind glyph follows ("George: 📎 File")');
@@ -12680,7 +12681,7 @@ console.log('R1 identity round — N1 avatar rework (#364) · N34 owner chip (#3
   const avJs = read('src/components/avatar.js');
   ok(/icon\(group \? 'users' : 'user-circle'/.test(avJs),
     'N1: the placeholder glyph branches on group — users vs user-circle');
-  ok(/const ini = \(!group && name\)/.test(avJs),
+  ok(/const ini = group \? null : initials\(realNick\(name, address\)\);/.test(avJs),
     'N1: initials are person-only — a NAMED group still shows the group glyph');
   // group-flag threading, one pin per consumer (silent drops were the old failure mode)
   ok(/group: type === 'group'/.test(read('src/components/chatlist-item.js')),
@@ -13051,13 +13052,13 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
   }
   const chat370src = read('src/shells/chat.html');
   const chat370 = read('Spixi/Resources/Raw/html/chat.html');
-  ok(chat370src.includes("(addr === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')")
-    && chat370.includes("(addr === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')"),
+  ok(chat370src.includes('const displayNick = realNick(nick, addr);')
+    && chat370.includes('const displayNick = realNick(nick, addr);'),
     '★ D-19b (#370): the chat roster ingest BLANKS a blind pseudo-nick for display — "x"+<address> IS the address the blind mask hides, and it fed the member list AND the @-mention picker (typing that mention would paste the address into an outgoing message). The raw value stays as the roster KEY');
   const cd370src = read('src/shells/contact_details.html');
   const cd370 = read('Spixi/Resources/Raw/html/contact_details.html');
-  ok(cd370src.includes("(address === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')")
-    && cd370.includes("(address === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')"),
+  ok(cd370src.includes('name: realNick(nick, address),')
+    && cd370.includes('name: realNick(nick, address),'),
     '★ D-19b (#370): contact_details blanks the blind pseudo-nick too — the group-info member list printed "x"+<full address> as a NAME in a blind room');
 
   /* —— N48: self-only amOwner —— */
@@ -13147,12 +13148,12 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
   ok(chat370src.includes("name: (senderHasNick(rec) ? rec.senderNick : '')")
     && chat370.includes("name: (senderHasNick(rec) ? rec.senderNick : '')"),
     'D-19b (#370, loop B-6): the TIP SHEET payee name rides senderHasNick — the C# address-echo printed a full base58 as the recipient NAME on the money confirm surface');
-  ok(chat370src.includes('rec.senderNick !== rec.senderAddress && !isPseudoAddressNick(rec.senderNick)')
-    && chat370.includes('rec.senderNick !== rec.senderAddress && !isPseudoAddressNick(rec.senderNick)'),
+  ok(chat370src.includes('!!realNick(rec.senderNick, rec.senderAddress);')
+    && chat370.includes('!!realNick(rec.senderNick, rec.senderAddress);'),
     'D-19b (#373, r2 F-2) BELT: senderHasNick rejects an address-SHAPED nick — the equality guard cannot fire when the address slot is empty (the Core 0.9.8k case), and the nick-first ladder would otherwise render a base58 senderNick in a BLIND room');
-  ok(chat370src.includes("((n) => (n && !isPseudoAddressNick(n)) ? n : '')(((groupRoster.get(rec.senderAddress) || {}).name || ''))")
-    && chat370.includes("((n) => (n && !isPseudoAddressNick(n)) ? n : '')(((groupRoster.get(rec.senderAddress) || {}).name || ''))"),
-    'D-19b (#373, r2 F-3): the tip-sheet ROSTER rung carries the same shape guard — resolveNick echoes the address into the roster nick for a nameless non-blind member, so rung 2 re-introduced the full-base58 payee name');
+  ok(chat370src.includes("(mode.isMulti ? (groupRoster.get(rec.senderAddress) || {}).name : identity.name)")
+    && chat370.includes("(mode.isMulti ? (groupRoster.get(rec.senderAddress) || {}).name : identity.name)"),
+    'D-19b (#373, r2 F-3), re-based: the tip-sheet ROSTER rung reads a list that holds real names only (addContact) — resolveNick echoes the address into the roster nick for a nameless non-blind member, so rung 2 re-introduced the full-base58 payee name');
   ok(cd370src.includes("['contact', 'pending', 'pending-in', 'none', 'self'].indexOf(relation)")
     && cd370.includes("['contact', 'pending', 'pending-in', 'none', 'self'].indexOf(relation)"),
     'R2 (#371, loop C-2): contact_details validates pending-in too — losing it there degrades the relation to none and re-offers a live request button to a member who already asked US');
@@ -14649,8 +14650,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const homeBuilt = readFileSync(join(root, 'Spixi/Resources/Raw/html/index.html'), 'utf8');
     const stripJs = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/[^\n]*$/gm, '');
     for (const [label, txt] of [['source', stripJs(homeSrc)], ['BUILT shell', stripJs(homeBuilt)]]) {
-      ok(/const realNick = hit\.name && hit\.name !== hit\.address \? hit\.name : '';/.test(txt)
-        && /name: realNick \|\| tx\.name,/.test(txt),
+      ok(/const nick = realNick\(hit\.name, hit\.address\);/.test(txt)
+        && /name: nick \|\| truncateAddressMiddle\(hit\.address\),/.test(txt),
         `★ #449 (${label}): enrichTx takes the roster name only when it is a REAL nickname. C# sends friend.nickname, and a contact created without one has its own ADDRESS as its nick — so this join was putting the full 65-character base58 back into the sheet header after both ingest paths had correctly truncated it`);
       ok(!/name: hit\.name \|\| tx\.name,/.test(txt),
         `★ #449 (${label}): the unguarded join is GONE. It is why the bug could never be reproduced from the row — the ROW was right and the HEADER was wrong, on the same screen`);
@@ -17716,7 +17717,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && !/bridge\.send\('ixian:send'\)/.test(chatS) && !/bridge\.send\('ixian:request'\)/.test(chatS),
     'W5/#528 → L1 (#640): attach Pay/Request stay cap-gated, and neither falls back to a deleted page');
   ok(/lockedRecipient: \{/.test(chatS) && /avatar: identity\.avatar \|\| null/.test(chatS)
-    && /identity\.name !== identity\.address\) \? identity\.name : ''/.test(chatS),
+    && /lockedRecipient: \{\s*name: identity\.name,/.test(chatS) && /const name = realNick\(nick, identity\.address\);/.test(chatS),
     '#139/#211/#342: the in-chat compose locks the peer — never an address as a NAME, photo threaded');
   ok(/\|\| !!chatSendView\s/.test(chatS) && /if \(chatSendView\) \{ closeSendTakeover\(\); return; \}/.test(chatS),   // #705 re-based: the predicate no longer ENDS at chatSendView (the tray follows it)
     '★ W5 (loop MAJOR, the AND-29 class): hardware back closes the money COVER, never the conversation under it');
@@ -19736,11 +19737,10 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     ok(/const payeeName = payeeDisplayName\(recipient\);/.test(ts)
        && /nameEl\.textContent = payeeName;/.test(ts)
        && !/title\.textContent = /.test(ts)
-       && /createAvatar\(\{ name: isPseudoAddressNick\(payeeName\) \? '' : payeeName,/.test(ts),
+       && /createAvatar\(\{ name: recipient\.name, address: recipient\.address,/.test(ts),
       '★★ #569: the HEADER goes through it. The guard belongs to the component, not to one caller — this is the payment confirm moment and #211 is a canon with no survivors');
-    ok(/if \(n && n !== a && !isPseudoAddressNick\(n\)\) return n;/.test(ts)
-       && /return a \? truncateAddressMiddle\(a\) : n;/.test(ts),
-      '★ #569: a nickname wins, C#’s address-ECHO does not (isPseudoAddressNick, plus an equality belt), and the fallback is the truncated address — never the raw base58, never an empty name');
+    ok(/return realNick\(name, a\)\.trim\(\) \|\| \(a \? truncateAddressMiddle\(a\) : /.test(ts),
+      '★ #569: a nickname wins, C#’s address-ECHO does not (realNick), and the fallback is the truncated address — never the raw base58, never an empty name');
     /* ★ #589 REBASE. #569's belt was `overflow-wrap: anywhere`, and it held the right
        PROPERTY — a peer-supplied unbroken token must never scroll the sheet sideways —
        by the wrong means: it broke the NAME mid-word onto a second line. Damir's rule
@@ -21367,12 +21367,12 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const tipEndAt = chat603.indexOf('\n  function ', tipAt + 10);
     const tipCall = (tipEndAt > tipAt ? chat603.slice(tipAt, tipEndAt) : chat603.slice(tipAt, tipAt + 3600))
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    ok(tipAt > 0 && tipEndAt > tipAt && tipEndAt - tipAt > 3600,
+    ok(tipAt > 0 && tipEndAt > tipAt && /avatar: recAvatar\(rec\)/.test(tipCall) && /onTip:/.test(tipCall),
       '★ V-18 harness self-check (#603): the slice reaches the END of openTipForMessage, not an arbitrary 3600 characters into it — the tail is where a re-inserted truncation would sit');
     ok(tipAt > 0 && !/truncateAddressMiddle/.test(tipCall),
       '★★ #603 (device row A4.2): the tip CALLER no longer middle-truncates. It handed the sheet an already-elided address as a `name`, and a 13-character string with an ellipsis in it survives every nickname test the component applies — so the sheet printed it verbatim. That is the "it truncates a nickname like an address" report; the sheet never truncated anything');
-    ok(/groupNicks\.get\(String\(rec\.senderAddress\)\)/.test(tipCall)
-       && /isPseudoAddressNick\(n\)/.test(tipCall),
+    ok(/groupNicks\.get\(String\(rec\.senderAddress \|\| ''\)\)/.test(tipCall)
+       && /groupNicks\.set\(addr, realNick\(nick, addr\)\);/.test(chat603),
       '★ #603: and the live nick map is consulted, shape-guarded like the roster rung — a member whose nickname arrived through updateGroupChatNicks rather than loadContacts was falling straight past to a bare address');
   }
 
@@ -25333,11 +25333,11 @@ console.log('#713–#721: the walk fixes');
   /* #720 — the connected line, EXECUTED */
   {
     const home = rdF('src/shells/home.html');
-    const fn = home.slice(home.indexOf('  function canonExcerptText(s, name) {'), home.indexOf('\n  }\n', home.indexOf('  function canonExcerptText(s, name) {')) + 4);
+    const fn = home.slice(home.indexOf('  function canonExcerptText(s, who) {'), home.indexOf('\n  }\n', home.indexOf('  function canonExcerptText(s, who) {')) + 4);
     const dom = await load('components.html'); const W = dom.window; await sleep(200);
-    const canon = new Function('isAddressShaped', 'truncateAddressMiddle', 'domainOf', fn + '\nreturn canonExcerptText;')(W.Spixi.isAddressShaped, W.Spixi.truncateAddressMiddle, (t) => t);
+    const canon = new Function('isAddressShaped', 'realNick', 'truncateAddressMiddle', 'domainOf', fn + '\nreturn canonExcerptText;')(W.Spixi.isAddressShaped, W.Spixi.realNick, W.Spixi.truncateAddressMiddle, (t) => t);
     const addr = '4spoznALF8ikPLqCy4EeN7a5Bkb7TskdLmQ2xR9vU6uArf';
-    const a = canon('You are now connected with ' + addr + '.', addr);
+    const a = canon('You are now connected with ' + addr + '.');
     const b = canon('You are now connected with ' + addr + '.', 'Androoo');
     ok(!a.includes(addr) && /^You are now connected with [^ ]{5,}…[^ ]{4,}\.$/.test(a),
       '★★ #720 EXECUTED: the address INSIDE a sentence, followed by the full stop, is middle-truncated (the dot is peeled and put back) — the row stops shipping the 48-char address. Got: ' + a);
@@ -25345,8 +25345,8 @@ console.log('#713–#721: the walk fixes');
       '★★ #720 EXECUTED: when the row already has a real nickname it REPLACES the address in the connected line — the text was written before the nick arrived, the list knows the name now. Got: ' + b);
     ok(canon('plain text with no address', 'Androoo') === 'plain text with no address',
       '#720: text without an address is untouched (fast path)');
-    ok(/excerpt: excerptFor\(wallet, excerpt_msg, type, from, excerptKind, excerptSender\),/.test(home) && /if \(k === 'connected'\) return \{ type: 'connected', text: canonExcerptText\(decoded, name\) \};/.test(home)
-      && (home.match(/canonExcerptText\(decoded, name\)/g) || []).length === 1,
+    ok(/excerpt: excerptFor\(wallet, excerpt_msg, type, from, excerptKind, excerptSender\),/.test(home) && /if \(k === 'connected'\) return \{ type: 'connected', text: canonExcerptText\(decoded, who\) \};/.test(home)
+      && (home.match(/canonExcerptText\(decoded, who\)/g) || []).length === 1 && /excerptFromPush\(raw, statusType, realNick\(name, address\) \|\| truncateAddressMiddle\(address\), excerptKind\)/.test(home),
       '#720 → CH6 (Session AD): the pushed name reaches the canon through excerptFor → excerptFromPush, and ONLY the `connected` KIND substitutes it (one call site with the name; ★ #946 re-based: the call gained #944\'s sender as its 6th argument)');
   }
   /* #717 — the @ picker never offers me */
@@ -26220,7 +26220,7 @@ console.log('Session I ③: the premium pass token batch');
   ok(val('row-name-size') === '17px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
      && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
-     && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: hasNick \? name : '', address, size: 48/.test(rdF('src/components/chatlist-item.js')),
+     && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: nick, address, size: 48/.test(rdF('src/components/chatlist-item.js')),
     '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
     '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
@@ -29192,15 +29192,14 @@ console.log('★★ Session P — the pre-warm + the batch transport');
       '★★ Session P L1·12 (' + label + '): the boot-spinner fallback paints only when the peer is known (identity.address), is armed at load and re-armed in onChatScreenReady, and the ungated form is gone — a blank spare keeps its spinner, an attached one never sticks on it');
     const apply = ch.slice(ch.indexOf('function applyPatternPrefs(prefs) {'), ch.indexOf('\n  }', ch.indexOf('function applyPatternPrefs(prefs) {')));
     ok(/if \(isFinite\(prefs\.text\)\) r\.style\.setProperty\('--chat-text-scale', String\(prefs\.text\)\);/.test(apply) && /else r\.style\.removeProperty\('--chat-text-scale'\);/.test(apply)
-      && /if \(isFinite\(t\)\) t = Math\.min\(1\.5, Math\.max\(0\.75, t\)\); else t = NaN;/.test(ch),   /* ★ S17 C: the floor is 0.75 (the slider's 12 px) */
+      && /t = isFinite\(t\) \? clampTextScale\(t\) : NaN;/.test(ch),
       '★★ Session P L1·12 (' + label + '): the live apply writes --chat-text-scale from the stored value (clamped) and REMOVES it when unset — a cleared pref returns to the token default instead of freezing the last size');
-    /* #802 r3: the clamp has THREE homes in this document (the pre-paint head script, the live
-       re-read, the pinch constants) — derive the numbers from each and require agreement */
+    /* the live re-read and the pinch use clampTextScale, whose limits are TEXT_SIZE_PX (settings-screens.js); the head script runs
+       before the bundle and holds the same two numbers itself: derive them from both and require agreement */
     const headClamp = ch.match(/if\(isFinite\(t\)\)r\.setProperty\('--chat-text-scale',String\(Math\.min\(([\d.]+),Math\.max\(([\d.]+),t\)\)\)\)/);
-    const liveClamp = ch.match(/if \(isFinite\(t\)\) t = Math\.min\(([\d.]+), Math\.max\(([\d.]+), t\)\); else t = NaN;/);
-    const pinchClamp = ch.match(/const TEXT_SCALE_MIN = ([\d.]+), TEXT_SCALE_MAX = ([\d.]+);/);
-    ok(!!headClamp && !!liveClamp && !!pinchClamp && headClamp[1] === liveClamp[1] && headClamp[2] === liveClamp[2] && pinchClamp[2] === liveClamp[1] && pinchClamp[1] === liveClamp[2],
-      '★ Session P L1·12 (' + label + '): the text-scale clamp\'s three homes agree (head ' + (headClamp ? headClamp[2] + '–' + headClamp[1] : '?') + ' · live ' + (liveClamp ? liveClamp[2] + '–' + liveClamp[1] : '?') + ' · pinch ' + (pinchClamp ? pinchClamp[1] + '–' + pinchClamp[2] : '?') + ') and the head reads `isFinite`, as the live path does — a stored Infinity paints nothing at boot and nothing at attach');
+    const px = rdP('src/components/settings-screens.js').match(/TEXT_SIZE_PX = \{ min: (\d+), max: (\d+), base: (\d+) \};/), low = px ? String(px[1] / px[3]) : '?', high = px ? String(px[2] / px[3]) : '?';
+    ok(!!headClamp && !!px && headClamp[1] === high && headClamp[2] === low && /const c = clampTextScale\(v\);/.test(ch) && !/TEXT_SCALE_M/.test(ch),
+      '★ Session P L1·12 (' + label + '): the text-scale clamp\'s homes agree (head ' + (headClamp ? headClamp[2] + '–' + headClamp[1] : '?') + ' · the live path and the pinch by clampTextScale ' + low + '–' + high + ') and the head reads `isFinite`, as the live path does — a stored Infinity paints nothing at boot and nothing at attach');
   }
   {
     const chatShellPathT = join(root, 'Spixi/Resources/Raw/html/chat.html');
@@ -31953,7 +31952,7 @@ console.log('★★ handover-gate fix batch — the security pins');
       ok(!new RegExp('case UnicodeCategory\\.' + cat + ':').test(safe.body),
         '★ gate 17: UnicodeCategory.' + cat + ' is NOT on the whitelist — ' + (cat === 'Format' ? 'the bidirectional overrides live here' : cat === 'SpaceSeparator' ? 'a space becomes the collapsed separator instead, so a nickname cannot pad the dialog' : 'it can carry or hide a line break'));
     }
-    ok(/displayName\(f\.nickname\)/.test(payCode) && !/return f\.nickname \+ "\\n"/.test(payCode),
+    ok(/displayName\(MemberNameRule\.shown\(f\.nickname\)\)/.test(payCode) && !/return f\.nickname \+ "\\n"/.test(payCode),
       '★★ gate 17: the nickname reaches the dialog only through displayName. Replace it with the raw field and a peer-chosen string is concatenated into the confirm again');
     const maxm = /NICKNAME_DISPLAY_MAX = (\d+);/.exec(payCode);
     ok(!!maxm && Number(maxm[1]) <= 45,
@@ -37194,7 +37193,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
        && /^SReactionFlags\.has\((helper_msg|fmh)\.walletAddress\)\.ToString\(\)$/.test(p[12])),
     '★ CH6 ②: BOTH addChat pushes (the flush and the lone updateChat) carry the kind as the 11th argument after the command, #944\'s sender as the 12th and #1148\'s reaction heart 13th, LAST (' + addChatSites.length + ' sites — an older shell ignores the tail)');
   ok(/addChat\(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot(, typingEdge)?(, agent)?(, threads)?\)/.test(homeAD)   /* ★ #1166 r1 (C-M1) re-base: + the typing-edge marker, 14th, LAST */
-     && /function excerptFromPush\(raw, statusType, name, excerptKind\)/.test(homeAD)
+     && /function excerptFromPush\(raw, statusType, who, excerptKind\)/.test(homeAD)
      && !/function excerptFromRaw|canonEntry\(|#sl-carriers|sl-ex-/.test(homeAD)
      && !/id="sl-ex-/.test(rdAD('src/shells/home.html')),
     '★ CH6 ③: the shell handler takes the kind as its 11th parameter, the reverse-map (excerptFromRaw, canonEntry, the #sl-carriers spans) is GONE from code AND markup');
@@ -37300,6 +37299,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
   /* ── S9: the Developer row is CAP-gated on the persisted devMode, and the verb refuses without it */
   const devBranch = methodAD(setPAD, 'private void openDevPage()');   // re-based (clean8): the work of ixian:dev is the method openDevPage, called from its branch (pins-clean8/a-chain)
 for (const m of ['a-menu', 'b-photos']) await (await import(new URL('./pins-walkfix13/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the menu beside a message taller than the window; photos that come by themselves, and pictures from the web that do not
+for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./pins-scanfix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shown name of a contact at each place; the largest text, the numbers on the chips, the read of a picked file
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)
@@ -40535,7 +40535,7 @@ console.log('#1080 — walk #1074–#1078 fix round');
     r.peerSwitchClears = !!sub() && !sub().hasAttribute('data-typing');
     r.noErrors = errs17.length === 0;
     const chSrc = stripCode(rd8('src/shells/chat.html'));
-    r.pseudoNickGuard = /const pushedNick = String\(nick \|\| ''\);\s*name = \(\(pushedNick && !isPseudoAddressNick\(pushedNick\)\) \? pushedNick : ''\)/.test(chSrc);
+    r.pseudoNickGuard = /name = realNick\(nick, addr\) \|\| groupNicks\.get\(addr\)/.test(chSrc);
     r.channelSwitchClears = /setStlUnread\(0\);[^\n]*\n\s*hideTyping\(\);/.test(chSrc);
     ok(Object.values(r).every((v) => v === true),
       '★★ #1080 F17 (Damir, Android: "show 3 dots and typing in the top bar where Online is"): on the BUILT chat shell a typing push swaps the topbar sub-line for three aria-hidden dots + the typing words (the dots ARE the ellipsis), a presence rebuild keeps it, the live region is muted while it shows and restored after, the peer\'s message restores the presence text, a peer or channel switch clears it, and a pseudo-address nick never names the typist — ' + JSON.stringify(r) + (errs17.length ? ' errors: ' + errs17.join(' | ') : ''));
@@ -41587,7 +41587,7 @@ console.log('#1101–#1107 — session 1');
       neverByName: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
         && /if \(fm == null \|\| fm\.id == null \|\| fm\.localSender \|\| fm\.type != FriendMessageType\.fileHeader \|\| string\.IsNullOrEmpty\(fm\.message\)\)\s*\{\s*continue;/.test(di),   /* (#46 r1 C5) RECEIVED file messages only */
       noAddress: /new string\[\] \{ Path\.GetFileName\(p\), s\.label, s\.key \}/.test(di) && /string key = "s" \+/.test(di)
-        && /string label = string\.IsNullOrEmpty\(f\.nickname\) \? "" : f\.nickname;/.test(di) && !/label = [^;]*walletAddress/.test(di),
+        && /label = nick == "" \|\| MemberNameRule\.shown\(nick\) != "" \? nick : AddAgainRules\.shortAddress\(f\.walletAddress\.ToString\(\)\);/.test(di),   /* a name, else the short form of the address, never the whole one */
       showGuarded: /string\? path = TransferManager\.resolveDownloadPath\(file_name\);/.test(show) && /DownloadsIndex\.sourceOf\(path\)/.test(show) && /SingleChatPage\.requestJump\(src\.friend, src\.idHex, src\.depth\);\s*HomePage\.Instance\(\)\?\.exitAccountForChat\(\);\s*HomePage\.Instance\(\)\?\.onChat\(src\.friend\.walletAddress, null\);/.test(show)
         && /public void exitAccountForChat\(\)\s*\{\s*MainThread\.BeginInvokeOnMainThread\(\(\) => requestSettingsOverlayExit\(\)\);/.test(stripCode(rdX('Spixi/Pages/Home/HomePage.xaml.cs'))),   /* (#46 r3 R3-2) the Account pane leaves first */
       pushName: /Utils\.sendUiCommand\(page, "setDownloadSenders", json\)/.test(load) && /setDownloadSenders\(json\) \{/.test(stripCode(rdX('src/shells/settings.html'))),

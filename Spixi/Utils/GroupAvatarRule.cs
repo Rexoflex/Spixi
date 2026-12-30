@@ -12,7 +12,7 @@
  * yet (no stored row on channel 0 and no last message) — an unknown count (-1: the store could not answer) writes nothing.
  *
  * addedLineText: which string the line uses — `chat-group-added-you` with the contact's
- * nickname as this device knows it, or, when that name is empty / blank, `chat-group-added-you-noname` ("You were added
+ * nickname as this device knows it, or, when that name is empty / blank / an address, `chat-group-added-you-noname` ("You were added
  * to this group") with no arg. The name is used as given (trimmed); it is an argument to string.Format, never a format. */
 using System;
 
@@ -51,7 +51,7 @@ namespace SPIXI
 
         public static AddedLine addedLineText(string? ownerName)
         {
-            string name = ownerName == null ? "" : ownerName.Trim();
+            string name = MemberNameRule.shown(ownerName).Trim();
             if (name.Length == 0)
             {
                 return new AddedLine(AddedNoNameKey, "", "You were added to this group");

@@ -65,7 +65,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { createAvatar, setAvatarBadge, truncateAddressMiddle, safeImageSrc } from './avatar.js';
+import { createAvatar, realNick, setAvatarBadge, truncateAddressMiddle, safeImageSrc } from './avatar.js';
 import { createButton, setLoading } from './button.js';
 import { createTopbar } from './topbar.js';
 import { createBadge } from './badge.js';
@@ -238,6 +238,10 @@ export function createChatInfo({
   onTxAll,                       // "View all" → full payment history (shell nav)
   strings = getStrings(),
 } = {}) {
+  const given = kind === 'group' ? name : realNick(name, address);      // the name that the contact gave himself
+  const shownName = () => nickname || given || (kind === 'group' ? '' : truncateAddressMiddle(address, 9, 6));
+  const memberName = (m) => realNick(m.name, m.address)
+    || (blind && kind === 'group' ? (strings.hiddenMember || 'Hidden member') : truncateAddressMiddle(m.address));
   const el = document.createElement('div');
   el.className = 'c-chat-info';
   el.dataset.kind = kind;
@@ -301,7 +305,7 @@ export function createChatInfo({
     view.addEventListener('click', () => openMediaViewer({
       host: host || el.closest('.demo-phone') || undefined,   // audit m6 grammar
       src: avatar,
-      alt: nickname || name || '',
+      alt: shownName(),
       kind: 'image',
       strings,
     }));
@@ -339,7 +343,7 @@ export function createChatInfo({
   nameRow.className = 'c-chat-info__name-row';
   const nameEl = document.createElement('span');
   nameEl.className = 'c-chat-info__name';
-  nameEl.textContent = nickname || name;
+  nameEl.textContent = shownName();
   nameRow.append(nameEl);
   idCol.append(nameRow);
   const sub = document.createElement('span');
@@ -349,8 +353,8 @@ export function createChatInfo({
     // richer plural rules translate the complete singular line.
     const n = memberCount || members.length;
     sub.textContent = n === 1 ? (strings.memberOne || '1 member') : `${n} ${strings.members || 'members'}`;
-  } else if (nickname && nickname !== name) {
-    sub.textContent = name;       // override active → the wire name stays visible
+  } else if (nickname && nickname !== given) {
+    sub.textContent = given;       // override active → the wire name stays visible
   }
   // ALWAYS in the DOM (e2e catch: a nickname set LATER writes to sub — an
   // unappended node made the wire name silently vanish); hidden when empty
@@ -448,7 +452,7 @@ export function createChatInfo({
       input.type = 'text';
       input.value = nickname;
       input.setAttribute('aria-label', strings.nickname || 'Nickname');
-      input.placeholder = name;
+      input.placeholder = given || shownName();
       nameEl.hidden = true;
       pencil.hidden = true;
       ghost.hidden = true;
@@ -475,8 +479,8 @@ export function createChatInfo({
         onNickname(nick, ctrlFor(
           () => {
             nickname = nick;
-            nameEl.textContent = nickname || name;
-            sub.textContent = (nickname && nickname !== name) ? name : '';
+            nameEl.textContent = shownName();
+            sub.textContent = (nickname && nickname !== given) ? given : '';
             sub.hidden = !sub.textContent;
             closeEdit();
             pencil.focus();                           // #137 M3: never drop focus
@@ -866,7 +870,7 @@ export function createChatInfo({
         {
           label: strings.kick || 'Kick', glyph: 'circle-x', destructive: true,
           onClick: () => confirmAction({
-            title: (strings.kickTitle || 'Kick') + ' ' + (m.name || '') + '?',
+            title: (strings.kickTitle || 'Kick') + ' ' + memberName(m) + '?',
             bodyText: strings.kickBody || 'They can be re-invited later.',
             confirmLabel: strings.kick || 'Kick',
             run: (ctrl) => onMemberAction('kick', m, ctrl),
@@ -876,7 +880,7 @@ export function createChatInfo({
         {
           label: strings.ban || 'Ban', glyph: 'cancel', destructive: true,
           onClick: () => confirmAction({
-            title: (strings.banTitle || 'Ban') + ' ' + (m.name || '') + '?',
+            title: (strings.banTitle || 'Ban') + ' ' + memberName(m) + '?',
             bodyText: strings.banBody || 'They won’t be able to rejoin this group.',
             confirmLabel: strings.ban || 'Ban',
             run: (ctrl) => onMemberAction('ban', m, ctrl),
@@ -956,10 +960,10 @@ export function createChatInfo({
       listEl.removeAttribute('aria-busy');
       const matches = (query
         ? members.filter((m) =>
-            (m.name || '').toLowerCase().includes(query) ||
+            realNick(m.name, m.address).toLowerCase().includes(query) ||
             (!blind && (m.address || '').toLowerCase().includes(query)))   // M3: nameless members stay findable
         : [...members])
-        .sort((a, b) => (a.name || a.address || '').localeCompare(b.name || b.address || ''));
+        .sort((a, b) => (realNick(a.name, a.address) || a.address || '').localeCompare(realNick(b.name, b.address) || b.address || ''));
       let fillAt = 0;
       const buildSome = (limit) => {
         const frag = document.createDocumentFragment();
@@ -1015,9 +1019,7 @@ export function createChatInfo({
         row.append(createAvatar({ src: maskRow ? null : m.avatar, name: m.name, address: maskRow ? '' : m.address, size: 40 }));
         const nm = document.createElement('span');
         nm.className = 'c-chat-info__member-name';
-        // Loop B-5 (#370): the nameless non-blind fallback follows the #211 canon —
-        // the member SHEET already truncates the same address one tap deeper.
-        nm.textContent = m.name || (maskRow ? (strings.hiddenMember || 'Hidden member') : truncateAddressMiddle(m.address));
+        nm.textContent = memberName(m);
         row.append(nm);
         if (m.owner) {
           // #248 (Damir): the group owner gets an "Owner" chip (owner identity via
@@ -1186,7 +1188,7 @@ export function createChatInfo({
   if (kind !== 'group' && onRemoveContact) {
     dangerRow(strings.removeContact || 'Remove contact', 'circle-x', () => ({
       own: removeContactOwnsConfirm,          // ★ §4
-      title: strings.removeContactTitle || 'Remove ' + (nickname || name || 'contact') + '?',
+      title: strings.removeContactTitle || 'Remove ' + (shownName() || 'contact') + '?',
       bodyText: strings.removeContactBody || 'Removes the contact and your chat. Adding them again needs a new contact request.',
       confirmLabel: strings.removeConfirm || 'Remove',
       run: (ctrl) => onRemoveContact(ctrl),

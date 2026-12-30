@@ -118,7 +118,7 @@ export default async function (h) {
   }
   { /* Q11 */
     const s = await boot({ state: '1' }), T = {}, name = () => s.q('.c-titlepanel-title').textContent, from = (n) => EN.threadOther.split('{name}').join('\u2068' + n + '\u2069'); await s.th('2', '7', '', '0', '0'); T.name = name() === from('Atlas') && s.q('.c-titlepanel-title').dir === 'auto';
-    s.nick('A\u2069\u202Eb$& {name}'); await s.wait(); T.clean = name() === from('Ab$& {name}'); s.nick('x'.repeat(200)); await s.wait(); T.short = name() === from('x'.repeat(60) + '…'); s.nick(EVIL); await s.wait(); T.text = name() === from(EVIL) && !s.q('.c-topbar__name img, .c-topbar__name b') && !s.W.__evil;
+    s.nick('A\u2069\u202Eb$& {name}'); await s.wait(); T.clean = name() === from('Ab$& {name}'); s.nick('ž'.repeat(200)); await s.wait(); T.short = name() === from('ž'.repeat(60) + '…'); s.nick(EVIL); await s.wait(); T.text = name() === from(EVIL) && !s.q('.c-topbar__name img, .c-topbar__name b') && !s.W.__evil;
     s.nick('Atlas'); await s.open([R(0, { name: '' }), R(7, { name: '', own: false }), R(8, { name: '', own: true })]); T.rows = s.rows().map((r) => r.querySelector('.c-titlepanel__name').textContent).join('|') === [EN.threadMain, from('Atlas'), EN.threadNew].join('|');
     s.nick(''); await s.wait(); T.address = name().startsWith(EN.threadOther.split('{name}')[0]) && name().length > EN.threadOther.length - 6 && !name().includes('{'); row('Q11', 'a thread of the contact has the name of the contact', { ...T, noErr: s.errs.length === 0 });
     /* Q12, Q13 on the same bundle */

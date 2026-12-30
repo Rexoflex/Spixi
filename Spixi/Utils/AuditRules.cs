@@ -82,6 +82,15 @@ namespace SPIXI
             }
         }
 
+        /// <summary>A picked file, whole, from where the stream stands. One read is not enough: a cloud provider can give a file in
+        /// parts, or without a length. Throws what the stream throws.</summary>
+        public static byte[] readAll(Stream src)
+        {
+            using MemoryStream all = new MemoryStream();
+            src.CopyTo(all);
+            return all.ToArray();
+        }
+
         // ───────────── The mini-app bridge URLs ─────────────
 
         /// <summary>Splits "&lt;key&gt;=&lt;value&gt;" (the rest of a mini-app verb after its prefix) at the FIRST

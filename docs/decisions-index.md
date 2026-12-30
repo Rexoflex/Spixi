@@ -1571,6 +1571,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3512 | 🟡 The size claim of the lean package: 15 %, was 25 %. |
 | #3513 | The review: two rounds, 0 MAJOR; the last points mended in the words of the reader. |
 
+### One rule for the shown name, three small points (`scanfix`, 2026-12-30, #3521–#3524, L494, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3521 | `realNick` (pages) and `MemberNameRule.shown` (C#) say which text may stand as the name of a contact; without one: his own address, cut in the middle. |
+| #3522 | A room row has a sender only with a real name; a payment joins its contact by the address, or by the nickname of one person. |
+| #3523 | Text size 12 to 24 px everywhere; the chips "Unread", "Groups", "Agents" count what the list marks as unread, muted chats too; a picked file is read to its end. |
+| #3524 | The review. |
+
 ### Double blocks of the chat page became one (`lean2`, 2026-12-30, #3531–#3533, L495, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|

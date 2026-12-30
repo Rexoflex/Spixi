@@ -5040,8 +5040,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
     attachPressFeedback,
     openRemoveContactSheet, setRemoveSheetGroups, setRemoveSheetResult,   // ★★ spec §4: the SAME sheet the chats row opens
-    isPseudoAddressNick, dismissTopOverlay,          // D-19b (#370) blind pseudo-key display guard · N50 back-dismiss wiring
-    safeImageSrc, isAddressShaped,                   // ★ #591: an address-shaped "nickname" must not become the sheet's title
+    dismissTopOverlay,                               // N50 back-dismiss wiring
+    safeImageSrc, realNick, truncateAddressMiddle,   // realNick = the ONE rule for the shown name of a contact or a member
     showToast,                                       // N55: optimistic request-sent feedback,
     openAddressSheet,                                // ★ #591: the ONE address surface, peer variant
     applyPushedTheme,
@@ -5136,7 +5136,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
   /* —— contact state — flushed by ContactDetails.onLoad + updateScreen (1/sec) —— */
   const state = {
-    name: '',            // friend.nickname (display name; incorporates any user-defined nick)
+    name: '',            // the real name of the contact (setNickname), '' = none: the page shows the short address
     address: '',
     online: false,       // showIndicator — NOT rendered by the component yet (gap), no rebuild
     sharedItems: null,   // ★★ #1106: setSharedItems (parseSharedItems) — null until C# answers (a bot room never does)
@@ -5249,7 +5249,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      gets the full contact grammar. Groups never reach this: chat-info suppresses the
      row for kind 'group' (a group id is a local session id, not an address). */
   function openPeerAddressSheet({ address }) {
-    const peerName = (state.name && !isAddressShaped(state.name) && !isPseudoAddressNick(state.name)) ? state.name : '';
     openAddressSheet({
       address, strings, host: document.body, subject: 'peer',
       /* state.name IS the display name (it already incorporates any user-defined nick
@@ -5265,8 +5264,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
          SAME guard as the title (one value, so they cannot disagree) and the photo the header shows (state.avatarPath,
          setAvatar). No real name → neither: an unnamed contact's sheet stays the plain address card. Peer fences unchanged
          (subject 'peer': no Share, no safety line). */
-      name: peerName,
-      avatar: peerName ? (state.avatarPath || null) : null,
+      name: state.name,
+      avatar: state.name ? (state.avatarPath || null) : null,
     });
   }
 
@@ -5675,17 +5674,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   let cdSendFocusin = null;
   function cdClearSendWait() { if (cdSendWait) { clearTimeout(cdSendWait); cdSendWait = 0; } }
 
-  /* The locked recipient's display name. `state.name` CAN be the address echo, and a
-   * blind pseudo-key can reach this page too — an address is never a NAME, and the
-   * component renders its own 'Address' label when the name is empty (#211/#370). */
-  function cdPeerName() {
-    const n = state.name || '';
-    if (!n || n === state.address) return '';
-    if (isAddressShaped(n) || isPseudoAddressNick(n)) return '';
-    return n;
-  }
   function cdLockedRecipient() {
-    return { name: cdPeerName(), address: state.address, avatar: state.avatarPath || null };
+    return { name: state.name, address: state.address, avatar: state.avatarPath || null };
   }
 
   /* ★★ #1106 — a shared item's tap. The WebView sends back ONLY "<message id>:<link index>"; C# resolves the
@@ -6011,11 +6001,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (state.membersBuf === null) state.membersBuf = [];
       state.membersBuf.push({
         address: address || '',
-        /* D-19b (#370): a blind-masked row ('[Unknown]' address) whose nick is
-           the legacy "x"+<address> pseudo-key must not display it — the member
-           list would print the exact address the blind mask hides. Blanked
-           here → chat-info renders its placeholder for the row. */
-        name: (address === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || ''),
+        name: realNick(nick, address),   // '' → chat-info shows the short address, or its placeholder in a blind room
         avatar: resolveAvatar(avatar),
         role: role || '',            // opaque role int (semantics live in Ixian-Core); owner comes from setGroupInfo
         relation: ['contact', 'pending', 'pending-in', 'none', 'self'].indexOf(relation) !== -1 ? relation : '',   // R2 (#371): + incoming-pending
@@ -6026,7 +6012,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        arrives as removeContactResult('blocked', …) and re-opens the SHEET, which can
        actually get the user past the blocker. */
     setAddress(address) { state.address = address || ''; scheduleCommit(); },
-    setNickname(nick) { state.name = nick || ''; scheduleCommit(); },
+    setNickname(nick) { state.name = realNick(nick, state.address); scheduleCommit(); },
     // ★ A4 (Batch A): the shared-groups answer — flat name/address pairs (C# escapes each arg)
     setSharedGroups(address, ...pairs) {
       const groups = [];

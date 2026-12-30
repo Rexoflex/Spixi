@@ -191,10 +191,9 @@ namespace SPIXI
         }
 
         /** A member name that may stand on a lock screen — empty (after sanitizing), or an address echoed as a
-         *  nick (long, no space), is no name. The address-like test is SNotificationPrefs.displayNameFor's own
-         *  (Length > 24 && no ' '). WHERE THEY DIFFER: displayNameFor middle-truncates an address-like name and
-         *  still shows it, and neither strips controls nor caps; here an address-like member is NOT usable (the neutral
-         *  text), the test runs on the SANITIZED name, and a usable name is capped (memberNameForNotification). */
+         *  nick (more than 24 characters, no space), is no name: the caller then takes the neutral text. The test runs on the
+         *  SANITIZED name, and a usable name is capped (memberNameForNotification). SNotificationPrefs.displayNameFor, for a contact,
+         *  sanitizes and caps in the same way, but only the shape of an address (MemberNameRule.shown) is no name there. */
         public static bool usableMemberName(string? name)
         {
             string n = sanitizeMemberName(name);

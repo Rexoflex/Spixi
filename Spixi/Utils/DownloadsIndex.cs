@@ -81,7 +81,7 @@ namespace SPIXI
                     continue;
                 }
                 string key = "s" + (k++).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                string label = string.IsNullOrEmpty(f.nickname) ? "" : f.nickname;
+                string nick = f.nickname ?? "", label = nick == "" || MemberNameRule.shown(nick) != "" ? nick : AddAgainRules.shortAddress(f.walletAddress.ToString());
                 string root = Path.Combine(IxianHandler.localStorage.documentsPath, "Chats", f.walletAddress.ToString());
                 if (!Directory.Exists(root))
                 {

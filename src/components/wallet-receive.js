@@ -59,7 +59,7 @@ import { createSheet, openSheet, closeSheet } from './sheet.js';   // #527: the 
 import { canonicalAmount, groupAmountDisplay, toUnits, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
 import { icon } from './icons.js';
 import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
-import { createAvatar } from './avatar.js';
+import { createAvatar, realNick } from './avatar.js';
 import { createContactRow, setContactRowChecked, createGlyphRow, contactDisplayName } from './contact-row.js';   // ★ W-j: the shared directory row
 import { createAmountPad, createAmountDisplay } from './amount-pad.js';   // ★ #1263: the keypad Send uses
 // F5-5 ③ (#556): the discGrad import is gone with the explainer disc — one glyph level now
@@ -379,7 +379,7 @@ export function createWalletReceive({
     }
     const text = sentCount === 1
       ? (strings.requestSentTo || 'Request for {a} IXI sent to {name}')
-        .split('{a}').join(groupAmountDisplay(amount)).split('{name}').join(targets[0].name || targets[0].address)
+        .split('{a}').join(groupAmountDisplay(amount)).split('{name}').join(contactDisplayName(targets[0]))
       : (strings.requestSentToMany || 'Request for {a} IXI sent to {n} contacts')
         .split('{a}').join(groupAmountDisplay(amount)).split('{n}').join(String(sentCount));
     // All clear → the request is spent: clear the amount too, so a surface that
@@ -407,7 +407,7 @@ export function createWalletReceive({
     const needle = state.contactQuery.trim().toLocaleLowerCase();
     rows.textContent = '';
     const list = contacts.filter((c) => !needle
-      || (c.name || '').toLocaleLowerCase().includes(needle)
+      || realNick(c.name, c.address).toLocaleLowerCase().includes(needle)
       || (c.address || '').toLocaleLowerCase().includes(needle));
     // Damir F5 2026-07-29: the cap is purely a DOM-size guard for very large rosters —
     // high enough that scrolling reaches everyone in practice, with the "keep typing"

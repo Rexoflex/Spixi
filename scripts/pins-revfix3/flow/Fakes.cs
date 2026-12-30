@@ -173,7 +173,6 @@ namespace SPIXI
     public static class ChatMediaStore { public static void wipe() { } }
     public static class SAvatarHeal { public static void restored() { } public static void clear() { } }   // the marks for the pictures after a restore (scripts/pins-avatarheal/run.mjs)
     public static class SAutoDownload { public static bool loadPictures; public static string setting; }
-    public static class S11ChatRules { public const string AutoOff = "off"; }
     public static class SPayments { public const string PAYMENT_AUTH_PREF = "paymentauth"; public static bool paymentAuthSupported() => false; }
     public static class SpixiFlags { public static bool S20G = true, DefaultAppLockOn = false, DefaultPayConfirmOn = false, DefaultMediaTapToLoad = false, DefaultListCompact = false; }
     public static class WalletPassStore { public static string stored; public static bool write(string p) { stored = p; return true; } public static string read() => stored; }

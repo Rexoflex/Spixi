@@ -170,15 +170,10 @@ namespace SPIXI.Meta
                     return "";
                 }
                 string address = friend?.walletAddress?.ToString() ?? "";
-                // The address stands as the name: a contact that has not answered yet, or that has no name.
-                if (!string.IsNullOrEmpty(address) && name == address)
+                // An address in the place of a name, its own or that of somebody else: the short form of the contact's own address.
+                if (name == address || MemberNameRule.shown(name) == "")
                 {
-                    return truncateMiddle(name);
-                }
-                // Any other address-shaped name (long, no spaces) gets the same treatment.
-                if (name.Length > 24 && name.IndexOf(' ') < 0)
-                {
-                    return truncateMiddle(name);
+                    return truncateMiddle(address);
                 }
                 return FileRowRules.memberNameForNotification(name);
             }

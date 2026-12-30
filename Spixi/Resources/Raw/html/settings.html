@@ -7354,7 +7354,7 @@ button.c-round:active { filter: brightness(0.88); }
     createSettingsContributors, createSettingsBackup, setBackupScreenStatus,
     createSettingsDownloads, setDownloads,
     setDownloadsAvatars,             // ★ S10 F7 (#1254): the From sheet's sender avatars
-    createChatAppearance, setSettingsSaveVisible,
+    createChatAppearance, clampTextScale, setSettingsSaveVisible,
     createNotificationsScreen,       // ★ NOTIF-2: built since #147, dark until now
     createPrivacy,                   // ★ security sweep E-1b: the media-autoload switch (shows C#'s word)
     createSettingsIgnored,           // ★ #978 (#970): Declined requests — the un-block path
@@ -7815,7 +7815,7 @@ button.c-round:active { filter: brightness(0.88); }
     try {
       pattern = readPatternLevel(localStorage.getItem(CHAT_PREFS.pattern), pattern);   // ★ N81 (#422)
       const t = parseFloat(localStorage.getItem(CHAT_PREFS.textScale));
-      if (!isNaN(t)) textScale = Math.min(1.5, Math.max(0.75, t));   // ★ S17 C: floor 0.75 (the slider's 12 px), in step with chat.html
+      if (!isNaN(t)) textScale = clampTextScale(t);
       const st = localStorage.getItem(CHAT_PREFS.patternStyle);
       // ★ #835: 'triangles', 'lineart', 'doodles' and 'flow' are all retired and
       // deliberately absent here, so any of them falls through to the default above.

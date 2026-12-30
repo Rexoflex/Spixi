@@ -6547,8 +6547,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     addReactions: applyReactions,   // component free-fn; aliased — the bridge handler below is also `addReactions`
     truncateAddressMiddle,          // #211 canon: chat surfaces show addresses truncated, never in full
     attachContextMenuAnchors, anchorSheetAbove,   // Batch C (M6): desktop sheet grammar (no-op on mobile)
-    isPseudoAddressNick,            // D-19b (#370): blind roster "x"+address pseudo-keys never display
-    isAddressShaped,                // ★ #589: the ONE address-shape test — a NICK is never middle-truncated
+    realNick,                       // the ONE rule for the shown name of a contact or a member
+    clampTextScale,
     fiatLine,                       // ★ #1040: the fiat sub-line takes the one fiat rule (money.js)
     formatIxiAmount,                // ★ C6 (Session AD): the tip total ("Tipped 5 IXI"), the #77 amount rule
     createNativeBridge, installExecuteUiCommand,
@@ -6635,7 +6635,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       sent = localStorage.getItem(PATTERN_PREF_KEYS.sent) || '';
       k = parseFloat(localStorage.getItem(PATTERN_PREF_KEYS.corners));
     } catch (e) { /* DomStorageEnabled=false → boot defaults, forever */ }
-    if (isFinite(t)) t = Math.min(1.5, Math.max(0.75, t)); else t = NaN;   // the head script's clamp, in step (★ S17: floor 0.75 = the slider's 12 px)
+    t = isFinite(t) ? clampTextScale(t) : NaN;
     if (CHAT_SENT_IDS.indexOf(sent) < 0) sent = '';                          // ★ S17 C: '' = Auto (the canvas's own sent colour)
     k = isFinite(k) ? Math.round(Math.min(22, Math.max(4, k))) : NaN;       // ★ S17 C: NaN = the token default (18 px)
     // ★ N81 (#422): p is a LEVEL INDEX now. readPatternLevel migrates the legacy
@@ -6715,14 +6715,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   });
   setInterval(() => { if (!document.hidden) refreshPatternPrefsIfChanged(); }, 2000);
 
-  /* #211 address-display canon: the visible chat title is the nick, or the address
-   * MIDDLE-TRUNCATED (6…6) when there's no nick (or the "nick" is really the address
-   * echoed back). Full address lives only in Contact details + payments. */
-  function identityTitle() {
-    const nick = identity.name || '';
-    if (nick && nick !== identity.address) return nick;
-    return identity.address ? truncateAddressMiddle(identity.address) : (nick || '');
-  }
+  /* The title of the chat: the name (setNickname lets only a real one in), else the address cut in the middle. The full address
+   * stands only in Contact details and in the payments. */
+  const identityTitle = () => identity.name || truncateAddressMiddle(identity.address);
 
   // Boot theme: honor the user's chosen appearance (persisted to localStorage by
   // the Account screen — same Resources/Raw/html origin) so a light/dark pick
@@ -7277,7 +7272,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * that; this maps the gesture onto --chat-text-scale instead.
    *
    * Same variable, same clamp and same storage key the Chat-appearance screen
-   * writes (★ S17: the settings slider spans 0.75..1.375; the boot script clamps 0.75..1.5), so a
+   * writes (clampTextScale), so a
    * pinch and the settings picker are two controls over ONE preference and
    * survive a reopen identically.
    *
@@ -7285,13 +7280,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * viewport is scale-clamped. Non-passive so the 2-finger move can preventDefault
    * (otherwise the log scroll-pans under the pinch). Single-finger scrolling is
    * untouched — we bail unless exactly two touches are down. */
-  const TEXT_SCALE_MIN = 0.75, TEXT_SCALE_MAX = 1.5;   // ★ S17 C (#1334): floor 0.75 = the slider's 12 px (was 0.8)
   function readTextScale() {
     const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--chat-text-scale'));
     return isNaN(v) ? 1 : v;
   }
   function applyTextScale(v) {
-    const c = Math.min(TEXT_SCALE_MAX, Math.max(TEXT_SCALE_MIN, v));
+    const c = clampTextScale(v);
     document.documentElement.style.setProperty('--chat-text-scale', String(c));
     return c;
   }
@@ -7625,17 +7619,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   const resolveNick = (address, nick) =>
     nick || (address && groupNicks.get(String(address))) || '';
 
-  // True when a row has a REAL display nick (not empty, and not just its own
-  // address echoed back as the nick) — nameless senders fall through to the
-  // truncated + copyable address treatment (Damir F5, 2026-07-07).
-  /* Loop r2 F-2 (#373) BELT: an address-SHAPED nick is not a nick. The equality
-     guard below cannot fire when the address slot is EMPTY (the Core 0.9.8k
-     common case) — if Core ever stores the address string in senderNick on such
-     a row, the nick-first ladder would render it in a BLIND room. Same shape
-     guard as the roster ingests; a real 30+ base58-only nick degrades to the
-     placeholder/address rung — the safe direction. */
+  // True when a row has a real nick. Without one the label is the short address with its copy button, or the placeholder in a blind room.
   const senderHasNick = (rec) =>
-    !!rec.senderNick && rec.senderNick !== rec.senderAddress && !isPseudoAddressNick(rec.senderNick);
+    !!realNick(rec.senderNick, rec.senderAddress);
 
   /* typing pill — appended while typing is on, removed on timeout / new message,
    * and always kept LAST (shell duty mirrored from the demo). */
@@ -7658,10 +7644,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     let name = '';
     const addr = String(who || '');
     if (addr && mode.isMulti) {
-      const rosterName = ((groupRoster.get(addr) || {}).name || '');
-      const pushedNick = String(nick || '');
-      name = ((pushedNick && !isPseudoAddressNick(pushedNick)) ? pushedNick : '') || groupNicks.get(addr) || ((rosterName && !isPseudoAddressNick(rosterName)) ? rosterName : '');
-      if (!name && isAddressShaped(addr)) name = truncateAddressMiddle(addr);
+      name = realNick(nick, addr) || groupNicks.get(addr) || (groupRoster.get(addr) || {}).name || truncateAddressMiddle(addr);
     }
     if (!typingRow || name !== typingWho) {
       if (typingRow && typingRow.parentNode) typingRow.remove();
@@ -8003,7 +7986,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     /* ★ 7b (#1215): in a 1:1 C# may name the side instead of a person — `\u0001me` (→ "You") or `\u0001peer` (→ the
        header name); any other value is a name as before (textContent only) */
     const qn = String(rec.quoteName || '');
-    const sender = qn === QUOTE_NAME_ME ? ((window.SL || {}).you || 'You') : qn === QUOTE_NAME_PEER ? peerQuoteName() : qn;
+    const sender = qn === QUOTE_NAME_ME ? ((window.SL || {}).you || 'You') : qn === QUOTE_NAME_PEER ? identityTitle() : qn;
     return { sender, address: '', text, kind, tile: null, fallback: true };
   }
   /* the hex id test for an outgoing quotejump — C#'s ids are Crypto.hashToString hex; anything else never leaves */
@@ -8057,15 +8040,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* ★ 7b (#1215): the quote's names. C#'s 1:1 side markers (bridge only, never on the wire) and the header name. */
   const QUOTE_NAME_ME = '\u0001me';
   const QUOTE_NAME_PEER = '\u0001peer';
-  function peerQuoteName() {
-    const n = String(identity.name || '');
-    return n && isAddressShaped(n) ? truncateAddressMiddle(n) : n;   // #211: an address echo is never shown in full
-  }
-  function memberQuoteName(rec) {   // the tip ladder's rungs (#346 / #603): the roster nick, else the truncated address
-    const n = (groupRoster.get(rec.senderAddress) || {}).name || '';
-    if (n && !isPseudoAddressNick(n) && n !== rec.senderAddress) return n;
-    return rec.senderAddress ? truncateAddressMiddle(String(rec.senderAddress)) : '';
-  }
+  // the name in the member list, else the short address
+  const memberQuoteName = (rec) => (groupRoster.get(rec.senderAddress) || {}).name || truncateAddressMiddle(rec.senderAddress);
   /* ★ 7b (#1215): a row's picture for a quote / the strip — a data: URI only (the fileThumbs cache, else the row's own
      loaded preview); a remote GIF src is never copied */
   const QUOTE_THUMB_RE = /^data:image\/(?:jpeg|png|gif|webp);base64,[A-Za-z0-9+/]+=*$/i;
@@ -8093,7 +8069,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       : (senderHasNick(rec) ? rec.senderNick
           : (mode.isMulti && mode.blind ? (s2.hiddenMember || 'Hidden member')
               : mode.isMulti ? memberQuoteName(rec)   // a group's identity.name is the GROUP — never a member's label
-              : peerQuoteName()));   // ★ 7b (#1215): was identity.nick, which nothing sets — no sender in a 1:1
+              : identityTitle()));
     let text = '';
     let tile = null;
     if (!kind) {
@@ -8981,7 +8957,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     recOf: (id) => model.get(String(id)), thumbOf: viewThumbOf,
     whoOf: (rec) => {   // a group: the person of this photo; the name by the rules of the bubble's own label
       const who = voiceWho(rec), h = senderHeadOpts(rec);
-      return { ...who, name: rec.direction === 'sent' ? (window.SL || {}).you || 'You' : !mode.isMulti ? peerQuoteName() || truncateAddressMiddle(who.address) : h.senderIsAddress ? truncateAddressMiddle(h.sender) : h.sender || '',
+      return { ...who, name: rec.direction === 'sent' ? (window.SL || {}).you || 'You' : !mode.isMulti ? identityTitle() : h.senderIsAddress ? truncateAddressMiddle(h.sender) : h.sender || '',
         address: mode.isMulti && mode.blind ? '' : who.address };
     },
     captionOf: (rec) => { const g = albumOf(rec); return g && g.caption ? String(g.caption.text) : ''; },
@@ -9123,14 +9099,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       offlineMomentTimer = 0;
       if (rec.peerTicked || rec.fstate === 'complete' || identity.online) return;
       if (document.visibilityState !== 'visible') return;
-      const name = (identity.name && identity.name !== identity.address) ? identity.name : '';
+      const name = identity.name;
       if (!name) return;                                       // "Waiting for {name}" needs a name
       queueChatMoment('offline', { name }, () => !!rec.peerTicked || rec.fstate === 'complete');
     }, OFFLINE_MOMENT_MS);
   }
   /* who invited me to an app: the 1:1 peer's name, or the group member's nick — never an address, never a placeholder */
   function appInviterOf(rec) {
-    if (!mode.isMulti) return (identity.name && identity.name !== identity.address) ? identity.name : '';
+    if (!mode.isMulti) return identity.name || '';
     return senderHasNick(rec) ? rec.senderNick : '';
   }
   function chatAppMoment(appId, appName, invitedBy, go) {
@@ -9271,11 +9247,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (glyph === 'heart-handshake') {
       if (mode.isMulti) return null;
       const address = String(identity.address || '');
-      const name = peerQuoteName() || truncateAddressMiddle(address);
+      const name = identityTitle();
       return name ? { name, address, src: identity.avatar } : null;
     }
     const m = glyph === 'user-plus' && groupOwner ? groupRoster.get(groupOwner) : null;
-    if (!m || !m.relation || m.relation === 'self' || !m.name || isAddressShaped(m.name)) return null;
+    if (!m || !m.relation || m.relation === 'self' || !m.name) return null;
     return { name: m.name, address: groupOwner, src: avatarByAddr.get(groupOwner) || m.avatar };
   }
   function buildEventRow(rec) {
@@ -10213,7 +10189,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (senderHasNick(rec)) return rec.senderNick;
     if (mode.blind) return sl.hiddenMember || 'Hidden member';
     if (mode.isMulti) return rec.senderAddress ? truncateAddressMiddle(rec.senderAddress, 9, 6) : '';
-    return identity.name && !isAddressShaped(identity.name) ? identity.name : '';
+    return identity.name || '';
   }
   /* The log is no live region: a render draws every row again, and a screen reader would hear the whole chat. This region gets
      "sender: text" of a NEW message of another person, and nothing for an older row, a receipt, a redraw or my own, nor for an edit (an agent's text that changes in the first
@@ -10353,7 +10329,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         if (senderHasNick(rec)) return rec.senderNick;
         if (mode.blind) return s.hiddenMember || 'Hidden member';
         if (mode.isMulti) return rec.senderAddress ? truncateAddressMiddle(rec.senderAddress, 9, 6) : '';
-        return identity.name || '';
+        return identityTitle();
       },
       strings: s,
       onCopy: (n, okCopy) => {
@@ -10637,42 +10613,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     openTipSheet({
       message: { id: rec.id, excerpt: (!isVoiceRec(rec) && stripFormat(rec.text || '')) || undefined },   // ★ #1208: a voice row has no text to quote · ★ S20 F: stripped
       recipient: {
-        // ★ #346 (review of #342): this ladder must match the avatar ladder below,
-        // and it did not. `identity.name` is the GROUP's name in a group chat (C#
-        // pushes setNickname for the group), so a member who has not set a nickname
-        // — the exact case senderHasNick exists for — produced "Tip <group name>"
-        // beside that member's real photo, on the surface where the user checks who
-        // is about to be paid. Same reasoning, same fix: the group roster first, then
-        // the truncated address (#211 canon), and identity.name ONLY in a 1:1 chat.
-        // Loop B-6 (#370) + r2 F-3 (#373): senderHasNick on rung 1 AND the shape
-        // guard on the ROSTER rung — C#'s resolveNick echoes the address into the
-        // roster nick for a nameless non-blind member, so rung 2 re-introduced
-        // the full-base58 payee name B-6 had just removed. Either echo now falls
-        // through to the truncated-address rung (#211 canon).
+        // The same order as the avatar below: the nick of the row, then the member list of a group (identity.name is the name of the
+        // GROUP there) or the peer of a 1:1 chat, then the live nick map. Without a name: '' and the sheet shows the short address.
         name: (senderHasNick(rec) ? rec.senderNick : '')
-          || (mode.isMulti
-                ? ((n) => (n && !isPseudoAddressNick(n)) ? n : '')(((groupRoster.get(rec.senderAddress) || {}).name || ''))
-                : identity.name)
-          // ★★ #603 (row A4.2, Damir 2026-08-27): THE TWO TRUNCATING RUNGS ARE GONE.
-          // They handed the sheet an ALREADY middle-elided address as a `name`, and a
-          // 13-character string with an ellipsis in it looks exactly like a nickname:
-          // it survives `payeeDisplayName`'s `n !== a` and `isPseudoAddressNick` tests
-          // and is printed verbatim. That is the "the tip sheet truncates a nickname
-          // like an address" report — the sheet never truncated anything, the caller
-          // did, before the sheet could apply its own canon.
-          // The sheet already receives `address` on the line below and falls back to
-          // `truncateAddressMiddle(address)` itself, AFTER exhausting the nick tests —
-          // which is exactly what the Request sheet relies on, and why that one is
-          // correct. Ending the ladder at '' makes the two identical by construction.
-          // Rung added: `groupNicks`, the live nick map `updateGroupChatNicks` feeds.
-          // A member whose nickname arrived that way rather than through
-          // ixian:loadContacts was falling past the roster rung to a bare address.
-          // ⚠ the SAME shape guard the roster rung carries (#370 B-6 / #373 F-3):
-          // C#'s resolveNick echoes the address into the nick for a nameless member,
-          // so an unguarded rung would put the full base58 back on the payee line.
-          || ((n) => (n && !isPseudoAddressNick(n)) ? n : '')(
-               (rec.senderAddress && groupNicks.get(String(rec.senderAddress))) || '')
-          || '',
+          || (mode.isMulti ? (groupRoster.get(rec.senderAddress) || {}).name : identity.name)
+          || groupNicks.get(String(rec.senderAddress || '')) || '',
         address: rec.senderAddress || identity.address || '',
         // #342 (Damir F5 item (d)): the photo was in scope here all along and was
         // never passed. Order matters, and #342 review MAJOR-1 explains why:
@@ -11039,11 +10984,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     body.className = 'chat-send-takeover__body u-scroll';
     chatSendView = createWalletSend({
       contacts: [],                                    // locked peer — no picker
-      // loop fix (#211): identity.name CAN be the address echo — an address is
-      // never a NAME (the component renders its 'Address' label instead), and
-      // the peer's photo rides along (#342).
       lockedRecipient: {
-        name: (identity.name && identity.name !== identity.address) ? identity.name : '',
+        name: identity.name,
         address: identity.address,
         avatar: identity.avatar || null,
       },
@@ -11132,7 +11074,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     chatPayId = String(rec.id);
     chatPayReview = openPaymentReview({
       recipient: {
-        name: (identity.name && identity.name !== identity.address) ? identity.name : '',
+        name: identity.name,
         address: identity.address,
         avatar: identity.avatar || null,
         contact: true,
@@ -11172,7 +11114,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (!attachFlags().payments || !identity.address) return;
     openRequestSheet({
       recipient: {
-        name: (identity.name && identity.name !== identity.address) ? identity.name : '',
+        name: identity.name,
         address: identity.address,
         avatar: identity.avatar || null,               // #342: the confirm moment shows WHO
       },
@@ -12826,8 +12768,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     },
 
     setNickname(nick) {
-      const other = identity.name !== (nick || '');
-      identity.name = nick || '';
+      const name = realNick(nick, identity.address);
+      const other = identity.name !== name;
+      identity.name = name;
       invalidateMentions();                // 1:1 peer nick feeds the mention list
       refreshPendingStrip();               // ⑪ the waiting strip names the peer — nick may land after the lock
       renderTopbar();
@@ -14146,12 +14089,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       const addr = String(address || '');
       if (!addr) return;
       const key = addr === '[Unknown]' ? ('blind:' + (nick || '')) : addr;
-      /* D-19b (#370): a blind-masked row whose "nick" is the legacy
-         "x"+<address> pseudo-key must not DISPLAY that value — it is the
-         address the mask hides. The raw value stays in `key` (stable per-member
-         identity); the display name goes empty, so the member list shows the
-         placeholder and the @-mention sources skip the row. */
-      const displayNick = (addr === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '');
+      /* The raw value stays in `key` (one row for each member of a blind room). A text that is no real name goes no further: the
+         member list shows its placeholder or the address, and the @-mention sources skip the row. */
+      const displayNick = realNick(nick, addr);
       const raw = avatar ? String(avatar).replace(/\\/g, '/') : '';
       const av = raw && !/spixiavatar\.png$|spixi-group-avatar\.png$/.test(raw) ? raw : null;
       const prev = groupRoster.get(key) || {};
@@ -14239,7 +14179,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     updateGroupChatNicks(address, nick) {
       const addr = String(address || '');
       if (!addr) return;
-      groupNicks.set(addr, nick || '');
+      groupNicks.set(addr, realNick(nick, addr));
       invalidateMentions();                // a resolved sender nick joins the mention name list
       let touched = false;
       for (const rec of model.values()) {

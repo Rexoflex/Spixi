@@ -40,7 +40,7 @@ import { trackRowHover, snapRowHover, carryRowHover, restoreRowFocus } from './c
 import { createChip, setChipSelected } from './chip.js';
 import { createButton } from './button.js';
 import { createBadge } from './badge.js';
-import { createAvatar } from './avatar.js';
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createSearchField } from './search-field.js';
 import { createScanRing, setScanRing } from './scan-progress.js';   // #452: the sheet card's ring
 import { setWalletHeroCompact } from './wallet-hero.js';
@@ -226,10 +226,12 @@ export function renderWalletTxList(listEl, state, opts = {}) {
       listEl.append(h);
     }
     if (day) lastDay = day;   // #46 r1: a row without an epoch keeps the run's day (no repeated header)
+    const face = (typeof opts.faceOf === 'function' ? opts.faceOf(tx) : null) || txFace(tx);   // `label` = words in the place of the name
     const row = createTxItem({
       ...tx, strings,
-      // ★ S20 J2 (#1440): the wallet row grammar — the counterparty's face, the unit, the time alone
-      face: (typeof opts.faceOf === 'function' ? opts.faceOf(tx) : null) || txFace(tx),
+      name: face.label || tx.name,
+      // the wallet row grammar: the counterparty's face, the unit, the time alone
+      face,
       unit: 'IXI', timeOnly: grouped,
       // B3 (#256): opts.onTx routes a row tap to the host (production: the
       // ixian:txdetails:<txid> bridge round-trip → the wallet_sent.html detail
@@ -894,7 +896,8 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
   const status = STATUS_META[tx.status] ? tx.status : 'unknown';
   const meta = STATUS_META[status];
   const type = status !== 'confirmed' ? status : (tx.direction === 'in' ? 'received' : 'sent');
-  const isContact = !!tx.contact || (!!tx.name && !!tx.address && tx.name !== tx.address);
+  const nick = realNick(tx.name, tx.address);
+  const isContact = !!tx.contact || (!!nick && !!tx.address);
 
   const content = document.createElement('div');
   content.className = 'c-txsheet';
@@ -932,7 +935,7 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
       : (strings.sentToLabel || 'Sent to');
     const who = document.createElement('span');
     who.className = 'c-txsheet__who';
-    who.textContent = tx.name;
+    who.textContent = nick || truncateAddressMiddle(tx.address);
     htext.append(kicker, title);
     title.append(who);
   } else {

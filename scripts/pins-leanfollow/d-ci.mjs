@@ -111,8 +111,16 @@ const CITOOLS_PIECES = [
     '        }', ''].join('\n'),
   ['        summary csh "$O_CSH"', ''].join('\n'),
 ];
+// The time limits of the job and of the Smoke step: each line, found once, back to the base line.
+const TIME_SWAPS = [
+  ['    timeout-minutes: 175   # the limit of the Smoke step (150) and 25 minutes for the install, the C# harness and the gates\n',
+    '    timeout-minutes: 120   # the full smoke alone took 43 minutes in the cloud twin (2026-11-11, 2 cores); the limit is more than 2x that, plus CSH and the gates. The first value (30) would always time out.\n'],
+  ['      timeout-minutes: 150   # the full smoke took 82 minutes here (2026-12-30) and grows with each batch. Below the job limit (175): a hung smoke ends as a plain step failure, so the annotation and upload steps still run\n',
+    '      timeout-minutes: 100   # below the job limit (120): a hung smoke ends as a plain step failure, so the annotation and upload steps still run\n'],
+];
 function baseShaOk(t) {
   let s = t;
+  for (const [from, to] of TIME_SWAPS) { if (s.split(from).length !== 2) return false; s = s.replace(from, () => to); }
   for (const [from, to] of SIZE_SWAPS) { if (s.split(from).length !== 2) return false; s = s.replace(from, () => to); }   // the size step re-base: the two swaps, each found once
   if (s.split(KNOWN_COMMENT).length !== 2) return false; s = s.replace(KNOWN_COMMENT, () => BASE_KNOWN_COMMENT);   // ★ freezeprep re-base: the comment, found once, back to the base text
   const a = s.indexOf('    # Proves, with two parsers'); const b = s.indexOf('    # Only for a step that itself failed');

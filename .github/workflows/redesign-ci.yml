@@ -27,7 +27,7 @@ jobs:
     name: smoke + CSH + gates
     if: github.repository == 'Rexoflex/Spixi'   # the fork only: a copy of this file in another repository does nothing
     runs-on: ubuntu-latest
-    timeout-minutes: 120   # the full smoke alone took 43 minutes in the cloud twin (2026-11-11, 2 cores); the limit is more than 2x that, plus CSH and the gates. The first value (30) would always time out.
+    timeout-minutes: 175   # the limit of the Smoke step (150) and 25 minutes for the install, the C# harness and the gates
     defaults:
       run:
         working-directory: Spixi
@@ -103,7 +103,7 @@ jobs:
 
     - name: Smoke
       id: smoke
-      timeout-minutes: 100   # below the job limit (120): a hung smoke ends as a plain step failure, so the annotation and upload steps still run
+      timeout-minutes: 150   # the full smoke took 82 minutes here (2026-12-30) and grows with each batch. Below the job limit (175): a hung smoke ends as a plain step failure, so the annotation and upload steps still run
       run: |
         set -o pipefail
         node scripts/smoke-test.mjs 2>&1 | tee ../smoke.log

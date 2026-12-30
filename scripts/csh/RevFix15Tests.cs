@@ -105,14 +105,15 @@ public class RevFix15Tests
     public void one_folder_that_fails_stops_no_other_one()
     {
         string u = temp();
-        string held = put(u, "Chats", "A", "0", "17.ixi"), other = put(u, "Chats", "B", "0", "17.ixi"), voice = put(u, "Voice", "voice-1.ogg"), app = put(u, "AppsStorage", "x", "main");
+        put(u, "Chats", "A", "0", "17.ixi"); put(u, "Chats", "B", "0", "17.ixi"); string? held = null; string voice = put(u, "Voice", "voice-1.ogg"), app = put(u, "AppsStorage", "x", "main");
         var failed = new List<string>();
-        WipeRest.beforeDelete = path => { if (path == Path.Combine(u, "Chats", "A")) throw new IOException("held: " + path); };
+        WipeRest.beforeDelete = path => { held ??= path; if (path == held) throw new IOException("held: " + path); };
         try { WipeRest.accountFolders(u, () => { }, failed.Add); } finally { WipeRest.beforeDelete = null; }
-        Assert.IsTrue(File.Exists(held) && !File.Exists(other) && !File.Exists(voice) && !File.Exists(app));
+        Assert.AreEqual(held, Directory.GetFileSystemEntries(Path.Combine(u, "Chats")).Single(), "the first one is held, the next one goes");
+        Assert.IsTrue(!File.Exists(voice) && !File.Exists(app));
         Assert.AreEqual("IOException", string.Join(" ", failed), "the type only: a path can hold an address");
         failed.Clear(); WipeRest.accountFolders(u, () => throw new InvalidOperationException(), failed.Add);
-        Assert.IsTrue(!File.Exists(held) && failed.Count == 2, "the folders go also when the memory part throws");
+        Assert.IsTrue(!Directory.Exists(held) && failed.Count == 2, "the folders go also when the memory part throws");
     }
 
     [TestMethod]

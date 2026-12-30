@@ -47,7 +47,7 @@ const BREAKS = [
   csh('w-apps', WR, 'the data of the mini apps stays', '{ "Chats", "Voice", "AppsStorage" }', '{ "Chats", "Voice" }', [THREE, FAILS, APPS]),
   csh('w-more', WR, 'the downloads go too', '"Voice", "AppsStorage" }', '"Voice", "AppsStorage", "Downloads" }', [THREE]),
   csh('w-one', WR, 'one failure ends the folder', 'beforeDelete?.Invoke(entry.FullName);', 'try { beforeDelete?.Invoke(entry.FullName); } catch (Exception) { Array.Clear(entries); throw; }', [FAILS]),
-  csh('w-root', WR, 'the folder itself goes', 'foreach (string name in AccountFolders) empty(Path.Combine(userFolder, name), _ => false, failed);', 'foreach (string name in AccountFolders) { empty(Path.Combine(userFolder, name), _ => false, failed); attempt(() => Directory.Delete(Path.Combine(userFolder, name)), failed); }', [THREE, FAILS]),
+  csh('w-root', WR, 'the folder itself goes', 'foreach (string name in AccountFolders) empty(Path.Combine(userFolder, name), _ => false, failed);', 'foreach (string name in AccountFolders) { empty(Path.Combine(userFolder, name), _ => false, failed); attempt(() => Directory.Delete(Path.Combine(userFolder, name)), failed); }', [THREE, FAILS, APPS]),
   csh('w-memory', MS, 'the copy in memory stays', '                appDataCache.Clear();\n', '', [APPS]),
   csh('w-waits', MS, 'what waits is written after the wipe', '                    return;   // nothing waits: forget() ran since the loop looked\n', '', [APPS]),
   pin('w-early', ST, 'the folders go before the contacts are cleared', '            try { FriendList.clear(); } catch (Exception ex) { Logging.error("wipe: friend list threw: " + ex.GetType().Name); }\n', '', { w1: ['order'] }),
@@ -81,7 +81,7 @@ const BREAKS = [
   csh('d-place', AD, 'the declined invites stay in the preferences', 'CAP, localOnly: true)', 'CAP, localOnly: false)', [OLD, LOST, 'PeerRowsTests.the_three_sets_share_no_entry_and_a_wipe_of_one_leaves_the_others', 'S8RulesTests.declined_store_clear_per_contact', 'S8RulesTests.declined_store_parse_cap_and_wipe']),
   csh('d-stays', LS, 'the preference of before stays', '                        Microsoft.Maui.Storage.Preferences.Default.Remove(key);\n', '', [OLD, LOST, 'S9AuditTests.local_only_store_moves_a_backed_up_preference_once', 'S9FixTests.stores_migrate_out_of_preferences_and_write_deferred']),
   csh('d-lost', LS, 'the preference goes although the file was not written', '                                return old;\n', '', [LOST, 'S9AuditTests.local_only_store_moves_a_backed_up_preference_once']),
-  pin('v-hold', VO, 'the message that declines a call does not wait', 'if (!SAgentWork.hold(friend, spixi_message, fm.id)) ', '', { c3: ['decline', 'five'] }),
+  pin('v-hold', VO, 'the message that declines a call does not wait', 'if (!SAgentWork.hold(friend, spixi_message, fm.id)) ', '', { c3: ['decline', 'five'], c7: ['read'] }),
   pin('v-call', VO, 'the call waits for the agent', '            rejectCall(session_id);\n            // rejectCall has its own guards', '            // rejectCall has its own guards', { c3: ['decline'] }),
 ];
 

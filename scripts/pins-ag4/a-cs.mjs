@@ -47,7 +47,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   const VO = body(rd('Spixi/VoIP/VoIPManager.cs'), 'public static bool rejectCallWithMessage(');
   const sends = [...PG.matchAll(/(.{0,90})(?:CoreStreamProcessor\.sendChatMessage\(friend, |StreamProcessor\.sendSpixiMessage\(friend, spixi_message, null, (?!null))/g)].map((m) => /if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm)\.id\)\) $/.test(m[1]));
   row('c3', 'a new message of the user waits while its thread stops', { all: sends.length === 4 && sends.every(Boolean), five: where(/SAgentWork\.hold\(/) === Array(4).fill('SingleChatPage.xaml.cs').join() + ',VoIPManager.cs',
-    decline: /if \(friend == null \|\| hasSession\(session_id\)\) \{ return false; \}/.test(VO) && VO.includes('if (!SAgentWork.hold(friend, spixi_message, fm.id)) CoreStreamProcessor.sendChatMessage(friend, fm, 0);') && VO.indexOf('rejectCall(session_id);') < VO.indexOf('SAgentWork.hold(') });
+    decline: VO.includes('Friend? friend = currentCallContact; rejectCall(session_id); if (friend == null || hasSession(session_id)) { return false; }') && VO.includes('if (!SAgentWork.hold(friend, spixi_message, fm.id)) CoreStreamProcessor.sendChatMessage(friend, fm, 0);') });
 
   row('c4', 'what waits is not lost', {
     start: NODE.includes('streamProcessor.start(); SAgentWork.sendLeft();') && where(/SAgentWork\.sendLeft\(/) === 'Node.cs',

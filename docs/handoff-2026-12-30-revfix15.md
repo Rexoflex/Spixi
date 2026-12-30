@@ -3,7 +3,7 @@
 ## 0 · State
 - `work/revfix15` on `work/train13` @ `209d6fa5`: the app's code in one commit for each part, the tests, the records. DECISIONS #3491–#3494 (#3495–#3500 stay empty) · L491 · packet P187. No verb, no push, no switch, no page, no build script; nothing under `src/`. No change in Ixian-Core.
 - **C# UNCOMPILED by the app's project:** `App.xaml.cs`, `SpixiContentPage.cs`, `SpixiContentPage.KeyCover.cs`, `LockPage.xaml.cs`, `SettingsPage.xaml.cs`, `MiniAppStorage.cs`, `WipeRest.cs`, `LockGuardRules.cs`, `Node.cs`, `SNotificationPrefs.cs`, `SeenGate.cs`, `SAppDeclines.cs`, `SPeerRows.cs` (a comment), `SMemberName.cs`, `MemberNameRule.cs`, `HomePage.xaml.cs`, `VoIPManager.cs`, `Platforms/iOS/SPushService.cs`, `Platforms/MacCatalyst/SPushService.cs`. The whole Windows C# was type-checked against the libraries; the two Apple files were not.
-- Numbers: @@NUMBERS@@
+- Numbers: smoke `smoke test CLEAN — 8851 pass` (one full run, alone, on this tree; 8843 + 8 pins) · CSH `pass=1612 fail=0` (1604 + 8) · app C# code lines 69,111 (+54) · `src/` +0 · switches 78 · verbs 202 · `size-check` PASS · `gate-diff` MISSING 0 · isolation and bridge contract OK · MSBuild harness held, fake and real · `pins-revfix2/keycover-run.mjs` 34 rows on each of three platforms, 0 red · `pins-revfix15/wipe-net-run.mjs` with the real Ixian-Core: right · deliberate breaks red for exactly their reason: `pins-revfix15` 61, `pins-revfix2` 45, and the ones of `avatarheal` (9), `revfix6` (3) and `revfix12` (2) whose text changed.
 
 ## 1 · What is in
 | Part | Files | Row |
@@ -19,7 +19,7 @@
 - `App.sweepStrandedCover` does not ask for the keys at its end any more; the event of the window does.
 - `SNotificationPrefs.cs` has a `using System.Linq;`, `MiniAppStorage.cs` too.
 - Stored hashes in `pins-defaultsb`, `pins-pushoff`, `pins-lockb` and `pins-revfix2` are of this branch: make them again on the joined tree.
-- `scripts/pins-small2/leave-run.mjs`, `pins-avatarheal/run.mjs`, `pins-clean1/storetrace-run.mjs` compile app files that changed here: @@HANDRUNS@@
+- `scripts/pins-small2/leave-run.mjs`, `pins-avatarheal/run.mjs`, `pins-clean1/storetrace-run.mjs` compile app files that changed here: the second ran (24 rows, 0 red), `pins-ag4/work-run.mjs` too; the third shows a difference only for the declined invites, as ordered; the first builds and was not run to its end here (no native RocksDB library).
 - The walk sheet names `train14.ps1`: the join puts its script there (the sheet says which steps).
 - `scripts/device/account-files.ps1` counts three kinds more. It ran under PowerShell 7 against a stand-in for `adb`, not on a phone.
 

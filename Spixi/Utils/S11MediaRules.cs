@@ -475,7 +475,7 @@ namespace SPIXI
         public const string SaveGallery = "gallery";   // saved with no window: the page says so, nothing else does
 
         /** Every code `[P1] savephoto r=<code>` may carry: onSavePhoto's exits (parse · nomsg · notfile · nopath · lookup),
-         *  `start` (the platform save was started), then — the observed task — ok · cancel · fail. */
+         *  `start` (the platform save was started), then — the observed task — ok · cancel · fail · gallery. */
         private static readonly string[] savePhotoCodes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail, SaveGallery };
 
         /** The whitelist is read-only to callers (a wrapper, not the array). */

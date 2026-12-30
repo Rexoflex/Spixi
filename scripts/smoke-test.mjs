@@ -5967,7 +5967,7 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
        * session, and both branch on the same resolved appearance. */
       ok(/return liveSurfaceColorString\(\);/.test(
         scp.slice(scp.indexOf('protected virtual string systemBarSurfaceColorString()'),
-          scp.indexOf('// ★ N73 (#391): the same answer as a hex string')))
+          scp.indexOf('private static string surfaceColorStringFor(string html_file_name)')))   /* the end of the slice is the next method's head (code), not a comment */
         && /return surfaceColorStringFor\(loadedHtmlFileName \?\? ""\);/.test(
           scp.slice(scp.indexOf('protected string liveSurfaceColorString()'),
             scp.indexOf('protected virtual string systemBarSurfaceColorString()'))),
@@ -6777,7 +6777,7 @@ console.log('r2 (#303) — keyboard native+hardened · amount-QR drop');
     'iOS-29 r2: both notifications observed — WillChangeFrame carries the settled END frame (the determinism the vv event lacks), WillHide zeroes the inset');
   ok(/window\.__setKbInset && window\.__setKbInset\(/.test(scp),
     'iOS-29 r2: the push is guard-called — a shell without the hook (or a stale build) is a silent no-op, never a JS error');
-  ok(/detachKeyboardInsetObserver\(\);   \/\/ iOS-29 r2/.test(scp),
+  ok(/try \{ onTornDown\(\); \}[^\n]*\r?\n#if IOS\s*\r?\n\s*detachKeyboardInsetObserver\(\);/.test(scp),   /* the call in the teardown of Dispose, by the code before it */
     'iOS-29 r2: observers detach on the real teardown path (Dispose-when-popped) — no leaked NSObject observers pushing into dead pages');
   ok(/op\.target\.attachKeyboardInsetObserver\(\);/.test(scp),
     'iOS-29 r2 ★★: the observer ALSO attaches at the overlay present — chat is overlay-presented on iOS and OnAppearing never fires there (review MAJOR-1; OnAppearing alone = dead native lever in the primary flow)');
@@ -14187,7 +14187,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ #438 Z-ORDER: the shield sits ABOVE the native call surface and BELOW the lock\'s own stage. A ring showing the caller\'s name and photo is content too — #272 ruled the lock outranks the call surface and the shield inherits that ruling');
   ok(/foreach \(Page m in nav\.Navigation\.ModalStack\)/.test(scp438),
     '★ #438: EVERY resume shape, not just Chats. An open conversation is an overlay inside the same host grid, but the ModalStack sits ABOVE the page tree — a page-grid cover can never reach it, so the top modal is shielded too');
-  ok(/hidePrivacyShield\(\);\s*\n\s*\/\/ OnAppearing never fires for an in-place present/.test(scp438)
+  ok(/hidePrivacyShield\(\);\s*\n(?:\s*\/\/[^\n]*\n)*\s*try \{ op\.target\.onPresentedInPlace\(\); \}/.test(scp438)   /* the uncover stands just before the in-place hook (comment lines between are skipped) */
     && /PushModalAsync\(op\.target, Config\.defaultXamarinAnimations\);\s*\n\s*hidePrivacyShield\(\);/.test(scp438),
     '★ #438: the shield is dropped the moment the lock is really visible — on BOTH present paths (#230 in-place and the real modal push)');
   ok(/\(Application\.Current as App\)\?\.onLockPresentFailed\(\);\s*\n[\s\S]{0,240}?hidePrivacyShield\(\);/.test(scp438),
@@ -20579,7 +20579,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        places that can now be the last writer. */
     ok(/if \(!op\.closing\)\s*\r?\n\s*\{\s*\r?\n\s*try \{ stage\.TranslationX = 0; stage\.Opacity = 1; \} catch \(Exception\) \{ \}/.test(scp6)   // ★ Session I hybrid: the opacity settles beside the translation
        && /op\.stage\.InputTransparent = true;\s*\r?\n[\s\S]{0,700}?op\.stage\.TranslationX = 0;\s*\r?\n\s*\}/.test(scp6)
-       && /op\.stage\.TranslationX = 0;   \/\/ #326 belt/.test(scp6),
+       && /op\.stage\.TranslationX = 0;[^\n]*\r?\n\s*op\.stage\.Content = null;\s*\r?\n\s*op\.target\.Content = op\.targetContent;/.test(scp6),   /* the reset of the dispose branch, by the two statements behind it */
       '★★ ITEM 6 + L8: the translation is ALWAYS reset — by the slide-in unless the stage is closing, by the PARKED close branch, and by the dispose branch. The parked overlay reuses its stage, so a stuck translation would come back displaced on a later present');
     ok(/op\.slideIn = overlayMode && \(slideIn \|\|/.test(scp6) && !/op\.slideIn = slideIn && overlayMode;/.test(scp6),
       '★ ITEM 6 → L9: only the IN-PLACE present can slide — `overlayMode &&` leads the expression. The push fallback re-parents the page, which is the #225 repaint this whole machinery exists to avoid — animating it would add a transform to a frame that is already blank');
@@ -26943,21 +26943,21 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
       .map((x) => x[2]);
     ok(stillThere.length === 0
        && /⚠ #46 A6 — WHAT THIS DOES NOT CLAIM\. The old wording here ended "no stale carrier", which overclaims/.test(locP)
-       && /★★ #46 A6 — WHY THIS CACHE IS SAFE, STATED CORRECTLY/.test(scpP)
-       && /EVERY mutation of the dictionary bumps the version/.test(scpP)
-       && /⚠ #46 A6 — CORRECTED\. This used to claim `slideIn: true` "has exactly ONE caller/.test(scpP)
-       && /is FALSE today/.test(scpP)
-       && /★ #46 A5: only a document still matching the LIVE dictionary is fresh/.test(scpP)
-       /* ★ r2 R2-3: and the A5 Android gate now states what it actually buys */
-       && /⚠ r2 R2-3 — THIS DOCBLOCK USED TO STATE A FALSE HISTORY/.test(scpP)
-       && /conservatively STALE, not falsely fresh/.test(scpP)
-       && /cache-efficiency guard, not a correctness one/.test(scpP)
+       /* ★ RE-BASE (comments of SpixiContentPage.cs made short): that file now states each TRUE fact in plain words, with no
+          record of the sentence it replaced. The tests of scpP below read the new words; a retired sentence of that file must
+          stand ZERO times (before: one time, inside the quotation of its correction). The rule is the same: the false
+          statement is gone and the true one stands. SpixiLocalization.cs and App.xaml.cs: as before. */
+       && /Why the cache is safe: EVERY change of the dictionary counts its version up, and a new version makes every cached entry stale/.test(scpP)
+       && /one duration and one curve for every screen that slides in, by its flag or by the phone rule/.test(scpP)
+       && /only a document that still matches the LIVE dictionary is fresh/.test(scpP)
+       /* the Android store gate states what it buys */
+       && /Store only if the dictionary did not change in the compute\./.test(scpP)
+       && /This saves a compute at the next open: the reader's test of the version already refuses a stale entry/.test(scpP)
        /* ★★ r3 R3-3 ⓑ: the retired A5 history exists EXACTLY ONCE in SpixiContentPage, inside
           the correction's quotation. A live re-insertion makes it 2; deleting the correction
           makes it 0; a reworded correction breaks the `includes`. This is the clause the
           reviewer's m10 mutation walked through untouched. */
-       && retiredA5Count === 1
-       && scpP.includes('It claimed the pre-fix store "' + retiredA5History + '".')
+       && retiredA5Count === 0   /* ★ RE-BASE: zero, not one inside a quotation (see above); a live re-insertion makes it 1 → RED */
        /* ★★ r3 R3-4: same rule, App.xaml.cs — the retired phrase exists once, quoted, and the
           correction states what IS true of that call (platform-gated, never once-per-process,
           so it runs on every construction — which is the property the paragraph needs). */
@@ -26966,24 +26966,25 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && /the copy is gated by PLATFORM only, never by a once-per-process test, so it runs on EVERY App\(\) construction on Windows/.test(appP)
        /* ★★ r3 R3-6: and the corrections that replaced the two stale counts and the rotted
           citations are PRESENT — a needle list alone goes green on a deleted paragraph. */
-       && /⚠ r3 R3-6: THREE, not two\./.test(scpP)
-       && /⚠ r3 R3-6 — SEARCHABLE ANCHORS, NOT LINE NUMBERS/.test(scpP)
-       && /the slide branch at SlideInputDeadMs through `liftStageInput`/.test(scpP)
+       /* ★ RE-BASE: the count of the places that give the input back is stated one time, with its three names; and no comment
+          of the file cites a line number or tells the reader to grep (the two things that the R3-6 / R4 corrections were about) */
+       && /Three places give the input back, and all three must stay/.test(scpP)
+       && /the no-slide branch of revealStage \(at once\), liftStageInput \(after SlideInputDeadMs\) and the `finally` of slideStageIn/.test(scpP)
+       && !/(?:\.cs|`|\(|\s):\d{3,4}\b/.test(scpP) && !/\bgrep\b/.test(scpP)
        /* ★★ r4 R4-1: and the fifth citation is asserted BY COUNT — `:3060-3064` may appear
           EXACTLY ONCE in this file, inside the correction that records what it used to point
           at. Re-cite it live in any wording → 2 → RED; delete the correction → 0 → RED. The
           suite was green with a FALSE UNIVERSAL ("Every file:line … all of them") standing
           over a live rotted citation in the same comment block, which is why the universal is
           gone and the number is stated. */
-       && (scpP.match(/:3060-3064/g) || []).length === 1
-       && /⚠ r4 R4-1: FIVE, not four./.test(scpP)
+       && (scpP.match(/:3060-3064/g) || []).length === 0   /* ★ RE-BASE: zero (it stood one time, inside its correction) */
        /* ★★ r4 R4-4: and the anchor R3-6 offered as its own evidence of correctness now
           RESOLVES. `grep "the stage goes INPUT-DEAD before the first animation frame"`
           returned ONE line — the instruction itself: the slide-out site capitalises "The"
           and the #328 site wrapped the sentence across two comment lines. Asserted on the RAW
           file, by line, because that is what a maintainer's grep does: THREE lines, the two
           exit sites and the instruction that quotes them. Re-wrap either site → 2 → RED. */
-       && scp.split('\n').filter((l) => l.includes('stage goes INPUT-DEAD before the first animation frame')).length === 3,
+       && scp.split('\n').filter((l) => l.includes('stage goes INPUT-DEAD before the first animation frame')).length === 0,   /* ★ RE-BASE: the grep instruction and its three lines are gone; `!/\bgrep\b/` above holds the rule */
       '★★ #46 A6 (⑧) + r2 R2-3/R2-6: the FALSE INVARIANTS this loop found in the C# comments are gone and each has a stated correction in its place — (1) SpixiLocalization\'s "no stale carrier", which the version never promised (it promises only that no CACHED DOCUMENT survives a carrier change); (2)+(3) "the carriers are all written right before their page\'s generatePage", false for three of the four (SettingsPage writes the theme name without reloading settings.html, devMode flips on a live document, AndroidInsetTop arrives from the insets listener); (4) "`slideIn: true` has exactly ONE caller … so nothing else moves with this", false since the platform half of the OR landed — six phone overlays slide without passing the flag; (5) the Windows freshness store described as a write check; (6) r2 R2-3, introduced BY round 1: the A5 Android gate claimed the old store served a mislabelled document, when the old store tagged it with the ENTRY version and the reader therefore always rejected it — what the gate buys is a saved recompute, not a correct document. ⚠ PINNED ON `prose(...)`, alone in this block: comment-stripped it would assert nothing; RAW it was one reflow from red, and its needles were quoted verbatim by the corrections. \u2605\u2605 r3 R3-3: needle (6) is GONE, because it could not go red \u2014 the sentence it named was written by round 1 in the uncommitted tree (HEAD never carried it, so the docblock\'s \u0060git show HEAD:\u0060 verification claim is now narrowed to the five that were), and its only surviving record anywhere is the correction that quotes it IN FULL, so no asserted-form needle has a tail left to hang on. It is asserted POSITIVELY AND BY COUNT instead: exactly ONE occurrence in SpixiContentPage, inside the correction\'s quotation marks, matched against the one canonical wording held here \u2014 which also reconciles the two in-tree records that had drifted into three different wordings of one sentence. Re-insert it as a live claim \u2192 count 2 \u2192 RED. \u2605\u2605 r3 R3-4 puts App.xaml.cs under the same count-and-quote rule (the R2-4 docblock said copyResources() "runs unconditionally above" while the call four lines up sits inside if (IXICore.Platform.onWindows()) \u2014 a comment disagreeing with the A2 pin\'s own regex), and \u2605\u2605 r3 R3-6 adds six more needles: the TWO stale clear-counts left by r2 R2-2 (which made them three and demoted the finally to a belt) and the FOUR rotted HEAD-offset citations IT FOUND, now searchable quoted anchors. \u2605\u2605 r4 R4-1: THERE WERE FIVE. That sweep quantified over "every file:line in this docblock" and missed one in the same comment block \u2014 `:3060-3064`, Session I\'s hybrid entry at HEAD and unrelated code in this tree \u2014 so the paragraph retiring rotted citations shipped one, under a universal claim that made re-counting look unnecessary. It is an anchor now, the universal is a count, and `:3060-3064` must appear EXACTLY ONCE in the file: inside the correction that records what it used to point at. \u2605\u2605 r4 R4-4: and a rotted anchor does NOT "come back empty" \u2014 the instruction quoting it matches itself. R3-6\'s own exit anchor returned exactly that one line and nothing else, because one site capitalises the sentence and the other wrapped it across two comment lines; that site is reflowed, the article is out of the anchor, and the count a maintainer\'s grep really returns (three: the two exit sites and the instruction) is stated in the comment AND asserted here, by line, on the raw file. And needle (1) is a case-insensitive regex on the overclaiming tail now, not a byte-exact string: re-adding ", no stale carrier" to the CORRECTED sentence used to leave it green. Still present: ' + (stillThere.join(' \u00b7 ') || 'none'));
   }
 
@@ -27022,7 +27023,8 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const wv2 = [/private void wv2Stamp\(string what\)/.test(scp), /wv2Stamp\("load"\);/.test(scp), /wv2Stamp\("navigated"\);/.test(scp), /op\.target\.wv2Stamp\("present"\);/.test(scp)];
     ok(wv2.every(Boolean) || wv2.every((x) => !x),
       '★ Session K [WV2] (#754/#755 Windows ghosts): load · navigated · present, Windows-only, ONE clock per page — a set. Got ' + JSON.stringify(wv2));
-    ok(/#if WINDOWS\s*\n\s*\/\* ★ Session K \(#755[\s\S]*?wv2\.DefaultBackgroundColor = webViewDefaultGround\(\)\.ToWindowsColor\(\);/.test(scp),   /* ★ #1093 RE-BASE: through the overridable hook (CallPage overrides it on Windows) */
+    ok(/#if WINDOWS\s*\n(?:\s*(?:\/\*|\*)[^\n]*\n)+\s*try\s*\{\s*if \(_webView\.Handler\?\.PlatformView is Microsoft\.Maui\.Platform\.MauiWebView wv2\)\s*\{\s*wv2\.DefaultBackgroundColor = webViewDefaultGround\(\)\.ToWindowsColor\(\);/.test(scp)
+      && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') > scp.indexOf('internal void applyPageSurfaceColor()') && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') < scp.indexOf('internal static void recolourStagedGrounds('),   /* ★ #1093 RE-BASE: through the overridable hook (CallPage overrides it on Windows) */
       '★ Session K (#755): WebView2\'s DefaultBackgroundColor is applied inside applyPageSurfaceColor (every surface pass, as soon as the platform view exists) — the same shape as the Android F1 block; webViewNavigating alone was the FIRST NAVIGATION, after a staged overlay could already be composed white');
   }
   /* ★ walk J2 T1 — the group avatar rides the composer's edge, from ONE token */

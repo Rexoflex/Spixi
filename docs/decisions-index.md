@@ -1498,3 +1498,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3421 | Comments of `SettingsPage` say what, why and the one warning; the work of 8 words of its `onNavigating` in named methods (the chain stays); `backupAccount()` answers one of three words, no flag. |
 | #3422 | 🟡 `ixian:changepass:` and the branches with a `return` stay in the chain. The proofs: `dispatch-run --class SettingsPage`, `backup-run`, pin `pins-clean8/a-chain`. A refused backup has no walk step. |
 | #3423 | The review. |
+
+### Clean C# for the reviewer: the comments of `SpixiContentPage.cs` (`clean2`, 2026-12-29, #3401–#3402, L482, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3401 | Comments only, proved by the token stream; a map at the class head; six smoke rows read code (or the new words) in place of history comments; three review rounds, 1 MINOR and 2 NIT recorded. |
+| #3402 | A fourth review round by Damir's word in the work session: the three recorded sentences are mended; the round is clean, one NIT recorded. |

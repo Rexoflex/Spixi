@@ -7858,31 +7858,12 @@ namespace SPIXI
          * that asked. It carries the token of the shell (validated as hex here, so only a hex
          * string is echoed) and the JPEG, never a path, a name or an address. A failure after
          * the grammar check gives "". Log: the exception type only. */
-        private const int ViewImageIdMaxHex = 128;   // 64 bytes of id: a Core message id is far shorter
         private volatile string? viewerLatest = null;   // the newest ixian:viewImage token (the latest tap wins)
-
-        /** The id grammar of the verb: a run of hex digits of even length, not empty, at most ViewImageIdMaxHex. */
-        private static bool isHexMsgId(string? s)
-        {
-            if (string.IsNullOrEmpty(s) || s.Length > ViewImageIdMaxHex || (s.Length & 1) != 0)
-            {
-                return false;
-            }
-            foreach (char c in s)
-            {
-                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-                if (!hex)
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
 
         /** ixian:viewImage:<message id hex>. MAIN THREAD (the Navigating handler). */
         private void onViewImage(string hexId)
         {
-            if (!isHexMsgId(hexId))
+            if (!ReactionSet.isHexId(hexId))
             {
                 return;   // not a token that this shell can build: nothing is echoed back
             }
@@ -8266,19 +8247,7 @@ namespace SPIXI
          *  hex digits, 2 to 2 × CoreConfig.maxMessageIdSize. */
         private static bool isVoiceIdHex(string? s)
         {
-            if (s == null || s.Length < 2 || s.Length % 2 != 0 || s.Length > 2 * CoreConfig.maxMessageIdSize)
-            {
-                return false;
-            }
-            foreach (char c in s)
-            {
-                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-                if (!hex)
-                {
-                    return false;
-                }
-            }
-            return true;
+            return ReactionSet.isHexId(s) && s!.Length <= 2 * CoreConfig.maxMessageIdSize;
         }
 
         /** A standard row whose text is an inline voice message (VoiceCodec.tryPeekInline: shape

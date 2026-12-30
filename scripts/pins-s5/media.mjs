@@ -369,12 +369,13 @@ export default async function (h) {
     const branch = cs.slice(cs.indexOf('current_url.StartsWith("ixian:viewImage:"'), cs.indexOf('current_url.StartsWith("ixian:chatreply:"'));
     const vi = cs.slice(cs.indexOf('private void onViewImage(string hexId)'), cs.indexOf('private void pushViewerImage('));
     const pv = cs.slice(cs.indexOf('private void pushViewerImage('), cs.indexOf('public void updateGroupChatNicks('));
-    const hx = cs.slice(cs.indexOf('private static bool isHexMsgId('), cs.indexOf('private void onViewImage(string hexId)'));
+    const rs = stripCode(rd('Spixi/Utils/ReactionSet.cs'));   // the id grammar of the verb: hex digits, even, not empty, at most 128
+    const hx = rs.slice(rs.indexOf('public static bool isHexId('), rs.indexOf('public static string wireFor('));
     const run = vi.slice(vi.indexOf('Task.Run('));
     const beforeRun = vi.slice(0, vi.indexOf('Task.Run('));
     const r = {
       verb: /onViewImage\(current_url\.Substring\("ixian:viewImage:"\.Length\)\);/.test(branch),
-      grammar: /if \(!isHexMsgId\(hexId\)\)\s*\{\s*return;/.test(vi) && /s\.Length > ViewImageIdMaxHex/.test(hx) && /\(c >= '0' && c <= '9'\) \|\| \(c >= 'a' && c <= 'f'\) \|\| \(c >= 'A' && c <= 'F'\)/.test(hx),
+      grammar: /if \(!ReactionSet\.isHexId\(hexId\)\)\s*\{\s*return;/.test(vi) && /string\.IsNullOrEmpty\(s\) \|\| s\.Length % 2 != 0 \|\| s\.Length > MaxIdHexChars/.test(hx) && /public const int MaxIdHexChars = 128;/.test(rs) && /\(c >= '0' && c <= '9'\) \|\| \(c >= 'a' && c <= 'f'\) \|\| \(c >= 'A' && c <= 'F'\)/.test(hx),
       /* the message is C#'s own lookup in the SHOWN channel; image-only; local-only by the chat preview's rule */
       ownLookup: /friend\.getMessage\(selectedChannel, Crypto\.stringToHash\(hexId\)\)/.test(vi),
       imageOnly: /fm\.type == FriendMessageType\.fileHeader && \(fm\.completed \|\| fm\.localSender\)\s*&& SharedItems\.parseFileHeader\(fm\.message, out string name, out _\) && SharedItems\.isImageName\(name\)/.test(vi),
@@ -383,7 +384,7 @@ export default async function (h) {
          blocking Wait, no per-page gate); LATEST TAP WINS — set per tap, checked by the decode and again before and at the push */
       offThread: !/dataUriOf/.test(beforeRun) && /Task\.Run\(async \(\) =>/.test(run)
         && /uri = await ViewerImage\.dataUriOfAsync\(file, stillWanted\);/.test(run),
-      noBlockingWait: !/\.Wait\(/.test(vi) && !/viewDecodeGate|SemaphoreSlim/.test(cs.slice(cs.indexOf('private const int ViewImageIdMaxHex'), cs.indexOf('public void updateGroupChatNicks('))),
+      noBlockingWait: !/\.Wait\(/.test(vi) && !/viewDecodeGate|SemaphoreSlim/.test(cs.slice(cs.indexOf('private volatile string? viewerLatest'), cs.indexOf('public void updateGroupChatNicks('))),
       latestWins: /viewerLatest = hexId;/.test(beforeRun) && /private volatile string\? viewerLatest/.test(cs)
         && /Func<bool> stillWanted = \(\) => hexId == viewerLatest && !isDisposed && doc == thumbDoc;/.test(vi)
         && /if \(!stillWanted\(\)\)\s*\{\s*return;\s*\}/.test(run)

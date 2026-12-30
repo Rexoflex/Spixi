@@ -1,4 +1,4 @@
-/* ★ S8 picks (#1239) — THE LIVE MIC LEVEL of a VOICE MESSAGE recording (the rec bar's live wave). PURE.
+/* The live mic level of a voice message recording (the rec bar's live wave). PURE.
  *
  * fromPcm16: one buffer of 16-bit PCM (mono, the recorder's own capture buffer, read only) → an integer 0–100.
  *   RMS of the samples → dBFS (20·log10(rms / 32768)) → the range −50 dB … 0 dB mapped linearly to 0 … 100, rounded,
@@ -8,7 +8,7 @@
  *   The byte[] overload reads little-endian sample pairs; an odd byte count drops the last byte (never a half sample).
  *   Out-of-range offset / count are clamped to the array, a null array = 0 — it never throws (it runs on the audio
  *   thread of every platform recorder, voice mode only).
- * Gate: the push throttle (#46 r1 A MINOR-1) — ONE rate on every platform. The capture buffer differs per platform
+ * Gate: the push throttle: ONE rate on every platform. The capture buffer differs per platform
  *   (iOS / Mac 100 ms, Windows 80 ms, Android device-dependent), so a push per buffer would give the shell a different
  *   wave speed on each. Instead the levels are released on a FIXED GridMs (100 ms) grid of the recording clock: at most
  *   ONE push per grid cell (floor(nowMs / 100)), at the first buffer that lands in a cell after the last push's cell, and
@@ -17,7 +17,7 @@
  *   then it starts again. A buffer longer than 100 ms (or a stall) = ONE push, never a catch-up burst. Result: ≤ 10 pushes
  *   a second, 10/s on average whenever buffers are ≤ 100 ms; pushes are 50 … 100 + one buffer ms apart on the recording
  *   clock (+ the main-thread post).
- * SECURITY (docs/security-handover-gate.md §S8 picks): the only thing that leaves is ONE integer 0–100 — no sample, no
+ * SECURITY: the only thing that leaves is ONE integer 0–100 — no sample, no
  *   spectrum. No logging here (and the callers log nothing of it). No MAUI, no Core type — scripts/csh executes every
  *   rule (S8PicksTests.cs). */
 #nullable enable

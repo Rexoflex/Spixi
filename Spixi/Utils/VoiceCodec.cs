@@ -1,14 +1,14 @@
-/* ★★ #1208 (session 7, #1136 (b)) — VOICE MESSAGES: the wire text, the Ogg Opus file, the waveform, the route. PURE.
+/* Voice messages: the wire text, the Ogg Opus file, the waveform, the route. PURE.
  *
- * INLINE (a plain SpixiMessageCode.chat text, sent only to a CONFIRMED new app in a normal 1:1 — #1207):
+ * INLINE (a plain SpixiMessageCode.chat text, sent only to a CONFIRMED new app in a normal 1:1):
  *   line 1 = humanLine(durMs) = "🎤 M:SS (voice message — update Spixi to play)" (fixed English, readable on an old app;
- *            ★ #46 r1 §7: the parser requires it EXACTLY, for line 2's duration)
+ *           the parser requires it EXACTLY, for line 2's duration)
  *   "\n" (exactly one, no "\r")
  *   line 2 = "spixi.voice.1:<durMs>:<base64>" — the payload = repeated [u16 big-endian length][raw Opus packet],
  *            16 kHz mono, 20 ms per packet, no container; durMs = packets × 20.
  *   The parser is BOUNDED and never throws (peer data): text ≤ 64 000 chars · durMs ≤ 31 000 (1..5 digits) · base64
  *   ≤ 64 000 chars (→ payload ≤ 48 000 bytes) · ≤ 1 550 packets · every length 1..1275 · no trailing byte · the base64
- *   decodes · every packet ONE 20 ms frame (TOC code 0, a 20 ms config — #46 r1 §7) · |durMs − packets × 20| ≤ 20.
+ *   decodes · every packet ONE 20 ms frame (TOC code 0, a 20 ms config) · |durMs − packets × 20| ≤ 20.
  *   tryPeekInline checks the SHAPE + the bounds with no decode (rows, excerpts).
  * FILE (an old / unknown app, every private group): `voice-yyyyMMdd-HHmmss.ogg` (UTC), Ogg Opus per RFC 7845 / RFC 3533:
  *   page 0 = OpusHead alone (BOS) · page 1 = OpusTags alone (vendor "Spixi", no comments) · audio pages (a packet never
@@ -16,7 +16,7 @@
  *   samples incl. pre-skip at the end of the page's last packet (20 ms = 960) · EOS on the last page · CRC-32 (poly
  *   0x04C11DB7, init 0, no reflection, no final xor) over the page with its CRC field zeroed.
  *   The demux is BOUNDED and never throws: ≤ 262 144 bytes · one logical stream · every page's CRC · OpusHead (channels
- *   1 or 2, mapping family 0) then OpusTags · 1..1 550 audio packets of 1..1275 bytes, each ONE 20 ms frame (§7) →
+ *   1 or 2, mapping family 0) then OpusTags · 1..1 550 audio packets of 1..1275 bytes, each ONE 20 ms frame →
  *   durMs = packets × 20 ≤ 31 000. Every public parser returns false on ANY exception (a belt behind the bounds).
  * A receiver treats a file as voice when isVoiceFileName(name) (ordinal, ASCII digits) and (size unknown or ≤ MaxOggBytes).
  * NO MAUI, no Core type, no Concentus — scripts/csh executes every rule (VoiceCodecTests.cs). No logging here. */
@@ -63,7 +63,7 @@ namespace SPIXI
         /** The English template for lengthLabel (the shell's `voiceMessageLength`). */
         public const string LengthLabelFallback = "Voice message ({0})";
 
-        /** ★ #46 r2: "Voice message (0:12)" from the lang key `chat-voice-message-length` (the shell's `voiceMessageLength`:
+        /** "Voice message (0:12)" from the lang key `chat-voice-message-length` (the shell's `voiceMessageLength`:
          *  "{0}" = M:SS; cn / ja use full-width parentheses). A missing template, one without "{0}", or one string.Format
          *  refuses (a bad translation: "{1}", a stray "{") → the English fallback. Never throws. */
         public static string lengthLabel(string? template, int durMs)
@@ -172,7 +172,7 @@ namespace SPIXI
             {
                 return false;
             }
-            string h = humanLine(d);   // ★ #46 r1 (§7): line 1 is EXACTLY the readable line for line 2's duration
+            string h = humanLine(d);   // Line 1 is EXACTLY the readable line for line 2's duration
             if (nl != h.Length || string.CompareOrdinal(text, 0, h, 0, h.Length) != 0)
             {
                 return false;
@@ -194,7 +194,7 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                // belt (#46 r1): every index is bounds-checked; no input may throw
+                // belt: every index is bounds-checked; no input may throw
             }
             durMs = 0;
             packets = null;
@@ -259,7 +259,7 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                // belt (#46 r1): no input may throw
+                // belt: no input may throw
             }
             durMs = 0;
             return false;
@@ -278,7 +278,7 @@ namespace SPIXI
 
         // ———————————————————————————— file name ————————————————————————————
 
-        /* ★ 7b (#1224 (8), #1210 (8)) — THE VOICE-FOLDER SWEEP RULE. <spixiUserFolder>/Voice holds the voice FILES this
+        /* The sweep rule of the Voice folder. <spixiUserFolder>/Voice holds the voice FILES this
          * device SENT (SingleChatPage.sendVoiceFile): a complete .ogg is referenced by its own row (the sender plays it) and
          * serves a peer's later download, so it ALWAYS stays (VoiceClips' kept clips are memory-only — nothing of them is on
          * disk). The sweep deletes only C#'s own names that are ≥ SweepMinAgeSeconds old AND not a playable Ogg (empty, or the
@@ -447,7 +447,7 @@ namespace SPIXI
             return o.ToArray();
         }
 
-        /** ★ #46 r1 (§7): a TOC byte (RFC 6716 §3.1) for ONE 20 ms frame — code 0 and a 20 ms config (either stereo bit): SILK 1 / 5 / 9,
+        /** A TOC byte (RFC 6716 §3.1) for ONE 20 ms frame — code 0 and a 20 ms config (either stereo bit): SILK 1 / 5 / 9,
          *  Hybrid 13 / 15, CELT 19 / 23 / 27 / 31. Every packet, inline and in a file, must be one (durMs = packets × 20). */
         internal static bool isOne20msFrame(byte toc)
         {
@@ -645,7 +645,7 @@ namespace SPIXI
 
         public enum Route { Inline, File }
 
-        /** ★ #1208 (2)/(3): inline only to a confirmed new app in an approved normal 1:1 (not a bot) when the text fits. */
+        /** Inline only to a confirmed new app in an approved normal 1:1 (not a bot) when the text fits. */
         public static Route chooseRoute(bool isNormal1to1, bool isBot, bool isApproved, bool peerSupportsVoice, int inlineTextLength, int maxChatMessageSize)
         {
             return isNormal1to1 && !isBot && isApproved && peerSupportsVoice && inlineTextLength > 0 && inlineTextLength <= maxChatMessageSize

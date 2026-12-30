@@ -1,18 +1,18 @@
-/* ★ S8 (#1229) — [P1] the push-mailbox probe. TEMPORARY, retire with the [P1] set (grep -rn "\[P1\]\|P1Perf\|PushFetchProbe").
+/* [P1] the push-mailbox probe. TEMPORARY: it goes when the [P1] probe lines go (grep -rn "\[P1\]\|P1Perf\|PushFetchProbe").
  *
- * The question it answers (#1228 (2), CORE-10): when a push fetch runs, are its messages NEW, a REPEAT of bytes this
+ * The question it answers: when a push fetch runs, are its messages NEW, a REPEAT of bytes this
  * process already took from the mailbox (`rep` — the remove leg lost, the server served the same entry again), or the
  * same message id in new bytes (`reid` — a re-send)? Plus the empty-entry stuck case: a fetch that ran and got 0.
- * ★ #46 r1 (A-MINOR-4): the id key = hash(the StreamMessage SENDER's address bytes ‖ the id), so the same id from two
+ * The id key = hash(the StreamMessage SENDER's address bytes ‖ the id), so the same id from two
  * contacts is not a `reid`; a ONE-byte id is a protocol fixed id (Core's acceptAdd {1} · keys {2} · getNick {3} ·
- * getAvatar {4} · nick {5} · avatar {6}, CoreStreamProcessor.cs:2191–2440) that every contact re-uses on purpose — such
+ * getAvatar {4} · nick {5} · avatar {6}) that every contact re-uses on purpose — such
  * an entry is counted as `fix`, never as reid / new.
  *
  * `begin()` before a fetch · `note(bytes)` at the TOP of StreamProcessor.receiveData for `endpoint == null` (the only
- * null-endpoint caller is Ixian-Core/Streaming/OfflinePushMessages.cs:165) · `line(where, ran, got)` after it.
+ * null-endpoint caller is Ixian-Core/Streaming/OfflinePushMessages.cs) · `line(where, ran, got)` after it.
  * The seen-sets live for the process (that is what makes a repeat across passes visible); the counters are per pass.
  *
- * Log rule (handover gate): the line carries COUNTS and SpixiMessage type codes only — never a hash, an id or an
+ * Log rule: the line carries COUNTS and SpixiMessage type codes only — never a hash, an id or an
  * address. The keys below are the first 8 bytes of a SHA-256 and never leave this class.
  *
  * DEV-ONLY: the bodies compile only under SPIXI_DEV_COEXIST (each member a caller uses returns at once unless
@@ -21,7 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
-using IXICore;   // ★ #46 r1 (A-MAJOR-1): StreamMessage lives in namespace IXICore (Ixian-Core Streaming/StreamMessage.cs:20); ImplicitUsings is disabled
+using IXICore;   // StreamMessage lives in namespace IXICore; ImplicitUsings is disabled
 
 namespace SPIXI
 {
@@ -30,14 +30,14 @@ namespace SPIXI
         internal const int ClsOff = 0;
 #if SPIXI_DEV_COEXIST
         internal const int Cap = 4096;        // per seen-set, FIFO evict
-        internal const int MaxCodes = 4;      // distinct type codes listed per line — ★ #46 r1 (A-NIT-3): 4 × ≤ 3 chars keeps `codes=` ≤ 21 (the 40-char token)
+        internal const int MaxCodes = 4;      // distinct type codes listed per line: 4 × ≤ 3 chars keeps `codes=` ≤ 21 (the 40-char token)
         internal const int MaxCodeValue = 999; // a code above this (or below 0) is listed as `x`
         internal const long CooldownMs = 50;  // a fetch that returns faster than this with no note never reached the server
 
         internal const int ClsNew = 1;
         internal const int ClsRep = 2;
         internal const int ClsReid = 3;
-        internal const int ClsFix = 4;        // ★ #46 r1 (A-MINOR-4): a one-byte (protocol fixed) id
+        internal const int ClsFix = 4;        // a one-byte (protocol fixed) id
 
         private static readonly object gate = new object();
         private static readonly HashSet<ulong> seenBytes = new HashSet<ulong>();
@@ -52,7 +52,7 @@ namespace SPIXI
         private static int nNotes = 0;
         private static long t0Ms = 0;
 
-        /** ★ #46 r1 (C-NIT-4): the clock (ms) — Stopwatch in the app; csh injects a fake one so `touched` is tested without wall time. */
+        /** The clock (ms): Stopwatch in the app; the harness injects a fake one so `touched` is tested without wall time. */
         internal static Func<long> clockMs = () => P1Perf.msSince(0);
 #endif
 
@@ -139,7 +139,7 @@ namespace SPIXI
         }
 
         /** The fetch reached the server in this pass: a message was noted, or it took at least CooldownMs.
-         *  ⚠ A HEURISTIC: Core's cooldown (`lastUpdate`, private in OfflinePushMessages.cs:28/:94) returns false at once
+         *  A HEURISTIC: Core's cooldown (`lastUpdate`, private in OfflinePushMessages.cs) returns false at once
          *  with no network. The node loop uses this to skip that no-op line; the push lane always prints. */
         internal static bool touched
         {
@@ -179,7 +179,7 @@ namespace SPIXI
 
 #if SPIXI_DEV_COEXIST
         /** Pure: the line body. Codes are joined with `_` (the [P1] token grammar has no comma); none → `-`; at most
-         *  MaxCodes, each 0–MaxCodeValue or `x` (★ #46 r1 A-NIT-3: the token stays ≤ 40 chars whatever Core decodes). */
+         *  MaxCodes, each 0–MaxCodeValue or `x` (the token stays ≤ 40 chars whatever Core decodes). */
         internal static string format(string where, bool ran, ulong got, int newCount, int repCount, int reidCount, int fixCount, IList<int> codeList)
         {
             string c = "-";

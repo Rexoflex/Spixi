@@ -1,19 +1,17 @@
-/* ★ Session Safety (S-5, m168, P35, #1312 rule 1) — the NATIVE confirm before a destructive verb from the chat and chat-info
- * WebViews (Safety Dials q1 = A: removecontact · removehistory · leave · kick · ban on SingleChatPage + ContactDetails; home
- * keeps its page sheet, D5 as told to BE). Flag SpixiFlags.NativeConfirm (SafetyRules.needsConfirm); OFF = the verbs act at once.
+/* The NATIVE confirm before a destructive verb from the chat and chat-info WebViews (removecontact · removehistory ·
+ * leave · kick · ban on SingleChatPage and ContactDetails; home keeps its page sheet). Switch
+ * SpixiFlags.NativeConfirm (SafetyRules.needsConfirm); OFF = the verbs act at once.
  *
- * WHY: those WebViews render peer-controlled content (messages, names, the bot roster, shared media). A page sheet is drawn by
- * the same page — a script there can skip it and send the verb. The system dialog (MAUI DisplayAlert, via the root page in
- * SpixiContentPage.displaySpixiAlert) is outside every WebView: no page script can answer it. The signSend pattern
- * (SPayments.confirmAndAuth: native confirm, one at a time).
+ * WHY: those WebViews render peer-controlled content (messages, names, the bot roster, shared media), and a page
+ * sheet is drawn by the same page. The system dialog (MAUI DisplayAlert, through the root page in
+ * SpixiContentPage.displaySpixiAlert) is outside every WebView: no page script can answer it. The same pattern as
+ * the payment confirm (SPayments.confirmAndAuth: a native confirm, one at a time).
  *
- * ONE dialog at a time, app-wide: a second ask while one is up answers false at once (logged `busy`), an ask while any other
- * Spixi alert is up answers false, and every other displaySpixiAlert is DROPPED while a confirm is up (★ #46 r1 R2 MAJOR-2) —
- * a page cannot stack dialogs to make a tap land on the wrong one. (#46 r2: the one peer-timed direct DisplayAlert on the chat
- * page — bot not ready — goes through displaySpixiAlert now; other direct DisplayAlert / DisplayActionSheet calls are not
- * counted — recorded in P35.) Every outcome writes ONE fixed line `[CONFIRM] <verb> ok|cancel|busy|fast`
- * (SafetyRules.confirmLine: no name, no address). The texts show a name or address only through SafetyRules.dialogName (control
- * and bidi characters dropped, 48-character cap). */
+ * ONE dialog at a time, app-wide: a second ask while one is up answers false at once (logged `busy`), an ask while
+ * any other Spixi alert is up answers false, and every other displaySpixiAlert is DROPPED while a confirm is up, so
+ * that a page cannot stack dialogs to make a tap land on the wrong one. Every outcome writes ONE fixed line
+ * `[CONFIRM] <verb> ok|cancel|busy|fast` (SafetyRules.confirmLine: no name, no address). The texts show a name or
+ * an address only through SafetyRules.dialogName (control and bidi characters dropped, 48-character cap). */
 using IXICore.Meta;
 using Microsoft.Maui.Controls;
 using SPIXI.Lang;
@@ -24,26 +22,26 @@ namespace SPIXI
 {
     public static class SConfirm
     {
-        /** ★ #46 r2/r3: the state machine lives in the pure ConfirmGate (csh ConfirmGateTests): one confirm at a time, refused
+        /** The state machine lives in the pure ConfirmGate (csh ConfirmGateTests): one confirm at a time, refused
          *  while another Spixi alert is up, released only by the holder's exit — no time bound (fail closed). */
         private static readonly ConfirmGate gate = new ConfirmGate();
 
         /** True while a native confirm is on screen. */
         public static bool isOpen => gate.isOpen;
 
-        /** SpixiContentPage.displaySpixiAlert: 0 = a confirm is up, DROP this alert (one atomic step with the count — #46 r4
-         *  NIT-1); else the alert's token for noteAlertClosed. A page cannot stack an OK-only alert over (or under) the confirm
-         *  and make a repeated tap land on the destructive button. */
+        /** SpixiContentPage.displaySpixiAlert: 0 = a confirm is up, DROP this alert (one atomic step with the count); else
+         *  the alert's token for noteAlertClosed. A page cannot stack an OK-only alert over (or under) the confirm and make
+         *  a repeated tap land on the destructive button. */
         public static long tryNoteAlertOpened() => gate.tryAlertOpened();
 
         public static void noteAlertClosed(long token) => gate.alertClosed(token);
 
         private static bool lockUp() => (Application.Current as global::Spixi.App)?.isAppLockActive == true;
 
-        /** True only after the user tapped OK in the native dialog AND the app lock is still down. A throw, a null dialog task,
-         *  Cancel, a confirm already up, ANOTHER alert already up, or the app lock up before OR after the dialog (★ #46 r1 R2
-         *  MINOR-2 / r2 m-3: a bystander at the lock is not the user) → false. The continuation resumes on the caller's context
-         *  (the main thread for an onNavigating caller). */
+        /** True only after the user tapped OK in the native dialog AND the app lock is still down. A throw, a null dialog
+         *  task, Cancel, a confirm already up, ANOTHER alert already up, or the app lock up before OR after the dialog
+         *  (a bystander at the lock is not the user) → false. The continuation resumes on the caller's context (the main
+         *  thread for an onNavigating caller). */
         public static async Task<bool> askAsync(SpixiContentPage page, SafetyRules.ConfirmVerb verb, string title, string text, string ok)
         {
             long token = gate.tryEnter();
@@ -75,7 +73,7 @@ namespace SPIXI
                 }
                 if (yes && SafetyRules.tooFast(Environment.TickCount64 - asked))
                 {
-                    // ★ #46 r4 (MINOR-1): an OK this fast is the second tap of a double tap the page timed — Cancel
+                    // An OK this fast is the second tap of a double tap the page timed — Cancel
                     Logging.info(SafetyRules.confirmLine(verb, "fast"));
                     return false;
                 }
@@ -94,21 +92,19 @@ namespace SPIXI
         }
 
 #if WINDOWS
-        /* ★ fixb1 item 1 (P50, #1645, docs/fixb1-mechanisms.md § Item 1) — Windows: Enter must not confirm the destructive verb.
-         * WHY: MAUI's DisplayAlert on WinUI is a ContentDialog with OK as the PRIMARY button, Cancel as the SECONDARY button and
-         * no DefaultButton (None) — the dialog then focuses its first button, the primary (destructive) one, and Enter presses
-         * it (WALK #1540 SW-S5-ENTER = F; only the 600 ms rule stood in the way). This dialog puts the OK text on the PRIMARY
-         * button and the Cancel text on the CLOSE button with DefaultButton = Close: Cancel has the focus and the accent at
-         * open, Enter on it cancels, Esc closes (= None = Cancel), and only ContentDialogResult.Primary is OK
-         * (FixB1Rules.confirmIsOk, executed in csh). A user who tabs to OK and presses Enter still presses OK.
-         * REJECTED: swapping the two texts in DisplayAlert (Cancel as the primary) — MAUI answers true only for the primary and
-         * false for everything else, so Esc / a closed dialog would read as "not Cancel" = OK: a dismiss turned into a confirm.
-         * KNOWN LIMIT: this dialog is outside MAUI's alert queue. WinUI allows ONE ContentDialog at a time: a MAUI alert that
-         * opens while it is up throws (every Spixi alert goes through displaySpixiAlert, which DROPS other alerts while a
-         * confirm is up); a confirm that opens while a MAUI alert is up throws in ShowAsync — the task faults, askAsync's catch
-         * logs its fixed line and answers Cancel (fail closed). No XamlRoot → Cancel. No timer frees anything (L157): the task
-         * completes only when the dialog closes or throws. Switch SpixiFlags.ConfirmSafeDefault OFF = the displaySpixiAlert
-         * call above, as before. */
+        /* Windows: Enter must not confirm the destructive verb. MAUI's DisplayAlert on WinUI is a ContentDialog with OK as
+         * the PRIMARY button, Cancel as the SECONDARY button and no DefaultButton, so the dialog focuses the primary
+         * button and Enter presses it. This dialog puts the OK text on the PRIMARY button and the Cancel text on the CLOSE
+         * button with DefaultButton = Close: Cancel has the focus and the accent at open, Enter on it cancels, Esc closes
+         * (= None = Cancel), and only ContentDialogResult.Primary is OK (FixB1Rules.confirmIsOk). A user who tabs to OK
+         * and presses Enter still presses OK.
+         * NOT an option: the two texts swapped in DisplayAlert (Cancel as the primary). MAUI answers true only for the
+         * primary and false for everything else, so Esc or a closed dialog would read as OK.
+         * LIMIT: this dialog is outside MAUI's alert queue, and WinUI allows ONE ContentDialog at a time. Spixi alerts
+         * go through displaySpixiAlert, which DROPS them while a confirm is up (a new alert must use it too); a confirm that opens while a
+         * MAUI alert is up throws in ShowAsync: the task faults, askAsync's catch logs its fixed line and answers Cancel
+         * (fail closed). No XamlRoot → Cancel. No timer frees anything: the task completes only when the dialog closes or
+         * throws. Switch SpixiFlags.ConfirmSafeDefault OFF = the displaySpixiAlert call above. */
         private static Task<bool> showSafeDefaultConfirm(string title, string text, string ok, string cancel)
         {
             var tcs = new TaskCompletionSource<bool>();
@@ -117,7 +113,7 @@ namespace SPIXI
                 try
                 {
                     Microsoft.UI.Xaml.XamlRoot? root = winXamlRoot();
-                    // ★ #46 r1 (S-C-4): an empty OK or Cancel text hides that button (WinUI) — then DefaultButton = Close names a
+                    // An empty OK or Cancel text hides that button (WinUI) — then DefaultButton = Close names a
                     // button that is not there. Cancel, as the OFF arm does (MAUI throws on an empty cancel → askAsync's catch).
                     if (root == null || string.IsNullOrEmpty(ok) || string.IsNullOrEmpty(cancel))
                     {
@@ -127,9 +123,9 @@ namespace SPIXI
                     var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
                     {
                         Title = title,
-                        // ★ fixb2 item 3 (Q-1): the template's ContentScrollViewer has its vertical bar Disabled, so a long text
-                        // (a long peer nickname in the pay text) was CLIPPED with no way to scroll; this viewer scrolls it. It can
-                        // never take the focus (not a tab stop, no focus on a click): the initial focus and Enter stay with Close.
+                        // The template's ContentScrollViewer has its vertical bar Disabled, so a long text (a long peer nickname in
+                        // the pay text) would be clipped with no way to scroll; this viewer scrolls it. It can never take the focus
+                        // (not a tab stop, no focus on a click): the initial focus and Enter stay with Close.
                         Content = new Microsoft.UI.Xaml.Controls.ScrollViewer
                         {
                             VerticalScrollBarVisibility = Microsoft.UI.Xaml.Controls.ScrollBarVisibility.Auto,
@@ -194,10 +190,10 @@ namespace SPIXI
             return null;
         }
 
-        /* ★ fixb2 item 3 (n-20261117-win-confirm-no-default-focus, docs/fixb2-mechanisms.md § Item 3) — W-1 on Windows: the dialog opened
-         * with no focus ring, no accent, and Enter did nothing. WinUI gives the default button only PROGRAMMATIC focus at open,
-         * which after a mouse click is drawn as Pointer focus = no ring (focusmgr.cpp CoerceFocusState); and the key input may
-         * still go to the WebView2. This step, on Opened and once more at Low dispatcher priority (the initial focus runs on
+        /* Windows: WinUI gives the default button only PROGRAMMATIC focus at open, which after a mouse click is drawn as
+         * Pointer focus (no ring), and the key input may still go to the WebView2. So without this step the dialog can
+         * open with no focus ring and no accent, and Enter does nothing. This step, on Opened and once more at Low
+         * dispatcher priority (the initial focus runs on
          * LayoutRoot.Loaded, in no fixed order with Opened), moves the KEYBOARD focus to the Close (Cancel) button — an app
          * Focus call is the documented way XAML takes the Win32 focus back to its island — and, when Close holds it, the Close
          * accent state. ONLY the template part FixB2Rules.focusPart names, ONLY when it shows the Cancel text and not the OK text
@@ -253,21 +249,19 @@ namespace SPIXI
             return null;
         }
 
-        /* ★ fixb2 item 4 (n-20261117-win-confirm-enter-payment-miniapp, #1633) — Windows: the payment send confirm
+        /* Windows: the payment send confirm
          * (SPayments.confirmAndAuth; no auth step follows it on WinUI) and the three mini-app confirms (MiniAppPage.handleAction)
          * through the SAME dialog as the destructive confirm above: Cancel = the default (Close) button, ONLY
-         * ContentDialogResult.Primary is yes (FixB1Rules.confirmIsOk), the item-3 focus step. Each call site has its own switch
+         * ContentDialogResult.Primary is yes (FixB1Rules.confirmIsOk), with the focus step above. Each call site has its own switch
          * (SpixiFlags.PayConfirmSafeDefault / MiniAppConfirmSafeDefault, with NativeConfirm: FixB2Rules.useSafeDialog); its
          * `#else` / OFF arm is the old displaySpixiAlert call.
-         * THE GATE — WHY this entry HOLDS it (tryEnter / exit, as askAsync does) instead of counting as a plain alert: the
-         * dialog is outside MAUI's alert queue and WinUI allows ONE ContentDialog at a time. A MAUI alert that opens while it is
-         * up throws inside MAUI's `async void` alert handler (AlertManager.Windows.cs: ShowAlert → ContentDialog.ShowAsync, no
-         * try) and the app STOPS — and a mini app can time an alert (an unknown action) while its own confirm is open. While
-         * this entry holds the gate, displaySpixiAlert DROPS every other Spixi alert (P35), so that path is closed. Refused at
-         * once (false, one fixed line) while a confirm or any other Spixi alert is up — ShowAsync would throw there anyway.
-         * NOT here, because the old path of these call sites has neither: the 600 ms rule and the app-lock checks of askAsync.
+         * THE GATE: this entry HOLDS it (tryEnter / exit, as askAsync does) and does not count as a plain alert, because
+         * the dialog is outside MAUI's alert queue and WinUI allows ONE ContentDialog at a time. While this entry holds
+         * the gate, displaySpixiAlert DROPS every other Spixi alert. Refused at once (false, one fixed line) while a
+         * confirm or any other Spixi alert is up.
+         * This entry has the gate and the fail-closed answer; the 600 ms rule and the app-lock checks belong to askAsync.
          * FAIL CLOSED: a refused gate, no XamlRoot, an empty button text, Esc, the Close button, a dialog closed any other
-         * way, a null task and every throw (a second ContentDialog too) answer false. Never throws; no timer (L157); the two
+         * way, a null task and every throw (a second ContentDialog too) answer false. Never throws; no timer; the two
          * log lines are fixed words and an exception TYPE name — no title, text, name, address or amount. */
         internal static async Task<bool> askPlainSafeWinAsync(string title, string text, string ok, string cancel)
         {

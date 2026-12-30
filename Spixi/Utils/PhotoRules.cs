@@ -1,11 +1,11 @@
-/* ★ S9 (#1244 · #1245 A-6 / A-9 · CONTRACT §1b–§1f) — THE MEDIA FAMILY, the PURE half (scripts/csh: S9MediaTests.cs).
+/* The media family, the PURE half (the harness runs it: scripts/csh/S9MediaTests.cs).
  *
  * What C# decides about a picked / pasted / captured photo, a "Send file" copy, a photo GROUP on the wire and a received
  * file's name — with no MAUI, no Core type and no disk access (except isUnderDir's GetFullPath, a text operation), so the
  * harness EXECUTES every rule. The call sites (SingleChatPage's media region, TransferManager, StreamProcessor.handleFileHeader,
  * the platform pickers / encoders) are MAUI-bound and pinned by scripts/pins-s9/a1-*.mjs.
  *
- * SECURITY (CLAUDE.md ★): every FILE NAME C# writes is made here from C#'s own values (a batch id it generated, a transfer
+ * SECURITY: every FILE NAME C# writes is made here from C#'s own values (a batch id it generated, a transfer
  * uid it generated, an allow-listed extension) — never a WebView value, never a peer value (a peer's name only ever passes
  * SafeFileName, which yields a plain leaf). The verbs' arguments are validated here (format, range, length) before any use. */
 using System;
@@ -18,17 +18,17 @@ namespace SPIXI
 {
     public static class PhotoRules
     {
-        // —— limits (#1244 / #1245) ——
-        public const int MaxBatch = 10;                         // photos per batch / per group (★ S10: every batch counts 10 slots — keys 0–9)
-        public const int MaxEdge = 2048;                        // the sent photo's long edge, px (#1158)
-        public const int JpegQuality = 82;                      // the sent photo's JPEG quality (#1158)
+        // —— limits ——
+        public const int MaxBatch = 10;                         // photos per batch / per group (every batch counts 10 slots: keys 0–9)
+        public const int MaxEdge = 2048;                        // the sent photo's long edge, px
+        public const int JpegQuality = 82;                      // the sent photo's JPEG quality
         public const int ThumbEdge = 320;                       // the preview-sheet thumbnail's long edge, px
         public const int ThumbMaxBytes = 64 * 1024;             // a bigger thumbnail is not pushed ("" — the shell shows a glyph)
-        public const long SourceMax = 20L * 1024 * 1024;        // the decode cap (A-11 / G-6b): a bigger source → mediaError tooBig
-        /* ★ S10 P2 (#1253 / #1254): the SEND cap is per tier (free 50 MiB, premium 100 MiB — no tier UI yet, every send site
+        public const long SourceMax = 20L * 1024 * 1024;        // the decode cap: a bigger source → mediaError tooBig
+        /* The SEND cap is per tier (free 50 MiB, premium 100 MiB — no tier UI yet, every send site
          * uses Free); the RECEIVE cap is the largest tier, so a premium sender's file is still accepted. */
         public enum FileTier { Free, Premium }
-        public const long MaxReceiveBytes = 100L * 1024 * 1024;   // A-9 receive: = maxFileBytes(Premium)
+        public const long MaxReceiveBytes = 100L * 1024 * 1024;   // = maxFileBytes(Premium)
 
         public static long maxFileBytes(FileTier t)
         {
@@ -37,20 +37,20 @@ namespace SPIXI
         public const int MaxCaptionChars = 4096;
         public const int SafeNameMax = 120;
 
-        // —— mediaError codes (CONTRACT §1c) ——
+        // —— mediaError codes ——
         public const string ErrTooBig = "tooBig";
         public const string ErrDecode = "decode";
         public const string ErrClipboardEmpty = "clipboardEmpty";
         public const string ErrCameraDenied = "cameraDenied";
         public const string ErrTooMany = "tooMany";
-        public const string ErrFileTooBig = "fileTooBig";       // 🟡 NOT in the contract list (A1 report): a "Send file" above maxFileBytes(Free)
-        public const string ErrStorageDenied = "storageDenied";   // 🟡 #46 r2 n2: Android ≤ 12 storage permission refused for the camera (B1 has its own text)
+        public const string ErrFileTooBig = "fileTooBig";       // a "Send file" above maxFileBytes(Free)
+        public const string ErrStorageDenied = "storageDenied";   // Android ≤ 12 storage permission refused for the camera
         public const string StorageDeniedMarker = "storage";      // the PermissionException message Android SFilePicker throws for it
-        public const string ErrFileTooBigIn = "fileTooBigIn";   // 🟡 #46 r1 (shell auditor): a RECEIVED offer above MaxReceiveBytes (B1 has its own text)
-        public const long MaxPixels = 100L * 1000 * 1000;       // #46 r1 m-10: a source above ~100 MP is never decoded (iOS / Mac read the size first)
-        public const int MaxPreviewBytes = 64 * 1024;           // #46 r1 NIT: a header's preview above this is skipped unread (no sender sets one)
+        public const string ErrFileTooBigIn = "fileTooBigIn";   // a RECEIVED offer above MaxReceiveBytes
+        public const long MaxPixels = 100L * 1000 * 1000;       // a source above ~100 MP is never decoded (iOS / Mac read the size first)
+        public const int MaxPreviewBytes = 64 * 1024;           // a header's preview above this is skipped unread (no sender sets one)
 
-        // —— routes + probe cases (#1200 dev probe) ——
+        // —— routes + probe cases (the dev probe) ——
         public const string RoutePhoto = "photo";
         public const string RouteFile = "file";
         public const string RouteCamera = "camera";
@@ -196,12 +196,12 @@ namespace SPIXI
             {
                 return null;
             }
-            // ★ lead merge: the chat shell keeps the '=' padding (B1) — accept at most 2 trailing '=' and drop them here
+            // the chat shell keeps the '=' padding: accept at most 2 trailing '=' and drop them here
             string body = b64url.EndsWith("==", StringComparison.Ordinal) ? b64url.Substring(0, b64url.Length - 2)
                 : b64url.EndsWith("=", StringComparison.Ordinal) ? b64url.Substring(0, b64url.Length - 1) : b64url;
             if (body.Length == 0)
             {
-                return null;   // ★ S9 A1 r1: padding alone is not a caption
+                return null;   // padding alone is not a caption
             }
             StringBuilder sb = new StringBuilder(body.Length + 3);
             foreach (char c in body)
@@ -370,7 +370,7 @@ namespace SPIXI
             return sentExtensions.Contains(ext) ? ext : "";
         }
 
-        /** Is this file (by its name) a video — the #1138 (16) location notice after "Send file". */
+        /** Is this file (by its name) a video? For the location notice after "Send file". */
         public static bool isVideoName(string? name)
         {
             return videoExtensions.Contains(extensionOf(name));
@@ -410,14 +410,14 @@ namespace SPIXI
             return isId16(id) && name[at] == '-' && name[at + 1] >= '0' && name[at + 1] <= '9' && (ext == ".jpg" || ext == ".src");
         }
 
-        /** ★ #46 r2 n2: the mediaError code of a camera failure — a permission refusal whose message is the storage marker
+        /** The mediaError code of a camera failure — a permission refusal whose message is the storage marker
          *  (Android ≤ 12) → storageDenied; any other refusal / no camera → cameraDenied. */
         public static string cameraErrorCode(bool isPermissionRefusal, string? message)
         {
             return isPermissionRefusal && message == StorageDeniedMarker ? ErrStorageDenied : ErrCameraDenied;
         }
 
-        /** ★ #46 r2 m2: which Sent/ leaves an orphan sweep deletes. NOTHING unless every history was read COMPLETELY (a read
+        /** Which Sent/ leaves an orphan sweep deletes. NOTHING unless every history was read COMPLETELY (a read
          *  failure or a partial file makes "not named" meaningless); then only sent-copy names no history names, at least
          *  minAgeSeconds old. */
         public static List<string> sentSweepVictims(IEnumerable<KeyValuePair<string, double>> leavesWithAgeSeconds, ICollection<string> named,
@@ -438,7 +438,7 @@ namespace SPIXI
             return l;
         }
 
-        /** ★ #46 r3 MAJOR: the leaf of a recorded SENT-copy path — its leaf is a sent-copy name AND its parent folder is named
+        /** The leaf of a recorded SENT-copy path — its leaf is a sent-copy name AND its parent folder is named
          *  "Sent" — whatever root it was recorded under (iOS moves the app container on an update, so an absolute path from
          *  send time can name an old root). Text only, both separators; null for anything else (a picker path, a bare name). */
         public static string? sentLeafOf(string? recordedPath)
@@ -457,14 +457,14 @@ namespace SPIXI
             return parent == SentFolderName && isSentCopyName(leaf) ? leaf : null;
         }
 
-        /** ★ #46 r3 MAJOR: a recorded sent-copy path re-rooted into TODAY's Sent folder (null when it is not one). */
+        /** A recorded sent-copy path re-rooted into TODAY's Sent folder (null when it is not one). */
         public static string? rerootSent(string? recordedPath, string sentDir)
         {
             string? leaf = sentLeafOf(recordedPath);
             return leaf == null || string.IsNullOrEmpty(sentDir) ? null : Path.Combine(sentDir, leaf);
         }
 
-        /** ★ #46 r1 m-3: is a leaf name one of C#'s durable SENT copies ("<32 lowercase hex>" + "" or an allow-listed ext)? The
+        /** Is a leaf name one of C#'s durable SENT copies ("<32 lowercase hex>" + "" or an allow-listed ext)? The
          *  orphan sweep deletes only these (and only direct children of Sent/). */
         public static bool isSentCopyName(string? name)
         {
@@ -476,7 +476,7 @@ namespace SPIXI
             return ext.Length == 0 || (sentExtensions.Contains(ext) && ext == ext.ToLowerInvariant());
         }
 
-        /** ★ #46 r1 (tests auditor): the prepared files a batch leaves behind — every item path whose key is not kept, in item
+        /** The prepared files a batch leaves behind — every item path whose key is not kept, in item
          *  order (mediaSend: the removed ones; a drop / cancel / teardown: keep = none → all). */
         public static List<string> pathsToDelete(IList<KeyValuePair<int, string>> items, ICollection<int>? keep)
         {
@@ -491,28 +491,28 @@ namespace SPIXI
             return l;
         }
 
-        /** ★ #46 r1 m-10: decode only a source of ≤ MaxPixels (unknown dims → true: the bounded decoder decides). */
+        /** Decode only a source of ≤ MaxPixels (unknown dims → true: the bounded decoder decides). */
         public static bool pixelsOk(long width, long height)
         {
             return width <= 0 || height <= 0 || width * height <= MaxPixels;
         }
 
-        /** ★ #46 r1 NIT: may the header reader allocate a preview of this length? (0 / negative = none.) */
+        /** May the header reader allocate a preview of this length? (0 / negative = none.) */
         public static bool previewLengthOk(int length)
         {
             return length > 0 && length <= MaxPreviewBytes;
         }
 
-        /** ★ #46 r1 m-4: the group of the photos that SURVIVED the move — index = position among the survivors, count = their
+        /** The group of the photos that SURVIVED the move — index = position among the survivors, count = their
          *  number; grouped when more than one survived or a caption goes with them. */
         public static bool groupedAfter(int survivors, bool hasCaption)
         {
             return survivors > 1 || (survivors == 1 && hasCaption);
         }
 
-        /** ★ #46 r1 (tests auditor C1–C5, C12): copy at most cap bytes of `src` into a NEW file `dest`. Returns the length, or
+        /** Copy at most cap bytes of `src` into a NEW file `dest`. Returns the length, or
          *  -1 when the source is longer than cap. On -1 and on ANY exception the partial file is deleted (never kept);
-         *  `readFailed` says which side threw (the #1200 probe). Moved here from SingleChatPage so csh executes it. */
+         *  `readFailed` says which side threw (for the dev probe). The harness runs it. */
         public static long copyBounded(Stream src, string dest, long cap, out bool readFailed)
         {
             readFailed = false;
@@ -591,7 +591,7 @@ namespace SPIXI
                 || c == '\uFEFF';
         }
 
-        /** A-6: the stored name of a RECEIVED file — a plain leaf on every OS. Path separators and Windows-invalid characters
+        /** The stored name of a RECEIVED file — a plain leaf on every OS. Path separators and Windows-invalid characters
          *  → '_'; control / bidi / zero-width characters dropped; ".." removed; leading and trailing dots / spaces trimmed;
          *  a reserved Windows device name gets a leading '_'; ≤ SafeNameMax characters (the extension kept when it is short;
          *  a surrogate pair never split); empty → "file". */
@@ -730,7 +730,7 @@ namespace SPIXI
 
         // ═══ the decode / encode helpers ═══
 
-        /** Android BitmapFactory InSampleSize (#1244 fix): the largest power of two that keeps the decoded LONG side ≥ maxEdge,
+        /** Android BitmapFactory InSampleSize: the largest power of two that keeps the decoded LONG side ≥ maxEdge,
          *  stopping early once the decoded long side is ≤ cap (= max(maxEdge, min(2 × maxEdge, 2048))). So a 2048 output is
          *  never scaled UP from a smaller decode, and the decode stays < 2 × maxEdge on the long side. */
         public static int decodeSample(int longSide, int maxEdge)
@@ -822,8 +822,8 @@ namespace SPIXI
             public int h;
             public long kb;
             public string kind = "photo";
-            /* ★ S15 F (#1302, Damir 2026-10-10): a PLACEHOLDER tile — the photo is picked but not prepared yet (tiles at once);
-               pickedJson writes `"pending":"1"` for it and nothing for a ready photo (a ready list is byte-identical to S14). */
+            /* A PLACEHOLDER tile: the photo is picked but not prepared yet (the tiles show at once);
+               pickedJson writes `"pending":"1"` for it and nothing for a ready photo. */
             public bool pending = false;
         }
 
@@ -882,10 +882,10 @@ namespace SPIXI
                 sb.Append(",\"kb\":");
                 appendJsonString(sb, Math.Max(0, it.kb).ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"kind\":");
-                appendJsonString(sb, "photo");   // v1: photos only (#1244 — no video in the picker)
+                appendJsonString(sb, "photo");   // photos only: no video in the picker
                 if (it.pending)
                 {
-                    sb.Append(",\"pending\":\"1\"");   // ★ S15 F (#1302, Damir 2026-10-10): 🟡 the one new item field — a placeholder tile
+                    sb.Append(",\"pending\":\"1\"");   // a placeholder tile
                 }
                 sb.Append('}');
                 n++;
@@ -894,7 +894,7 @@ namespace SPIXI
             return sb.ToString();
         }
 
-        /** The #1200 dev probe body (P1Perf.line adds "[P1] "): fixed words only; null for an unknown route / case. */
+        /** The body of the dev probe line (P1Perf.line adds "[P1] "): fixed words only; null for an unknown route / case. */
         public static string? probeLine(string route, string caseWord)
         {
             bool r = route == RoutePhoto || route == RouteFile || route == RouteCamera || route == RoutePaste;

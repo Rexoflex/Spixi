@@ -18,31 +18,12 @@ namespace SPIXI.Meta
 
             refreshTransactionPages(tx, true);
 
-            /* ★ SND-2 IS REMOVED — a DESIGN REVERSAL by Damir (2026-08-23), not a bug fix.
-             *
-             * Precision on what is reversed (#46 r1 D NIT-2): #506 did not RULE that
-             * money chimes on settlement — it dismissed the F5 item as the checklist's
-             * error and left "confirm on send instead?" an open product call. What is
-             * reversed is the 2026-08-21 SND-2 design itself, and this ANSWERS #506's
-             * open call: neither. The device
-             * disproved the design: this callback fires for EVERY verified transaction,
-             * with no edge guard, and a restored account walks the whole chain and
-             * discovers every historical transaction for the first time. Damir's Android
-             * log shows 60,000 blocks walked in 17.5 minutes — each old transaction a
-             * fresh chime. The scan itself is expected behaviour ("once it's done it's
-             * ok" — Damir); the sound on it is the defect.
-             *
-             * BOTH sounds went, sent and received, because they were the same defect:
-             * transactionSent() also fired on VERIFICATION, not on the user's send —
-             * that is the "serious delay" #506 recorded on Windows. It was never a
-             * delay; it was the chime waiting for settlement.
-             *
-             * An edge guard ("chime once per txid") was considered and REJECTED in
-             * favour of removal: removal cannot regress, and it cannot come back on a
-             * fresh install. The funds-type exclusions in Node.cs stay — funds events
-             * play no in-app effect (the backgrounded notification lane is separate
-             * and unchanged). Do NOT re-add a chime here without a new DECISIONS row
-             * reversing this one. */
+            /* No sound here, on purpose. This callback fires for EVERY verified transaction, with no edge guard, and a
+             * restored account walks the whole chain and finds every historical transaction for the first time: each
+             * one would play. A sent transaction also arrives here on VERIFICATION, not at the user's send. The
+             * funds-type exclusions in Node.cs stay: a funds event plays no in-app effect (the notification of a
+             * backgrounded app is a separate path). Do not bring the sound back behind a once-per-transaction guard:
+             * a fresh install or a restored account has no record of what already played. */
         }
 
         private void requestBalanceUpdate(Transaction tx)

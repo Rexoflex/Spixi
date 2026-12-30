@@ -1,10 +1,10 @@
-/* ★ perfb1toggle (#1595) — DEV-ONLY: the adb walk sets the four switches of batch 1a (PerfB1Rules.DevSwitchNames) by ONE
+/* DEV-ONLY: the adb script sets the four speed switches (PerfB1Rules.DevSwitchNames) by ONE
  * string extra on the launch intent. The PURE half: the extra's name, the one stored line and the grammar
  * (docs/contract-perfb1toggle.md § 3). CANON = exactly `warmidle=<0|1>,sparerearm=<0|1>,sparekeep=<0|1>,noemptydetail=<0|1>`
  * (51 characters, the names in this order, built from DevSwitchNames); anything else is refused WHOLE — all four or nothing.
  * Dev mode off = refused. A length check and an ordinal compare per position; no Regex.
  * No MAUI, no Android, no Core type: the harness runs it (scripts/csh/PerfB1ExtraTests.cs). SpixiFlags.storePerfB1Extra
- * stores; MainActivity reads the extra. A STORE build compiles nothing of this file (the O-35 gate refuses the symbol). */
+ * stores; MainActivity reads the extra. A STORE build compiles nothing of this file. */
 #if SPIXI_DEV_COEXIST
 namespace SPIXI
 {

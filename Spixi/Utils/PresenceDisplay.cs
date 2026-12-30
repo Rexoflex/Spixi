@@ -7,22 +7,22 @@ using SPIXI.Meta;
 
 namespace SPIXI
 {
-    /* ★★ #1103 — WHAT THE UI CALLS "ONLINE", AND "LAST SEEN" (session 1 part 2).
+    /* What the UI calls "online", and "last seen". DISPLAY ONLY.
      *
-     * `friend.online` is NOT touched here: Ixian-Core routes on it (PendingMessageProcessor sends direct vs.
-     * through the offline server / a push), and it stays true until the 300 s presence expiry
-     * (CoreConfig.clientPresenceExpiration) plus cleanup — which is why a contact read "online" 2–5 min
-     * after leaving (security-review F4 "TRUST-SIGNAL"). This class is DISPLAY ONLY.
+     * `friend.online` is NOT touched here: Ixian-Core routes on it (PendingMessageProcessor sends direct, or through
+     * the offline server / a push), and it normally stays true until the 300 s presence expiry
+     * (CoreConfig.clientPresenceExpiration) plus cleanup. So it does not say that the contact is here now.
      *
      * shownOnline = friend.online AND the newest sighting is at most OnlineWindowSec old.
-     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds, set in
-     *     NetworkProtocol from presence only) or the creation time of the newest message from them that reached us
+     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds; for a contact of the friend list always a presence
+     *     timestamp: set in NetworkProtocol, and by Core's transactionSend for a payment contact that Core adds) or
+     *     the creation time of the newest message from them that reached us
      *     (noteHeard — memory only, the same clock).
      *   · OnlineWindowSec = 150 = one keepalive (CoreConfig.clientKeepAliveInterval 100 s) + 50 s for a late or
-     *     lost packet (Damir, #1103). The [PRESENCE] probe logs keepalive gaps so the walk can tune it.
+     *     lost packet. The [PRESENCE] probe logs the gaps between keepalives.
      * lastSeenEpoch = the newest sighting in LOCAL Unix seconds, 0 when none is known (after a restart, before the
-     * first keepalive: Core does not persist lastSeenTime — the UI then shows nothing, Damir #1103). Accuracy is
-     * the keepalive cadence: ±~2 min. Never more precise in the UI. */
+     * first keepalive: Core does not persist lastSeenTime; the UI then shows nothing). The accuracy is the keepalive
+     * cadence, about ±2 min. Never more precise in the UI. */
     public static class PresenceDisplay
     {
         public const long OnlineWindowSec = 150;
@@ -30,7 +30,7 @@ namespace SPIXI
         private static readonly object heardLock = new object();
         private static readonly Dictionary<string, long> heard = new Dictionary<string, long>();   // address → network seconds
         private static readonly Dictionary<string, bool> shownLatch = new Dictionary<string, bool>();
-        private static readonly Dictionary<string, int> probeIds = new Dictionary<string, int>();   // ★ G-3: address → c1, c2, … (this run only)
+        private static readonly Dictionary<string, int> probeIds = new Dictionary<string, int>();   // address → c1, c2, … (this run only)
 
         /** A message from this contact reached us, created at `sentAt` (StreamMessage.timestamp, the SENDER's network
          *  seconds): a sighting at that time — never later than now. A message stored by the offline server carries its
@@ -52,18 +52,18 @@ namespace SPIXI
             }
             if (keeps(friend))
             {
-                SSightingStore.note(key, at);   // ★ G-2: kept on this device across restarts
+                SSightingStore.note(key, at);   // kept on this device across restarts
             }
         }
 
-        /** ★ G-2 (#46 r1 A7): only an ACCEPTED 1:1 contact's sightings are kept — never a group, a bot, or a stranger's
+        /** Only an ACCEPTED 1:1 contact's sightings are kept — never a group, a bot, or a stranger's
          *  pending request (a burst of requests must not evict real contacts, nor leave a stranger's routine on disk). */
         public static bool keeps(Friend friend)
         {
             return friend != null && friend.type == FriendType.Normal && friend.approved;
         }
 
-        /** ★ G-2: a presence keepalive moved this contact's lastSeenTime to `next` (network s): kept on this device. */
+        /** A presence keepalive moved this contact's lastSeenTime to `next` (network s): kept on this device. */
         public static void noteKeepAlive(Friend friend, long next)
         {
             if (!keeps(friend) || next <= 0)
@@ -73,11 +73,10 @@ namespace SPIXI
             SSightingStore.note(friend.walletAddress.ToString(), Math.Min(next, Clock.getNetworkTimestamp()));
         }
 
-        /** ★ G-2 (pure, EXECUTED by the unit tests): the newest of the sightings (network seconds); a sighting from the
-         *  future reads as now. 0 = none. (#46 r1 A1: the chat's persisted lastMessage is NOT a source — many incoming
-         *  lines carry the LOCAL receive time (Core stamps timestamp 0 with Clock.getTimestamp()), and the "connected"
-         *  line is written at accept time, so it read as "seen now" for a contact offline for weeks. Every message heard
-         *  is already kept by noteHeard, at the SENDER's time.) */
+        /** Pure (the unit tests run it): the newest of the sightings (network seconds); a sighting from the future reads
+         *  as now. 0 = none. The chat's persisted lastMessage is NOT a source: many incoming lines carry the LOCAL receive
+         *  time (Core stamps timestamp 0 with Clock.getTimestamp()), and the "connected" line is written at accept time.
+         *  Every message heard is already kept by noteHeard, at the SENDER's time. */
         public static long newestSighting(long keepAlive, long heardAt, long kept, long networkNow)
         {
             long seen = Math.Max(Math.Max(keepAlive, heardAt), kept);
@@ -101,7 +100,7 @@ namespace SPIXI
             {
                 heard.TryGetValue(key, out h);
             }
-            long kept = keeps(friend) ? SSightingStore.get(key) : 0;   // ★ G-2: the sighting kept across restarts
+            long kept = keeps(friend) ? SSightingStore.get(key) : 0;   // the sighting kept across restarts
             return newestSighting(friend.lastSeenTime, h, kept, Clock.getNetworkTimestamp());
         }
 
@@ -113,13 +112,13 @@ namespace SPIXI
             }
             if (presenceHidden(friend))
             {
-                return false;   // ★ S8 (#1234): hideOnline (reciprocal) or the contact announced spixi.presence-hidden.1
+                return false;   // hideOnline (reciprocal), or the contact announced spixi.presence-hidden.1
             }
             long seen = lastSightingNetwork(friend);
             return isFresh(seen, Clock.getNetworkTimestamp());
         }
 
-        /** ★ S8 (#1234): hide this contact's online dot AND last seen? My "Hide my online status" is ON (reciprocal: I see
+        /** Hide this contact's online dot AND last seen? My "Hide my online status" is ON (reciprocal: I see
          *  nobody's), or the contact's stored capability answer names spixi.presence-hidden.1 (always). Display only —
          *  `friend.online` (Core routing) is untouched. Never throws (a failed read = not hidden by the contact). */
         public static bool presenceHidden(Friend friend)
@@ -147,12 +146,12 @@ namespace SPIXI
         {
             if (friend != null && presenceHidden(friend))
             {
-                return 0;   // ★ S8 (#1234): "unknown" — the shells show nothing
+                return 0;   // "unknown": the shells show nothing
             }
             return localEpochOf(lastSightingNetwork(friend), Clock.getNetworkTimestamp(), DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         }
 
-        /** Pure (#46 r1 C3 — Spixi-UnitTests/PresenceDisplayTests.cs): a sighting at `seen` (network s) as LOCAL Unix
+        /** Pure (Spixi-UnitTests/PresenceDisplayTests.cs): a sighting at `seen` (network s) as LOCAL Unix
          *  seconds, given both clocks now. Never in the future (a sighting "ahead" of the network clock reads as now);
          *  0 = unknown. */
         public static long localEpochOf(long seen, long networkNow, long localNow)
@@ -165,7 +164,7 @@ namespace SPIXI
             return localNow - age;
         }
 
-        /** Pure (#46 r1 C3): record `shown` for `key`; true when it differs from the last recorded value (or none). */
+        /** Pure: record `shown` for `key`; true when it differs from the last recorded value (or none). */
         public static bool latchFlip(Dictionary<string, bool> latch, string key, bool shown)
         {
             if (latch.TryGetValue(key, out bool prev) && prev == shown)
@@ -193,7 +192,7 @@ namespace SPIXI
             }
             if (flipped)
             {
-                /* ★ G-3 [PRESENCE] probe — TEMPORARY: the DISPLAYED dot flipped. The opaque number ties it to the
+                /* [PRESENCE] probe, TEMPORARY: the DISPLAYED dot flipped. The opaque number ties it to the
                  * keepalive lines; age = seconds since the newest sighting; core = Core's own online flag. Integers only. */
                 long seen = lastSightingNetwork(friend);
                 long age = seen > 0 ? Clock.getNetworkTimestamp() - seen : -1;
@@ -202,24 +201,23 @@ namespace SPIXI
             return flipped;
         }
 
-        /** ★ #1103 [PRESENCE] probe — TEMPORARY: retire it (this method + its one call in NetworkProtocol) once the session-1
-         *  walk has tuned OnlineWindowSec from the logged gaps (#46 r2 R2-14). A keepalive moved lastSeenTime from `prev` to
-         *  `next` (network s). Integers only. */
+        /** [PRESENCE] probe, TEMPORARY (this method and its one call in NetworkProtocol): the logged gaps are there to
+         *  tune OnlineWindowSec. A keepalive moved lastSeenTime from `prev` to `next` (network s). Integers only. */
         public static void probeKeepAlive(Friend friend, long prev, long next)
         {
             long now = Clock.getNetworkTimestamp();
             long gap = prev > 0 ? next - prev : -1;
-            /* ★ G-3: + an opaque per-contact number (never the address — the log is shareable, O-26) */
+            /* an opaque number per contact, never the address: the log can be shared */
             Logging.info("[PRESENCE] c{0} keepalive gap={1}s delay={2}s", probeId(friend.walletAddress.ToString()), gap, now - next);
         }
 
-        /** ★ E-W3: the same opaque number for the [NICK] lines, so a nick line and a presence line can be tied together. */
+        /** The same opaque number for the [NICK] lines, so a nick line and a presence line can be tied together. */
         public static int probeIdOf(Friend friend)
         {
             return friend == null ? 0 : probeId(friend.walletAddress.ToString());
         }
 
-        /** ★ G-3: an opaque number per contact for this run (first seen = 1). Not stored, not derived from the address. */
+        /** An opaque number per contact for this run (first seen = 1). Not stored, not derived from the address. */
         private static int probeId(string key)
         {
             lock (heardLock)

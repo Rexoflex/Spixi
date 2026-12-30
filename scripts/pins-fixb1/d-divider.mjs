@@ -228,7 +228,7 @@ export default async function (h) {
   /* ── FILES (★ #46 r3, R3-3 / R3-1): HomePage.xaml WHOLE, and the pure rules the line leans on ── */
   const sha = (t) => createHash('sha256').update(t, 'utf8').digest('hex');
   const XAML_FROZEN = '992a99e2c56c8812af4c7d05e8d70b0245de82dc3d4993054f4175be8f3984b8';   // re-based by fixb2 item 2 (was bef9f8f5…: the line's Margin + its XAML comment)
-  const RULES_FROZEN = 'e89f42e073f2ace5a34d63e8f8a47da60a9de0914569edc8892489f779262c68';   // the same freeze as pins-fixb1/a-confirm RULES (computed again, nothing imported)
+  const RULES_FROZEN = '6e4fa6d03a89b7520900949bb95a3d1eb60d8c89ede92c2afcf38d016f594140';   // the same freeze as pins-fixb1/a-confirm RULES (computed again, nothing imported)   // re-based by clean6: comments only (token-equal says EQUAL)
   const hashFile = (f) => createHash('sha256').update(readBytes(join(root, f))).digest('hex');   // ★ #46 r4: the EXACT bytes
   const xamlGot = hashFile('Spixi/Pages/Home/HomePage.xaml');
   const rulesGot = hashFile('Spixi/Utils/FixB1Rules.cs');

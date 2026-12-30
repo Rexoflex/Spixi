@@ -7,24 +7,24 @@ using System.Collections.Generic;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ #978 (#970, Damir's call 2026-09-24) — THE APP-SIDE IGNORE LIST FOR DECLINED REQUESTS.
+    /// THE APP-SIDE IGNORE LIST FOR DECLINED REQUESTS.
     ///
     /// Decline is a LOCAL act: it removes the friend (`FriendList.removeFriend`), and the protocol
-    /// has no reject message (RC1), so the requester's app stays in RequestSent and re-sends
-    /// `requestAdd`, which Core accepts as a NEW request. The declined request came back (AF.3).
-    /// Damir chose to fix this in the app, not in the protocol: the address of a request the user
+    /// has no reject message, so the requester's app stays in RequestSent and re-sends
+    /// `requestAdd`, which Core accepts as a NEW request.
+    /// So the address of a request the user
     /// DECLINED is remembered here, and a later `requestAdd` from that address is dropped before
     /// Core sees it (<c>StreamProcessor.receiveData</c>), and its raw push is not shown
     /// (<c>SNotificationPrefs.shouldDisplayRawPush</c>; the iOS store carries it in <c>muted</c>).
     /// The user can take an address off the list in Account → Security &amp; privacy →
     /// Declined requests (<c>ixian:unignore:</c>), after which a new request from it arrives
-    /// normally. The sender is NOT told — that stays the protocol row (Q18/RC1).
+    /// normally. The sender is NOT told.
     ///
     /// Storage: ONE string, the addresses joined by ',' (base58 carries no comma),
-    /// capped at <see cref="CAP"/> (oldest dropped). ★ H-14 (#1245): kept in <see cref="SLocalOnlyStore"/> (a file
+    /// capped at <see cref="CAP"/> (oldest dropped). Kept in <see cref="SLocalOnlyStore"/> (a file
     /// excluded from device backups), migrated once from the old preference of the same key. Never a <c>spixi.*</c>
-    /// WebView key (the file:// storage partition question, security review MAJOR #4, does not
-    /// arise). Nothing here logs an address: the log is shareable (O-26); the lines carry counts.
+    /// WebView key (so the question of the file:// storage partition does not
+    /// arise). Nothing here logs an address: the log can be shared; the lines carry counts.
     /// Every method is safe on a null/empty/malformed address and never throws.
     /// </summary>
     public static class SRequestIgnore
@@ -40,7 +40,7 @@ namespace SPIXI.Meta
             List<string> list = new List<string>();
             try
             {
-                string raw = SLocalOnlyStore.getMigrating(KEY);   // ★ H-14: out of the backed-up preferences
+                string raw = SLocalOnlyStore.getMigrating(KEY);   // Out of the backed-up preferences
                 foreach (string part in raw.Split(','))
                 {
                     string a = part.Trim();
@@ -59,7 +59,7 @@ namespace SPIXI.Meta
         {
             try
             {
-                SLocalOnlyStore.set(KEY, string.Join(",", list));   // ★ H-14
+                SLocalOnlyStore.set(KEY, string.Join(",", list));
             }
             catch (Exception e)
             {
@@ -161,7 +161,7 @@ namespace SPIXI.Meta
             {
                 cache = new List<string>();
                 try { Preferences.Default.Remove(KEY); } catch (Exception) { }   // a not-yet-migrated copy
-                try { SLocalOnlyStore.remove(KEY); } catch (Exception) { }   // ★ H-14
+                try { SLocalOnlyStore.remove(KEY); } catch (Exception) { }
             }
         }
     }

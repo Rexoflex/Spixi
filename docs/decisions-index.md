@@ -1515,3 +1515,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | # | Rule |
 |---|---|
 | #3381 | WORDS only: the comments of `Utils.cs`, `iOSWebViewHandler.cs`, `WebViewRenderer.cs`, `VoIPManager.cs` and ten pages say what and why; the token proof for each commit. Four hashes that hold comments have one new value; the words that a pin or `gate-diff` reads are kept. The review. |
+
+### Clean C# for the reviewer: comments of the small files (`clean6`, 2026-12-29, #3431–#3432, L485, no packet) — in force when Damir merges
+
+| Row | What it rules |
+|---|---|
+| #3431 | Comments only, 100 files of `Utils`, `Meta`, `Network`, `Data`, `MiniApps`, `VoIP`, `Interfaces`; the token proof; what is not done and why. |
+| #3432 | The review: four rounds, 2 → 1 → 0 → 0 MAJOR; 2 MINOR and 2 NIT of the last round recorded; the cost. |

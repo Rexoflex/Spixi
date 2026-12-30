@@ -1,4 +1,4 @@
-/* ★ S8 (#1233) — MINI-APP ACCEPT / DECLINE, the pure half (scripts/csh: S8RulesTests.cs).
+/* Mini-app accept and decline, the pure half (the harness runs it: scripts/csh/S8RulesTests.cs).
  *
  * An appSession row stores the invite text `appId||installUrl||name||imageUrl` (or a bare app id — SingleChatPage's
  * addAppRequest parse); the session id is derived from the app id ALONE (MiniAppPage.sessionIdFor — the one home of
@@ -39,7 +39,7 @@ namespace SPIXI
             return isAppSessionRow && !localSender && appId.Length > 0 && appId != VoipAppId;
         }
 
-        /** ★ #46 r1 (C-MAJOR-3): the inviter's side of a peer's reject — is this row MY OWN invite for that session?
+        /** The inviter's side of a peer's reject — is this row MY OWN invite for that session?
          *  `rowSessionId` = MiniAppPage.sessionIdFor(the row's app id) (null for a blank row); a byte-exact match only. */
         public static bool isMyInviteForSession(FriendMessageType type, bool localSender, byte[]? rowSessionId, byte[]? sessionId)
         {

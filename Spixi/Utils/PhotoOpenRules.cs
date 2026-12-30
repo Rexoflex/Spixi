@@ -1,9 +1,9 @@
-/* ★ photo1a (Photo open 1a, #1478: one switch per change; contract docs/contract-photo1a.md § 3 / § 5) — the PURE half of
+/* The PURE half of three parts of the chat open (contract: docs/contract-photo1a.md):
  * PO-0 (the developer-only [P1] chat lines), PO-1 (SpixiFlags.PhotoMediaAfterPaint: the media of a chat open waits for the
  * shell's paint signal; each push is built off the main thread) and PO-5 (SpixiFlags.PhotoFewerFileChecks: one file-check
  * pass per file row, the 1:1 avatar and the two re-checked preferences once per load). No MAUI type, no Core type: the harness runs it
  * (scripts/csh/PhotoOpenTests.cs). SingleChatPage, SharedItems and SpixiFlags.init call these rules.
- * Log text: fixed words + integers only (the handover-gate log rule); P1Perf.line adds the "[P1] " prefix and drops a body
+ * Log text: fixed words + integers only; P1Perf.line adds the "[P1] " prefix and drops a body
  * that fails the grammar. */
 using System;
 using System.Collections.Generic;
@@ -23,7 +23,7 @@ namespace SPIXI
             return (v < 0 ? 0 : v).ToString(CultureInfo.InvariantCulture);
         }
 
-        /** The one start line of this batch (SpixiFlags.init, all builds): fixed words and 0|1 only. */
+        /** The one start line of these switches (SpixiFlags.init, all builds): fixed words and 0|1 only. */
         public static string flagsLine(bool mediaAfterPaint, bool fewerChecks, bool thumbStore, bool voiceStore)
         {
             return "[FLAGS] photo1a mediaafterpaint=" + b(mediaAfterPaint) + " fewerchecks=" + b(fewerChecks)
@@ -300,7 +300,7 @@ namespace SPIXI
         /* ---- PO-5 (b): the re-check rule of recheckBurstFileRows ----
          * The load re-checks its "1" file rows only when an in-app delete notification (refreshFileRow / refreshHeldFileRows /
          * deleteMessage, or SingleChatPage.noteFileDeleted for a delete that notifies no page — each moves the PROCESS-WIDE
-         * delete generation, #46 r1 C-open MINOR-1) came while the load ran. Switch OFF = always (today). A file deleted
+         * delete generation) came while the load ran. Switch OFF = always. A file deleted
          * outside the app moves nothing: an accepted loss (the base shows the same state a few ms after its re-check). */
         public static bool recheckFileRows(bool fewerChecks, int deleteGenAtStart, int deleteGenNow)
         {
@@ -405,7 +405,7 @@ namespace SPIXI
         /* ---- PO-5 (c)(d): values read once per load (the load's own thread; locked anyway) ----
          * once(key, compute): the first answer for `key` in this load (a throw stores nothing and goes to the caller);
          * flag(slot, read): a preference read at most once per load, at the first row that needs it (lazily — a load with
-         * no such row reads nothing, as before). ★ #46 r1 (C-open MINOR-3): a slot only for a preference that is read LIVE
+         * no such row reads nothing, as before). A slot only for a preference that is read LIVE
          * again before its effect (photoPreviews, loadPictures: the drainers re-read both before a push). A preference with an
          * outbound network effect and no later re-check (SPrivacyPrefs.readReceipts → msgRead) has NO slot: it is read per
          * row, so a flip during a load acts at the next row, as at the base. */

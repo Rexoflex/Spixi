@@ -1,12 +1,11 @@
-/* ★ fixb1 (Fix batch 1, #1312 rule 1 / #1478, P50 / P51) — the PURE half of two switches: the one [FLAGS] line, the answer
- * rule of the Windows safe-default confirm (item 1, P50) and the hover / drag state of the divider line (item 4, P51). No
- * MAUI, no Core type: the harness runs it (scripts/csh/FixB1Tests.cs). SpixiFlags.init reads the preferences; SConfirm and
- * HomePage call these rules. */
+/* The PURE half of two switches: the one [FLAGS] line, the answer rule of the Windows safe-default confirm and the
+ * hover / drag state of the divider line. No MAUI, no Core type: the harness runs it (scripts/csh/FixB1Tests.cs).
+ * SpixiFlags.init reads the preferences; SConfirm and HomePage call these rules. */
 namespace SPIXI
 {
     public static class FixB1Rules
     {
-        /** The one start line of this batch: fixed words and 0|1 only. */
+        /** The one start line of these two switches: fixed words and 0|1 only. */
         public static string flagsLine(bool confirmDefault, bool dividerLine)
         {
             return "[FLAGS] confirmdefault=" + b(confirmDefault) + " dividerline=" + b(dividerLine);

@@ -1,20 +1,20 @@
-/* ★ S11 F (#1262) — the pure half of the Apps tab pre-push (scripts/csh executes it: S11AppsTests.cs).
- * The call site is MAUI-bound (HomePage.scheduleAppsPrePush, next to the S10 F6 wallet one).
+/* The pure half of the Apps tab pre-push (the harness runs it: scripts/csh/S11AppsTests.cs).
+ * The call site is MAUI-bound (HomePage.scheduleAppsPrePush, next to the wallet one).
  *
- * Damir: "I have a feeling it loads when I open mini apps." It did: nothing pushed the installed list at boot
- * (UIHelpers.shouldRefreshApps starts false, so the tick's loadApps(false) returns), and the FIRST tab3 entry of every
- * document ran loadApps(true) ON THE UI THREAD — per app a file check, a file read + base64 of icon.png on a cache miss
- * (Utils.imageToDataUri), one EvaluateJavaScript per row carrying that data URI, then reloadScreen() on every chat page.
+ * Without it nothing pushes the installed list at boot (UIHelpers.shouldRefreshApps starts false, so the tick's
+ * loadApps(false) returns), and the FIRST entry of the Apps tab of every document runs loadApps(true) ON THE UI
+ * THREAD: per app a file check, a file read + base64 of icon.png on a cache miss (Utils.imageToDataUri), one
+ * EvaluateJavaScript per row with that data URI, then reloadScreen() on every chat page.
  * The pre-push does the same forced push earlier, on the pool, while the user is still on another tab.
  *
  *   · AppsPrePushDelayMs — after bootDropped AND onload (S10FixRules.PrePushGate, a second instance), LATER than the
  *     wallet's S10FixRules.PrePushDelayMs so the two bursts never share the WebView's script queue
  *   · appsPrePush        — only a never-fed document, only while Apps is not the current tab (its entry pushes then)
  *   · reloadChatPages    — the pre-push of an unchanged list does not reload the chat pages (loadMessages)
- *   · prePushLine / firstVisitLine — the TEMPORARY [P1] bodies (fixed words + integers: the P1Perf grammar;
- *     ★ S11 A2 (#1263, R1-n1): every integer formatted with the INVARIANT culture — a culture's own minus sign or digits
- *     must never reach a log line the probes parse)
- *   · appsLatchAfterBurst — ★ S11 A2 (#1263, R1-m2): the latch a finished burst may set (the wallet's A-N5 rule) */
+ *   · prePushLine / firstVisitLine — the TEMPORARY [P1] bodies (fixed words + integers: the P1Perf grammar; every
+ *     integer is formatted with the INVARIANT culture, so that a culture's own minus sign or digits never reach a
+ *     log line that the probes parse)
+ *   · appsLatchAfterBurst — the latch that a finished burst may set (the same rule as the wallet's) */
 using System;
 using System.Globalization;
 
@@ -40,11 +40,10 @@ namespace SPIXI
             return listChanged || !prePush;
         }
 
-        /** ★ S11 A2 (#1263, R1-m2): appsPushedToShell after a loadApps burst — true only if the document could receive the
-         *  rows (pageLoaded, the #340 rule) AND it is still the document the burst was for: the generation read BEFORE
-         *  clearApps equals the one now. A reload during the burst resets the latch and bumps the generation; without this
-         *  the OLD burst finishing afterwards re-latched it, and the fresh document was never fed (OpenPerfRules
-         *  walletLatchAfterBurst is the wallet twin). */
+        /** appsPushedToShell after a loadApps burst: true only if the document could receive the rows (pageLoaded) AND it
+         *  is still the document that the burst was for: the generation read BEFORE clearApps equals the one now. A reload
+         *  during the burst resets the latch and bumps the generation, so an OLD burst that ends afterwards cannot latch
+         *  the fresh document as fed (OpenPerfRules.walletLatchAfterBurst is the wallet twin). */
         public static bool appsLatchAfterBurst(bool pageLoaded, int genAtBurst, int genNow)
         {
             return pageLoaded && genAtBurst == genNow;

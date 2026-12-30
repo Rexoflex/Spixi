@@ -1,9 +1,9 @@
-/* ★ S10 (#1254 · CONTRACT-S10 §1 P1 · §2 F1 · §3 F4) — the PURE half of the paste / attach strip, the F1 probe token and
- * the F4 haptic fallback (scripts/csh: S10MediaTests.cs). No MAUI, no Core type, no disk — the harness executes every rule.
+/* The PURE half of the paste / attach strip, of the probe token of a paste and of the haptic fallback (the harness
+ * runs every rule: scripts/csh/S10MediaTests.cs). No MAUI, no Core type, no disk.
  * The call sites (SingleChatPage's media region, SpixiContentPage's hold + performHaptic) are pinned by
  * scripts/pins-s10/a-wiring.mjs.
  *
- * SECURITY (CLAUDE.md ★): `ixian:mediaDrop:` carries only a C#-generated batch id and ONE digit — both validated here
+ * SECURITY: `ixian:mediaDrop:` carries only a C#-generated batch id and ONE digit — both validated here
  * before C# looks anything up; the file that goes is the one C# recorded for that key (never a WebView value). */
 using System;
 using System.Collections.Generic;
@@ -59,14 +59,14 @@ namespace SPIXI
             return true;
         }
 
-        /** F4: buzz through the Vibrator only when the view's own haptic was refused (ok false), the user has NOT switched
+        /** Buzz through the Vibrator only when the view's own haptic was refused (ok false), the user has NOT switched
          *  touch feedback off (hfe ≠ 0; -1 = unknown) and the predefined effects exist (API 29+). */
         public static bool hapticFallback(bool ok, int hfe, int sdk)
         {
             return !ok && hfe != 0 && sdk >= 29;
         }
 
-        /** F4: the probe word of an `ixian:haptic:` argument — the exact word, or null (unknown = nothing logged). */
+        /** The probe word of an `ixian:haptic:` argument — the exact word, or null (unknown = nothing logged). */
         public static string? hapticWord(string? raw)
         {
             switch (raw)
@@ -78,7 +78,7 @@ namespace SPIXI
             }
         }
 
-        /** F4: long and success play the HEAVY click; click plays the click. */
+        /** Long and success play the HEAVY click; click plays the click. */
         public static bool hapticHeavy(string? word)
         {
             return word == HapticLong || word == HapticSuccess;

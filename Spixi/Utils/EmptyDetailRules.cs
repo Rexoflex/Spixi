@@ -1,10 +1,10 @@
-/* ★ perfb1 P-13 (SpixiFlags.PhoneNoEmptyDetail, default ON) — no EmptyDetail page on a phone until the layout is wide.
+/* SpixiFlags.PhoneNoEmptyDetail (default ON): no EmptyDetail page on a phone until the layout is wide.
  *
  * The EmptyDetail page (empty_detail.html) is the resting right pane of the wide layout. A phone is never wide
- * (HomePage.OnPageSizeChanged: `Width < 700 || isPhoneDisplay()`), but today the page is built in HomePage's field
+ * (HomePage.OnPageSizeChanged: `Width < 700 || isPhoneDisplay()`), but with the switch OFF the page is built in HomePage's field
  * initializer and its WebView boots on the first attach: one more renderer (~4.6–5.0 MB PSS) on the one renderer thread
  * that all Android WebViews share. With the switch ON and a phone display, the page is built at the first WIDE layout
- * (a foldable that opens), once. Switch OFF, or not a phone display (tablet, Windows, Mac): built at start, as today.
+ * (a foldable that opens), once. Switch OFF, or not a phone display (tablet, Windows, Mac): built at start.
  *
  * Pure: the call sites pass the switch, "phone display" (HomePage.isPhoneDisplay, read only with the switch ON), "wide"
  * and "exists" in. No MAUI type, no Core type. Executed by scripts/csh (PerfB1EmptyDetailTests.cs).

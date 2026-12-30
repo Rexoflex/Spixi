@@ -7,16 +7,14 @@ using System.Collections.Generic;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ CH4 (Session AD): per-chat APP preferences that Ixian-Core has no field for.
-    /// Today that is FAVORITES. The shape is SNotificationPrefs' 1:1 mute, deliberately:
-    /// one bool per address under a fixed prefix, stored only when true (the key set stays
-    /// bounded by the chats the user marked, not by every chat ever opened), and every
-    /// failure logged by TYPE with a sanitised message — the key EMBEDS the peer address,
-    /// and ixian.log is rendered by DevPage and offered through the share sheet.
+    /// App preferences of the chats for which Ixian-Core has no field: the favorites, the photo-preview switch and
+    /// the badge total (the agent part is in SChatPrefs.Agent.cs). The shape of the FAVORITES is that of the 1:1 mute of
+    /// SNotificationPrefs: one bool per address under a fixed prefix, stored only when true (so the key set is bounded
+    /// by the chats that the user marked), and every failure logged by TYPE with a sanitised message: the key EMBEDS
+    /// the peer address, and ixian.log is shown by DevPage and can be shared.
     ///
-    /// Read by HomePage (the `setChatFavorite` echo beside the roster push and after the
-    /// `ixian:favchat:` verb). Nothing else reads it: a favorite changes what the chats
-    /// list SHOWS, never what the node does.
+    /// Read by HomePage (the `setChatFavorite` echo beside the roster push and after the `ixian:favchat:` verb). A
+    /// favorite changes what the chats list SHOWS, never what the node does.
     /// </summary>
     public static partial class SChatPrefs
     {
@@ -27,10 +25,10 @@ namespace SPIXI.Meta
             return KEY_FAV_PREFIX + address;
         }
 
-        /* ★★ A5 #1124 (Damir #1133 (3)): "Show photo previews in chats" (Account → Privacy, `ixian:photoPreviews:on|off`).
+        /* "Show photo previews in chats" (Account → Privacy, `ixian:photoPreviews:on|off`).
          * ONE app preference, a plain bool, default TRUE. ON: SingleChatPage makes a small preview of a LOCAL image file
          * (sent, or downloaded by the user's tap) and pushes it to the chat (`setFileThumb`); OFF: no decode at chat
-         * render, and every image stays a file card. A FIXED key — no address, no content (the standing gate rule).
+         * render, and every image stays a file card. A FIXED key — no address, no content.
          * The shape of SNotificationPrefs.getBool/setBool: a Preferences failure is logged by TYPE and falls back to
          * the default, it never throws into the chat load. */
         private const string KEY_PHOTO_PREVIEWS = "chatPhotoPreviews";
@@ -103,13 +101,11 @@ namespace SPIXI.Meta
         }
 
         /// <summary>
-        /// ★ CH4 (Session AD): the unread total the CHATS BADGE shows — the sum over every
-        /// friend that is NOT muted. ONE predicate (SNotificationPrefs.isChatMuted: the
-        /// synced botInfo flag for rooms, the device preference for a 1:1) for the three
-        /// C# sites that used to sum FriendList.getUnreadMessageCount() blind, so the
-        /// Account tab's badge and the home shell's badge (chats-shell.js chatsUnreadTotal,
-        /// which skips `c.muted`) can no longer disagree. A pendingDeletion friend is not a
-        /// chat row and is skipped like the roster skips it.
+        /// The unread total that the CHATS BADGE shows: the sum over every friend that is NOT muted. ONE predicate
+        /// (SNotificationPrefs.isChatMuted: the synced botInfo flag for rooms, the device preference for a 1:1) for all
+        /// C# sites, so that the badge of the Account tab and the badge of the home shell (chats-shell.js
+        /// chatsUnreadTotal, which skips `c.muted`) cannot disagree. A pendingDeletion friend is not a chat row and is
+        /// skipped, as the roster skips it.
         /// </summary>
         public static int unreadTotalForBadge()
         {
@@ -128,7 +124,7 @@ namespace SPIXI.Meta
                 var lm = friend.metaData.lastMessage;
                 if (UnreadRule.isPendingIncomingRequest(friend.approved, lm != null, lm != null ? lm.type : FriendMessageType.standard, lm != null && lm.localSender))
                 {
-                    total += 1;   // ★ #1150: a pending request = 1 until Accept / Decline (the Chats tab rule); its row count is not added
+                    total += 1;   // A pending request = 1 until Accept / Decline (the Chats tab rule); its row count is not added
                     continue;
                 }
                 if (SNotificationPrefs.isChatMuted(friend))

@@ -1,10 +1,10 @@
-/* ★ S10 (#1252 / #1253 / #1254) — the pure halves of agent B's fix rows (scripts/csh executes them: S10FixTests.cs).
- * The call sites are MAUI-bound (HomePage, TransferManager, DownloadsIndex / SettingsPage).
+/* The pure halves of four rules (the harness runs them: scripts/csh/S10FixTests.cs). The call sites are MAUI-bound
+ * (HomePage, TransferManager, DownloadsIndex / SettingsPage).
  *
- *   · F3  livePhotoCount — "{n} photos" in the chats excerpt = the LIVE members of that photo group still in the list
- *   · F6  PrePushDelayMs / PrePushGate — the wallet pre-push after ixian:bootDropped AND ixian:onload (whichever is second)
- *   · F7  isPartLeaf / partialStale — the part-file sweep at TransferManager start
- *         avatarUriOk — the setDownloadAvatars value C# may push (its own avatar file as a data: URI) */
+ *   · livePhotoCount — "{n} photos" in the chats excerpt = the LIVE members of that photo group still in the list
+ *   · PrePushDelayMs / PrePushGate — the wallet pre-push after ixian:bootDropped AND ixian:onload (whichever is second)
+ *   · isPartLeaf / partialStale — the part-file sweep at TransferManager start
+ *   · avatarUriOk — the setDownloadAvatars value C# may push (its own avatar file as a data: URI) */
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -13,8 +13,8 @@ namespace SPIXI
 {
     public static class S10FixRules
     {
-        // —— F3 ——
-        /** ★ #46 r1 (M7): the rows scanned on EACH side of the last message for its group's members (a group's ≤ 10 members
+        // —— the photo count ——
+        /** The rows scanned on EACH side of the last message for its group's members (a group's ≤ 10 members
          *  are sent together; 3 × the batch leaves room for interleaved messages in a room). */
         public const int PhotoWindowRows = 30;
 
@@ -56,7 +56,7 @@ namespace SPIXI
 
         /** How many rows of `list` within `window` rows on each side of `anchor` (-1 / out of range → the end) are LIVE
          *  (isLive) members of group `gid` (gidOf = the row's group id). isLive is asked first, so a deleted row costs no group
-         *  lookup; the walk STOPS once `want` members are seen (★ #46 r1 M7). "" gid / want ≤ 0 → 0. */
+         *  lookup; the walk STOPS once `want` members are seen. "" gid / want ≤ 0 → 0. */
         public static int livePhotoCount<T>(IList<T>? list, string? gid, Func<T, bool> isLive, Func<T, string?> gidOf, int anchor, int window, int want)
         {
             if (list == null || list.Count == 0 || string.IsNullOrEmpty(gid) || window < 0 || want <= 0)
@@ -85,7 +85,7 @@ namespace SPIXI
             return n;
         }
 
-        // —— F6 ——
+        // —— the wallet pre-push ——
         public const int PrePushDelayMs = 1200;
 
         /** Pre-push the wallet rows? Once per document (the caller latches), only while the document was never fed and the
@@ -95,7 +95,7 @@ namespace SPIXI
             return !fed && !string.Equals(currentTab, "tab2", StringComparison.Ordinal);
         }
 
-        /** ★ #46 r1 (M4): the pre-push fires after BOTH ixian:onload and ixian:bootDropped of a document, whichever comes
+        /** The pre-push fires after BOTH ixian:onload and ixian:bootDropped of a document, whichever comes
          *  second. onLoaded bumps the document generation, so a bootDropped that arrives BEFORE the onload (reduced motion)
          *  carries the previous generation: it is held (pending) and the next onLoaded fires. Once per generation. UI thread. */
         public sealed class PrePushGate
@@ -140,7 +140,7 @@ namespace SPIXI
             }
         }
 
-        // —— F7 part files ——
+        // —— part files ——
         public const string PartialFolder = ".partial";
         public static readonly TimeSpan PartialMaxAge = TimeSpan.FromHours(24);
 
@@ -158,32 +158,32 @@ namespace SPIXI
             return nowUtc - lastWriteUtc > PartialMaxAge;
         }
 
-        /** ★ #46 r1 (M2): the ONE-TIME legacy root sweep is recorded by this marker file inside .partial (not a Preferences
+        /** The ONE-TIME legacy root sweep is recorded by this marker file inside .partial (not a Preferences
          *  key: it lives and dies with the folder it describes). Its name is not a part-file shape, so no sweep deletes it. */
         public const string RootSweptMarker = ".root-swept";
 
-        /** ★ #46 r1 (M2, SECURITY): a peer can NAME a file "incoming-<32 hex>.ixipart"; SafeFileName keeps it, so the stored
+        /** SECURITY: a peer can NAME a file "incoming-<32 hex>.ixipart"; SafeFileName keeps it, so the stored
          *  leaf would look like C#'s own part file. Such a final leaf gets a "_" prefix — no received file is ever a part leaf. */
         public static string finalLeaf(string leaf)
         {
             return isPartLeaf(leaf) ? "_" + leaf : leaf;
         }
 
-        /** ★ #46 r1 (N1): a file in .partial is deleted only when its leaf is a part-file shape and (staleOnly) it is older
+        /** A file in .partial is deleted only when its leaf is a part-file shape and (staleOnly) it is older
          *  than 24 h. Delete downloads (staleOnly = false) takes every part file. */
         public static bool partialDeletes(string? leaf, DateTime lastWriteUtc, DateTime nowUtc, bool staleOnly)
         {
             return isPartLeaf(leaf) && (!staleOnly || partialStale(lastWriteUtc, nowUtc));
         }
 
-        /** ★ #46 r1 (N1): a symlink / junction (FileAttributes.ReparsePoint — .NET reports it for a Unix symlink too) is
+        /** A symlink / junction (FileAttributes.ReparsePoint — .NET reports it for a Unix symlink too) is
          *  never followed by a sweep. */
         public static bool isReparse(System.IO.FileAttributes a)
         {
             return (a & System.IO.FileAttributes.ReparsePoint) != 0;
         }
 
-        // —— F7 avatars ——
+        // —— avatars ——
         public const int MaxAvatarEntries = 256;
         public const int MaxAvatarUriChars = 200000;
 

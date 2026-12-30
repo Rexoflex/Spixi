@@ -1,15 +1,14 @@
-/* ★ S9 A3 (#1243 / #1245 / #1246 / #1247) — the pure halves of the S8 fix rows, the desktop rows and the language link
- * (scripts/csh executes them: S9FixTests.cs). The call sites are MAUI-bound (HomePage, SingleChatPage, SpixiContentPage,
- * SettingsPage, LaunchPage, DownloadsPage).
+/* The pure halves of seven small rules (the harness runs them: scripts/csh/S9FixTests.cs). The call sites are
+ * MAUI-bound (HomePage, SingleChatPage, SpixiContentPage, SettingsPage, LaunchPage, DownloadsPage).
  *
- *   · 8-GRP-ADD  createdLine / writesCreatedLine — the OWNER's {7} "You created this group" line (the #1231 member line's twin)
- *   · 8-APP      appState — Declined > Minimized > Joined > (invite); a MISSING app shows Missing (Open again could not run it)
- *                marksJoin — which invite row a Join marks (an INCOMING invite row of that app)
- *   · 8-FACE     playedArg — the `played` push arg of a voice clip I RECEIVED ("1" / "0"; "" for every other row)
- *   · #1179 (a)  infoPaneFollowsChat — a desktop info pane BESIDE the chat follows a chat switch
- *   · #1173 (8)  downloadsDialog / dialogSize — the desktop Downloads dialog (≤ 600 × ≤ 640, centred over a scrim)
- *   · D-04       hapticKind — `ixian:haptic:<click|long|success>` (unknown = None)
- *   · #1246      translationReportMailto — the ONE mail link the language note may open, built by C# from a language code */
+ *   · createdLine / writesCreatedLine — the OWNER's {7} "You created this group" line (the twin of the member line)
+ *   · appState — Declined > Minimized > Joined > (invite); a MISSING app shows Missing (Open again could not run it)
+ *     marksJoin — which invite row a Join marks (an INCOMING invite row of that app)
+ *   · playedArg — the `played` push arg of a voice clip that I RECEIVED ("1" / "0"; "" for every other row)
+ *   · infoPaneFollowsChat — a desktop info pane BESIDE the chat follows a chat switch
+ *   · downloadsDialog / dialogSize — the desktop Downloads dialog (≤ 600 × ≤ 640, centred over a scrim)
+ *   · hapticKind — `ixian:haptic:<click|long|success>` (unknown = None)
+ *   · translationReportMailto — the ONE mail link that the language note may open, built by C# from a language code */
 using System;
 using System.Collections.Generic;
 
@@ -17,7 +16,7 @@ namespace SPIXI
 {
     public static class S9FixRules
     {
-        // —— 8-GRP-ADD ——
+        // —— the "You created this group" line ——
         public const string CreatedKey = "chat-group-you-created";
         public const string CreatedFallback = "You created this group";
 
@@ -28,7 +27,7 @@ namespace SPIXI
             return GroupAvatarRule.writesAddedLine(groupCreated, storedMessages, hasLastMessage);
         }
 
-        /* ★ S10 P3 (#1254): the owner's line is TWO lines — "You created this group" + "\n" + "Members can see the group now."
+        /* The owner's line is TWO lines — "You created this group" + "\n" + "Members can see the group now."
          * (the chat shell renders the "\n" as a line break). Each half: the localized string, else its English fallback. */
         public const string MembersSeeKey = "chat-group-members-see";
         public const string MembersSeeFallback = "Members can see the group now.";
@@ -41,7 +40,7 @@ namespace SPIXI
             return a + "\n" + b;
         }
 
-        // —— 8-APP ——
+        // —— the state of an app invite row ——
         public const string StateDeclined = "Declined";
         public const string StateMinimized = "Minimized";
         public const string StateJoined = "Joined";
@@ -74,7 +73,7 @@ namespace SPIXI
                 && string.Equals(rowAppId, appId, StringComparison.Ordinal);
         }
 
-        /** ★ #46 r1 (MINOR-2): a Join whose invite row is ALREADY joined is "Open again" — it reopens the app (the same
+        /** A Join whose invite row is ALREADY joined is "Open again" — it reopens the app (the same
          *  session: MiniAppPage.sessionIdFor(appId)) and sends no second appRequestAccept and marks nothing. A Join with no
          *  incoming invite row, or an unjoined one (a newer invite), is a real Join. */
         public static bool joinIsReopen(bool rowFound, bool rowJoined)
@@ -82,9 +81,9 @@ namespace SPIXI
             return rowFound && rowJoined;
         }
 
-        // —— 8-FACE ——
+        // —— the played mark of a voice clip ——
         /** `played` (addMe / addThem arg 18, updateMessage arg 13): for a voice clip I RECEIVED, "1" when this device
-         *  stored it as played, else "0" — #1247: no stored flag = not played (clips from before the update show BLUE until
+         *  stored it as played, else "0". No stored flag = not played (older clips show BLUE until
          *  played). "" for my own clips and every other row. */
         public static string playedArg(bool isVoice, bool localSender, bool stored)
         {
@@ -95,7 +94,7 @@ namespace SPIXI
             return stored ? "1" : "0";
         }
 
-        // —— #1179 (a) ——
+        // —— the info pane beside the chat ——
         /** On a chat switch, does the open info pane stay (and reload for the new peer in place)? Desktop, a wide window,
          *  and the pane is the one pinned BESIDE the conversation (column 2). Everything else closes as before. */
         public static bool infoPaneFollowsChat(bool desktop, bool wide, bool paneBesideChat)
@@ -103,18 +102,17 @@ namespace SPIXI
             return desktop && wide && paneBesideChat;
         }
 
-        /** A conversation closed: does its info pane close with it (#247)? Yes — unless the pane is following a switch
+        /** A conversation closed: does its info pane close with it? Yes — unless the pane is following a switch
          *  (`following`) to a chat that is OPEN now (`followChatOpen`): then the new pane's own swap closes the old one. */
         public static bool closesInfoPaneOnChatClose(bool following, bool followChatOpen)
         {
             return !(following && followChatOpen);
         }
 
-        /* ★ #46 r1 (MAJOR-1): THE FOLLOW IS A SEQUENCE, and r0 cleared it one step too early. The real order (SpixiContentPage's
-         * same-tag sweep): (1) chat B PRESENTS → the pane for B is staged; (2) the sweep CLOSES chat A → onOverlayClosed(A);
-         * (3) pane B PRESENTS → its own "chatinfo" tag-replace closes pane A. r0 dropped the follow at (1), so (2) saw no
-         * follow and closed pane A while pane B was still loading — the column collapsed, then pane B snapped in. The follow
-         * now lives until (3) (or ends when a step cannot happen). One instance per HomePage, UI thread. Executed in csh. */
+        /* THE FOLLOW IS A SEQUENCE (SpixiContentPage's same-tag sweep): (1) chat B PRESENTS → the pane for B is staged;
+         * (2) the sweep CLOSES chat A → onOverlayClosed(A); (3) pane B PRESENTS → its own "chatinfo" tag-replace closes
+         * pane A. The follow lives until (3) (or ends when a step cannot happen): if it ended at (1), step (2) would close
+         * pane A while pane B still loads. One instance per HomePage, UI thread. The harness runs it. */
         public sealed class InfoPaneFollow
         {
             public string? target { get; private set; }
@@ -132,7 +130,7 @@ namespace SPIXI
                 return true;
             }
 
-            /** A conversation closed: does its info pane close with it (#247)? Not while following a switch to a chat that
+            /** A conversation closed: does its info pane close with it? Not while following a switch to a chat that
              *  is OPEN now — pane B's own swap closes the old pane. */
             public bool closesPanesOnChatClose(bool followedChatOpen)
             {
@@ -149,7 +147,7 @@ namespace SPIXI
             public void end() { target = null; staged = false; }
         }
 
-        // —— #1173 (8) ——
+        // —— the desktop Downloads dialog ——
         public const double DialogMaxWidth = 600;
         public const double DialogMaxHeight = 640;
         public const double DialogGutter = 24;     // per side
@@ -179,7 +177,7 @@ namespace SPIXI
             return Math.Max(min, Math.Min(max, host - 2 * DialogGutter));
         }
 
-        // —— D-04 ——
+        // —— haptics ——
         public enum Haptic { None, Click, LongPress }
 
         /** `ixian:haptic:<kind>` → the feedback; success = a click (Android / iOS have no success haptic in MAUI). Exact,
@@ -195,7 +193,7 @@ namespace SPIXI
             }
         }
 
-        // —— #1246 the language note's report link ——
+        // —— the report link of the language note ——
         public const string SupportMail = "support@spixi.io";
 
         /** The ONE link `ixian:reportTranslation:<code>` may open: mailto:support@spixi.io with the fixed subject

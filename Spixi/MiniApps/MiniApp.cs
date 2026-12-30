@@ -66,12 +66,10 @@ namespace SPIXI.MiniApps
                         break;
 
                     case "id":
-                        /* ★ Session Safety (S-2, P33): the id names ONE folder under html/Apps — install, remove, the entry
-                         * point, the icon and the storage folder are all built from it. The publisher writes it (appinfo.spixi
-                         * in a package from a chat invite URL or a picked file) and start() re-reads it from disk at every
-                         * launch; `../..` used to resolve to the Spixi user folder (MAJOR #10 / H-9). Flag ON: an id outside
-                         * SafetyRules.isSafeAppId stays "" — every caller already treats "" as "not an app". The log line is
-                         * fixed words (never the id). Flag OFF: the id as written (the old path). */
+                        /* The id names ONE folder under html/Apps: install, remove, the entry point, the icon and the storage
+                         * folder are all built from it. The publisher writes it (appinfo.spixi), and start() reads it from disk
+                         * again at every launch. Flag ON: an id outside SafetyRules.isSafeAppId stays "", and every caller
+                         * treats "" as "not an app". The log line is fixed words (never the id). Flag OFF: the id as written. */
                         if (SpixiFlags.SafeAppId && !SafetyRules.isSafeAppId(value))
                         {
                             id = "";
@@ -158,7 +156,7 @@ namespace SPIXI.MiniApps
             // If an app url is provided, this app metadata is likely from a remote source
             if (app_url != null)
             {
-                // C7(b): remember the source URL so app invites can always carry an
+                // Remember the source URL so app invites can always carry an
                 // install URL (getAppInfo → "id||url||name"). The appinfo.spixi often
                 // omits a `url=` line; without this a fetched app loses its origin and
                 // the invite emits an empty URL → the receiver's "Get app" no-ops.

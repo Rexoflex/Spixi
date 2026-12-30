@@ -2,7 +2,7 @@ using System;
 
 namespace SPIXI
 {
-    /* ★ #1166 V-3 (#1144 / #1145 (1) the in-app viewer · #1154 "Delete from this device" + "Show in Downloads").
+    /* The in-app viewer, "Delete from this device" and "Show in Downloads".
      * The PURE rules behind the chat-info viewer verbs — no MAUI, no Core type, so scripts/csh EXECUTES them
      * (ViewerRulesTests.cs). The call sites (ContactDetails, SharedItems, ViewerImage, Platforms/Windows/SThumbnail) are
      * MAUI-bound and compile nowhere here; scripts/pins-s5/viewer.mjs pins that each site calls these rules. */
@@ -49,20 +49,20 @@ namespace SPIXI
             return kind == "media" && hasLocalPath;
         }
 
-        /** "Delete from this device" (#1154): ONLY a RECEIVED file (media or file) whose C#-resolved local copy is inside the
+        /** "Delete from this device": ONLY a RECEIVED file (media or file) whose C#-resolved local copy is inside the
          *  Downloads root. A SENT file is the picker's ORIGINAL (the user's own photo) — never deleted, wherever it lives. */
         public static bool mayDeleteLocal(string? kind, bool received, bool hasLocalPath, bool insideDownloadsRoot)
         {
             return (kind == "media" || kind == "file") && received && hasLocalPath && insideDownloadsRoot;
         }
 
-        /** "Show in Downloads" (#1154): the Downloads list holds received files only — the same rule as the delete. */
+        /** "Show in Downloads": the Downloads list holds received files only — the same rule as the delete. */
         public static bool mayShowInDownloads(string? kind, bool received, bool hasLocalPath, bool insideDownloadsRoot)
         {
             return mayDeleteLocal(kind, received, hasLocalPath, insideDownloadsRoot);
         }
 
-        /** The viewer's source gate (the A5 / G-6b rule): a non-empty file ≤ cap whose FIRST BYTES are an expected image
+        /** The viewer's source gate: a non-empty file ≤ cap whose FIRST BYTES are an expected image
          *  format — anything else never reaches a platform decoder. */
         public static bool viewerSourceOk(byte[]? head, long length, long cap)
         {

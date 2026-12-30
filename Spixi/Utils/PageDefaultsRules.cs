@@ -1,5 +1,5 @@
-/* ★ fixb4 (Fix batch 4, items 3 + 4; Damir's ruling 1750; #1478: one switch per default, the old path is the fallback; contract
- * docs/contract-fixb4.md § 3) — the small rules behind two switches of SpixiFlags:
+/* The small rules behind two switches of SpixiFlags (one switch per default, the old path is the fallback; contract:
+ * docs/contract-fixb4.md):
  *   DefaultMediaTapToLoad — a NEW account (create / restore) starts with P1 "Load pictures and GIFs" Off: the launch shell
  *                           writes `spixi.media.autoload = 'off'` (the value the Privacy screen writes for Off);
  *   DefaultListCompact    — a NEW account on the DESKTOP (Windows, Mac) starts with A9 "List density" Compact: the launch shell
@@ -10,14 +10,14 @@
  * behaviour, also when it never stored a choice: no reader changes, no start / update / migration path sends the push.
  * Fixed values only: the two arguments are "1" or "0" made HERE from two switches and one platform test — no value from a
  * WebView, no name, no path, no password. Both effective values 0 = null = no push at all (the old path, byte-equal).
- * ★ review round 1: when the push turns P1 Off, the caller also writes C#'s own mirror of P1 Off (mirrorLoadPicturesOff).
+ * When the push turns P1 Off, the caller also writes C#'s own mirror of P1 Off (mirrorLoadPicturesOff).
  * Pure: no MAUI type, no Core type (the caller logs the line); the harness runs this file (scripts/csh/PageDefaultsTests.cs).
  * Log text: fixed words and digits only. */
 namespace SPIXI
 {
     public static class PageDefaultsRules
     {
-        /** The launch shell's handler (src/shells/launch.html, the pushes object). The ONE new push of fixb4; no new `ixian:` verb. */
+        /** The launch shell's handler (src/shells/launch.html, the pushes object). One push, and no `ixian:` verb. */
         public const string PushName = "setNewAccountDefaults";
 
         /** The two arguments of the push: { media, density }, each exactly "1" or "0". media = "1" when `mediaTap`; density = "1"
@@ -42,7 +42,7 @@ namespace SPIXI
             return "[DEFAULTS] new account page: mediatap=" + media + " compact=" + density;
         }
 
-        /** ★ fixb4 review round 1 (reader S MINOR-1): C# keeps its OWN mirror of "Load pictures and GIFs"
+        /** C# keeps its OWN mirror of "Load pictures and GIFs"
          *  (SAutoDownload.loadPictures, pref `photoAutoDlLoadPictures`, absent = On), read by the photo auto-download decision
          *  (S11ChatRules.shouldAutoDownload) and the offer preview. The WebView key alone would leave the mirror On. True ONLY when
          *  the push turns P1 Off (the two-argument shape, media "1"): the caller then writes the mirror Off — the fixed value
@@ -52,7 +52,7 @@ namespace SPIXI
             return args != null && args.Length == 2 && args[0] == "1";
         }
 
-        /** The one start line of this batch (SpixiFlags.readFixb4, all builds): fixed words and 0|1 only. */
+        /** The one start line of these two switches (SpixiFlags.readFixb4, all builds): fixed words and 0|1 only. */
         public static string flagsLine(bool mediaTap, bool listCompact)
         {
             return "[FLAGS] fixb4 mediatap=" + (mediaTap ? "1" : "0") + " listcompact=" + (listCompact ? "1" : "0");

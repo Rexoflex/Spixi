@@ -1,10 +1,10 @@
-/* ★ perfb1 P-12 (SpixiFlags.WarmOnIdle, default ON) — the input-idle gate in front of every hidden-WebView warm.
+/* SpixiFlags.WarmOnIdle (default ON): the input-idle gate in front of every hidden-WebView warm.
  *
- * Device fact (Galaxy A52s, adb walk 2026-11-12): on Android ALL WebViews share ONE renderer thread, so a hidden page
+ * Measured on a Galaxy A52s: on Android ALL WebViews share ONE renderer thread, so a hidden page
  * that boots during a scroll freezes the visible one (the chat spare: 18 dropped frames, worst 117 ms, against 2–3 and
  * 33–50 ms without it). The gate is one more WAIT in front of the existing warm paths: a warm starts its boot only after
- * QuietMs without a touch, and (#46 r1 A-1) StaggerMs after the last hidden boot, so the Account warm and the chat spare
- * never boot together. The fixed delays of today stay as the lower bound; every refusal still runs after the wait.
+ * QuietMs without a touch, and StaggerMs after the last hidden boot, so the Account warm and the chat spare
+ * never boot together. The fixed delays stay as the lower bound; every refusal still runs after the wait.
  *
  * Pure: the call sites pass the switch, the platform, the clock, the last-touch stamp and the last-boot stamp in
  * (SpixiContentPage.inputIdleWaitMs; the touch stamp is MainActivity.lastTouchMs, written by its DispatchTouchEvent; the
@@ -50,7 +50,7 @@ namespace SPIXI
             return QuietMs - since;
         }
 
-        /** ★ #46 r1 A-1: the least time between two hidden boots — the old gap (the Account warm at first flush + 900 ms,
+        /** The least time between two hidden boots — the old gap (the Account warm at first flush + 900 ms,
          *  the chat spare at + 1800 ms). Both waiters count the quiet time from the SAME touch stamp, so without this one
          *  touch could make both due at the same instant. */
         internal const long StaggerMs = 900;
@@ -87,7 +87,7 @@ namespace SPIXI
             return quiet > stagger ? quiet : stagger;
         }
 
-        /** ★ #46 r1 A-6: after the wait, may the hidden boot start? With the gate on, "no touch for QuietMs" is also true
+        /** After the wait, may the hidden boot start? With the gate on, "no touch for QuietMs" is also true
          *  when the user LEFT the app — so the boot starts only while the page runs AND the app is in the foreground (else
          *  the caller lets the next chats flush ask again). Gate off (switch off, an ungated platform) → true: the old
          *  path, which had no such test. */

@@ -1,4 +1,4 @@
-/* ★ perfb1 seed (Speed batch 1a, item 4) — THE PURE HALF OF THE DEV SEED. No MAUI, no Core calls, no disk, no network (§ 4 uses ReplyQuote, a pure Spixi file, and names the Core enum IXICore.Streaming.FriendMessageType):
+/* THE PURE HALF OF THE DEV SEED. No MAUI, no Core calls, no disk, no network (§ 4 uses ReplyQuote, a pure Spixi file, and names the Core enum IXICore.Streaming.FriendMessageType):
  * scripts/csh compiles this file and PerfB1SeedTests.cs executes it.
  *
  *   1. A COPY of SDevSeed's Seed 01–50 rules (salt, address bytes, message ids, counts, times, direction, unread tail),
@@ -89,7 +89,7 @@ namespace SPIXI
         public const int ImageChats = 3;
         public const int AlbumChat = ImageChatFirst + 1;  // seed index 51 ("Seed 52") holds the ONE album
         public const int AlbumSize = 6;
-        /** ★ #46 r1 B-3: the image chats sit at a FIXED time, never at `now − …`: a top-up on a later day leaves Seed 01–50 with the
+        /** The image chats sit at a FIXED time, never at `now − …`: a top-up on a later day leaves Seed 01–50 with the
          *  stamps of the run that wrote them (SDevSeed's `now` is the current run's), so any time derived from the current run could
          *  lift Seed 51–53 above the fifty. 2026-01-01 12:00:00 UTC (a Unix time; noon, so the messages fall on the SAME calendar day
          *  (2026-01-01) in most time zones — not in UTC+12…+14, where the newest ones are already Jan 2, and not for the oldest Seed 53 message,
@@ -102,7 +102,7 @@ namespace SPIXI
         public const string FileTag = "devseed";
         public const int MaxEdge = 4096;
 
-        public const string StateAbsent = "absent";    // ★ #46 r1 B-2: what is on disk under a name we built
+        public const string StateAbsent = "absent";    // What is on disk under a name we built
         public const string StateOurs = "ours";        //   — exactly OUR bytes (SHA-256 of the file = SHA-256 of png(i, j, w, h))
         public const string StateForeign = "foreign";  //   — a file of another length or other bytes: not ours, never touched
         public const string FileKeep = "keep";
@@ -262,14 +262,14 @@ namespace SPIXI
             return FileTag + "-" + (i + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + j.ToString("000", CultureInfo.InvariantCulture) + ".png";
         }
 
-        /** The leaf C# writes: a SENT photo → "<transferUid>.png" (Sent/, the #1200 durable-copy shape); a RECEIVED one →
+        /** The leaf C# writes: a SENT photo → "<transferUid>.png" (Sent/, the durable-copy shape); a RECEIVED one →
          *  photoName (Downloads/). */
         public static string localLeaf(int i, ImageMsg m)
         {
             return m.local ? transferUid(i, m.j) + ".png" : photoName(i, m.j);
         }
 
-        /** ★ #46 r1 B-2: the temp leaf a photo is written through (then moved into place). It lives in the app's OWN Sent/ folder
+        /** The temp leaf a photo is written through (then moved into place). It lives in the app's OWN Sent/ folder
          *  — only C# writes there, a peer never names a file in it — for BOTH directions, never in Downloads/ (the leaf of a real
          *  received file is chosen by the peer). The shape is the app's own PENDING name, `pending-<16 hex>-0.src`
          *  (PhotoRules.pendingFileName / isPendingName): the startup sweep (SingleChatPage.sweepPendingPhotos) and the account wipe
@@ -293,7 +293,7 @@ namespace SPIXI
             return m.local ? head : head + ":" + size.ToString(CultureInfo.InvariantCulture);
         }
 
-        /** ★ #46 r1 B-2: is what is on disk OUR file? The PNG is deterministic, so the proof is by CONTENT: the SHA-256 of the file =
+        /** Is what is on disk OUR file? The PNG is deterministic, so the proof is by CONTENT: the SHA-256 of the file =
          *  the SHA-256 of png(i, j, w, h). A file of another length is foreign WITHOUT being read or built (`read` / `expected`
          *  are called only when the length matches). A name is never a proof. */
         public static string fileState(bool exists, long length, long expectedLength, Func<byte[]> read, Func<byte[]> expected)
@@ -338,10 +338,10 @@ namespace SPIXI
             return leaf != null && PhotoRules.isPendingName(leaf) && leaf == tmpLeaf(i, j);
         }
 
-        // ═══ 3 · the file chats (filewalk, contract § 3.1) ═══
-        /* ★ filewalk seed — seed index 53, 54, 55 ("Seed 54" … "Seed 56", addressFor(i) like every seed contact), after the image chats:
+        // ═══ 3 · the file chats ═══
+        /* Seed index 53, 54, 55 ("Seed 54" … "Seed 56", addressFor(i) like every seed contact), after the image chats:
          *   53 = DOCUMENTS: 31 messages — 20 file rows (pdf docx xlsx pptx txt csv zip odt epub mp3, each kind once received and once
-         *        sent; 2 048 bytes … 5.9 MB, 24.47 MB in all) + 11 texts. No video row (#1607).
+         *        sent; 2 048 bytes … 5.9 MB, 24.47 MB in all) + 11 texts. No video row.
          *   54 = VOICE: 30 messages — 16 INLINE voice rows (the app's standard text: VoiceCodec.humanLine + "\n" + encodeInline; 1–30 s;
          *        8 received, 8 sent), 4 voice FILE rows (Ogg Opus by VoiceCodec.muxOgg; 2 received in Downloads/, 2 sent in Voice/) +
          *        10 texts. Every Opus packet is the 3 bytes F8 FF FE (TOC config 31 = CELT 20 ms, code 0: ONE 20 ms frame, which
@@ -721,12 +721,11 @@ namespace SPIXI
             return leaf;
         }
 
-        /** ★ walktools item 4 (contract I-4): a REAL message id is 16 bytes (Guid.ToByteArray(); Ixian-Core CoreConfig.maxMessageIdSize = 16),
-         *  and the chat page's voice play refuses a longer id (SingleChatPage.isVoiceIdHex: at most 2 × 16 hex characters) — the 32-byte
-         *  SHA-256 id every seed row had made every seed voice clip unplayable. */
+        /** A REAL message id is 16 bytes (Guid.ToByteArray(); Ixian-Core CoreConfig.maxMessageIdSize = 16), and the voice
+         *  play of the chat page refuses a longer id (SingleChatPage.isVoiceIdHex: at most 2 × 16 hex characters). */
         public const int RealMessageIdLength = 16;
 
-        /** ★ walktools item 4: the id the seed gives row `m` of chat `i`. A voice row (inline or file) = the FIRST 16 bytes of
+        /** The id the seed gives row `m` of chat `i`. A voice row (inline or file) = the FIRST 16 bytes of
          *  messageIdFor(i, m.j), the length of a real message id (the play check accepts it); EVERY other row = messageIdFor(i, m.j),
          *  32 bytes, unchanged. The writer (SDevSeed.seedFileChats) and chatComplete / topUpAction use THIS function and no other. */
         public static byte[] rowIdFor(int i, FileMsg m)
@@ -741,8 +740,8 @@ namespace SPIXI
             return shortId;
         }
 
-        /** ★ #46 r1 C-S-1: is file chat `i` complete in this list of ids? The seed writes a chat OLDEST first, so its NEWEST planned id
-         *  present = every row was written. Core's own refusal of a known id (FriendList.cs:258) sees only the in-memory list, which
+        /** Is file chat `i` complete in this list of ids? The seed writes a chat OLDEST first, so its NEWEST planned id
+         *  present = every row was written. Core's own refusal of a known id sees only the in-memory list, which
          *  after the chat page's loadMessages holds about 51 rows — NOT MaxPlan — so a top-up of a 100-message chat cannot rely on it;
          *  a complete chat is skipped instead. False for any other i and for an empty list. */
         public static bool chatComplete(IEnumerable<byte[]?> presentIds, int i)
@@ -752,7 +751,7 @@ namespace SPIXI
             {
                 return false;
             }
-            byte[] newest = rowIdFor(i, l[l.Count - 1]);   // ★ walktools item 4: the id the writer gives that row (a voice row: 16 bytes)
+            byte[] newest = rowIdFor(i, l[l.Count - 1]);   // the id that the writer gives that row (a voice row: 16 bytes)
             foreach (byte[]? id in presentIds)
             {
                 if (id != null && id.Length == newest.Length && isOurs(id, newest))
@@ -763,11 +762,11 @@ namespace SPIXI
             return false;
         }
 
-        public const string TopUpWrite = "write";      // ★ #46 r2 B2-5: a present file chat with an EMPTY Core list (never written)
+        public const string TopUpWrite = "write";      // a present file chat with an EMPTY Core list (never written)
         public const string TopUpSkip = "skip";        //   — the plan's newest row is there (a refused middle row is not claimed complete)
-        public const string TopUpPartial = "partial";  //   — rows there, the newest absent, or the list unreadable: no write (#1571)
+        public const string TopUpPartial = "partial";  //   — rows there, the newest absent, or the list unreadable: no write
 
-        /** ★ #46 r2 B2-5: what the seed does with a PRESENT file chat, given the ids of Core's in-memory list (null = unreadable). Never a
+        /** What the seed does with a PRESENT file chat, given the ids of Core's in-memory list (null = unreadable). Never a
          *  top-up through Core's ~51-row window (it would store the older rows twice): EMPTY → write; newest present → skip; anything
          *  else → partial (fail closed: "Remove the seed, then Seed"). */
         public static string topUpAction(IReadOnlyCollection<byte[]?>? presentIds, int i)
@@ -790,12 +789,12 @@ namespace SPIXI
             return leaf != null && isFileChat(i) && PhotoRules.isPendingName(leaf) && leaf == fileTmpLeaf(i, j);
         }
 
-        // ═══ 4 · the quote chat (walktools2 item 1, contract-walktools2 I-1) ═══
-        /* ★ walktools2 — seed index 56 = "Seed 57 Mojca Vrabec" (addressFor(56) like every seed contact), after the file chats without a gap:
+        // ═══ 4 · the quote chat ═══
+        /* Seed index 56 = "Seed 57 Mojca Vrabec" (addressFor(56) like every seed contact), after the file chats without a gap:
          * EXACTLY QuoteMessages = 1000 TEXT rows (no file, no folder: nothing on disk but Core's own message store), the same in both
          * profiles. Four of them are REPLIES in the app's own stored shape — ReplyQuote.compose("", ReplyQuote.excerptOf(standard, the
-         * target's text, null, false), body): a 1:1 carries no name (SingleChatPage.replyNameOf → "") — so the walk can tap a quote whose
-         * target the shell has not loaded (W-5 / A-5 of docs/walk-histcs.md, `ixian:quotejump`).
+         * target's text, null, false), body): a 1:1 carries no name (SingleChatPage.replyNameOf → ""), so that a tester can tap a quote whose
+         * target the shell has not loaded (`ixian:quotejump`).
          * DEPTH = how many rows are newer (0 = the newest row; j = QuoteMessages − 1 − depth):
          *   reply depth 0   (the peer's,  row 1 of the open chat) → MY target at depth 320     "QUOTE TARGET A …"
          *   reply depth 1   (mine,        row 2)                  → the PEER's target at 415   "QUOTE TARGET B …"
@@ -806,7 +805,7 @@ namespace SPIXI
          * so every target lies ≥ 3 older pages above its reply in BOTH states, deeper than the window after three older pages (250 / 200),
          * and below ReplyQuote.DeepSearchMax / SharedItems.JumpCap (1000). Depth 230 is reached after three older pages with the switch
          * OFF, depth 170 after three with it ON. WalkTools2SeedTests executes all of it. Every target text has its OWN excerpt in the chat.
-         * Every row id = the FIRST 16 bytes of messageIdFor(56, j) (quoteRowIdFor; #1882: SingleChatPage.parseMessageIdHex takes ≤ 32 hex,
+         * Every row id = the FIRST 16 bytes of messageIdFor(56, j) (quoteRowIdFor: SingleChatPage.parseMessageIdHex takes ≤ 32 hex,
          * so reply, edit and the quote jump work on any row). FIXED times: the newest row = ImageAnchor − 6 h (below the file chats), each
          * earlier one GapSeconds before; all before the contact's addedTimestamp, so none is unread. */
         public const int QuoteChatFirst = FileChatFirst + FileChats;   // seed index 56 → "Seed 57"
@@ -817,7 +816,7 @@ namespace SPIXI
 
         private static readonly string[] QuoteNames = { "Mojca Vrabec" };
 
-        /* the plain rows: a fixed line + its row number from the oldest (1 … 1000), so every plain row is unique and the walk can say where it is */
+        /* the plain rows: a fixed line + its row number from the oldest (1 … 1000), so every plain row is unique and a tester can say where it is */
         private static readonly string[] QuoteLines = {
             "Did you see the forecast for the weekend?",
             "Yes, rain on Saturday and sun on Sunday.",
@@ -917,7 +916,7 @@ namespace SPIXI
         }
 
         /** The id the seed gives row j of quote chat `i`: the FIRST 16 bytes (RealMessageIdLength) of messageIdFor(i, j) — the length of a
-         *  real message id, so SingleChatPage.parseMessageIdHex (≤ 2 × CoreConfig.maxMessageIdSize hex) accepts it (#1882). */
+         *  real message id, so SingleChatPage.parseMessageIdHex (≤ 2 × CoreConfig.maxMessageIdSize hex) accepts it. */
         public static byte[] quoteRowIdFor(int i, int j)
         {
             byte[] qFull = messageIdFor(i, j);
@@ -927,8 +926,8 @@ namespace SPIXI
         }
 
         /** What the seed does with a PRESENT quote chat, given the ids of Core's in-memory list (null = unreadable) — the file chats'
-         *  rule (topUpAction, #46 r2 B2-5): EMPTY → write; the plan's NEWEST row there → skip; anything else → partial (no write,
-         *  "Remove the seed, then Seed"; Core sees only its in-memory window, so a top-up would store the older rows twice, #1571). */
+         *  rule (topUpAction): EMPTY → write; the plan's NEWEST row there → skip; anything else → partial (no write,
+         *  "Remove the seed, then Seed"; Core sees only its in-memory window, so a top-up would store the older rows twice). */
         public static string quoteTopUpAction(IReadOnlyCollection<byte[]?>? presentIds, int i)
         {
             List<QuoteMsg> l = quotePlan(i);

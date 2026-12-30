@@ -1,5 +1,5 @@
-/* c-apps-list — installed apps container. A column of rows (list) or a 2-up grid
-   of cards (grid), switched by [data-layout] set from state.layout (spec §2.1). */
+/* c-apps-list: the installed apps, one column of rows or a grid of cards with two columns; data-layout says
+   which. */
 
 .c-apps-list {
   display: flex;

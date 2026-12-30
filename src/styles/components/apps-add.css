@@ -1,4 +1,4 @@
-/* c-apps-add — add-mini-app + Discover surface (spec §2.2). */
+/* c-apps-add: adding a mini app and the Discover page. */
 
 .c-apps-add {
   display: flex;
@@ -20,8 +20,8 @@
   color: var(--text-neutral-02);
 }
 
-/* —— method tiles —— ★ #1359 (B): settings cards on the settings ground (the shells paint it), a 44 hub
-   disc each in the Account hub grammar (settings-shell.css .c-account .c-disc) */
+/* —— The ways to add an app —— cards of the settings pages, each with a 44px disc as in the Account hub
+   (settings-shell.css). */
 .c-apps-add__methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-12); }
 .c-apps-add__method {
   display: flex;
@@ -40,14 +40,13 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard), box-shadow var(--duration-100) var(--easing-standard);
 }
-/* ★ #1359 (#46 R1-M2 + the #882 card rule): a card control hovers on the CARD pair — --surface-card-hover (light
-   neutral-200, clearly apart from the white card AND the #F3F5F7 ground; the row-hover #F4F5F7 melted into the ground)
-   and lifts one elevation step; pressed = --surface-card-pressed, no lift. */
+/* The hover has the card's own colour (--surface-card-hover), because the hover of a row is nearly the ground
+   of the page. The card lifts one step on hover, and not while pressed. */
 @media (hover: hover) and (pointer: fine) {
   .c-apps-add__method:hover { background: var(--surface-card-hover); --_lift: var(--elevation-2); }
 }
 .c-apps-add__method:active { background: var(--surface-card-pressed); --_lift: var(--elevation-settings-card); }
-/* ★ #1362: the open Paste link tile */
+/* the tile "Paste link" while its field is open */
 .c-apps-add__method[data-selected] { box-shadow: 0 0 0 var(--outline-width-2) var(--outline-action-default), var(--_lift); }
 .c-apps-add__method[data-selected] .c-apps-add__method-label { color: var(--text-action-default); }
 .c-apps-add__method-icon {
@@ -68,7 +67,7 @@
   text-align: center;
 }
 
-/* —— URL field —— ★ #1359: a settings card; the link glyph sits inside the input's box */
+/* —— The field for a link —— a settings card; the glyph stands inside the box of the input */
 .c-apps-add__field {
   display: flex;
   flex-direction: column;
@@ -125,11 +124,11 @@
   line-height: var(--line-height-body-sm);
   color: var(--text-error);
 }
-.c-apps-add__error > svg { flex: none; align-self: flex-start; margin-top: var(--spacing-2); color: var(--icon-error); }   /* ★ S20H F-C: the 16 px alert-square-rounded centred on the 20 px text line (the −2 px inset was alert-small's) */
+.c-apps-add__error > svg { flex: none; align-self: flex-start; margin-top: var(--spacing-2); color: var(--icon-error); }   /* centres the 16px glyph on the 20px line of text */
 .c-apps-add__field .c-button { margin-top: var(--spacing-4); }
 .c-apps-add__field > * { flex: none; }   /* while the card grows its parts keep their heights */
 
-/* —— trust line —— ★ #1359: a shield-lock caption, not a grey box */
+/* —— The line about trust —— a caption with a shield, not a box */
 .c-apps-add__trust {
   display: flex;
   gap: var(--spacing-8);
@@ -143,7 +142,7 @@
 /* —— embedded Discover —— */
 .c-apps-add__discover { display: flex; flex-direction: column; margin-top: var(--spacing-12); }
 
-/* —— developer CTA (quiet, page bottom — "anyone can build a mini app", #128③) —— */
+/* —— For developers —— quiet, at the end of the page */
 .c-apps-add__dev {
   display: flex;
   align-items: center;

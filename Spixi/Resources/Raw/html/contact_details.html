@@ -33,9 +33,8 @@
 <link rel="stylesheet" href="spixi.tokens.css">
 <link rel="stylesheet" href="spixi.base.css">
 <style data-src="../styles/components/button.css">
-/* c-button — mirrors Figma button/{32,44,56}/{default,destructive}, type=fill|tonal|outline|text.
-   Taxonomy: data-attributes mirror Figma names (DECISIONS.md #16).
-   Semantic tokens only — no primitives/keys. Width: hug by default, data-width="full" fills. */
+/* c-button: the sizes 32, 44 and 56, the types fill, tonal, outline and text, the intents default and
+   destructive, all as data attributes. As wide as its label; data-width="full" fills the row. */
 
 .c-button {
   /* intent-switched private palette (default = action) */
@@ -45,10 +44,9 @@
   --_tonal: var(--surface-action-tonal-default);
   --_tonal-hover: var(--surface-action-tonal-hover);
   --_tonal-pressed: var(--surface-action-tonal-pressed);
-  /* ★ #1052: the TONAL BUTTON's own palette (its surface + ink), AA in every state for the DEFAULT intent.
-     --_tonal above stays the shared tonal surface, which the outline/text :active states also paint.
-     ⚠ The destructive intent maps --_tb* to its existing tonal pair, which is NOT AA on hover/pressed
-     (no destructive tonal button exists today) — give it its own pair before using one. */
+  /* The tonal button has a fill and an ink of its own; --_tonal above is also what outline and text buttons
+     show while pressed. The destructive intent maps these to a pair that is not readable enough on hover and
+     press: give it its own pair before the first destructive tonal button. */
   --_tb: var(--surface-button-tonal-default);
   --_tb-hover: var(--surface-button-tonal-hover);
   --_tb-pressed: var(--surface-button-tonal-pressed);
@@ -57,12 +55,8 @@
   --_ink-hover: var(--text-action-hover);
   --_ink-pressed: var(--text-action-pressed);
   --_outline: var(--outline-action-default);
-  /* ★ #46 r2 C1: the ink that rides ON --_fill, intent-switched like every other member of
-     this private palette. It used to be --text-neutral-on-action hard-coded at the
-     [data-type="fill"] rule, which was right for the default intent and wrong for
-     destructive: in dark --surface-destructive-default WAS --error-300 #f49c92 (before #1018 made
-     it --error-600, white ink 6.36:1) and the white label measured 2.01:1 — the worst reading anywhere in the #46 audit, and the one row
-     the census missed. Default intent is unchanged at 6.68:1 on #3050bd (Damir, Session K). */
+  /* The ink on --_fill. It changes with the intent, because the white of the action blue does not fit every
+     fill. */
   --_on-fill: var(--text-neutral-on-action);
 
   display: inline-flex;
@@ -79,10 +73,8 @@
   -webkit-tap-highlight-color: transparent;
   text-decoration: none;
   white-space: nowrap;
-  /* `transform` is the #343 press release (base.css sets data-pressed="control" →
-     scale(0.97); this animates the way back). It lives HERE, not in base.css: a
-     base.css rule strong enough to win would REPLACE this whole shorthand — that is
-     the #346 clobber that killed the morph width below. */
+  /* `transform` is the end of a press (base.css). It stands here, because a rule in base.css that wins would
+     replace this whole shorthand. */
   transition: background-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard),
@@ -100,11 +92,7 @@
 }
 
 .c-button[data-intent="destructive"] {
-  /* ★ #46 r2 C1: dark #131415 on --error-300 #f49c92 = 8.80:1 (was #f9fafb at 2.01:1);
-     light #f9fafb on --error-600 #b12525 = 6.36:1, unchanged. State steps hold on the same
-     ink: dark hover #f1786e 6.72:1 / pressed #e34540 4.56:1.
-     Reversal: delete the --_on-fill declaration below and the destructive fill falls back
-     to the base palette (--text-neutral-on-action), i.e. back to 2.01:1 in dark. */
+  /* White on red: 6.36:1 in light, 7.26:1 in dark. */
   --_on-fill: var(--text-neutral-on-destructive);
   --_fill: var(--surface-destructive-default);
   --_fill-hover: var(--surface-destructive-hover);
@@ -127,7 +115,7 @@
 .c-button[data-size="44"] { height: 44px; padding-inline: var(--spacing-20); font-size: var(--font-size-label-sm); }
 .c-button[data-size="32"] { height: 32px; padding-inline: var(--spacing-12); font-size: var(--font-size-label-sm); }
 
-/* width behavior (instance-level, not a variant — DECISIONS.md #12) */
+/* The width is a choice of the place and not a variant. */
 .c-button[data-width="full"] { display: flex; width: 100%; }
 
 /* types */
@@ -143,7 +131,7 @@
 
 .c-button[data-type="text"] { background: transparent; color: var(--_ink); }
 
-/* hover guarded per DECISIONS #43 (no sticky hover on touch WebViews) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-button[data-type="fill"]:hover { background: var(--_fill-hover); }
   .c-button[data-type="tonal"]:hover { background: var(--_tb-hover); }
@@ -157,8 +145,7 @@
 .c-button[data-type="outline"]:active { color: var(--_ink-pressed); border-color: var(--_ink-pressed); background: var(--_tonal); }
 .c-button[data-type="text"]:active { color: var(--_ink-pressed); background: var(--_tonal); }
 
-/* disabled — loading buttons are ALSO disabled now (audit r2: keyboard could
-   re-fire a processing Pay) but must keep their type surface, not the grey */
+/* A loading button is disabled too, so that a key cannot send twice, but it keeps its colours. */
 .c-button:disabled { cursor: not-allowed; }
 .c-button:disabled:not([data-loading])[data-type="fill"],
 .c-button:disabled:not([data-loading])[data-type="tonal"] { background: var(--surface-action-disabled); color: var(--text-neutral-on-disabled); }
@@ -181,12 +168,11 @@
   .c-button__spinner { animation-duration: 1600ms; } /* keep visible motion, slower */
 }
 
-/* success morph (DECISIONS.md #29) — overrides any type while active */
+/* The change to "done" covers every type while it is shown. */
 .c-button[data-success] {
   background: var(--surface-success) !important;
-  /* ★ #46 r2 C1: the morph fill is GREEN, never the action blue — in dark --success-300
-     #91c69b took the on-action white at 1.87:1. --text-neutral-on-success = 9.45:1 dark /
-     5.98:1 light. The !important is the morph overriding any intent, and stays. */
+  /* The ink for the green: 5.98:1 in light, 9.45:1 in dark; the white of the action fill is not readable on the
+     pale green of the dark theme. */
   color: var(--text-neutral-on-success) !important;
   border-color: transparent !important;
   pointer-events: none;
@@ -461,29 +447,15 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/avatar.css">
-/* c-avatar — photo or deterministic gradient placeholder (DECISIONS.md #34, #364).
-   N1 rework (supersedes #37): JS stamps the anchor INDEX (data-hue 0..11);
-   the 12 gradients below are hand-tuned per anchor and serve BOTH themes
-   (the c-disc #170 grammar — vivid fill + white ink, mode-agnostic).
-   ★ #1001: the #364 floor is RELAXED FOR AVATARS ONLY (Damir): white initials sit at
-   ≈ 2.3–3.3:1 on these pairs (Telegram's own: 1.7–3.1). A soft text-shadow carries the
-   small sizes and the sunflower anchor instead. Every OTHER white-on-colour surface keeps
-   the 4.5:1 floor.
+/* c-avatar: a photo, or a gradient with the initials. avatar.js writes the index of the colour (data-hue 0 to
+   11), and one pair of colours serves both themes. White initials read only about 2.3 to 3.3:1 on these pairs;
+   that is accepted here because the name stands beside the avatar, and a soft shadow helps the small sizes.
+   `.c-idhue` gives the same colours to other elements, so that one person has one colour everywhere. */
 
-   ★ #591: the same 12 anchors are now reusable OFF an avatar, via `.c-idhue`. The
-   contact-details cover is a person's identity colour behind their photo, and it must
-   be the SAME colour their gradient avatar would have been — two sources for one
-   identity is how they drift apart. Each selector gains one alternative; the values are
-   untouched, and `.c-disc[data-hue]` cannot collide because its hues are NAMES
-   ('accent', 'info', …) and these are indices. */
-
-/* sanctioned-block: IDENTITY HUES ARE DATA, not a theme role — the index is hashed from the
-   address (identityIndex) and the twelve anchors are the palette itself; a token per stop
-   would be twelve names for twelve numbers nobody else reads. One pair serves both themes (#1001). */
-/* ★★ #1001 (D-10, Damir 2026-09-28): the TELEGRAM-CLOSE palette — one palette for BOTH
-   themes, stop 1 = top, stop 2 = bottom (180°). The index → family mapping is unchanged
-   (identityIndex), so every contact keeps its colour FAMILY. Supersedes the #364 hsl()
-   recipe and Session I's three re-tuned anchors (1/2/3). Reversal values: git history. */
+/* sanctioned-block: the colours of a person are data and not a role of the theme: the index comes from the
+   address (identityIndex), and these twelve pairs are the palette. */
+/* The first colour is the top, the second the bottom. Do not change the order: the index of each contact would
+   then give another colour. */
 .c-avatar[data-hue="0"], .c-idhue[data-hue="0"]  { --av-c1: #FC797D; --av-c2: #D95029; } /* red */
 .c-avatar[data-hue="1"], .c-idhue[data-hue="1"]  { --av-c1: #F78445; --av-c2: #CB6300; } /* orange */
 .c-avatar[data-hue="2"], .c-idhue[data-hue="2"]  { --av-c1: #E6B816; --av-c2: #DC8400; } /* sunflower */
@@ -504,15 +476,11 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   justify-content: center;
   flex: none;
   border-radius: var(--radius-full);
-  /* B5 (#231): container border DROPPED — gradient placeholders go borderless
-     (Telegram-class, lighter list rhythm); the hairline moves to the PHOTO img
-     only (below) so a light photo still separates from a light surface. Outer
-     size unchanged (border-box) → photo and gradient variants render the same
-     footprint + identical circular mask. */
-  /* N1 (#364): white ink in BOTH themes — the anchor gradients are dark enough
-     everywhere (≥ 4.5:1 computed). Literal #fff on purpose, exactly like
-     c-disc (base.css): a theme-flipping token here re-breaks dark mode. */
-  color: #fff; /* sanctioned: initials/glyph over the gradient — mode-agnostic white (N1), c-disc precedent */
+  /* A gradient has no border. The hairline is only on the photo (below), so that a light photo stands off a
+     light surface. The outer size is the same for both. */
+  /* White in both themes: the gradient does not change with the theme, so the ink must not either. A literal on
+     purpose. */
+  color: #fff; /* sanctioned: white initials on a gradient that is the same in both themes */
   overflow: visible;
 }
 
@@ -520,10 +488,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
    Initials scale ≈ 0.38 × avatar size. */
 .c-avatar[data-size="24"] { width: var(--size-avatar-24); height: var(--size-avatar-24); }
 .c-avatar[data-size="24"] .c-avatar__initials { font-size: 9px; }
-/* ★ Session K (walk J2 T1, the group-sender avatar at --bubble-avatar-size): the three
-   sheet sizes get their initials step — the 0.375 ratio the 48 → 18 pair set. 28 / 32 / 36
-   are sized inline by createAvatar (no --size-avatar token for them, by design: the bubble
-   token is the one home). */
+/* The initials at the sizes of the avatar beside a group message: 0.375 of the disc, as at every size. 28 and
+   36 have no size token; createAvatar sizes them inline. */
 .c-avatar[data-size="28"] .c-avatar__initials { font-size: 11px; }
 .c-avatar[data-size="32"] { width: var(--size-avatar-32); height: var(--size-avatar-32); }
 .c-avatar[data-size="32"] .c-avatar__initials { font-size: 12px; }
@@ -532,33 +498,24 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-avatar[data-size="40"] .c-avatar__initials { font-size: 15px; }
 .c-avatar[data-size="48"] { width: var(--size-avatar-48); height: var(--size-avatar-48); }
 .c-avatar[data-size="48"] .c-avatar__initials { font-size: 18px; }
-/* W2 (#302): 64 = the chat-info HERO. It has rendered at that size since #142 but
-   had no rule here at all, so it fell through to avatar.js's inline width/height
-   fallback and its initials kept the base font-size instead of the 0.38× scale.
-   Sizing stays inline — no --size-avatar-64 token exists yet (flag at the next
-   Figma mirror); this pins the initials scale and the hero-scale presence dot. */
+/* 64 has no size token (createAvatar sizes it inline); its initials and its dot are set here. */
 .c-avatar[data-size="64"] .c-avatar__initials { font-size: 24px; }
 .c-avatar[data-size="64"] .c-avatar__dot { width: 16px; height: 16px; }
-/* ★ Session I (sheet 2b = D): the HEROES had no initials rule at all — chat info, contact
-   details and Account render at 80, the launch avatar at 96, and every one of them fell
-   through to the base font-size, so a hero disc carried a list-sized letter. That was
-   a visible part of "our avatars seem a bit off". 0.375× (the 48 → 18 ratio). */
+/* The large avatars at the head of a page (80) and in the launch (96): the initials at 0.375 of the disc. */
 .c-avatar[data-size="80"] .c-avatar__initials { font-size: 30px; }
 .c-avatar[data-size="80"] .c-avatar__dot { width: 18px; height: 18px; }
 .c-avatar[data-size="96"] .c-avatar__initials { font-size: 36px; }
 .c-avatar[data-size="96"] .c-avatar__dot { width: 20px; height: 20px; }
 
 .c-avatar[data-placeholder] {
-  /* ★ #1001: a plain two-stop vertical gradient — the Session I specular veil (a 22% white
-     radial at the top-left) is REMOVED; the new pairs carry their own depth top → bottom.
-     Fallbacks = anchor 7 (blue): a stale bundle that never stamps data-hue still paints a
-     legible gradient instead of a transparent disc. */
+  /* A plain gradient from top to bottom. The fallback is the blue pair, so that an avatar without data-hue is
+     never transparent. */
   /* sanctioned-block: the two hex fallbacks are hue 7's anchors for a row that carries no
      data-hue — the palette's own value, never a theme role. */
   background-image: linear-gradient(180deg, var(--av-c1, #2CB1FF), var(--av-c2, #3480EC));
 }
-/* ★ #1001: the relaxed floor's compensation — a soft shadow under the initials at the three
-   small sizes, and at EVERY size for the lightest anchor (2, sunflower). */
+/* The shadow that helps the white initials: at the three small sizes, and at every size on the lightest pair
+   (2, sunflower). */
 /* sanctioned-block: a black-alpha text shadow is a legibility aid over DATA colours, mode-agnostic. */
 .c-avatar[data-size="24"] .c-avatar__initials,
 .c-avatar[data-size="28"] .c-avatar__initials,
@@ -569,7 +526,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   width: 100%;
   height: 100%;
   border-radius: var(--radius-full);
-  border: var(--outline-width-1) solid var(--outline-neutral-02); /* B5 (#231): photos-only hairline */
+  border: var(--outline-width-1) solid var(--outline-neutral-02); /* the hairline is for photos only */
   object-fit: cover;
 }
 
@@ -583,26 +540,22 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-avatar__dot {
   position: absolute;
-  inset-inline-end: 0; /* RTL-logical (audit) */
+  inset-inline-end: 0; /* logical, so it is right in both text directions */
   inset-block-end: 0;
   width: 12px;  /* sanctioned: dot scale is avatar-relative, not a size token */
   height: 12px;
   border-radius: var(--radius-full);
   background: var(--surface-presence-online);
-  /* ring = surface-screen: shows a mismatched halo on hover/selected row surfaces —
-     known + accepted for now; proper fix needs a design decision (audit LOW) */
+  /* The ring has the colour of the screen, so on a hovered or selected row it shows as a pale halo. Known and
+     accepted. */
   border: var(--outline-width-2) solid var(--surface-screen);
 }
 
-/* ★ V1A-M M3 — the GROUP EMOJI avatar (avatar.js renderPlaceholder, behind v1Flag('groupavatars')).
-   A group whose name starts or ends with an emoji wears it on the same gradient disc, in place of the
-   `users` glyph. Centred by the disc's own inline-flex; the disc box is fixed, so there is no layout
-   shift between the glyph and the emoji. Scale ≈ 0.52 × the disc, read from --c-avatar-px: the size token
-   per known data-size below (the list equals AV_EMOJI_SIZES in avatar.js); any other size stamps its own px
-   on the span. The colour emoji fonts come first so a platform text font never draws a monochrome glyph.
-   sanctioned-block: 28 / 36 / 44 / 64 / 80 have no --size-avatar-* token (by design, avatar.css above and
-   createAvatar's inline width/height fallback) — each px literal IS the disc's own size, the same number
-   createAvatar writes inline; a token per step would be five names for five numbers nobody else reads. */
+/* sanctioned-block: a group whose name starts or ends with an emoji wears it on the disc in place of the group
+   glyph (renderPlaceholder in avatar.js). It is about 0.52 of the disc, read from --c-avatar-px. The list of
+   sizes equals AV_EMOJI_SIZES in avatar.js; a literal here is the size that createAvatar writes inline, and any
+   other size is written on the span. The colour emoji fonts come first, so that no text font draws a plain
+   glyph. */
 .c-avatar[data-size="24"] { --c-avatar-px: var(--size-avatar-24); }
 .c-avatar[data-size="28"] { --c-avatar-px: 28px; }   /* sanctioned: no token — the disc's own px (see above) */
 .c-avatar[data-size="32"] { --c-avatar-px: var(--size-avatar-32); }
@@ -618,11 +571,9 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-40); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-32); }
 
-/* ★ #46 r1 C-1: the emoji never paints outside its disc. The name is peer-made: a sequence the platform
-   font lacks renders as 2–3 glyphs side by side, and the row's own name text is clipped while the disc is
-   `overflow: visible` (for the presence dot). So the SPAN clips: no wider than the disc, one line, hidden
-   overflow. line-height 1.25 (not 1) gives the colour-emoji fonts' ascent + descent (≈ 1.17–1.25 em) room
-   inside that clip, so a normal emoji is never cut at the top or bottom. */
+/* The emoji never leaves its disc. The name comes from another person, and an emoji that the font does not know
+   is drawn as several glyphs side by side, while the disc itself does not clip (its dot stands out). So the
+   span clips. The line height of 1.25 leaves room for the full height of a colour emoji. */
 .c-avatar__emoji {
   display: block;
   max-width: 100%;
@@ -662,8 +613,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/badge.css">
-/* c-badge — mirrors Figma badge type×weight (docs/tx-row-spec.md, DECISIONS #54).
-   tonal = {type}-inverse surface + {type} ink · solid = {type} surface + inverse ink. */
+/* c-badge (docs/tx-row-spec.md). tonal: the pale ground of the type with its ink; solid: the colour of the type
+   with the inverse ink. */
 
 .c-badge {
   display: inline-flex;
@@ -692,8 +643,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/overlay.css">
-/* Overlay layer: scrim + c-sheet + c-modal (docs/overlays-spec.md, DECISIONS #56).
-   Overlays position inside their HOST (shell root / demo phone), not the viewport. */
+/* The overlay layer: scrim, bottom sheet and dialog (docs/overlays-spec.md). An overlay is placed inside its
+   host, not the viewport. */
 
 [data-overlay-open] { overflow: hidden; } /* host scroll lock while an overlay is up */
 
@@ -701,41 +652,29 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   z-index: var(--z-40);
-  /* the OVERLAY backdrop role — not --surface-scrim, which carries near-white ink on
-     media tiles and the call stage (tokens.css). Halved in light, #557 values in dark. */
+  /* The backdrop has its own token: --surface-scrim carries white ink on media and calls. */
   background: var(--surface-scrim-overlay);
   opacity: 0;
   transition: opacity var(--duration-200) var(--easing-standard);
 }
 .c-scrim[data-open] { opacity: 1; }
-/* ★ Batch E (b) (#557, Damir 2026-08-22): the MOBILE scrim is one level deeper
-   (0.6 → 0.7) — the lifted message (#506②) reads better against the darker
-   ground. Desktop keeps 0.6 for its centred dialogs; anchored desktop menus
-   stay wash-free (#268, [data-dt-clear] below). */
+/* On phones the scrim is a step darker, so that a raised message or row reads better above it. */
 :root:not([data-desktop]) .c-scrim { background: var(--surface-scrim-deep); }
 
-/* —— bottom sheet (z-44) ————————————————————————————————————————————————
-   ⚠ #506②: this used to be z-40 and sat above its scrim by SOURCE ORDER alone.
-   That stopped being enough once a long-pressed message is promoted to z-42: an
-   explicit number is the only thing that keeps the menu above the message it is
-   acting on when the two overlap at the bottom of the log. Still below the modal
-   (z-50), the call bar (z-60) and toasts (z-70). */
+/* The bottom sheet, z-44: above the scrim (z-40) and above a raised message (z-42), so that the menu always
+   covers the message it acts on. Below dialogs (z-50), the call bar (z-60) and toasts (z-70). */
 .c-sheet {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   z-index: var(--z-44);
   max-width: var(--layout-content-max);
   margin-inline: auto;
-  background: var(--surface-sheet);   /* ★ #1030 (walk P.18): the sheet ground (dark one rung under the menu surface) */
+  background: var(--surface-sheet);   /* the ground of sheets, in dark one step below the menu surface */
   border-radius: var(--radius-24) var(--radius-24) 0 0;
   box-shadow: var(--elevation-3);
   padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);
-  /* ★ Session Z (#884 ①, Damir on the Y walk: every sheet "feels too low", "maybe even
-     32px"): the foot is spacing-24 (was 16) ABOVE the safe region — the same 24 the
-     desktop dialog already used (`:root[data-desktop] .c-sheet` below), so one number
-     serves both presentations. Picked over 32: on a 3-button Android bar the sheet now
-     also carries the 48 px bar under it (AND-45), and 32 + 48 read as an empty shelf
-     (the two variants were rendered; 24 is his pick). The keyboard variant mirrors it. */
+  /* 24px above the safe area, the same as in the desktop dialog; the rule for the open keyboard below repeats
+     it. */
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
   transform: translateY(100%);
   transition: transform var(--duration-200) var(--easing-accelerate);
@@ -746,33 +685,19 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   transition-timing-function: var(--easing-decelerate);
 }
 
-/* ★★ #608 (device row 5a, iPhone 15) — THE SHEET RISES FOR THE KEYBOARD.
-   A bottom sheet is `bottom: 0` of its host, and on iOS the host does NOT shrink under
-   the soft keyboard: the whole sheet sat behind it. On the tip sheet only the title row
-   stayed visible — the amount chips, the custom-amount field the sheet had just FOCUSED
-   itself, and the button that commits the payment were all underneath, on a surface with
-   no scroll and no cap, so nothing could reach them. That is also why the keyboard read
-   as having "no way out": the scrim you would tap to dismiss it was under the keyboard
-   too.
-   Three declarations, and every one of them is INERT at `--kb-inset: 0` — no keyboard,
-   no change, anywhere in the app:
-     · the sheet sits on top of the keyboard instead of behind it;
-     · the home-indicator pad is given back while the keyboard covers that strip anyway
-       (the same max() the chat composer uses), so the sheet does not float twice;
-     · it is capped and scrollable, so a sheet taller than the space that is left can
-       still be read to the end rather than being clipped at both ends.
-   ⚠ Mobile only. A desktop dialog is centred, has no soft keyboard, and is scoped
-   separately further down this file. */
+/* The sheet rises for the keyboard. On iOS the host does not shrink, so a sheet at the bottom would stand
+   behind it. It stands on --kb-inset, gives back the inset of the home bar that the keyboard covers, and is
+   limited in height and scrolls, so that all of it can be reached. With --kb-inset at 0 nothing changes. Phones
+   only: a desktop dialog is centred. */
 :root:not([data-desktop]) .c-sheet {
   bottom: var(--kb-inset, 0px);
-  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* ★ Session Z #884 ①: 24, as the resting sheet */
-  /* #918 (AND-33): the cap clears the status bar too — a sheet taller than a landscape
-     viewport rose to y=0 under it; the anchored menu already subtracted --safe-top. */
+  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* 24, as in the resting sheet */
+  /* The limit leaves the status bar free, too. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* #965: a long picker opens just below the top bar on a phone; its list scrolls. */
+/* A long picker opens just below the top bar on a phone, and its list scrolls. */
 :root:not([data-desktop]) .c-sheet[data-tall] {
   top: calc(var(--layout-bar-top) + var(--safe-top, 0px));
   display: flex;
@@ -785,41 +710,15 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   display: flex;
   flex-direction: column;
 }
-/* —— #46 loop MAJOR-3: A CLOSING SHEET MUST NOT TAKE TAPS ————————————————————
-   The sheet is z-44 and every scrim is z-40, so a sheet paints above a scrim that
-   opens LATER. dismissOverlay does not remove the sheet at once: it drops
-   data-open, starts the exit transition, and removes on transitionend with a
-   400 ms timeout fallback. For that window the sheet is still in the DOM, still
-   above the new scrim, and still sliding.
-   The house pattern is "close the sheet, then open the modal". A second quick tap
-   in that window lands on the sheet, at a row the finger did not choose, because
-   the sheet has moved down. Tap Delete twice fast and you get Tip. This rule kills
-   that path: no data-open, no hit-testing.
-   ⚠ The descendant selector is part of the fix, not decoration. pointer-events
-   INHERITS, so one descendant with `pointer-events: auto` would re-open the hole.
-   ⚠ The `html:root` prefix is the base.css grammar for a rule that must beat every
-   component file on specificity (0,3,1). Do not lower it.
-   ⚠ The SCRIM keeps its hit-testing on purpose. A tap over the closing sheet now
-   falls to the closing scrim, which swallows it. Make the scrim dead too and the
-   same tap reaches the screen behind the overlay.
-   ⚠ This rule is also live in the OPEN window, between append and the two-rAF
-   data-open. Nothing is lost there, but the REASON differs by surface — do not
-   write "the sheet is off-screen", which is true on one surface only:
-     · mobile: the sheet sits at translateY(100%), below the host.
-     · desktop, centred dialog: `:root[data-desktop] .c-sheet` is
-       transform: translate(-50%, calc(-50% + 16px)) with opacity 0 — CENTRED, and
-       fully inside the host.
-     · desktop, [data-dt-anchor] dropdown: transform: none, opacity 0, sitting at
-       its anchor. It transitions opacity only.
-   The one property all three share is that the user cannot SEE the sheet, so the
-   user cannot aim at it. An opacity-0 element still hit-tests, so on desktop this
-   rule closes a hole rather than leaving one — which is more than the mobile case
-   needed. Focus is not affected: pointer-events does not change focusability, so
-   the open-time focus move and the exit focus restore both still work. */
+/* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
+   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. The `*`
+   selectors are needed: a child with pointer-events: auto would open the hole again. The scrim keeps its taps,
+   so that nothing reaches the page behind. Before an overlay is open the rule holds too: it cannot be seen yet,
+   so nobody aims at it. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),
-html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSING modal's action re-entered `fire` on a second tap — same hole, same rule */
+html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would run its action again */
   pointer-events: none;
 }
 
@@ -836,31 +735,23 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-sheet__content { color: var(--text-neutral-01); }
 
 /* —— modal (z-50) —— */
-/* ★★ #1018 (Damir's dark sweep, 2026-09-28: "the bottom sheet is a bit off"): a card INSIDE a sheet
-   or a dialog painted the SCREEN card tones (--surface-card / --surface-neutral-02 = neutral-800 in
-   dark) on the neutral-700 sheet — every info block, address chip and list card looked SUNK into
-   the sheet. Inside an overlay those two roles resolve to the sheet-card tone, which LIFTS (neutral-600,
-   Session X's rule). Light is value-identical: sheet-card, neutral-02 and surface-card are all
-   neutral-50 there. Scoped here, so no component carries a [data-theme] selector. */
+/* A card inside a sheet or dialog takes the card tone of a sheet, which lifts off it; in dark the tones of the
+   screen would look sunk. Set here, so that no component needs a theme selector. */
 .c-sheet,
 .c-modal {
   --surface-neutral-02: var(--surface-sheet-card);
   --surface-card: var(--surface-sheet-card);
-  /* ★ #1024 (Opus r2): the card's own hover/pressed pair must follow it, or a card-hosted row in a
-     dark sheet hovers to its own tone (neutral-600 on neutral-600). Light moves 200/300 → 100/200,
-     the sheet-card pair Session X set for cards on a sheet. */
+  /* The hover and press colours of a card must follow, or a row in a card would hover to the card's own colour. */
   --surface-card-hover: var(--surface-sheet-card-hover);
   --surface-card-pressed: var(--surface-sheet-card-pressed);
-  /* ★ #1035 (#46 auditor C, MAJOR): the other roles that equalled the dark sheet once it moved to 800 —
-     the menu dividers, the send-review row lines, the address chip, an in-sheet search field, row and
-     text-button hover/pressed, and the settings card. Light is value-identical (tokens.css) — for the ROOT
-     values: an ancestor that overrode one of these above a sheet would be reset here (none does today). A
-     derived pin requires EVERY dark token equal to the sheet ground to be remapped here or allow-listed. */
+  /* The other tones that equal the dark sheet and would vanish on it: lines, fields, hover and press, the
+     settings card. In light the values are the same as outside. A token whose dark value equals the sheet must
+     be mapped here. */
   --outline-neutral-01: var(--outline-sheet-01);
   --surface-input: var(--surface-input-sheet);
   --surface-interactive-hover: var(--surface-interactive-hover-sheet);
   --surface-interactive-pressed: var(--surface-interactive-pressed-sheet);
-  --surface-settings-card: var(--surface-settings-card-sheet);   /* ★ #1036 (r2 n2): light value-identical (was the sheet-card, #edf0f2 for #ffffff) */
+  --surface-settings-card: var(--surface-settings-card-sheet);
 }
 .c-modal {
   position: absolute;
@@ -869,7 +760,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   z-index: var(--z-50);
   width: calc(100% - 2 * var(--spacing-24));
   max-width: 360px; /* dialog max — token candidate at next Figma sync */
-  background: var(--surface-sheet);   /* ★ #1030: a dialog shares the sheet ground (the #1018 card remap is scoped to both) */
+  background: var(--surface-sheet);   /* a dialog has the ground of a sheet */
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
@@ -906,9 +797,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
-  /* rich `content` slots carry no trailing margin (only __body does) — without this the
-     last content line sat flush against the buttons (Damir screenshot, install modal).
-     Collapses with __body's margin-block-end so plain modals keep their 24 gap. */
+  /* The content slot has no margin at its end (only __body has), so without this its last line would touch the
+     buttons. It collapses with the margin of __body. */
   margin-block-start: var(--spacing-24);
   /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
   position: sticky;
@@ -918,25 +808,19 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   background: inherit;
   box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
 }
-.c-modal__actions .c-button { flex: 1 1 0; } /* equal-width pair (spec ②). ⚠ NO min-width:0 here — loop r2 R2-1: with flex-basis 0 a used min of 0 makes every item's hypothetical size 0, so the wrap above could NEVER fire; min-width:auto (the label's min-content) is what trips it. Measured in Chrome: with auto, the long confirm wraps to its own full row; with 0 it spilled 43px past its button */
+.c-modal__actions .c-button { flex: 1 1 0; } /* two equal buttons. No min-width: 0 here: with a flex-basis of 0 the row would never wrap, and a long label would run out of its button; with `auto` it gets a row of its own */
 
-/* ═════════ DESKTOP presentation (:root[data-desktop] — Batch C, #256 M6) ═════════
-   Bottom sheets read poorly on desktop → they PRESENT as centered dialogs; three
-   surfaces stay contextual (the demo grammar, desktop.html:205-237/:302-305/
-   :320-328, Damir-approved 2026-07-06c/d): the bot channel selector (chat.html's
-   hand-rolled top-anchored panel — NOT a c-sheet, already matches), right-click
-   context menus ([data-dt-anchor="menu"], positioned by desktop-anchors.js at the
-   pointer/source row) and the composer ⊕ attach grid ([data-dt-anchor="up"],
-   popover above the trigger). PRESENTATION-ONLY: the #56 stack/host/dismissal
-   grammar, the #205 a11y wiring and the money sheet's JS-side locks
-   (lightDismiss/escDismiss:false) are untouched. Modals need no change. */
+/* Desktop: a sheet is shown as a centred dialog. Two kinds stay at their place: the right-click menus
+   ([data-dt-anchor="menu"], placed by desktop-anchors.js) and the attach popover above the composer
+   ([data-dt-anchor="up"]). Only the look changes; the stack, the ways to close and the focus rules are the
+   same. */
 :root[data-desktop] .c-sheet {
   left: 50%; right: auto; top: 50%; bottom: auto;
   width: min(480px, 92%);
   max-height: 76%;
   overflow-y: auto;
   border-radius: var(--radius-24);
-  /* the top 8px was the drag-handle's seat — a dialog title needs real air */
+  /* no handle here, so the title needs the space */
   padding: var(--spacing-24);
   padding-bottom: var(--spacing-24);   /* drop the mobile safe-area pad */
   transform: translate(-50%, calc(-50% + var(--spacing-16)));
@@ -949,7 +833,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   opacity: 1;
   transition-timing-function: var(--easing-decelerate);
 }
-/* ★ fixb2 item 5: the 76 % cap left 12 % free each side in a short window; centred sheets may grow to a 24 px margin, never past 608 px (sanctioned; = 76 % of 800: hosts >= 800 unchanged) */
+/* In a short window a centred sheet may grow to 24px from the edges, up to 608px (sanctioned: 76 % of a window
+   of 800px, so taller windows are not affected). */
 :root[data-desktop] .c-sheet:not([data-dt-anchor]) {
   max-height: max(76%, min(calc(100% - 2 * var(--spacing-24)), 608px));
 }
@@ -964,27 +849,16 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   padding: var(--spacing-12) var(--spacing-16) var(--spacing-16);  /* dropdowns stay tighter than dialogs */
   transform: none;
   transition: opacity var(--duration-200) var(--easing-decelerate);
-  /* Q2 review (#268 loop): with the wash gone (below), elevation was the ONLY
-     separation — and in LIGHT mode --surface-menu == --surface-screen (both
-     neutral-10), so a white dropdown over the white chats list read as loose
-     text. A hairline restores the edge. ★ #1035: dark needs it too now — the dropdown is a
-     sheet, 800 on the 900 screen (1.108), and there is no scrim (#268): the border IS the edge.
-     Art dial: drop the border and re-dial the elevation instead. */
+  /* The border is the edge of a dropdown: it has no backdrop, and in light its colour equals the screen, in
+     dark it is only 1.11:1 off. */
   border: 1px solid var(--outline-neutral-03);
 }
 :root[data-desktop] .c-sheet[data-dt-anchor][data-open] { transform: none; }
 /* right-click context menu: rounded on all corners, source row highlighted */
-:root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }   /* ★ Session I (sheet 6 + Damir's Windows walk: "quite substantial") — was min-width 260, padding 12/16/16 */
-/* ★ Batch E (c) (#557, Damir 2026-08-22): #268 STANDS (no wash) and the source
-   highlight is RETUNED — the SELECTED tint read as a selection state on the
-   right-clicked row. It now rides the #519 press wash (--surface-press-row-hover,
-   the alpha recipe that lands one perceptual level on EVERY ground — the plain
-   press step is invisible on a card, the 5c-iii lesson), so the row reads as
-   "held", not "chosen".
-   ⚠ loop E-4 (r2): :not([aria-current]) is LOAD-BEARING — this (0,3,0) shorthand
-   would otherwise REPLACE the OPEN conversation's tonal selected paint (0,2,0)
-   in the desktop split view, visually deselecting the row under its own menu.
-   The selected row keeps its tonal; the wash marks only unselected sources. */
+:root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }
+/* The row that a right-click menu belongs to takes the press wash, which reads as "held"; the selected tint
+   would read as "chosen". :not([aria-current]) is needed: without it this rule would beat the paint of the open
+   chat's row, and the chat would look deselected under its own menu. */
 :root[data-desktop] [data-dt-ctx-source]:not([aria-current]) { background: var(--surface-press-row-hover); border-radius: var(--radius-12); }
 /* attach/share grid: popover RISING above the composer ⊕ (bottom-anchored) */
 :root[data-desktop] .c-sheet[data-dt-anchor="up"] {
@@ -993,44 +867,30 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   transform: none;
 }
 :root[data-desktop] .c-sheet[data-dt-anchor="up"][data-open] { transform: none; }
-/* #268 (Damir 2026-07-12): anchored CONTEXTUAL menus (right-click dropdown +
-   composer ⊕ popover) get NO backdrop wash on desktop — the menu + source-row
-   highlight are the affordance; a full-viewport dim reads modal. desktop-anchors.js
-   tags the sheet's own scrim [data-dt-clear]; the ELEMENT stays (outside-click
-   dismissal + the #56 stack/a11y grammar untouched) — it's just invisible.
-   Centered sheets-as-dialogs and modals keep their wash. */
-/* ★ Session K: the rule is no longer desktop-scoped — the apps ⋯ dropdown clears its wash on
-   mobile too (Damir: "shouldn't dim at all"). The tag keeps its name; one grammar. */
+/* A menu at a row or at the composer has no dim: the menu and the marked row say enough. desktop-anchors.js
+   marks the scrim with data-dt-clear; the element stays, because a click on it closes the menu. Dialogs keep
+   their dim. */
+/* Phones use it too, for the menu of an app row. */
 .c-scrim[data-dt-clear],
-:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector out-specifies the mobile deep wash (line 19, (0,3,0)) */
+:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector beats the darker scrim of phones */
 
-/* ═════════ MOBILE anchored dropdown (Batch E (a), #557, Damir 2026-08-22) ═════════
-   The message menu + the chats-row menu present as a DROPDOWN anchored to the
-   pressed row (desktop-anchors.js anchorSheetToRow sets the tag + inline
-   left/top/width). Placement prefers ABOVE the row, so the menu can never cover
-   the message it acts on — the 4.1 fix, structural. Everything else about the
-   overlay is UNCHANGED: same z-44 (above the z-42 lifted row, #506②), same scrim
-   (one level deeper here, (b) above), same focus/Esc/stack grammar, and the
-   `:not([data-open])` pointer-events rule still covers the fade windows.
-   Enter/exit = FADE IN PLACE (the desktop [data-dt-anchor] rule): a panel that
-   slid from the bottom edge to mid-screen would point at the wrong origin. */
+/* Phones: the menus of a message and of a chat row are dropdowns at the pressed row (anchorSheetToRow in
+   desktop-anchors.js sets the mark and the place), above the row when there is room, so that the menu does not
+   cover its message. The layer, the scrim, the focus and the ways to close are those of a sheet. */
 :root:not([data-desktop]) .c-sheet[data-m-anchor] {
   left: auto; right: auto; bottom: auto;
   margin: 0;
   max-width: none;
   border-radius: var(--radius-16);
   padding: var(--spacing-8) var(--spacing-12) var(--spacing-12);
-  /* ★ loop E-1 (r2): the dropdown must never leave the SAFE region or outgrow the
-     host — a menu taller than the screen with the body scroll locked is
-     unreachable UI, and a clamp to y=8 puts the react row under the Dynamic
-     Island (the #288 inset class). The height cap makes the menu its own
-     scroller; the JS clamp (anchorSheetToRow) keeps top ≥ safe-top + 8. */
+  /* The menu stays inside the safe area and never gets taller than the screen: it scrolls. The page behind is
+     locked, so a part outside could not be reached. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--safe-bottom, 0px) - 2 * var(--spacing-8));
   overflow-y: auto;
-  /* ★ #1067: grow out of the pressed message (origin set in desktop-anchors.js); compositor-only */
+  /* grows out of the pressed row (the origin is set in desktop-anchors.js); only properties of the compositor */
   transform: scale(0.92);
   opacity: 0;
-  /* ★ #1071: times the CLOSE (the open, mirrored) */
+  /* the curve of closing: the opening, mirrored */
   transition: opacity var(--duration-200) var(--easing-standard-mirror),
               transform var(--duration-200) var(--easing-standard-mirror);
 }
@@ -1039,13 +899,12 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   transition-timing-function: var(--easing-standard);
 }
 :root:not([data-desktop]) .c-sheet[data-m-anchor] .c-sheet__handle { display: none; }
-/* ★ #1071: its scrim moves with it */
+/* its scrim moves with it */
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim] { transition-timing-function: var(--easing-standard-mirror); }
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim][data-open] { transition-timing-function: var(--easing-standard); }
 
-/* ★★ #993 (F1): an overlay ROOT takes focus on a pointer open (overlay.js) so the first row shows no
-   ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
-   stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
+/* An overlay takes the focus itself when it opens by touch or mouse, so that its first row shows no ring. The
+   container shows none either: it is not a stop of the Tab key. (0,2,0) beats the ring of base.css. */
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
@@ -4605,8 +4464,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
 </style><!-- openRequestSheet (#139 amount sheet) -->
 <style data-src="../styles/components/chip.css">
-/* c-chip — mirrors Figma chip/{small,large} + code-first selected/disabled
-   (docs/chip-search-spec.md, DECISIONS #50). Semantic tokens only. */
+/* c-chip in two sizes, with a selected and a disabled state (docs/chip-search-spec.md). */
 
 .c-chip {
   display: inline-flex;
@@ -4618,41 +4476,31 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   background: var(--surface-neutral-01);
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
-  font-weight: var(--chip-weight);   /* ★ Session I (#735 P.S.) → #1148 (1): 500 (the token) */
+  font-weight: var(--chip-weight);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   white-space: nowrap;
   position: relative;
-  /* ★★ #841 / AND-44 (Damir's screenshot, group create): a member chip labelled
-     "Androoo 🗻🔥 Androoo Androoo Androoootururururuurru" ran off the screen edge and
-     took its remove × with it — the × was clipped away, so the member could not be
-     removed. A nick is network-supplied (#140 family), so the guard belongs here rather
-     than on any assumption about length.
-     THREE declarations, and all three are load-bearing: a flex item's automatic minimum
-     size is its MIN-CONTENT, and min-width beats max-width — so without `min-width: 0`
-     the cap below is inert against exactly the unbreakable label that causes this. The
-     cap is on the CHIP so the label ellipsizes while the × keeps its `flex: none` seat.
-     ⚠ THE DEFAULT IS DELIBERATE. A wrapping row must cap; a horizontal SCROLLER must
-     not, and the two scrollers opt out at their own definitions (.c-chats-header__filters,
-     .c-apps-discover__cats) rather than every wrapping row opting in — #838's lesson: a
-     new wrapping container then gets the safe behaviour for free, and a new scroller that
-     forgets to opt out shows a clipped label, not an unreachable control. */
+  /* A name in a chip comes from the network and can be very long; without a limit it would push the remove
+     button off the screen. `min-width: 0` is needed too, because the automatic minimum of a flex item is its
+     content and is stronger than max-width. The limit is on the chip, so the label takes the dots and the ×
+     keeps its place. A row that scrolls sideways must take the limit off again, as .c-chats-header__filters and
+     .c-apps-discover__cats do. */
   min-width: 0;
   max-width: 100%;
   /* 100ms intentional: micro-interaction, same rationale as chatlist row hover */
-  /* transform = the #343 press release; declared here so base.css never has to
-     out-specify (and therefore replace) this shorthand — see #346. */
+  /* transform is the end of a press (base.css). It stands here, because a rule in base.css that wins would
+     replace this whole shorthand. */
   transition: background-color var(--duration-100) var(--easing-standard),
               color var(--duration-100) var(--easing-standard),
               border-color var(--duration-100) var(--easing-standard),
               transform var(--duration-200) var(--easing-standard);
 }
 
-/* extended tap area (#50): chips are 26/30px visual (line-height + 8 padding
-   + 2 border), target must be 44 (--size-target-min); pseudo widens the hit
-   box vertically without visual change */
+/* The chip is 26 or 30px high, the touch area must be 44: the pseudo-element grows it up and down and changes
+   nothing that is seen. */
 .c-chip::after {
   content: '';
   position: absolute;
@@ -4677,19 +4525,15 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 
 .c-chip__icon, .c-chip__dismiss { flex: none; }
-/* #841: the label is the ONLY part that gives. `white-space: nowrap` is inherited from
-   .c-chip, which is what makes the ellipsis render; min-width: 0 lets this inner flex
-   item shrink past its own min-content. Inert until something constrains the chip. */
+/* Only the label gives way: min-width: 0 lets it shrink, and nowrap comes from .c-chip. */
 .c-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* ★ #1361: a chip led by a face (contacts-shell.js adds the 24 px avatar + data-avatar); muted × */
+/* A chip with a 24px avatar in front (contacts-shell.js) has a quieter ×. */
 .c-chip > .c-avatar { flex: none; }
 .c-chip[data-avatar] { gap: 6px; padding-block: 3px; padding-inline: 3px var(--spacing-8); }
 .c-chip[data-avatar] .c-chip__dismiss { color: var(--icon-neutral-02); }
 
-/* count inside a filter chip (Damir 2026-07-09): a plain trailing NUMBER, sits
-   after the label via the chip's flex gap. Muted so the label stays primary; the
-   selected chip tints it with the chip text colour (inherits currentColor). */
+/* A plain number after the label, quieter than it; on a selected chip in full strength. */
 .c-chip__count { flex: none; opacity: 0.7; }
 .c-chip[aria-pressed="true"] .c-chip__count { opacity: 1; }
 
@@ -4703,36 +4547,19 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-chip[data-readonly] .c-chip__icon { color: var(--icon-neutral-02); }
 .c-chip[data-readonly]::after { content: none; }   /* no expanded hit area — it's not a target */
 
-/* selected (toggle chips) — #50, Damir 2026-07-02: TONAL fill ("not too strong"),
-   action ink; pressed-on-unselected keeps its outline so the two stay distinct.
-   ★ I-2 (#358): the selected chip now carries an OUTLINE — a selected chip and a
-   tonal button both paint --surface-action-tonal-default, so "selected" and
-   "button" rendered identically (same disease as D-16 fix C, one ramp step
-   apart). The outline is a state ladder (default/hover/pressed). The border
-   SLOT already exists on every chip (--outline-width-1, transparent when
-   unused), so no layout shift — the #51 lesson.
-   ★ Loop r1 MAJOR-6: the selected PRESS keeps the DEFAULT fill — the old
-   tonal-pressed fill put the pressed outline at 2.31:1 in dark (200-on-500),
-   under the 1.4.11 bar exactly when the outline is doing its job. Press
-   feedback = outline default→pressed + ink + the #343 scale; the fill holds.
-   (Dial rider on the F5 checklist: say if the press wants its wash back.)
-   ★ Loop r1 MAJOR-7: every hover/active pair carries the SAME :not() chain —
-   the old ladder claimed "source order at equal specificity" while hover
-   out-specified active by one pseudo-class, so the pressed rung never painted
-   on a mouse. :not([data-readonly]) also stops display-tag chips (spans — they
-   match :active) from wearing the selected skin (loop r1 MINOR).
-   Contrast, non-text ≥3:1 (WCAG 1.4.11), smoke #358 — the plain (no color-mix) outline vs the fill:
-   light rest 600-on-100 = 4.73 · hover 700-on-200 = 6.28 · press 800-on-100 = 9.67
-   dark  rest 400-on-800 = 5.47 · hover 300-on-600 = 3.44 · press 200-on-800 = 8.62
-   ★ S20G N-2 (r1 B-4): the color-mix 60 % outline is measured vs the GROUND, ≥ 3 (pins-s20g/c-chip): light rest
-   3.50 white · 3.34 screen · 3.05 card; dark 3.87 screen · 3.49 card; hover ≥ 3.94, press ≥ 7.26. */
+/* Selected: a pale fill, the action ink and an outline. The outline tells it from a tonal button, which has the
+   same fill. The pressed state keeps the fill and changes only the outline, because the pressed outline on the
+   pressed fill is under 3:1 in dark. Outline on fill in light: 4.73 at rest, 6.28 hover, 9.67 pressed; in dark
+   5.47, 3.44, 8.62. Hover and pressed have the same :not() chain, or hover would win over pressed.
+   :not([data-readonly]) keeps plain tags out. */
 .c-chip[aria-pressed="true"] {
   background: var(--surface-action-tonal-default);
   border-color: var(--outline-action-default);
-  color: var(--text-chip-selected);   /* ★ S20G N-2 */
+  color: var(--text-chip-selected);
   box-shadow: inset 0 1px 0 var(--highlight-chip-selected);
 }
-/* ★ S20G N-2 premium tonal (pick C): 6 % top lift, outline 60 % (vs the ground, see the header); no color-mix = the plain pair */
+/* A small light at the top and an outline of 60 %, which still reads 3:1 or more against the ground of the
+   page. Without color-mix() the plain pair above stays. */
 @supports (color: color-mix(in srgb, red, blue)) {
   .c-chip[aria-pressed="true"] {
     background: linear-gradient(to bottom, color-mix(in srgb, var(--surface-action-tonal-default), var(--chip-lift-ink) 6%), var(--surface-action-tonal-default));
@@ -4740,7 +4567,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
 }
 
-/* hover guarded per #43; :not(:disabled) — disabled elements still match :hover */
+/* Only a real pointer hovers. A disabled element still matches :hover, so :not(:disabled). */
 @media (hover: hover) and (pointer: fine) {
   .c-chip:not(:disabled):not([data-readonly]):hover {
     background: var(--surface-neutral-02);
@@ -4749,7 +4576,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   .c-chip[aria-pressed="true"]:not(:disabled):not([data-readonly]):hover {
     background: var(--surface-action-tonal-hover);
-    border-color: var(--outline-action-hover);   /* I-2 (#358): ladder, not transparent */
+    border-color: var(--outline-action-hover);   /* a step of the outline, never transparent */
     color: var(--text-chip-selected);
   }
   @supports (color: color-mix(in srgb, red, blue)) {
@@ -4767,8 +4594,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   color: var(--text-action-pressed);
 }
 .c-chip[aria-pressed="true"]:not(:disabled):not([data-readonly]):active {
-  background: var(--surface-action-tonal-default);   /* r1 MAJOR-6: fill holds — see header */
-  border-color: var(--outline-action-pressed);       /* I-2 (#358): ladder, not transparent */
+  background: var(--surface-action-tonal-default);   /* the fill stays, see above */
+  border-color: var(--outline-action-pressed);       /* a step of the outline, never transparent */
   color: var(--text-chip-selected);
 }
 @supports (color: color-mix(in srgb, red, blue)) {
@@ -4778,12 +4605,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
 }
 
-/* disabled — code-first #50 */
 .c-chip:disabled {
   background: var(--surface-neutral-disabled);
   border-color: var(--outline-neutral-disabled);
   color: var(--text-neutral-on-disabled);
-  box-shadow: none;   /* ★ S20G r1: no N-2 top light when disabled */
+  box-shadow: none;   /* no light at the top when disabled */
   cursor: not-allowed;
 }
 

@@ -1,10 +1,6 @@
-/* c-empty-state — the house empty state: illustration · headline · supporting line ·
-   one secondary CTA. Surface-agnostic (Apps today; Chats / Wallet / Contacts read
-   the same shape from their own copy + their own `-es` art). Semantic tokens only.
-
-   The illustration is a SQUARE-ish Figma export at ~1200px — it is sized here by a
-   fluid clamp so it never dominates a 320px phone nor floats lost in a wide desktop
-   pane. Desktop density rides :root[data-desktop] (#228), never a viewport query. */
+/* c-empty-state: a drawing, a headline, a line and a button, for every empty list. The drawing has a size
+   between two limits, so that it neither fills a small phone nor gets lost in a wide pane. Desktop has its own
+   sizes by :root[data-desktop], never by a viewport query. */
 
 .c-empty-state {
   display: flex;
@@ -15,19 +11,9 @@
   gap: var(--spacing-8);
   padding: var(--spacing-32) var(--spacing-24) var(--spacing-48);
   margin-inline: auto;
-  /* VERTICAL PLACEMENT IS THE COMPONENT'S, NOT THE HOST'S (Damir F5 2026-08-13:
-     "inconsistent empty state illustration location. we need it consistent, I
-     think the chats is best, to the top"). Measured on a 390×844 home shell, the
-     illustration sat 24px below its scroller on Chats, 8px on Wallet and 171px
-     on Apps — Apps centres its own list (.c-apps-list[data-empty] takes
-     justify-content:center) and Wallet/Contacts trim their own top padding, so
-     the same block landed in three different places. An auto end-margin absorbs
-     the host's free space BEFORE justify-content gets to distribute it, so the
-     block anchors to the TOP of any flex-column host regardless of what that
-     host asked for, and computes to 0 in a plain block host (Chats today) —
-     one rule, no host edits, nothing to keep in sync per surface.
-     The tidier end-state is for apps-shell.css to drop its centring rule; this
-     is deliberately the belt so the component, not four hosts, owns the answer. */
+  /* The block stands at the top of its page, and it decides that itself: the auto margin takes the free space
+     before the justify-content of the page can share it out. So the drawing is at the same place on every page,
+     also in a list that centres its content. In a page that is not a flex column the margin is 0. */
   margin-block-end: auto;
   max-width: 360px;                 /* measure: the supporting line stays 2–3 lines */
 }
@@ -87,12 +73,10 @@
 
 /* —— CTAs ——————————————————————————————————————————————————————————————— */
 .c-empty-state__action { margin-block-start: var(--spacing-16); }
-/* ★ N76: the second, lower-emphasis CTA sits close under the first — one block,
-   not two decisions (the chats zero state: "Start a chat" + "Join the Spixi
-   community"). A text button carries its own tap padding, so the gap is small. */
+/* The second, quieter button stands close below the first, because both answer the same question. A text button
+   has its own padding, so the gap is small. */
 .c-empty-state__action--secondary { margin-block-start: var(--spacing-4); }
 
-/* Desktop density (#228): the pane is shorter and wider — tighten the vertical
-   rhythm so the state stays optically centred instead of scrolling. */
+/* A desktop pane is lower and wider, so there is less air and the block does not scroll. */
 :root[data-desktop] .c-empty-state { padding-block: var(--spacing-24) var(--spacing-32); }
 :root[data-desktop] .c-empty-state__illo { width: clamp(132px, 22vw, 200px); }

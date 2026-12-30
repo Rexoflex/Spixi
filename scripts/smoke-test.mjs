@@ -35961,9 +35961,9 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
     ok(JSON.stringify(walk('/* sanctioned: a */\n.a { color: #fff; } /* note */\n.b { color: #000; }')) === '[3]' && JSON.stringify(walk('/* sanctioned: a */\n\n.a { color: #fff; }')) === '[]',
       '★ GATE 64 walk-up fixture: a sanctioned comment above rule A does NOT reach rule B across a code line with a trailing comment (B stays reported), and DOES reach A across a blank line');
   }
-  ok(/tokenise-candidate \(#884 ③ `--surface-scrim-art`/.test(readFileSync(join(root, 'src/styles/components/apps-details.css'), 'utf8'))
+  ok(/sanctioned: a scrim over the cover of an app, the same in both themes \(apps-header\.css/.test(readFileSync(join(root, 'src/styles/components/apps-details.css'), 'utf8'))
      && !/#0c1a4a;|#ffffff;/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/system-notice.css'), 'utf8'))),
-    '★ GATE 64 (#884 ③): the deferred rows are NAMED as tokenise-candidates where they sit, and the one row Damir picked (the notice card) carries NO literal any more — it reads --surface-notice-card');
+    '★ GATE 64 (#884 ③): the deferred rows are NAMED as one scrim in two files where they sit, and the one row Damir picked (the notice card) carries NO literal any more — it reads --surface-notice-card');
 }
 
 /* ══ GATE 65 — SESSION Z: THE #884 LIST, THE #882 DIALS, THE FLAG FONT (L15b) ═══════════

@@ -1,4 +1,4 @@
-/* c-app-details — mini-app details / installer (spec §2.3, premiumised). */
+/* c-app-details: the page of a mini app, also for installing it. */
 
 .c-app-details {
   display: flex;
@@ -6,22 +6,10 @@
   gap: var(--spacing-16);
   padding: var(--spacing-16);
 }
-/* —— desktop: pane content rail (Damir 2026-08-12) ——
-   AppDetailsPage is pinned to the detail column (HomePage:2849/2857), so on a
-   wide window every row — icon+title, Permissions, Developer/Version/Size, the
-   trust line, Advanced, Uninstall — ran the full ~900px. Hold the shared pane
-   rail instead (--layout-pane-content-max, the "How to use Spixi" sublevel
-   measurement); ONLY the cover stays full-bleed (Damir).
-   MECHANISM: symmetric inline MARGINS on the children, not padding on the
-   column — a % in the column's padding resolves against the column's OWN
-   containing block, but the cover's bleed-back margin resolves against the
-   column's CONTENT box, so the two disagree and the cover lands short (first
-   cut measured 672px in a 900px pane). Margins on the children all resolve
-   against the same content box, so the rail and the bleed agree by
-   construction and nothing can overhang the viewport (no vw, no scrollbar
-   guessing). max(0px, …) collapses to today's layout on any column narrower
-   than the rail, so mobile is byte-identical; #228 platform flag, never a
-   viewport query. */
+/* On desktop the content has the width of a pane column and is centred; only the cover goes from edge to edge.
+   The margins are on the children and not a padding on the column: a percentage of padding refers to another
+   box than the margin with which the cover reaches back, and the cover would be too narrow. max(0px, …) changes
+   nothing in a narrow column. */
 :root[data-desktop] .c-app-details {
   --app-details-rail-gutter: max(0px, calc((100% - var(--layout-pane-content-max)) / 2));
 }
@@ -58,7 +46,7 @@
 /* bottom scrim keeps the overlapping icon/name legible over bright covers (theme-stable) */
 .c-app-hero__scrim {
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(2, 6, 25, 0) 45%, rgba(2, 6, 25, 0.35) 100%); /* sanctioned: tokenise-candidate (#884 ③ `--surface-scrim-art`, Damir deferred) — a theme-stable scrim over third-party cover art */
+  background: linear-gradient(180deg, rgba(2, 6, 25, 0) 45%, rgba(2, 6, 25, 0.35) 100%); /* sanctioned: a scrim over the cover of an app, the same in both themes (apps-header.css has the same scrim) */
 }
 
 /* —— header (ONLY the icon overlaps the hero; text stays clear of the cover) —— */
@@ -268,9 +256,7 @@
   margin-inline: calc(-1 * var(--spacing-16));
   margin-block-end: calc(-1 * var(--spacing-16));
   padding-inline: var(--spacing-16);
-  /* ★ AND-45 (Session Y, the #46 loop MAJOR-1): the bar sticks to the SCROLLPORT's bottom
-     edge, which is the screen edge now that nothing pads the root — so it carries the
-     home-indicator / nav-bar inset itself, like every other bottom-most chrome. */
+  /* The bar stands at the lower edge of the screen, so it carries the inset of the home bar itself. */
   padding-block: var(--spacing-12) calc(var(--spacing-16) + var(--safe-bottom, 0px));
   background: var(--surface-screen);
   border-block-start: var(--outline-width-1) solid var(--outline-neutral-02);
@@ -284,7 +270,7 @@
 .c-app-install__icon { display: flex; justify-content: center; }   /* identity anchor — centered app icon */
 .c-app-install__lead {
   margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);              /* muted subtext above the chips (Damir) */
+  color: var(--text-neutral-02);              /* the quiet line above the chips */
 }
 .c-app-install__src {
   margin: 0; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); word-break: break-all;

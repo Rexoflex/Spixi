@@ -1,4 +1,4 @@
-/* c-apps-header — search + list⇄grid toggle + Explore-Discover banner (spec §2.1). */
+/* c-apps-header: search, the switch between list and grid, and the banner to the Discover page. */
 
 .c-apps-header {
   display: flex;
@@ -26,31 +26,12 @@
 @media (hover: hover) and (pointer: fine) { .c-apps-header__toggle:hover { background: var(--surface-interactive-hover); } }
 .c-apps-header__toggle:active { background: var(--surface-interactive-pressed); }
 
-/* ★ N43 (#443, Damir): THE SEARCH ROW IS ALWAYS VISIBLE — including the empty state.
- *
- * Two rules used to hide it and BOTH are retired here:
- *   · [data-empty]   — "nothing installed, so the row is dead UI" (setAppsHeaderEmpty)
- *   · [data-unknown] — the D-17 (#359) load window, invisible-but-boxed
- *
- * ★ These two ARE the "apps flicker" Damir reported. The sequence on a tab switch
- * was: ghost (invisible) → rows or the zero gate open → visible → and, with nothing
- * installed, immediately hidden again by [data-empty]. A bar that appears and
- * disappears within half a second is exactly what he described, and it is one bug,
- * not two. D-17 was a real fix for a real jump — it is simply moot once the row
- * never changes state at all.
- *
- * The attributes are still SET (setAppsHeaderEmpty, the shell's unknown ghost is
- * gone) so restoring either behaviour is one rule, not an archaeology exercise. */
+/* The search row is always visible, also without any app. Do not hide it while the list is empty or loading: it
+   would come and go on every change of tab. */
 
-/* —— Explore / Discover banner ——
-   LAYOUT CONTRACT (Damir 2026-08-12 — "align it bottom right"): the illustration is a
-   FLEX SIBLING of the copy, not an absolutely-positioned overlay. That is the whole
-   legibility guarantee: text and art can never occupy the same pixels at ANY width —
-   the copy column shrinks (min-width:0) and the art is capped at a share of the
-   banner, so there is no width where a headline sits on top of the artwork. The art
-   is pinned to the BOTTOM (align-self) and to the trailing EDGE (negative inline-end
-   margin cancelling the banner padding), and object-position keeps the subject in the
-   bottom-right corner when the box is capped narrower than the natural aspect. */
+/* The banner. The drawing stands beside the text and never behind it, so the two cannot overlap at any width:
+   the text shrinks (min-width: 0), and the drawing has a share of the banner. It stands in the lower corner at
+   the end, and a negative margin takes it to the edge. */
 .c-apps-explore {
   position: relative;
   display: flex;
@@ -65,19 +46,12 @@
   min-height: 84px;
   border-radius: var(--radius-16);
   overflow: hidden;
-  /* Damir: identical in BOTH themes → pin to the theme-STABLE primitives (--primary-600
-     + --neutral-10), not the semantic action tokens which flip to a lighter blue +
-     near-black ink in dark. Same rich light-mode banner everywhere. */
-  background: linear-gradient(90deg, rgba(102, 102, 102, 0.00) 0%, rgba(2, 6, 25, 0.45) 100%), var(--primary-600); /* sanctioned: tokenise-candidate (#884 ③ `--surface-scrim-art`, Damir deferred) — the same art scrim as apps-details */
+  /* The same in both themes, so it reads primitives: the action tokens turn to a lighter blue with a dark ink
+     in the dark theme. */
+  background: linear-gradient(90deg, rgba(102, 102, 102, 0.00) 0%, rgba(2, 6, 25, 0.45) 100%), var(--primary-600); /* sanctioned: a fixed scrim, the same as over the cover in apps-details.css */
   color: var(--neutral-10);
-  /* ★ #622 (Damir, device 2026-08-28): "the pressed state of the explore banner seems to
-     be system based, it's a pure rectangle dark blue. We need to remove it."
-     He read it exactly right — that was Android's own tap highlight, a SQUARE wash the
-     platform paints over the whole element and which ignores the 16px radius, which is
-     what makes it read as foreign. It is a <button>, so it gets one by default.
-     The house answer is already in five other files (wallet-shell, reactions,
-     chats-swipe, topbar): suppress the platform's and let pressable.js own the feedback,
-     so every pressable surface in the app presses the same way. */
+  /* Android's own tap highlight is a plain rectangle that ignores the round corners; pressable.js gives the
+     answer to a press, as everywhere. */
   -webkit-tap-highlight-color: transparent;
 }
 .c-apps-explore__text {
@@ -85,7 +59,7 @@
   display: flex; flex-direction: column; justify-content: center;
   gap: var(--spacing-4);
   flex: 1 1 auto;
-  min-width: 0;                              /* ★ the copy column yields before it clips */
+  min-width: 0;                              /* the text gives way before it is cut */
   padding-block-end: var(--spacing-12);      /* the banner's own block-end padding, on the copy only */
 }
 .c-apps-explore__title { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); opacity: 0.85; }
@@ -112,13 +86,12 @@
   -webkit-user-select: none;
 }
 
-/* Desktop density (#228): the apps pane is narrower than a phone screen at the split,
-   so hold the art a touch smaller and let the copy keep its measure. */
+/* On desktop the pane is narrower than a phone, so the drawing is a little smaller. */
 :root[data-desktop] .c-apps-explore { min-height: 76px; }
 :root[data-desktop] .c-apps-explore__illo { height: 84px; max-width: 38%; }
 
 /* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* sanctioned-block: the fixed colours of the banner's art */
 .c-apps-explore {
   min-height: 90px;
   background: radial-gradient(120% 170% at 58% -20%, #3d37b4 0%, #231e7a 42%, #110d3b 100%);

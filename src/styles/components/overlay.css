@@ -1,5 +1,5 @@
-/* Overlay layer: scrim + c-sheet + c-modal (docs/overlays-spec.md, DECISIONS #56).
-   Overlays position inside their HOST (shell root / demo phone), not the viewport. */
+/* The overlay layer: scrim, bottom sheet and dialog (docs/overlays-spec.md). An overlay is placed inside its
+   host, not the viewport. */
 
 [data-overlay-open] { overflow: hidden; } /* host scroll lock while an overlay is up */
 
@@ -7,41 +7,29 @@
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   z-index: var(--z-40);
-  /* the OVERLAY backdrop role — not --surface-scrim, which carries near-white ink on
-     media tiles and the call stage (tokens.css). Halved in light, #557 values in dark. */
+  /* The backdrop has its own token: --surface-scrim carries white ink on media and calls. */
   background: var(--surface-scrim-overlay);
   opacity: 0;
   transition: opacity var(--duration-200) var(--easing-standard);
 }
 .c-scrim[data-open] { opacity: 1; }
-/* ★ Batch E (b) (#557, Damir 2026-08-22): the MOBILE scrim is one level deeper
-   (0.6 → 0.7) — the lifted message (#506②) reads better against the darker
-   ground. Desktop keeps 0.6 for its centred dialogs; anchored desktop menus
-   stay wash-free (#268, [data-dt-clear] below). */
+/* On phones the scrim is a step darker, so that a raised message or row reads better above it. */
 :root:not([data-desktop]) .c-scrim { background: var(--surface-scrim-deep); }
 
-/* —— bottom sheet (z-44) ————————————————————————————————————————————————
-   ⚠ #506②: this used to be z-40 and sat above its scrim by SOURCE ORDER alone.
-   That stopped being enough once a long-pressed message is promoted to z-42: an
-   explicit number is the only thing that keeps the menu above the message it is
-   acting on when the two overlap at the bottom of the log. Still below the modal
-   (z-50), the call bar (z-60) and toasts (z-70). */
+/* The bottom sheet, z-44: above the scrim (z-40) and above a raised message (z-42), so that the menu always
+   covers the message it acts on. Below dialogs (z-50), the call bar (z-60) and toasts (z-70). */
 .c-sheet {
   position: absolute;
   left: 0; right: 0; bottom: 0;
   z-index: var(--z-44);
   max-width: var(--layout-content-max);
   margin-inline: auto;
-  background: var(--surface-sheet);   /* ★ #1030 (walk P.18): the sheet ground (dark one rung under the menu surface) */
+  background: var(--surface-sheet);   /* the ground of sheets, in dark one step below the menu surface */
   border-radius: var(--radius-24) var(--radius-24) 0 0;
   box-shadow: var(--elevation-3);
   padding: var(--spacing-8) var(--spacing-16) var(--spacing-16);
-  /* ★ Session Z (#884 ①, Damir on the Y walk: every sheet "feels too low", "maybe even
-     32px"): the foot is spacing-24 (was 16) ABOVE the safe region — the same 24 the
-     desktop dialog already used (`:root[data-desktop] .c-sheet` below), so one number
-     serves both presentations. Picked over 32: on a 3-button Android bar the sheet now
-     also carries the 48 px bar under it (AND-45), and 32 + 48 read as an empty shelf
-     (the two variants were rendered; 24 is his pick). The keyboard variant mirrors it. */
+  /* 24px above the safe area, the same as in the desktop dialog; the rule for the open keyboard below repeats
+     it. */
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
   transform: translateY(100%);
   transition: transform var(--duration-200) var(--easing-accelerate);
@@ -52,33 +40,19 @@
   transition-timing-function: var(--easing-decelerate);
 }
 
-/* ★★ #608 (device row 5a, iPhone 15) — THE SHEET RISES FOR THE KEYBOARD.
-   A bottom sheet is `bottom: 0` of its host, and on iOS the host does NOT shrink under
-   the soft keyboard: the whole sheet sat behind it. On the tip sheet only the title row
-   stayed visible — the amount chips, the custom-amount field the sheet had just FOCUSED
-   itself, and the button that commits the payment were all underneath, on a surface with
-   no scroll and no cap, so nothing could reach them. That is also why the keyboard read
-   as having "no way out": the scrim you would tap to dismiss it was under the keyboard
-   too.
-   Three declarations, and every one of them is INERT at `--kb-inset: 0` — no keyboard,
-   no change, anywhere in the app:
-     · the sheet sits on top of the keyboard instead of behind it;
-     · the home-indicator pad is given back while the keyboard covers that strip anyway
-       (the same max() the chat composer uses), so the sheet does not float twice;
-     · it is capped and scrollable, so a sheet taller than the space that is left can
-       still be read to the end rather than being clipped at both ends.
-   ⚠ Mobile only. A desktop dialog is centred, has no soft keyboard, and is scoped
-   separately further down this file. */
+/* The sheet rises for the keyboard. On iOS the host does not shrink, so a sheet at the bottom would stand
+   behind it. It stands on --kb-inset, gives back the inset of the home bar that the keyboard covers, and is
+   limited in height and scrolls, so that all of it can be reached. With --kb-inset at 0 nothing changes. Phones
+   only: a desktop dialog is centred. */
 :root:not([data-desktop]) .c-sheet {
   bottom: var(--kb-inset, 0px);
-  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* ★ Session Z #884 ①: 24, as the resting sheet */
-  /* #918 (AND-33): the cap clears the status bar too — a sheet taller than a landscape
-     viewport rose to y=0 under it; the anchored menu already subtracted --safe-top. */
+  padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));   /* 24, as in the resting sheet */
+  /* The limit leaves the status bar free, too. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* #965: a long picker opens just below the top bar on a phone; its list scrolls. */
+/* A long picker opens just below the top bar on a phone, and its list scrolls. */
 :root:not([data-desktop]) .c-sheet[data-tall] {
   top: calc(var(--layout-bar-top) + var(--safe-top, 0px));
   display: flex;
@@ -91,41 +65,15 @@
   display: flex;
   flex-direction: column;
 }
-/* —— #46 loop MAJOR-3: A CLOSING SHEET MUST NOT TAKE TAPS ————————————————————
-   The sheet is z-44 and every scrim is z-40, so a sheet paints above a scrim that
-   opens LATER. dismissOverlay does not remove the sheet at once: it drops
-   data-open, starts the exit transition, and removes on transitionend with a
-   400 ms timeout fallback. For that window the sheet is still in the DOM, still
-   above the new scrim, and still sliding.
-   The house pattern is "close the sheet, then open the modal". A second quick tap
-   in that window lands on the sheet, at a row the finger did not choose, because
-   the sheet has moved down. Tap Delete twice fast and you get Tip. This rule kills
-   that path: no data-open, no hit-testing.
-   ⚠ The descendant selector is part of the fix, not decoration. pointer-events
-   INHERITS, so one descendant with `pointer-events: auto` would re-open the hole.
-   ⚠ The `html:root` prefix is the base.css grammar for a rule that must beat every
-   component file on specificity (0,3,1). Do not lower it.
-   ⚠ The SCRIM keeps its hit-testing on purpose. A tap over the closing sheet now
-   falls to the closing scrim, which swallows it. Make the scrim dead too and the
-   same tap reaches the screen behind the overlay.
-   ⚠ This rule is also live in the OPEN window, between append and the two-rAF
-   data-open. Nothing is lost there, but the REASON differs by surface — do not
-   write "the sheet is off-screen", which is true on one surface only:
-     · mobile: the sheet sits at translateY(100%), below the host.
-     · desktop, centred dialog: `:root[data-desktop] .c-sheet` is
-       transform: translate(-50%, calc(-50% + 16px)) with opacity 0 — CENTRED, and
-       fully inside the host.
-     · desktop, [data-dt-anchor] dropdown: transform: none, opacity 0, sitting at
-       its anchor. It transitions opacity only.
-   The one property all three share is that the user cannot SEE the sheet, so the
-   user cannot aim at it. An opacity-0 element still hit-tests, so on desktop this
-   rule closes a hole rather than leaving one — which is more than the mobile case
-   needed. Focus is not affected: pointer-events does not change focusability, so
-   the open-time focus move and the exit focus restore both still work. */
+/* A sheet or dialog that is closing takes no taps. It stays in the page until its transition ends and stands
+   above a scrim that opens later, so a second quick tap would hit a row that the finger did not choose. The `*`
+   selectors are needed: a child with pointer-events: auto would open the hole again. The scrim keeps its taps,
+   so that nothing reaches the page behind. Before an overlay is open the rule holds too: it cannot be seen yet,
+   so nobody aims at it. */
 html:root .c-sheet:not([data-open]),
 html:root .c-sheet:not([data-open]) *,
 html:root .c-modal:not([data-open]),
-html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSING modal's action re-entered `fire` on a second tap — same hole, same rule */
+html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would run its action again */
   pointer-events: none;
 }
 
@@ -142,31 +90,23 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-sheet__content { color: var(--text-neutral-01); }
 
 /* —— modal (z-50) —— */
-/* ★★ #1018 (Damir's dark sweep, 2026-09-28: "the bottom sheet is a bit off"): a card INSIDE a sheet
-   or a dialog painted the SCREEN card tones (--surface-card / --surface-neutral-02 = neutral-800 in
-   dark) on the neutral-700 sheet — every info block, address chip and list card looked SUNK into
-   the sheet. Inside an overlay those two roles resolve to the sheet-card tone, which LIFTS (neutral-600,
-   Session X's rule). Light is value-identical: sheet-card, neutral-02 and surface-card are all
-   neutral-50 there. Scoped here, so no component carries a [data-theme] selector. */
+/* A card inside a sheet or dialog takes the card tone of a sheet, which lifts off it; in dark the tones of the
+   screen would look sunk. Set here, so that no component needs a theme selector. */
 .c-sheet,
 .c-modal {
   --surface-neutral-02: var(--surface-sheet-card);
   --surface-card: var(--surface-sheet-card);
-  /* ★ #1024 (Opus r2): the card's own hover/pressed pair must follow it, or a card-hosted row in a
-     dark sheet hovers to its own tone (neutral-600 on neutral-600). Light moves 200/300 → 100/200,
-     the sheet-card pair Session X set for cards on a sheet. */
+  /* The hover and press colours of a card must follow, or a row in a card would hover to the card's own colour. */
   --surface-card-hover: var(--surface-sheet-card-hover);
   --surface-card-pressed: var(--surface-sheet-card-pressed);
-  /* ★ #1035 (#46 auditor C, MAJOR): the other roles that equalled the dark sheet once it moved to 800 —
-     the menu dividers, the send-review row lines, the address chip, an in-sheet search field, row and
-     text-button hover/pressed, and the settings card. Light is value-identical (tokens.css) — for the ROOT
-     values: an ancestor that overrode one of these above a sheet would be reset here (none does today). A
-     derived pin requires EVERY dark token equal to the sheet ground to be remapped here or allow-listed. */
+  /* The other tones that equal the dark sheet and would vanish on it: lines, fields, hover and press, the
+     settings card. In light the values are the same as outside. A token whose dark value equals the sheet must
+     be mapped here. */
   --outline-neutral-01: var(--outline-sheet-01);
   --surface-input: var(--surface-input-sheet);
   --surface-interactive-hover: var(--surface-interactive-hover-sheet);
   --surface-interactive-pressed: var(--surface-interactive-pressed-sheet);
-  --surface-settings-card: var(--surface-settings-card-sheet);   /* ★ #1036 (r2 n2): light value-identical (was the sheet-card, #edf0f2 for #ffffff) */
+  --surface-settings-card: var(--surface-settings-card-sheet);
 }
 .c-modal {
   position: absolute;
@@ -175,7 +115,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   z-index: var(--z-50);
   width: calc(100% - 2 * var(--spacing-24));
   max-width: 360px; /* dialog max — token candidate at next Figma sync */
-  background: var(--surface-sheet);   /* ★ #1030: a dialog shares the sheet ground (the #1018 card remap is scoped to both) */
+  background: var(--surface-sheet);   /* a dialog has the ground of a sheet */
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
@@ -212,9 +152,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
-  /* rich `content` slots carry no trailing margin (only __body does) — without this the
-     last content line sat flush against the buttons (Damir screenshot, install modal).
-     Collapses with __body's margin-block-end so plain modals keep their 24 gap. */
+  /* The content slot has no margin at its end (only __body has), so without this its last line would touch the
+     buttons. It collapses with the margin of __body. */
   margin-block-start: var(--spacing-24);
   /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
   position: sticky;
@@ -224,25 +163,19 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   background: inherit;
   box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
 }
-.c-modal__actions .c-button { flex: 1 1 0; } /* equal-width pair (spec ②). ⚠ NO min-width:0 here — loop r2 R2-1: with flex-basis 0 a used min of 0 makes every item's hypothetical size 0, so the wrap above could NEVER fire; min-width:auto (the label's min-content) is what trips it. Measured in Chrome: with auto, the long confirm wraps to its own full row; with 0 it spilled 43px past its button */
+.c-modal__actions .c-button { flex: 1 1 0; } /* two equal buttons. No min-width: 0 here: with a flex-basis of 0 the row would never wrap, and a long label would run out of its button; with `auto` it gets a row of its own */
 
-/* ═════════ DESKTOP presentation (:root[data-desktop] — Batch C, #256 M6) ═════════
-   Bottom sheets read poorly on desktop → they PRESENT as centered dialogs; three
-   surfaces stay contextual (the demo grammar, desktop.html:205-237/:302-305/
-   :320-328, Damir-approved 2026-07-06c/d): the bot channel selector (chat.html's
-   hand-rolled top-anchored panel — NOT a c-sheet, already matches), right-click
-   context menus ([data-dt-anchor="menu"], positioned by desktop-anchors.js at the
-   pointer/source row) and the composer ⊕ attach grid ([data-dt-anchor="up"],
-   popover above the trigger). PRESENTATION-ONLY: the #56 stack/host/dismissal
-   grammar, the #205 a11y wiring and the money sheet's JS-side locks
-   (lightDismiss/escDismiss:false) are untouched. Modals need no change. */
+/* Desktop: a sheet is shown as a centred dialog. Two kinds stay at their place: the right-click menus
+   ([data-dt-anchor="menu"], placed by desktop-anchors.js) and the attach popover above the composer
+   ([data-dt-anchor="up"]). Only the look changes; the stack, the ways to close and the focus rules are the
+   same. */
 :root[data-desktop] .c-sheet {
   left: 50%; right: auto; top: 50%; bottom: auto;
   width: min(480px, 92%);
   max-height: 76%;
   overflow-y: auto;
   border-radius: var(--radius-24);
-  /* the top 8px was the drag-handle's seat — a dialog title needs real air */
+  /* no handle here, so the title needs the space */
   padding: var(--spacing-24);
   padding-bottom: var(--spacing-24);   /* drop the mobile safe-area pad */
   transform: translate(-50%, calc(-50% + var(--spacing-16)));
@@ -255,7 +188,8 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   opacity: 1;
   transition-timing-function: var(--easing-decelerate);
 }
-/* ★ fixb2 item 5: the 76 % cap left 12 % free each side in a short window; centred sheets may grow to a 24 px margin, never past 608 px (sanctioned; = 76 % of 800: hosts >= 800 unchanged) */
+/* In a short window a centred sheet may grow to 24px from the edges, up to 608px (sanctioned: 76 % of a window
+   of 800px, so taller windows are not affected). */
 :root[data-desktop] .c-sheet:not([data-dt-anchor]) {
   max-height: max(76%, min(calc(100% - 2 * var(--spacing-24)), 608px));
 }
@@ -270,27 +204,16 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   padding: var(--spacing-12) var(--spacing-16) var(--spacing-16);  /* dropdowns stay tighter than dialogs */
   transform: none;
   transition: opacity var(--duration-200) var(--easing-decelerate);
-  /* Q2 review (#268 loop): with the wash gone (below), elevation was the ONLY
-     separation — and in LIGHT mode --surface-menu == --surface-screen (both
-     neutral-10), so a white dropdown over the white chats list read as loose
-     text. A hairline restores the edge. ★ #1035: dark needs it too now — the dropdown is a
-     sheet, 800 on the 900 screen (1.108), and there is no scrim (#268): the border IS the edge.
-     Art dial: drop the border and re-dial the elevation instead. */
+  /* The border is the edge of a dropdown: it has no backdrop, and in light its colour equals the screen, in
+     dark it is only 1.11:1 off. */
   border: 1px solid var(--outline-neutral-03);
 }
 :root[data-desktop] .c-sheet[data-dt-anchor][data-open] { transform: none; }
 /* right-click context menu: rounded on all corners, source row highlighted */
-:root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }   /* ★ Session I (sheet 6 + Damir's Windows walk: "quite substantial") — was min-width 260, padding 12/16/16 */
-/* ★ Batch E (c) (#557, Damir 2026-08-22): #268 STANDS (no wash) and the source
-   highlight is RETUNED — the SELECTED tint read as a selection state on the
-   right-clicked row. It now rides the #519 press wash (--surface-press-row-hover,
-   the alpha recipe that lands one perceptual level on EVERY ground — the plain
-   press step is invisible on a card, the 5c-iii lesson), so the row reads as
-   "held", not "chosen".
-   ⚠ loop E-4 (r2): :not([aria-current]) is LOAD-BEARING — this (0,3,0) shorthand
-   would otherwise REPLACE the OPEN conversation's tonal selected paint (0,2,0)
-   in the desktop split view, visually deselecting the row under its own menu.
-   The selected row keeps its tonal; the wash marks only unselected sources. */
+:root[data-desktop] .c-sheet[data-dt-anchor="menu"] { border-radius: var(--radius-16); min-width: 220px; padding: var(--spacing-8); }
+/* The row that a right-click menu belongs to takes the press wash, which reads as "held"; the selected tint
+   would read as "chosen". :not([aria-current]) is needed: without it this rule would beat the paint of the open
+   chat's row, and the chat would look deselected under its own menu. */
 :root[data-desktop] [data-dt-ctx-source]:not([aria-current]) { background: var(--surface-press-row-hover); border-radius: var(--radius-12); }
 /* attach/share grid: popover RISING above the composer ⊕ (bottom-anchored) */
 :root[data-desktop] .c-sheet[data-dt-anchor="up"] {
@@ -299,44 +222,30 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   transform: none;
 }
 :root[data-desktop] .c-sheet[data-dt-anchor="up"][data-open] { transform: none; }
-/* #268 (Damir 2026-07-12): anchored CONTEXTUAL menus (right-click dropdown +
-   composer ⊕ popover) get NO backdrop wash on desktop — the menu + source-row
-   highlight are the affordance; a full-viewport dim reads modal. desktop-anchors.js
-   tags the sheet's own scrim [data-dt-clear]; the ELEMENT stays (outside-click
-   dismissal + the #56 stack/a11y grammar untouched) — it's just invisible.
-   Centered sheets-as-dialogs and modals keep their wash. */
-/* ★ Session K: the rule is no longer desktop-scoped — the apps ⋯ dropdown clears its wash on
-   mobile too (Damir: "shouldn't dim at all"). The tag keeps its name; one grammar. */
+/* A menu at a row or at the composer has no dim: the menu and the marked row say enough. desktop-anchors.js
+   marks the scrim with data-dt-clear; the element stays, because a click on it closes the menu. Dialogs keep
+   their dim. */
+/* Phones use it too, for the menu of an app row. */
 .c-scrim[data-dt-clear],
-:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector out-specifies the mobile deep wash (line 19, (0,3,0)) */
+:root:not([data-desktop]) .c-scrim[data-dt-clear] { background: transparent; }   /* the second selector beats the darker scrim of phones */
 
-/* ═════════ MOBILE anchored dropdown (Batch E (a), #557, Damir 2026-08-22) ═════════
-   The message menu + the chats-row menu present as a DROPDOWN anchored to the
-   pressed row (desktop-anchors.js anchorSheetToRow sets the tag + inline
-   left/top/width). Placement prefers ABOVE the row, so the menu can never cover
-   the message it acts on — the 4.1 fix, structural. Everything else about the
-   overlay is UNCHANGED: same z-44 (above the z-42 lifted row, #506②), same scrim
-   (one level deeper here, (b) above), same focus/Esc/stack grammar, and the
-   `:not([data-open])` pointer-events rule still covers the fade windows.
-   Enter/exit = FADE IN PLACE (the desktop [data-dt-anchor] rule): a panel that
-   slid from the bottom edge to mid-screen would point at the wrong origin. */
+/* Phones: the menus of a message and of a chat row are dropdowns at the pressed row (anchorSheetToRow in
+   desktop-anchors.js sets the mark and the place), above the row when there is room, so that the menu does not
+   cover its message. The layer, the scrim, the focus and the ways to close are those of a sheet. */
 :root:not([data-desktop]) .c-sheet[data-m-anchor] {
   left: auto; right: auto; bottom: auto;
   margin: 0;
   max-width: none;
   border-radius: var(--radius-16);
   padding: var(--spacing-8) var(--spacing-12) var(--spacing-12);
-  /* ★ loop E-1 (r2): the dropdown must never leave the SAFE region or outgrow the
-     host — a menu taller than the screen with the body scroll locked is
-     unreachable UI, and a clamp to y=8 puts the react row under the Dynamic
-     Island (the #288 inset class). The height cap makes the menu its own
-     scroller; the JS clamp (anchorSheetToRow) keeps top ≥ safe-top + 8. */
+  /* The menu stays inside the safe area and never gets taller than the screen: it scrolls. The page behind is
+     locked, so a part outside could not be reached. */
   max-height: calc(100% - var(--safe-top, 0px) - var(--safe-bottom, 0px) - 2 * var(--spacing-8));
   overflow-y: auto;
-  /* ★ #1067: grow out of the pressed message (origin set in desktop-anchors.js); compositor-only */
+  /* grows out of the pressed row (the origin is set in desktop-anchors.js); only properties of the compositor */
   transform: scale(0.92);
   opacity: 0;
-  /* ★ #1071: times the CLOSE (the open, mirrored) */
+  /* the curve of closing: the opening, mirrored */
   transition: opacity var(--duration-200) var(--easing-standard-mirror),
               transform var(--duration-200) var(--easing-standard-mirror);
 }
@@ -345,12 +254,11 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   transition-timing-function: var(--easing-standard);
 }
 :root:not([data-desktop]) .c-sheet[data-m-anchor] .c-sheet__handle { display: none; }
-/* ★ #1071: its scrim moves with it */
+/* its scrim moves with it */
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim] { transition-timing-function: var(--easing-standard-mirror); }
 :root:not([data-desktop]) .c-scrim[data-m-anchor-scrim][data-open] { transition-timing-function: var(--easing-standard); }
 
-/* ★★ #993 (F1): an overlay ROOT takes focus on a pointer open (overlay.js) so the first row shows no
-   ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
-   stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
+/* An overlay takes the focus itself when it opens by touch or mouse, so that its first row shows no ring. The
+   container shows none either: it is not a stop of the Tab key. (0,2,0) beats the ring of base.css. */
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }

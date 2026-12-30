@@ -1,5 +1,5 @@
-// EXECUTED: the REAL MemberNameRule — when a name in the list of a private group is an address, and in which rooms that is looked at. With the message and the
-// group of the real Ixian-Core: scripts/pins-avatarheal/run.mjs. Deliberate breaks: scripts/pins-avatarheal/breaks.mjs (kind csh).
+// EXECUTED: the REAL MemberNameRule — when a name in the list of a private group is an address, and in which rooms that is looked at. An address with signs around
+// it: ScanfixTests.cs. With the message and the group of the real Ixian-Core: scripts/pins-avatarheal/run.mjs. Deliberate breaks: scripts/pins-avatarheal/breaks.mjs (kind csh).
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SPIXI;
 
@@ -12,31 +12,23 @@ public class MemberNameTests
     [TestMethod]
     public void mn_an_address_is_no_name()
     {
-        foreach (string a in new[] { V0, V2, "x" + V2, "x" + V0 })
-        {
-            Assert.IsTrue(MemberNameRule.isAddress(a), a);
-            Assert.AreEqual("", MemberNameRule.orNone(a), a);
-        }
+        foreach (string a in new[] { V0, V2, "x" + V2, "x" + V0, V0 + V0 }) Assert.AreEqual("", MemberNameRule.shown(a), a);
     }
 
     [TestMethod]
     public void mn_a_name_stays()
     {
-        foreach (string n in new[] { "Mia", "Ann 2026", "4711", "1234567890", "a_name_with_forty_eight_signs_and_no_blank_in_it_", "Žiga", "Damir " + V0, "(" + V0 + ")", V0 + ".", V2 + " ",
-            V0.Substring(0, 24), V0 + V0, V0.Replace('6', '0'), V0.Replace('6', 'O'), V0.Replace('6', 'I'), V0.Replace('6', 'l') })
-        {
-            Assert.IsFalse(MemberNameRule.isAddress(n), n);
-            Assert.AreEqual(n, MemberNameRule.orNone(n), n);
-        }
-        Assert.AreEqual("", MemberNameRule.orNone(""), "empty");
-        Assert.AreEqual("", MemberNameRule.orNone(null), "null");
-        Assert.IsFalse(MemberNameRule.isAddress("") || MemberNameRule.isAddress(null), "nothing is no address");
+        foreach (string n in new[] { "Mia", "Ann 2026", "4711", "1234567890", "a_name_with_forty_eight_signs_and_no_blank_in_it_", "Žiga", "Damir " + V0,
+            V0.Substring(0, 24), V0.Replace('6', '0'), V0.Replace('6', 'O'), V0.Replace('6', 'I'), V0.Replace('6', 'l') })
+            Assert.AreEqual(n, MemberNameRule.shown(n), n);
+        Assert.AreEqual("", MemberNameRule.shown(""), "empty");
+        Assert.AreEqual("", MemberNameRule.shown(null), "null");
     }
 
     [TestMethod]
     public void mn_the_lengths()
     {
-        foreach (var (n, is_) in new[] { (44, false), (45, true), (48, true), (66, true), (70, true), (71, false) }) Assert.AreEqual(is_, MemberNameRule.isAddress(new string('4', n)), n + " characters");
+        foreach (var (n, is_) in new[] { (44, false), (45, true), (48, true), (66, true), (200, true) }) Assert.AreEqual(is_, MemberNameRule.shown(new string('4', n)) == "", n + " characters");
     }
 
     [TestMethod]

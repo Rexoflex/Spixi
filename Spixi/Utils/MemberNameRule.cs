@@ -2,8 +2,9 @@
  * moment, and a contact whose nickname has not come yet has his address as his name. So the list of a group can hold an address in the
  * place of a name: it counts as "no name", and each caller goes on with its next source: the own contacts, then the address, or, in a
  * group that hides its members, nothing (the page says "Hidden member").
- * `shown` is the same rule for the nickname of a contact, wherever C# itself writes it (a question, a notice, a list): a nickname in the
- * shape of an address would show the address of another person. The pages have it as realNick (src/components/avatar.js).
+ * The same rule (`shown`) holds for the nickname of a contact, wherever C# itself writes it (a question, a notice, a list, the message that
+ * makes a group): a nickname in the shape of an address would show the address of another person. The pages have it as realNick
+ * (src/components/avatar.js).
  * Pure: the harness runs it (scripts/csh/MemberNameTests.cs). The app half is SMemberName. */
 using System;
 using System.Globalization;
@@ -14,15 +15,9 @@ namespace SPIXI;
 
 public static class MemberNameRule
 {
-    // Core's addresses have 48 or 49 characters (version 0) or 65 (versions 1 and 2); the room is for a mark in front of one ("x…")
-    private const int Shortest = 45, Longest = 70;
+    // Core's addresses have 48 or 49 characters (version 0) or 65 (versions 1 and 2)
+    private const int Shortest = 45;
     private const string Base58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-
-    /** The shape of an address: one word of base58 letters and digits, as long as an address. The checksum is not looked at. */
-    public static bool isAddress(string? name) => name != null && name.Length is >= Shortest and <= Longest && name.All(Base58.Contains);
-
-    /** The name, or "" when there is none. */
-    public static string orNone(string? name) => name == null || isAddress(name) ? "" : name;
 
     /** The nickname of a contact as it is, or "" when nothing of it can be seen or its letters and numbers are an address. Signs, blanks at
      *  the ends and unseen characters do not hide an address, a word beside it does. A text with signs needs a digit, a small and a

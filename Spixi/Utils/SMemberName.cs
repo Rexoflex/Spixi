@@ -12,5 +12,5 @@ public static class SMemberName
     public static string of(Friend room, string? name) => MemberNameRule.ofRoom(name, room.type == FriendType.Group);
 
     /** The name of one of the own contacts, "" = no contact, or no name of him yet. */
-    public static string ofContact(Address member) => MemberNameRule.orNone(FriendList.getFriend(member)?.nickname);
+    public static string ofContact(Address member) => MemberNameRule.shown(FriendList.getFriend(member)?.nickname);
 }

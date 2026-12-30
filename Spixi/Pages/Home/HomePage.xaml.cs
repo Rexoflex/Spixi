@@ -2065,7 +2065,7 @@ namespace SPIXI
                     return;
                 }
 
-                var contacts = addresses.ToOrderedDictionary(x => x.RoutingAddress, x => (string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());
+                var contacts = addresses.ToOrderedDictionary(x => x.RoutingAddress, x => (string?)MemberNameRule.shown(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());
                 var g = GroupChat.CreateGroup(new Address(IxianHandler.getWalletStorage().getPrimaryPublicKey()), contacts, groupName, hideParticipantAddresses);
                 if (g != null)
                 {

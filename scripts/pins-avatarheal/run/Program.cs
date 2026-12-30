@@ -164,7 +164,7 @@ static class Run
         var said = new FriendMessage(new byte[] { 9 }, "hi", 1, false, FriendMessageType.standard, hiddenMia);
         row("…his address in its list, before", (new Before { friend = g }.resolveNick("", hiddenMia) + " / " + Before.resolveExcerptSender(g, said)).Replace(address, "<address>"), "<address> / <address>");
         row("…now: only the address that the group made for him, which the page never shows, and no name in the chats list", (new Now { friend = g }.resolveNick("", hiddenMia) + " / " + Now.resolveExcerptSender(g, said)).Replace(address, "<address>").Replace(hiddenMia.ToString(), "<made>"), "<made> / ");
-        g = join(creator, "Sent now", MemberNameRule.orNone(address), mia, me, false);
+        g = join(creator, "Sent now", MemberNameRule.shown(address), mia, me, false);
         row("what a creator sends now: no name in the list", "[" + g.users.getUser(mia.walletAddress).getNick() + "] " + named(g, mia, true), "[] Mia / Mia");
     }
 

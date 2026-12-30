@@ -33,7 +33,7 @@ export default async function (h) {
   }
   {
     const css = read('src/styles/tokens.css'), vars = { light: {}, dark: {} };
-    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const sel = m[1].trim(), to = /(^|,)\s*:root\s*$/.test(sel) ? ['light', 'dark'] : /^\[data-theme="dark"\]|:root\[data-theme="dark"\]$/.test(sel) ? ['dark'] : []; for (const v of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) for (const t of to) { if (sel.includes('dark') || !vars[t][v[1]] || !/dark/.test(sel)) vars[t][v[1]] = v[2].trim(); } }
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) { const sel = m[1].trim(), to = /(^|,)\s*:root\s*$/.test(sel) ? ['light', 'dark'] : /(?:^\[data-theme="dark"\])|(?::root\[data-theme="dark"\]$)/.test(sel) ? ['dark'] : []; for (const v of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) for (const t of to) { if (sel.includes('dark') || !vars[t][v[1]] || !/dark/.test(sel)) vars[t][v[1]] = v[2].trim(); } }
     const hex = (t, v) => { for (let i = 0; i < 9 && /^var\(/.test(v); i++) v = vars[t][/var\((--[\w-]+)/.exec(v)[1]] || ''; return /^#[0-9a-f]{6}$/i.test(v) ? v : null; };
     const lum = (x) => { const c = [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
     const low = [], pairs = {}, ACTS = ['photo', 'camera', 'file', 'app', 'pay', 'request'];

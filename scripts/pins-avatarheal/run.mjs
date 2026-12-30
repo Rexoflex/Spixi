@@ -30,5 +30,5 @@ writeFileSync(join(work, 'gen', 'Cut.cs'), using + 'namespace SPIXI {\n  partial
 const net = 'NetworkClientManager.getConnectedClients(true).Length > 0';
 writeFileSync(join(work, 'gen', 'SAvatarHeal.cs'), once(text('Spixi/Meta/SAvatarHeal.cs'), net).replace(net, 'Run.connected'));
 const r = spawnSync('dotnet', ['run', '--project', work, '-c', 'Release', '-p:SpixiRoot=' + root, '-p:CoreRoot=' + resolve(root, '..', 'Ixian-Core'), '-p:LibDir=' + libs], { encoding: 'utf8', cwd: work, maxBuffer: 1 << 28 });
-console.log([...new Set((r.stdout + r.stderr).split('\n').filter((x) => /^(ok|RED|RESULT)\b|error|Unhandled/.test(x)))].slice(0, 60).join('\n'));
+console.log([...new Set((r.stdout + r.stderr).split('\n').filter((x) => /(?:^(?:ok|RED|RESULT)\b)|(?:error)|(?:Unhandled)/.test(x)))].slice(0, 60).join('\n'));
 process.exitCode = r.status === 0 && /RESULT .* red=0/.test(r.stdout) ? 0 : 1;

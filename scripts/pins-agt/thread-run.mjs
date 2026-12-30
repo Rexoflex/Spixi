@@ -7,17 +7,18 @@
  * LIMITS: the page is a stand-in that holds those cuts: "opens" gives it the channel by the app's own expression, runs the block of loadMessages that empties the count, and marks the
  * rows; no WebView, no phone. The notification, the sound, the transfer list and the network are recorders. */
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? resolve(args.splice(i, 2)[1]) : ''; };
-const root = opt('--root') || resolve(here, '..', '..'), libs = opt('--libs'), cases = opt('--cases'), core = resolve(root, '..', 'Ixian-Core'), work = join(tmpdir(), 'threadrun-' + root.replace(/\W+/g, '_'));
+const root = opt('--root') || resolve(here, '..', '..'), libs = opt('--libs'), cases = opt('--cases'), core = resolve(root, '..', 'Ixian-Core'), work = mkdtempSync(join(tmpdir(), 'threadrun-'));
+process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 const text = (f) => readFileSync(join(root, f), 'utf8').replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
 const cut = (t, sig, indent = '        ') => { const i = t.indexOf(sig); if (i < 0 || t.indexOf(sig, i + 1) >= 0) throw new Error('not one time: ' + sig); return t.slice(i, t.indexOf('\n' + indent + '}\n', i) + indent.length + 3); };
-rmSync(work, { recursive: true, force: true }); mkdirSync(join(work, 'src', 'gen'), { recursive: true });
+mkdirSync(join(work, 'src', 'gen'), { recursive: true });
 cpSync(join(here, 'run'), join(work, 'src'), { recursive: true });
 if (cases) cpSync(cases, join(work, 'src'), { recursive: true });
 const page = text('Spixi/Pages/Chat/SingleChatPage.xaml.cs'), ui = text('Spixi/Utils/UIHelpers.cs'), sp = text('Spixi/Network/StreamProcessor.cs');

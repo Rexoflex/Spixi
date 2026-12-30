@@ -7,18 +7,19 @@
  * LIMITS: what the app does with a message after Core is a stand-in (Core's own addMessageWithType and the note of the guard); the steps of Delete account that touch Core stand here in
  * their order; the end of the process by the system is a look at the disk at the moment when the server forgets the message; no phone. */
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
 const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? resolve(args.splice(i, 2)[1]) : ''; };
-const root = opt('--root') || resolve(here, '..', '..'), libs = opt('--libs'), core = resolve(root, '..', 'Ixian-Core'), work = join(tmpdir(), 'leaverun-' + root.replace(/\W+/g, '_'));
+const root = opt('--root') || resolve(here, '..', '..'), libs = opt('--libs'), core = resolve(root, '..', 'Ixian-Core'), work = mkdtempSync(join(tmpdir(), 'leaverun-'));
+process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 const text = (f) => readFileSync(join(root, f), 'utf8').replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
 const cut = (t, sig) => { const i = t.indexOf(sig); if (i < 0 || t.indexOf(sig, i + 1) >= 0) throw new Error('not one time: ' + sig); return t.slice(i, t.indexOf('\n        }\n', i) + 11); };
 const line = (t, re) => t.match(re).join('\n') + '\n';
-rmSync(work, { recursive: true, force: true }); mkdirSync(join(work, 'src', 'gen'), { recursive: true });
+mkdirSync(join(work, 'src', 'gen'), { recursive: true });
 cpSync(join(here, 'leave'), join(work, 'src'), { recursive: true });
 const node = text('Spixi/Meta/Node.cs'), GATE = 'Spixi/Network/StreamProcessor.PushServer.cs', limit = existsSync(join(root, GATE)), sp = limit ? text(GATE) : '';
 const using = 'using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Net.Http; using System.Text; using System.Threading; using System.Threading.Tasks; using IXICore; using IXICore.Activity; using IXICore.Meta; using IXICore.Network; using IXICore.RegNames; using IXICore.Streaming; using IXICore.Utils; using Newtonsoft.Json; using Newtonsoft.Json.Linq; using SPIXI.Meta;\n';

@@ -70,8 +70,7 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                /* Not the exception itself: this code handles the address of the sender, and IXICore.Address puts the text that it was given into its
-                 * message. The log gets the type and a cleaned text. */
+                /* Never log the exception itself here: only its type and the text that SPIXI.Utils.logSafe gives. */
                 Logging.error("SpixiNotificationServiceExtension failed: "
                     + ex.GetType().Name + ": " + SPIXI.Utils.logSafe(ex.Message));
             }

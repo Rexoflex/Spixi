@@ -103,9 +103,9 @@ namespace SPIXI.Meta
         }
 
         /* THE CHOICE ABOUT THE PUSH PROVIDER (OneSignal). `notificationsEnabled` is only about what is SHOWN; this one is about the contact with the
-         * provider. Default: on. SPushService.initialize() gives no consent when it is off, and SPushService.applyPushProviderPreference() applies a
-         * change at once (OptOut / OptIn). Without the provider Android asks the push server itself and shows a local notification; the iPhone gets
-         * nothing until the app is opened. The row in the settings says which. */
+         * provider. Default: on. When it is off, SPushService.initialize() gives no consent on Android and does not start the SDK on the iPhone;
+         * SPushService.applyPushProviderPreference() applies a change at once (OptOut / OptIn). Without the provider Android asks the push server
+         * itself and shows a local notification; the iPhone gets nothing until the app is opened. The row in the settings says which. */
         private const string KEY_PUSH_PROVIDER = "notif_push_provider";
 
         public static bool pushProviderEnabled
@@ -123,7 +123,7 @@ namespace SPIXI.Meta
         private const string KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done";
         public static bool pushUnsubDone { get { return getBool(KEY_PUSH_UNSUB_DONE, false); } set { setBool(KEY_PUSH_UNSUB_DONE, value); } }
 
-        /* ★ DELETE ACCOUNT. Three marks, written by SPushService.forgetAccount as the last step of the wipe (which empties the preferences before it).
+        /* DELETE ACCOUNT. Three marks, written by SPushService.forgetAccount as the last step of the wipe (which empties the preferences before it).
          *   accountDeleted  — "the account of this phone was deleted": no push is shown. A POSITIVE mark: one that is missing or cannot be read = the push is
          *                     shown, and it counts only while no account file is there. It goes when an account is created, restored or opened
          *                     (Node.generateWallet, Node.loadWallet, LaunchPage.OldAccount). On the iPhone the extension has its own copy in the shared group:

@@ -1,19 +1,21 @@
 /* NO MESSAGE IS LOST WHEN A CHAT OPENS DURING THE DELAYED WRITE OF CORE.
  *
- * How Core stores a message: 1. A new message is in Core's list IN MEMORY at once, with the excerpt (FriendList.addMessageWithType). The list goes to
- *  the disk LATER: requestWriteMessages only asks for it, and the storage thread writes it up to about 2 s after that. 2. The open of a chat calls
- *  `friend.getMessages(channel, window)` with a window that is not 100, and that REPLACES the list in memory by a read from the disk. A message that
- *  is not written yet is not in the new list, and the writer then writes the new list. 3. A request that comes WHILE the writer writes that channel
- *  is taken away together with the old one. So a limit of time is not enough: there is a list of the channels that are not on the disk (DIRTY), and
- *  an entry stays until it is written. The writer holds `flushLock` for the whole write, so every write below first waits for the running one
- *  (flush), then asks, then flushes. 4. `receivedTimestamp` has whole SECONDS, and writeMessages drops each row on the disk that is not older than
- *  the first row of the list it writes. A window whose first row has the same second as older rows would delete them → trimSameSecondHead().
+ * How Core stores a message:
+ *  1. A new message is in Core's list IN MEMORY at once, with the excerpt (FriendList.addMessageWithType). The list goes to the disk LATER:
+ *     requestWriteMessages only asks for it, and the storage thread writes it up to about 2 s after that.
+ *  2. The open of a chat calls `friend.getMessages(channel, window)` with a window that is not 100, and that REPLACES the list in memory by a read
+ *     from the disk. A message that is not written yet is not in the new list, and the writer then writes the new list.
+ *  3. A request that comes WHILE the writer writes that channel is taken away together with the old one. So a limit of time is not enough: there is a
+ *     list of the channels that are not on the disk (DIRTY), and an entry stays until it is written. The writer holds `flushLock` for the whole
+ *     write, so every write below first waits for the running one (flush), then asks, then flushes.
+ *  4. `receivedTimestamp` has whole SECONDS, and writeMessages drops each row on the disk that is not older than the first row of the list it
+ *     writes. A window whose first row has the same second as older rows would delete them → trimSameSecondHead().
  *
  * What this class does (in Spixi only, Core is not changed):
  *  - note()             — every message that Spixi adds or changes (Node.addMessageWithType) marks (address, channel) DIRTY with a new number, so
  *                         that a note during a write keeps the mark, and is kept in a short list (RECENT_MS).
  *  - beforeReread()     — before the read that replaces the list, a DIRTY channel is written, so the message is ON THE DISK. A clean channel costs
- *  nothing.
+ *                         nothing.
  *  - afterReread()      — the list was REPLACED: a noted message that is not in it (it came DURING the read) is put back in the order of
  *                         receivedTimestamp, and a noted CHANGE takes the place of the old copy with the same id. The channel is dirty then.
  *  - trimSameSecondHead() — for 4: rows at the head of a window go, until the first one is newer than every older row on the disk.

@@ -291,7 +291,7 @@ namespace SPIXI
             {
                 try
                 {
-                    /* Each document of ours has `setTheme` in its head. */
+                    /* Each document of ours defines `setTheme`. */
                     Utils.sendUiCommand(page, "setTheme", themeName);
                     pushed++;
                     /* The native background behind the page changes with it: it shows before the first frame and behind the keyboard.
@@ -427,8 +427,9 @@ namespace SPIXI
             }
         }
 
-        /* The page's part of a delete. The row in the store is changed before this: by Core for a delete that a contact sends (receiveData), by the
-         * chat page for one of the user. Here the bubble goes, and the chats row is pushed again from the last message that Core has now. */
+        /* The page's part of a delete that a CONTACT sends: Core has changed the row in the store before this (receiveData). Here the bubble goes,
+         * and the chats row is pushed again from the last message that Core has now. The user's own delete does not come here: SingleChatPage does
+         * the same steps itself and shares only refreshChatRow. */
         public static void deleteMessage(Friend friend, int channel, byte[] msgId)
         {
             // Core changed the row in memory only: it must be on the disk before a chat open reads the list again.

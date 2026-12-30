@@ -64,8 +64,8 @@ namespace Spixi
                 return null; // User canceled file picking
 
             /* FileName is the DISPLAY_NAME of the document provider: free text. With the switch on, only the base name is taken
-             * (SafetyRules.safeBaseName: no separators, no control or bidi characters), as Path.GetFileName gives it on the other platforms. It is
-             * shown and sent; no path that the app writes is made from it. A null name stays null: LaunchPage then shows the path. */
+             * (SafetyRules.safeBaseName: no separators, no control or bidi characters); it is shown and sent, and no path that the app writes is made
+             * from it. A null name stays null: LaunchPage then shows the path. */
             string? picked_name = SPIXI.SpixiFlags.SafePick && fileData.FileName != null ? SPIXI.SafetyRules.safeBaseName(fileData.FileName) : fileData.FileName;
             SpixiImageData spixi_img_data = new SpixiImageData() { name = picked_name, path = fileData.FullPath, stream = await fileData.OpenReadAsync() };
 
@@ -106,10 +106,6 @@ namespace Spixi
         }
 
         /** The camera button shows only on a phone that has a camera. */
-        /* One photo from the camera (`ixian:camera`), with MAUI's CapturePhotoAsync; the <queries> of the manifest name its intent. The permissions
-         * are asked FIRST: a dialog of the system would use up the note that keeps the lock away. A refusal throws PermissionException (the page
-         * hears `cameraDenied`). The file of the camera holds EXIF data (the place too): it is read into memory (at most cap + 1 bytes) and DELETED
-         * at once. Cancelled = null. */
         public static bool CameraAvailable()
         {
             try
@@ -122,6 +118,10 @@ namespace Spixi
             }
         }
 
+        /* One photo from the camera (`ixian:camera`), with MAUI's CapturePhotoAsync; the <queries> of the manifest name its intent. The permissions
+         * are asked FIRST: a dialog of the system would use up the note that keeps the lock away. A refusal throws PermissionException (the page
+         * hears `cameraDenied`, or `storageDenied` for the storage). The file of the camera holds EXIF data (the place too): it is read into memory
+         * (at most cap + 1 bytes) and DELETED at once. Cancelled = null. */
         public static async Task<SpixiImageData?> CapturePhotoAsync(long cap)
         {
             if (!MediaPicker.Default.IsCaptureSupported)
@@ -137,8 +137,8 @@ namespace Spixi
             {
                 throw new PermissionException("camera");
             }
-            /* Up to Android 12 MAUI's CaptureAsync also asks for StorageWrite. It is asked here, before the note for the lock; a refusal counts as a
-             * refusal of the camera. */
+            /* Up to Android 12 MAUI's CaptureAsync also asks for StorageWrite. It is asked here, before the note for the lock; a refusal has its own
+             * answer. */
             if (!OperatingSystem.IsAndroidVersionAtLeast(33))
             {
                 PermissionStatus storage = await Permissions.CheckStatusAsync<Permissions.StorageWrite>();

@@ -15,7 +15,7 @@ namespace OneSignalNotificationServiceExtension
     ///
     /// It runs in the PROCESS of the extension: no node, no <c>FriendList</c>, no <c>Preferences</c>. All that it may know comes from ONE file that
     /// the app writes into the App Group (<c>Spixi/Platforms/iOS/SPushPrefsShare.cs</c>): the switch for all notifications, the one for the sender's
-    /// name, the muted 1:1 contacts and the names. <see cref="Store"/> is its shape.
+    /// name, the muted senders and the names. <see cref="Store"/> is its shape.
     ///
     /// An extension may CHANGE a notification but not cancel it (docs/ios-nse-spec.md). So a muted push gets EMPTY content: no title, no text, no
     /// subtitle, no sound, no change of the number. Every other push with a sender keeps the text of OneSignal. It gets a thread for each SENDER (the
@@ -165,10 +165,12 @@ namespace OneSignalNotificationServiceExtension
 
         /// <summary>
         /// The decision, as <c>SNotificationPrefs.shouldDisplayRawPush</c> makes it, as far as another process can: first a deleted account and the
-        /// switch for all notifications; no address that we can read → our own neutral text; a muted 1:1 contact → empty; everything else → shown.
-        /// The app writes ONLY genuine 1:1 contacts into <c>muted</c>. <c>fa</c> is the SENDER, also in a push for a message in a group, and the push
-        /// does not name the group. So a muted contact is silent in groups too, and the mute of a group is not known here. Android decides the same
-        /// when it has no contact list. Never throws; no state, so a test can call it with any store.
+        /// switch for all notifications; no address that we can read → our own neutral text; a sender in <c>muted</c> → empty; everything else →
+        /// shown.
+        /// <c>muted</c> has the genuine 1:1 contacts that are muted, and the senders whose request the user has declined; never a group or a bot.
+        /// <c>fa</c> is the SENDER, also in a push for a message in a group, and the push does not name the group. So a muted contact is silent in
+        /// groups too, and the mute of a group is not known here. Android decides the same when it has no contact list. Never throws; no state, so a
+        /// test can call it with any store.
         /// </summary>
         public static Verdict decide(Store? store, string? fa)
         {

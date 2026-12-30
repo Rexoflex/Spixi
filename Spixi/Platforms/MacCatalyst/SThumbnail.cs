@@ -6,10 +6,11 @@ using UIKit;
 
 namespace Spixi
 {
-/* Small pictures of the app's own files, made off the UI thread. makeJpeg: the preview for a tile, a square from the middle, about maxPx on a side,
- * JPEG. The decode is bounded: the bitmap in full size is never made, so many large photos cannot use up the memory. The path is one that the app
- * made, never a value of a page. Anything unexpected = null (the tile keeps its icon). The EXIF rotation is applied (CreateThumbnailWithTransform);
- * Android and Windows do not apply it to a tile. */
+/* Small pictures, made off the UI thread. makeJpeg: the preview for a tile, a square from the middle, about maxPx on a side, JPEG. The decode is
+ * bounded: the bitmap in full size is never made, so many large photos cannot use up the memory. The path comes from the app (its own file, or the
+ * one that the picker gave), never from a page. ⚠ The caller tests the size and the first bytes of the file (ImageSniff.looksLikeImage) before it
+ * calls. Anything unexpected = null (the tile keeps its icon). The EXIF rotation is applied (CreateThumbnailWithTransform); Android and Windows do
+ * not apply it to a tile. */
     public static class SThumbnail
     {
         private const int MaxLongSide = 2048;   // the largest long edge of a viewer picture
@@ -58,7 +59,7 @@ namespace Spixi
          * picture (no crop), and the long edge is ≤ maxEdge (≤ MaxLongSide). ImageIO makes the small picture while it decodes, and
          * CreateThumbnailWithTransform applies the EXIF rotation. JPEG q82. The picture is a bare CGImage with nothing of the source, so no EXIF and
          * no place leaves with a photo.
-         * Not on the UI thread. The path is one that the app made. Anything unexpected = null. */
+         * Not on the UI thread. The path and the test of the file: as makeJpeg. Anything unexpected = null. */
         public static byte[]? makeViewerJpeg(string path, int maxEdge)
         {
             try

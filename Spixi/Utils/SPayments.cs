@@ -69,8 +69,8 @@ namespace SPIXI
 
         /* A PAYMENT REQUEST TO ONE CONTACT: `ixian:sendrequest:<addr>:<amount>`. The chat page and the contact page use this one method, so the rule
          * stands one time. There is ONE recipient, and it must be the contact whose page is open. A request is a chat MESSAGE: nothing is signed and
-         * no payment is sent here. Each refusal shows a native alert, and the sheet of the page hears it. Only a 1:1 contact who accepted, in both
-         * directions (`approved` = we accepted, `state` = we are connected), can get a request. */
+         * no payment is sent here. Each refusal of an address or an amount shows a native alert, and the sheet of the page hears it. Only a 1:1
+         * contact who accepted, in both directions (`approved` = we accepted, `state` = we are connected), can get a request. */
         public static void handleSendRequest(SpixiContentPage page, Friend friend, string payload)
         {
             // the sheet says "Requested" only after "ok"; at "fail" an alert has said why, so no second text
@@ -171,8 +171,8 @@ namespace SPIXI
                 string amountStr = payload.Substring(sep + 1);
                 string balance = "";
                 try { balance = Node.getAvailableBalance().ToString(); } catch (Exception) { }
-                // A question for the fee ALWAYS gets an answer: the page shows "Calculating network fee…" until one comes and does not ask again. A
-                // bad address gets error:'address'.
+                // A question for the fee must get an answer, for a bad address too (error:'address'): the page shows "Calculating network fee…" until
+                // one comes and does not ask again.
                 if (!ExtendedAddress.Validate(addr))
                 {
                     Utils.sendUiCommand(page, "setSendQuote", addr, amountStr, "", balance, "", "address");
@@ -391,7 +391,8 @@ namespace SPIXI
 
         /// <summary>
         /// Pays a payment request of a contact IN the chat. The chat page finds the message; the card changes through the usual
-        /// updateRequestFundsStatus push. `payRequestResult` answers in the other cases, so that the button of the card works again.
+        /// updateRequestFundsStatus push. `payRequestResult` answers in every case (ok, cancel, fail, gone), so that the button of the card works
+        /// again.
         /// </summary>
         public static async void handlePayRequest(SingleChatPage page, Friend friend, FriendMessage? requestMsg, string msgIdHex)
         {
@@ -404,8 +405,8 @@ namespace SPIXI
             List<PendingTransaction>? before = null;   // Core's queue at the start of the send
             try
             {
-                // A request that cannot be paid is "gone". "cancel" is only for the user who closed the native confirm: the page then lets the button
-                // be pressed again and says nothing.
+                // A request that cannot be paid is "gone". "cancel" = the native confirm or the fingerprint step did not end with a yes: the page
+                // then lets the button be pressed again and says nothing.
                 if (requestMsg == null || !isOpenRequest(requestMsg))
                 {
                     // unknown / own / already paid or declined — nothing to pay
@@ -549,10 +550,10 @@ namespace SPIXI
             try
             {
 #if WINDOWS
-                /* On Windows, Enter alone must not send. With the switch on, SConfirm's dialog has the same title, text and buttons, and Cancel is
-                 * the default button; ONLY the send button is a yes: Esc, a closed dialog, a second dialog and each error are Cancel. Switch off =
-                 * the usual dialog. Nothing else depends on it: not what is signed, not the fingerprint step below, not the order confirm →
-                 * fingerprint → send. */
+                /* On Windows, Enter alone must not send. With both switches on (PayConfirmSafeDefault and NativeConfirm, see
+                 * FixB2Rules.useSafeDialog), SConfirm's dialog has the same title, text and buttons, and Cancel is the default button; ONLY the send
+                 * button is a yes: Esc, a closed dialog, a second dialog and each error are Cancel. Else the usual dialog. Nothing else depends on
+                 * it: not what is signed, not the fingerprint step below, not the order confirm → fingerprint → send. */
                 var alertTask = FixB2Rules.useSafeDialog(SpixiFlags.PayConfirmSafeDefault, SpixiFlags.NativeConfirm)
                     ? SConfirm.askPlainSafeWinAsync(title, body,
                     SpixiLocalization._SL("wallet-send2-confirm"),

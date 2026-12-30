@@ -93,10 +93,10 @@ namespace Spixi
         }
 
         /* One photo from the camera (`ixian:camera`), with the native UIImagePickerController. ⚠ Not with MAUI's CapturePhotoAsync: that one also
-         * asks for the photo library, and Info.plist has no text for that question, so it would always be refused. ONLY the camera permission is
-         * asked, and nothing is stored in the photo library. The photo is drawn at ≤ PhotoRules.MaxEdge with its rotation applied and encoded off the
-         * UI thread (q95; the photo encoder makes the q82 of the sent photo). A refusal throws PermissionException (the page hears `cameraDenied`).
-         * Cancelled = null. */
+         * asks for the photo library, which a photo for a chat does not need, and it encodes the picture in full size on the main thread. ONLY the
+         * camera permission is asked, and nothing is stored in the photo library. The photo is drawn at ≤ PhotoRules.MaxEdge with its rotation
+         * applied and encoded off the UI thread (q95; the photo encoder makes the q82 of the sent photo). A refusal throws PermissionException (the
+         * page hears `cameraDenied`). Cancelled = null. */
         public static async Task<SpixiImageData?> CapturePhotoAsync(long cap)
         {
             if (!CameraAvailable())

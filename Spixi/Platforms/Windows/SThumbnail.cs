@@ -6,10 +6,11 @@ using Windows.Storage.Streams;
 
 namespace Spixi
 {
-/* Small pictures of the app's own files, made off the UI thread. makeJpeg: the preview for a tile, a square from the middle, about maxPx on a side,
- * JPEG. The decode is bounded: the bitmap in full size is never made, so many large photos cannot use up the memory. The path is one that the app
- * made, never a value of a page. Anything unexpected = null (the tile keeps its icon). The EXIF rotation is not applied to a tile here (iOS and Mac
- * apply it), so a photo can lie on its side on a tile. */
+/* Small pictures, made off the UI thread. makeJpeg: the preview for a tile, a square from the middle, about maxPx on a side, JPEG. The decode is
+ * bounded: the bitmap in full size is never made, so many large photos cannot use up the memory. The path comes from the app (its own file, or the
+ * one that the picker gave), never from a page. ⚠ The caller tests the size and the first bytes of the file (ImageSniff.looksLikeImage) before it
+ * calls. Anything unexpected = null (the tile keeps its icon). The EXIF rotation is not applied to a tile here (iOS and Mac apply it), so a photo can
+ * lie on its side on a tile. */
     public static class SThumbnail
     {
         public static byte[]? makeJpeg(string path, int maxPx)
@@ -69,7 +70,7 @@ namespace Spixi
          * picture (no crop), the long edge is ≤ maxEdge (≤ MaxLongSide), and the EXIF rotation is applied: read from System.Photo.Orientation, done
          * by ViewerRules.orientBgra (the decode ignores it, so the size that is asked for is clear). JPEG q82. The encoder gets bare pixels and no
          * property but the quality, so no EXIF and no place leaves with a photo. Not on the UI thread: the caller is a thread of the pool, so the
-         * wait below cannot block itself. The path is one that the app made. Anything unexpected = null. */
+         * wait below cannot block itself. The path and the test of the file: as makeJpeg. Anything unexpected = null. */
         public static byte[]? makeViewerJpeg(string path, int maxEdge)
         {
             try

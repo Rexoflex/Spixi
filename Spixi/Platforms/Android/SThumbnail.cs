@@ -4,10 +4,11 @@ using System.IO;
 
 namespace Spixi
 {
-/* Small pictures of the app's own files, made off the UI thread. makeJpeg: the preview for a tile, a square from the middle, about maxPx on a side,
- * JPEG. The decode is bounded: the bitmap in full size is never made, so many large photos cannot use up the memory. The path is one that the app
- * made, never a value of a page. Anything unexpected = null (the tile keeps its icon). The EXIF rotation is not applied to a tile here (iOS and Mac
- * apply it), so a photo can lie on its side on a tile. */
+/* Small pictures, made off the UI thread. makeJpeg: the preview for a tile, a square from the middle, about maxPx on a side, JPEG. The decode is
+ * bounded: the bitmap in full size is never made, so many large photos cannot use up the memory. The path comes from the app (its own file, or the
+ * one that the picker gave), never from a page. ⚠ The caller tests the size and the first bytes of the file (ImageSniff.looksLikeImage) before it
+ * calls. Anything unexpected = null (the tile keeps its icon). The EXIF rotation is not applied to a tile here (iOS and Mac apply it), so a photo can
+ * lie on its side on a tile. */
     public static class SThumbnail
     {
         private const int MaxLongSide = 2048;
@@ -23,7 +24,7 @@ namespace Spixi
                     return null;
                 }
                 int sample = 1;
-                // The SHORT side stays ≥ maxPx. The LONG side has a limit too: a very long strip is not decoded in full size.
+                // The SHORT side stays ≥ maxPx, except when the limit of the LONG side asks for more: a very long strip is not decoded in full size.
                 while ((bounds.OutWidth / (sample * 2) >= maxPx && bounds.OutHeight / (sample * 2) >= maxPx)
                     || Math.Max(bounds.OutWidth, bounds.OutHeight) / sample > MaxLongSide)
                 {
@@ -52,9 +53,10 @@ namespace Spixi
         }
 
         /* The picture for the full-screen viewer, and the encoder of the photos that the chat sends. As makeJpeg, with these differences: the whole
-         * picture (no crop), the long edge scaled to ≤ maxEdge, and the EXIF rotation applied here (BitmapFactory ignores it). The decoded LONG side
-         * is ≥ maxEdge and < 2 × maxEdge (PhotoRules.decodeSample). JPEG q82. Bitmap.Compress writes no metadata, so no EXIF and no place leaves with
-         * a photo. Not on the UI thread. The path is one that the app made. Anything unexpected = null. */
+         * picture (no crop), the long edge scaled to ≤ maxEdge, and the EXIF rotation applied here (BitmapFactory ignores it). A photo that is larger
+         * than maxEdge is decoded with a LONG side ≥ maxEdge and < 2 × maxEdge (PhotoRules.decodeSample). JPEG q82. Bitmap.Compress writes no
+         * metadata, so no EXIF and no place leaves with a photo. Not on the UI thread. The path and the test of the file: as makeJpeg. Anything
+         * unexpected = null. */
         public static byte[]? makeViewerJpeg(string path, int maxEdge)
         {
             return makeViewerJpeg(path, maxEdge, null);
@@ -79,7 +81,7 @@ namespace Spixi
                     return null;
                 }
                 int longSide = Math.Max(bounds.OutWidth, bounds.OutHeight);
-                /* The sample keeps the decoded long side ≥ maxEdge, so a picture is never scaled UP, and < 2 × maxEdge. */
+                /* For a larger photo the decoded long side is ≥ maxEdge and < 2 × maxEdge. The Math.Min below never scales a smaller one UP. */
                 int sample = SPIXI.PhotoRules.decodeSample(longSide, maxEdge);
                 /* Not a `using`: the decoded bitmap is released as soon as `oriented` is there, so the two do not live together while `derive` runs.
                  * The finally covers each early return. */

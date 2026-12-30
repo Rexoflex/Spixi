@@ -5,10 +5,11 @@ using System.Diagnostics;
 
 namespace Spixi
 {
-    /* The chats list stays on the screen until the WebView of the chat has drawn (Android, the chat page that was loaded before it was needed). The
-     * content of such a page is ready, but the native view shows one to three empty frames before the first picture of the WebView. This class only
-     * times the hold: SpixiContentPage.holdStageUntilDrawn makes the backgrounds clear, so that the list stays visible, and sets them back when the
-     * hold ends.
+    /* The chats list stays on the screen until the WebView of the chat has drawn (Android, a chat that opens over the list or over another chat). The
+     * content of such a page is ready, but the native view shows one to three empty frames before the first picture of the WebView.
+     * THE OLDER WAY OF THE HOLD: it runs only with the developer switch S11ChatRules.FlashCandidateOff. The usual way is S11PaintHold.
+     * This class only times the hold: SpixiContentPage.holdStageUntilDrawn makes the backgrounds clear, so that the list stays visible, and sets them
+     * back when the hold ends.
      * The sign is WebView.PostVisualStateCallback: the content of the moment of the call is in the next draw. One frame after it the hold ends. A
      * limit of time ends it in any case, so that a chat never stays without input. The log line has fixed words and numbers only. */
     internal sealed class PresentHold

@@ -42,8 +42,9 @@ namespace Spixi
         private static bool oneSignalReady = false;
 
         /* Apart from `oneSignalReady`: the handlers are attached BEFORE OneSignal.Initialize, so that no push comes between the two, and the SDK is
-         * ready after it. When Initialize throws, the next call comes here again: without this latch it would attach each handler a second time, with
-         * two rows for a push. */
+         * ready after it. registerEarly runs more than one time in a process: on the thread of the Application, then again on the worker
+         * (`push.toWorker("start", …)`), and again after an error or a start with no account. This latch keeps each handler attached ONE time;
+         * without it one push would be posted, and one tap would open the activity, more than one time. */
         private static bool handlersAttached = false;
 
         private static bool clearRemoteNotificationsAfterInit = false;
@@ -404,8 +405,8 @@ namespace Spixi
 
         /* The tag of a call row. The sweep of message rows (clearNotifications, at each tick of the home page and when a chat is read) cancels only
          * rows without this tag. A missed call is not part of a backlog that the user has just seen, so its row stays until the user opens the row or
-         * the chat, or answers a call of that contact. The id is the one of the contact for calls (SNotificationPrefs.notificationIdFor), so "Missed
-         * call" takes the place of "Incoming call". */
+         * the chat, or until a later call with that contact ends without being missed. The id is the one of the contact for calls
+         * (SNotificationPrefs.notificationIdFor), so "Missed call" takes the place of "Incoming call". */
         public const string CALL_TAG = "spixi.call";
 
         /// <summary>Cancels the row of ONE chat, for example of a call that is over. clearNotifications would also take the message rows that the
@@ -672,7 +673,7 @@ namespace Spixi
                  * two of them must not run together, and two different pushes both come to this line. A busy lock means that another caller fetches
                  * the same mailbox: this push gets its row and nothing is lost.
                  * ⚠ Do not put a wait here. The SDK gives this callback 30 s (EXTERNAL_CALLBACKS_TIMEOUT), and it sets "show" before it calls: when
-                 * we are late it posts its own row beside ours. The fetch is HTTP and can take a large part of that time already.
+                 * we are late it posts its own row beside ours. The fetch is HTTP, and one request alone can already take longer than that time.
                  * ⚠ TryEnter with THREE arguments: it sets the flag inside the call. The form with two sets it after the return, and an exception
                  * between the two would hold the lock for the life of the process. */
                 if (SPIXI.Meta.Node.fetchMayBegin())
@@ -717,8 +718,7 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                /* Not the exception itself: this code handles the address of the sender, and IXICore.Address puts the text that it was given into its
-                 * message. The log gets the type and a cleaned text. */
+                /* Never log the exception itself here: only its type and the text that SPIXI.Utils.logSafe gives. */
                 Logging.error("Exception occured in decidePush (" + where + "): "
                     + ex.GetType().Name + ": " + SPIXI.Utils.logSafe(ex.Message));
             }
@@ -762,7 +762,7 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                /* Not the exception itself: `fa` comes from outside, and IXICore.Address puts the text that it was given into its message. */
+                /* Never log the exception itself here: only its type and the text that SPIXI.Utils.logSafe gives. */
                 Logging.error("postOurPushRow failed, the raw push is kept: " + ex.GetType().Name + ": " + SPIXI.Utils.logSafe(ex.Message));
                 return false;
             }

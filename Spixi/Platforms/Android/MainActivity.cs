@@ -473,8 +473,8 @@ public class MainActivity : MauiAppCompatActivity
     }
 
     /* The question for the fingerprint or the pattern of a held lock starts here, not in OnResume. It needs a host that is RESUMED
-     * (androidx.biometric commits a fragment, the device credential opens an activity of its own), and only OnPostResume comes after the lifecycle is
-     * RESUMED.
+     * (androidx.biometric commits a fragment, the device credential opens an activity of its own). Inside OnPostResume the lifecycle may not say
+     * RESUMED yet; the work that is posted here runs after it does.
      * ⚠ View.Post always queues the work for a later message. MainThread.BeginInvokeOnMainThread does not: called on the main thread, it runs the
      * action at once, inside the resume. The `lifecycle=` word in the log must say RESUMED. */
     protected override void OnPostResume()
@@ -691,7 +691,8 @@ public class MainActivity : MauiAppCompatActivity
     {
         base.OnNewIntent(intent);
 
-        // No fixed wait: tryNavigateToChat opens the chat as soon as the app can show it, and tries again until then.
+        // No fixed wait: tryNavigateToChat asks HomePage at once, and tries again for some seconds while there is none. After that the timer of
+        // HomePage goes on.
         MainThread.BeginInvokeOnMainThread(() => handleNotificationIntent(intent));
 #if SPIXI_DEV_COEXIST
         readPerfB1Extra(intent);   // stores only, as in OnCreate
@@ -726,7 +727,7 @@ public class MainActivity : MauiAppCompatActivity
 #endif
 
     /* The tries of tryNavigateToChat: one each NOTIF_NAV_RETRY_MS, for at most NOTIF_NAV_MAX_MS (HomePage is not there yet, or a page lies over it).
-     * After that App.startingScreen still holds the chat, and HomePage opens it when it can. */
+     * After that App.startingScreen still holds the chat: HomePage opens it at its timer, or drops it when the contact stays unknown. */
     private const int NOTIF_NAV_RETRY_MS = 100;
     private const int NOTIF_NAV_MAX_MS = 5000;
 
@@ -777,8 +778,7 @@ public class MainActivity : MauiAppCompatActivity
             HomePage? home = HomePage.InstanceOrNull();
             if (home != null)
             {
-                // updateScreen() consumes App.startingScreen and performs the navigation.
-                // Called directly rather than waited for: same code path, no 1 Hz wait.
+                // updateScreen() reads App.startingScreen and opens the chat. Called here and not left to the timer: the same code path, no wait.
                 home.updateScreen();
                 return;
             }

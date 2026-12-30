@@ -82,9 +82,10 @@ public class MainApplication : MauiApplication
 		base.OnCreate();
 		SPIXI.P1Perf.cold(SPIXI.ColdMark.BaseOut);
 
-		/* The push handlers are attached HERE and not at the start of the node: Android runs Application.OnCreate before each receiver, service and
-		 * activity, so a push that wakes a closed Spixi finds them.
-		 * ⚠ AFTER base.OnCreate: the mute rules read the MAUI Preferences, which need the MAUI app, and a fault of the SDK must not stop the app from being
+		/* registerEarly stands HERE and not at the start of the node: Android runs Application.OnCreate before each receiver, service and activity, so the
+		 * consent gate of the push SDK is set before anything can start the SDK, and the handler of a tap is there. (A push for a closed app goes to
+		 * SNotificationServiceExtension, not to these handlers.)
+		 * ⚠ AFTER base.OnCreate: registerEarly reads the MAUI Preferences, which need the MAUI app, and a fault of the SDK must not stop the app from being
 		 * made. registerEarly catches its own exceptions, and the start of the node calls it again. */
 		try
 		{

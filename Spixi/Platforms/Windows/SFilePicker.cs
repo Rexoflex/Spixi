@@ -225,8 +225,9 @@ namespace Spixi
             return outputStream.ToArray();
         }
 
-        // ── the classic Win32 open dialog ─────────────────────────────────── For a process that runs as administrator (see PickImageAsync):
-        // GetOpenFileNameW of comdlg32 needs no service. The path comes from the dialog of the system, never from a page.
+        // ── the classic Win32 open dialog ──
+        // For a process that runs as administrator: GetOpenFileNameW of comdlg32 needs no service. The path comes from the dialog of the system,
+        // never from a page.
 
         /* All the ways in which the picker can fail like that: COMException, UnauthorizedAccessException, or one of them inside another exception.
          * The log names the type.

@@ -13,7 +13,7 @@ namespace Spixi
      * type of an exception only. Never throws. */
     public static class SClipboardImage
     {
-        /** The answer "larger than the cap", without a buffer of that size: the caller compares the reference. */
+        /** The answer "larger than the cap": one fixed object, so the bytes that were read are not handed on. The caller compares the reference. */
         public static readonly byte[] TooBig = new byte[1];
 
         /* The clip (a uri and its type) is read on the calling thread, the stream of the image off the UI thread. */

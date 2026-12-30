@@ -312,8 +312,8 @@ namespace SPIXI.Lang
         public static string localizeHtml(Stream stream)
         {
             StreamReader sr = new StreamReader(stream);
-            /* A StringBuilder: the documents are more than a megabyte, and `lines += line` copies all of it again at each line. On Android each page
-             * comes this way, on the UI thread. */
+            /* A StringBuilder: a document can be a megabyte, and `lines += line` copies all of it again at each line. On Android each page comes this
+             * way, on the UI thread. */
             var lines = new System.Text.StringBuilder(
                 stream.CanSeek ? (int)Math.Min(stream.Length + (stream.Length / 4), int.MaxValue / 2) : 1 << 21);
             while (!sr.EndOfStream)

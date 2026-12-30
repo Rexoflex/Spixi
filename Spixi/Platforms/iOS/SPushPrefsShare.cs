@@ -17,7 +17,7 @@ namespace Spixi
     ///
     /// When it is written:
     ///   · at each change of the switch for all notifications, of the one for the sender's name, and of a mute (the setters of
-    ///   <c>SNotificationPrefs</c>);
+    ///     <c>SNotificationPrefs</c>), and at each change of the list of declined senders (<c>SRequestIgnore</c>);
     ///   · at <c>App.OnSleep</c>, the last moment before a push can come while the app is not in front: names that changed since then are in it;
     ///   · NEVER while no wallet is loaded (the start, the retry and the lock page): the list of friends is empty then, and an empty store would take
     ///     the place of a good one;
@@ -25,9 +25,10 @@ namespace Spixi
     ///     (<see cref="setAccountDeleted"/>), until an account is there again.
     /// Before the first write there is no store, and the extension shows the push.
     ///
-    /// What is in it: <c>muted</c> has only genuine 1:1 contacts, by the test of <c>shouldDisplayRawPush</c>. A push for a message in a group names
-    /// the sender and not the group, so a muted contact is silent there too. Names come from <c>displayNameFor</c> and are written ONLY while the
-    /// switch for the sender's name is on. No text of a message and no key. The file is left out of the backup of the phone.
+    /// What is in it: <c>muted</c> has the genuine 1:1 contacts that are muted, by the test of <c>shouldDisplayRawPush</c>, and the senders whose
+    /// request the user has declined; never a group or a bot. A push for a message in a group names the sender and not the group, so a muted contact
+    /// is silent there too. Names come from <c>displayNameFor</c> and are written ONLY while the switch for the sender's name is on. No text of a
+    /// message and no key. The file is left out of the backup of the phone.
     /// The write (build, serialize, temp file, move) runs under ONE lock, so that a slow older write cannot take the place of a newer one, and the
     /// move is one step, so that the extension never reads half a file. Never throws. Never logs an address.
     /// </summary>

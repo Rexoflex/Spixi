@@ -1,25 +1,28 @@
-// THE FILE MOVES OF AN ACCOUNT RESTORE, ALL OR NOTHING. A restore can only end in two states: everything moved, or nothing changed. 1. plan()  — the
-//   targets (Acc tree, account.ixi, the own avatar, wallet.ixi) from the folder of the unpacked backup. 2. apply() — first it checks everything. A
-//   wallet file that is there is a CONFLICT: nothing is touched, and the caller says that an account exists already. Every other old target is PARKED
-//   in a stash folder, not deleted, so that a failure can put it back. Then the moves run in order; an error moves everything back in reverse order.
+// THE FILE MOVES OF AN ACCOUNT RESTORE, ALL OR NOTHING. A restore ends with everything moved or with nothing changed; when a step back fails too, it
+// ends with Failed / "RollbackIncomplete", and the stash is kept.
+//   1. plan()  — the targets (Acc tree, account.ixi, the own avatar, wallet.ixi) from the folder of the unpacked backup.
+//   2. apply() — first it checks everything. A wallet file that is there is a CONFLICT: nothing is touched, and the caller says that an account
+//      exists already. Every other old target is PARKED in a stash folder, not deleted, so that a failure can put it back. Then the moves run in
+//      order; an error moves everything back in reverse order.
 // The own avatar comes ONLY from the entry `own_avatar.jpg`, where BackupPage packs it. The `avatar.jpg` of an older backup can be of another account
-//   and is never read: Core gives the own avatar to other people.
+// and is never read: Core gives the own avatar to other people.
 // An entry that is NOT in the backup still parks its old target: the restored account must not inherit the Acc, the account.ixi or the avatar of
 // another one. The check asks for the KIND too: a file for a file, a folder for a folder ("BadEntry").
-// The stash is deleted only when every step back worked. Else it is KEPT, and the result is Failed / "RollbackIncomplete"; a later restore or the
-//   wipe of the account clears it.
+// THE STASH. After a failure it is deleted only when every step back worked. The wipe of the account deletes a kept one; a later restore deletes it
+// only without keepStash.
 // Done means "the files are in place" and nothing more: what the caller does after it is not taken back by this class
 // (LaunchPage.restoreAccountFile). With keepStash (the switch S20G) a restore NEVER deletes the contact list that it replaces: apply() deletes only
 // an EMPTY stash, and after Done the caller renames a full one to `restore-previous/<yyyyMMdd-HHmmss>` in the user folder (keepPrevious). The parked
 // entries keep their own names there, so that the list can be put back by hand. The wipe of the account deletes these folders
 // (S20GRules.keptFolders).
 // All kept lists have ONE fixed parent, `restore-previous/`: the backup rules of Android, iOS and Mac leave out that one folder (Android's rules know
-//   no wildcards). A stash from before that cannot be kept (a file in use, a folder that cannot be read) does not stop the restore:
-//   S20GRules.chooseStash gives a new one in that folder. A wallet file is replaced only when the caller has ASKED the user (plan replaceWallet); for
-//   every other caller it is a conflict. The old file is COPIED whole into the stash before anything moves, and the new one takes its place LAST, by
-//   one rename: at every moment wallet.ixi is the old file or the new one, and until the rename nothing is final. A run that ended before that rename
-//   is taken back at the next start page (undoInterrupted). Nothing here deletes the old wallet. System.IO only, no MAUI and no Core: the tests run
-//   it on a real folder (scripts/csh/S15RestoreTests.cs).
+// no wildcards). A stash from before that cannot be kept (a file in use, a folder that cannot be read) does not stop the restore:
+// S20GRules.chooseStash gives a new one in that folder.
+// THE WALLET FILE is replaced only when the caller has ASKED the user (plan replaceWallet); for every other caller it is a conflict. The old file is
+// COPIED whole into the stash before anything moves, and the new one takes its place LAST, by one rename: at every moment wallet.ixi is the old file
+// or the new one, and until the rename nothing is final. A run that ended before that rename is taken back at the next start page (undoInterrupted).
+// Nothing here deletes the old wallet.
+// System.IO only, no MAUI and no Core: the tests run it on a real folder (scripts/csh/S15RestoreTests.cs).
 // The caller logs the TYPE of an exception only: a path holds the address.
 using System;
 using System.Collections.Generic;

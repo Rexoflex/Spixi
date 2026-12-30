@@ -150,7 +150,7 @@ public partial class App : MauiWinUIApplication
             }
 
             // Store the size for the next start, ONLY in the state Restored. A MINIMIZED window reports the size of its caption, and a MAXIMIZED one
-            // the whole screen. Maximized is a flag of its own; Minimized changes nothing.
+            // the work area. Maximized is a flag of its own; Minimized changes nothing.
             int lastSavedW = width, lastSavedH = height;
             bool lastSavedMax = wasMaximized;
             appWindow.Changed += (sender, args) =>
@@ -207,7 +207,6 @@ public partial class App : MauiWinUIApplication
 
         SpixiLocalization.addCustomString("Platform", "Xamarin-WPF");
     }
-
 
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 

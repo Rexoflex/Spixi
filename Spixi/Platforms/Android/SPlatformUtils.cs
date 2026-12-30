@@ -60,7 +60,7 @@ namespace Spixi
                 // The application object is not ready. The Activity is the only fallback.
             }
             /* `MainActivity.Instance` is null before its OnCreate, though its type does not say so. An exception with a clear text is better than a
-             * null context for the caller; the callers catch and log. */
+             * null context for the caller; each caller, or the one above it, catches. */
             if (ctx == null)
             {
                 Android.Content.Context? act = MainActivity.Instance;
@@ -383,7 +383,8 @@ namespace Spixi
             }
             catch (Exception e)
             {
-                /* SetDataSource or Prepare threw: the player is released here, the descriptor in the finally. */
+                /* The sound did not begin: OpenFd (a missing file), SetDataSource, Prepare or Start threw. A player that was made is released here,
+                 * the descriptor in the finally. */
                 bool firstMiss = !isMissing(filePath);
                 markMissing(filePath);
                 /* warn, not trace: the log level of the app drops trace. One line for each file, because the miss is noted. */
@@ -540,7 +541,8 @@ namespace Spixi
 
             if (rootView != null)
             {
-                // The background behind all pages. It has the colour of the redesigned pages (getSurfaceColorString), not the blue of the start.
+                // The background behind all pages: surfaceColor, or the colour of the theme for a screen (getSurfaceColorString), not the blue of the
+                // start.
                 rootView.SetBackgroundColor(bgColor);
             }
 

@@ -48,7 +48,7 @@ namespace Spixi
 
         }
 
-        // Windows shows no notification of ours. `kind` ("message" or "call") is for Android.
+        // Windows shows no notification of ours, so `kind` is not used here.
         public static void showLocalNotification(int messageId, string title, string message, string data, bool alert, int unreadCount, string kind = "message", int chatUnread = 0)
         {
 

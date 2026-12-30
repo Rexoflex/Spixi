@@ -224,7 +224,7 @@ static class Bench
     /* the steps of SettingsPage.wipeEverything that touch Core, in their order */
     static long wipe()
     {
-        NetworkUtils.isolate();   // Core's own 1 s of a rest is not this batch
+        NetworkClientManager.pause(); StreamClientManager.pause();
         long ms = shutdown();
         PendingTransactions.clear(); Node.storage.stopStorage(); Node.activityStorage.stopStorage(); Node.storage.deleteData(); Node.activityStorage.deleteData(); Node.tiv.clearCache();
         var l = IxianHandler.localStorage; l.deleteAllAvatars(); l.deleteAccountFile(); l.deleteAllDownloads();

@@ -14185,7 +14185,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ #438 audit MAJOR-3: showPrivacyShield is ADDITIVE. It used to early-return once anything was shielded, so it never covered a surface created AFTER the first call — OnSleep shields, a call RINGS while backgrounded and takes CallPage\'s modal fallback (which lands ABOVE the page-tree grids), and the resume added nothing: the caller\'s name and photo on an unauthenticated device, the exact exposure class this row exists to close');
   ok(/ZIndex = \(CallPage\.Z_CALL_SURFACE \* 2\) - 1,/.test(scp438),
     '★ #438 Z-ORDER: the shield sits ABOVE the native call surface and BELOW the lock\'s own stage. A ring showing the caller\'s name and photo is content too — #272 ruled the lock outranks the call surface and the shield inherits that ruling');
-  ok(/foreach \(Page m in nav\.Navigation\.ModalStack\)/.test(scp438),
+  ok(/foreach \(Page page in pagesOnScreen\(nav\.Navigation\)\)/.test(scp438) && /nav\.NavigationStack\.LastOrDefault\(\), oh \}\.Concat\(nav\.ModalStack\)/.test(scp438),   /* re-based (revfix15, P187): one list of the pages, for the opaque cover and for the keys */
     '★ #438: EVERY resume shape, not just Chats. An open conversation is an overlay inside the same host grid, but the ModalStack sits ABOVE the page tree — a page-grid cover can never reach it, so the top modal is shielded too');
   ok(/hidePrivacyShield\(\);\s*\n(?:\s*\/\/[^\n]*\n)*\s*try \{ op\.target\.onPresentedInPlace\(\); \}/.test(scp438)   /* the uncover stands just before the in-place hook (comment lines between are skipped) */
     && /PushModalAsync\(op\.target, Config\.defaultXamarinAnimations\);\s*\n\s*hidePrivacyShield\(\);/.test(scp438),
@@ -15002,7 +15002,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const expected = [
       '{',
       'if (!uiReady || !pageVisible || authAttempted)', '{', 'return;', '}',
-      'if (Device.RuntimePlatform == Device.WinUI)', '{', 'return;', '}',
+      /* revfix15 (P187): + one statement on Windows, where no prompt comes: the password field takes the keys (it opens no prompt and unlocks nothing) */
+      'if (Device.RuntimePlatform == Device.WinUI)', '{', 'syncKeyCover(true);', 'return;', '}',
       'if (authDeferred)', '{', 'return;', '}',
       'authAttempted = true;',
       /* ★ lockb re-base (2026-11-23, after a look at `git diff 462ba3e4 -- Spixi/Pages/Launch/LockPage.xaml.cs`): + EXACTLY these three statements (R2: the pause lock's hold push at the
@@ -18980,7 +18981,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     ok((w.match(/try \{ /g) || []).length >= 14,
       'C1 (loop r1 MINOR-2): every destructive call sits under its OWN try — one open file cannot skip the friend list');
     ok(/NetworkUtils\.resumeNetworkOperations\(\);/.test(readFileSync(join(root, 'Spixi/Meta/Node.cs'), 'utf8')),
-      '★★ C1 (loop r1 MAJOR-1): connectToNetwork HEALS the isolate() pause latch — isolate() pauses the three static managers and nothing ever resumed them, so an in-process create/restore after a wipe spun on `paused` forever (F-3\'s third mechanism)');
+      '★★ C1 (loop r1 MAJOR-1): connectToNetwork resumes the client managers that Delete account pauses, so a create or a restore in the same process connects');
     ok(!/onDeleteWallet\(object sender/.test(spC) && !/private void deleteWalletWork\(\)/.test(spC)
       && /current_url\.Equals\("ixian:deletea", StringComparison\.Ordinal\)\s*\|\| current_url\.Equals\("ixian:delete", StringComparison\.Ordinal\)/.test(spC),
       '★ C2 (#545): the delete-WALLET route is RETIRED (onDeleteWallet / deleteWalletWork gone); an old shell\'s ixian:delete maps to the SAME full wipe behind the same auth gate');
@@ -19080,7 +19081,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     '★★ D1 (#549) Android: the sweep enumerates the ACTIVE rows and cancels only the untagged ones — a tagged call row (the missed call) stays on the shade');
   ok(/manager\.Notify\(CALL_TAG, messageId, notification\);/.test(andD) && /manager\.Cancel\(CALL_TAG, messageId\);/.test(andD) && /public const string CALL_TAG = "spixi\.call";/.test(andD),
     '★ D1 Android: call rows post under the CALL_TAG; cancelNotification reaches both the tagged and the untagged id (the id scheme — CRC32 of the address, NOTIF-4 — is unchanged, so the missed row still REPLACES the incoming one)');
-  ok(/string identifier = \(kind == "call" \? CALL_PREFIX : ""\) \+ messageId\.ToString\(\);/.test(iosD) && /if \(id\.Length > 0 && !id\.StartsWith\(CALL_PREFIX, StringComparison\.Ordinal\)\)/.test(iosD) && /RemoveDeliveredNotifications\(ids\.ToArray\(\)\)/.test(iosD)
+  ok(/string identifier = \(kind == "call" \? CALL_PREFIX : ""\) \+ messageId\.ToString\(\);/.test(iosD) && /if \(id\.Length > 0 && SPIXI\.Meta\.SNotificationPrefs\.rowGoes\(id\.StartsWith\(CALL_PREFIX, StringComparison\.Ordinal\), /.test(iosD) /* re-based (revfix15, P187): the rule of the row decides, a call row never goes */ && /RemoveDeliveredNotifications\(ids\.ToArray\(\)\)/.test(iosD)
     && (iosD.replace(/\/\/[^\n]*/g, '').match(/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/g) || []).length === 1 && /RemoveAllDeliveredNotifications\(\);/.test(iosD.slice(iosD.indexOf('public static void forgetAccount()'), iosD.indexOf('private static void setBadge(')))   // re-based (pushfix): only Delete account clears every row
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
     '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone from it — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
@@ -37327,7 +37328,8 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
   for (const [f, t] of csWalkAD.map((f) => [f, csAD(f)])) {
     for (const m of t.matchAll(/FriendList\.getUnreadMessageCount\(\)/g)) {
       const stmt = t.slice(t.lastIndexOf('\n', m.index) + 1, t.indexOf(';', m.index) + 1).trim();
-      const feedsShade = /SPushService\.clearNotifications\(FriendList\.getUnreadMessageCount\(\)\)/.test(stmt)
+      const feedsShade = /\bclearNotifications\(FriendList\.getUnreadMessageCount\(\)\)/.test(stmt)
+        || (f === 'Spixi/Meta/SNotificationPrefs.cs' && stmt.startsWith('if (pushedAt != null) unread = f == null ? FriendList.getUnreadMessageCount()') && /return SeenGate\.noticeGoes\([^;]*unread\);/.test(t.slice(m.index, m.index + 500)))   // revfix15 (P187): which rows of the shade go
         || (/int unreadCount = FriendList\.getUnreadMessageCount\(\);/.test(stmt) && /SPushService\.clearNotifications\(unreadCount\)/.test(t.slice(m.index, m.index + 200)) && !/setUnreadIndicator|sendUiCommand/.test(t.slice(m.index, m.index + 200)));
       if (!feedsShade) blindReads.push(f + ': ' + stmt);
     }
@@ -42747,6 +42749,7 @@ for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revf
 for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
 for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
+await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints

@@ -61,9 +61,9 @@ const BREAKS = [
   csh('p3', PF, 'the old file goes before ours is whole', 'File.Delete(fresh);', 'File.Delete(fresh); File.Delete(there);', t('pages')),
   csh('p4', PF, 'a start that ended in the middle stops the next one', '        File.Delete(fresh);\n', '', t('pages')),
   /* the Mac */
-  csh('m1', SG, 'an unread chat loses its notice', '(approved && unread == 0)', 'approved', t('mac')),
-  csh('m2', SG, 'a contact request loses its notice', '(approved && unread == 0)', 'unread == 0', t('mac')),
-  csh('m3', SG, 'a call row goes', '=> !call && (', '=> (', t('mac')),
+  csh('m1', SG, 'an unread chat loses its notice', '!call && unread == 0 && (', '!call && (', t('mac', 'RevFix15Tests.a_row_of_the_app_goes_when_its_own_chat_is_read', 'RevFix15Tests.a_row_of_the_push_provider_says_who_wrote_and_not_where', 'RevFix15Tests.a_row_whose_chat_is_not_known_goes_only_when_nothing_is_unread')),
+  csh('m2', SG, 'a contact request loses its notice', '(!known || approved)', '(!known || known)', t('mac', 'RevFix15Tests.a_row_of_the_app_goes_when_its_own_chat_is_read')),
+  csh('m3', SG, 'a call row goes', '=> !call && unread', '=> unread', t('mac')),
   /* the source text */
   pin('s1', SE, 'the answer for Node leaves the lock out', '!onTheScreen || !userCanLook || Spixi', '!onTheScreen || Spixi', { s1: ['away'] }),
   pin('s2', SE, 'the answer for Node is only the thread', 'bool sees = !away();', 'bool sees = true;', { s1: ['outside'] }),

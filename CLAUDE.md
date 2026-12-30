@@ -72,11 +72,11 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- `work/walkfix13` (#3501: photos by themselves; #3502: long menu) on `work/train13` (#3471: eleven batches on train 12). Walk owed: `docs/walk-walkfix13.md`.
-- Smoke: 8851 · CSH 1605 · C# code lines 69,058 · switches 78.
+- `work/scanfix` (#3521: shown name; #3523: text, chips) on `work/walkfix13` (#3501) on `work/train13`. Walks owed: `docs/walk-scanfix.md`, `docs/walk-walkfix13.md`.
+- Smoke: 8862 · CSH 1609 · C# code lines 69,069 · switches 78.
 - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: log.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.
-- Last (`docs/handoff-2026-12-…`): `30-walkfix13` · `30-train13` · `29-selector2`.
+- Last (`docs/handoff-2026-12-…`): `30-scanfix` · `30-walkfix13` · `30-train13`.
 - The main chat's rows up to 2766 are in `DECISIONS.md`, nine held out (#2846).

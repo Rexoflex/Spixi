@@ -3344,3 +3344,13 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | `desktop-anchors.js`: where the menu stands | none: inline position only | **ours, safe:** pin `pins-walkfix13/a-menu` |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session scanfix (`scanfix`, #3521–#3523) — one rule for the shown name of a contact; the text size, the chips, the read of a picked file (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `realNick` in the components and pages | none: the name goes to `textContent` and `aria-label` as before; the address that is paid, sent or copied is not touched | **ours, safe:** only toward less; pins `pins-scanfix/a-names` N1 to N6 |
+| `MemberNameRule.shown` in the native questions, the payment question, a notice | none: what remains of a nickname goes through the cleaners of before (`SafetyRules.dialogName`, `SPayments.displayName`, `FileRowRules.sanitizeMemberName`); the address line of a payment question stays | **ours, safe:** csh `ScanfixTests`; pin `pins-scanfix/c-cs` |
+| `clampTextScale`, `isUnreadChat` | the EXISTING key `spixi.chat.textscale`, its range as in the chat | **ours, safe:** pin `pins-scanfix/b-small` T1, T2, U1 |
+| `AuditRules.readAll` | the same file that the user picked, the same temp file | **ours, safe:** csh `sf_a_picked_file_is_read_whole` |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

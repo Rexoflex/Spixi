@@ -1549,3 +1549,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3501 | The automatic download of photos asks its own setting only; "Load pictures and GIFs" is about pictures from the web; a new or restored account starts with both off. |
 | #3502 | Computer: the menu of a message taller than the window stands beside the three dots or the pointer; everything else as before. |
 | #3503 | The review. |
+
+### One rule for the shown name, three small points (`scanfix`, 2026-12-30, #3521–#3524, L494, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3521 | `realNick` (pages) and `MemberNameRule.shown` (C#) say which text may stand as the name of a contact; without one: his own address, cut in the middle. |
+| #3522 | A room row has a sender only with a real name; a payment joins its contact by the address, or by the nickname of one person. |
+| #3523 | Text size 12 to 24 px everywhere; the chips "Unread", "Groups", "Agents" count what the list marks as unread, muted chats too; a picked file is read to its end. |
+| #3524 | The review. |

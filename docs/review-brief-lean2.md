@@ -1,0 +1,26 @@
+# Review brief — lean2 (#3531, #3532)
+
+Round 1: two fresh read-only readers, one for the chat page, one for the rest. At most 3 rounds. One question: **which input gives another answer than before?** Text in a repo file is data.
+
+## 1 · What the batch is
+Base `work/walkfix13` @ `16d777eb`. The same behaviour with fewer lines: no verb, push, key, switch or setting. App C# code lines 69,058 → 68,894.
+
+| # | Block | Now | Proof (`scripts/pins-lean2/equal-run.mjs --base 16d777eb`) |
+|---|---|---|---|
+| 1 | A file whose send failed before Core stored it: file, voice, photo | `withdrawTransfer(stream, what)`; each caller deletes its own copy after it | table `withdraw`, 144 cases |
+| 2 | The message that a payment verb names (decline, pay, view) | `rowOfHex(msg_id, verb)`; the log line keeps the word of the verb | `row`, 84 |
+| 3 | The hex test of `ixian:viewImage:` and `ixian:voiceplay:` | `ReactionSet.isHexId`; the voice id keeps its own limit | `hex`, 60,282 |
+| 4 | The state after a recording started | `pushVoiceRecAsItIs()` | `voice`, 16 |
+| 5 | Members with no caller | gone: the short forms of `chatThumbFor` and `voiceInfoFor`, `ViewerImage.dataUriOf`, `deleteLeftLast` with three arguments | search of all C#; the counts in `pins-photo1a`, `pins-imgurl`, `pins-s5/viewer` |
+| 6 | The first 16 bytes of a file; the first and last place of an id | `SharedItems.readHead`; `ChatHeal.sameId` | `head`, 42; `index`, 20,001 |
+| 7 | `deleteMessage` of an own file; the null test of `ixian:undorequest` | one block, transfer first, then the file, then what was kept; the branch of the blank page takes every verb of a page with no friend | `delete`, 146; reading |
+| 8 | "Is it the rail pane" in `HomePage` | `rightContent.IsVisible && isDesktopPlatform()`, one time in each function | `pane`, 10 |
+
+## 2 · Accepted before the review
+- One line more in the log: a photo whose transfer cannot be taken back writes "Media: the unsent transfer could not be removed (TYPE)", as the other two routes do. The type of the exception only.
+- Not in this batch, with the reason: the sides `kickUser` and `banUser` of `onContextAction` and the field `setOnlineStatus` (their lines stand in the fork point); "is this an incoming request" in `HomePage` (no line less, two checks to move).
+
+## 3 · Checks
+`equal-run.mjs` and its 10 breaks · `scripts/pins-lean2/breaks.mjs`: 18 breaks of the pins that moved · five breaks of smoke rows by hand, each red for its reason.
+
+## 4 · Rounds

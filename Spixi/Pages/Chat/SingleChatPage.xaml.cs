@@ -1412,8 +1412,8 @@ namespace SPIXI
         }
 
         /** The message of the open channel that a payment verb names by its id. Null when this
-         *  channel does not hold it, or when the id is malformed (stringToHash throws: one log
-         *  line that begins with `verb`). */
+         *  channel does not hold it, or when the lookup throws (a malformed id, no message list):
+         *  then one log line that begins with `verb`. */
         private FriendMessage? rowOfHex(string msg_id, string verb)
         {
             try
@@ -4843,10 +4843,10 @@ namespace SPIXI
                     break;
 
                 case "deleteMessage":
-                    // With my OWN file goes, in this order: the outgoing transfer in memory (or the
-                    // deleted offer would still serve a late Accept until the app starts again), my
-                    // durable Sent/ copy (only a path under Sent/), and what was kept from that copy
-                    // (in a bot room the delete waits for the echo of the server).
+                    // With my OWN file goes, at once and in this order: the outgoing transfer in memory
+                    // (or the deleted offer would still serve a late Accept until the app starts again),
+                    // my durable Sent/ copy (only a path under Sent/), and what was kept from that copy.
+                    // In a bot room only the ROW waits, for the echo of the server.
                     {
                         FriendMessage del_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
                         if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender)
@@ -8349,9 +8349,9 @@ namespace SPIXI
                 modalOpen: rootNav == null || rootNav.ModalStack.Count > 0);
         }
 
-        /** The answer to a refused recorder verb, and to a start: the state as it is NOW. This chat is
-         *  recording → "recording", a kept clip → "stopped", else "idle". It takes nothing from
-         *  the recorder. */
+        /** Pushes the state as it is NOW (after a refused verb, a start that worked, an emptied
+         *  history): this chat is recording → "recording", a kept clip → "stopped", else "idle".
+         *  It takes nothing from the recorder. */
         internal void pushVoiceRecAsItIs()
         {
             int recNow = VoiceClips.recordingMs(this);

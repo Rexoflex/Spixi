@@ -7,7 +7,7 @@ The app must do on each platform what it did before.
 - `Spixi/Platforms/MacCatalyst/SAudioPlayer.cs`, `SClipboardImage.cs`, `SThumbnail.cs` are gone.
 - `Spixi/Spixi.csproj`, target `SpixiMacUsesAppleWebViewHandler`: three lines more; its comment says what the target does. The target keeps its name, because the security records name it.
 - The three files of `Spixi/Platforms/iOS`: one comment line at the head.
-- `scripts/lib/mac-uses-phone-file.mjs`: "the Mac compiles the iPhone file" for the checks. Checks that use it: four smoke rows, `pins-hk1/a-thumb-type`, `pins-s5/viewer`, `pins-s7/cs`, `pins-s9/a1-wiring`, `pins-revfix12/a-cs`, `pins-imgurl/a-handler`. `pins-macsign/a-sign` holds a new hash of the project file.
+- `scripts/lib/mac-uses-phone-file.mjs`: "the Mac compiles the iPhone file" for the checks. Checks that use it: four smoke rows, `pins-hk1/a-thumb-type`, `pins-s5/viewer`, `pins-s7/cs`, `pins-s9/a1-wiring`, `pins-revfix12/a-cs`, `pins-imgurl/a-handler`. `pins-macsign/a-sign` holds a new hash of the project file; `pins-fixb5/f-opus-managed` counts eight files with an Opus coder.
 
 ## 2 · The proofs
 | Claim | Proof |
@@ -32,4 +32,4 @@ One round, one fresh read-only reader: **0 MAJOR, 2 MINOR, 3 NIT. Nothing was fo
 - MINOR, mended: two counts of row 3541 in the wrong order; packet P103 counted the old files.
 - NIT, mended: the helper says now that it does not see a `Remove` (the hash in `pins-macsign/a-sign` does); the check in `pins-s7/cs` prints the Mac part of its reason; the count in the lesson.
 
-The mends are words and one more name in a printed text; no second round was run over them. Cost: 185,818 sub-agent tokens.
+The mends are words and one more name in a printed text; no second round was run over them. After the round the full smoke showed one more reader, a count of files in `pins-fixb5/f-opus-managed` (at least nine, now eight); no reader has read that mend; two breaks of it are red for their reason. Cost: 185,818 sub-agent tokens.

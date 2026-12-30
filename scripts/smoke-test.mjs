@@ -26201,7 +26201,7 @@ console.log('Session I ③: the premium pass token batch');
   ok(/box-shadow: var\(--bubble-elevation\);/.test(bub) && /box-shadow: inset 0 0 0 1px var\(--border-bubble-received\), inset 0 0 0 1px var\(--outline-hairline\), inset 0 1px 0 var\(--highlight-top\), var\(--bubble-elevation\);/.test(bub) && !/--bubble-elevation: none/.test(tok),
     '★ 1c (+ #989): the lift rides the bubble (sent) and rides BESIDE the #427 hairline hook and the #989 dark edge pair (received) — the hook is intact, and the token is never `none` (a shadow list with `none` in it is invalid CSS)');
   /* 1d = A #2160C2, reversible */
-  ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /was #1956b2/.test(rdF('src/styles/tokens.css')),
+  ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /#1956b2 is the next stronger step/.test(rdF('src/styles/tokens.css')),
     '★ 1d = A: sent blue #2160C2 in both tokens (white text 5.97:1, meta 5.05:1), #1956b2 kept in the comments as the reversal (#735⑥ "reversibly")');
   /* 1e = (a′) Roboto tuned */
   ok(val('bubble-tracking') === '-0.2px' && /letter-spacing: var\(--bubble-tracking, var\(--tracking-body-md\)\);/.test(bub) && /--bubble-meta-weight: var\(--font-weight-medium, 500\);/.test(light),
@@ -27915,8 +27915,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && selLight.length === 1 && selLight[0].value === 'var(--surface-action-default)'
        && tickDark.length === 1 && tickDark[0].value === 'var(--neutral-10)'
        && tickLight.length === 1 && tickLight[0].value === 'var(--neutral-10)'
-       && /the recorded 3\.82:1 was measured against pure #ffffff/.test(tok5)
-       && /--icon-select-check = --neutral-10 #f9fafb, which measures 3\.66:1/.test(tok5)
+       && /the tick --icon-select-check \(#f9fafb\) reads 3\.66:1 on it/.test(tok5)
        && !/#507af9 holds a white tick at 3\.82:1/.test(tok5),
       '★ #46 r2 C1 (④): the selected-message disc and its tick are pinned TOGETHER WITH THEIR MEASUREMENT — dark --surface-select-check = --primary-500 (#507af9) under --icon-select-check = --neutral-10 (#f9fafb) = 3.66:1, over the 3:1 non-text floor. The recorded 3.82:1 was measured against pure #ffffff, an ink that does not paint here; the corrected number is in the token comment and in this suite\'s tick pin, and both are asserted here so the next drift cannot leave one of the three behind. Light is the action blue under the same white, 6.68:1');
 

@@ -28,7 +28,7 @@
 - **Values made again, no rule changed:** 21 Developer rows, the hashes of eight files, the fingerprints of the photo rows.
 
 ## 3 · Review
-@@REVIEW@@
+Three rounds, four fresh read-only readers; 0 MAJOR in the code in any round. Round 1: (a) the joins and the small commits: 0 MAJOR, 0 MINOR, 3 NIT, mended. (b) values, records, walk, script: 1 MAJOR (the records dropped two older walk sheets without a word; both were walked and merged, and the log says so now), 7 MINOR, 7 NIT, mended. Round 2, what changed and the whole walk once more: 0 MAJOR, 3 MINOR, 6 NIT, mended. Round 3, over those mends only: 0 MAJOR, 2 MINOR (the order of the words in BAR step 6 and ACC-1 step 1), 1 NIT; mended in the words of the reader, and no reader read these three places again. So: clean for the code, not claimed for the walk sheet. Cost: 909,013 sub-agent tokens (the target was 0.9 million).
 
 ## 4 · For whoever comes next
 - A new Developer row goes behind `avatarheal`; `SpixiFlags.cs` has one line of room under its limit of 1,500.

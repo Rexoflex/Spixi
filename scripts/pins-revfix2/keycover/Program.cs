@@ -169,6 +169,8 @@ namespace SPIXI
             // a Settings lock that came as a modal page, and the app lock loads over it
             w = World(); op = w.Stage("settings"); web = Push(op.target); web.Page = true; w.CoverDown(); syncKeyCover(true); bool own = Types() == "modal.web"; w.Stage("lock"); syncKeyCover();
             Is("32 a modal lock below a lock that loads: nobody types; the lock below is covered", !win || (own && Types() == "-" && !CanTake(web)));
+            activePreload = null; syncKeyCover();
+            Is("33 the upper one goes: the lock below has the caret again, the pages stay covered", !win || (Types() == "modal.web" && w.Covered(w.home, w.chat, w.spare)));
             Console.WriteLine("KEYCOVER pass=" + pass + " fail=" + fail);
             return fail == 0 ? 0 : 1;
         }

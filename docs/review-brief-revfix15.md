@@ -11,7 +11,7 @@ Fresh, read-only readers; round 1 two on disjoint scopes, later rounds one over 
 | 4 · The name rule in every private group | `SMemberName.cs`, `MemberNameRule.cs`; three callers in `HomePage.xaml.cs` and `Node.cs` | #3494 |
 | 5 · The declined app invites are local only | `SAppDeclines.cs`, a comment in `SPeerRows.cs` | #3494 |
 | 6 · The message that declines a call waits like a typed one | `VoIPManager.cs` | #3494 |
-| Tests | csh `RevFix15Tests` (+7) and one row in `PeerRowsTests`; `scripts/pins-revfix15/` (8 rows, `breaks.mjs`, `wipe-net-run.mjs` with the real Ixian-Core); `pins-revfix2/keycover-run.mjs` with 33 rows on each platform | |
+| Tests | csh `RevFix15Tests` (+7) and one row in `PeerRowsTests`; `scripts/pins-revfix15/` (8 rows, `breaks.mjs`, `wipe-net-run.mjs` with the real Ixian-Core); `pins-revfix2/keycover-run.mjs` with 34 rows on each platform | |
 | Re-based, no rule given up | rows of `pins-ag4`, `ag1`, `avatarheal`, `clean1`, `dt1`, `revfix2`, `revfix6`, `revfix12`, `revfix14`, `lockb`, `defaultsb`, `pushoff` and four inline rows of the smoke | |
 
 ## 2 · Accepted before the review

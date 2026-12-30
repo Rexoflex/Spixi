@@ -78,7 +78,7 @@ You need: Windows, A52s (on the USB cable).
    **A52s:** In SpixiProbe: **Contacts** › **Add contact** › **Scan QR code**, scan the code, tap **Send request**.
    **Windows:** Accept the request of **Old One**.
    **A52s:** Open the chat with Windows and send **old 1**.
-   **Windows:** In **Chats** click the plus button › **Create group**. Choose **Old One** and the test account of the A52s, click **Next**, type the name **Voice 15** and click **Create group**.
+   **Windows:** In **Chats** click the button **New chat** (a speech bubble with a plus, at the top right) › **Create group**. Choose **Old One** and the test account of the A52s, click **Next**, type the name **Voice 15** and click **Create group**.
    **A52s:** In SpixiProbe open the group **Voice 15**. Tap the microphone. A sheet **Send voice messages** can come: tap **Continue**, and allow the microphone in the window of Android, then tap the microphone again if nothing records. Say some words for 5 seconds and tap the send button (the same round button, now an arrow).
    You should see: **old 1** stands in the chat, and the voice message stands in the group.
    If it is different: The group does not come to SpixiProbe: skip the voice message; **voice=0** is right in step 3 then.

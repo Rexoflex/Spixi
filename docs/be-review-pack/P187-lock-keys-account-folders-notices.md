@@ -43,15 +43,15 @@ The three folders themselves stay (empty). After the node has stopped and the co
 `clearNotificationsAfterInit` asks the same rule. Delete account still takes every row. Android is unchanged.
 
 ## 4 · Small ones
-- **Names:** in every private group, one that hides its members too, a name with the shape of an address counts as "no name" (P163). The name of an own contact has the rule too in the chats list, on a reaction and in a file notification. In a group that hides its members the row says "Hidden member", the chats list and a reaction show no name. A bot room is unchanged.
+- **Names:** in every private group, one that hides its members too, a name with the shape of an address counts as "no name" (P163). The name of an own contact has the rule too in the chats list, on a reaction and in a file notification. In a group that hides its members the row says "Hidden member", the chats list and a reaction show no name. The names that the list of a bot room gives are unchanged.
 - **Declined app invites** stand in the file that no system backup takes (`localonly.json`), like the joins and the played voice messages. The list of an older version moves there at the first read; its preference goes only after the file is written.
 - **A call that is declined with a message:** the call is declined at once. The message waits with the others while an agent works on that thread (`SAgentWork.hold`, P178), as a typed one does.
 
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |
 |---|---|---|
-| A key reaches a page under the lock | every page on the screen is out of the key focus, also while the lock loads; the list of the pages is the one of the opaque cover | `pins-revfix2/keycover-run.mjs` (the real file over stand-ins, 33 rows on each platform); pins `pins-revfix15` k1, k2. OWED: walk KEYS-LOCK |
-| The lock is up and has no caret | the four moments above | rows 22 to 32 there. OWED: walk KEYS-LOCK |
+| A key reaches a page under the lock | every page on the screen is out of the key focus, also while the lock loads; the list of the pages is the one of the opaque cover | `pins-revfix2/keycover-run.mjs` (the real file over stand-ins, 34 rows on each platform); pins `pins-revfix15` k1, k2. OWED: walk KEYS-LOCK |
+| The lock is up and has no caret | the four moments above | rows 22 to 33 there. OWED: walk KEYS-LOCK |
 | The focus jumps away while the user types in the lock or in a page | nothing moves when no lock is up; `again` only at two moments; an open alert is left alone | rows 25 to 28 |
 | Delete account takes what must stay | three names, only below the user folder, no link followed; downloads and the other steps as before | csh `the_three_folders_are_emptied_and_nothing_beside_them` |
 | One held file stops the wipe | each entry alone; each step in its own try | csh `one_folder_that_fails_stops_no_other_one` |

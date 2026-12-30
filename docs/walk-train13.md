@@ -289,7 +289,7 @@ You need: Windows, A52s.
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step start
    ```
    You should see: The line `spixiUserFolder = SpixiWalkT13A`. Then the welcome screen of Spixi.
-   If it is different: Red text: do what it says. It says N/A: run the line of this card with `-Step start`, then go on with Part 4. Your test account opens: close Spixi, do the last step of ACC-3 and tell the main chat.
+   If it is different: Red text: do what it says. It says N/A: run the line of this step with `-Step start` and go on with Part 4; your test account opens, that is right, and no put back is needed. No red text, but your test account opens: close Spixi, do the last step of ACC-3 and tell the main chat.
 2. **Windows:** Click **Create new account**. Name AH Walk, a photo that you know again (photo 1), password P1 (10 characters or more: write it down). Click **Create my account**.
    You should see: AH Walk opens.
 3. **Windows:** Go to **Account** › **My address**: the QR code shows.
@@ -460,7 +460,7 @@ You need: Windows, A52s, Ubuntu on the PC.
    You should see: The list goes up, and the messages of that thread come up a little into their place. The back button closes only the list. You are still in the chat.
 5. **A52s:** Tap the name, then **Main chat**. Go up to the start of the chat.
    You should see: The card about encryption is there, as before.
-6. **Windows:** Open the chat of the agent and click the name. Click **Main chat**. Click the name again, then click a message beside the card. The keys need the main chat and two threads here too. It has fewer: click **New thread**, write a word and send it, until there are two. Then go to **Main chat**. Press the Tab key until the name has a blue frame, then the Enter key, the arrow down key two times, then the Enter key.
+6. **Windows:** Open the chat of the agent and click the name. The list needs the main chat and two threads here too. It has fewer: click **New thread**, write a word and send it, then click the name again, until there are two. Click **Main chat**. Click the name again, then click a message beside the card. Press the Tab key until the name has a blue frame, then the Enter key, the arrow down key two times, then the Enter key.
    You should see: A card with round corners under the name. The chat beside it does not get dark. A click beside it closes it. With the keys: the frame starts on **Main chat** and goes down two rows. After Enter that thread is there and the frame is on the name.
 7. **Windows:** Make the window as narrow as it goes and click the name. Then make it wide. Go to **Chats** and click **Agents** over the list.
    You should see: The card has a small space on both sides, and no text is cut at its edge. In the wide window: the grey answers and the message field have one line on the left and on the right. The list shows the agent.
@@ -484,7 +484,7 @@ You need: A52s, Windows.
 
 1. **A52s:** Open a thread of the agent, not the main chat. Press the plus button, then **App invite**, and pick an app. Wait 10 seconds. Go back with the back button.
    You should see: The app opens. Then the same thread again. After about one second the line **Added to your main chat.** comes and stays for more than 3 seconds.
-   If it is different: No line comes: mark Fail and name the device. That is important for us. There is no app on this device: skip it and write it in the note.
+   If it is different: No line comes: mark Fail and name the device. That is important for us. There is no app on this device: skip steps 1 and 2 on it and write it in the note.
 2. **A52s:** Tap the name at the top.
    You should see: The row **Main chat** says **App invite**.
 3. **Windows:** Do steps 1 and 2 there too.

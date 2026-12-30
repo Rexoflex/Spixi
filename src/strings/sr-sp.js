@@ -772,7 +772,7 @@ export const srsp = {
   permissions: "Dozvole",
   photo: "Fotografija",
   photoAutoDlAlways: "Uvek",
-  photoAutoDlHint: "Fotografije do 10 MB, samo dok je uključeno „Učitaj slike i GIF-ove“.",
+  photoAutoDlHint: "Fotografije do 10 MB.",
   photoAutoDlOff: "Isključeno",
   photoAutoDlTitle: "Automatski preuzimaj fotografije",
   photoAutoDlWifi: "Samo preko Wi-Fi mreže",

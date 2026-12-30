@@ -772,7 +772,7 @@ export const ltlt = {
   permissions: "Leidimai",
   photo: "Nuotrauka",
   photoAutoDlAlways: "Visada",
-  photoAutoDlHint: "Nuotraukos iki 10 MB, tik kai įjungta „Įkelti paveikslėlius ir GIF“.",
+  photoAutoDlHint: "Nuotraukos iki 10 MB.",
   photoAutoDlOff: "Išjungta",
   photoAutoDlTitle: "Automatiškai atsisiųsti nuotraukas",
   photoAutoDlWifi: "Tik per Wi-Fi",

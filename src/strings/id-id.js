@@ -772,7 +772,7 @@ export const idid = {
   permissions: "Izin",
   photo: "Foto",
   photoAutoDlAlways: "Selalu",
-  photoAutoDlHint: "Foto hingga 10 MB, hanya saat “Muat gambar dan GIF” aktif.",
+  photoAutoDlHint: "Foto hingga 10 MB.",
   photoAutoDlOff: "Nonaktif",
   photoAutoDlTitle: "Unduh foto otomatis",
   photoAutoDlWifi: "Hanya Wi-Fi",

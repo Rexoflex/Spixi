@@ -9,8 +9,8 @@ namespace SPIXI.Meta
     /// "Load pictures and GIFs". The copy is the source of truth: the Settings page and the chat pages are told it as
     /// the cap word mediaAutoOn / mediaAutoOff (each behind its own switch: MediaWordFlags, MediaAutoFlags), and the
     /// `:0|1` tail of the `ixian:photoAutoDl:` verb writes it — the user's flip of the Settings row, or that word sent
-    /// back by a pick; the shell's own key `spixi.media.autoload` rides the tail only when C# sent no word. So C#
-    /// never auto-downloads while the user has pictures off. Two FIXED keys, no address, no content (the standing gate
+    /// back by a pick; the shell's own key `spixi.media.autoload` rides the tail only when C# sent no word. The copy is
+    /// about pictures from the web and the small preview of an offer; the auto-download does not ask it. Two FIXED keys, no address, no content (the standing gate
     /// rule). The SChatPrefs shape: a Preferences failure is logged by TYPE and falls back to the default (OFF / on),
     /// never throws into the offer path; loadPicturesRead gives null in its place, for a caller that must fail closed.
     /// Cleared by the account wipe (Preferences.Default.Clear). The decision itself is S11ChatRules.shouldAutoDownload.

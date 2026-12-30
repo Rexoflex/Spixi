@@ -3761,9 +3761,9 @@ namespace SPIXI
         /* Automatic download of photos (Settings › Privacy, default Off). StreamProcessor calls
          * this on a network thread after Core stored an INCOMING offer row. Nothing is read while
          * the setting is Off. Else S11ChatRules.shouldAutoDownload decides: a PHOTO by its name,
-         * its size, the "load pictures" setting, the network for "Wi-Fi only", and a contact that
-         * the manual path accepts AND that is approved (never a pending request, an unknown
-         * sender of a group or a room that hides its participants). The accept is the path of
+         * its size, the network for "Wi-Fi only", and a contact that the manual path accepts AND
+         * that is approved (never a pending request, an unknown sender of a group or a room that
+         * hides its participants). The accept is the path of
          * the TAP: onAcceptFile with the chat open, acceptOfferClosed with it closed (the same
          * checks and TransferManager calls, with no push). Main thread, as the tap. Logs: fixed
          * words only (no name, no address, no size). */
@@ -3803,7 +3803,7 @@ namespace SPIXI
                 }
                 long size = fm.fileSize > (ulong)long.MaxValue ? long.MaxValue : (long)fm.fileSize;
                 bool go = S11ChatRules.shouldAutoDownload(SAutoDownload.setting, size, SharedItems.isImageName(fm.filePath ?? ""),
-                    onUnmeteredNetwork(), SAutoDownload.loadPictures, autoDownloadContactOk(friend, fm));
+                    onUnmeteredNetwork(), autoDownloadContactOk(friend, fm));
                 if (!go || SharedItems.localPathOf(fm) != null || TransferManager.getIncomingTransfer(fm.transferId) != null)
                 {
                     return;

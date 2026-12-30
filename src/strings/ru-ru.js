@@ -772,7 +772,7 @@ export const ruru = {
   permissions: "Разрешения",
   photo: "Фото",
   photoAutoDlAlways: "Всегда",
-  photoAutoDlHint: "Фото до 10 МБ, только когда включено «Загружать изображения и GIF».",
+  photoAutoDlHint: "Фото до 10 МБ.",
   photoAutoDlOff: "Выкл.",
   photoAutoDlTitle: "Автозагрузка фото",
   photoAutoDlWifi: "Только по Wi-Fi",

@@ -43,10 +43,11 @@ namespace SPIXI
         }
 
         /** C# keeps its OWN mirror of "Load pictures and GIFs"
-         *  (SAutoDownload.loadPictures, pref `photoAutoDlLoadPictures`, absent = On), read by the photo auto-download decision
-         *  (S11ChatRules.shouldAutoDownload) and the offer preview. The WebView key alone would leave the mirror On. True ONLY when
-         *  the push turns P1 Off (the two-argument shape, media "1"): the caller then writes the mirror Off — the fixed value
-         *  `false`, no WebView input. Null, a wrong shape or media "0" (the switch off = the old path) = false = nothing written. */
+         *  (SAutoDownload.loadPictures, pref `photoAutoDlLoadPictures`, absent = On), read by the offer preview and by the
+         *  word that the chat pages and the Settings page get. The WebView key alone would leave the mirror On. True ONLY when
+         *  the push turns P1 Off (the two-argument shape, media "1"): the caller then writes the mirror Off and the
+         *  auto-download setting Off — two fixed values, no WebView input. Null, a wrong shape or media "0" (the switch off =
+         *  the old path) = false = nothing written. */
         public static bool mirrorLoadPicturesOff(string[]? args)
         {
             return args != null && args.Length == 2 && args[0] == "1";

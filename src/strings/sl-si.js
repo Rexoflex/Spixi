@@ -772,7 +772,7 @@ export const slsi = {
   permissions: "Dovoljenja",
   photo: "Fotografija",
   photoAutoDlAlways: "Vedno",
-  photoAutoDlHint: "Fotografije do 10 MB, le ko je vklopljeno »Naloži slike in GIF-e«.",
+  photoAutoDlHint: "Fotografije do 10 MB.",
   photoAutoDlOff: "Izklopljeno",
   photoAutoDlTitle: "Samodejno prenesi fotografije",
   photoAutoDlWifi: "Samo prek Wi-Fi",

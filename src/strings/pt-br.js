@@ -772,7 +772,7 @@ export const ptbr = {
   permissions: "Permissões",
   photo: "Foto",
   photoAutoDlAlways: "Sempre",
-  photoAutoDlHint: "Fotos de até 10 MB, só enquanto “Carregar imagens e GIFs” estiver ativado.",
+  photoAutoDlHint: "Fotos de até 10 MB.",
   photoAutoDlOff: "Desativado",
   photoAutoDlTitle: "Baixar fotos automaticamente",
   photoAutoDlWifi: "Só no Wi-Fi",

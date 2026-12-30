@@ -58,7 +58,7 @@ The whole branch: `--base 75752018 --head <head>` → `RESULT EQUAL` (2 files: 4
 - The line numbers of `docs/be-review-pack` for this file are those of an older tree (not changed, as ordered).
 
 ## 5 · Verdict
-**CLEAN at round 4, the last permitted round.** Six fresh read-only readers (Claude Fable 5.2, high effort, no other model). The question of each:
+**CLEAN at round 4, the last permitted round.** Six fresh read-only readers (one model, high effort). The question of each:
 which comment says something that the code does not do, and which warning was lost?
 
 | Round | Readers, scope | MAJOR | MINOR | NIT | What was done |

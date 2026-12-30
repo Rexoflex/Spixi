@@ -3329,8 +3329,8 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 ## Merge train 13 (`train13`, #3471) — the join of eleven batches; nothing new
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
-| The joined tree | each batch with code has its own section above; the join adds no line of app code | **ours, safe:** `gate-diff` over the whole branch: 9 items, each has its row |
+| The joined tree | each batch with code has its own section above; the join adds no line of C# code, and five page files lost one CSS class or rule | **ours, safe:** `gate-diff` over the whole branch: 9 items, each has its row |
 | The photo in full screen (`bub2`) beside "read only when seen" (`revfix6`) and the app lock | the view stands in the page of the chat; no new page, no new push for it | **ours, safe:** read; the rule of the chat page holds for it as before |
-| The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; `bub2` keeps nothing on the disk but the user's own copies | **ours, safe:** each one is emptied by Delete account |
+| The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; of `bub2` the copies for the share window stand in the cache folder that Delete account empties, and the photos in the gallery or in a folder are the user's own copies | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

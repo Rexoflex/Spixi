@@ -147,7 +147,7 @@ public class SwitchRowTests
     {
         withCleanKeys(() =>
         {
-            Assert.AreEqual("1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "all absent → 1 each, the netpause row 0 (default OFF), the addagain, openfail, agentlook, agentformat, agentfield, phonefont and seennow rows 1 (default ON), the pushrow row 0 (default OFF)");
+            Assert.AreEqual("1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "all absent → 1 each, the netpause row 0 (default OFF), the addagain, openfail, agentlook, agentformat, agentfield, phonefont, seennow, agentwork, albumgeo and avatarheal rows 1 (default ON), the pushrow row 0 (default OFF)");
             Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "a reader with absent = 1 → 1 each");
             Preferences.Default.Set("flagMediaAutoWord", 0);
             Preferences.Default.Set("flagMediaWordResend", 7);

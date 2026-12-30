@@ -21,7 +21,7 @@
 - **App files that met,** both sides kept: `SingleChatPage.xaml.cs` (one line of `onLoad`), `SpixiFlags.cs`, `SwitchRowRules.cs`, `dev.html` (order `seennow`, `agentwork`, `albumgeo`, `avatarheal`), `LaunchPage.xaml.cs`, `S11MediaRules.cs`, `chat-threads.js` (the form of `selector2`, with the weight and the digits of `smooth1`).
 - **The word batches:** `token-equal` over each of the six merges: `RESULT EQUAL`. `clean8`: `dispatch-run --class SettingsPage` 198,324 rows, one body different by design (the backup answers with one of three words); `backup-run` 50 rows equal, each break seen.
 - **What no conflict showed (L489):** three hand-run harnesses did not build (a class of `avatarheal` was missing in their stand-ins; one of them was broken since train 12). No app code: the whole Windows C# was type-checked against the libraries of the last build on the PC.
-- **The wipe of the account:** the marks of `avatarheal` are in the local store that the wipe empties; `bub2` keeps nothing of its own on the disk.
+- **The wipe of the account:** the marks of `avatarheal` are in the local store that the wipe empties; the copies that `bub2` makes for the share window stand in the cache folder that the wipe empties.
 - **A photo in full screen:** it stands in the page of the chat, so the rule "read only when seen" and the app lock hold for it as for the chat.
 - **Names in a private group:** the viewer, the event lines and the info take the name that C# made for the member; the panel of `selector2` shows threads of a chat with one contact and channels of a room, no member.
 - **Page limits:** `chat.html` 1,032,271 of 1,039,360 characters, `index.html` 730,569 of 733,184. No limit is raised.
@@ -33,7 +33,6 @@
 ## 4 · For whoever comes next
 - A new Developer row goes behind `avatarheal`; `SpixiFlags.cs` has one line of room under its limit of 1,500.
 - After a join run each `scripts/pins-*/*-run.mjs` that compiles app files.
-- Two one-line forms that the code scanner of GitHub names stand in older test scripts too (`pins-small1/run.mjs`, `pins-revfix13/pay-run.mjs`): for a tools batch.
 - The handoffs of the batches hold, but for their numbers and their walk sheets: `docs/walk-train13.md` replaces those.
 
 ## 5 · Owed

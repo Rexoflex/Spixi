@@ -217,8 +217,8 @@ You need: Windows, A52s.
    Then: Close the program.
 6. **Windows:** Click the same file with the right button: it is marked, and a bar comes. Press **Show in chat**.
    You should see: The chat with the A52s, at the message of that file.
-7. **Windows:** Go to **Account** › **Downloads**. Click the other file with the right button and press **Delete** in the bar. In the question **Delete this file?** press **Delete**.
-   You should see: Only that file leaves the list. The other files stay.
+7. **Windows:** Go to **Account** › **Downloads**. Click the other file with the right button and press **Delete** in the bar. In the question **Delete this file?** press **Delete**. Open the chat with the A52s.
+   You should see: Only that file leaves the list. The other files stay. In the chat the message of that file no longer shows the file as saved on this PC.
    If it is different: Another file left the list, or the list is empty: mark Fail and write what you see.
 
 Result: Pass / Fail / N/A · note:
@@ -264,8 +264,8 @@ You need: A52s.
 6. **A52s:** Tap **Back up now** › **Save File** again. Do NOT save: go back until you see Spixi.
    You should see: The button **Back up now**. No question and no message. The line did not change.
    Then: Delete the backup file of step 5 in the folder Downloads of the phone.
-7. **A52s:** Go to **Account** › **How to use Spixi**. Tap a step two times fast. In **Wallet** tap a payment. Tap **See details**, then **Hide details**.
-   You should see: The step turns around in the middle and is open or closed at the end, not something between. The sheet grows, and the button stays under your finger.
+7. **A52s:** Go to **Account** › **How to use Spixi**. Tap the second step, then the fifth. Then tap a step two times fast. In **Wallet** tap a payment. Tap **See details**, then **Hide details**.
+   You should see: The picture of a step is there from the first moment. What stands under it glides, it does not jump. At the fast taps the step turns around in the middle and is open or closed at the end, not something between. The sheet grows, and the button stays under your finger.
 
 Result: Pass / Fail / N/A · note:
 
@@ -289,7 +289,7 @@ You need: Windows, A52s.
    ```
    You should see: The line `spixiUserFolder = SpixiWalkT13A`. Then the welcome screen of Spixi.
    If it is different: Red text: do what it says. Your test account opens: close Spixi, do the last step of ACC-3 and tell the main chat.
-2. **Windows:** Click **Create new account**. Name AH Walk, a photo that you know again (photo 1), password P1: write it down. Click **Create my account**.
+2. **Windows:** Click **Create new account**. Name AH Walk, a photo that you know again (photo 1), password P1 (10 characters or more: write it down). Click **Create my account**.
    You should see: AH Walk opens.
 3. **Windows:** Go to **Account** › **My address**: the QR code shows.
    **A52s:** Go to **Account** › **Contacts** › **Add contact** › **Scan QR code**. Look at the round button. Tap it, tap it again. Scan the code on the screen of the PC. Tap **Send request**.
@@ -322,7 +322,8 @@ You need: Windows, A52s.
 - ★ **The last step of ACC-3 (put back) brings your test account back.** Do it also when you stop after step 1 of ACC-1.
 - ★ After each close wait 5 seconds.
 
-1. **Windows:** Spixi is closed. Run this line.
+1. **A52s:** Open Spixi and leave it open, with the screen on, to the end of step 3.
+   **Windows:** Spixi is closed. Run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step folder-B
    ```
@@ -366,7 +367,7 @@ You need: Windows, A52s.
    ```
    You should see: The line `spixiUserFolder = SpixiWalkT13A`. Then the screen **Unlock your wallet**.
    If it is different: The account opens by itself: P1 and P2 are the same. Do step 9 and mark this card N/A.
-2. **Windows:** Click the arrow ←, left of the title. Click **Create new account**. Name T13 New, ANOTHER photo, a third password P3 (write it down). Click **Create my account**. In the question **An account is already on this device** click **Create new**. Run this line (Spixi may stay open).
+2. **Windows:** Click the arrow ←, left of the title. Click **Create new account**. Name T13 New, ANOTHER photo, a third password P3 (10 characters or more: write it down). Click **Create my account**. In the question **An account is already on this device** click **Create new**. Run this line (Spixi may stay open).
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step state
    ```
@@ -406,14 +407,18 @@ You need: Windows, A52s.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step which-folder
    ```
-   ★ Only when both are right: go to **Account** › **Delete data…** › **Delete account**, and confirm. Do NOT close Spixi. Click **Create new account**: name T13 Three, a password that you write down.
+   ★ Only when both are right: go to **Account** › **Delete data…** › **Delete account**, and confirm. It asks for a password: P1. Do NOT close Spixi. Click **Create new account**: name T13 Three, a password of 10 characters or more that you write down.
    You should see: `spixiUserFolder = SpixiWalkT13A`, and the name AH Walk. The welcome screen, then T13 Three opens. No question about an old account.
    If it is different: Another name, or "your own data folder: STOP": do not delete. Do step 9.
-8. **Windows:** With no restart: **Account** › **Backup** › **Back up now**. Save the file with the name t13-three. Run this line.
+8. **Windows:** With no restart: **Account** › **Backup** › **Back up now**. Save the file in Documents with the name t13-three. Run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step state
    ```
-   You should see: The window of Windows COMES. The button says **Backed up**. There is no message **Backup not made**. `wallet=True aside=0 walletsAside=0 contactsAside=0 contactsNow=0 sidefile=False`.
+   Run this line.
+   ```
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step saved
+   ```
+   You should see: The window of Windows COMES. The button says **Backed up**. There is no message **Backup not made**. `wallet=True aside=0 walletsAside=0 contactsAside=0 contactsNow=0 sidefile=False`. `backup=True`.
 9. **Windows:** Close Spixi and wait 5 seconds. Run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train13.ps1" -Step put-back
@@ -445,7 +450,7 @@ You need: Windows, A52s, Ubuntu on the PC.
    ```
    You should see: The node shows its status. Window 2: `READY` and the number of contacts.
    If it is different: It does not start: mark N/A on the cards of this part and send the last lines. A line with STOP says what to do. Do it and start the line again.
-2. **A52s:** Open the chat of the agent and tap the name at the top.
+2. **A52s:** Open the chat of the agent and tap the name at the top. The list needs the main chat and two threads or more. It has fewer: tap **New thread**, write a word and send it, until there are two.
    You should see: The top bar grows down in one soft move. Bar and list are one piece, with no line between them. The messages and the message field under it are dark. The arrow points up. The open thread has a grey ground and a tick.
    If it is different: The list jumps, blinks, or grows a second time: mark Fail and say which.
 3. **A52s:** Tap **New thread**. Look. Write hello and send it. At once tap the name, then **Main chat**. Wait 10 seconds.
@@ -454,8 +459,8 @@ You need: Windows, A52s, Ubuntu on the PC.
    You should see: The list goes up, and the messages of that thread come up a little into their place. The back button closes only the list. You are still in the chat.
 5. **A52s:** Tap the name, then **Main chat**. Go up to the start of the chat.
    You should see: The card about encryption is there, as before.
-6. **Windows:** Open the chat of the agent and click the name. Then click a message beside the card. Press the Tab key until the name has a blue frame, then the Enter key, the arrow down key two times, then the Enter key.
-   You should see: A card with round corners under the name. The chat beside it does not get dark. A click beside it closes it. With the keys: the frame starts on the open thread and goes down. After Enter the other thread is there and the frame is on the name.
+6. **Windows:** Open the chat of the agent and click the name. Click **Main chat**. Click the name again, then click a message beside the card. Press the Tab key until the name has a blue frame, then the Enter key, the arrow down key two times, then the Enter key.
+   You should see: A card with round corners under the name. The chat beside it does not get dark. A click beside it closes it. With the keys: the frame starts on **Main chat** and goes down two rows. After Enter that thread is there and the frame is on the name.
 7. **Windows:** Make the window as narrow as it goes and click the name. Then make it wide. Go to **Chats** and click **Agents** over the list.
    You should see: The card has a small space on both sides, and no text is cut at its edge. In the wide window: the grey answers and the message field have one line on the left and on the right. The list shows the agent.
 
@@ -564,7 +569,7 @@ Result: Pass / Fail / N/A · note:
 | bub2 IPHONE | I-PHOTO, later |
 | avatarheal AH-SET, AH-BACK, AH-QUIET | ACC-1, ACC-2, and the last step of ACC-3 |
 | avatarheal AH-NAME | LOOKS, step 4 |
-| smooth1 S-OPEN | PHONE, step 7 |
+| smooth1 S-OPEN | PHONE, step 7 · W-ROWS, step 3 (one step closes while the other one opens) |
 | smooth1 S-WIN | W-ROWS, steps 3 and 4 |
 | smooth1 S-NAMES | MOTO, steps 2 and 3 |
 | clean8 PASS | ACC-1, steps 6 and 7 (Windows) · PHONE, steps 4 and 5 |
@@ -580,6 +585,8 @@ Result: Pass / Fail / N/A · note:
 
 | What | Why |
 |---|---|
+| LOOK-IN of train 12 | not walked yet: it stands in the part "If you have time" |
+| the rest of M-FONT (the font of the phone) and of AGENT (Working, Stop) | walked and passed with train 12, on 29 December |
 | smooth1 S-OPEN steps 3 and 4 (Payments in Chat info, Paste link in Add app) | the same function as the steps of the guide; a test of the page holds each place |
 | clean8 ROWS 5 to 7 on the phone, and 8 | the same code on both platforms; the card DELETE walks it on Windows. Developer opens in S-WIN |
 | a backup that is refused | no tap can make one: a run of the code holds this case |

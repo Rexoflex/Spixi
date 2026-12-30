@@ -16,8 +16,9 @@ namespace Spixi
     ///
     /// ★ THE GRACE PERIOD WAS THE WRONG DIAL, BECAUSE THE SIGNAL WAS WRONG. On Windows MAUI
     /// raises Application.OnSleep only when the window is MINIMIZED; a window that stands
-    /// behind another one raises nothing. A minimized window does not say "you walked away",
-    /// and walking away minimizes nothing — no length of grace can make that edge mean the
+    /// behind another one raises nothing (so what locked him out then was not measured). A
+    /// minimized window does not say "you walked away", and walking away minimizes nothing —
+    /// no length of grace can make that edge mean the
     /// right thing. App.locksOnBackground is false on Windows, and this watcher is what
     /// locks instead: the machine has been UNTOUCHED for the configured window.
     ///

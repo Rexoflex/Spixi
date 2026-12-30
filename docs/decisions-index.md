@@ -1538,7 +1538,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 ### Merge train 13 (`train13`, 2026-12-30, #3471–#3474, L489, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|
-| #3471 | `bub2`, `avatarheal`, `smooth1`, `selector2`, `clean8`, `clean2`, `clean3`, `clean4`, `clean6`, `clean9`, `clean10` in one branch on train 12: 21 Developer rows, 78 switches; no line of app code by the train. |
+| #3471 | `bub2`, `avatarheal`, `smooth1`, `selector2`, `clean8`, `clean2`, `clean3`, `clean4`, `clean6`, `clean9`, `clean10` in one branch on train 12: 21 Developer rows, 78 switches; no line of C# code by the train. |
 | #3472 | The leftovers of `u-tabular`, the recorded comment words, the test tools, the values; no limit raised. |
 | #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
 | #3474 | The review. |

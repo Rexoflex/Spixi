@@ -188,7 +188,7 @@ const BREAKS = [
     find: 'private void onShellContactRequest(string address)', replace: '// an added line\n        private void onShellContactRequest(string address)',
     red: { b2: ['baseFile', 'lines'] } },
   { id: 'p2', kind: 'pins', pins: B, file: HP, why: 'a comment far from the member is edited (same line count, same code: only the whole-file hash of the base sees it)',
-    find: 'using IXICore.SpixiBot;   // ★ MUTE-UX:', replace: 'using IXICore.SpixiBot;   // ★ MUTE-UX (edited):',
+    find: 'using IXICore.SpixiBot;   // SpixiBotActionCode:', replace: 'using IXICore.SpixiBot;   // SpixiBotActionCode (edited):',
     red: { b2: ['baseFile'] } },
   { id: 'p3', kind: 'pins', pins: B, file: HP, why: 'the line asks tryStart twice',
     find: 'if (!SAddAgain.tryStart(this, address, outcome)) Utils.sendUiCommand(this, "onRequestResult", "0", msg);',

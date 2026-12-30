@@ -62,8 +62,8 @@ import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readdirSync as readDir } from 'node:fs';
 
-const HOME_BASE_SHA = '76dddff812a834b83ee64188ac8f3ee75a99d736d52054fcc6f4a314e744974f';   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
-const HOME_LINES = 7208;   // re-based (small2): the body of a request stands in SPayments.sendRequest
+const HOME_BASE_SHA = 'ce87609eb6f9d6e0d7beefd10b6464e4dd9efedf92f1019e36867fa9fd9476cd';   /* re-based (clean9) after its token proof: comments only (token-equal says RESULT EQUAL against 75752018); was 76dddff812a8… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
+const HOME_LINES = 5878;   // re-based (clean9): the comments are shorter (was 7208);   // re-based (small2): the body of a request stands in SPayments.sendRequest
 
 /* the frozen lists of the base (read from the tree of the batch; the batch's added lines carry none that is new) */
 const VERBS = {

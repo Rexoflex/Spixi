@@ -1522,3 +1522,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #3431 | Comments only, 100 files of `Utils`, `Meta`, `Network`, `Data`, `MiniApps`, `VoIP`, `Interfaces`; the token proof; what is not done and why. |
 | #3432 | The review: four rounds, 2 → 1 → 0 → 0 MAJOR; 2 MINOR and 2 NIT of the last round recorded; the cost. |
+
+### Clean C# for the reviewer: the comments of `HomePage.xaml.cs` (`clean9`, 2026-12-29, #3451–#3452, L487, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3451 | Comments only, proved by the token stream; a map at the class head; the nine hook lines and three comments that a check reads keep their words; two checks read code in place of a comment word. |
+| #3452 | The review: clean at round 4 (MAJOR 1, 0, 0, 0); three NIT recorded. |

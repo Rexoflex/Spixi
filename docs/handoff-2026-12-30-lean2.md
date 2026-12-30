@@ -10,7 +10,7 @@
 
 ## 2 · For the join
 - Hashes made again, each after a look at the diff: `page` (`pins-imgurl/b-page`), `scp` and `SCP_LINES` (`pins-honesttick/b-cs`), `sclRest` (`pins-histcs/a-path`), `logging` (`pins-histcs/b-lines`: 183), `undo` (`pins-quotebox2/a-sweep`), `BASE_HP` (`pins-macfixa/b-icon`), `HOME_BASE_SHA` and `HOME_LINES` (`pins-renewkeys/b-cs`). A join that changes one of the two pages makes them again.
-- Four comments in `Platforms/*/SThumbnail.cs` name `ViewerImage.dataUriOf` as the caller of `makeViewerJpeg`: the caller is `ViewerImage.jpegHeld`.
+- Four comments in `Platforms/*/SThumbnail.cs` name `ViewerImage.dataUriOf` as the only caller of `makeViewerJpeg`: its callers are `ViewerImage.jpegHeld` and the media send of `SingleChatPage`.
 - No page file, no text, no switch: no build of the pages.
 
 ## 3 · Owed

@@ -20827,9 +20827,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
         '★ DECISION 3: the local copy takes the settled `::` marker and the card flips through the ordinary status push — "the outcome shows on both sides"');
       const rAt = scpD.indexOf('private void onDeclineRequest(string msg_id)');
       const rEnd = scpD.indexOf('private void onPayRequest(string msg_id)', rAt);   // this method alone: its Pay twin holds the same guard
-      const rBody = rAt > 0 && rEnd > rAt ? scpD.slice(rAt, rEnd) : '';
-      ok(rAt > 0 && /friend\.bot \|\| friend\.type == FriendType\.Group/.test(rBody)
-         && /SPayments\.declineRequest\(this, friend, rowOfHex\(msg_id, "onDeclineRequest"\), msg_id\);/.test(rBody)
+      const rBody = rAt > 0 && rEnd > rAt ? stripCode(scpD.slice(rAt, rEnd)) : '';
+      ok(/^private void onDeclineRequest\(string msg_id\)\s*\{\s*if \(friend\.bot \|\| friend\.type == FriendType\.Group\)\s*\{\s*Utils\.sendUiCommand\(this, "payRequestResult", msg_id, "gone", ""\);\s*return;\s*\}\s*SPayments\.declineRequest\(this, friend, rowOfHex\(msg_id, "onDeclineRequest"\), msg_id\);\s*\}\s*$/.test(rBody)   // the whole method: the refusal, its answer, the return, then the one call
          && /ixian:declineRequest:/.test(scpD),
         '★★ DECISION 3: the verb is routed and it carries the SAME group/bot refusal as its Pay twin — a request that landed in a group cannot be declined there either, and it says "gone" rather than pretending');
       const chatD = rdf('src/shells/chat.html');

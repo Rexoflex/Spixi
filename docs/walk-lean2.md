@@ -39,14 +39,16 @@ You need: Windows, A52s. Take a small text or PDF file that may go away.
 5. **Windows:** Click the microphone, speak for 5 seconds and click the round send button.
    **A52s:** Play it.
    You should see: The same as in step 4.
-6. **A52s:** Tap the microphone, speak for 3 seconds and tap the cross at the left.
+6. **A52s:** Tap the microphone, speak for 3 seconds and tap the bin at the left.
    You should see: The message field is back. Nothing is sent.
 7. **A52s:** Hold your voice message of step 4 and tap **Delete**. **Windows:** Move the mouse on your voice message of step 5, press the three dots and click **Delete**.
    You should see: Both messages go, on both devices. The other messages stay.
-8. **A52s:** Send one photo to Windows (plus sign › **Photos**). When it is there on Windows, tap it on the A52s.
+8. **A52s:** Send one photo to Windows (plus sign › **Photos**).
+   **Windows:** Click the photo to load it and wait until the picture is there.
+   **A52s:** Tap the photo in the chat.
    You should see: The photo in full screen. Go back with the back button of the phone.
 9. **Windows:** Make the window wide, so that the list and the chat stand side by side. Click **Account** at the left. Then click **Chats**.
-   **A52s:** Tap **Account**, then **Chats**.
+   **A52s:** Go back to the list of chats. Tap **Account**, then **Chats**.
    You should see: On Windows the bar at the left stays while Account is open. On the A52s Account takes the whole screen, with the bar at the bottom.
 
 Result: Pass / Fail / N/A · note:

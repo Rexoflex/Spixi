@@ -1553,6 +1553,6 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 ### Double blocks of the chat page became one (`lean2`, 2026-12-30, #3531–#3533, L495, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|
-| #3531 | One function each for: a failed send taken back, the message of a payment verb, the hex test of an id, the first bytes of a file, the same id, the rail pane. Members with no caller are gone. The behaviour is the same. |
+| #3531 | One function each for: a failed send taken back, the message of a payment verb, the hex test of the two media verbs, the first bytes of a file, the same id, the rail pane. Members with no caller are gone. The behaviour is the same. |
 | #3532 | Stay: `kickUser` / `banUser` of the context action and `setOnlineStatus` (inherited lines); the request test in `HomePage`. |
 | #3533 | The review. |

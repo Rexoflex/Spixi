@@ -713,10 +713,10 @@ namespace SPIXI
             try
             {
                 Friend? f = FriendList.getFriend(new Address(addr));
-                if (f != null && !String.IsNullOrEmpty(f.nickname) && f.nickname != addr)
+                if (f != null)
                 {
                     // the ONE peer-controlled value in this dialog — bounded to one line
-                    string nick = displayName(f.nickname);
+                    string nick = displayName(MemberNameRule.shown(f.nickname));   // an address is no name: the line under it is the address
                     if (nick.Length > 0)
                     {
                         return nick + "\n" + addr;

@@ -4,7 +4,7 @@
     <DefineConstants>$(DefineConstants);__ROCKS_DB_SHARP__</DefineConstants><AssemblyName>run</AssemblyName><InvariantGlobalization>true</InvariantGlobalization><ServerGarbageCollector>false</ServerGarbageCollector></PropertyGroup>
   <Import Project="$(CoreRoot)/IXICore.projitems" Label="Shared" />
   <ItemGroup>
-    <Compile Include="$(SpixiRoot)/Spixi/Utils/ArrivalGuard.cs" /><Compile Include="$(SpixiRoot)/Spixi/Utils/CoreMessageWriter.cs" /><Compile Include="$(SpixiRoot)/Spixi/Utils/ChatHeal.cs" />
+    <Compile Include="$(SpixiRoot)/Spixi/Utils/ArrivalGuard.cs" /><Compile Include="$(SpixiRoot)/Spixi/Utils/CoreMessageWriter.cs" /><Compile Include="$(SpixiRoot)/Spixi/Utils/ChatHeal.cs" /><Compile Include="$(SpixiRoot)/Spixi/Utils/MemberNameRule.cs" />
     <Reference Include="$(LibDir)/*.dll" Condition="'$(LibDir)' != ''" /><None Include="$(LibDir)/*.so" CopyToOutputDirectory="Always" Condition="'$(LibDir)' != ''" />
   </ItemGroup>
   <ItemGroup Condition="'$(LibDir)' == ''">

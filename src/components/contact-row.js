@@ -20,16 +20,15 @@
  *   onClick  the tap handler (the caller patches aria-checked itself)
  * → <button class="c-contact-row …">
  *
- * Free fns: contactDisplayName(c) — nick, else the middle-truncated address
- *           (the #276/#279 echo class: name === address is NOT a nick).
+ * Free fns: contactDisplayName(c) — the name (realNick), else the middle-truncated address.
  *           setContactRowChecked(row, on)
  */
 import { getStrings } from './strings-runtime.js';
-import { createAvatar, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createBadge } from './badge.js';
 import { icon } from './icons.js';
 
-function rowHasNick(c) { return !!c.name && c.name !== c.address; }
+function rowHasNick(c) { return !!realNick(c.name, c.address); }
 
 /** Nick when present; else the #211 middle-truncated address (9…6, directory canon). */
 export function contactDisplayName(c) {

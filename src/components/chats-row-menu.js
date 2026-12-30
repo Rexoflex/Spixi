@@ -200,7 +200,7 @@ export function liftedRowAddress() {
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { createAvatar, isAddressShaped } from './avatar.js';
+import { createAvatar, realNick } from './avatar.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 import { createModal, openModal } from './modal.js';
 import { createButton } from './button.js';
@@ -329,7 +329,7 @@ function deletePeerHeader(chat, strings) {
   h.append(createAvatar({ src: chat.avatar, name: chat.name, address: chat.address, size: 40, group: chat.type === 'group', strings }));
   const nm = document.createElement('span');
   nm.className = 'c-delete-chat__name';
-  nm.textContent = (isAddressShaped(chat.name) ? '' : chat.name) || chat.address || '';   // a nickname that looks like an address names somebody else
+  nm.textContent = realNick(chat.name, chat.address) || chat.address || '';
   h.append(nm);
   return h;
 }
@@ -506,7 +506,7 @@ export function openRemoveContactSheet({ chat = {}, host, strings = getStrings()
   function openLeaveConfirm(leaveGroups, fire) {
     openModal(createModal({
       title: (strings.leaveGroupsConfirmTitle || 'Leave {n} groups and remove {name}?')
-        .split('{n}').join(String(leaveGroups.length)).split('{name}').join(chat.name || chat.address || ''),
+        .split('{n}').join(String(leaveGroups.length)).split('{name}').join(realNick(chat.name, chat.address) || chat.address || ''),
       // loop r1 A-4 (C#): leaving a group REMOVES that group's chat from this device
       // (Core removeFriend → deleteMessages) — the copy says so
       body: strings.leaveGroupsConfirmBody || 'You leave the ticked groups first. Their chats are removed from this device. Then the contact is removed. A group that you own is removed for all its members.',

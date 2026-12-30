@@ -6,7 +6,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon, ICONS } from './icons.js';
-import { createAvatar, isAddressShaped, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { formatChatTimestamp } from './timestamp.js';
 
 /** Cap counts for compact badges/indicators (shared with c-bottomnav). */
@@ -238,14 +238,11 @@ export function createChatItem({
   // 'true' = selected list row (vs 'page' on bottomnav — a nav destination)
   if (selected) el.setAttribute('aria-current', 'true');
 
-  // #211 address-display canon: a nick wins; a nameless row (or one whose "nick"
-  // is really its address echoed back) shows the address MIDDLE-TRUNCATED, never
-  // in full. Full address lives only in Contact details + payments. A nickname that looks
-  // like an address is no name: it would show somebody else's address.
-  const hasNick = !!name && name !== address && !isAddressShaped(name);
-  const displayName = hasNick ? name : (address ? truncateAddressMiddle(address) : (name || ''));
+  // a name wins (realNick); without one the row shows its address cut in the middle, never in full
+  const nick = realNick(name, address);
+  const displayName = nick || (address ? truncateAddressMiddle(address) : (name || ''));
 
-  el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group', agent }));
+  el.append(createAvatar({ src: avatar, name: nick, address, size: 48, online, group: type === 'group', agent }));
 
   const content = document.createElement('span');
   content.className = 'c-chatlist-item__content';

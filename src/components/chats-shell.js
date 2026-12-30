@@ -38,7 +38,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { createChatItem, trackRowHover, snapRowHover, carryRowHover, restoreRowFocus, clearRowHover } from './chatlist-item.js';   // ★ #1171: hover + focus across a row replace
-import { setAvatarBadge } from './avatar.js';
+import { realNick, setAvatarBadge } from './avatar.js';
 import { createContactRequest } from './contact-request.js';
 import { attachChatRowMenu, liftedRowAddress, repaintRowGhost, clearChatRowMenuTimers } from './chats-row-menu.js';   // ★ review MINOR-3: a flush must not drop the pressed-row lift
 import { wrapChatRowSwipe, closeChatRowSwipe } from './chats-swipe.js';
@@ -47,10 +47,13 @@ import { icon } from './icons.js';   // ★ DT-1 A: the section chevrons + the d
 
 /* —————————————————————— model (pure, DOM-free, testable) —————————————————————— */
 
+/** An unread chat, for the "Unread" list and for the numbers on the chips: an unread message or an unread mention, muted or not. */
+export function isUnreadChat(chat) { return (chat.unread || 0) > 0 || !!chat.mention; }
+
 /** Does a chat pass the active filter chip? Requests are handled separately. */
 export function chatMatchesFilter(chat, filter) {
   switch (filter) {
-    case 'unread': return (chat.unread || 0) > 0 || !!chat.mention;
+    case 'unread': return isUnreadChat(chat);
     case 'favorites': return !!chat.favorite;          // ★ CH4 (Session AD): fed by C#'s setChatFavorite echo
     case 'groups': return chat.type === 'group';
     // M5: OUTGOING pending-request rows ride the Requests chip beside the
@@ -68,7 +71,7 @@ export function chatMatchesFilter(chat, filter) {
 export function chatMatchesQuery(item, needle) {
   const q = (needle || '').trim().toLocaleLowerCase();
   if (!q) return true;
-  const name = (item.name || item.address || '').toLocaleLowerCase();
+  const name = (realNick(item.name, item.address) || item.address || '').toLocaleLowerCase();
   if (name.includes(q)) return true;
   const ex = item.excerpt && item.excerpt.text;
   return typeof ex === 'string' && ex.toLocaleLowerCase().includes(q);
@@ -276,7 +279,7 @@ function buildChatRowNode(listEl, state, c, opts, ctx) {
   // (initials) — a nick change costs one honest re-decode.
   if (c.address && c.avatar && !avatarSeen.has(c.address)) {
     avatarSeen.add(c.address);
-    const nm = (c.name && c.name !== c.address) ? c.name : '';
+    const nm = realNick(c.name, c.address);
     const fresh = el.querySelector('.c-avatar');
     const hit = avCache.get(c.address);
     if (fresh && hit && hit.src === c.avatar && hit.group === (c.type === 'group') && hit.name === nm) {

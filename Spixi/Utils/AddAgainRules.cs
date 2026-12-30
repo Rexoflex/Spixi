@@ -55,10 +55,10 @@ public static class AddAgainRules
         return s.Length <= 13 ? s : s.Substring(0, 6) + "…" + s.Substring(s.Length - 6);
     }
 
-    /** The stored name; no name, or the address itself as the name → the short address. Cleaned by SafetyRules.dialogName. */
+    /** The stored name; no name, or an address as the name → the short address of the contact. Cleaned by SafetyRules.dialogName. */
     public static string dialogName(string? nick, string? address)
     {
-        string n = (nick ?? "").Trim();
+        string n = MemberNameRule.shown(nick).Trim();
         return SafetyRules.dialogName(n.Length == 0 || n == (address ?? "") ? null : n, shortAddress(address));
     }
 

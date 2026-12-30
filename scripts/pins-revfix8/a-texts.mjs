@@ -49,7 +49,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     rows: n(HP, /SContacts\.rowKind\(friend\)/g) === 2 && HP.includes('chat_kinds[helper_msg.walletAddress] = SContacts.rowKind(friend);') && HP.includes('fmh.unreadCount.ToString(), SContacts.rowKind(friend), hasUnreadMention(friend)'),
     info: CD.includes('SConfirm.textsFor(verb, who, fallback ?? friend.walletAddress.ToString(), alsoLeaveGroups, SContacts.amOwner(friend));') && CD.includes('bool amOwner = SContacts.amOwner(friend);'),
     chat: CH.includes('SConfirm.textsFor(SafetyRules.ConfirmVerb.Leave, friend.nickname, friend.walletAddress.ToString(), owner: SContacts.amOwner(friend));'),
-    text: cs('Utils/SafetyRules.cs').includes('L(owner ? "safety-confirm-leave-owner-text" : "safety-confirm-leave-text")') && cs('Utils/SConfirm.cs').includes('SafetyRules.confirmTexts(verb, name, fallback, SpixiLocalization._SL, alsoLeaveGroups, owner);'),
+    text: cs('Utils/SafetyRules.cs').includes('L(owner ? "safety-confirm-leave-owner-text" : "safety-confirm-leave-text")') && cs('Utils/SConfirm.cs').includes('SafetyRules.confirmTexts(verb, MemberNameRule.shown(name), fallback, SpixiLocalization._SL, alsoLeaveGroups, owner);'),
   };
   row('u7', 'who owns a group, and where C# says it', Object.keys(who).filter((k) => !who[k]));
   const LP = rd('Spixi/Pages/Launch/LaunchPage.xaml.cs'), beside = (k) => LP.includes('_SL("' + k + '") ?? "' + native['en-us'][k] + '"');

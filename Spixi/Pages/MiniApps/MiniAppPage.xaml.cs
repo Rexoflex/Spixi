@@ -319,9 +319,10 @@ namespace SPIXI
                     // TODO Add support for extended addresses
                     Friend? friend = FriendList.getFriend(new Address(tx.toList.Keys.First()));
                     string nick = tx.toList.Keys.First().ToString();
-                    if (friend != null)
+                    string name = SafetyRules.dialogName(MemberNameRule.shown(friend?.nickname), "");
+                    if (name != "")
                     {
-                        nick = friend.nickname + " (" + nick + ")";
+                        nick = name + " (" + nick + ")";
                     }
 
 #if WINDOWS

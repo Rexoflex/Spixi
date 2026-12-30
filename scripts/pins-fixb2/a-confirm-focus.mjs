@@ -176,7 +176,7 @@ export default async function (h) {
     '★ fixb2 item 3 DEFAULT: `DefaultButton = ContentDialogButton.Close` is kept (the ONE assignment in the file); the focus step only reads DefaultButton; the accent comes from ONE GoToState with the state FixB2Rules.accentState((int)DefaultButton, Close has the keyboard focus) answered, after the Focus call, inside the guard; no state name is written in SConfirm.cs — failing: ' + JSON.stringify(F(df)));
 
   /* ── OFF ── */
-  const FIXB1_NONWIN_SHA = 'b2dcbdaf146862071da9e41cc7b02dc6260fbcfba393c3b0065bd25ae85ee16f';   // re-based by revfix8 with it   // = pins-fixb1/a-confirm TODAY_SHA (the non-Windows view, normalised)
+  const FIXB1_NONWIN_SHA = 'efc24afe83cf3e227067b6bc38e17c6b560cf504b339c5b90ad60cb1574b9475';   /* re-based after its diff: textsFor asks MemberNameRule.shown for the name */   // re-based by revfix8 with it   // = pins-fixb1/a-confirm TODAY_SHA (the non-Windows view, normalised)
   const nonWin = nonWindows(SC);
   const CANCEL = 'SpixiLocalization._SL("global-dialog-cancel")';
   const TERN = 'Task<bool>? dialog = SpixiFlags.ConfirmSafeDefault ? showSafeDefaultConfirm(title, text, ok, ' + CANCEL + ') : page.displaySpixiAlert(title, text, ok, ' + CANCEL + ', true);';

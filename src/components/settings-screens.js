@@ -30,39 +30,15 @@ import { settingsOptionSheet, createThemePicker, radioArrows } from './settings-
    settings-app.js imports settingsConfirm across the same edge. settings-shell.js imports
    nothing from this file, so there is no cycle to create. */
 
-/* W5 (Damir 2026-08-12) — pattern STYLE, orthogonal to the intensity dial below.
- * Style picks the pattern SOURCE; intensity keeps mapping to opacity. "Off"
- * lives ONLY in the intensity control, so there is deliberately no fourth
- * style here. Live flow is DESKTOP-ONLY (constant animation = battery); the
- * picker renders two options on mobile, three on desktop. */
+/* The pattern STYLE, beside the level below: the style picks the drawing, the level its strength. "None" is the level 0,
+ * so it is not in this list. The order is the order of the tiles. 'dunes' is the default; a stored name that is not here
+ * falls through to it in all three ladders (chat.html's head script and its live re-resolve, settings.html's
+ * readChatPrefs), and the stored text is left alone. */
 export const PATTERN_STYLES = [
-  /* ★★ #835 (Damir, mid-run): "we will remove the dodole and just keep matrix and no
-     pattern canvas". Asked back, because "no pattern canvas" could mean either retire the
-     canvas RENDERER or keep Live flow and stop the canvas painting the still tiles, and he
-     answered: "just lets keep the matrix, so removeing excess bloat that is renderer is ok
-     i guess." So DOODLES and LIVE FLOW are retired and `chat-flow.js` is deleted outright.
-     ⓘ ONE STYLE LEFT IS THE POINT, not an accident of this list: with #774 having folded
-     the intensity dial into this same control, Background now renders exactly two tiles —
-     None and Data matrix — which is Damir's "the Background control stops being a picker".
-     ★ RETIREMENT IS A FALL-THROUGH, NOT A MIGRATION — the #422 rule, and it is what keeps
-     a device that stored 'doodles' or 'flow' from rendering nothing: neither value matches
-     any allowlist any more, so all three pre-paint ladders (chat.html's head script,
-     chat.html's live re-resolve, settings.html's readChatPrefs — the #690 three-ladder
-     rule) land on the one style (contours since #997). The stored string is deliberately left alone.
-     ⓘ #866 (Session W) then retired the doodles TILE from the generated chat-pattern.css as
-     well — #835 had left it emitted (233 KB, 94% of the sheet, selectable by nothing) because
-     the generator's drift guard owned the asset; the guard went with it. The source SVG may
-     still sit in src/assets/images unreferenced — deleting artwork is Damir's call. */
-  /* ★★ #997 (Damir 2026-09-28): CONTOURS replace the data matrix (picked from constellation ·
-     fine lattice · contours on the three grounds). Still ONE style; 'matrix' falls through. */
-  /* ★★ S17 C (#1334, Damir 19:13): the id stays 'contours' (every stored pref keeps working) but the TILE is the
-     render's Waves now and the LABEL is "Waves" — same key, new value in every locale. */
-  /* ★★ S17 C (#1335, Damir 19:22 "add it, name 'Contours'"): the render's topographic rings — a NEW id and key. FIRST, as in
-     the render (None · Contours · Waves, Damir 19:49 "that's what we want") */
+  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },
   { id: 'rings', key: 'patternRings', label: 'Contours' },
-  { id: 'contours', key: 'patternStyleContours', label: 'Waves' },
-  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },   // a choice, not the default; all three ladders admit it
-];/* ★ N81 (#422) — THREE levels, and the value is a LEVEL INDEX, not an alpha.
+];
+/* THREE levels, and the value is a LEVEL INDEX, not an alpha.
  *
  * Damir's dial: off, the new default, and one stronger step at 0.1. The change
  * that matters is not the count — it is that 0/1/2 are indices resolved to a
@@ -193,7 +169,6 @@ export const PATTERN_SWATCH_BOOST = 6;
    Damir asked to quieten. The values ARE the picks, so they are the thing to move: 4.5 is one
    step louder, 2 one step softer, both rendered on the sheet. */
 const PATTERN_SWATCH_BOOSTS = {
-  /* ★ S17 C (#1335): the rings tile carries more ink than the waves tile — one step softer in the tiles */
   rings: 4.5,
   dunes: 3,   // wide folds, not lines
   /* ★ #835: the `doodles: 3` override retired with its style. It existed because ONE
@@ -254,36 +229,6 @@ function screensCtrl(onDone, onFail) {
     done: () => { if (used) return; used = true; onDone(); },
     fail: (msg) => { if (used) return; used = true; onFail(msg); },
   };
-}
-
-/* segmented pill group — inline picker (no sheet): FE-only instant settings */
-function segGroup({ options, current, ariaLabel, onPick }) {
-  const g = document.createElement('div');
-  g.className = 'c-settings-seg';
-  g.setAttribute('role', 'radiogroup');
-  g.setAttribute('aria-label', ariaLabel);
-  const paint = () => {
-    for (const b of g.children) {
-      b.setAttribute('aria-checked', String(Number(b.dataset.value) === current));
-    }
-  };
-  for (const o of options) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'c-settings-seg__pill';
-    b.setAttribute('role', 'radio');
-    b.dataset.value = String(o.value);
-    b.textContent = o.label;
-    b.addEventListener('click', () => {
-      if (o.value === current) return;
-      current = o.value;
-      paint();
-      onPick(o.value);
-    });
-    g.append(b);
-  }
-  paint();
-  return g;
 }
 
 /* ★★ Session M (#774): `swatchGroup` — the INTENSITY row's builder — is DELETED here.
@@ -488,8 +433,8 @@ function pickMark() {
  * ★★ S17 C (#1334, Damir 2026-10-11 14:27 "a premium chat appearance screen", appearance-render.html, LOCKED) —
  * FOUR CARDS: (1) the live preview (the canvas, its pattern, a date chip, a received bubble with a sender name, a sent
  * bubble with ticks) + the text-size slider 12–24 px + the bubble colour (Auto + 6) + the bubble corners (4–22 px);
- * (2) the CANVAS as a row of mini chats (Mist, Iris, Spixi, Meadow, Aurora, Dusk, Ocean) + the BACKGROUND (None · Contours ·
- * Waves · Dunes); (3) the THEME as three mini phones (only with `onTheme`);
+ * (2) the CANVAS as a row of mini chats (Mist, Iris, Spixi, Meadow, Aurora, Dusk, Ocean) + the BACKGROUND (None · Dunes ·
+ * Contours); (3) the THEME as three mini phones (only with `onTheme`);
  * (4) the chat-list message preview (1 / 2 lines as mini lists). ★ S18 D1 (#1362 interview, Damir 17:2x): the Tips switch
  * MOVED to the Notifications screen (createNotificationsScreen) — same key, verb and C# owner.
  * ★ ADDITIONS, NOT REPLACEMENTS (15:09): today's canvases and their exact look stay (tokens.css), the default stays Mist
@@ -525,7 +470,7 @@ export function clampTextScale(scale) {
 
 export function createChatAppearance({
   patternOpacity = 1,             // ★ N81 (#422): a LEVEL index (0/1), not an alpha
-  patternStyle = 'contours',     // ★ S17 C: 'contours' ("Waves") | 'rings' ("Contours") | 'dunes'
+  patternStyle = 'dunes',        // a PATTERN_STYLES id: 'dunes' | 'rings' ("Contours")
   chatGround = 'flat',           // ★ S17 C: flat (Mist) · gradient (Iris) · blue (Spixi) · green (Meadow) · aurora · dusk · ocean
   textScale = 1,
   sentColour = 'auto',           // ★ S17 C (#1334): 'auto' | a BUBBLE_COLOURS id
@@ -554,7 +499,7 @@ export function createChatAppearance({
 
   /* ── state ── */
   const styleOpts = PATTERN_STYLES.filter((o) => isDesktop || !o.desktopOnly);
-  let styleCurrent = styleOpts.some((o) => o.id === patternStyle) ? patternStyle : 'contours';
+  let styleCurrent = styleOpts.some((o) => o.id === patternStyle) ? patternStyle : 'dunes';
   let levelCurrent = Number(patternOpacity) > 0 ? 1 : 0;
   const groundsHere = CHAT_GROUNDS.filter((o) => !o.lightOnly || document.documentElement.getAttribute('data-theme') !== 'dark');
   let groundCurrent = groundsHere.some((o) => o.id === chatGround) ? chatGround : 'flat';

@@ -275,7 +275,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 |---|---|---|---|---|---|
 | `unreadElsewhere` | Unread messages | text | short |  | — |
 
-## chat-info.js (62)
+## chat-info.js (63)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
@@ -314,6 +314,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `mute` | Mute | label/text | short |  | — |
 | `nickname` | Nickname | aria/label | short |  | `settings-account-nick-edit` |
 | `nicknameFailed` | Couldn’t save the nickname. | error | medium |  | — |
+| `nicknameResetHint` | Leave it empty to use the contact’s own name. | text | medium |  | — |
 | `noMembers` | No members match. | text | short |  | — |
 | `notifFailed` | Couldn’t update notifications. | error | medium |  | — |
 | `openMedia` | Open | aria | short |  | — |
@@ -1155,7 +1156,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `backupRestoreNote` | Restoring needs this file and your password. Spixi can’t recover either for you. | text | long |  | — |
 | `backupTitle` | Backup | title | short |  | `index-side-backup` |
 
-## settings-screens.js (74)
+## settings-screens.js (73)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
@@ -1199,7 +1200,6 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `patternNone` | None | label | short |  | — |
 | `patternRings` | Contours | label | short |  | — |
 | `patternStyle` | Background | text/label | short |  | — |
-| `patternStyleContours` | Waves | label | short |  | — |
 | `photoAutoDlAlways` | Always | label | short |  | — |
 | `photoAutoDlHint` | Photos up to 10 MB. | text | short |  | — |
 | `photoAutoDlOff` | Off | label | short |  | — |
@@ -1590,7 +1590,7 @@ Keys built at runtime as `strings['<prefix>' + token]`; enumerated in the extrac
 | `chatsFilter_` | chats-header.js (CHATS_FILTERS) | all, unread, favorites, groups, requests, agents |
 | `theme` | settings-shell.js (THEME_OPTIONS) | System, Light, Dark |
 | `ground` | settings-screens.js (CHAT_GROUNDS) | Flat, BrandGradient, GreenGradient, BlueGradient, Aurora, Dusk, Ocean |
-| `pattern` | settings-screens.js (PATTERN_STYLES, bgOpts) | StyleContours, Rings, Dunes |
+| `pattern` | settings-screens.js (PATTERN_STYLES, bgOpts) | Rings, Dunes |
 | `?` |  | ubbleColourAuto, equestPayment |
 | `colour` | settings-screens.js (BUBBLE_COLOURS) | Blue, Violet, Teal, Pink, Orange, Graphite |
 | `tier` | settings-screens.js (TIERS) | Basic, BasicDesc, Moderate, ModerateDesc, Strict, StrictDesc, Custom, CustomDesc |

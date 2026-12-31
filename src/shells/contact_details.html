@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). The body-tail theme block is now redundant but harmless. -->
+     light<->dark flip). -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
      :root[data-desktop]); set BEFORE first paint, constant across window resize
@@ -301,20 +301,6 @@
     } catch (e) { /* storage may be unavailable */ }
   }
 
-  // Boot theme: honor the user's chosen appearance (persisted to localStorage by
-  // the Account screen — same Resources/Raw/html origin) so a light/dark pick
-  // propagates to every shell; fall back to the OS scheme when 'auto'/unset.
-  (function () {
-    // The head-top boot script already resolved the theme (C#-substituted theme
-    // name when running in the app — see ThemeManager.loadTheme — else
-    // localStorage / OS scheme). Only re-derive here if it somehow didn't run.
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
-
   /* —— bridge transport ———————————————————————————————————————————————————— */
   const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'
   const moments = createMomentClient({ bridge });   // ★ S17 F (#1340, P28): the first payment (Pay on this page)
@@ -325,7 +311,6 @@
   attachPressFeedback();
   installExecuteUiCommand();                     // defines window.executeUiCommand for C#
 
-  const dbg = (...a) => { try { console.debug('[contact-details]', ...a); } catch (_) {} };
   const asBool = (v) => v === 'True' || v === 'true' || v === true;
 
   const root = document.getElementById('contact-root');
@@ -580,8 +565,7 @@
       online: state.online,            // A4 (#302): seed the hero dot on (re)build; live flips go
                                        // through setChatInfoPresence, see showIndicator
       agentChat: state.agentChat, onAgentChat, hasThreads: () => state.threads,
-      nickname: '',                    // no separate wire-name vs override signal; name = display name,
-                                       // edit prefills empty w/ name as placeholder (empty = clear override)
+      nickname: '',                    // C# gives one name, the one that is shown; whether the user or the contact chose it is not said
       txs: state.txs,
       // ★ A4 (Batch A 2026-08-24): groups you are both in — asked at boot
       // (ixian:sharedGroups), answered by setSharedGroups; null until then.
@@ -618,9 +602,12 @@
         ctrl.done();
       },
 
-      // nickname → local user-defined override (ixian:userdefinednick). Empty clears it.
-      // C# re-pushes friend.nickname on the next tick, so the display self-heals.
-      onNickname: (nick, ctrl) => { bridge.send('ixian:userdefinednick:' + nick); ctrl.done(); },
+      // nickname → the name that only this device shows (ixian:userdefinednick). Nothing after the colon = the
+      // contact's own name again, which only C# knows: the editor stays until its next name push.
+      onNickname: (nick, ctrl) => {
+        bridge.send('ixian:userdefinednick:' + nick);
+        if (nick) ctrl.done(); else awaitOwnName(ctrl);
+      },
 
       /* ★★ #591 (Damir's mockup): CALL joins the action row. `ixian:call` was handled
          ONLY by SingleChatPage — this page had no such verb, so the button would have
@@ -716,6 +703,29 @@
       boot.classList.add('is-leaving');
       next.classList.remove('cd-fade--in');
     }));
+  }
+
+  /* After a reset the page waits for the name that C# pushes each second. The first push can still carry the old
+     name (it was on its way), so an equal name counts from the second push on. Without a push the editor closes by
+     itself. */
+  const OWN_NAME_WAIT_MS = 2500;
+  let ownName = null;   // { was, pushes, timer, ctrl }
+  function awaitOwnName(ctrl) {
+    ownName = { was: state.name, pushes: 0, ctrl, timer: setTimeout(landOwnName, OWN_NAME_WAIT_MS) };
+  }
+  function ownNameCame() {
+    if (ownName && (state.name !== ownName.was || ++ownName.pushes > 1)) landOwnName();
+  }
+  function landOwnName() {
+    const { timer, ctrl } = ownName;
+    ownName = null;
+    clearTimeout(timer);
+    const at = document.activeElement, free = at === document.body || !!at.closest('.c-chat-info__name-row');   // the user can be at another control by now
+    ctrl.done();
+    buildIfChanged();   // in the same turn, so that the old name does not stand there for a moment
+    const pencil = root.querySelector('.c-chat-info__nick-edit');
+    /* … and the new page can have taken the control away */
+    if (pencil && (free || document.activeElement === document.body)) pencil.focus({ preventScroll: true });
   }
 
   function applyAgentChat(v) {
@@ -1208,7 +1218,7 @@
        arrives as removeContactResult('blocked', …) and re-opens the SHEET, which can
        actually get the user past the blocker. */
     setAddress(address) { state.address = address || ''; scheduleCommit(); },
-    setNickname(nick) { state.name = realNick(nick, state.address); scheduleCommit(); },
+    setNickname(nick) { state.name = realNick(nick, state.address); scheduleCommit(); ownNameCame(); },
     // ★ A4 (Batch A): the shared-groups answer — flat name/address pairs (C# escapes each arg)
     setSharedGroups(address, ...pairs) {
       const groups = [];

@@ -30,7 +30,6 @@ import { fillFileName } from './typed-bubbles.js';   // ★ S20G Q-1: the extens
 import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the shared file type tile (its CSS: file-tile.css)
 
 export const SHARED_KINDS = ['media', 'file', 'link'];
-export const SHARED_PREVIEW = { media: 6, file: 3, link: 3 };   // (the #1110 cards; kept for the demo and older callers)
 /* ★ #1195 (Damir picked "cap 9 now, shell only"): 9 per kind in place (3 grid rows), more → "Show all N" (the full grid).
    A faster chat-info open on every platform (fewer tiles to lay out and decode; the desktop close re-lays the pane on
    every column tick, #1194). C# still makes up to SharedItems.ThumbMaxCount (60) previews, so the full grid looks as

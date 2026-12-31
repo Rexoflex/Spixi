@@ -98,18 +98,10 @@ const DYNAMIC = {
   // and that run silently deleted every translation of them. Both i18n gates were
   // blind to it: they compare locales against each other, and a key dropped from
   // ALL of them stays "consistent".
-  /* ★★ #835: patternStyleDoodles and patternStyleFlow REMOVED with their styles (Damir,
-     2026-09-09) — the same removal E1 made for patternStyleTriangles / patternStyleLineArt,
-     and for the same reason: a key nothing reads is a key that rots. Deleting the row here
-     is what actually drops it from en-us.json and therefore from all twelve locales, which
-     is exactly the trap the note above this table records — retiring a style in the
-     COMPONENT changes nothing until this table changes too, and both i18n gates are blind
-     to it because they compare locales against each other. */
-  /* ★ #997 (Damir 2026-09-28): the data matrix is retired for CONTOURS — its key goes with it
-     (the rule above), and the live style's key lives here because strings[o.key] is unextractable. */
-  patternStyleContours: 'Waves',   // ★ S17 C (#1334): the same id, the tile redrawn as the render's waves — the label follows
-  patternRings: 'Contours',        // ★ S17 C (#1335): the render's topographic rings, a NEW style
-  patternDunes: 'Dunes',           // ★ #2702: the third background (a choice, not the default)
+  /* The names of the styles in PATTERN_STYLES. A style that goes takes its row here with it: this table, and not the
+     component, is what drops the key from en-us.json and so from every language. */
+  patternRings: 'Contours',
+  patternDunes: 'Dunes',
   /* ★ S17 C (#1334): the three NEW canvases and the bubble colours (CHAT_GROUNDS / BUBBLE_COLOURS read strings[o.key]) */
   groundAurora: 'Aurora',
   groundDusk: 'Dusk',
@@ -162,8 +154,8 @@ const DYNAMIC_SOURCES = {
   chatsFilter_: 'chats-header.js (CHATS_FILTERS)',
   theme: 'settings-shell.js (THEME_OPTIONS)',
   /* ★ Session M (#783): this row named PATTERN_LEVELS, which no longer exists. The prefix
-     still has readers — patternNone and the three patternStyle* names — so the row is
-     retargeted rather than deleted; deleting it would drop those four to "dynamic". */
+     still has readers — patternNone and the names of the styles — so the row is
+     retargeted rather than deleted; deleting it would drop those to "dynamic". */
   pattern: 'settings-screens.js (PATTERN_STYLES, bgOpts)',
   ground: 'settings-screens.js (CHAT_GROUNDS)',        // ★ S17 C (#1334)
   colour: 'settings-screens.js (BUBBLE_COLOURS)',      // ★ S17 C (#1334)

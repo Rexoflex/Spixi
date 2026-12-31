@@ -18,7 +18,7 @@
  *   group friend — WalletRecipientPage(payment:false) listed groups too), and the
  *   topbar back leaves the picker outright (there is no browse state to fall back
  *   to). No action rows — the picker IS the task.
- *   Free fns (#44): setPickerMode(el, 'browse'|'multi') · getPickerSelection(el)
+ *   Free fns (#44): setPickerMode(el, 'browse'|'multi')
  *                   · setPickerSelection(el, addresses) · setPickerContacts(el, contacts)
  *
  * createAddContact({ onCheckAddress, onSendRequest, onScan, onOpened, onBack, strings })
@@ -622,14 +622,6 @@ export function setPickerMode(el, mode) {
   if (mode === 'browse') st.selected.clear();
   renderPickerChrome(st);
   renderPickerList(st);
-}
-
-/** Selected contact objects (multi mode). */
-export function getPickerSelection(el) {
-  const st = pickerState.get(el);
-  if (!st) return [];
-  // F2 belt-and-braces: same falsy-address guard as onNext
-  return st.contacts.filter((c) => c.address && st.selected.has(c.address));
 }
 
 /** Restore a selection (back from group setup — spec §3c keeps it intact). */

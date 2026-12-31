@@ -49,7 +49,7 @@
  *      before / after in BOTH keepLines modes; every refusal in both modes; checkJsStrip accepts every output.
  *  C14 checkJsStrip called directly with WRONG outputs (review S-2): a deleted code line, a changed literal, a lost line break, a trimmed
  *      or lost kept comment, an extra comment → refused, each with its own message; the right outputs pass (first-token exemption too).
- *  C15 review S-4 on the real bundle: every `// … http(s)://` comment line, the Stack Overflow line and the 16-line banner are in the
+ *  C15 review S-4 on the real bundle: every `// … http(s)://` comment line and the 16-line banner are in the
  *      package byte for byte on their own lines (the pin's own walk).
  *  C16 rule K by reason (review round 2, r3 A-2): a comment in the tail of a weak slash, and a `//` line right after a tail line with
  *      its run, is kept and reported as `after-uncertain-slash` by jsKeptComments AND the onKept hook; one before the weak slash, after a
@@ -801,7 +801,7 @@ export default async function (h) {
 
     /* ===================== C15 · review S-4: the URL and attribution comments of the bundle stay ===================== */
     /* The pin's OWN walk (lines that start with `//`), no keepReason: every comment line of the committed bundle that holds a URL is
-     * in the package byte for byte on its line; the Stack Overflow line inside the vendored qrcode-generator and the 16-line banner too. */
+     * in the package byte for byte on its line; the 16-line banner of the vendored qrcode-generator too. */
     {
       const p = [];
       const la = lc(committed[BUNDLE]), lb = lc(pk(BUNDLE));
@@ -812,14 +812,6 @@ export default async function (h) {
         if (lb[i] !== la[i]) { p.push('line ' + (i + 1) + ': a // comment with a URL changed or moved: ' + J(la[i].slice(0, 70)) + ' → ' + J((lb[i] || '').slice(0, 70))); break; }
       }
       if (urlLines < 5) p.push('only ' + urlLines + ' // lines with a URL in the committed bundle (premise ≥ 5)');
-      const so = la.findIndex((l) => l.includes('stackoverflow.com/questions/18729405'));
-      if (so < 0) p.push('premise: the committed bundle has no "stackoverflow.com/questions/18729405" line');
-      else {
-        if (!/^[ \t]*\/\/ http:\/\/stackoverflow\.com\/questions\/18729405\//.test(la[so])) p.push('premise: line ' + (so + 1) + ' is not a `// http://stackoverflow.com/…` comment line: ' + J(la[so].slice(0, 60)));
-        if (lb[so] !== la[so]) p.push('the Stack Overflow comment (line ' + (so + 1) + ') is not in the package byte for byte on its line: ' + J((lb[so] || '').slice(0, 90)));
-      }
-      const count = (ls, w) => ls.filter((l) => l.includes(w)).length;
-      if (count(lb, 'stackoverflow.com') !== count(la, 'stackoverflow.com')) p.push('"stackoverflow.com" on ' + count(la, 'stackoverflow.com') + ' lines → ' + count(lb, 'stackoverflow.com'));
       const bn = la.findIndex((l) => l.includes('Copyright (c) 2009 Kazuhiko Arase'));
       let s = bn, e = bn;
       if (bn < 0) p.push('premise: no "Copyright (c) 2009 Kazuhiko Arase" line');
@@ -832,7 +824,7 @@ export default async function (h) {
       const tabInfo = [];
       const units = { [BUNDLE]: 0, [STRINGS]: 0, [ICONS]: 0 };
       for (const f of EXTERNAL_JS) units[f] = jsKeptComments(pk(f), { file: f }).length;
-      if (units[BUNDLE] !== 32 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 32 / 2 / 1 — a change needs a look, not a silent re-base)');
+      if (units[BUNDLE] !== 31 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 31 / 2 / 1 — a change needs a look, not a silent re-base)');
       // review round 2: the two `tabler` comments (keepReason keeps the word, any case), the comment kept by rule K (a tail), and the icons.js one — each found by its text, byte for byte on its line
       for (const [file, needle, why] of [[BUNDLE, '/* tabler "backspace"', 'tabler (block comment)'], [BUNDLE, '; // tabler check', 'tabler (line comment)'], [BUNDLE, '// blocks per ms', 'rule K: a comment after `(cur - c0) / elapsed`'], [ICONS, 'filled Tabler set', 'tabler (spixi.icons.js)']]) {
         const x = lc(committed[file]), y = lc(pk(file));
@@ -841,8 +833,8 @@ export default async function (h) {
         if (y[at[0]] !== x[at[0]]) p.push(why + ': line ' + (at[0] + 1) + ' of the package differs: ' + J((y[at[0]] || '').slice(0, 90)));
         else tabInfo.push(file.replace('spixi.', '').replace('.js', '') + ':' + (at[0] + 1));
       }
-      row('S-4: every `// … http(s)://` comment line of the bundle, the Stack Overflow line inside the qrcode-generator and its 16-line banner are in the package byte for byte on their lines', p,
-        urlLines + ' URL comment lines, Stack Overflow line ' + (so + 1) + ', banner ' + (s + 1) + '–' + (e + 1) + ', kept units ' + units[BUNDLE] + ' / ' + units[STRINGS] + ' / ' + units[ICONS] + ', byte for byte: ' + tabInfo.join(' '));
+      row('S-4: every `// … http(s)://` comment line of the bundle and the 16-line banner of the qrcode-generator are in the package byte for byte on their lines', p,
+        urlLines + ' URL comment lines, banner ' + (s + 1) + '–' + (e + 1) + ', kept units ' + units[BUNDLE] + ' / ' + units[STRINGS] + ' / ' + units[ICONS] + ', byte for byte: ' + tabInfo.join(' '));
     }
 
     /* ===================== C6 · the size claim ===================== */

@@ -3745,8 +3745,6 @@ function illustrationFor(src) {
  *                          // empty state into a menu; two is the cap.
  *   compact = false,       // tighter vertical rhythm (in-list, not full-screen)
  * }) → section.c-empty-state
- *
- * setEmptyStateCopy(el, { title, body }) — free fn (#44), for a live copy swap.
  */
 
 
@@ -3921,16 +3919,6 @@ function createEmptyState({
     el.append(wrap2);
   }
 
-  return el;
-}
-
-/** Live copy swap (#44) — e.g. a filter-scoped empty state reusing one node. */
-function setEmptyStateCopy(el, { title, body } = {}) {
-  if (!el) return el;
-  const h = el.querySelector('.c-empty-state__title');
-  const p = el.querySelector('.c-empty-state__body');
-  if (h && title != null) h.textContent = title;
-  if (p && body != null) p.textContent = body;
   return el;
 }
 
@@ -4597,7 +4585,7 @@ function setChipSelected(el, selected) {
  *
  * createSearchField({ placeholder = 'Search', value = '', onInput, onSubmit,
  *                     ariaLabel, strings })
- * Free fns (#44): setSearchValue(el, v) · getSearchValue(el)
+ * Free fns (#44): setSearchValue(el, v)
  *                 resetSearchField(el) · resetSearchFields({ keepWithin })
  *
  * ★ BUG-3 — A STALE FILTER MUST NEVER SILENTLY HIDE CONTENT (Damir F5 2026-08-13:
@@ -4708,11 +4696,6 @@ function setSearchValue(el, v) {
   const input = el.querySelector('.c-search-field__input');
   input.value = v;
   syncSearchField(el);
-}
-
-/** Read the field's current value. */
-function getSearchValue(el) {
-  return el.querySelector('.c-search-field__input').value;
 }
 
 /**
@@ -8368,7 +8351,6 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
  *
  * createComposer({ placeholder, voice = false, onSend(text), onAttach,
  *                  onTyping, onRecord, onVoiceCancel, onVoiceSend, maxLength, onTooLong, strings }) → el
- * clearComposer(el) — bridge clearInput hook (#44 free fn)
  * setComposerVoice(el, on) · setComposerRecording(el, state, ms) · getComposerRecording(el) — ★ #1208
  * setComposerRecLevel(el, level) — ★ S8 (#1239): one live-wave bar per C# voiceRecLevel push
  * setComposerStop(el, state, onStop) — an agent works in this chat: with an empty field the button is Stop (agent-work.js)
@@ -8636,7 +8618,7 @@ function createComposer({
     grow();
     syncCounter();     // fires after paste too — the `input` event covers it
     syncAction();
-    // synthetic events (clearComposer) must not emit a spurious ixian:typing
+    // a synthetic event must not emit a spurious ixian:typing
     if (onTyping && e.isTrusted) onTyping(); // shell throttles → ixian:typing
   });
   // Enter sends on keyboard-first devices; Shift+Enter = newline.
@@ -8830,15 +8812,6 @@ function wireMentions(el, input, mentionSource, strings) {
     else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
   }, true);
   input.addEventListener('blur', () => { setTimeout(close, 120); });   // allow row mousedown to land first
-}
-
-/** Bridge clearInput hook — empties the field and resets height/state. */
-function clearComposer(el) {
-  const input = el.querySelector('.c-composer__input');
-  if (!input) return;
-  input.value = '';
-  input.style.height = 'auto';
-  input.dispatchEvent(new Event('input'));
 }
 
 /* —— batch 3b: context strip above the field for reply/edit modes. #44 free fns.
@@ -10977,6 +10950,112 @@ function setScrollLatestCount(el, count, strings = getStrings()) {
   el.setAttribute('aria-label',
     (strings.scrollToLatest || 'Scroll to latest messages') + ', ' +
     formatCount(count) + ' ' + (strings.unread || 'unread'));
+}
+
+/* ---- src/components/float-date.js ---- */
+/**
+ * c-floatdate — the day of the messages at the top of a log, while the user scrolls it.
+ * Mount INSIDE .c-chat-canvas (the positioning context), beside the scroller, and pass the scroller as `target`.
+ *
+ * createFloatDate({ target }) → div (hidden from a screen reader, takes no tap)
+ *
+ * It says what the last date pill above the top says, in the same words. It comes with a scroll that a finger, a wheel,
+ * a key or the scroll bar started, and goes FLOAT_QUIET_MS after the last event of that scroll. A scroll of the page's
+ * own (a new message, an answer that grows, an open chat) does not bring it, and does not keep it for longer than
+ * FLOAT_FLING_MS after the last input. While a real date pill stands at its place it is not there.
+ *
+ * Cost: at most one look for each frame, and only while it is live. Between two date pills a look reads how far the log
+ * is scrolled and no more; at a pill, and each FLOAT_FRESH_MS, it reads the place of the date pills alone, by halves
+ * (about seven of a hundred). It writes only when the day changes. No message is read or changed.
+ */
+const FLOAT_QUIET_MS = 1000;    // from the last scroll event to the fade
+const FLOAT_INPUT_MS = 300;     // a scroll event this soon after the user's input is the user's
+const FLOAT_RUN_MS = 220;       // … and so is each next one of the run, closer together than this,
+const FLOAT_FLING_MS = 5000;    // for this long after the input,
+const FLOAT_END_MS = 100;       // and closer than this after a scrollend (a place that the page sets sends one in the middle of a run-out)
+const FLOAT_FRESH_MS = 200;     // a row above that changed its height is seen after this
+const FLOAT_TOP = 8;            // the place under the upper edge = the inset in float-date.css
+const FLOAT_GAP = 4;            // the air between it and a real pill
+
+function createFloatDate({ target }) {
+  const el = document.createElement('div');
+  el.className = 'c-floatdate';
+  el.setAttribute('aria-hidden', 'true');
+  const pill = document.createElement('span');
+  pill.className = 'c-datesep__pill';
+  el.append(pill);
+
+  let seps = null;                                           // the date pills in order; read again after rows came or went
+  let inputAt = -Infinity, held = false;                     // the user's hand on the log
+  let run = false, eventAt = 0;                              // the scroll that goes on is the user's, its run-out too
+  let live = false, lastAt = 0, frame = 0, timer = 0;
+  let from = 0, to = 0, freshTo = 0;                         // between these places of the log the answer stays, until freshTo
+
+  /* 'on' = shown at once · 'off' = fades out · 'same' = a real pill stands there: gone at once */
+  const show = (state) => { if (el.dataset.state !== state) el.dataset.state = state; };
+
+  function look() {
+    frame = 0;
+    if (!live) return;
+    const at = target.scrollTop, now = performance.now();
+    if (at > from && at < to && now < freshTo) return;       // no date pill came to the place or left it
+    if (!seps) seps = [...target.querySelectorAll('.c-datesep')];
+    freshTo = now + FLOAT_FRESH_MS;
+    const high = seps.length ? seps[0].firstElementChild.offsetHeight : 0;
+    const enters = FLOAT_TOP + high + FLOAT_GAP, leaves = high + FLOAT_GAP - FLOAT_TOP;
+    let lo = 0, hi = seps.length;                            // the number of pills that begin above the lower edge of the place
+    let last = -Infinity, next = Infinity;                   // the last of them, and the first one under it
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1, top = seps[mid].firstElementChild.offsetTop;
+      if (top - at < enters) { lo = mid + 1; last = top; } else { hi = mid; next = top; }
+    }
+    to = next - enters;
+    if (!lo) { from = -Infinity; show('off'); return; }      // above the first day
+    if (last - at > -leaves) { from = last - enters; to = Math.min(to, last + leaves); show('same'); return; }
+    from = last + leaves;
+    const day = seps[lo - 1].textContent;
+    if (pill.textContent !== day) pill.textContent = day;
+    show('on');
+  }
+  const again = () => { seps = null; freshTo = 0; };
+  const lookSoon = () => { if (!frame) frame = requestAnimationFrame(look); };
+  const changed = new MutationObserver(() => { again(); lookSoon(); });
+
+  function rest() {
+    const left = lastAt + FLOAT_QUIET_MS - performance.now();
+    if (left > 0) { timer = setTimeout(rest, left); return; }
+    timer = 0;
+    live = false;
+    changed.disconnect();
+    again();                                                 // holds no row that is gone
+    show('off');
+  }
+  target.addEventListener('scroll', () => {
+    const now = performance.now();
+    run = held || now - inputAt <= FLOAT_INPUT_MS || (run && now - eventAt <= FLOAT_RUN_MS && now - inputAt <= FLOAT_FLING_MS);
+    eventAt = now;
+    if (!run) { if (live) lookSoon(); return; }
+    if (!live) {
+      live = true;
+      again();
+      changed.observe(target, { childList: true });
+    }
+    lastAt = now;
+    if (!timer) timer = setTimeout(rest, FLOAT_QUIET_MS);
+    lookSoon();
+  }, { passive: true });
+  target.addEventListener('scrollend', () => { eventAt = Math.min(eventAt, performance.now() - FLOAT_RUN_MS + FLOAT_END_MS); }, { passive: true });
+
+  const input = (e) => { if (!e.touches || e.touches.length < 2) inputAt = performance.now(); };   // two fingers change the text size
+  for (const type of ['touchmove', 'wheel', 'keydown']) target.addEventListener(type, input, { passive: true });
+  /* the scroll bar: the press is seen, its release may not be, so a move without a button ends it too */
+  target.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') held = true; }, { passive: true });
+  const free = () => { held = false; };
+  window.addEventListener('pointerup', free, { passive: true });
+  window.addEventListener('pointercancel', free, { passive: true });
+  window.addEventListener('blur', free);
+  target.addEventListener('pointermove', (e) => { if (held && !e.buttons) free(); }, { passive: true });
+  return el;
 }
 
 /* ---- src/components/message-menu.js ---- */
@@ -22999,8 +23078,11 @@ function setSendError(el, msg) {
  * Vendored: qrcode-generator v1.5.x by Kazuhiko Arase (MIT) — the same lineage as
  * the legacy Resources/Raw/html/js/qrcode.min.js, so encoding behaviour matches the
  * legacy wallet_request page. Vendored body is wrapped in a module-scope IIFE
- * (indented — nothing leaks top-level into the demo bundle's shared scope); the UMD
- * factory tail is dropped. 'QR Code' is a registered trademark of DENSO WAVE.
+ * (indented — nothing leaks top-level into the demo bundle's shared scope).
+ * It is the part of the library that the functions below call: the Byte mode and
+ * addData · make · getModuleCount · isDark. Left out: the Numeric, Alphanumeric and
+ * Kanji modes, the SJIS and UTF-8 converters, every HTML, SVG, GIF, ASCII and canvas
+ * output, and the UMD factory tail. 'QR Code' is a registered trademark of DENSO WAVE.
  *
  * Verified against a real decoder (jsQR): addr:ixi / addr:send:amount payloads
  * round-trip exactly (2026-07-05).
@@ -23405,17 +23487,8 @@ const qrcodeLib = (() => {
         var newData = null;
 
         switch(mode) {
-        case 'Numeric' :
-          newData = qrNumber(data);
-          break;
-        case 'Alphanumeric' :
-          newData = qrAlphaNum(data);
-          break;
         case 'Byte' :
           newData = qr8BitByte(data);
-          break;
-        case 'Kanji' :
-          newData = qrKanji(data);
           break;
         default :
           throw 'mode:' + mode;
@@ -23467,281 +23540,6 @@ const qrcodeLib = (() => {
         makeImpl(false, getBestMaskPattern() );
       };
 
-      _this.createTableTag = function(cellSize, margin) {
-
-        cellSize = cellSize || 2;
-        margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-        var qrHtml = '';
-
-        qrHtml += '<table style="';
-        qrHtml += ' border-width: 0px; border-style: none;';
-        qrHtml += ' border-collapse: collapse;';
-        qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
-        qrHtml += '">';
-        qrHtml += '<tbody>';
-
-        for (var r = 0; r < _this.getModuleCount(); r += 1) {
-
-          qrHtml += '<tr>';
-
-          for (var c = 0; c < _this.getModuleCount(); c += 1) {
-            qrHtml += '<td style="';
-            qrHtml += ' border-width: 0px; border-style: none;';
-            qrHtml += ' border-collapse: collapse;';
-            qrHtml += ' padding: 0px; margin: 0px;';
-            qrHtml += ' width: ' + cellSize + 'px;';
-            qrHtml += ' height: ' + cellSize + 'px;';
-            qrHtml += ' background-color: ';
-            qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
-            qrHtml += ';';
-            qrHtml += '"/>';
-          }
-
-          qrHtml += '</tr>';
-        }
-
-        qrHtml += '</tbody>';
-        qrHtml += '</table>';
-
-        return qrHtml;
-      };
-
-      _this.createSvgTag = function(cellSize, margin, alt, title) {
-
-        var opts = {};
-        if (typeof arguments[0] == 'object') {
-          // Called by options.
-          opts = arguments[0];
-          // overwrite cellSize and margin.
-          cellSize = opts.cellSize;
-          margin = opts.margin;
-          alt = opts.alt;
-          title = opts.title;
-        }
-
-        cellSize = cellSize || 2;
-        margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-        // Compose alt property surrogate
-        alt = (typeof alt === 'string') ? {text: alt} : alt || {};
-        alt.text = alt.text || null;
-        alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
-
-        // Compose title property surrogate
-        title = (typeof title === 'string') ? {text: title} : title || {};
-        title.text = title.text || null;
-        title.id = (title.text) ? title.id || 'qrcode-title' : null;
-
-        var size = _this.getModuleCount() * cellSize + margin * 2;
-        var c, mc, r, mr, qrSvg='', rect;
-
-        rect = 'l' + cellSize + ',0 0,' + cellSize +
-          ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
-
-        qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
-        qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
-        qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
-        qrSvg += ' preserveAspectRatio="xMinYMin meet"';
-        qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
-            escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
-        qrSvg += '>';
-        qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
-            escapeXml(title.text) + '</title>' : '';
-        qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
-            escapeXml(alt.text) + '</description>' : '';
-        qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
-        qrSvg += '<path d="';
-
-        for (r = 0; r < _this.getModuleCount(); r += 1) {
-          mr = r * cellSize + margin;
-          for (c = 0; c < _this.getModuleCount(); c += 1) {
-            if (_this.isDark(r, c) ) {
-              mc = c*cellSize+margin;
-              qrSvg += 'M' + mc + ',' + mr + rect;
-            }
-          }
-        }
-
-        qrSvg += '" stroke="transparent" fill="black"/>';
-        qrSvg += '</svg>';
-
-        return qrSvg;
-      };
-
-      _this.createDataURL = function(cellSize, margin) {
-
-        cellSize = cellSize || 2;
-        margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-        var size = _this.getModuleCount() * cellSize + margin * 2;
-        var min = margin;
-        var max = size - margin;
-
-        return createDataURL(size, size, function(x, y) {
-          if (min <= x && x < max && min <= y && y < max) {
-            var c = Math.floor( (x - min) / cellSize);
-            var r = Math.floor( (y - min) / cellSize);
-            return _this.isDark(r, c)? 0 : 1;
-          } else {
-            return 1;
-          }
-        } );
-      };
-
-      _this.createImgTag = function(cellSize, margin, alt) {
-
-        cellSize = cellSize || 2;
-        margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
-
-        var size = _this.getModuleCount() * cellSize + margin * 2;
-
-        var img = '';
-        img += '<img';
-        img += '\u0020src="';
-        img += _this.createDataURL(cellSize, margin);
-        img += '"';
-        img += '\u0020width="';
-        img += size;
-        img += '"';
-        img += '\u0020height="';
-        img += size;
-        img += '"';
-        if (alt) {
-          img += '\u0020alt="';
-          img += escapeXml(alt);
-          img += '"';
-        }
-        img += '/>';
-
-        return img;
-      };
-
-      var escapeXml = function(s) {
-        var escaped = '';
-        for (var i = 0; i < s.length; i += 1) {
-          var c = s.charAt(i);
-          switch(c) {
-          case '<': escaped += '&lt;'; break;
-          case '>': escaped += '&gt;'; break;
-          case '&': escaped += '&amp;'; break;
-          case '"': escaped += '&quot;'; break;
-          default : escaped += c; break;
-          }
-        }
-        return escaped;
-      };
-
-      var _createHalfASCII = function(margin) {
-        var cellSize = 1;
-        margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
-
-        var size = _this.getModuleCount() * cellSize + margin * 2;
-        var min = margin;
-        var max = size - margin;
-
-        var y, x, r1, r2, p;
-
-        var blocks = {
-          '██': '█',
-          '█ ': '▀',
-          ' █': '▄',
-          '  ': ' '
-        };
-
-        var blocksLastLineNoMargin = {
-          '██': '▀',
-          '█ ': '▀',
-          ' █': ' ',
-          '  ': ' '
-        };
-
-        var ascii = '';
-        for (y = 0; y < size; y += 2) {
-          r1 = Math.floor((y - min) / cellSize);
-          r2 = Math.floor((y + 1 - min) / cellSize);
-          for (x = 0; x < size; x += 1) {
-            p = '█';
-
-            if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
-              p = ' ';
-            }
-
-            if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
-              p += ' ';
-            }
-            else {
-              p += '█';
-            }
-
-            // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
-            ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
-          }
-
-          ascii += '\n';
-        }
-
-        if (size % 2 && margin > 0) {
-          return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
-        }
-
-        return ascii.substring(0, ascii.length-1);
-      };
-
-      _this.createASCII = function(cellSize, margin) {
-        cellSize = cellSize || 1;
-
-        if (cellSize < 2) {
-          return _createHalfASCII(margin);
-        }
-
-        cellSize -= 1;
-        margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
-
-        var size = _this.getModuleCount() * cellSize + margin * 2;
-        var min = margin;
-        var max = size - margin;
-
-        var y, x, r, p;
-
-        var white = Array(cellSize+1).join('██');
-        var black = Array(cellSize+1).join('  ');
-
-        var ascii = '';
-        var line = '';
-        for (y = 0; y < size; y += 1) {
-          r = Math.floor( (y - min) / cellSize);
-          line = '';
-          for (x = 0; x < size; x += 1) {
-            p = 1;
-
-            if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
-              p = 0;
-            }
-
-            // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
-            line += p ? white : black;
-          }
-
-          for (r = 0; r < cellSize; r += 1) {
-            ascii += line + '\n';
-          }
-        }
-
-        return ascii.substring(0, ascii.length-1);
-      };
-
-      _this.renderTo2dContext = function(context, cellSize) {
-        cellSize = cellSize || 2;
-        var length = _this.getModuleCount();
-        for (var row = 0; row < length; row++) {
-          for (var col = 0; col < length; col++) {
-            context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
-            context.fillRect(row * cellSize, col * cellSize, cellSize, cellSize);
-          }
-        }
-      }
-
       return _this;
     };
 
@@ -23761,76 +23559,6 @@ const qrcodeLib = (() => {
     };
 
     qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
-
-    //---------------------------------------------------------------------
-    // qrcode.createStringToBytes
-    //---------------------------------------------------------------------
-
-    /**
-     * @param unicodeData base64 string of byte array.
-     * [16bit Unicode],[16bit Bytes], ...
-     * @param numChars
-     */
-    qrcode.createStringToBytes = function(unicodeData, numChars) {
-
-      // create conversion map.
-
-      var unicodeMap = function() {
-
-        var bin = base64DecodeInputStream(unicodeData);
-        var read = function() {
-          var b = bin.read();
-          if (b == -1) throw 'eof';
-          return b;
-        };
-
-        var count = 0;
-        var unicodeMap = {};
-        while (true) {
-          var b0 = bin.read();
-          if (b0 == -1) break;
-          var b1 = read();
-          var b2 = read();
-          var b3 = read();
-          var k = String.fromCharCode( (b0 << 8) | b1);
-          var v = (b2 << 8) | b3;
-          unicodeMap[k] = v;
-          count += 1;
-        }
-        if (count != numChars) {
-          throw count + ' != ' + numChars;
-        }
-
-        return unicodeMap;
-      }();
-
-      var unknownChar = '?'.charCodeAt(0);
-
-      return function(s) {
-        var bytes = [];
-        for (var i = 0; i < s.length; i += 1) {
-          var c = s.charCodeAt(i);
-          if (c < 128) {
-            bytes.push(c);
-          } else {
-            var b = unicodeMap[s.charAt(i)];
-            if (typeof b == 'number') {
-              if ( (b & 0xff) == b) {
-                // 1byte
-                bytes.push(b);
-              } else {
-                // 2bytes
-                bytes.push(b >>> 8);
-                bytes.push(b & 0xff);
-              }
-            } else {
-              bytes.push(unknownChar);
-            }
-          }
-        }
-        return bytes;
-      };
-    };
 
     //---------------------------------------------------------------------
     // QRMode
@@ -24616,126 +24344,6 @@ const qrcodeLib = (() => {
     };
 
     //---------------------------------------------------------------------
-    // qrNumber
-    //---------------------------------------------------------------------
-
-    var qrNumber = function(data) {
-
-      var _mode = QRMode.MODE_NUMBER;
-      var _data = data;
-
-      var _this = {};
-
-      _this.getMode = function() {
-        return _mode;
-      };
-
-      _this.getLength = function(buffer) {
-        return _data.length;
-      };
-
-      _this.write = function(buffer) {
-
-        var data = _data;
-
-        var i = 0;
-
-        while (i + 2 < data.length) {
-          buffer.put(strToNum(data.substring(i, i + 3) ), 10);
-          i += 3;
-        }
-
-        if (i < data.length) {
-          if (data.length - i == 1) {
-            buffer.put(strToNum(data.substring(i, i + 1) ), 4);
-          } else if (data.length - i == 2) {
-            buffer.put(strToNum(data.substring(i, i + 2) ), 7);
-          }
-        }
-      };
-
-      var strToNum = function(s) {
-        var num = 0;
-        for (var i = 0; i < s.length; i += 1) {
-          num = num * 10 + chatToNum(s.charAt(i) );
-        }
-        return num;
-      };
-
-      var chatToNum = function(c) {
-        if ('0' <= c && c <= '9') {
-          return c.charCodeAt(0) - '0'.charCodeAt(0);
-        }
-        throw 'illegal char :' + c;
-      };
-
-      return _this;
-    };
-
-    //---------------------------------------------------------------------
-    // qrAlphaNum
-    //---------------------------------------------------------------------
-
-    var qrAlphaNum = function(data) {
-
-      var _mode = QRMode.MODE_ALPHA_NUM;
-      var _data = data;
-
-      var _this = {};
-
-      _this.getMode = function() {
-        return _mode;
-      };
-
-      _this.getLength = function(buffer) {
-        return _data.length;
-      };
-
-      _this.write = function(buffer) {
-
-        var s = _data;
-
-        var i = 0;
-
-        while (i + 1 < s.length) {
-          buffer.put(
-            getCode(s.charAt(i) ) * 45 +
-            getCode(s.charAt(i + 1) ), 11);
-          i += 2;
-        }
-
-        if (i < s.length) {
-          buffer.put(getCode(s.charAt(i) ), 6);
-        }
-      };
-
-      var getCode = function(c) {
-
-        if ('0' <= c && c <= '9') {
-          return c.charCodeAt(0) - '0'.charCodeAt(0);
-        } else if ('A' <= c && c <= 'Z') {
-          return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
-        } else {
-          switch (c) {
-          case ' ' : return 36;
-          case '$' : return 37;
-          case '%' : return 38;
-          case '*' : return 39;
-          case '+' : return 40;
-          case '-' : return 41;
-          case '.' : return 42;
-          case '/' : return 43;
-          case ':' : return 44;
-          default :
-            throw 'illegal char :' + c;
-          }
-        }
-      };
-
-      return _this;
-    };
-
-    //---------------------------------------------------------------------
     // qr8BitByte
     //---------------------------------------------------------------------
 
@@ -24765,540 +24373,9 @@ const qrcodeLib = (() => {
     };
 
     //---------------------------------------------------------------------
-    // qrKanji
-    //---------------------------------------------------------------------
-
-    var qrKanji = function(data) {
-
-      var _mode = QRMode.MODE_KANJI;
-      var _data = data;
-
-      var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
-      if (!stringToBytes) {
-        throw 'sjis not supported.';
-      }
-      !function(c, code) {
-        // self test for sjis support.
-        var test = stringToBytes(c);
-        if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
-          throw 'sjis not supported.';
-        }
-      }('\u53cb', 0x9746);
-
-      var _bytes = stringToBytes(data);
-
-      var _this = {};
-
-      _this.getMode = function() {
-        return _mode;
-      };
-
-      _this.getLength = function(buffer) {
-        return ~~(_bytes.length / 2);
-      };
-
-      _this.write = function(buffer) {
-
-        var data = _bytes;
-
-        var i = 0;
-
-        while (i + 1 < data.length) {
-
-          var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
-
-          if (0x8140 <= c && c <= 0x9FFC) {
-            c -= 0x8140;
-          } else if (0xE040 <= c && c <= 0xEBBF) {
-            c -= 0xC140;
-          } else {
-            throw 'illegal char at ' + (i + 1) + '/' + c;
-          }
-
-          c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
-
-          buffer.put(c, 13);
-
-          i += 2;
-        }
-
-        if (i < data.length) {
-          throw 'illegal char at ' + (i + 1);
-        }
-      };
-
-      return _this;
-    };
-
-    //=====================================================================
-    // GIF Support etc.
-    //
-
-    //---------------------------------------------------------------------
-    // byteArrayOutputStream
-    //---------------------------------------------------------------------
-
-    var byteArrayOutputStream = function() {
-
-      var _bytes = [];
-
-      var _this = {};
-
-      _this.writeByte = function(b) {
-        _bytes.push(b & 0xff);
-      };
-
-      _this.writeShort = function(i) {
-        _this.writeByte(i);
-        _this.writeByte(i >>> 8);
-      };
-
-      _this.writeBytes = function(b, off, len) {
-        off = off || 0;
-        len = len || b.length;
-        for (var i = 0; i < len; i += 1) {
-          _this.writeByte(b[i + off]);
-        }
-      };
-
-      _this.writeString = function(s) {
-        for (var i = 0; i < s.length; i += 1) {
-          _this.writeByte(s.charCodeAt(i) );
-        }
-      };
-
-      _this.toByteArray = function() {
-        return _bytes;
-      };
-
-      _this.toString = function() {
-        var s = '';
-        s += '[';
-        for (var i = 0; i < _bytes.length; i += 1) {
-          if (i > 0) {
-            s += ',';
-          }
-          s += _bytes[i];
-        }
-        s += ']';
-        return s;
-      };
-
-      return _this;
-    };
-
-    //---------------------------------------------------------------------
-    // base64EncodeOutputStream
-    //---------------------------------------------------------------------
-
-    var base64EncodeOutputStream = function() {
-
-      var _buffer = 0;
-      var _buflen = 0;
-      var _length = 0;
-      var _base64 = '';
-
-      var _this = {};
-
-      var writeEncoded = function(b) {
-        _base64 += String.fromCharCode(encode(b & 0x3f) );
-      };
-
-      var encode = function(n) {
-        if (n < 0) {
-          // error.
-        } else if (n < 26) {
-          return 0x41 + n;
-        } else if (n < 52) {
-          return 0x61 + (n - 26);
-        } else if (n < 62) {
-          return 0x30 + (n - 52);
-        } else if (n == 62) {
-          return 0x2b;
-        } else if (n == 63) {
-          return 0x2f;
-        }
-        throw 'n:' + n;
-      };
-
-      _this.writeByte = function(n) {
-
-        _buffer = (_buffer << 8) | (n & 0xff);
-        _buflen += 8;
-        _length += 1;
-
-        while (_buflen >= 6) {
-          writeEncoded(_buffer >>> (_buflen - 6) );
-          _buflen -= 6;
-        }
-      };
-
-      _this.flush = function() {
-
-        if (_buflen > 0) {
-          writeEncoded(_buffer << (6 - _buflen) );
-          _buffer = 0;
-          _buflen = 0;
-        }
-
-        if (_length % 3 != 0) {
-          // padding
-          var padlen = 3 - _length % 3;
-          for (var i = 0; i < padlen; i += 1) {
-            _base64 += '=';
-          }
-        }
-      };
-
-      _this.toString = function() {
-        return _base64;
-      };
-
-      return _this;
-    };
-
-    //---------------------------------------------------------------------
-    // base64DecodeInputStream
-    //---------------------------------------------------------------------
-
-    var base64DecodeInputStream = function(str) {
-
-      var _str = str;
-      var _pos = 0;
-      var _buffer = 0;
-      var _buflen = 0;
-
-      var _this = {};
-
-      _this.read = function() {
-
-        while (_buflen < 8) {
-
-          if (_pos >= _str.length) {
-            if (_buflen == 0) {
-              return -1;
-            }
-            throw 'unexpected end of file./' + _buflen;
-          }
-
-          var c = _str.charAt(_pos);
-          _pos += 1;
-
-          if (c == '=') {
-            _buflen = 0;
-            return -1;
-          } else if (c.match(/^\s$/) ) {
-            // ignore if whitespace.
-            continue;
-          }
-
-          _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
-          _buflen += 6;
-        }
-
-        var n = (_buffer >>> (_buflen - 8) ) & 0xff;
-        _buflen -= 8;
-        return n;
-      };
-
-      var decode = function(c) {
-        if (0x41 <= c && c <= 0x5a) {
-          return c - 0x41;
-        } else if (0x61 <= c && c <= 0x7a) {
-          return c - 0x61 + 26;
-        } else if (0x30 <= c && c <= 0x39) {
-          return c - 0x30 + 52;
-        } else if (c == 0x2b) {
-          return 62;
-        } else if (c == 0x2f) {
-          return 63;
-        } else {
-          throw 'c:' + c;
-        }
-      };
-
-      return _this;
-    };
-
-    //---------------------------------------------------------------------
-    // gifImage (B/W)
-    //---------------------------------------------------------------------
-
-    var gifImage = function(width, height) {
-
-      var _width = width;
-      var _height = height;
-      var _data = new Array(width * height);
-
-      var _this = {};
-
-      _this.setPixel = function(x, y, pixel) {
-        _data[y * _width + x] = pixel;
-      };
-
-      _this.write = function(out) {
-
-        //---------------------------------
-        // GIF Signature
-
-        out.writeString('GIF87a');
-
-        //---------------------------------
-        // Screen Descriptor
-
-        out.writeShort(_width);
-        out.writeShort(_height);
-
-        out.writeByte(0x80); // 2bit
-        out.writeByte(0);
-        out.writeByte(0);
-
-        //---------------------------------
-        // Global Color Map
-
-        // black
-        out.writeByte(0x00);
-        out.writeByte(0x00);
-        out.writeByte(0x00);
-
-        // white
-        out.writeByte(0xff);
-        out.writeByte(0xff);
-        out.writeByte(0xff);
-
-        //---------------------------------
-        // Image Descriptor
-
-        out.writeString(',');
-        out.writeShort(0);
-        out.writeShort(0);
-        out.writeShort(_width);
-        out.writeShort(_height);
-        out.writeByte(0);
-
-        //---------------------------------
-        // Local Color Map
-
-        //---------------------------------
-        // Raster Data
-
-        var lzwMinCodeSize = 2;
-        var raster = getLZWRaster(lzwMinCodeSize);
-
-        out.writeByte(lzwMinCodeSize);
-
-        var offset = 0;
-
-        while (raster.length - offset > 255) {
-          out.writeByte(255);
-          out.writeBytes(raster, offset, 255);
-          offset += 255;
-        }
-
-        out.writeByte(raster.length - offset);
-        out.writeBytes(raster, offset, raster.length - offset);
-        out.writeByte(0x00);
-
-        //---------------------------------
-        // GIF Terminator
-        out.writeString(';');
-      };
-
-      var bitOutputStream = function(out) {
-
-        var _out = out;
-        var _bitLength = 0;
-        var _bitBuffer = 0;
-
-        var _this = {};
-
-        _this.write = function(data, length) {
-
-          if ( (data >>> length) != 0) {
-            throw 'length over';
-          }
-
-          while (_bitLength + length >= 8) {
-            _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
-            length -= (8 - _bitLength);
-            data >>>= (8 - _bitLength);
-            _bitBuffer = 0;
-            _bitLength = 0;
-          }
-
-          _bitBuffer = (data << _bitLength) | _bitBuffer;
-          _bitLength = _bitLength + length;
-        };
-
-        _this.flush = function() {
-          if (_bitLength > 0) {
-            _out.writeByte(_bitBuffer);
-          }
-        };
-
-        return _this;
-      };
-
-      var getLZWRaster = function(lzwMinCodeSize) {
-
-        var clearCode = 1 << lzwMinCodeSize;
-        var endCode = (1 << lzwMinCodeSize) + 1;
-        var bitLength = lzwMinCodeSize + 1;
-
-        // Setup LZWTable
-        var table = lzwTable();
-
-        for (var i = 0; i < clearCode; i += 1) {
-          table.add(String.fromCharCode(i) );
-        }
-        table.add(String.fromCharCode(clearCode) );
-        table.add(String.fromCharCode(endCode) );
-
-        var byteOut = byteArrayOutputStream();
-        var bitOut = bitOutputStream(byteOut);
-
-        // clear code
-        bitOut.write(clearCode, bitLength);
-
-        var dataIndex = 0;
-
-        var s = String.fromCharCode(_data[dataIndex]);
-        dataIndex += 1;
-
-        while (dataIndex < _data.length) {
-
-          var c = String.fromCharCode(_data[dataIndex]);
-          dataIndex += 1;
-
-          if (table.contains(s + c) ) {
-
-            s = s + c;
-
-          } else {
-
-            bitOut.write(table.indexOf(s), bitLength);
-
-            if (table.size() < 0xfff) {
-
-              if (table.size() == (1 << bitLength) ) {
-                bitLength += 1;
-              }
-
-              table.add(s + c);
-            }
-
-            s = c;
-          }
-        }
-
-        bitOut.write(table.indexOf(s), bitLength);
-
-        // end code
-        bitOut.write(endCode, bitLength);
-
-        bitOut.flush();
-
-        return byteOut.toByteArray();
-      };
-
-      var lzwTable = function() {
-
-        var _map = {};
-        var _size = 0;
-
-        var _this = {};
-
-        _this.add = function(key) {
-          if (_this.contains(key) ) {
-            throw 'dup key:' + key;
-          }
-          _map[key] = _size;
-          _size += 1;
-        };
-
-        _this.size = function() {
-          return _size;
-        };
-
-        _this.indexOf = function(key) {
-          return _map[key];
-        };
-
-        _this.contains = function(key) {
-          return typeof _map[key] != 'undefined';
-        };
-
-        return _this;
-      };
-
-      return _this;
-    };
-
-    var createDataURL = function(width, height, getPixel) {
-      var gif = gifImage(width, height);
-      for (var y = 0; y < height; y += 1) {
-        for (var x = 0; x < width; x += 1) {
-          gif.setPixel(x, y, getPixel(x, y) );
-        }
-      }
-
-      var b = byteArrayOutputStream();
-      gif.write(b);
-
-      var base64 = base64EncodeOutputStream();
-      var bytes = b.toByteArray();
-      for (var i = 0; i < bytes.length; i += 1) {
-        base64.writeByte(bytes[i]);
-      }
-      base64.flush();
-
-      return 'data:image/gif;base64,' + base64;
-    };
-
-    //---------------------------------------------------------------------
     // returns qrcode function.
 
     return qrcode;
-  }();
-
-  // multibyte support
-  !function() {
-
-    qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
-      // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
-      function toUTF8Array(str) {
-        var utf8 = [];
-        for (var i=0; i < str.length; i++) {
-          var charcode = str.charCodeAt(i);
-          if (charcode < 0x80) utf8.push(charcode);
-          else if (charcode < 0x800) {
-            utf8.push(0xc0 | (charcode >> 6),
-                0x80 | (charcode & 0x3f));
-          }
-          else if (charcode < 0xd800 || charcode >= 0xe000) {
-            utf8.push(0xe0 | (charcode >> 12),
-                0x80 | ((charcode>>6) & 0x3f),
-                0x80 | (charcode & 0x3f));
-          }
-          // surrogate pair
-          else {
-            i++;
-            // UTF-16 encodes 0x10000-0x10FFFF by
-            // subtracting 0x10000 and splitting the
-            // 20 bits of 0x0-0xFFFFF into two halves
-            charcode = 0x10000 + (((charcode & 0x3ff)<<10)
-              | (str.charCodeAt(i) & 0x3ff));
-            utf8.push(0xf0 | (charcode >>18),
-                0x80 | ((charcode>>12) & 0x3f),
-                0x80 | ((charcode>>6) & 0x3f),
-                0x80 | (charcode & 0x3f));
-          }
-        }
-        return utf8;
-      }
-      return toUTF8Array(s);
-    };
-
   }();
   return qrcode;
 })();
@@ -26979,7 +26056,6 @@ function createKindTile(name) {
 
 
 const SHARED_KINDS = ['media', 'file', 'link'];
-const SHARED_PREVIEW = { media: 6, file: 3, link: 3 };   // (the #1110 cards; kept for the demo and older callers)
 /* ★ #1195 (Damir picked "cap 9 now, shell only"): 9 per kind in place (3 grid rows), more → "Show all N" (the full grid).
    A faster chat-info open on every platform (fewer tiles to lay out and decode; the desktop close re-lays the pane on
    every column tick, #1194). C# still makes up to SharedItems.ThumbMaxCount (60) previews, so the full grid looks as
@@ -27771,15 +26847,28 @@ function createChatInfo({
     nickErr.hidden = true;
     idCol.append(nickErr);
 
+    const nickHint = document.createElement('span');
+    nickHint.className = 'c-chat-info__nick-hint';
+    nickHint.id = overlayId('c-chat-info-nick-hint');
+    nickHint.textContent = strings.nicknameResetHint || 'Leave it empty to use the contact’s own name.';
+    nickHint.hidden = true;
+    nameRow.after(nickHint);
+
+    /* The field opens with the name that is shown; a contact without a name opens it empty. Saved as it opened, it
+       sends nothing. Saved empty, it sends '' = back to the contact's own name. */
     function startNickEdit() {
       if (nameRow.querySelector('.c-chat-info__nick-input')) return;
       nickErr.hidden = true;
+      nickHint.hidden = false;
+      const opened = nickname || given;
       const input = document.createElement('input');
       input.className = 'c-chat-info__nick-input';
       input.type = 'text';
-      input.value = nickname;
+      input.value = opened;
+      const start = input.value.trim();               // as the field holds it: a line break of the name is not in it
       input.setAttribute('aria-label', strings.nickname || 'Nickname');
-      input.placeholder = given || shownName();
+      input.setAttribute('aria-describedby', nickHint.id);
+      input.placeholder = (nickname && given) || strings.nickname || 'Nickname';
       nameEl.hidden = true;
       pencil.hidden = true;
       ghost.hidden = true;
@@ -27789,18 +26878,21 @@ function createChatInfo({
       let committing = false;      // audit #141-M1: Enter disables the input,
                                    // Chrome blurs it, blur re-ran commit — two
                                    // ctrls for one edit. Latch until resolve.
+      /* After a key the focus goes back to the pencil, but never from another control; the page does not scroll for it. */
+      const pencilFocus = () => { if (document.activeElement === document.body) pencil.focus({ preventScroll: true }); };
       const closeEdit = () => {
         if (closed) return;
         closed = true;
         input.remove();
+        nickHint.hidden = true;
         nameEl.hidden = false;
         pencil.hidden = false;
         ghost.hidden = false;
       };
-      const commit = () => {
+      const commit = (byKey) => {
         if (closed || committing) return;
         const nick = input.value.trim();
-        if (nick === nickname) { closeEdit(); return; }
+        if (nick === start) { closeEdit(); return; }
         committing = true;
         input.disabled = true;                        // locked until resolve (spec)
         onNickname(nick, ctrlFor(
@@ -27810,7 +26902,7 @@ function createChatInfo({
             sub.textContent = (nickname && nickname !== given) ? given : '';
             sub.hidden = !sub.textContent;
             closeEdit();
-            pencil.focus();                           // #137 M3: never drop focus
+            if (byKey) pencilFocus();                 // left by a tap or by Tab: the focus is where the user went
           },
           (msg) => {
             committing = false;
@@ -27822,16 +26914,16 @@ function createChatInfo({
         ));
       };
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); commit(); }
+        if (e.key === 'Enter') { e.preventDefault(); commit(true); if (closed) pencilFocus(); }
         else if (e.key === 'Escape') {
           e.stopPropagation();
           if (committing) return;   // M1: no escape hatch mid-flight — the
                                     // bridge outcome must land somewhere real
           closeEdit();
-          pencil.focus();
+          pencilFocus();
         }
       });
-      input.addEventListener('blur', commit);         // Enter/blur commit (spec)
+      input.addEventListener('blur', () => commit(false));         // Enter/blur commit (spec)
     }
   }
 
@@ -28728,7 +27820,7 @@ function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, online = fal
  *   group friend — WalletRecipientPage(payment:false) listed groups too), and the
  *   topbar back leaves the picker outright (there is no browse state to fall back
  *   to). No action rows — the picker IS the task.
- *   Free fns (#44): setPickerMode(el, 'browse'|'multi') · getPickerSelection(el)
+ *   Free fns (#44): setPickerMode(el, 'browse'|'multi')
  *                   · setPickerSelection(el, addresses) · setPickerContacts(el, contacts)
  *
  * createAddContact({ onCheckAddress, onSendRequest, onScan, onOpened, onBack, strings })
@@ -29332,14 +28424,6 @@ function setPickerMode(el, mode) {
   if (mode === 'browse') st.selected.clear();
   renderPickerChrome(st);
   renderPickerList(st);
-}
-
-/** Selected contact objects (multi mode). */
-function getPickerSelection(el) {
-  const st = pickerState.get(el);
-  if (!st) return [];
-  // F2 belt-and-braces: same falsy-address guard as onNext
-  return st.contacts.filter((c) => c.address && st.selected.has(c.address));
 }
 
 /** Restore a selection (back from group setup — spec §3c keeps it intact). */
@@ -33083,39 +32167,15 @@ function setBackupScreenStatus(el, status = {}) {
    settings-app.js imports settingsConfirm across the same edge. settings-shell.js imports
    nothing from this file, so there is no cycle to create. */
 
-/* W5 (Damir 2026-08-12) — pattern STYLE, orthogonal to the intensity dial below.
- * Style picks the pattern SOURCE; intensity keeps mapping to opacity. "Off"
- * lives ONLY in the intensity control, so there is deliberately no fourth
- * style here. Live flow is DESKTOP-ONLY (constant animation = battery); the
- * picker renders two options on mobile, three on desktop. */
+/* The pattern STYLE, beside the level below: the style picks the drawing, the level its strength. "None" is the level 0,
+ * so it is not in this list. The order is the order of the tiles. 'dunes' is the default; a stored name that is not here
+ * falls through to it in all three ladders (chat.html's head script and its live re-resolve, settings.html's
+ * readChatPrefs), and the stored text is left alone. */
 const PATTERN_STYLES = [
-  /* ★★ #835 (Damir, mid-run): "we will remove the dodole and just keep matrix and no
-     pattern canvas". Asked back, because "no pattern canvas" could mean either retire the
-     canvas RENDERER or keep Live flow and stop the canvas painting the still tiles, and he
-     answered: "just lets keep the matrix, so removeing excess bloat that is renderer is ok
-     i guess." So DOODLES and LIVE FLOW are retired and `chat-flow.js` is deleted outright.
-     ⓘ ONE STYLE LEFT IS THE POINT, not an accident of this list: with #774 having folded
-     the intensity dial into this same control, Background now renders exactly two tiles —
-     None and Data matrix — which is Damir's "the Background control stops being a picker".
-     ★ RETIREMENT IS A FALL-THROUGH, NOT A MIGRATION — the #422 rule, and it is what keeps
-     a device that stored 'doodles' or 'flow' from rendering nothing: neither value matches
-     any allowlist any more, so all three pre-paint ladders (chat.html's head script,
-     chat.html's live re-resolve, settings.html's readChatPrefs — the #690 three-ladder
-     rule) land on the one style (contours since #997). The stored string is deliberately left alone.
-     ⓘ #866 (Session W) then retired the doodles TILE from the generated chat-pattern.css as
-     well — #835 had left it emitted (233 KB, 94% of the sheet, selectable by nothing) because
-     the generator's drift guard owned the asset; the guard went with it. The source SVG may
-     still sit in src/assets/images unreferenced — deleting artwork is Damir's call. */
-  /* ★★ #997 (Damir 2026-09-28): CONTOURS replace the data matrix (picked from constellation ·
-     fine lattice · contours on the three grounds). Still ONE style; 'matrix' falls through. */
-  /* ★★ S17 C (#1334, Damir 19:13): the id stays 'contours' (every stored pref keeps working) but the TILE is the
-     render's Waves now and the LABEL is "Waves" — same key, new value in every locale. */
-  /* ★★ S17 C (#1335, Damir 19:22 "add it, name 'Contours'"): the render's topographic rings — a NEW id and key. FIRST, as in
-     the render (None · Contours · Waves, Damir 19:49 "that's what we want") */
+  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },
   { id: 'rings', key: 'patternRings', label: 'Contours' },
-  { id: 'contours', key: 'patternStyleContours', label: 'Waves' },
-  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },   // a choice, not the default; all three ladders admit it
-];/* ★ N81 (#422) — THREE levels, and the value is a LEVEL INDEX, not an alpha.
+];
+/* THREE levels, and the value is a LEVEL INDEX, not an alpha.
  *
  * Damir's dial: off, the new default, and one stronger step at 0.1. The change
  * that matters is not the count — it is that 0/1/2 are indices resolved to a
@@ -33246,7 +32306,6 @@ const PATTERN_SWATCH_BOOST = 6;
    Damir asked to quieten. The values ARE the picks, so they are the thing to move: 4.5 is one
    step louder, 2 one step softer, both rendered on the sheet. */
 const PATTERN_SWATCH_BOOSTS = {
-  /* ★ S17 C (#1335): the rings tile carries more ink than the waves tile — one step softer in the tiles */
   rings: 4.5,
   dunes: 3,   // wide folds, not lines
   /* ★ #835: the `doodles: 3` override retired with its style. It existed because ONE
@@ -33307,36 +32366,6 @@ function screensCtrl(onDone, onFail) {
     done: () => { if (used) return; used = true; onDone(); },
     fail: (msg) => { if (used) return; used = true; onFail(msg); },
   };
-}
-
-/* segmented pill group — inline picker (no sheet): FE-only instant settings */
-function segGroup({ options, current, ariaLabel, onPick }) {
-  const g = document.createElement('div');
-  g.className = 'c-settings-seg';
-  g.setAttribute('role', 'radiogroup');
-  g.setAttribute('aria-label', ariaLabel);
-  const paint = () => {
-    for (const b of g.children) {
-      b.setAttribute('aria-checked', String(Number(b.dataset.value) === current));
-    }
-  };
-  for (const o of options) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'c-settings-seg__pill';
-    b.setAttribute('role', 'radio');
-    b.dataset.value = String(o.value);
-    b.textContent = o.label;
-    b.addEventListener('click', () => {
-      if (o.value === current) return;
-      current = o.value;
-      paint();
-      onPick(o.value);
-    });
-    g.append(b);
-  }
-  paint();
-  return g;
 }
 
 /* ★★ Session M (#774): `swatchGroup` — the INTENSITY row's builder — is DELETED here.
@@ -33541,8 +32570,8 @@ function pickMark() {
  * ★★ S17 C (#1334, Damir 2026-10-11 14:27 "a premium chat appearance screen", appearance-render.html, LOCKED) —
  * FOUR CARDS: (1) the live preview (the canvas, its pattern, a date chip, a received bubble with a sender name, a sent
  * bubble with ticks) + the text-size slider 12–24 px + the bubble colour (Auto + 6) + the bubble corners (4–22 px);
- * (2) the CANVAS as a row of mini chats (Mist, Iris, Spixi, Meadow, Aurora, Dusk, Ocean) + the BACKGROUND (None · Contours ·
- * Waves · Dunes); (3) the THEME as three mini phones (only with `onTheme`);
+ * (2) the CANVAS as a row of mini chats (Mist, Iris, Spixi, Meadow, Aurora, Dusk, Ocean) + the BACKGROUND (None · Dunes ·
+ * Contours); (3) the THEME as three mini phones (only with `onTheme`);
  * (4) the chat-list message preview (1 / 2 lines as mini lists). ★ S18 D1 (#1362 interview, Damir 17:2x): the Tips switch
  * MOVED to the Notifications screen (createNotificationsScreen) — same key, verb and C# owner.
  * ★ ADDITIONS, NOT REPLACEMENTS (15:09): today's canvases and their exact look stay (tokens.css), the default stays Mist
@@ -33578,7 +32607,7 @@ function clampTextScale(scale) {
 
 function createChatAppearance({
   patternOpacity = 1,             // ★ N81 (#422): a LEVEL index (0/1), not an alpha
-  patternStyle = 'contours',     // ★ S17 C: 'contours' ("Waves") | 'rings' ("Contours") | 'dunes'
+  patternStyle = 'dunes',        // a PATTERN_STYLES id: 'dunes' | 'rings' ("Contours")
   chatGround = 'flat',           // ★ S17 C: flat (Mist) · gradient (Iris) · blue (Spixi) · green (Meadow) · aurora · dusk · ocean
   textScale = 1,
   sentColour = 'auto',           // ★ S17 C (#1334): 'auto' | a BUBBLE_COLOURS id
@@ -33607,7 +32636,7 @@ function createChatAppearance({
 
   /* ── state ── */
   const styleOpts = PATTERN_STYLES.filter((o) => isDesktop || !o.desktopOnly);
-  let styleCurrent = styleOpts.some((o) => o.id === patternStyle) ? patternStyle : 'contours';
+  let styleCurrent = styleOpts.some((o) => o.id === patternStyle) ? patternStyle : 'dunes';
   let levelCurrent = Number(patternOpacity) > 0 ? 1 : 0;
   const groundsHere = CHAT_GROUNDS.filter((o) => !o.lightOnly || document.documentElement.getAttribute('data-theme') !== 'dark');
   let groundCurrent = groundsHere.some((o) => o.id === chatGround) ? chatGround : 'flat';
@@ -35644,7 +34673,7 @@ function createSettingsAbout({
     'c-settings-about', strings.about || 'About', onBack);
   /* ★ S17 B (#1332, kit-render.html "About · full-bleed header", art = Glass, LOCKED): the band grew into a FULL-BLEED
      header under the status bar and the top bar. The top bar floats over it with white ink (the region tokens are
-     re-assigned in scope, the .screen--hero precedent, #20) and turns SOLID again once the header has scrolled under
+     re-assigned in scope) and turns SOLID again once the header has scrolled under
      it, so the title never sits white-on-white over the cards. */
   el.classList.add('c-settings-about--hdr');
   const bar = el.querySelector('.c-topbar');
@@ -39845,5 +38874,5 @@ function mountEncPassPage({ host, bridge, strings } = {}) {
   return { el, bridge: br };
 }
 
-  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, realNick: realNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, markFace: markFace, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, coverPage: coverPage, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, unfold: unfold, keepInPlace: keepInPlace, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, createChatEvent: createChatEvent, createCodeCopy: createCodeCopy, createRound: createRound, loadCta: loadCta, paintRing: paintRing, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, menuOverField: menuOverField, setComposerForm: setComposerForm, shrinkComposer: shrinkComposer, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerStop: setComposerStop, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, createReactRow: createReactRow, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createMoreButton: createMoreButton, placeMoreButton: placeMoreButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, addPhotoGridPlace: addPhotoGridPlace, setAlbumLoad: setAlbumLoad, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentWork: createAgentWork, isFieldLarge: isFieldLarge, setAgentField: setAgentField, shortContactName: shortContactName, createAgentChat: createAgentChat, titlePanelRow: titlePanelRow, markTitlePanelRow: markTitlePanelRow, createTitlePanel: createTitlePanel, createChatChannels: createChatChannels, createChatThreads: createChatThreads, createLiveRegion: createLiveRegion, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, eachOpenViewer: eachOpenViewer, openMediaViewer: openMediaViewer, createPhotoView: createPhotoView, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, isUnreadChat: isUnreadChat, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanTorch: setScanTorch, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, clampTextScale: clampTextScale, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
+  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, realNick: realNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, markFace: markFace, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, coverPage: coverPage, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, unfold: unfold, keepInPlace: keepInPlace, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, createChatEvent: createChatEvent, createCodeCopy: createCodeCopy, createRound: createRound, loadCta: loadCta, paintRing: paintRing, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, menuOverField: menuOverField, setComposerForm: setComposerForm, shrinkComposer: shrinkComposer, createComposer: createComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerStop: setComposerStop, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, createFloatDate: createFloatDate, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, createReactRow: createReactRow, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createMoreButton: createMoreButton, placeMoreButton: placeMoreButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, addPhotoGridPlace: addPhotoGridPlace, setAlbumLoad: setAlbumLoad, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentWork: createAgentWork, isFieldLarge: isFieldLarge, setAgentField: setAgentField, shortContactName: shortContactName, createAgentChat: createAgentChat, titlePanelRow: titlePanelRow, markTitlePanelRow: markTitlePanelRow, createTitlePanel: createTitlePanel, createChatChannels: createChatChannels, createChatThreads: createChatThreads, createLiveRegion: createLiveRegion, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, eachOpenViewer: eachOpenViewer, openMediaViewer: openMediaViewer, createPhotoView: createPhotoView, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, isUnreadChat: isUnreadChat, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanTorch: setScanTorch, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, clampTextScale: clampTextScale, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
 })();

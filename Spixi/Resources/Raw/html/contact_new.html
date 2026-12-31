@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). The body-tail theme block is now redundant but harmless. -->
+     light<->dark flip). -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
      :root[data-desktop]); set BEFORE first paint, constant across window resize
@@ -194,7 +194,7 @@
 </style>
 <style data-src="../styles/components/topbar.css">
 /* c-topbar: the top bar. Variants: root (mark or title at the start), view (back and title), chat. Its colours
-   are the region tokens; a page with .screen--hero sets them again. */
+   are the region tokens; a screen with another ground sets them again in its own scope. */
 
 .c-topbar {
   display: flex;
@@ -240,7 +240,6 @@
 /* Only the logotype has a colour of its own, --text-logotype; topbar.js sets the mark data-logotype. A plain
    root title inherits --text-topbar, which follows the page. Do not set a fixed text colour here. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-logotype] { color: var(--text-logotype); }
-.screen--hero .c-topbar[data-variant="root"] .c-topbar__title { color: var(--text-topbar); }
 
 .c-topbar__logo { display: block; flex: none; } /* inline SVG, currentColor from title */
 
@@ -415,12 +414,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* the root-variant bar pads to spacing-16; pull the pill back to the optical edge so
    it lines up with the 44px glyph buttons every other root bar uses */
 .c-topbar[data-variant="root"] .c-topbar__actions { margin-inline-end: calc(-1 * var(--spacing-4)); }
-/* hero bars: the tonal wash is near-white on the gradient — fall back to on-hero ink */
-.screen--hero .c-topbar .c-button.c-topbar__action--text {
-  background: var(--surface-wash-on-hero);
-  color: var(--text-topbar);
-}
-
 /* The ink goes only through the private variables of the button: a plain `color` here comes later than
    button.css and would freeze the hover colour. At rest the ink of the bar, then the action ink. */
 .c-topbar .c-button[data-type="text"] {
@@ -428,17 +421,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   --_ink-hover: var(--icon-action-hover);
   --_ink-pressed: var(--icon-action-pressed);
 }
-/* On a hero the ink and the washes are fixed: the action blue would clash with the gradient, and the usual
-   washes are nearly white there. */
-.screen--hero .c-topbar .c-button[data-type="text"] {
-  --_ink-hover: var(--icon-topbar);
-  --_ink-pressed: var(--icon-topbar);
-}
-@media (hover: hover) and (pointer: fine) {
-  .screen--hero .c-topbar .c-button[data-type="text"]:hover { background: var(--surface-wash-on-hero); }
-}
-.screen--hero .c-topbar .c-button[data-type="text"]:active { background: var(--surface-wash-on-hero-pressed); }
-
 /* While the connecting line runs it is the lower border; the hairline of the bar would look like a second line.
    This rule must stand after the variants above, which set the border with the same weight, and it needs the
    dark twin, because the dark rules above weigh more. */
@@ -1747,20 +1729,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     applyPushedTheme,
     } = window.Spixi;
   const strings = window.SL || {};
-
-  // Boot theme: honor the user's chosen appearance (persisted to localStorage by
-  // the Account screen — same Resources/Raw/html origin) so a light/dark pick
-  // propagates to every shell; fall back to the OS scheme when 'auto'/unset.
-  (function () {
-    // The head-top boot script already resolved the theme (C#-substituted theme
-    // name when running in the app — see ThemeManager.loadTheme — else
-    // localStorage / OS scheme). Only re-derive here if it somehow didn't run.
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
 
   /* —— bridge transport ———————————————————————————————————————————————————— */
   const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'

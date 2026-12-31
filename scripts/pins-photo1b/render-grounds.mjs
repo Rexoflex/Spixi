@@ -3,7 +3,7 @@
  * (onChatScreenReady · setChatMode · setCaps · addThem · addMe · messagesDone · onChatScreenLoaded — the same calls the C# page makes, base64 as
  * executeUiCommand wants them), the appearance chosen the way the shell reads it (localStorage `spixi.chat.ground` = flat | gradient | green | blue |
  * aurora | dusk | ocean, read by the head script; the theme = `data-theme` on <html>, as the shell's own head script sets it), pattern = the default
- * (contours, on), sent colour = Auto (no `spixi.chat.sentcolour`).
+ * (Dunes, on), sent colour = Auto (no `spixi.chat.sentcolour`).
  *   A. every appearance × light / dark × two devices: DESKTOP 1280 × 800 (desktop UA, no `?mobile=1`, so `data-desktop` is on and the desktop
  *      pattern alpha 0.8 × applies) and PHONE 412 × 915 (phone UA, `?mobile=1`)  → 7 × 2 × 2 = 28 PNGs, `<out>/<appearance>-<theme>-<desktop|phone>.png`;
  *   B. the three dark Mist grounds SIDE BY SIDE (phone size, one PNG `<out>/mist-dark-grounds-040607-07090B-0C0E10.png`, three columns in this order):
@@ -63,8 +63,8 @@ async function open(ground, theme, dev, extraCss) {
     them(1, 'Hi! Did the new build reach you?');
     me(2, 'It did. The backgrounds look calmer now.');
     them(3, 'Good. The long one: the quiet colour is the point, so the words stay the loudest thing on the screen even after a few hours of reading.');
-    me(4, 'Agreed, and the contours stay faint behind the bubbles.');
-    them(5, 'Agreed 👍', ['m4', '', 'Me', 'Agreed, and the contours stay faint behind the bubbles.']);
+    me(4, 'Agreed, and the pattern stays faint behind the bubbles.');
+    them(5, 'Agreed 👍', ['m4', '', 'Me', 'Agreed, and the pattern stays faint behind the bubbles.']);
     me(6, 'See you at six.');
     push('messagesDone'); push('onChatScreenLoaded');
   }, theme);

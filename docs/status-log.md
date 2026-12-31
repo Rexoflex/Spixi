@@ -1247,3 +1247,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: `smoke test CLEAN — 8870 pass` (one full run, alone, on the last code and tests; no new row) · CSH `pass=1618 fail=0` · app C# code lines 68,395 (−84) · switches 78 · verbs 202.
   - ⚠ C# UNCOMPILED: the nine files of the handoff § 0.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-lean3.md` (1 card, about 3 minutes), with the next join.
+- **2026-12-31 · Session Lean 1** (MC `lean1`; `work/lean1` on `work/train14` @ `d5c203f9`; #3581–#3584, L500, no packet). No C#. Dead code of the pages and styles goes (scripts and pages −1,463 +229 lines, styles −519 +79); the chats list on a phone has the name at 16 / 26 and the message line at 15 / 22; an empty nickname brings the contact's own name back; Dunes is the default background and Waves is gone; the date floats while the user scrolls, measured with 50 rounds. Review: three rounds, MAJOR 2 / 1 / 1, the last one in a check; one change after it has no reader (`docs/review-brief-lean1.md` § 5).
+  - Baselines on the branch: smoke `CLEAN`, 8884 pass (one full run, alone, on the last code and tests; behind it only numbers in the records) · CSH `pass=1617 fail=0` · app C# code lines 68,479 · switches 78 · verbs 202.
+  - NEXT SESSION: by Mission Control. Owed: the walk `docs/walk-lean1.md` (4 cards, about 12 minutes), with the next join.
+  - Out of `CLAUDE.md`: Merged: `toolsgate` (53), the art train with `fixb9` (54). Last: `30-revfix15`.

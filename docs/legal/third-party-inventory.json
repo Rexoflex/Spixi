@@ -386,12 +386,6 @@
     {
       "in": "spixi.chat-pattern.css",
       "kind": "data-url",
-      "sha256": "56050c3f0811faa9adf4e0b183ef84aa1ed3ce5fbc619e623e94f539ca7cf073",
-      "component": "spixi"
-    },
-    {
-      "in": "spixi.chat-pattern.css",
-      "kind": "data-url",
       "sha256": "6c9ac1778bf486b672549615b0c6e16f7882929ce55c2c220541f2c2e2d5e063",
       "component": "spixi"
     },
@@ -491,7 +485,7 @@
     },
     "qrcode-generator": {
       "name": "qrcode-generator (Kazuhiko Arase)",
-      "version": "code equals qrcode.js of npm qrcode-generator 1.4.4, 1.5.0 and 1.5.2 (one file, three versions); the header of src/components/qr.js says v1.5.x",
+      "version": "a part of qrcode.js of npm qrcode-generator 1.4.4, 1.5.0 and 1.5.2 (one file, three versions): byte mode, addData, make, getModuleCount, isDark; the header of src/components/qr.js says v1.5.x",
       "licence": "MIT (banner in the code, LICENSE of the repo)",
       "licenceFiles": [
         "licenses/qrcode-generator.MIT.txt"

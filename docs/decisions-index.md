@@ -1616,6 +1616,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3574 | `selectTab` of the home page refuses a tab without a view. |
 | #3575 | The review. |
 
+### Lean 1 (`lean1`, 2026-12-31, #3581–#3584, L500, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3581 | Dead code of the pages goes: about 1,340 script lines and 480 style lines less. |
+| #3582 | A chats row on a phone: name 16 / 26, message line 15 / 22, 76 high; a desktop as before. |
+| #3583 | An empty nickname brings the contact's own name back. |
+| #3584 | Background None, Dunes (default), Contours; the date floats while the user scrolls. |
+
 ### Double blocks outside the chat became one (`lean3`, 2026-12-31, #3591–#3593, no lesson, no packet) — in force after the merge
 | # | Rule |
 |---|---|

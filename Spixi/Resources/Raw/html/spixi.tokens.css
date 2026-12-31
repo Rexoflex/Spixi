@@ -353,6 +353,9 @@
   --layout-bubble-max: 680px;
   /* list rows: desktop keeps its own sizes; the weights come from the shared row tokens */
   --row-name-size: var(--font-size-body-lg);
+  --row-name-line-height: var(--line-height-body-lg);
+  --row-text-size: var(--font-size-body-sm);
+  --row-text-line-height: var(--line-height-body-sm);
   --row-pad-y: var(--spacing-12);
   --row-time-size: var(--font-size-body-sm);          /* desktop reads 13px; the 12px of the shared token is for phones */
   --row-time-line-height: var(--line-height-body-sm);
@@ -970,7 +973,6 @@
      under the dark theme, so both themes show the same. --call-ground must equal CallPage.callGround and
      SpixiContentPage.surfaceColorStringFor("call.html"), which paint the stage before the page is ready. */
   --call-ground: #14161c;
-  --call-card: #1e2129;
   --call-ink: #ffffff;
   --call-ink-2: rgba(255, 255, 255, 0.70);   /* 9.2:1 on --call-ground (composited #b8b9bb) */
   --call-btn: rgba(255, 255, 255, 0.12);
@@ -981,14 +983,12 @@
   --call-end: var(--red-500);                /* white glyph 4.0:1, for an icon of 24px or more (needs 3:1) */
   --call-accept: var(--green-500);           /* white glyph 3.7:1, for an icon of 24px or more (needs 3:1) */
   --call-chip: rgba(255, 255, 255, 0.08);
-  --call-live: var(--green-400);
   /* The edge and the top light of the minimised call card. Its shadow is invisible on a dark canvas, so the
      card needs them to stand off the page; they are one step stronger than those of a received bubble, because
      the card floats over the bubbles. Only the dark theme uses them (call.html). */
   --call-card-edge: rgba(255, 255, 255, 0.10);
   --call-card-highlight: rgba(255, 255, 255, 0.06);
   /* z-index */
-  --z-0: 0;
   --z-10: 10;  /* sticky (date headers) */
   --z-20: 20;  /* bars: top/bottom/composer */
   --z-30: 30;  /* dropdown, context menu */
@@ -1015,7 +1015,6 @@
 
   /* opacity */
   --opacity-disabled: 0.4;
-  --opacity-scrim: 0.6;
 
   /* Bubble width = min(var(--bubble-max-pct), var(--layout-bubble-max)). The percentage is what binds on a
      phone. Typed cards and media tiles use it too. */
@@ -1057,8 +1056,10 @@
 
   /* List rows (chats, contacts, transactions): the avatar is 48px. Desktop sets its own sizes above and takes
      only the weights. */
-  --row-name-size: 17px;
-  --row-name-line-height: var(--line-height-body-lg);
+  --row-name-size: 16px;
+  --row-name-line-height: 26px;
+  --row-text-size: 15px;                              /* the message line of the chats list; name and message lines are 48px together, so a row is 76px */
+  --row-text-line-height: 22px;
   --row-name-weight: var(--font-weight-medium, 500);  /* medium at rest, so that semibold can mean "unread" */
   --row-name-weight-unread: var(--font-weight-semibold);
   --row-pad-y: 14px;
@@ -1092,44 +1093,18 @@
 
   /* Illustrations: the inline art (illustrations.js) reads these, so one drawing serves both themes; its brand
      gradients stay literal inside the SVG. The launch pages pin [data-theme="dark"] on their own subtree and so
-     take the dark set. --rn-* (the rating art) are aliases: the dark block declares them again, so that they
-     resolve to the dark values. */
+     take the dark set. */
   --il-glow: #9aa8ff;
   --il-shadow: #3b3f9e;
   --il-shadow-a: .16;
   --il-ground-a: .12;
   --il-spark: #7186ff;
-  /* Art of the "What's new" pages and the Moment panel (wn), the chest of the backup page (ch) and the
-     Contributors header (dc). */
+  /* Art of the "What's new" pages and the Moment panel (wn), and the Contributors header (dc). */
   --wn-ground-a: #6f84f2; --wn-ground-b: #8a62e6;
-  --wn-glow-a: .06; --wn-star: rgba(255, 255, 255, .85); --wn-shadow: #2a1478; --wn-shadow-a: .38;
-  --wn-deco: #ffffff; --wn-chip: #3050bd; --wn-chip-ink: #3050bd;
-  --ch-shadow: #2a1478; --ch-shadow-a: .38;
+  --wn-glow-a: .06; --wn-shadow: #2a1478; --wn-shadow-a: .38;
+  --wn-chip: #3050bd; --wn-chip-ink: #3050bd;
   --dc-a: #6f84f2; --dc-b: #7c6ce8; --dc-c: #8f5fe0;
   /* ART PACK: begin */
-  --il-chats-a: #3d58e0;
-  --il-chats-b: #6a36d0;
-  --il-chats-shade: #1c1670;
-  --il-contacts-a: #3d58e0;
-  --il-contacts-b: #6a36d0;
-  --il-contacts-shade: #1c1670;
-  --il-contacts-card-a: #fff;
-  --il-contacts-card-b: #d3dbfc;
-  --il-contacts-card-c: #7d8cdc;
-  --il-apps-a: #6f84f2;
-  --il-apps-b: #8a62e6;
-  --il-apps-shade: #2a2190;
-  --il-apps-glass: rgba(236, 238, 248, .82);
-  --il-apps-glass-2: rgba(236, 238, 248, .66);
-  --il-apps-slot: #7868e6;
-  --il-wallet-a: #3d58e0;
-  --il-wallet-b: #6a36d0;
-  --il-wallet-shade: #1c1670;
-  --il-wallet-card-a: #fff;
-  --il-wallet-card-b: #d3dbfc;
-  --il-wallet-card-c: #7d8cdc;
-  --il-wallet-line: #5666cc;
-  --il-wallet-edge: #7584d8;
   --il-welcome1-a: #3549c4;
   --il-welcome1-b: #5c30bc;
   --il-welcome1-shade: #120e4a;
@@ -1142,18 +1117,6 @@
   --il-welcome4-a: #3549c4;
   --il-welcome4-b: #5c30bc;
   --il-welcome4-shade: #120e4a;
-  --il-backup-a: #3d58e0;
-  --il-backup-b: #6a36d0;
-  --il-backup-shade: #1c1670;
-  --il-restore-a: #3549c4;
-  --il-restore-b: #5c30bc;
-  --il-restore-shade: #120e4a;
-  --il-addc-a: #3d58e0;
-  --il-addc-b: #6a36d0;
-  --il-addc-shade: #1c1670;
-  --il-addc-frame-a: #8796ff;
-  --il-addc-frame-b: #6f7ff0;
-  --il-addc-frame-c: #c9cffb;
   --il-explore-hero: #9fb4ff;
   --il-explore-t1: #2b2590;
   --il-explore-t2: #3a34ae;
@@ -1191,51 +1154,22 @@
   --nt-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
   /* ART PACK: end */
   --il-dotc: #ac90ff;
-  --il-screen: #f4f5f8;
-  --il-recv: #e3e6ee;
-  --il-recv-line: #9aa0b2;
   --il-card: #ffffff;
-  --il-card-2: #f1f2f7;
-  --il-card-side: #cdd2e0;
   --il-orbit: rgba(110, 92, 230, .26);
   --il-orbit-strong: rgba(110, 92, 230, .5);
-  --il-ring-a: .9;
-  --il-ring-c: #7c6cf0;
-  --rn-glow: var(--il-glow);
-  --rn-shadow: var(--il-shadow);
-  --rn-shadow-a: var(--il-shadow-a);
-  --rn-spark: var(--il-spark);
-  --rn-dotc: var(--il-dotc);
-  --rn-screen: var(--il-screen);
-  --rn-recv: var(--il-recv);
-  --rn-recv-line: var(--il-recv-line);
-  --rn-orbit: var(--il-orbit);
 
   /* Account → About: the hero art and the progress of "How to use" (settings-app.js). The dark set stands
      beside the dark --il-* block. */
-  --ab-glow: rgba(124, 108, 240, .26);
-  --ab-orbit: rgba(110, 92, 230, .55);
-  --ab-floor: rgba(91, 75, 240, .16);
-  --ab-tile-a: #2287e7;   /* the two corners of the ground of the launcher icon (appicon.svg) */
-  --ab-tile-b: #076ac6;
   --ab-tile-shadow: rgba(0, 92, 190, .5);
   --ab-mark: #ffffff;
-  --ab-bubble-a: #ffffff;   /* white on the blue band */
-  --ab-bubble-b: #e2edfc;
-  --ab-spark: #8a7af5;
   --ab-chip: #e8f0fb;       /* the fill of the version chip, a faint launcher blue; it has no edge */
   --ab-track: #e3e5ec;
   --ab-bar: #7c6cf0;
   --ab-seen: #1fae4f;
   --ab-seen-ink: #ffffff;
   --ab-open: #f0f1f5;
-  /* The band of the About page: its white orbit and sparkles, and the shade of its lower edge. */
-  --ab-band-ink: rgba(255, 255, 255, .7);
-  --ab-band-shade: rgba(8, 48, 120, .16);
-  --ab-band-sheen: rgba(255, 255, 255, .22);   /* the light at the top right of the band */
-  /* The band is a softer blue of the launcher's family, so that the icon tile stands off it; the chat bubble on
-     it is white, because a blue one would sink. */
-  /* The band is the full-bleed header of the About page, under the status bar and a top bar with white ink:
+  /* The band is a softer blue of the launcher's family, so that the icon tile stands off it. It is the
+     full-bleed header of the About page, under the status bar and a top bar with white ink:
      three stops, three drifting light fields, a sheen at the top right and a scrim at the top that carries the
      ink. */
   --ab-band-from: #3f8ff7;
@@ -1246,7 +1180,6 @@
   --ab-field-c: #2f86ff;
   --ab-sheen-op: .45;
   --ab-scrim: rgba(8, 30, 90, .28);
-  --ab-bubble-dot: #0076e1;
   /* The icon tile has the ground of the real launcher icon (Spixi/Resources/AppIcon/appicon.svg: #0076E1 and a
      light from the top right corner). One icon, so one set for both themes. */
   --ab-icon-ground: #0076e1;
@@ -1274,14 +1207,6 @@
 }
 /* a button on a photo (the ground is --surface-scrim-strong), under the mouse and pressed; the same in both themes */
 :root { --surface-scrim-pressed: rgba(17, 18, 19, 0.86); }
-
-/* Hero screens repaint the top bar by assigning the region tokens again in their own scope; the components
-   inside do not change. */
-.screen--hero {
-  --surface-topbar: var(--surface-hero);
-  --text-topbar: var(--text-on-hero);
-  --icon-topbar: var(--icon-on-hero);
-}
 
 :root {
 
@@ -1388,7 +1313,7 @@
   --chat-pattern-ink-mist: #2A3140;   /* the Mist ground's own ink — the flat preview tile resets to it */
   --chat-pattern-ink: var(--chat-pattern-ink-mist);   /* a neutral slate on the plain ground; each colour ground has its own ink below */
   /* The canvas's own three colours for the pattern (chat-pattern.css paints them through the mask: Dunes in both
-     themes, Contours and Waves in dark only). In dark each canvas also has the two colours of the corner glow, and the
+     themes, Contours in dark only). In dark each canvas also has the two colours of the corner glow, and the
      strength of Dunes on it (the incoming bubble stays clear of the brightest fold). One line pair per canvas below. */
   --chat-paint: linear-gradient(165deg, #3A5BD9 5%, #7A5BE0 55%, #3A8FD0 100%);
   --chat-glow-a: 0, 0, 0; --chat-glow-b: 0, 0, 0; --chat-dunes-k: 1.35;   /* light has no glow; Dunes has one strength there */
@@ -1438,7 +1363,6 @@
   --border-card-sent: 0 solid transparent;
   --outline-card-sent: rgba(33, 96, 194, 0.18);   /* a 1px edge in the sent blue at 18 % */
   --outline-card-sent-selected: rgba(33, 96, 194, 0.45);  /* the same edge while the row is selected: the tint sits on the selection wash there, so the edge gets stronger */
-  --outline-card-divider: var(--outline-neutral-01);   /* the divider above the details of a typed card */
   --surface-medallion: var(--surface-action-tonal-default);   /* file / app / call disc */
   --icon-medallion: var(--icon-action-default);
   /* The round icon discs use the colours of the avatars: the same pairs, top to bottom, with a white glyph in
@@ -1518,8 +1442,6 @@
   --surface-wash-on-hero-pressed: rgba(255, 255, 255, 0.18);
   --surface-wash-on-hero-strong: rgba(255, 255, 255, 0.24);   /* the pressed action circle of the wallet hero, and the pressed Copy button of a code block on a sent bubble */
   --outline-on-hero: rgba(255, 255, 255, 0.30);   /* the edge of a code chip or code block on a sent bubble; nothing else reads it */
-  --surface-wash-on-success: rgba(0, 0, 0, 0.08);
-  --surface-wash-on-success-pressed: rgba(0, 0, 0, 0.14);
 
   /* The scrim is dark in both themes, so its inks are the same in both. The on-action inks are for the action
      fill; do not use them here. */
@@ -1529,18 +1451,13 @@
   /* Soft icon discs of the settings rows: a pale disc and a strong ink for each meaning; the dark block flips
      the pairs. The error pair is only for destructive rows. */
   --disc-primary-bg: var(--primary-100);   --disc-primary-ink: var(--primary-600);
-  --disc-accent-bg: var(--accent-100);     --disc-accent-ink: var(--accent-600);
-  --disc-info-bg: var(--info-100);         --disc-info-ink: var(--info-600);
   --disc-success-bg: var(--success-100);   --disc-success-ink: var(--success-600);
-  --disc-warning-bg: var(--warning-100);   --disc-warning-ink: var(--warning-600);
   --disc-error-bg: var(--error-100);       --disc-error-ink: var(--error-600);
-  --disc-neutral-bg: var(--neutral-100);   --disc-neutral-ink: var(--neutral-600);
 
   /* The tiles of the theme picker show their own mode, whatever theme is active, so these colours are fixed. */
   --preview-light-surface: var(--neutral-10);
   --preview-light-line: var(--neutral-200);
   --preview-dark-surface: var(--neutral-950);
-  --preview-dark-line: var(--neutral-700);
 
   /* The switch has its own colours: the general track and knob colours are nearly invisible on a card. A switch
      that is on takes --surface-action-default. */
@@ -1567,7 +1484,6 @@
   --identity-avatar-lift: 0 10px 18px -8px rgba(60, 40, 140, .45);
 
   /* elevation — light: shadows */
-  --elevation-0: none;
   --elevation-1: 0 1px 2px rgba(17, 18, 19, 0.06), 0 1px 3px rgba(17, 18, 19, 0.1);
   /* The cards of the Account, contact and app pages take a softer shadow with half the alpha of --elevation-1:
      enough to lift the white card, without a hard line below it. */
@@ -1598,17 +1514,12 @@
      (1.05:1). The edge of a selected sent card gets stronger, because its tint nearly vanishes on the selection
      wash. */
   --outline-card-sent-selected: rgba(118, 157, 255, 0.55);
-  --outline-card-divider: var(--outline-on-card);
   --surface-medallion: rgba(118, 157, 255, 0.14);
   --icon-medallion: #9DB8FF;
   /* soft icon discs, dark pairs */
   --disc-primary-bg: var(--primary-900);   --disc-primary-ink: var(--primary-300);
-  --disc-accent-bg: var(--accent-900);     --disc-accent-ink: var(--accent-300);
-  --disc-info-bg: var(--info-900);         --disc-info-ink: var(--info-300);
   --disc-success-bg: var(--success-900);   --disc-success-ink: var(--success-300);
-  --disc-warning-bg: var(--warning-900);   --disc-warning-ink: var(--warning-300);
   --disc-error-bg: var(--error-900);       --disc-error-ink: var(--error-300);
-  --disc-neutral-bg: var(--neutral-800);   --disc-neutral-ink: var(--neutral-300);
 
   /* the switch, dark pair */
   --switch-track-off: var(--neutral-500);
@@ -1660,43 +1571,18 @@
   --gradient-chat: var(--chat-canvas-base);
   /* The fill of a sent bubble in dark: the hue of light, deeper. Equal to --surface-bubble-sent. */
   --gradient-bubble-sent: #1a4a96;
-  /* Illustrations, dark. The aliases --rn-* are declared again so that they resolve to the values of this
-     block. */
+  /* Illustrations, dark. */
   --il-glow: #6c63ff;
   --il-shadow: #0b0a2a;
   --il-shadow-a: .32;
   --il-ground-a: .38;
   --il-spark: #bcc8ff;
-  /* "What's new", the chest and the Contributors header, dark (see the light block) */
+  /* "What's new" and the Contributors header, dark (see the light block) */
   --wn-ground-a: #3346b8; --wn-ground-b: #5a2fb8;
-  --wn-glow-a: .1; --wn-star: #ffffff; --wn-shadow: #050522; --wn-shadow-a: .55;
-  --wn-deco: #a48dff; --wn-chip: #ffffff; --wn-chip-ink: #ffffff;
-  --ch-shadow: #050522; --ch-shadow-a: .55;
+  --wn-glow-a: .1; --wn-shadow: #050522; --wn-shadow-a: .55;
+  --wn-chip: #ffffff; --wn-chip-ink: #ffffff;
   --dc-a: #2c3fa8; --dc-b: #4632b0; --dc-c: #5e2db0;
   /* ART PACK: begin */
-  --il-chats-a: #3346b8;
-  --il-chats-b: #5a2fb8;
-  --il-chats-shade: #120e4a;
-  --il-contacts-a: #3346b8;
-  --il-contacts-b: #5a2fb8;
-  --il-contacts-shade: #120e4a;
-  --il-contacts-card-a: #eff2ff;
-  --il-contacts-card-b: #cdd5fa;
-  --il-contacts-card-c: #7d8cdc;
-  --il-apps-a: #3346b8;
-  --il-apps-b: #5a2fb8;
-  --il-apps-shade: #120e4a;
-  --il-apps-glass: rgba(40, 44, 68, .7);
-  --il-apps-glass-2: rgba(40, 44, 68, .55);
-  --il-apps-slot: #9a8ff2;
-  --il-wallet-a: #3346b8;
-  --il-wallet-b: #5a2fb8;
-  --il-wallet-shade: #120e4a;
-  --il-wallet-card-a: #eff2ff;
-  --il-wallet-card-b: #cdd5fa;
-  --il-wallet-card-c: #7d8cdc;
-  --il-wallet-line: #4f5fc8;
-  --il-wallet-edge: #7d8cdc;
   --il-welcome1-a: #3549c4;
   --il-welcome1-b: #5c30bc;
   --il-welcome1-shade: #120e4a;
@@ -1709,18 +1595,6 @@
   --il-welcome4-a: #3549c4;
   --il-welcome4-b: #5c30bc;
   --il-welcome4-shade: #120e4a;
-  --il-backup-a: #3346b8;
-  --il-backup-b: #5a2fb8;
-  --il-backup-shade: #120e4a;
-  --il-restore-a: #3549c4;
-  --il-restore-b: #5c30bc;
-  --il-restore-shade: #120e4a;
-  --il-addc-a: #3346b8;
-  --il-addc-b: #5a2fb8;
-  --il-addc-shade: #120e4a;
-  --il-addc-frame-a: #a9b6ff;
-  --il-addc-frame-b: #8796ff;
-  --il-addc-frame-c: #2a2670;
   --il-explore-hero: #9fb4ff;
   --il-explore-t1: #2b2590;
   --il-explore-t2: #3a34ae;
@@ -1742,36 +1616,12 @@
   --nt-strip-shadow: 0 -12px 26px -18px rgba(0, 0, 0, .8);
   /* ART PACK: end */
   --il-dotc: #c7b5ff;
-  --il-screen: #15171c;
-  --il-recv: #2b2f3a;
-  --il-recv-line: #8b91a3;
   --il-card: #262a36;
-  --il-card-2: #2a2e39;
-  --il-card-side: #15171e;
   --il-orbit: rgba(186, 170, 255, .28);
   --il-orbit-strong: rgba(186, 170, 255, .55);
-  --il-ring-a: .7;
-  --il-ring-c: #ffffff;
-  --rn-glow: var(--il-glow);
-  --rn-shadow: var(--il-shadow);
-  --rn-shadow-a: var(--il-shadow-a);
-  --rn-spark: var(--il-spark);
-  --rn-dotc: var(--il-dotc);
-  --rn-screen: var(--il-screen);
-  --rn-recv: var(--il-recv);
-  --rn-recv-line: var(--il-recv-line);
-  --rn-orbit: var(--il-orbit);
   /* The About hero art and the progress of "How to use", dark. */
-  --ab-glow: rgba(124, 108, 240, .34);
-  --ab-orbit: rgba(186, 170, 255, .5);
-  --ab-floor: rgba(0, 0, 0, .45);
-  --ab-tile-a: #2287e7;   /* the ground of the launcher icon, as in light */
-  --ab-tile-b: #076ac6;
   --ab-tile-shadow: rgba(0, 16, 50, .85);
   --ab-mark: #ffffff;
-  --ab-bubble-a: #f4f8ff;
-  --ab-bubble-b: #d6e4fa;
-  --ab-spark: #b9adff;
   --ab-chip: #252c3a;       /* the fill of the version chip on the dark card */
   --ab-track: #2a2e39;
   --ab-bar: #8f80ff;
@@ -1779,9 +1629,6 @@
   --ab-seen-ink: #0f1115;
   --ab-open: #262a33;
   /* The band of the About page, dark. */
-  --ab-band-ink: rgba(255, 255, 255, .55);
-  --ab-band-shade: rgba(0, 0, 0, .35);
-  --ab-band-sheen: rgba(255, 255, 255, .16);
   --ab-band-from: #24509e;   /* a deeper launcher blue under the brighter icon tile */
   --ab-band-to: #173a7c;
   --ab-band-deep: #0f2a5e;              /* the deep stop of the full-bleed header */
@@ -1790,7 +1637,6 @@
   --ab-field-c: #1d5fd0;
   --ab-sheen-op: .35;
   --ab-scrim: rgba(0, 0, 0, .25);
-  --ab-bubble-dot: #0a62c4;
 }
 
 @media (prefers-reduced-motion: reduce) {

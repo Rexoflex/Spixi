@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). The body-tail theme block is now redundant but harmless. -->
+     light<->dark flip). -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
      :root[data-desktop]); set BEFORE first paint, constant across window resize
@@ -119,8 +119,7 @@
   /* Production shell: fill the WebView (no demo phone frame). Three internal views
      (chats = tab1, wallet = tab2, apps = tab3) swap client-side; the bottom nav
      pins to the bottom and is shared. Account (tab4) pushes the separate
-     SettingsPage; a neutral placeholder view only backstops an unexpected tab4
-     selection so the screen never goes blank. */
+     SettingsPage and has no view here (selectTab refuses it). */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -165,10 +164,6 @@
      IN-APP browsable app catalog (the Discover feed) is app-store-like → that stays parked.
      The per-row ⋮ menu is now ON (A1): the component builds it only when onMenu is passed,
      and the apps tab passes appMenu:true → "App details" + "Uninstall". */
-  /* placeholder view (apps/account WIP) */
-  #placeholder-view { align-items: center; justify-content: center; text-align: center; padding: var(--spacing-24); }
-  .placeholder__title { color: var(--text-neutral-01); margin-bottom: var(--spacing-8); }
-  .placeholder__note { color: var(--text-neutral-02); max-width: 32ch; }
   /* FAB — overlays the scroll region, sits above the bottom nav.
      iOS-12 (#283): c-bottomnav GREW by var(--safe-bottom, 0px) in #282
      (edge-to-edge) but this offset didn't — the FAB sat half-behind the nav.
@@ -424,13 +419,6 @@
     <div id="apps-header"></div>
     <div class="u-scroll" id="apps-scroll"></div>
   </div>
-  <!-- tab4: not-yet-redesigned placeholder -->
-  <div class="view" id="placeholder-view" hidden>
-    <div>
-      <div class="placeholder__title t-heading-sm" id="placeholder-title"></div>
-      <div class="placeholder__note" id="placeholder-note"></div>
-    </div>
-  </div>
   <div id="chats-nav"></div>
 
 <script src="../components/icons.iife.js"></script>
@@ -533,20 +521,6 @@
   // A4 (Batch A): thread the ACTIVE dictionary — `{}` forced every component to
   // its English fallback even when window.SL carried a real locale.
   const strings = window.SL || {};
-
-  // Boot theme: honor the user's chosen appearance (persisted to localStorage by
-  // the Account screen — same Resources/Raw/html origin) so a light/dark pick
-  // propagates to every shell; fall back to the OS scheme when 'auto'/unset.
-  (function () {
-    // The head-top boot script already resolved the theme (C#-substituted theme
-    // name when running in the app — see ThemeManager.loadTheme — else
-    // localStorage / OS scheme). Only re-derive here if it somehow didn't run.
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
 
   /* —— ZERO-STATE LOAD GATE (chats · wallet · apps) ————————————————————————
    * An ILLUSTRATED empty state ("No chats yet" + art + "Start a chat") is a CLAIM
@@ -686,7 +660,6 @@
   const chatsView = document.getElementById('chats-view');
   const walletView = document.getElementById('wallet-view');
   const appsView = document.getElementById('apps-view');
-  const placeholderView = document.getElementById('placeholder-view');
 
   /* —— topbar (chats) ———————————————————————————————————————————————————————
    * Desktop (Damir F5 r2): the brand mark moved to the rail top, so the topbar
@@ -1010,10 +983,8 @@
   document.getElementById('chats-banner').append(homeBanner);
   /* ★ N64 ① (#403): re-parent the ONE banner into the slot of the tab being shown.
      Called from showView, the single chokepoint every tab path goes through (both the
-     user's nav taps and C#'s selectTab push). Any id that is not wallet/apps — including
-     the tab4 placeholder, which has no slot of its own — parks the banner back on the
-     CHATS slot: both parents are hidden at that moment, so it is invisible either way,
-     and the notice is never DETACHED. The `slot &&` guard is a belt against a future
+     user's nav taps and C#'s selectTab push). Any id that is not wallet/apps parks the
+     banner on the CHATS slot, so the notice is never DETACHED. The `slot &&` guard is a belt against a future
      markup change, not a live branch. */
   function moveHomeBanner(navId) {
     const slot = document.getElementById(
@@ -3681,12 +3652,6 @@
   }
 
   /* —— view switching ——————————————————————————————————————————————————————— */
-  // Placeholder is now reached only by tab4/account (chats/wallet/apps have real views).
-  function setPlaceholder(_navId) {
-    document.getElementById('placeholder-title').textContent = strings.tabAccount || 'Account';
-    document.getElementById('placeholder-note').textContent =
-      strings.tabNotReady || 'This section isn’t part of the redesign yet.';
-  }
   /* Deliberately NOT `activeNav` (:522): that one tracks the last tab the USER
    * tapped (it drives the account revert at :1774) and is not updated by C#'s
    * selectTab push, so it goes stale. showView is the single chokepoint every path
@@ -3710,7 +3675,6 @@
     walletView.hidden = !isWallet;
     document.documentElement.toggleAttribute('data-bleed-top', isWallet);   // ★ #993 (M6 review): the wallet hero bleeds under the Mac title bar — no hairline across it (base.css)
     appsView.hidden = !isApps;
-    placeholderView.hidden = isChats || isWallet || isApps;
     /* ★ BUG-3: a tab switch LEAVES a surface, so the surface it leaves drops its
      * search query — the tab you come back to is never still filtered by something
      * you typed a session ago and cannot see. The INCOMING view is kept: that field
@@ -3730,10 +3694,9 @@
      * leave the notice standing on the next — the #383 rule is that the shell owns
      * the dismissal and a dismissed notice is never resurrected. Moving a live node
      * carries its content, its dismissal and its collapsed/open state with it.
-     * Only the three redesigned tabs have a slot; the tab4 placeholder keeps none. */
+     * Each of the three tabs has a slot. */
     moveHomeBanner(navId);
     if (isWallet) attachWallet(); else detachWallet();
-    if (!placeholderView.hidden) setPlaceholder(navId);
     nudgeTabId = navId;
     ixiHelpWanted = isWallet && bridge.cap('ixihelp');   // ★ V1A-M: THE cap guard (caps are add-only)
     if (isWallet) ixiHelpHold = false;
@@ -4521,6 +4484,7 @@
     // sync BOTH the nav highlight and the visible view.
     selectTab(tab) {
       const navId = TAB_TO_NAV[tab] || tab;
+      if (!['chats', 'wallet', 'apps'].includes(navId)) return;   // no view for it here: the page stays as it is
       closeHomeTakeovers();   // W2: the incoming push has the same hole as onChange
       setNavActive(nav, navId);
       showView(navId);

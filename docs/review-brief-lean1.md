@@ -25,17 +25,17 @@ Base `work/train14` @ `d5c203f9`. No C#. No verb, push, stored key, switch, WebV
 | #3584 | While the user scrolls, the day of the messages at the top stands there; one second after the scroll it goes; never beside a real date pill of the same place | `float-date.js`, `float-date.css` | `c-float` |
 
 ## 2 · The measurement of the floating date
-`scripts/pins-lean1/float-measure.mjs`: this tree built without the line that puts the element into the page (A) and with it (B), in turn; 1,000 messages of 125 days, processor 4 times slower, eight drags with their run-out, 24 rounds of each, alone on the machine. "±" is the standard error of the mean of B − A.
+`scripts/pins-lean1/float-measure.mjs`: this tree without the line that puts the element into the page (A) and with it (B), in turn; 1,000 messages of 125 days, processor 4 times slower, eight drags with their run-out, 50 rounds of each, alone on the machine. "±" is the standard error of the mean of B − A.
 
 | for one round of about 10 seconds | A | B − A |
 |---|---|---|
-| frames | 600.6 | +6.2 ± 5.7 |
-| frames over 32 ms | 119.2 | +0.9 ± 4.5 |
-| long tasks | 11.8 | +1.3 ± 1.5 |
-| script ms | 275 | +36 ± 8 |
-| layout ms | 1,377 | +17 ± 35 |
+| frames | 593.1 | +4.4 ± 3.3 |
+| frames over 32 ms | 103.4 | −3.2 ± 2.7 |
+| long tasks, all 50 rounds | 156 | 138 in B |
+| script ms | 272 | +6 ± 4 |
+| layout ms | 1,232 | −22 ± 19 |
 
-Two forms before it were slower and are gone: a fade at each new day (+8.7 ± 6.4 late frames), and a live list of elements, which the engine walks at each read by number (+3.5 ± 2.4 late frames, +4.1 ± 1.9 long tasks). Not seen by it: the frames that the compositor drops, the graphics chip of a phone (card CHATLOOK), older messages that load during the scroll.
+Three forms before it were slower and are gone: a fade at each new day; a live list of elements, which the engine walks at each read by number; and a look at the date pills in each frame (+6.0 ± 2.5 late frames over 56 rounds: seen only with that many). Now a look between two pills reads how far the log is scrolled and no more, and the date comes and goes by its opacity on a layer of its own. Not seen by the measurement: the frames that the compositor drops, the graphics chip of a phone (card CHATLOOK), older messages that load during the scroll.
 
 ## 3 · Accepted before the review
 - The two-line preview (a choice in Settings) makes a row of 98 on a phone, before 96: two lines of 22.
@@ -51,11 +51,13 @@ Two forms before it were slower and are gone: a fade at each new day (+8.7 ± 6.
 - `home.html` (its placeholder view, its theme block, `homeOverlayLive`) and `wallet-shell.js` belong to a batch that runs beside this one.
 
 ## 4 · Checks
-`scripts/pins-lean1/breaks.mjs`: 51 breaks, each red for exactly its rows · `pins-artbatch2/breaks.mjs` p1 to p6 · `pins-selector2/breaks.mjs` key-field, fresh-field.
+`scripts/pins-lean1/breaks.mjs`: 55 breaks, each red for exactly its rows · `pins-artbatch2/breaks.mjs` p1 to p6 · `pins-selector2/breaks.mjs` key-field, fresh-field.
 
 ## 5 · Rounds
 Round 1 (three readers): MAJOR 2, MINOR 9, NIT 11. MAJOR: once it stood there, the floating date was kept by the page's own scrolls (messages that come less than a second apart); a check of the packed bundle asked for a comment of the QR library that is gone. MINOR: the page jumped to the top after a reset; a name with a line break went out unchanged; two steps of the card NICK; the marks under the letters of some scripts were cut; a mouse drag that ends outside; checks of the place of the floating date; the licence list; a check of the drawings that could no longer fail. All mended; not mended, with the reason: part 3, and the autoscroll with the middle mouse button does not bring the date.
 Round 2 (one reader, the mends): MAJOR 1, MINOR 4. MAJOR: the date went in the middle of a run-out when older messages came, because the place that the page sets then sends a `scrollend`; now a run goes on over it, for five seconds after the last input at most. MINOR: the focus of a keyboard user after a reset and after Tab; the preview of two lines (part 3); a sentence about the measurement. The pin of the floating date has a clock of its own since then.
 Round 3 (one reader, the mends of round 2; the last round): in the app code 0 MAJOR, 0 MINOR, one sentence of a comment (mended). In the checks 1 MAJOR and 1 MINOR: two lengths in the row F2 of `c-float` were wrong, so it did not turn red when the rule about `scrollend` was taken out; one sentence of this brief about the breaks was not true yet. Mended after the round, and proved by a run, not by a reader: both breaks are red for exactly their row, and so are all others.
 
-Verdict: the app code is clean in round 3. The last mend is in one check. Cost: 883,506 sub-agent tokens (217,975 + 158,906 + 236,781 + 147,746 + 122,098; target: under 800,000).
+After round 3, with no reader: `look()` in `float-date.js` skips the search between two date pills (`from`, `to`, `freshTo`), and three rules of `float-date.css` changed, because a longer measurement showed late frames (part 2). Proof by runs in place of a reader: in the built page at 9,000 places of a scroll (phone, desktop, 320 wide in dark) the state was equal to the one worked out from all date pills; the breaks for each edge of `from` and `to` are red; the runs of older messages, a jump, a delete and a fling of round 1 and 2 are as before.
+
+Verdict: the app code that round 3 read is clean. Not read by a reader: the change after it, named above, and the last mend of one check. Cost: 883,506 sub-agent tokens (217,975 + 158,906 + 236,781 + 147,746 + 122,098; target: under 800,000).

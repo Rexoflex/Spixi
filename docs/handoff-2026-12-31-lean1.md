@@ -16,7 +16,7 @@
 - `chat.html`: the floating date is one line beside the button to the newest message; `float-date.css` must stand after `message-bubble.css` (pin F7).
 
 ## 3 · Measurement of the floating date
-`node scripts/pins-lean1/float-measure.mjs <html without it> <html with it> 24`, alone on the machine: part 2 of the brief. A change to `float-date.js` needs it again.
+`node scripts/pins-lean1/float-measure.mjs <html without it> <html with it> 50`, alone on the machine, about 25 minutes: part 2 of the brief. A change to `float-date.js` needs it again, with as many rounds (L500).
 
 ## 4 · For whoever comes next
 - Not in this batch, seen on the way: `home.html` (its placeholder view, its own theme block, the name `homeOverlayLive`), the code scanning note on `wallet-shell.js`, the comment about `rn-once` in `illustrations.js`.

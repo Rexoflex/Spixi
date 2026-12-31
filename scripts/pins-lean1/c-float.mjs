@@ -63,6 +63,7 @@ export default async function (h) {
   s.log.prepend(...day('Sun').map((i) => s.put(...i))); s.at = 1500; await s.frame(); r4.older = s.state === 'on' && s.text === 'Mon';   // the same place shows another day now
   s.at = 2538; s.fire('scroll'); await s.frame(); r4.kept = s.text === 'Tue';
   for (const e of [...s.log.children].slice(22, 33)) e.remove(); s.at = 1500; await s.frame(); r4.deleted = s.text === 'Mon';
+  await s.to(1500); s.log.children[1].dataset.h = 1800; await wait(50); await s.to(1501); await wait(210); await s.frame(); r4.grownAtTheEnd = s.text === 'Sun'; s.log.children[1].dataset.h = 100; await wait(210);   // no event comes after it
   await s.to(1500); s.log.children[1].dataset.h = 1800; await wait(210); await s.to(1501); r4.grown = s.text === 'Sun'; s.log.children[1].dataset.h = 100; await wait(210);
   await s.to(200); r4.jump = s.text === 'Sun'; s.log.replaceChildren(); await s.frame(); r4.cleared = s.state === 'off';
   row('F4', 'older messages, a delete, a row that grew, a jump and an emptied log: it says the day that is there', r4);

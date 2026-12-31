@@ -11042,8 +11042,9 @@ function setScrollLatestCount(el, count, strings = getStrings()) {
  * FLOAT_FLING_MS after the last input. While a real date pill stands at its place it is not there.
  *
  * Cost: at most one look for each frame, and only while it is live. Between two date pills a look reads how far the log
- * is scrolled and no more; at a pill, and each FLOAT_FRESH_MS, it reads the place of the date pills alone, by halves
- * (about seven of a hundred). It writes only when the day changes. No message is read or changed.
+ * is scrolled and no more, for at most FLOAT_FRESH_MS behind the last event; at a pill, and each FLOAT_FRESH_MS, it
+ * reads the place of the date pills alone, by halves (about seven of a hundred). It writes only when the day changes. No
+ * message is read or changed.
  */
 const FLOAT_QUIET_MS = 1000;    // from the last scroll event to the fade
 const FLOAT_INPUT_MS = 300;     // a scroll event this soon after the user's input is the user's
@@ -11075,7 +11076,9 @@ function createFloatDate({ target }) {
     frame = 0;
     if (!live) return;
     const at = target.scrollTop, now = performance.now();
-    if (at > from && at < to && now < freshTo) return;       // no date pill came to the place or left it
+    /* No date pill came to the place or left it. The next frame asks again, so that a row that changed its height is
+       seen behind the last event of a scroll too. */
+    if (at > from && at < to && now < freshTo) { lookSoon(); return; }
     if (!seps) seps = [...target.querySelectorAll('.c-datesep')];
     freshTo = now + FLOAT_FRESH_MS;
     const high = seps.length ? seps[0].firstElementChild.offsetHeight : 0;

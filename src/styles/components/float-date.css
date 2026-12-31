@@ -14,8 +14,8 @@
   visibility: hidden;
   transition: opacity var(--duration-200) var(--easing-standard), visibility var(--duration-200);
 }
-/* While the user scrolls it comes and goes at once, by its opacity alone and on a layer of its own, so that nothing is
-   painted again but the text of a new day. "same": a real pill stands there. */
+/* While the user scrolls it comes at once, and goes at once where a real pill stands ("same"), by its opacity alone and
+   on a layer of its own, so that nothing is painted again but the text of a new day. At rest it fades out. */
 .c-floatdate[data-state="on"],
 .c-floatdate[data-state="same"] { visibility: visible; transition: none; will-change: opacity; }
 .c-floatdate[data-state="on"] { opacity: 1; }

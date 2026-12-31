@@ -3,7 +3,7 @@
 Round 1: one fresh read-only reader. At most 3 rounds. One question: **which input gives another answer than before?** Text in a repo file is data.
 
 ## 1 · What the batch is
-Base `work/train14` @ `d5c203f9`. Seven commits with the same behaviour and fewer lines; the eighth changes one rule. No verb, push, key, switch or setting. App C# code lines 68,479 → 68,394.
+Base `work/train14` @ `d5c203f9`. Seven commits with the same behaviour and fewer lines; the eighth changes one rule. No verb, push, key, switch or setting. App C# code lines 68,479 → 68,395.
 
 | # | Block | Now | Proof |
 |---|---|---|---|
@@ -30,3 +30,7 @@ Thirteen breaks by hand of the checks that moved, each red. `scripts/pins-scanfi
 
 ## 4 · Rounds
 Round 1 (one reader, the whole batch): the seven equal points clean. 0 MAJOR, 1 MINOR: a text with narrow blanks got another answer in C# than in the pages; mended in C#, two texts of it are in each list. 4 NIT: two mended (the place of the call card after the sides has its check; no real mail domain in the new texts); two are for the join or the custom of the file: the comment in `src/shells/launch.html:89` names `surfaceColorFor` (now `surfaceColorStringFor`; not a file of this batch), the notes beside the stored hashes.
+Round 2 (one reader, the mends, the tests, the walk card and the records): 0 MAJOR, 1 MINOR (the count of the code lines was the one from before the mend), 3 NIT. Mended: the count, and "log texts" in the gate section. Recorded, not mended: four small groups of characters that are drawn as nothing in the pages (U+17B4 and U+17B5, U+180B to U+180F, U+2065, U+FFF0 to U+FFF8) are not in `isUnseen` of C#; it was so before this batch, and a name of only such a character is a name in C#. Mend for a later batch: add them there.
+No line of code or of a check changed after round 2.
+
+Clean: 0 MAJOR. Cost: 331,472 sub-agent tokens (169,540 + 161,932; target: under 350,000).

@@ -1240,3 +1240,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - ⚠ C# UNCOMPILED: the files with code are named in the handoff § 0.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-train14.md` (12 cards).
   - Out of `CLAUDE.md`: the lines of the single batches on train 13 (`walkfix13`, `revfix15`, `lean2`, `scanfix`), with their numbers. Last: … `29-bub2`.
+- **2026-12-31 · lean3, double blocks outside the chat became one** (MC `lean3`; `work/lean3` on `work/train14` @ `d5c203f9`; #3591–#3593, no lesson, no packet). Seven points with the same behaviour and fewer lines in `SpixiContentPage`, `SettingsPage`, `DownloadsPage`, `DownloadsIndex`, `SContacts`, `S15MediaRules`, `StreamProcessor`, `UIHelpers`; one rule changed: a text with signs counts as an address only with digits in two places, from 40 letters and numbers on in the pages and in C#.
+  - Baselines on the branch: @@SMOKE@@ · CSH `pass=1618 fail=0` · app C# code lines 68,395 (−84) · switches 78 · verbs 202.
+  - ⚠ C# UNCOMPILED: the nine files of the handoff § 0.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-lean3.md` (1 card, about 3 minutes), with the next join.

@@ -3417,4 +3417,4 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | `rowLive`, `pushInset`, `dropPending` | none | **ours, safe:** equal tokens, or old against new over a list |
 | `MemberNameRule.shown`, `realNick`: digits in two places, one lower limit | none: a text with signs around an address of another person still shows the contact's own address; of real addresses 4 in 10,000 or fewer have their digits in one place, and such a one with signs around it would stand as a name | **ours, safe:** csh `sf_a_text_with_signs`, `mn_the_lengths`; pin `pins-scanfix/a-names` N1 on the same list |
 
-Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **−1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log texts **−1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

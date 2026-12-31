@@ -72,7 +72,7 @@
 <link rel="stylesheet" href="../styles/chat-pattern.css"><!-- the generated pattern tiles, for the preview canvas -->
 <link rel="stylesheet" href="../styles/components/bottomnav.css"><!-- peer-tab chrome (Account active) -->
 <link rel="stylesheet" href="../styles/components/toast.css"><!-- #314 (Damir screenshots): showToast ran UNSTYLED here — "Settings saved" rendered in document flow under the bottom bar -->
-<link rel="stylesheet" href="../styles/components/wallet-receive.css"><!-- ★ Batch E (d) (#557): openAddressSheet (.c-addr-sheet / __qrcard) — unstyled here without it (the toast.css lesson) -->
+<link rel="stylesheet" href="../styles/components/wallet-receive.css"><!-- the family of openAddressSheet -->
 <style>
   /* Production shell: fill the WebView. Internal views (hub = root · danger /
      about / how-to = takeovers) swap client-side inside #settings-root.
@@ -1253,8 +1253,8 @@
 
       /* ★ #443, refolded by ★ Batch E (d) (#557): "What is this address?" opens the
          SAME address sheet the Show-QR row opens — openAddressSheet already carries
-         the explainer copy (addressInfoBody + addressInfoSafety, EXACT keys), the
-         code, the full address and Share. ONE surface, two doors; the hand-built
+         the words about the address and its safety, the code,
+         the full address and Share. ONE surface, two doors; the hand-built
          second sheet this handler used to assemble is gone (#443/#453's point). */
       onAddressInfo: () => {
         openAddressSheet({

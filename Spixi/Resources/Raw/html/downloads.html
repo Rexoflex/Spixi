@@ -1679,10 +1679,9 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   padding-inline: var(--spacing-16);
 }
 
-/* Declined requests: the note and the empty line have the look of a second line; a row is a plain row with the
-   shortened address and an Unblock button. */
-.c-settings__ignored-note,
-.c-settings__ignored-empty {
+/* Declined requests: the note has the look of a second line; a row is a plain row with the shortened address and
+   the button "Allow again". */
+.c-settings__ignored-note {
   margin: 0;
   padding: var(--spacing-12) var(--spacing-16) var(--spacing-8);
   color: var(--text-neutral-02);

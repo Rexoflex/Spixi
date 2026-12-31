@@ -36214,20 +36214,18 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const single = /\n\.c-settings-appearance__preview \{([^}]*)\}/.exec(ssCss);
   ok(!!single && /min-height: 148px;/.test(single[1]) && (!canvasFills || overrideOk),
     '★★ #918 AND-34: the chat-appearance preview keeps its 148 px floor AGAINST the .c-chat-canvas rule it also wears — that rule says flex: 1 / min-height: 0 (' + canvasFills + '), so the double-class override .c-chat-canvas.c-settings-appearance__preview { flex: none; min-height: 148px } must exist (' + overrideOk + '). Rendered: 60 px (bubbles clipped) → 148 px in landscape; a leftover-filling slab → content-sized in portrait');
-  /* ③ AND-33: both mobile sheet caps subtract the status inset, and they are the SAME
-     expression (wallet-receive.css out-orders overlay.css at equal specificity, #608 r2). */
+  /* ③ AND-33: the mobile sheet cap subtracts the status inset. */
   /* the cascade decides, not the first rule found: the LAST max-height declared for the selector
      wins within a file, and a later component sheet could re-declare it — walk every stylesheet
      under src/styles/components for a mobile `.c-sheet` max-height and require each one to
-     SUBTRACT --safe-top (the two bottom sheets must be the exact cap; the anchored menu has
+     SUBTRACT --safe-top (the bottom sheet must be the exact cap; the anchored menu has
      its own safe-region cap) — a later re-declaration without the inset fails here */
   const capsOf = (css, sel) => { const re = new RegExp(sel.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + ' \\{([^}]*)\\}', 'g'); const out = []; let m; while ((m = re.exec(css))) { const v = (/max-height: ([^;]+);/.exec(m[1]) || [])[1]; if (v) out.push(v); } return out; };
   const capOf = (css, sel) => { const c = capsOf(css, sel); return c.length ? c[c.length - 1] : null; };
   const capSheet = capOf(cssAC('src/styles/components/overlay.css'), ':root:not([data-desktop]) .c-sheet');
-  const capAddr = capOf(cssAC('src/styles/components/wallet-receive.css'), ':root:not([data-desktop]) .c-sheet--addr');
   const strayCaps = readdirSync(join(root, 'src/styles/components')).filter((f) => f.endsWith('.css')).flatMap((f) => { const css = cssAC('src/styles/components/' + f); const re = /([^{}]*\.c-sheet[^{}]*)\{([^}]*max-height: ([^;]+);[^}]*)\}/g; const out = []; let m; while ((m = re.exec(css))) { const sel = m[1].trim(); if (/data-desktop\]/.test(sel) && !/:not\(\[data-desktop\]\)/.test(sel)) continue; if (!/var\(--safe-top, 0px\)/.test(m[3])) out.push(f + ' → ' + sel + ' = ' + m[3]); } return out; });   // the PROPERTY every mobile sheet cap must hold: it subtracts the status inset (the bottom sheets carry the exact cap above; the anchored [data-m-anchor] dropdown carries its own safe-region cap, which also subtracts it)
-  ok(capSheet === 'calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px))' && capAddr === capSheet && strayCaps.length === 0,
-    '★★ #918 AND-33 (stray mobile .c-sheet caps: ' + strayCaps.length + '): the mobile bottom-sheet cap is calc(100% - --safe-top - --kb-inset) in overlay.css AND the identical expression in wallet-receive.css (which out-orders it): sheet=' + capSheet + ' · addr=' + capAddr + '. Rendered: the full-detail tx sheet (494 px content in a 412 px viewport) rose to y=0 under the status bar; the anchored menu already subtracted the inset, the bottom sheet did not');
+  ok(capSheet === 'calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px))' && strayCaps.length === 0,
+    '★★ #918 AND-33 (stray mobile .c-sheet caps: ' + strayCaps.length + '): the mobile bottom-sheet cap is calc(100% - --safe-top - --kb-inset) in overlay.css, and no other stylesheet sets one without the inset: sheet=' + capSheet + '. Rendered: the full-detail tx sheet (494 px content in a 412 px viewport) rose to y=0 under the status bar; the anchored menu already subtracted the inset, the bottom sheet did not');
   /* ④ the BUILT shells carry ① and ② (the source walk is not the only half) */
   const builtHome = stripCssComments(rdAC('Spixi/Resources/Raw/html/index.html'));
   const builtSettings = stripCssComments(rdAC('Spixi/Resources/Raw/html/settings.html'));
@@ -39236,7 +39234,7 @@ console.log('★★ #1028+ — the overnight finalization');
       && /\? fiatLine\(fiatBalance, '', balance\) : ''/.test(home)
       && /return fiatLine\(f\);/.test(chat) && /fiatLine\(e\.fiat, sign, e\.amount\)/.test(sent)
       /* "Show amounts" sits under the head of the card on the detail page */
-      && /const head = detail\.querySelector\('\.c-txsheet__stamp'\) \|\| detail\.querySelector\('\.c-txsheet__head'\);/.test(sent);
+      && /const head = detail\.querySelector\('\.c-txsheet__head'\);/.test(sent);
     /* LAST-WINS over every rule whose selector list names EXACTLY `sel` (a later override counts; @media wrappers unwrapped) */
     const lastDecl = (css, sel, prop) => {
       let val = null; const flat = css.replace(/@media[^{]*\{/g, '');

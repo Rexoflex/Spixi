@@ -4819,7 +4819,7 @@ function createBadge({
  * Mirrors Figma tx list-chat type=sent|received|pending|failed; interaction
  * states are code-first (#43 coverage — Figma rows are static).
  * Bridge: addPaymentActivity(txid, received, counterparty, time, amount, fiat,
- * confirmed) — amount/fiat arrive pre-formatted, component stays dumb.
+ * confirmed, address, fee) — amount/fiat arrive pre-formatted, component stays dumb.
  *
  * createTxItem({ txid, direction = 'out'|'in', status = 'confirmed'|'pending'|
  *                'failed', name, timestamp, timeText, amount, fiat, onClick, strings })

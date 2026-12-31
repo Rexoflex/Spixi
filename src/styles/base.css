@@ -244,8 +244,6 @@ img, svg { display: block; max-width: 100%; }
 :root[data-desktop] .c-bubble__text,
 :root[data-desktop] .c-mgrid__caption,
 :root[data-desktop] .c-fbubble__name,
-:root[data-desktop] .c-txsheet__addrvalue,
-:root[data-desktop] .c-txsheet__rowvalue--id,
 :root[data-desktop] .c-member__addr-text,
 :root[data-desktop] .c-sendreview__addr,
 :root[data-desktop] .c-contacts-pending__addr,

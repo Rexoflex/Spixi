@@ -402,14 +402,14 @@
    the footer's Create (measured on the built shell at 1200 px) — reserve it on both edges: one axis for both */
 @media (hover: hover) and (pointer: fine) { .c-contacts-group__body { scrollbar-gutter: stable both-edges; } }
 
-/* The head is the identity card of the address sheet: a band, with the photo cut into it. */
+/* The head is an identity card: a band, with the photo cut into it. */
 .c-contacts-group .c-contacts-group__hero {
   position: relative;
   align-items: center;
   gap: var(--spacing-12);
   padding: 0 var(--spacing-16) var(--spacing-16);
   border-radius: var(--radius-24);
-  box-shadow: var(--elevation-1);   /* the address card's */
+  box-shadow: var(--elevation-1);
   overflow: hidden;
   text-align: center;
 }
@@ -417,7 +417,7 @@
   display: block;
   align-self: stretch;
   margin-inline: calc(-1 * var(--spacing-16));
-  height: 62px;   /* .c-addr-sheet__card[data-who] */
+  height: 62px;   /* room for the upper part of the photo */
   background: var(--identity-band);
 }
 .c-contacts-group__avatar {

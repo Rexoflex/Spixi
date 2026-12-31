@@ -83,29 +83,3 @@
   line-height: var(--line-height-body-sm);
 }
 .c-scanprog__chev { flex: none; display: inline-flex; color: var(--icon-neutral-02); }
-
-/* ————— The card with the state in the sheet: one glyph, one line and a short one. The sheet itself is in
-   wallet-shell.css. ————— */
-.c-misstx__status {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-12);
-  padding: var(--spacing-12) var(--spacing-16);
-  border-radius: var(--radius-12);
-  background: var(--surface-sheet-card);   /* a card on a sheet lifts one step */
-}
-.c-misstx__check { flex: none; display: inline-flex; width: 28px; justify-content: center; color: var(--icon-success); }
-.c-misstx__statuscol { flex: 1 1 auto; min-width: 0; }
-.c-misstx__statushead {
-  margin: 0;
-  color: var(--text-neutral-01);
-  font-size: var(--font-size-label-lg);
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-}
-.c-misstx__statussub {
-  margin: 0;
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-}

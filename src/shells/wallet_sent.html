@@ -311,12 +311,6 @@
       // N25 (#443) audit MINOR-8: this PAGE exists to show the address, fee and id —
       // do not hide them behind the sheet's "See details" disclosure here.
       disclose: false,
-      // ★ F4 (Damir on device 2026-08-21): the sheet's Close button acts on the SHEET,
-      // and this page discards that sheet immediately below (the ghost-lift). Carried
-      // along it rendered a dead control. Its own option — deliberately NOT keyed off
-      // `disclose`, which answers a different question. This page's way out is the
-      // topbar back arrow.
-      showClose: false,
       // TX-SCOPED explorer (the page's own verb — C# opens ?p=transaction&id=<txid>).
       onExplorer: () => bridge.send('ixian:viewexplorer'),
     });
@@ -340,8 +334,7 @@
         type: 'outline', size: 32,
         onClick: () => { revealed = true; render(); },
       }));
-      // ★ #1040: under the receipt's status stamp (the amount block now ends there)
-      const head = detail.querySelector('.c-txsheet__stamp') || detail.querySelector('.c-txsheet__head');
+      const head = detail.querySelector('.c-txsheet__head');
       if (head) head.after(revealHost); else detail.prepend(revealHost);
     }
     // Re-review MINOR-1: a live status re-render replaces the card in place — if

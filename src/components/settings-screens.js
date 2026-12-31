@@ -38,7 +38,7 @@ export const PATTERN_STYLES = [
   { id: 'dunes', key: 'patternDunes', label: 'Dunes' },
   { id: 'rings', key: 'patternRings', label: 'Contours' },
 ];
-/* ★ N81 (#422) — THREE levels, and the value is a LEVEL INDEX, not an alpha.
+/* THREE levels, and the value is a LEVEL INDEX, not an alpha.
  *
  * Damir's dial: off, the new default, and one stronger step at 0.1. The change
  * that matters is not the count — it is that 0/1/2 are indices resolved to a

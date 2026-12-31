@@ -5,14 +5,16 @@
  * createFloatDate({ target }) → div (hidden from a screen reader, takes no tap)
  *
  * It says what the last date pill above the top says, in the same words. It comes with a scroll that a finger, a wheel,
- * a key or the scroll bar started, never with one of the page's own (a new message, an open chat), and goes
- * FLOAT_QUIET_MS after the last scroll event. While a real date pill stands at its place it is not there.
+ * a key or the scroll bar started, and goes FLOAT_QUIET_MS after the last event of that scroll. A scroll of the page's
+ * own (a new message, an answer that grows, an open chat) does not bring it and does not keep it. While a real date pill
+ * stands at its place it is not there.
  *
  * Cost: at most one look for each frame, and only while it is live. One look reads the place of the date pills alone,
  * by halves (about seven of a hundred), and writes only when the day changes. No message is read or changed.
  */
 const FLOAT_QUIET_MS = 1000;    // from the last scroll event to the fade
 const FLOAT_INPUT_MS = 300;     // a scroll event this soon after the user's input is the user's
+const FLOAT_RUN_MS = 150;       // … and so is each next one of the run, closer together than this
 const FLOAT_TOP = 8;            // the place under the upper edge = the inset in float-date.css
 const FLOAT_GAP = 4;            // the air between it and a real pill
 
@@ -26,6 +28,7 @@ export function createFloatDate({ target }) {
 
   const seps = target.getElementsByClassName('c-datesep');   // a live list: older, deleted and new messages need no word from the page
   let inputAt = -Infinity, held = false;                     // the user's hand on the log
+  let run = false, eventAt = 0;                              // the scroll that goes on is the user's, its run-out too
   let live = false, lastAt = 0, frame = 0, timer = 0;
 
   /* 'on' = shown · 'off' = fades out · 'same' = a real pill stands there: gone at once */
@@ -61,8 +64,10 @@ export function createFloatDate({ target }) {
   }
   target.addEventListener('scroll', () => {
     const now = performance.now();
+    run = held || now - inputAt <= FLOAT_INPUT_MS || (run && now - eventAt <= FLOAT_RUN_MS);
+    eventAt = now;
+    if (!run) { if (live) lookSoon(); return; }
     if (!live) {
-      if (!held && now - inputAt > FLOAT_INPUT_MS) return;
       live = true;
       changed.observe(target, { childList: true });
     }
@@ -70,13 +75,15 @@ export function createFloatDate({ target }) {
     if (!timer) timer = setTimeout(rest, FLOAT_QUIET_MS);
     lookSoon();
   }, { passive: true });
+  target.addEventListener('scrollend', () => { run = false; }, { passive: true });   // an engine without it has FLOAT_RUN_MS
 
-  const input = () => { inputAt = performance.now(); };
+  const input = (e) => { if (!e.touches || e.touches.length < 2) inputAt = performance.now(); };   // two fingers change the text size
   for (const type of ['touchmove', 'wheel', 'keydown']) target.addEventListener(type, input, { passive: true });
   /* the scroll bar: the press is seen, its release may not be, so a move without a button ends it too */
   target.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') held = true; }, { passive: true });
   const free = () => { held = false; };
   window.addEventListener('pointerup', free, { passive: true });
+  window.addEventListener('pointercancel', free, { passive: true });
   window.addEventListener('blur', free);
   target.addEventListener('pointermove', (e) => { if (held && !e.buttons) free(); }, { passive: true });
   return el;

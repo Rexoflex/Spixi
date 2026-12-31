@@ -2,18 +2,21 @@
  * out), and its seat in the built chat page.
  *   F1  it comes with a scroll of the user (a finger, a wheel, a key, the scroll bar), says the day of the last pill above, and goes one second
  *       after the last scroll event
- *   F2  a scroll of the page itself (a new message, an open chat) does not bring it
+ *   F2  a scroll of the page itself (a new message, an open chat) does not bring it, and does not keep it; two fingers (the text size) do not bring it
  *   F3  it is gone at once while a real pill stands at its place, above the first day, and in an empty log
  *   F4  it stays right when older messages come, when messages go and after a jump
  *   F5  one look for each frame, whatever the number of scroll events; a look reads date pills only, by halves; at rest it reads nothing
- *   F6  hidden from a screen reader, no tap, no blur, under the bars, and the log itself is not touched
+ *   F6  hidden from a screen reader, no tap, no blur, and the log itself is not touched
+ *   F7  its place: over the log at the inset that the script knows, under the menus, hidden at rest; a date pill has its place in the log itself
  * LIMIT: how smooth it scrolls is measured in a browser (float-measure.mjs in this folder) and on the phone. Breaks: breaks.mjs. */
 export default async function (h) {
   const { ok, root, readFileSync, join, load, sleep, stripCssComments } = h, HTML = join(root, 'Spixi/Resources/Raw/html');
   const row = (id, what, r) => ok(Object.values(r).every((v) => v === true), 'lean1 (' + id + '): ' + what + ' — ' + JSON.stringify(r));
   const { W, d } = await (async () => { const dom = await load('components.html'); return { W: dom.window, d: dom.window.document }; })();
   let frames = []; W.requestAnimationFrame = (f) => frames.push(f); const frame = async () => { await sleep(0); const f = frames; frames = []; for (const x of f) x(0); };
-  const reads = { sep: 0, other: 0 }, HIGH = 22;
+  const reads = { sep: 0, other: 0 }, HIGH = 22, EP = W.Element.prototype, rect = EP.getBoundingClientRect;
+  EP.getBoundingClientRect = function () { reads.other++; return rect.call(this); };
+  for (const k of ['scrollHeight', 'clientHeight', 'clientWidth']) Object.defineProperty(EP, k, { configurable: true, get() { reads.other++; return 0; } });
   /* a log: items of [kind, height]; the place of an item is the sum of the heights above it */
   const make = (items) => {
     const canvas = d.createElement('div'), log = d.createElement('div'); canvas.append(log); d.body.append(canvas);
@@ -37,7 +40,14 @@ export default async function (h) {
   await sleep(600); await s.to(420, null); await sleep(600); r1.stays = s.state === 'on'; await sleep(500); r1.oneSecond = s.state === 'off';
   W.dispatchEvent(new W.Event('pointerup'));
   row('F1', 'it comes with a scroll of the user, says the day at the top and goes one second after the last one', r1);
-  await sleep(320); await s.to(1500, null); const r2 = { quiet: s.state === 'off' }; s.fire('pointerdown', { pointerType: 'touch' }); await s.to(1600, null); r2.tap = s.state === 'off'; row('F2', 'a scroll of the page itself does not bring it', r2);
+  await sleep(320); await s.to(1500, null); const r2 = { quiet: s.state === 'off' }; s.fire('pointerdown', { pointerType: 'touch' }); await s.to(1600, null); r2.tap = s.state === 'off';
+  s.fire('touchmove', { touches: [{}, {}] }); await s.to(1500, null); r2.pinch = s.state === 'off';
+  s.fire('pointerdown', { pointerType: 'mouse' }); W.dispatchEvent(new W.Event('pointercancel')); await s.to(1600, null); r2.drop = s.state === 'off';
+  for (const [name, every, ends] of [['kept', 60, true], ['keptNoEnd', 250, false]]) {   // the user's scroll, its run-out, then the page's own ones without a pause of one second
+    await s.to(1500); for (let i = 0; i < 6; i++) { await sleep(90); await s.to(1500 + i, null); } r2[name + 'Run'] = s.state === 'on'; if (ends) s.fire('scrollend');
+    await sleep(340); for (let t = 0; t < 1000; t += every) { await s.to(1600 + t / 10, null); await sleep(every); } r2[name] = s.state === 'off';
+  }
+  row('F2', 'a scroll of the page itself does not bring it and does not keep it', r2);
 
   const at = async (y) => { await s.to(y); return s.state + (s.state === 'on' ? ':' + s.text : ''); }, T = 1038 + 12;   // the place of the pill of Tue
   row('F3', 'never beside a real pill of the same place, never above the first day', { on: await at(T - 8) === 'same', below: await at(T - 8 - 25) === 'same', far: await at(T - 8 - 27) === 'on:Mon', above: await at(T - 8 + 25) === 'same', past: await at(T - 8 + 27) === 'on:Tue', head: await (async () => { s.log.prepend(s.put('row', 400)); return at(0); })() === 'off',
@@ -60,5 +70,8 @@ export default async function (h) {
   const own = (/\.c-floatdate \.c-datesep__pill \{([^}]*)\}/.exec(css) || [])[1] || '', box = (/\.c-floatdate \{([^}]*)\}/.exec(css) || [])[1] || '';
   row('F6', 'only for the eye, and it changes nothing in the log', { reader: s.el.getAttribute('aria-hidden') === 'true', tap: /pointer-events: none;/.test(box), noBlur: /[^-]backdrop-filter: none;/.test(own) && /-webkit-backdrop-filter: none;/.test(own) && /background: var\(--surface-chat-chip\);/.test(own),
     look: s.el.firstElementChild.className === 'c-datesep__pill', atOnce: /\.c-floatdate\[data-state="same"\] \{ opacity: 1; transition: none; \}/.test(css) && /\.c-floatdate\[data-state="on"\] \{ opacity: 1; visibility: visible; transition: opacity [^,;]+; \}/.test(css), seat: src.includes("box.closest('.c-chat-canvas').append(stl, createFloatDate({ target: box }));"), log: same });
+  const from = css.indexOf('.c-datesep {'), own2 = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((m) => /\.c-datesep(?![\w-])/.test(m[1]) && /(?:^|[;\s])(?:position|transform|contain|translate|filter|will-change)\s*:/.test(m[2])).map((m) => m[1].trim());
+  row('F7', 'it stands over the log, at the inset that the script knows, and a date pill has its place in the log itself', { over: /position: absolute;/.test(box) && /z-index: var\(--z-10\);/.test(box), inset: /inset-block-start: var\(--spacing-8\);/.test(box) && /--spacing-8:\s*8px;/.test(css + readFileSync(join(HTML, 'spixi.tokens.css'), 'utf8')) && /const FLOAT_TOP = 8;/.test(readFileSync(join(root, 'src/components/float-date.js'), 'utf8')),
+    middle: /inset-inline: 0;/.test(box) && /justify-content: center;/.test(box), atRest: /opacity: 0;\s*visibility: hidden;/.test(box), wins: from >= 0 && css.indexOf('.c-floatdate {') > css.indexOf('.c-chat-canvas > *'), pills: own2.length === 0 || own2.join() });
   W.close();
 }

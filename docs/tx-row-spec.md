@@ -9,7 +9,7 @@
 | weight | surface | ink |
 |---|---|---|
 | tonal | `surface-{type}-inverse` | `text-{type}` (accent → `text-accent`) |
-| solid | `surface-{type}` | `text-neutral-inverse-01` |
+| solid (Figma only, the app draws tonal) | `surface-{type}` | `text-neutral-inverse-01` |
 
 types: warning · error · info · success · accent. Static (no states).
 API: `createBadge({ label, type='warning', weight='tonal', icon=null, trailingIcon=null })`.

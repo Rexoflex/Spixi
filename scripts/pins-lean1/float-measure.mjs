@@ -1,8 +1,9 @@
 /* The cost of the floating date in a scroll: two built html folders side by side. BY HAND, not a pin and not in the smoke.
  *   PLAYWRIGHT_MODULE=<…/playwright/index.mjs> node scripts/pins-lean1/float-measure.mjs <htmlDir A> <htmlDir B> [<rounds, 6>] [<messages, 1000>]
+ * A = the pages of this tree built without the line that puts the element into chat.html, B = the pages with it.
  * The chat page in Chromium at the size of a phone, the processor 4 times slower, a chat of 1,000 messages of 125 days; per round A and B in turn, eight
  * drags of a finger with their run-out through the history. It gives for each: frames, frames over 32 ms, the longest frame, the long tasks (over 50 ms) and the time of script,
- * style and layout (Performance.getMetrics). Run it alone on the machine. LIMIT: a computer draws without the graphics chip of a phone; the phone is a walk card. */
+ * style and layout (Performance.getMetrics); at the end the mean of B - A over the rounds with its standard error. It sees the frames of the page, not those that the compositor drops. Run it alone on the machine. LIMIT: a computer draws without the graphics chip of a phone; the phone is a walk card. */
 import { readFileSync, readdirSync, mkdtempSync, symlinkSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -35,4 +36,5 @@ await run(dirs.A);   // the first start of the browser is not counted
 for (let i = 0; i < +rounds; i++) for (const k of i % 2 ? ['B', 'A'] : ['A', 'B']) { const r = await run(dirs[k]); all[k].push(r); console.log(i, k, JSON.stringify(r)); }
 const mid = (l) => { const s = [...l].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 for (const k of ['A', 'B']) console.log('median', k, JSON.stringify(Object.fromEntries(['frames', 'slow', 'max', 'Script', 'Layout', 'RecalcStyle', 'Task'].map((f) => [f, mid(all[k].map((r) => r[f]))]).concat([['longTasks', all[k].map((r) => r.long.length).join()], ['longest', Math.max(0, ...all[k].flatMap((r) => r.long))]]))));
+for (const f of ['frames', 'slow', 'Script', 'Layout', 'RecalcStyle', 'Task']) { const d = all.A.map((a, i) => all.B[i][f] - a[f]), n = d.length, m = d.reduce((x, y) => x + y, 0) / n, e = Math.sqrt(d.reduce((x, y) => x + (y - m) ** 2, 0) / (n - 1) / n); console.log('B - A', f, m.toFixed(1), '±', e.toFixed(1), 'of', (all.A.reduce((x, y) => x + y[f], 0) / n).toFixed(1)); }
 await browser.close(); rmSync(work, { recursive: true, force: true });

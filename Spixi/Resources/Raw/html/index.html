@@ -990,6 +990,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-block-end: 2px;         /* the cut stands 2 px lower, for the marks under Arabic, Thai and Khmer letters; */
+  margin-block-end: -2px;         /* the row keeps its height */
 }
 .c-chatlist-item[data-unread] .c-chatlist-item__name { font-weight: var(--row-name-weight-unread); }
 
@@ -1099,6 +1101,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-block-end: 2px;         /* as the name of the row */
+  margin-block-end: -2px;
 }
 .c-chatlist-item[data-unread] .c-excerpt__text { font-weight: var(--font-weight-semibold); }
 /* The spoken "Reply:" before an excerpt: for screen readers only. */

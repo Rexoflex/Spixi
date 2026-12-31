@@ -9584,8 +9584,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
 
   /* React to a message with a like (the ONE reaction the bridge supports —
-   * xaml.cs:1045). Records my like locally for the own-state (C5 interim), emits
-   * the toggle, and optimistically reflects it on the row so the pill shows
+   * xaml.cs:1045). Emits the toggle, and optimistically reflects it on the row so the pill shows
    * selected immediately (C#'s addReactions re-emit lands the authoritative
    * count next). Shared by the context-menu React action AND tapping a pill. */
   /* ★ S8 (#1232): `emoji` picks the reaction — its INDEX in QUICK_REACTIONS (message-menu.js) is what crosses the

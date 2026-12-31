@@ -50,5 +50,5 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
 
   /* (A4) the built page carries the cut in place of the whole sheet */
   const built = rd('Spixi/Resources/Raw/html/chat.html');
-  ok(built.includes('@keyframes ilPop') && !built.includes('@keyframes ilWalletCoin') && !/components\/illo\.css/.test(rd('src/shells/chat.html')), 'ag1 B (A4): the built chat page holds the cut sheet and not the whole one');
+  ok(built.includes('@keyframes ilPop') && !built.includes('@keyframes ilExFan') && !/components\/illo\.css/.test(rd('src/shells/chat.html')), 'ag1 B (A4): the built chat page holds the cut sheet and not the whole one');
 }

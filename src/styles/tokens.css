@@ -1313,7 +1313,7 @@
   --chat-pattern-ink-mist: #2A3140;   /* the Mist ground's own ink — the flat preview tile resets to it */
   --chat-pattern-ink: var(--chat-pattern-ink-mist);   /* a neutral slate on the plain ground; each colour ground has its own ink below */
   /* The canvas's own three colours for the pattern (chat-pattern.css paints them through the mask: Dunes in both
-     themes, Contours and Waves in dark only). In dark each canvas also has the two colours of the corner glow, and the
+     themes, Contours in dark only). In dark each canvas also has the two colours of the corner glow, and the
      strength of Dunes on it (the incoming bubble stays clear of the brightest fold). One line pair per canvas below. */
   --chat-paint: linear-gradient(165deg, #3A5BD9 5%, #7A5BE0 55%, #3A8FD0 100%);
   --chat-glow-a: 0, 0, 0; --chat-glow-b: 0, 0, 0; --chat-dunes-k: 1.35;   /* light has no glow; Dunes has one strength there */

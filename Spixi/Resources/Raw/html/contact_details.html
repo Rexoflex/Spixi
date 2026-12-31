@@ -5408,10 +5408,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const { timer, ctrl } = ownName;
     ownName = null;
     clearTimeout(timer);
+    const at = document.activeElement, free = at === document.body || !!at.closest('.c-chat-info__name-row');   // the user can be at another control by now
     ctrl.done();
     buildIfChanged();   // in the same turn, so that the old name does not stand there for a moment
     const pencil = root.querySelector('.c-chat-info__nick-edit');
-    if (pencil) pencil.focus({ preventScroll: true });
+    if (free && pencil) pencil.focus({ preventScroll: true });
   }
 
   function applyAgentChat(v) {

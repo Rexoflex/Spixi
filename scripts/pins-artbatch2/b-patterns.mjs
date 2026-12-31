@@ -1,4 +1,4 @@
-/* ==== artbatch2 item 2 (rulings 2682 (3), 2607; DECISIONS #2702) — Dunes, the default chat background, and Contours; both in dark ====
+/* ==== Dunes, the default chat background, and Contours; both in dark ====
  *  (1) the list has three choices in the order None · Dunes · Contours (the REAL Chat appearance screen); with nothing stored Dunes is the
  *      picked one; a tap on Contours stores 'rings'
  *  (2) the THREE ladders (chat.html head script, its live read, settings.html): 'rings' is kept by each; nothing stored, 'contours' (a

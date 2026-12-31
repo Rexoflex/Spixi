@@ -462,6 +462,7 @@ export function createChatInfo({
       input.className = 'c-chat-info__nick-input';
       input.type = 'text';
       input.value = opened;
+      const start = input.value.trim();               // as the field holds it: a line break of the name is not in it
       input.setAttribute('aria-label', strings.nickname || 'Nickname');
       input.setAttribute('aria-describedby', nickHint.id);
       input.placeholder = (nickname && given) || strings.nickname || 'Nickname';
@@ -474,6 +475,8 @@ export function createChatInfo({
       let committing = false;      // audit #141-M1: Enter disables the input,
                                    // Chrome blurs it, blur re-ran commit — two
                                    // ctrls for one edit. Latch until resolve.
+      /* The focus goes back to the pencil, but never from another control, and the page does not scroll for it. */
+      const pencilFocus = () => { if (document.activeElement === document.body) pencil.focus({ preventScroll: true }); };
       const closeEdit = () => {
         if (closed) return;
         closed = true;
@@ -486,7 +489,7 @@ export function createChatInfo({
       const commit = () => {
         if (closed || committing) return;
         const nick = input.value.trim();
-        if (nick === opened.trim()) { closeEdit(); return; }
+        if (nick === start) { closeEdit(); return; }
         committing = true;
         input.disabled = true;                        // locked until resolve (spec)
         onNickname(nick, ctrlFor(
@@ -496,7 +499,7 @@ export function createChatInfo({
             sub.textContent = (nickname && nickname !== given) ? given : '';
             sub.hidden = !sub.textContent;
             closeEdit();
-            pencil.focus();                           // #137 M3: never drop focus
+            pencilFocus();
           },
           (msg) => {
             committing = false;
@@ -508,13 +511,13 @@ export function createChatInfo({
         ));
       };
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); commit(); }
+        if (e.key === 'Enter') { e.preventDefault(); commit(); if (closed) pencilFocus(); }
         else if (e.key === 'Escape') {
           e.stopPropagation();
           if (committing) return;   // M1: no escape hatch mid-flight — the
                                     // bridge outcome must land somewhere real
           closeEdit();
-          pencil.focus();
+          pencilFocus();
         }
       });
       input.addEventListener('blur', commit);         // Enter/blur commit (spec)

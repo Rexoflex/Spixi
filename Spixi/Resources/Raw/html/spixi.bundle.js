@@ -21566,14 +21566,15 @@ function txRow(label, value) {
 }
 
 /* A row whose tap copies the whole value. It shows the value cut in the middle, on two lines in a narrow row; its title
-   holds all of it. It says "Copied" only when the copy worked. */
+   holds all of it. It says "Copied" only when the copy worked; when it failed the whole value comes under the row, to select. */
 function txCopyRow(label, value, [head, tail], status, strings) {
   const r = sheetPart('button', 'c-txsheet__row c-txsheet__row--copy');
   r.type = 'button';
   r.title = value;
   const idle = (strings.copy || 'Copy') + ', ' + label;
   r.setAttribute('aria-label', idle);
-  const v = sheetPart('span', 'c-txsheet__rowvalue'), g = sheetPart('span', 'c-txsheet__copyicon');
+  const v = sheetPart('span', 'c-txsheet__rowvalue'), g = sheetPart('span', 'c-txsheet__copyicon'), end = sheetPart('span', 'c-txsheet__rowend');
+  end.append(v, g);
   const show = (nodes, glyph) => { v.replaceChildren(...nodes); g.replaceChildren(icon(glyph, { size: 18 })); };
   const rest = () => {
     show(cutAtDots(truncateAddressMiddle(value, head, tail)), 'copy');
@@ -21583,11 +21584,19 @@ function txCopyRow(label, value, [head, tail], status, strings) {
     status.textContent = '';
   };
   rest();
-  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), v, g);
-  let timer = null;
+  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), end);
+  let timer = null, whole = null;
   r.addEventListener('click', () => copyText(value).then((copied) => {
-    if (!copied) return;
     clearTimeout(timer);
+    if (!copied) {
+      rest();
+      if (!whole) { whole = sheetPart('div', 'c-txsheet__whole'); r.after(whole); }
+      whole.replaceChildren(sheetPart('span', 'c-txsheet__fail', strings.sharedCopyFailed || 'Couldn’t copy'), sheetPart('span', 'c-txsheet__full', value));
+      status.textContent = strings.sharedCopyFailed || 'Couldn’t copy';
+      if (whole.scrollIntoView) whole.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (whole) { whole.remove(); whole = null; }
     const done = strings.txCopied || 'Copied';
     r.style.minHeight = r.offsetHeight + 'px';   // the short word must not make a row of two lines lower
     show([done], 'check');
@@ -21651,6 +21660,7 @@ function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclo
     : (incoming ? (strings.received || 'Received') : (strings.sent || 'Sent'))));
   const amt = sheetPart('p', 'c-txsheet__amount');
   amt.dataset.type = type;
+  if (amount.length > 11) amt.dataset.long = '';   // smaller, so that a number stands on one line
   amt.append(sheetPart('span', 'c-txsheet__amountvalue', minus(amount)));
   if (known) amt.append(' ', sheetPart('span', 'c-txsheet__unit', 'IXI'));
   head.append(amt);
@@ -25736,7 +25746,7 @@ function openAddressSheet({ address = '', strings = getStrings(), host, onShare,
   short.type = 'button';
   short.setAttribute('aria-label', full);
   const whole = sheetPart('p', 'c-addr__whole', full);
-  whole.tabIndex = -1;
+  whole.tabIndex = 0;
   const setWhole = (on) => {
     const had = document.activeElement === short;
     short.hidden = on;
@@ -25745,11 +25755,9 @@ function openAddressSheet({ address = '', strings = getStrings(), host, onShare,
   };
   setWhole(false);
   short.addEventListener('click', () => setWhole(true));
-  whole.addEventListener('click', () => {
-    if (String(window.getSelection && window.getSelection()).length) return;
-    setWhole(false);
-    short.focus({ preventScroll: true });
-  });
+  const fold = () => { setWhole(false); short.focus({ preventScroll: true }); };
+  whole.addEventListener('click', () => { if (!String(window.getSelection && window.getSelection()).length) fold(); });
+  whole.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fold(); } });
   const lineText = peer
     ? (strings.addrLinePeer || 'Scan the code or copy the address to send IXI.')
     : (strings.addrLine || 'Let someone scan the code, or share your address. Then they can add you or send you IXI.');
@@ -25781,6 +25789,7 @@ function openAddressSheet({ address = '', strings = getStrings(), host, onShare,
       setWhole(true);
       line.textContent = status.textContent = strings.copyFailed || 'Couldn’t copy. Select the address text instead';
       line.dataset.state = 'fail';
+      if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });   // on a small phone it is under the buttons
       return;
     }
     line.textContent = lineText;
@@ -31871,16 +31880,9 @@ function createSettingsHub({
     }
   }
 
-  /* ★ fixb1 item 5 (#1539 Dial 1 = B, #1647) SUPERSEDES #1007 / #1091 (the truncated address, Copy, QR and the caption
-   * in the header): #575's ruling below is back in force.
-   * ★★ #575 (Damir, D13/F23) — THE ADDRESS LEAVES THE HERO. The header shows the photo and the name only — on the phone
-   * and in the desktop pane. No address, Copy, QR or "What is this?" caption sits in it.
-   * Nothing is lost: the "My address" row (below, #589 / S20I) opens `openAddressSheet` — the ONE address surface
-   * (#527) — which holds the QR code, the full address, its own Copy, Share and the explainer (addressInfoBody /
-   * addressInfoSafety). Three header-only strings left with the controls (addressWhatIsThis, copyFailedOpenQr, showQr —
-   * removed by the full pipeline); copyAddress, copied and addressInfoTitle stay (they have other readers).
-   * ⚠ `onShare` is forwarded into that sheet; `onAddressInfo` has no consumer here (a no-op kept in the options so an
-   * unrebuilt host that still passes it does not break). */
+  /* The header shows the photo and the name only, on a phone and on a computer. The address has its own row below, "My address",
+   * which opens `openAddressSheet` with the code, the address, Copy and Share; `onShare` goes into that sheet.
+   * `onAddressInfo` has no reader here: it stays in the options so that a host that still passes it does not break. */
   body.append(hero);
 
   /* ——— row builders (disc + label · value · chevron; #142 grammar) ——— */

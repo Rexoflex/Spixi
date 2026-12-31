@@ -861,14 +861,15 @@ function txRow(label, value) {
 }
 
 /* A row whose tap copies the whole value. It shows the value cut in the middle, on two lines in a narrow row; its title
-   holds all of it. It says "Copied" only when the copy worked. */
+   holds all of it. It says "Copied" only when the copy worked; when it failed the whole value comes under the row, to select. */
 function txCopyRow(label, value, [head, tail], status, strings) {
   const r = sheetPart('button', 'c-txsheet__row c-txsheet__row--copy');
   r.type = 'button';
   r.title = value;
   const idle = (strings.copy || 'Copy') + ', ' + label;
   r.setAttribute('aria-label', idle);
-  const v = sheetPart('span', 'c-txsheet__rowvalue'), g = sheetPart('span', 'c-txsheet__copyicon');
+  const v = sheetPart('span', 'c-txsheet__rowvalue'), g = sheetPart('span', 'c-txsheet__copyicon'), end = sheetPart('span', 'c-txsheet__rowend');
+  end.append(v, g);
   const show = (nodes, glyph) => { v.replaceChildren(...nodes); g.replaceChildren(icon(glyph, { size: 18 })); };
   const rest = () => {
     show(cutAtDots(truncateAddressMiddle(value, head, tail)), 'copy');
@@ -878,11 +879,19 @@ function txCopyRow(label, value, [head, tail], status, strings) {
     status.textContent = '';
   };
   rest();
-  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), v, g);
-  let timer = null;
+  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), end);
+  let timer = null, whole = null;
   r.addEventListener('click', () => copyText(value).then((copied) => {
-    if (!copied) return;
     clearTimeout(timer);
+    if (!copied) {
+      rest();
+      if (!whole) { whole = sheetPart('div', 'c-txsheet__whole'); r.after(whole); }
+      whole.replaceChildren(sheetPart('span', 'c-txsheet__fail', strings.sharedCopyFailed || 'Couldn’t copy'), sheetPart('span', 'c-txsheet__full', value));
+      status.textContent = strings.sharedCopyFailed || 'Couldn’t copy';
+      if (whole.scrollIntoView) whole.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (whole) { whole.remove(); whole = null; }
     const done = strings.txCopied || 'Copied';
     r.style.minHeight = r.offsetHeight + 'px';   // the short word must not make a row of two lines lower
     show([done], 'check');
@@ -946,6 +955,7 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
     : (incoming ? (strings.received || 'Received') : (strings.sent || 'Sent'))));
   const amt = sheetPart('p', 'c-txsheet__amount');
   amt.dataset.type = type;
+  if (amount.length > 11) amt.dataset.long = '';   // smaller, so that a number stands on one line
   amt.append(sheetPart('span', 'c-txsheet__amountvalue', minus(amount)));
   if (known) amt.append(' ', sheetPart('span', 'c-txsheet__unit', 'IXI'));
   head.append(amt);

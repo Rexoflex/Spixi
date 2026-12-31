@@ -198,6 +198,7 @@
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
+.c-txsheet__amount[data-long] { font-size: 24px; line-height: 32px; }
 .c-txsheet__unit {
   font-size: var(--font-size-heading-sm);
   font-weight: var(--font-weight-semibold);
@@ -256,7 +257,11 @@ button.c-txsheet__row { cursor: pointer; -webkit-tap-highlight-color: transparen
 button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(--radius-20); }   /* the card clips */
 @media (hover: hover) and (pointer: fine) { button.c-txsheet__row:hover { background: var(--surface-interactive-hover); } }
 .c-txsheet__row--copy:active { background: var(--surface-interactive-pressed); }   /* the rows that open something answer by what they open */
+.c-txsheet__rowend { flex: 1 1 calc(8ch + 30px); min-width: 0; display: flex; align-items: center; gap: var(--spacing-12); }   /* the sign goes with its value */
 .c-txsheet__copyicon { flex: none; display: grid; color: var(--icon-action-default); }
+.c-txsheet__whole { display: grid; gap: var(--spacing-4); padding: 0 var(--spacing-16) var(--spacing-12); scroll-margin-block: var(--spacing-16); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
+.c-txsheet__fail { color: var(--text-error); }
+.c-txsheet__full { font-family: var(--font-mono); direction: ltr; word-break: break-all; -webkit-user-select: text; user-select: text; }
 .c-txsheet__row[data-copied] .c-txsheet__rowvalue, .c-txsheet__row[data-copied] .c-txsheet__copyicon { color: var(--text-success); }
 .c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-semibold); text-align: center; }
 .c-txsheet__row--act svg { flex: none; }

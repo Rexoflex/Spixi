@@ -637,7 +637,7 @@ export const srsp = {
   missingPayChecked: "Provereno do sada",
   missingPayCheckedFrom: "Provereno: {date} – sada",
   missingPayNew: "Nova uplata može da se pojavi tek za nekoliko minuta.",
-  missingPayNow: "upravo",
+  missingPayNow: "Sada",
   missingPayOlder: "Starije",
   missingPayTitle: "Nedostaje uplata?",
   missingTx: "Nedostaje transakcija?",

@@ -6,6 +6,7 @@
  *   R4 contrast: each text of each state holds 4.5 : 1 (large text 3 : 1) on the pixels behind it, light and dark
  *   R5 targets: each control is 44px or higher, its ::after counted; the whole address can be selected and the short one cannot
  *   R6 motion: "See details" opens in a movement of several steps in which the row under the finger stays; with reduced motion at once
+ *   R7 words: in each language, at 320 to 412, the words of Copy and Share stand inside their buttons, and the sign of a row that copies stands beside its value; at 360 × 640 the message of a failed copy is in view
  * LIMITS: the Chromium of a computer, not an Android WebView, WebKit or WebView2; a decoder on a picture, not a camera. Exit 0 = all green. */
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
@@ -121,6 +122,30 @@ for (const reduced of run('R6') ? [false, true] : []) {
   const hs = [...new Set(f.map((x) => x[0]))], up = hs.every((v, i) => !i || v >= hs[i - 1]), off = Math.max(...f.map((x) => x[1]));
   say(reduced ? hs.length <= 2 && f.at(-1)[0] === f[1][0] : hs.length >= 4 && up && off <= 1, 'R6 ' + (reduced ? 'reduced motion: at once' : 'the sheet grows in one way, ' + hs.length + ' heights from ' + hs[0] + ' to ' + hs.at(-1) + ', the row moves ' + off.toFixed(1) + 'px'));
   await s.close();
+}
+/* ── R7 ── */
+for (const w of run('R7') ? [320, 360, 375, 390, 412] : []) {
+  const bad = []; let least = 99;
+  for (const kind of ['my address', 'sent']) {
+    const s = await open({ shell: 'index', width: w, height: 700, reduced: true, settle: 250 });
+    const r = await s.page.evaluate(async ([pays, x]) => {
+      const S = window.Spixi, langs = ['en-us', ...Object.keys(window.SpixiStrings.locales)], out = [], host = document.body; let min = 99;
+      for (const lang of langs) {
+        const strings = window.SpixiStrings.get(lang), sheet = pays ? S.openTxSheet({ tx: x, host, strings, onExplorer() {} }) : S.openAddressSheet({ ...x, host, strings, onShare() {} });
+        if (pays) { sheet.querySelector('.c-txsheet__disclose').click(); for (const n of sheet.querySelectorAll('.c-txsheet__row--copy')) { const v = n.querySelector('.c-txsheet__rowvalue').getBoundingClientRect(), g = n.querySelector('.c-txsheet__copyicon').getBoundingClientRect(); if (g.left < v.right - 1 || g.top > v.bottom || g.bottom < v.top) out.push(lang + ' the sign leaves its value'); } }
+        else for (const word of ['', strings.txCopied]) { const c = sheet.querySelector('.c-soft-sheet__actions .c-button__label'); if (word) c.textContent = word; for (const b of sheet.querySelectorAll('.c-soft-sheet__actions .c-button')) { const box = b.getBoundingClientRect(); for (const n of b.querySelectorAll('.c-button__label, .c-button__icon')) { const m = n.getBoundingClientRect(); if (!m.width) continue; const d = Math.min(m.left - box.left, box.right - m.right); min = Math.min(min, d); if (d < 4) out.push(lang + ' ' + b.textContent + ' ' + d.toFixed(1)); } } }
+        S.dismissTopOverlay(); await new Promise((f) => setTimeout(f, 60)); for (const n of document.querySelectorAll('.c-sheet, .c-scrim')) n.remove();
+      }
+      return { out, min, n: langs.length };
+    }, [kind === 'sent', STATES[kind][2]]);
+    if (r.n < 14) bad.push('only ' + r.n + ' languages'); bad.push(...r.out); least = Math.min(least, r.min); await s.close();
+  }
+  say(!bad.length, 'R7 ' + w + ': each word stands in its button, at least ' + least.toFixed(1) + 'px from the edge, each sign beside its value' + (bad.length ? ' — ' + bad.join(' · ') : ''));
+}
+if (run('R7')) {
+  const s = await open({ shell: 'index', width: 360, height: 640, reduced: true, settle: 250 }); await s.page.evaluate(() => { window.__spixiNativeCopy = () => Promise.resolve(false); document.execCommand = () => false; }); await show(s, STATES['my address']);
+  const r = await s.page.evaluate(async () => { document.querySelector('.c-soft-sheet__actions .c-button').click(); await new Promise((f) => setTimeout(f, 300)); const l = document.querySelector('.c-addr__line'), b = l.getBoundingClientRect(), v = document.querySelector('.c-soft-sheet__scroll').getBoundingClientRect(); return [l.dataset.state, b.top >= v.top, Math.round(v.bottom - b.bottom)]; });
+  say(r[0] === 'fail' && r[1] && r[2] >= 8, 'R7 360 × 640: the message of a failed copy is in view, ' + r[2] + 'px above the edge'); await s.close();
 }
 await browser.close();
 console.log('\nRENDER ' + (red ? red + ' red' : 'all green')); process.exit(red ? 1 : 0);

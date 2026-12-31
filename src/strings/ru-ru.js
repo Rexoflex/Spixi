@@ -637,7 +637,7 @@ export const ruru = {
   missingPayChecked: "Проверено до текущего момента",
   missingPayCheckedFrom: "Проверено с {date} до текущего момента",
   missingPayNew: "Новый платёж может появиться через несколько минут.",
-  missingPayNow: "сейчас",
+  missingPayNow: "Сейчас",
   missingPayOlder: "Раньше",
   missingPayTitle: "Не хватает платежа?",
   missingTx: "Не хватает транзакции?",

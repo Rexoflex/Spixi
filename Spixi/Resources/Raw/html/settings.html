@@ -7298,6 +7298,9 @@ button.c-round:active { filter: brightness(0.88); }
 .c-soft-sheet__actions { flex: none; display: flex; gap: var(--spacing-12); padding: var(--spacing-12) var(--spacing-20) var(--soft-foot); }
 .c-soft-sheet__actions > .c-button { flex: 1 1 0; min-width: 0; }
 .c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1.35; }
+/* two buttons on a small phone: the same width, and on the smallest one no icons, so that a long word stands inside its button */
+@media (max-width: 380px) { .c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1; } }
+@media (max-width: 340px) { .c-soft-sheet__actions > .c-button:not(:only-child) .c-button__icon { display: none; } }
 .c-soft-sheet__close {
   position: absolute; z-index: 2;
   inset-block-start: var(--spacing-12); inset-inline-end: var(--spacing-12);
@@ -7393,9 +7396,10 @@ button.c-round:active { filter: brightness(0.88); }
 }
 .c-addr__short { min-height: var(--size-target-min); font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) and (pointer: fine) { .c-addr__short:hover { background: var(--surface-interactive-hover); } }
-.c-addr__whole { max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; outline: none; }
+.c-addr__whole { max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; }
+.c-addr__whole:focus:not(:focus-visible) { outline: none; }
 .c-addr__short[hidden], .c-addr__whole[hidden] { display: none; }
-.c-addr__line { margin: var(--spacing-4) 0 0; max-width: 34ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); text-wrap: balance; }
+.c-addr__line { scroll-margin-block: var(--spacing-16); margin: var(--spacing-4) 0 0; max-width: 34ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); text-wrap: balance; }
 .c-addr__line[data-state="fail"] { color: var(--text-error); }
 .c-addr__safe {
   display: flex; align-items: center; justify-content: center; gap: var(--spacing-8);
@@ -7413,7 +7417,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-settings__ignored-addr { flex: 1 1 9ch; white-space: normal; font-family: var(--font-mono); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); direction: ltr; text-align: start; }
 @media (max-width: 360px) { .c-settings__ignored-addr { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); } }   /* two lines, broken at the dots */
 /* the button looks 32px; its touch area is 44px */
-.c-settings__ignored-row .c-button { position: relative; }
+.c-settings__ignored-row .c-button { position: relative; height: auto; min-height: 32px; }
 .c-settings__ignored-row .c-button::after { content: ''; position: absolute; inset: -7px -4px; }
 
 </style>

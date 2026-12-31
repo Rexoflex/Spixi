@@ -637,7 +637,7 @@ export const slsi = {
   missingPayChecked: "Preverjeno do zdaj",
   missingPayCheckedFrom: "Preverjeno: {date} – zdaj",
   missingPayNew: "Novo plačilo se lahko prikaže šele čez nekaj minut.",
-  missingPayNow: "pravkar",
+  missingPayNow: "Zdaj",
   missingPayOlder: "Starejše",
   missingPayTitle: "Manjka plačilo?",
   missingTx: "Manjka transakcija?",

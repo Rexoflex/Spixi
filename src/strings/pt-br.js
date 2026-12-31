@@ -637,7 +637,7 @@ export const ptbr = {
   missingPayChecked: "Verificado até agora",
   missingPayCheckedFrom: "Verificado de {date} até agora",
   missingPayNew: "Um pagamento novo pode levar alguns minutos para aparecer.",
-  missingPayNow: "agora mesmo",
+  missingPayNow: "Agora",
   missingPayOlder: "Antes",
   missingPayTitle: "Falta um pagamento?",
   missingTx: "Falta uma transação?",

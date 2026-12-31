@@ -637,7 +637,7 @@ export const esco = {
   missingPayChecked: "Revisado hasta ahora",
   missingPayCheckedFrom: "Revisado desde el {date} hasta ahora",
   missingPayNew: "Un pago nuevo puede tardar unos minutos en aparecer.",
-  missingPayNow: "ahora",
+  missingPayNow: "Ahora",
   missingPayOlder: "Antes",
   missingPayTitle: "¿Falta un pago?",
   missingTx: "¿Falta una transacción?",

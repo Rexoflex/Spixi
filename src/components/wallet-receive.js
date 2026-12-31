@@ -530,7 +530,7 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
   short.type = 'button';
   short.setAttribute('aria-label', full);
   const whole = sheetPart('p', 'c-addr__whole', full);
-  whole.tabIndex = -1;
+  whole.tabIndex = 0;
   const setWhole = (on) => {
     const had = document.activeElement === short;
     short.hidden = on;
@@ -539,11 +539,9 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
   };
   setWhole(false);
   short.addEventListener('click', () => setWhole(true));
-  whole.addEventListener('click', () => {
-    if (String(window.getSelection && window.getSelection()).length) return;
-    setWhole(false);
-    short.focus({ preventScroll: true });
-  });
+  const fold = () => { setWhole(false); short.focus({ preventScroll: true }); };
+  whole.addEventListener('click', () => { if (!String(window.getSelection && window.getSelection()).length) fold(); });
+  whole.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fold(); } });
   const lineText = peer
     ? (strings.addrLinePeer || 'Scan the code or copy the address to send IXI.')
     : (strings.addrLine || 'Let someone scan the code, or share your address. Then they can add you or send you IXI.');
@@ -575,6 +573,7 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
       setWhole(true);
       line.textContent = status.textContent = strings.copyFailed || 'Couldn’t copy. Select the address text instead';
       line.dataset.state = 'fail';
+      if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });   // on a small phone it is under the buttons
       return;
     }
     line.textContent = lineText;

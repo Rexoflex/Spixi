@@ -637,7 +637,7 @@ export const dede = {
   missingPayChecked: "Bis jetzt geprüft",
   missingPayCheckedFrom: "Geprüft vom {date} bis jetzt",
   missingPayNew: "Eine neue Zahlung erscheint manchmal erst nach ein paar Minuten.",
-  missingPayNow: "jetzt",
+  missingPayNow: "Jetzt",
   missingPayOlder: "Älter",
   missingPayTitle: "Fehlt eine Zahlung?",
   missingTx: "Fehlt eine Transaktion?",

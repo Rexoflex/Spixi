@@ -637,7 +637,7 @@ export const frfr = {
   missingPayChecked: "Vérifié jusqu’à maintenant",
   missingPayCheckedFrom: "Vérifié du {date} à maintenant",
   missingPayNew: "Un nouveau paiement peut mettre quelques minutes à apparaître.",
-  missingPayNow: "à l’instant",
+  missingPayNow: "Maintenant",
   missingPayOlder: "Avant",
   missingPayTitle: "Un paiement manquant ?",
   missingTx: "Une transaction manquante ?",

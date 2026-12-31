@@ -12,7 +12,7 @@ export default async function (h) {
   const spoken = (sh) => [sh.textContent, ...[sh, ...sh.querySelectorAll('*')].flatMap((n) => [n.getAttribute('aria-label') || '', n.title || ''])].join(' ');
   const s = await K.boot('settings.html', { wait: 900 });
   try {
-    const { d, W } = s, S = W.Spixi, sheet = () => d.querySelector('.c-sheet--soft'), away = async () => { S.dismissTopOverlay(); await sleep(450); };
+    const { d, W } = s, S = W.Spixi, sheet = () => d.querySelector('.c-sheet--soft'), away = async () => { d.querySelector('.c-soft-sheet__close').click(); await sleep(450); };
     s.push('setAddress', ME); s.push('setNickname', 'Nora Lind'); await sleep(300);
     d.querySelector('.c-settings__row[data-setting-key="address"]').click();
     const a = sheet(), q = (sel) => a.querySelector(sel);
@@ -24,15 +24,16 @@ export default async function (h) {
     q('.c-addr__short').focus(); q('.c-addr__short').click();
     const open = !q('.c-addr__whole').hidden && q('.c-addr__short').hidden && d.activeElement === q('.c-addr__whole');
     q('.c-addr__whole').click();
-    row('A2', 'a tap on the short address shows all of it as text, a tap on that folds it again', { open, folded: q('.c-addr__whole').hidden && !q('.c-addr__short').hidden && d.activeElement === q('.c-addr__short'), text: q('.c-addr__whole').tagName === 'P' });
+    const tapped = q('.c-addr__whole').hidden; q('.c-addr__short').click(); const stop = q('.c-addr__whole').tabIndex === 0; q('.c-addr__whole').dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    row('A2', 'a tap on the short address shows all of it as text, a tap or Enter on that folds it again; the Tab key goes on from it', { open, tapped, stop, folded: q('.c-addr__whole').hidden && !q('.c-addr__short').hidden && d.activeElement === q('.c-addr__short'), text: q('.c-addr__whole').tagName === 'P' });
     const got = []; let answer = true; W.__spixiNativeCopy = (t) => { got.push(t); return Promise.resolve(answer); };
     d.execCommand = () => false;
     const copy = q('.c-soft-sheet__actions .c-button'), line = q('.c-addr__line'), idle = line.textContent;
     copy.click(); await sleep(60);
     const yes = { value: J(got) === J([ME]), word: copy.textContent === 'Copied', said: q('[role="status"]').textContent === 'Copied' };
     await sleep(1500); yes.back = copy.textContent === 'Copy' && q('[role="status"]').textContent === '';
-    answer = false; copy.click(); await sleep(60);
-    const no = { word: copy.textContent === 'Copy', line: /^Couldn’t copy/.test(line.textContent) && line.dataset.state === 'fail', said: q('[role="status"]').textContent === line.textContent, whole: !q('.c-addr__whole').hidden };
+    let seen = 0; line.scrollIntoView = () => { seen++; }; answer = false; copy.click(); await sleep(60);
+    const no = { seen: seen === 1, word: copy.textContent === 'Copy', line: /^Couldn’t copy/.test(line.textContent) && line.dataset.state === 'fail', said: q('[role="status"]').textContent === line.textContent, whole: !q('.c-addr__whole').hidden };
     answer = true; copy.click(); await sleep(60); no.after = line.textContent === idle && !line.dataset.state;
     row('A3', 'Copy copies the whole address and says "Copied" only then; when it fails the line says so and the whole address is there to select', { ...yes, ...no });
     row('A4', 'an address opens one sheet at a time, and none without an address', { same: S.openAddressSheet({ address: PEER }) === a && d.querySelectorAll('.c-sheet--soft').length === 1, none: S.openAddressSheet({ address: ' ' }) === null });
@@ -41,7 +42,7 @@ export default async function (h) {
     const two = buttons(own); own.querySelectorAll('.c-soft-sheet__actions .c-button')[1].click();
     const shared = got.at(-1) === J({ address: ME, amount: null, value: ME + ':ixi' }); await away();
     const bare = S.openAddressSheet({ address: ME, host: d.body });
-    row('A5', 'on a phone Copy and Share stand side by side, on a computer Copy alone; without name and photo the title is the headline', { gone, two: two === 'tonal:Copy,fill:Share', shared,
+    row('A5', 'the round button closes the sheet; on a phone Copy and Share stand side by side, on a computer Copy alone; without name and photo the title is the headline', { gone, two: two === 'tonal:Copy,fill:Share', shared,
       alone: buttons(bare) === 'tonal:Copy', bare: parts(bare) === 'name,code,short,line,status,safe' && bare.querySelector('h2').textContent === 'Your Ixian address' });
     await away();
   } catch (e) { ok(false, 'lastpolish (A) threw: ' + e.message); } finally { s.close(); }

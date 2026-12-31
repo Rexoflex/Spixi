@@ -637,7 +637,7 @@ export const ltlt = {
   missingPayChecked: "Patikrinta iki dabar",
   missingPayCheckedFrom: "Patikrinta: {date} – dabar",
   missingPayNew: "Naujas mokėjimas gali pasirodyti po kelių minučių.",
-  missingPayNow: "dabar",
+  missingPayNow: "Dabar",
   missingPayOlder: "Anksčiau",
   missingPayTitle: "Trūksta mokėjimo?",
   missingTx: "Trūksta operacijos?",

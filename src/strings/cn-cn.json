@@ -636,7 +636,7 @@
   "missingPayChecked": "已检查至现在",
   "missingPayCheckedFrom": "已检查：{date}至现在",
   "missingPayNew": "新的付款可能需要几分钟才会显示。",
-  "missingPayNow": "刚刚",
+  "missingPayNow": "现在",
   "missingPayOlder": "更早",
   "missingPayTitle": "少了一笔付款？",
   "missingTx": "有交易丢失了吗？",

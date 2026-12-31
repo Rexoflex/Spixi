@@ -636,7 +636,7 @@
   "missingPayChecked": "Diperiksa hingga sekarang",
   "missingPayCheckedFrom": "Diperiksa dari {date} hingga sekarang",
   "missingPayNew": "Pembayaran baru mungkin perlu beberapa menit untuk muncul.",
-  "missingPayNow": "baru saja",
+  "missingPayNow": "Sekarang",
   "missingPayOlder": "Lama",
   "missingPayTitle": "Ada pembayaran yang hilang?",
   "missingTx": "Ada transaksi hilang?",

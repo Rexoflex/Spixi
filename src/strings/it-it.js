@@ -637,7 +637,7 @@ export const itit = {
   missingPayChecked: "Controllato fino a ora",
   missingPayCheckedFrom: "Controllato dal {date} a ora",
   missingPayNew: "Un nuovo pagamento può impiegare qualche minuto per apparire.",
-  missingPayNow: "ora",
+  missingPayNow: "Ora",
   missingPayOlder: "Prima",
   missingPayTitle: "Manca un pagamento?",
   missingTx: "Manca una transazione?",

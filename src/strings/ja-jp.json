@@ -636,7 +636,7 @@
   "missingPayChecked": "現在まで確認済み",
   "missingPayCheckedFrom": "{date}から現在まで確認済み",
   "missingPayNew": "新しい支払いは表示まで数分かかることがあります。",
-  "missingPayNow": "たった今",
+  "missingPayNow": "現在",
   "missingPayOlder": "以前",
   "missingPayTitle": "支払いが見つかりませんか？",
   "missingTx": "取引が見つかりませんか？",

@@ -770,16 +770,9 @@ export function createSettingsHub({
     }
   }
 
-  /* ★ fixb1 item 5 (#1539 Dial 1 = B, #1647) SUPERSEDES #1007 / #1091 (the truncated address, Copy, QR and the caption
-   * in the header): #575's ruling below is back in force.
-   * ★★ #575 (Damir, D13/F23) — THE ADDRESS LEAVES THE HERO. The header shows the photo and the name only — on the phone
-   * and in the desktop pane. No address, Copy, QR or "What is this?" caption sits in it.
-   * Nothing is lost: the "My address" row (below, #589 / S20I) opens `openAddressSheet` — the ONE address surface
-   * (#527) — which holds the QR code, the full address, its own Copy, Share and the explainer (addressInfoBody /
-   * addressInfoSafety). Three header-only strings left with the controls (addressWhatIsThis, copyFailedOpenQr, showQr —
-   * removed by the full pipeline); copyAddress, copied and addressInfoTitle stay (they have other readers).
-   * ⚠ `onShare` is forwarded into that sheet; `onAddressInfo` has no consumer here (a no-op kept in the options so an
-   * unrebuilt host that still passes it does not break). */
+  /* The header shows the photo and the name only, on a phone and on a computer. The address has its own row below, "My address",
+   * which opens `openAddressSheet` with the code, the address, Copy and Share; `onShare` goes into that sheet.
+   * `onAddressInfo` has no reader here: it stays in the options so that a host that still passes it does not break. */
   body.append(hero);
 
   /* ——— row builders (disc + label · value · chevron; #142 grammar) ——— */

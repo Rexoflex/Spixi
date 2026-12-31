@@ -1447,27 +1447,6 @@ namespace SPIXI
             displaySpixiAlert(SpixiLocalization._SL("settings-deletedh-title"), SpixiLocalization._SL("settings-deletedh-text"), SpixiLocalization._SL("global-dialog-ok"));
         }
 
-        // The file name of a download word. It is taken from the RAW address and unescaped exactly ONE time (%xx only),
-        // not from the decoded address: that one is form-decoded ('+' is a space there), and the name must be the one
-        // that the page showed. The page sends the name with encodeURIComponent: the two halves belong together. The
-        // decoded address is the fallback when the raw one does not start with the word, or when the unescape fails.
-        // TransferManager.resolveDownloadPath still checks the result.
-        private static string downloadNameFromUrl(string raw_url, string decoded_url, string prefix)
-        {
-            if (raw_url != null && raw_url.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                try
-                {
-                    return Uri.UnescapeDataString(raw_url.Substring(prefix.Length));
-                }
-                catch (Exception ex)
-                {
-                    Logging.warn("Could not unescape a download file name: " + ex.GetType().Name);   // the type only: the message can hold the name
-                }
-            }
-            return decoded_url.Substring(prefix.Length);
-        }
-
         // Sends the list of downloads to this page: name, creation time, size. No Downloads folder = the empty list.
         // rescan = build the index of senders again (the list was asked for); after a delete the index is used again.
         private volatile bool downloadsSendersReady = false;   // the sender scan of THIS screen has answered

@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/train14` = `redesign/frontend` @ `a1bc6b2c` (train 13, merged: 64) + eight `--no-ff` merges, in the order in which they came: `walkfix13` @ `16d777eb`, `revfix15` @ `bb8d7548`, `lean5` @ `c0124085`, `clean11` @ `84cde4ed`, `cleancss` @ `22916f10`, `lean2` @ `b9924b15`, `clean13` @ `70245636`, `scanfix` @ `84b9013c` (#3561). Between and behind them the small commits of #3562 and #3563. No feature.
-- Numbers: @@SMOKE@@ · CSH `pass=1617 fail=0` · app C# code lines 68,479 · switches 78 · verbs 202 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff 7 items MISSING 0 · MSBuild harness @@MSB@@ · deliberate breaks: @@BREAKS@@.
+- Numbers: smoke `CLEAN`, 8870 pass (one full run, alone, on the last tree) · CSH `pass=1617 fail=0` · app C# code lines 68,479 · switches 78 · verbs 202 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff 7 items MISSING 0 · MSBuild harness `--fake` 127 and `--real` 118 runs, every scenario held · deliberate breaks: `lean2` 18 of 18, `walkfix13` 24 of 24, `revfix15` 58 of 58, `scanfix` 48 of 48, the name rule 8 of 8, `revfix2` 45 of 45 (§ 3).
 - ⚠ C# UNCOMPILED on the joined tree. With code: `App.xaml.cs`, `SpixiContentPage.cs`, `SpixiContentPage.KeyCover.cs`, `LockPage.xaml.cs`, `LockGuardRules.cs`, `LaunchPage.xaml.cs`, `SettingsPage.xaml.cs`, `HomePage.xaml.cs`, `SingleChatPage.xaml.cs`, `SingleChatPage.MediaOrigin.cs`, `MiniAppPage.xaml.cs`, `AppNewPage.xaml.cs`, `Node.cs`, `SNotificationPrefs.cs`, `SeenGate.cs`, `SAppDeclines.cs`, `MiniAppStorage.cs`, `SMemberName.cs`, `MemberNameRule.cs`, `WipeRest.cs`, `ViewerImage.cs`, `ChatHeal.cs`, `S10FixRules.cs`, `S11ChatRules.cs`, `AuditRules.cs`, `AddAgainRules.cs`, `GroupAvatarRule.cs`, `DownloadsIndex.cs`, `SConfirm.cs`, `SPayments.cs`, `VoIPManager.cs`, both Apple `SPushService.cs`, `Spixi.csproj` with the three iPhone files that the Mac compiles. The other changed files: comments only. Alone, `walkfix13`, `revfix15` and `lean5` compiled green on five targets (30 December).
 
 ## 1 · Rows and tests of each batch in the joined tree
@@ -28,7 +28,8 @@
 - **Page limits:** `chat.html` and `index.html` are smaller than on the base. No limit is raised.
 
 ## 3 · Review
-@@REVIEWH@@
+- Two rounds (#3565): MAJOR 2, MINOR 8, NIT 9; then MAJOR 0, MINOR 1, NIT 0. The two sentences of the last mend (`docs/walk-train14.md`, S-AND) had no reader; no code changed after round 1.
+- Deliberate breaks: three were red in one more row than planned while other work ran beside them (a test with a clock, a page test); each was red for exactly its reason when it ran alone. `pins-revfix12/breaks.mjs` has 36 of 50 as planned: 8 of its texts were gone on the base already, and in 6 a later test is red too. Its list wants a new pass in a later batch.
 
 ## 4 · For whoever comes next
 - A new place in C# that shows the name of a contact asks `MemberNameRule.shown`; in the pages `realNick`.

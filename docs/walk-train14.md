@@ -1,6 +1,6 @@
 # Walk — train 14 (one build, one walk: walkfix13, scanfix, lean2, revfix15, lean5, and three batches that change only words)
 
-The same cards are the private page "Spixi walk · train 14": one card open at a time, a Copy button per command, Pass / Fail / N/A, a note, "Copy results". This file and the page are made from ONE card list. The long commands are in `train14.ps1` in `Claude outputs\_transfer` on the PC (not in the repo).
+The same cards are the private page "Spixi walk · train 14" (https://claude.ai/artifact/MGpAyWWPZimtx9LyP4nQqG): one card open at a time, a Copy button per command, Pass / Fail / N/A, a note, "Copy results". This file and the page are made from ONE card list. The long commands are in `train14.ps1` in `Claude outputs\_transfer` on the PC (not in the repo).
 
 ★ **NOT YET: this needs the build of train14** (`work/train14`). The main chat tells you when the compile is green.
 
@@ -82,14 +82,14 @@ You need: Windows, A52s.
    ```
    It installs the build over the old one; your data stays.
    You should see: `Success`.
-   If it is different: Something else: stop, mark no card with the A52s.
+   If it is different: Something else: stop, mark no card with the A52s. Then do the last step of the card IDLE.
 3. **A52s:** Open Spixi and unlock.
    **Windows:** Run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train14.ps1" -Step android-check
    ```
    You should see: `build=NEW`.
-   If it is different: `build=OLD`, or red text: stop, mark no card with the A52s.
+   If it is different: `build=OLD`, or red text: stop, mark no card with the A52s. Then do the last step of the card IDLE.
 
 Result: Pass / Fail / N/A · note:
 

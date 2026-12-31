@@ -56,7 +56,7 @@ export default async function (h) {
       const two = await put('p4', nick, '…'); if (J(two) !== J(['Address', false])) bad.push([nick, 'two', two]);
     }
     s.push('clearContacts'); s.push('addContact', OWN, 'Mia', '', 'false', '0', 'contact', ''); await sleep(120);
-    const mia = await put('p5', OWN, OWN), byName = await put('p6', 'Mia', OWN); if (J([mia, byName]) !== J([['3MWWFv…SXvWzS', true], ['Mia', true]])) bad.push([mia, byName]);
+    const mia = await put('p5', OWN, OWN), byName = await put('p6', 'Mia', OWN); if (J([mia, byName]) !== J([['Mia', true], ['Mia', true]])) bad.push([mia, byName]);
     row('N5', 'the address of a contact with no name, and of a stranger, stays in his payment', bad);
   }
   {

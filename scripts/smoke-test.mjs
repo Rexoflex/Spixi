@@ -6334,10 +6334,8 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
   ok(/friend\.state != FriendState\.Approved && friend\.state != FriendState\.RequestReceived/.test(scp),
     '#275: onLoad locks the composer for ANY non-approved 1:1 (legacy states included)');
   const home276 = readFileSync(join(root, 'src/shells/home.html'), 'utf8');
-  ok(/const cpIsAddr = !realNick\(cp\) && \/\^\\w\+\$\/\.test\(cp\);/.test(home276)
-    && /const cpDisplay = cpIsAddr \? truncateAddressMiddle\(cp\) : realNick\(cp\);/.test(home276)
-    && /address: walletHidden \? '' : \(cpIsAddr \? cp : ''\)/.test(home276)
-    && /tx\.address = walletHidden \? '' : \(tx\._raw\.address \|\| ''\)/.test(home276),
+  ok(/const name = realNick\(cp, addr\) \|\| truncateAddressMiddle\(addr\);/.test(home276)
+    && /tx\.address = walletHidden \? '' : r\.address;/.test(home276) && (home276.match(/tx\.address = /g) || []).length === 1,   // the page run: pins-feefix/a-wallet
     '#276: wallet tx rows truncate an address-shaped counterparty (raw kept for search while visible; masked under global hide — #273-#281 review)');
   const txShell276 = readFileSync(join(root, 'src/shells/wallet_sent.html'), 'utf8');
   ok(/name: masked \? WALLET_MASK : \(unknown \? '' : e\.name\),/.test(txShell276) && /who\.textContent = nick \|\| truncateAddressMiddle\(tx\.address\);/.test(readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8')),
@@ -7138,11 +7136,8 @@ console.log('#314 — polish batch (selectability · mention pill · toast/CTA �
   /* R6 — full-detail tx sheet via roster join, hide fail-safe FIRST */
   ok(/enrichTx: \(tx\) => \{\s*\n?\s*if \(walletHidden \|\| !tx \|\| !tx\._raw\) return tx;/.test(homeSh),
     'R6 ★: the hide mask is the FIRST check in enrichTx — a hidden wallet returns the masked row UNTOUCHED (the #285/#288 fail-safe: enrichment can never leak name/address/avatar around the mask)');
-  ok(/const byAddr = raw\.address \? contactsRoster\.find\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
-    /* re-based by S20 U (#1404): the name leg is now `named` — a FILTER over people, joined only when exactly one person
-       carries the nickname (#46 F1); still people only (the money fence). Behaviour: pins-s20/u-spoof.mjs ③. */
-    && /const named = !byAddr && raw\.nick \? contactsRoster\.filter\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
-    && /const hit = byAddr \|\| \(named\.length === 1 \? named\[0\] : null\);/.test(homeSh),
+  ok(/const people = rows\.filter\(\(c\) => !isGroupContact\(c\)\);/.test(homeSh) && /const hits = people\.length \|\| !groups \? people : rows;/.test(homeSh)
+    && /const hit = txContact\(raw, false\);/.test(homeSh),   // the behaviour: pins-s20/u-spoof ③, pins-feefix/a-wallet
     'R6 (#46 r1 MINOR-2): the roster join resolves counterparties over PEOPLE only — a name-collision must never print a GROUP address as the copyable payment counterparty (the #255 money-fence reasoning)');
   ok(/opts\.enrichTx === 'function'\) \? \(opts\.enrichTx\(tx\) \|\| tx\) : tx/.test(walletJs),
     'R6: wallet-shell rows pass through the host decorator when supplied; demos (no decorator) keep the raw row');
@@ -11178,7 +11173,7 @@ console.log('BUG-1 — chats-list membership (C# predicate)');
    * reasons: pending deletion, the predicate above, and the #219 contact-request
    * routing (incoming requestAdd → the Requests feed, not a chat row). A fourth
    * `continue` in this loop is how a conversation disappears — make it fail here. */
-  const loadChats = hp.slice(hp.indexOf('private void loadChats()'), hp.indexOf('public static IxiNumber calculateReceivedAmount'));
+  const loadChats = hp.slice(hp.indexOf('private void loadChats()'), hp.indexOf('public void filterTransactions(string filter)'));
   const loop = loadChats.slice(loadChats.indexOf('foreach (Friend friend in friends)\n                {\n                    if (friend.pendingDeletion)'),
                                loadChats.indexOf('// Sort the helper messages'));
   ok(loop.length > 0 && (loop.match(/\bcontinue;/g) || []).length === 3,
@@ -14453,7 +14448,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/if \(scanCurrent != lastScanCurrent \|\| scanTarget != lastScanTarget\)/.test(hp440),
     '#440: the 1 Hz tick pushes only on CHANGE — the scan steps 250 headers at a time, so an unconditional push would be mostly noise');
   const homeBuilt440 = readFileSync(join(root, 'Spixi/Resources/Raw/html/index.html'), 'utf8');
-  ok(/setScanProgress\(current, target, origin, createdHere\) \{/.test(homeBuilt440)
+  ok(/setScanProgress\(current, target, origin, createdHere, since\) \{/.test(homeBuilt440)
     && /applyScanProgress\(scanProgress, \{/.test(homeBuilt440),
     '★ #440: the BUILT shell defines setScanProgress. C# emits it as a BARE GLOBAL, and an undefined one throws before native.js can catch it (#258) — at 1 Hz, on the home shell');
   ok(/scan: \(\) => scanState,/.test(homeBuilt440),
@@ -37339,7 +37334,7 @@ for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./p
     '★ CH4 ③: the row menu offers favorite/unfavorite, the shell action maps to the verb, and the echo handler exists');
 
   /* ── C6: the tip token carries the AMOUNT (it was the Transaction byte[] → "tip:System.Byte[]") and the total is summed once */
-  ok((scpAD.match(/string tipToken = "tip:" \+ txForTip\.amount\.ToString\(\);/g) || []).length === 1 && (scpAD.match(/\btipToken\b/g) || []).length === 3 && !/"tip:" \+ txForTip\.id/.test(scpAD)
+  ok((scpAD.match(/string tipToken = "tip:" \+ shownForTip\.amount\.ToString\(\);/g) || []).length === 1 && (scpAD.match(/\btipToken\b/g) || []).length === 3 && !/"tip:" \+ txForTip\.id/.test(scpAD)
      /* ★ S9 A3 re-base (A-7 #1245): the per-sender amount SUM is gone — a tip shows its COUNT only (the `tip:<n>;` token of
         arg 2); the 4th arg stays in place and is always "" (declared once, never reassigned). Was: `tipTotal += a` +
         `tip_total_str = anyTip ? …`. */
@@ -42745,6 +42740,7 @@ for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(ne
 for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
 await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
+for (const m of ['a-wallet', 'b-cs']) await (await import(new URL('./pins-feefix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the amount, the fee and the other side of a payment; the time of the start block; a tab without a view
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints

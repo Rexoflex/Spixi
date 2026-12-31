@@ -180,6 +180,11 @@ namespace SPIXI.Meta
             }
         }
 
+        /** A time (Unix seconds) that is not before the block at which a new install starts to check the chain, so "checked since" is
+         *  true for its day; 0 = not known. It belongs to ONE height: with another start block, or off the main network, it is 0 until
+         *  this line names the new pair. Only the day counts, 1 June 2026; at 11:00 UTC nearly every time zone has that day. */
+        public static long startBlockTime => IxianHandler.networkType == NetworkType.main && CoreConfig.bakedBlockHeight == 5967000 ? 1780311600 : 0;
+
         static public bool start()
         {
             lock (startLock)
@@ -230,7 +235,7 @@ namespace SPIXI.Meta
                 byte[]? block_checksum = null;
                 if (IxianHandler.networkType == NetworkType.main)
                 {
-                    block_height = CoreConfig.bakedBlockHeight;
+                    block_height = CoreConfig.bakedBlockHeight;   // its time: startBlockTime
                     block_checksum = CoreConfig.bakedBlockChecksum;
                 }
 

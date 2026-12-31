@@ -3407,3 +3407,15 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `scripts/pins-perflean/b-css.mjs` | none: a pin | **ours, safe:** it asks for the size of the package; its break is in the row |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session feefix (`feefix`, #3571–#3574) — the amount, the fee and the other side of a payment (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `PaymentAmounts.of` (new, pure but for "is it mine" and "is it a contact") | none. It reads a finished transaction and gives two numbers for display. `Node.prepareTransactionFrom`, `Node.addTransaction` and Ixian-Core are not touched | **ours, safe:** csh `PaymentAmountsTests`; a run with the real Ixian-Core (made, stored and read again) gave the same numbers |
+| The native question of a tip | the same dialog, the same address, the same step after it; its amount is now what the payee gets and its fee the whole fee, as for Send and Pay | **ours, safe:** pin `pins-feefix/b-cs` F1. The check against the balance reads the transaction, as before |
+| The mark `tip:<amount>` that goes to the others | the same word with another number: what the payee gets. No app shows the number | **ours, safe:** at most 32 characters, csh |
+| `addPaymentActivity` +2 (the address of the other side, the fee) | the wallet page gets the address of a contact that it has in its own contact list already; no name can bring another contact's address any more | **ours, safe:** pin `pins-feefix/a-wallet` W1, W2, W4; hidden amounts hide both |
+| `setScanProgress` +1 (the time of the start block) | a constant | **ours, safe:** W6, F3 |
+| `selectTab` refuses an unknown tab | none | **ours, safe:** W7 |
+
+Surface counts: verbs **+0** · pushes **+0** (two have more arguments) · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

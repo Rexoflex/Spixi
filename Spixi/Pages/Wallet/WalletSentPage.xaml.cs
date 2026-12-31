@@ -261,87 +261,31 @@ namespace SPIXI
                 confirmed = "error";
             }
 
-            IxiNumber amount = ctransaction.amount;
-
             // The time as raw epoch seconds: the page formats it for its locale. With no activity it is ""
             // (no time): the page formats only a number above 0, and would show a "0" as it is.
             string time = activity != null ? activity.timestamp.ToString() : "";
 
-            string type = "send";
+            bool sent = ctransaction.pubKey.SequenceEqual(IxianHandler.getWalletStorage().getPrimaryAddress());
+            // The other side. The first output is the receiver's; the amount is the sum of all receivers.
+            Address other = sent ? ctransaction.toList.First().Key : ctransaction.pubKey;
+            var shown = PaymentAmounts.of(ctransaction, sent);
+            Friend? friend = FriendList.getFriend(other);
 
-            Address addr = ctransaction.pubKey;
-            if (addr.SequenceEqual(IxianHandler.getWalletStorage().getPrimaryAddress()))
+            string username = SpixiLocalization._SL(sent ? "wallet-unknown-recipient" : "wallet-unknown-sender");
+            string user_avatar = "img/spixiavatar.png";
+            if (friend != null)
             {
-                // this is a sent payment
-
-                foreach (var entry in ctransaction.toList)
-                {
-                    Friend? friend = FriendList.getFriend(entry.Key);
-                    IxiNumber entry_amount = entry.Value.amount;
-                    IxiNumber fiat_amount = entry_amount * Node.fiatPrice;
-
-                    string username = SpixiLocalization._SL("wallet-unknown-recipient");
-                    string user_avatar = "img/spixiavatar.png";
-                    if (friend != null)
-                    {
-                        username = friend.nickname;
-                        var tmp_user_avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString());
-                        if (tmp_user_avatar != null)
-                        {
-                            user_avatar = tmp_user_avatar;
-                        }
-                    }
-
-                    Utils.sendUiCommand(this, "addEntry", entry.Key.ToString(), username, user_avatar, Utils.amountToHumanFormatString(entry_amount), Utils.amountToHumanFormatString(fiat_amount), time, type, confirmed);
-
-                    // TODO Handle multiple recipients
-                    break;
-                }
+                username = friend.nickname;
+                user_avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString()) ?? user_avatar;
             }
-            else
+
+            if (!sent)
             {
-                // this is a received payment
-                type = "receive";
-                amount = 0;
-
-                foreach (var entry in ctransaction.toList)
-                {
-                    if (IxianHandler.getWalletStorage().isMyAddress(entry.Key))
-                    {
-                        amount += entry.Value.amount;
-                    }
-                }
-                IxiNumber fiat_amount = amount * Node.fiatPrice;
-
                 Utils.sendUiCommand(this, "setReceivedMode");
-                Address sender_address = ctransaction.pubKey;
-                Friend friend = FriendList.getFriend(sender_address);
-
-                string username = SpixiLocalization._SL("wallet-unknown-sender");
-                string user_avatar = "img/spixiavatar.png";
-
-                if (friend != null)
-                {
-                    username = friend.nickname;
-                    var tmp_user_avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString());
-                    if (tmp_user_avatar != null)
-                    {
-                        user_avatar = tmp_user_avatar;
-                    }
-                }
-
-                Utils.sendUiCommand(this, "addEntry", sender_address.ToString(), username, user_avatar, Utils.amountToHumanFormatString(amount), Utils.amountToHumanFormatString(fiat_amount), time, type, confirmed);               
-
             }
+            Utils.sendUiCommand(this, "addEntry", other.ToString(), username, user_avatar, Utils.amountToHumanFormatString(shown.amount), Utils.amountToHumanFormatString(shown.amount * Node.fiatPrice), time, sent ? "send" : "receive", confirmed);
 
-            IxiNumber fee = 0;
-            foreach (var toEntry in ctransaction.toList.TakeLast(2))
-            {
-                fee += toEntry.Value.amount;
-            }
-            fee += ctransaction.fee;
-
-            Utils.sendUiCommand(this, "setData", amount.ToString(), fee.ToString(),
+            Utils.sendUiCommand(this, "setData", shown.amount.ToString(), PaymentAmounts.feeText(shown.fee),
                 time, tx.getTxIdString(), confirmed);
             // Only now is the burst COMPLETE (at setData the page renders its staging buffer): arm the
             // early return for an unchanged status.

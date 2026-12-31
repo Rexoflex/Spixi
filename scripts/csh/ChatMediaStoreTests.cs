@@ -2470,12 +2470,13 @@ namespace Microsoft.Maui.Storage
 
 namespace IXICore
 {
-    /** Core Wallet/WalletStorage.cs:59 — getPrimaryAddress() only. */
+    /** Core Wallet/WalletStorage.cs:59 — getPrimaryAddress(), and isMyAddress() for a wallet of one address. */
     public class WalletStorage
     {
         private readonly Address address;
         public WalletStorage(Address a) { address = a; }
         public Address getPrimaryAddress() { return address; }
+        public bool isMyAddress(Address a) { return a.ToString() == address.ToString(); }
     }
 }
 

@@ -3165,6 +3165,35 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 
 </style>
+<style data-src="../styles/components/float-date.css">
+/* c-floatdate: the day of the messages at the top of the chat, while the user scrolls (float-date.js). It lies in
+   .c-chat-canvas, so it stands under every bar above the log. Load it after message-bubble.css, which has the look
+   of the date pill and a position for every child of the canvas. */
+.c-floatdate {
+  position: absolute;
+  z-index: var(--z-10);           /* above the inner layers of a bubble, below the menus, as the button to the newest message */
+  inset-block-start: var(--spacing-8);
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  contain: layout style;          /* a new day text lays out this element alone */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--duration-200) var(--easing-standard), visibility var(--duration-200);
+}
+.c-floatdate[data-state="on"] { opacity: 1; visibility: visible; transition: opacity var(--duration-100) var(--easing-standard); }
+/* A real pill stands there: gone at once, and back at once, with no fade that would run at each new day. */
+.c-floatdate[data-state="same"] { opacity: 1; transition: none; }
+/* The messages move under it, so it has no blur, which would be drawn anew for each frame: the opaque chip. */
+.c-floatdate .c-datesep__pill {
+  background: var(--surface-chat-chip);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--outline-neutral-01);
+}
+
+</style>
 <style data-src="../styles/components/message-menu.css">
 /* c-msgmenu: the content of the message menu, the row of quick reactions and the list of actions. The sheet and
    the scrim around it are in overlay.css. */
@@ -6470,7 +6499,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * ————————————————————————————————————————————————————————————————————————— */
   const {
     createTopbar, setTopbarSub, createMessageBubble, createDateSeparator,
-    createComposer, setComposerCost, createTypingIndicator, createScrollToLatest,
+    createComposer, setComposerCost, createTypingIndicator, createScrollToLatest, createFloatDate,
     setComposerContext, getComposerContext,   // M1 reply-to (#441): the quote strip above the input
     shrinkComposer, isFieldLarge,
     cancelComposerContext,          // ★ 7b (#1219): Back closes the strip through the ✕ path
@@ -14295,7 +14324,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   const stl = createScrollToLatest({ target: box });
   let toEndUntil = 0;   // the smooth way to the end is under way: a growing answer takes the reader along
   stl.addEventListener('click', () => { toEndUntil = performance.now() + SMOOTH_JUMP_HOLD_MS; });
-  box.closest('.c-chat-canvas').append(stl);
+  box.closest('.c-chat-canvas').append(stl, createFloatDate({ target: box }));
 
   /* N53: feed the chevron's unread badge (setScrollLatestCount shipped in #74 and
    * was never fed). Counts every INCOMING row created while the user is scrolled

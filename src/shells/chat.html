@@ -118,6 +118,7 @@
 <link rel="stylesheet" href="../styles/components/reactions.css">
 <link rel="stylesheet" href="../styles/components/typing-indicator.css">
 <link rel="stylesheet" href="../styles/components/scroll-latest.css">
+<link rel="stylesheet" href="../styles/components/float-date.css">
 <link rel="stylesheet" href="../styles/components/message-menu.css">
 <link rel="stylesheet" href="../styles/components/chat-select.css"><!-- multi-select: check circles + selection topbar -->
 <link rel="stylesheet" href="../styles/components/system-notice.css">
@@ -622,7 +623,7 @@
    * ————————————————————————————————————————————————————————————————————————— */
   const {
     createTopbar, setTopbarSub, createMessageBubble, createDateSeparator,
-    createComposer, setComposerCost, createTypingIndicator, createScrollToLatest,
+    createComposer, setComposerCost, createTypingIndicator, createScrollToLatest, createFloatDate,
     setComposerContext, getComposerContext,   // M1 reply-to (#441): the quote strip above the input
     shrinkComposer, isFieldLarge,
     cancelComposerContext,          // ★ 7b (#1219): Back closes the strip through the ✕ path
@@ -8447,7 +8448,7 @@
   const stl = createScrollToLatest({ target: box });
   let toEndUntil = 0;   // the smooth way to the end is under way: a growing answer takes the reader along
   stl.addEventListener('click', () => { toEndUntil = performance.now() + SMOOTH_JUMP_HOLD_MS; });
-  box.closest('.c-chat-canvas').append(stl);
+  box.closest('.c-chat-canvas').append(stl, createFloatDate({ target: box }));
 
   /* N53: feed the chevron's unread badge (setScrollLatestCount shipped in #74 and
    * was never fed). Counts every INCOMING row created while the user is scrolled

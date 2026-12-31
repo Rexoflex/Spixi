@@ -6746,7 +6746,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   const titlePanel = createTitlePanel({ getBar: () => topbarHost, getStrings: () => window.SL, onChange: () => syncChatOverlay() });   // not on the shared overlay stack: C# hears of it here
   const threads = createChatThreads({
     getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel, panel: titlePanel,
-    getName: identityTitle, getAddress: () => identity.address, onNew: () => focusNewThread(),
+    getName: identityTitle, getAddress: () => identity.address, onNew: () => focusComposer(),
     onTitle: () => renderTopbar(),
     onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); headFollows(); },
   });
@@ -15129,69 +15129,13 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     }
   }
 
-  /* Put the caret in the composer so the user can type on entry without tapping.
-   * Q10a (Damir): DESKTOP ONLY — on mobile an entry autofocus pops the soft
-   * keyboard over the fresh conversation; on desktop (physical keyboard, #228
-   * flag) the caret is free. Called from onChatScreenLoaded; guarded so a
-   * missing input or a non-focusable state (e.g. a modal open) never throws. */
-  /* ★ Session I (#733①, Damir: "caret active on chat entry — caret WITHOUT the keyboard,
-     same as WhatsApp and TG"). Desktop keeps the #252 Q10 autofocus as-is. MOBILE: the
-     field is focused with inputmode=none so the caret shows and NO soft keyboard rises;
-     the first real tap on the field swaps inputmode back to text and refocuses, and the
-     keyboard rises then (once, latched — after that the field behaves as it always did).
-     The #303 --kb-inset levers are untouched: with inputmode=none no keyboard exists, so
-     visualViewport never shrinks and nothing lifts. ⚠ #215: inputmode=none behaves
-     differently per engine (Android WebView honours it; WKWebView honours it since
-     iOS 13) — this is a walk row on BOTH devices before it is called done. */
-  /* ★★ Session J (walk A19, #747) — THE SECOND SHAPE, and the tray flicker it caused.
-     ① Android WebView drew NO caret for the focused inputmode=none field. The one more
-        shape #215 allows before the dial is dropped: the SAME focus, then a programmatic
-        collapsed selection at the end (setSelectionRange) in the next frame — Blink
-        starts the caret blink timer on a selection change, not only on focus — plus an
-        explicit caret-color (never inherit-from-nothing on a transparent field).
-     ② THE FLICKER WAS THIS FUNCTION, NOT THE SLOT. The first-tap `arm` did
-        `blur(); focus()` in a timeout: the tap's own focus had already asked for the
-        keyboard (the viewport shrank → #721 dropped the tray, seamless), then the
-        blur HID that keyboard (the viewport grew → the bar dropped) and the re-focus
-        raised it again (the bar rose) — "closes the tray, drops the bar, rises again",
-        Damir's exact words, and only on the FIRST tap after entry, which is the walk's
-        order. Android adjustResize never writes --kb-inset, so the 280 ms margin
-        transition the handoff suspected cannot run there. The arm flips inputmode on
-        pointerdown and does NOTHING else: a tap on an already-focused editable asks
-        Chromium for the IME with the attribute it reads at that moment. No blur, no
-        second focus, nothing for #721 to lose.
-     REVERSAL (Damir: "else drop it and say so"): CARET_WITHOUT_KEYBOARD = false restores
-     the pre-Session-I mobile behaviour (no entry focus; desktop autofocus untouched). */
-  /* ★ Walk 2026-09-03, A3 FAIL: shape 2 did not blink either on the Motorola. Damir's rule was
-     "one more shape, else drop it and say so" — DROPPED. Mobile has no entry focus again
-     (the pre-Session-I behaviour); the machinery stays behind this constant as the record. */
-  const CARET_WITHOUT_KEYBOARD = false;
-  let caretArmed = false;
-  /* a new thread waits for the first words. On a phone the caret comes without the keyboard, as in a chat that opens */
-  function focusNewThread() { caretArmed = false; focusComposer(); }
+  /* Put the caret in the composer, so that the user can type on entry without a tap.
+   * Desktop only: on a phone the focus would raise the keyboard over the conversation.
+   * Guarded, so that a missing input or a state that takes no focus (an open modal) never throws. */
   function focusComposer() {
     try {
       const input = composerEl && composerEl.querySelector('.c-composer__input');
-      if (!input) return;
-      if (document.documentElement.hasAttribute('data-desktop')) { input.focus(); return; }
-      if (!CARET_WITHOUT_KEYBOARD || caretArmed) return;
-      caretArmed = true;
-      input.setAttribute('inputmode', 'none');
-      const arm = () => {
-        input.setAttribute('inputmode', 'text');
-        input.removeEventListener('pointerdown', arm);
-        input.removeEventListener('touchstart', arm);
-      };
-      input.addEventListener('pointerdown', arm, { passive: true });
-      input.addEventListener('touchstart', arm, { passive: true });
-      input.focus({ preventScroll: true });
-      requestAnimationFrame(() => {
-        try {
-          if (document.activeElement !== input) return;
-          const n = input.value.length;
-          input.setSelectionRange(n, n);
-        } catch (_) {}
-      });
+      if (input && document.documentElement.hasAttribute('data-desktop')) input.focus();
     } catch (_) {}
   }
 

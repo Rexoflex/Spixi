@@ -3042,11 +3042,8 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
      else — the `blur(); focus()` re-focus is GONE (it hid and re-raised the keyboard and was
      the tray ↔ keyboard flicker); the caret gets a programmatic collapsed selection in the
      next frame (shape 2); one constant is the reversal Damir asked for ("else drop it"). */
-  ok(/if \(document\.documentElement\.hasAttribute\('data-desktop'\)\) \{ input\.focus\(\); return; \}/.test(chat)
-     && /input\.setAttribute\('inputmode', 'none'\);/.test(chat) && /input\.setAttribute\('inputmode', 'text'\);/.test(chat)
-     && /input\.focus\(\{ preventScroll: true \}\);/.test(chat) && /if \(!CARET_WITHOUT_KEYBOARD \|\| caretArmed\) return;\s*caretArmed = true;/.test(chat)
-     && /const CARET_WITHOUT_KEYBOARD = false;/.test(chat) && /input\.setSelectionRange\(n, n\);/.test(chat),
-    'Q10a → #733① → Session J: desktop autofocus as before; the mobile caret-without-keyboard dial is DROPPED (CARET_WITHOUT_KEYBOARD = false — walk 2026-09-03 A3 FAIL, shape 2 did not blink either; Damir: "else drop it and say so"); the machinery stays as the record');
+  ok(/if \(input && document\.documentElement\.hasAttribute\('data-desktop'\)\) input\.focus\(\);/.test(chat) && !/setAttribute\('inputmode'/.test(chat),
+    'the chat opens with the caret in the field on a desktop only: focusComposer asks for the desktop flag, and nothing in the page changes the inputmode of the field');
   {
     const fc = chat.slice(chat.indexOf('function focusComposer()'), chat.indexOf('function focusComposer()') + 1800);
     ok(!/input\.blur\(\);\s*input\.focus\(\)/.test(fc) && !/setTimeout\(\(\) => \{ try \{ input\.blur\(\)/.test(fc),

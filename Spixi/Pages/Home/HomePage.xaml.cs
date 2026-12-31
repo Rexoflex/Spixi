@@ -4346,7 +4346,8 @@ namespace SPIXI
                         lastScanCurrent = scanCurrent;
                         lastScanTarget = scanTarget;
                         /* The fourth argument says whether the wallet was made on this device. The shell decides
-                         * whether the row shows: it knows the balance and the row count. The [SCANDIAG] line holds
+                         * whether the row shows: it knows the balance and the row count. The fifth one is the time of
+                         * the block at which a new install starts ("0" = not known). The [SCANDIAG] line holds
                          * what the shell is told, in order; `lag` is the number that the shell decides on. Written
                          * only when a value CHANGED. */
                         Logging.info("[SCANDIAG] current=" + scanCurrent
@@ -4356,7 +4357,7 @@ namespace SPIXI
                             + " createdHere=" + (walletCreatedHere ? "1" : "0"));
                         Utils.sendUiCommand(this, "setScanProgress",
                             scanCurrent.ToString(), scanTarget.ToString(), scanOriginBlock.ToString(),
-                            walletCreatedHere ? "1" : "0");
+                            walletCreatedHere ? "1" : "0", Node.startBlockTime.ToString());
                     }
                 }
                 catch (Exception e)

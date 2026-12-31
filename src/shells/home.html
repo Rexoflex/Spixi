@@ -3325,6 +3325,7 @@
      Any of the three turning true re-shows the row, which is why this is re-evaluated
      on the balance and activity pushes and not only on the scan push. */
   let scanCreatedHere = false;
+  let scanSince = 0;                 // the time (seconds) of the block at which a new install starts; 0 = not known
   let lastScanArgs = null;
   function scanIsMoot() {
     return scanCreatedHere
@@ -3347,7 +3348,7 @@
     }
     // Ask the component for its own reading rather than re-deriving it — a second
     // percent calculation here is how two surfaces start disagreeing.
-    scanState = scanProgressState(scanProgress);
+    scanState = Object.assign(scanProgressState(scanProgress), { since: scanSince });
     syncMissTxPill();
   }
   syncMissTxPill();
@@ -4526,11 +4527,12 @@
        Zero on current or target means UNKNOWN, not 0% — the component owns that
        distinction. An exe that does not send this leaves the strip hidden forever,
        which is the correct degrade. */
-    setScanProgress(current, target, origin, createdHere) {
+    setScanProgress(current, target, origin, createdHere, since) {
       // #456 fourth argument, additive: "1" when this wallet was generated on this
       // device. An exe that does not send it leaves this false, which is the old
       // behaviour — the row is never suppressed on a guess.
       scanCreatedHere = createdHere === '1' || createdHere === 1 || createdHere === true;
+      scanSince = /^\d{1,12}$/.test(String(since)) ? Number(since) : 0;   // fifth argument, additive: absent = not known
       lastScanArgs = { current, target, origin };
       applyScanRow();
     },

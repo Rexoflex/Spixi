@@ -1409,16 +1409,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   } = window.Spixi;
   const strings = window.SL || {};
 
-  // Boot theme fallback (standard block): only re-derive if the head-top script
-  // somehow didn't run.
-  (function () {
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
-
   const bridge = createNativeBridge();
   installExecuteUiCommand();
 

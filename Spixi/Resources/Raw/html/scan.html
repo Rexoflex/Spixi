@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). The body-tail theme block is now redundant but harmless. -->
+     light<->dark flip). -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
      :root[data-desktop]); set BEFORE first paint, constant across window resize
@@ -945,20 +945,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
     applyPushedTheme,
   } = window.Spixi;
   const strings = window.SL || {};
-
-  // Boot theme: honor the user's chosen appearance (persisted to localStorage by
-  // the Account screen — same Resources/Raw/html origin) so a light/dark pick
-  // propagates to every shell; fall back to the OS scheme when 'auto'/unset.
-  (function () {
-    // The head-top boot script already resolved the theme (C#-substituted theme
-    // name when running in the app — see ThemeManager.loadTheme — else
-    // localStorage / OS scheme). Only re-derive here if it somehow didn't run.
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
 
   /* —— bridge transport ———————————————————————————————————————————————————— */
   installExecuteUiCommand();                     // defines window.executeUiCommand for C# (defensive; scan has no pushes)

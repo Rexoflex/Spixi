@@ -11281,7 +11281,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
          nickname that may not stand as a name is kept as `nick`, which still finds the contact. */
       const cp = counterparty || '';
       const sure = !!address;
-      const cpIsAddr = !sure && !realNick(cp) && /^\w+$/.test(cp);
+      const cpIsAddr = !sure && !realNick(cp) && /^[A-Za-z0-9]+$/.test(cp);
       const addr = sure ? address : cpIsAddr ? cp : '';
       const name = realNick(cp, addr) || truncateAddressMiddle(addr);
       (walletIncoming ? walletIncoming.txs : walletState.txs).push(dressTx({

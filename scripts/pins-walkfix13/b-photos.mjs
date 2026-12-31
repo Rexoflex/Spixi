@@ -11,7 +11,7 @@ export default async function (h) {
   const row = (id, words, got, want) => ok(J(got) === J(want), 'walkfix13 (' + id + '): ' + words + ' — ' + J(got));
   const OFF = K.CAPS + ',mediaAutoOff', ON = K.CAPS + ',mediaAutoOn';
   const come = async (s, ids, tapped) => { for (const id of ids) { if (tapped) s.tap(id); s.push('updateFile', 'f' + id, '0', 'False'); s.push('updateFile', 'f' + id, '40', 'False'); s.push('updateFile', 'f' + id, '100', 'True'); } await s.wait(60); for (const id of ids) s.push('setFileThumb', id, K.JPG); for (const id of ids) for (const i of s.tile(id).querySelectorAll('img')) i.dispatchEvent(new s.W.Event('load')); await s.wait(60); };
-  const web = (s) => [...s.d.querySelectorAll('img, video, source, image, [style*="url("]')].map((n) => (n.getAttribute('src') || n.getAttribute('href') || n.getAttribute('style') || '')).filter((u) => /^\s*https?:|url\(["']?https?:/i.test(u)).length;
+  const web = (s) => [...s.d.querySelectorAll('img, video, source, image, [style*="url("]')].map((n) => (n.getAttribute('src') || n.getAttribute('href') || n.getAttribute('style') || '')).filter((u) => /(?:^\s*|url\(["']?)https?:/i.test(u)).length;
   const looks = (s, id) => s.tile(id).outerHTML.replace(/\s(style|data-enter|id|aria-describedby)="[^"]*"/g, '');
   {
     const got = {};

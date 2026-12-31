@@ -3939,7 +3939,8 @@ namespace SPIXI
                     }
                     // The other side: its address, and its name when it is a contact. The first output is the receiver's.
                     Address other = sent ? tx.toList.First().Key : tx.pubKey;
-                    string tx_text = FriendList.getFriend(other)?.nickname ?? other.ToString();
+                    string address = other.ToString();
+                    string tx_text = FriendList.getFriend(other)?.nickname ?? address;
                     var shown = PaymentAmounts.of(tx, sent);
                     string amount_string = Utils.amountToHumanFormatString(shown.amount);
                     string fiat_amount_string = Utils.amountToHumanFormatString(shown.amount * Node.fiatPrice);
@@ -3965,7 +3966,7 @@ namespace SPIXI
                     // The RAW epoch in seconds: the shell formats it for the language of the app, as it does for chat
                     // rows.
                     string time = activity.timestamp.ToString();
-                    Utils.sendUiCommand(this, "addPaymentActivity", tx.getTxIdString(), sent ? "0" : "1", tx_text, time, amount_string, fiat_amount_string, confirmed);
+                    Utils.sendUiCommand(this, "addPaymentActivity", tx.getTxIdString(), sent ? "0" : "1", tx_text, time, amount_string, fiat_amount_string, confirmed, address, PaymentAmounts.feeText(shown.fee));
                     p1Rows++;   // temporary [P1]
                 }
 

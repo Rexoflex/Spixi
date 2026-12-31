@@ -810,7 +810,7 @@ branch, not by a bare line number (rule #773 — a line number rots).
 | C3 inline Pay | ✅ LANDED #523 | `ixian:payRequest:` → `SPayments.handlePayRequest` |
 | C4 calls enriched | ✅ LANDED #208 + Session AD (#928) | `addCall` pushes 9 args — the 9th `callActive` (`VoIPManager.hasSession(message.id)` on a live, undeclined voiceCall) hides the call-back link on the card. Also fixed in passing: `VoIPManager.endVoIPSession`'s "answered & not last" arm re-added a message under the call's own id, which Core refuses as a duplicate — the duration never reached the store; one in-place branch now |
 | C5 reaction own-flag | ✅ LANDED #208 | `updateReactions` trailing own-keys arg |
-| C6 tip token | ✅ LANDED (Session AD, #928) | both sites write `tip:<amount>` (`txForTip.amount.ToString()` — the old token was `tip:System.Byte[]`, the `Transaction.id` byte[] stringified); `updateReactions` sums the per-sender amounts into a 4th `addReactions` arg (`tipTotal`, batched and live); the pill reads `Tipped <n> IXI ×N` |
+| C6 tip token | ✅ LANDED (Session AD, #928) | both sites write `tip:<amount>` (`shownForTip.amount.ToString()`, what the payee gets — the old token was `tip:System.Byte[]`, the `Transaction.id` byte[] stringified); the pill shows the count of tips, no amount (the 4th `addReactions` arg stays, always empty) |
 | C7 app decline + install URL | ✅ LANDED #214 · ★ S8 #1233 | ~~the OPEN half is the decline-notify variant; decline is FE-local by design~~ — ★ S8: Decline = `ixian:appDecline:<id>` → Core's existing `appRequestReject` (silent, 1:1), state in C# `SAppDeclines`, not localStorage |
 | C8 arbitrary emoji | OPEN — Ixian-Core | frozen at `097341a` |
 | C9 tip in bots | ✅ **LANDED #348** — changed at this verification | see the row |

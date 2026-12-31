@@ -42218,7 +42218,7 @@ console.log('#1101–#1107 — session 1');
     const r = {
       helper: /public void pushHeaderAvatar\(\)\s*\{[\s\S]*?Utils\.sendUiCommand\(this, "setAvatar", Utils\.imageToDataUri\(chat_avatar\)\);\s*\}/.test(sc),
       load: /Utils\.sendUiCommand\(this, "onChatScreenReady", friend\.walletAddress\.ToString\(\)\);\s*pushHeaderAvatar\(\);/.test(onLoad) && (sc.match(/"setAvatar"/g) || []).length === 1,
-      repush: /if \(group_sender_address == null && friend != null\)\s*\{\s*Friend changed = friend;\s*MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*try\s*\{\s*Utils\.getChatPage\(changed\)\?\.pushHeaderAvatar\(\);/.test(av)
+      repush: /if \(friend != null && \(group_sender_address == null \|\| friend\.type == FriendType\.Group\)\)\s*\{\s*Friend changed = friend;\s*MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*try\s*\{\s*Utils\.getChatPage\(changed\)\?\.pushHeaderAvatar\(\);/.test(av)
         && av.indexOf('FriendList.setAvatar(') < av.indexOf('pushHeaderAvatar'),
       noPathLog: !/Logging\.\w+\([^;]*avatar_path|Logging\.\w+\([^;]*e\.Message/.test(av),
     };

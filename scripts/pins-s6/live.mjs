@@ -154,7 +154,7 @@ export default async function (h) {
       known: /lock \(avatarSent\)\s*\{\s*known = avatarSent\.ContainsKey\(address\);/.test(body),
       sameRowPath: /avatarForRow\(Utils\.imageToDataUri\(path\), member\);/.test(body),
       noNewVerb: !/sendUiCommand/.test(body),
-      headerKept: /if \(group_sender_address == null && friend != null\)/.test(av) && /pushHeaderAvatar\(\)/.test(av),
+      headerKept: /if \(friend != null && \(group_sender_address == null \|\| friend\.type == FriendType\.Group\)\)/.test(av) && /pushHeaderAvatar\(\)/.test(av),
     };
     ok(Object.values(r).every(Boolean),
       '★★ #1191 C# shape: StreamProcessor `case avatar` re-pushes a member\'s picture to every open chat (UI thread, the address Core stored it under, no address in a log); SingleChatPage.refreshMemberAvatar: multi chats only, a member this page already sent a picture for or (not blind) on its roster, through avatarForRow → the EXISTING setAvatarFor (no new verb); the 1:1 / group header push kept — ' + JSON.stringify(r));

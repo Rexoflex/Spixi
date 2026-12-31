@@ -8,8 +8,7 @@
  *             name, contact?, address?, avatar?, timestamp, amount, fiat, fee? }
  *   status mirrors the legacy confirmation enum (true→confirmed / false→pending /
  *   error→failed / unknown). amount/fiat/fee arrive PRE-FORMATTED (#55/#77); rows
- *   render only when the field is present (data-honest — addPaymentActivity carries
- *   no fee today: §9 ask = extend the payload or a detail fetch). `contact:true` (or a
+ *   render only when the field is present. `contact:true` (or a
  *   name distinct from the address) personalizes the sheet with the deterministic
  *   avatar (Damir 2026-07-05).
  * state: { txs: [], filter: 'all'|'sent'|'received' }
@@ -31,7 +30,7 @@
  *   hero's Receive action opens (no new bridge verb). Omit it → no CTA.
  * setWalletFilter(listEl, state, filter, opts) — free fn (#44)
  * createWalletFilters(state, { listEl, host, strings, onExplorer }) → row
- * openTxSheet({ tx, host, strings, onExplorer }) / openMissingTxSheet({ host, strings, onExplorer })
+ * openTxSheet({ tx, host, strings, onExplorer, disclose }) / openMissingTxSheet({ host, strings, onExplorer, scan })
  */
 import { getStrings } from './strings-runtime.js';
 import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
@@ -39,12 +38,12 @@ import { createTxItem } from './txlist-item.js';
 import { trackRowHover, snapRowHover, carryRowHover, restoreRowFocus } from './chatlist-item.js';   // ★ #1171: hover + focus across a re-render
 import { createChip, setChipSelected } from './chip.js';
 import { createButton } from './button.js';
-import { createBadge } from './badge.js';
 import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createSearchField } from './search-field.js';
 import { createScanRing, setScanRing } from './scan-progress.js';   // #452: the sheet card's ring
 import { setWalletHeroCompact } from './wallet-hero.js';
-import { createSheet, openSheet, closeSheet } from './sheet.js';
+import { closeSheet } from './sheet.js';
+import { openSoftSheet, createSheetStatus, sheetPart, cutAtDots } from './soft-sheet.js';   // the look of the two sheets
 import { unfold, keepInPlace } from './unfold.js';
 import { formatTxTimestamp, docLocale } from './timestamp.js';
 import { icon } from './icons.js';
@@ -832,28 +831,6 @@ export function attachWalletScroll(scrollEl, { hero, tools, collapseAfter = 12, 
 
 /* ————————————————————————— shared bits ————————————————————————— */
 
-/** Copy button with the member-sheet clipboard + check-morph pattern (audit #134①). */
-function copyButton(value, label, strings = getStrings()) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'c-txsheet__copy';
-  const idleLabel = (strings.copy || 'Copy') + ', ' + label;
-  btn.setAttribute('aria-label', idleLabel);
-  btn.append(icon('copy', { size: 16 }));
-  btn.addEventListener('click', () => copyText(String(value)).then((copied) => {
-    if (!copied) return;   // ★ #993: the ✓ only for a copy that happened (a no-op on iPhone/Mac showed it)
-    btn.textContent = '';
-    btn.append(icon('check', { size: 16 }));               // confirmation morph — no false toast
-    btn.setAttribute('aria-label', strings.txCopied || 'Copied');   // SRs hear the confirm
-    setTimeout(() => {
-      btn.textContent = '';
-      btn.append(icon('copy', { size: 16 }));
-      btn.setAttribute('aria-label', idleLabel);
-    }, 1400);
-  }));
-  return btn;
-}
-
 /** Latch a sheet-closing bridge intent so the exit transition can't re-fire it (#72④). */
 function latched(sheetRef, fn) {
   return (e) => {
@@ -867,394 +844,220 @@ function latched(sheetRef, fn) {
 }
 
 const STATUS_META = {
-  confirmed: { label: 'Confirmed', key: 'txConfirmed', type: 'success', glyph: 'checks' },
-  pending: { label: 'Pending', key: 'txPending', type: 'warning', glyph: 'clock-hour-10' },
-  failed: { label: 'Failed', key: 'txFailed', type: 'error', glyph: 'alert-square-rounded' },
-  unknown: { label: 'Unknown', key: 'txUnknown', type: 'info', glyph: 'hourglass-empty' },   // badge types: warning|error|info|success|accent (#54)
+  confirmed: { label: 'Confirmed', key: 'txConfirmed', glyph: 'checks' },
+  pending: { label: 'Pending', key: 'txPending', glyph: 'clock-hour-10' },
+  failed: { label: 'Failed', key: 'txFailed', glyph: 'alert-square-rounded' },
+  unknown: { label: 'Unknown', key: 'txUnknown', glyph: 'hourglass-empty' },
 };
 
-/* ————————————————————————— tx detail sheet (Damir: bottom sheet) ————————————————————————— */
+/* ————————————————————————— the details of a payment ————————————————————————— */
 
-function sheetRow(label, value) {
-  if (value == null || value === '') return null;
-  const r = document.createElement('div');
-  r.className = 'c-txsheet__row';
-  const l = document.createElement('span');
-  l.className = 'c-txsheet__rowlabel';
-  l.textContent = label;
-  const v = document.createElement('span');
-  v.className = 'c-txsheet__rowvalue';
-  v.textContent = String(value);
-  r.append(l, v);
+function txRow(label, value) {
+  const r = sheetPart('div', 'c-txsheet__row'), v = sheetPart('span', 'c-txsheet__rowvalue');
+  v.append(value);
+  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), v);
   return r;
 }
 
-let txSheetSeq = 0;   // unique ids for the N25 disclosure's aria-controls
+/* A row whose tap copies the whole value. It shows the value cut in the middle, on two lines in a narrow row; its title
+   holds all of it. It says "Copied" only when the copy worked; when it failed the whole value comes under the row, to select. */
+function txCopyRow(label, value, [head, tail], status, strings) {
+  const r = sheetPart('button', 'c-txsheet__row c-txsheet__row--copy');
+  r.type = 'button';
+  r.title = value;
+  const idle = (strings.copy || 'Copy') + ', ' + label;
+  r.setAttribute('aria-label', idle);
+  const v = sheetPart('span', 'c-txsheet__rowvalue'), g = sheetPart('span', 'c-txsheet__copyicon'), end = sheetPart('span', 'c-txsheet__rowend');
+  end.append(v, g);
+  const show = (nodes, glyph) => { v.replaceChildren(...nodes); g.replaceChildren(icon(glyph, { size: 18 })); };
+  const rest = () => {
+    show(cutAtDots(truncateAddressMiddle(value, head, tail)), 'copy');
+    delete r.dataset.copied;
+    r.style.minHeight = '';
+    r.setAttribute('aria-label', idle);
+    status.textContent = '';
+  };
+  rest();
+  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), end);
+  let timer = null, whole = null;
+  r.addEventListener('click', () => copyText(value).then((copied) => {
+    clearTimeout(timer);
+    if (!copied) {
+      rest();
+      if (!whole) { whole = sheetPart('div', 'c-txsheet__whole'); r.after(whole); }
+      whole.replaceChildren(sheetPart('span', 'c-txsheet__fail', strings.sharedCopyFailed || 'Couldn’t copy'), sheetPart('span', 'c-txsheet__full', value));
+      status.textContent = strings.sharedCopyFailed || 'Couldn’t copy';
+      if (whole.scrollIntoView) whole.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (whole) { whole.remove(); whole = null; }
+    const done = strings.txCopied || 'Copied';
+    r.style.minHeight = r.offsetHeight + 'px';   // the short word must not make a row of two lines lower
+    show([done], 'check');
+    r.dataset.copied = '';
+    r.setAttribute('aria-label', done);
+    status.textContent = done;
+    timer = setTimeout(rest, 1400);
+  }));
+  return r;
+}
 
-export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true, showClose = true } = {}) {
+/* A row that is an action: "View on ixiscope", "See details". */
+function txActRow(label, glyph) {
+  const r = sheetPart('button', 'c-txsheet__row c-txsheet__row--act');
+  r.type = 'button';
+  r.append(sheetPart('span', '', label), icon(glyph, { size: 18 }));
+  return r;
+}
+
+let txSheetSeq = 0;   // a new id for each block of details
+
+/**
+ * openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet
+ *   disclose — false: the details stand open, without "See details" (the page of a payment, which takes the .c-txsheet out
+ *              of the sheet and shows it as its own card)
+ * A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of the amount and no
+ * address; then the sheet shows no unit, no fee and nobody's name.
+ */
+export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true } = {}) {
   const status = STATUS_META[tx.status] ? tx.status : 'unknown';
   const meta = STATUS_META[status];
-  const type = status !== 'confirmed' ? status : (tx.direction === 'in' ? 'received' : 'sent');
+  const incoming = tx.direction === 'in';
+  const type = status !== 'confirmed' ? status : (incoming ? 'received' : 'sent');
   const nick = realNick(tx.name, tx.address);
   const isContact = !!tx.contact || (!!nick && !!tx.address);
+  const amount = String(tx.amount || ''), known = /\d/.test(amount);   // a mask holds no digit
+  const minus = (text) => String(text).replace(/^-/, '\u2212');         // the minus sign of the list
 
-  const content = document.createElement('div');
-  content.className = 'c-txsheet';
+  const content = sheetPart('div', 'c-txsheet');
+  const live = createSheetStatus();
 
-  /* header — contact avatar personalizes when we know the counterparty (Damir #134);
-     otherwise the direction circle carries the identity slot */
-  const head = document.createElement('div');
-  head.className = 'c-txsheet__head';
+  /* the head: who, and how much */
+  const head = sheetPart('div', 'c-txsheet__head');
+  const arrow = () => icon(incoming ? 'arrow-down-left' : 'arrow-up-right', { size: isContact ? 16 : 28 });
   if (isContact) {
-    // B3: thread a real avatar when the bridge provides one (WalletSentPage
-    // addEntry carries the counterparty avatar path/data-URI; #204/X1 family —
-    // createAvatar's onerror degrades to the deterministic gradient).
-    head.append(createAvatar({ name: tx.name, address: tx.address, src: tx.avatar || null, size: 48 }));
+    const photo = createAvatar({ name: tx.name, address: tx.address, src: tx.avatar || null, size: 64 });
+    photo.classList.add('c-soft-sheet__photo');
+    const face = sheetPart('div', 'c-txsheet__face'), way = sheetPart('span', 'c-txsheet__way');
+    way.append(arrow());
+    face.append(photo, way);
+    face.setAttribute('aria-hidden', 'true');
+    head.append(face, sheetPart('p', 'c-soft-sheet__sub', incoming ? (strings.receivedFromLabel || 'Received from') : (strings.sentToLabel || 'Sent to')));
   } else {
-    const dir = document.createElement('span');
-    dir.className = 'c-txsheet__dir';
+    const dir = sheetPart('span', 'c-txsheet__dir');
     dir.dataset.type = type;
-    dir.append(icon(tx.direction === 'in' ? 'arrow-down-left' : 'arrow-up-right', { size: 24 }));
+    dir.append(arrow());
     head.append(dir);
   }
-  /* ★ B2 (#453, Damir on device): the header is TWO LINES, the chat-row grammar — a small
-     kicker over the counterparty — instead of one sentence that wrapped a 65-character
-     address across three lines. The kicker is body-sm/neutral-02; the name keeps the
-     label-lg the title already used, which is what makes the two read as one object.
-     With no counterparty there is nothing to put underneath, so it stays a single line. */
-  const htext = document.createElement('div');
-  htext.className = 'c-txsheet__headtext';
-  const title = document.createElement('h2');
-  title.className = 'c-txsheet__title';
-  if (isContact) {
-    const kicker = document.createElement('span');
-    kicker.className = 'c-txsheet__kicker';
-    kicker.textContent = tx.direction === 'in'
-      ? (strings.receivedFromLabel || 'Received from')
-      : (strings.sentToLabel || 'Sent to');
-    const who = document.createElement('span');
-    who.className = 'c-txsheet__who';
-    who.textContent = nick || truncateAddressMiddle(tx.address);
-    htext.append(kicker, title);
-    title.append(who);
-  } else {
-    title.textContent = tx.direction === 'in' ? (strings.received || 'Received') : (strings.sent || 'Sent');
-    htext.append(title);
-  }
-  head.append(htext);
+  head.append(sheetPart('h2', 'c-soft-sheet__name', isContact
+    ? (nick || truncateAddressMiddle(tx.address))
+    : (incoming ? (strings.received || 'Received') : (strings.sent || 'Sent'))));
+  const amt = sheetPart('p', 'c-txsheet__amount');
+  amt.dataset.type = type;
+  if (amount.length > 11) amt.dataset.long = '';   // smaller, so that a number stands on one line
+  amt.append(sheetPart('span', 'c-txsheet__amountvalue', minus(amount)));
+  if (known) amt.append(' ', sheetPart('span', 'c-txsheet__unit', 'IXI'));
+  head.append(amt);
+  if (tx.fiat) head.append(sheetPart('p', 'c-txsheet__fiat', minus(tx.fiat)));
   content.append(head);
 
-  /* ★★ #1040 (Damir 2026-09-29: "make it more premium or clear"): the RECEIPT layout —
-     identity, amount and status stacked on one centred axis (the head is a column now,
-     the CSS owns it). The amount carries its UNIT ("+0.05 IXI", the hero's grammar —
-     a bare number read like a count), and the status badge sits UNDER the amount as the
-     receipt's stamp instead of competing with the name in the header row. */
-  const amt = document.createElement('div');
-  amt.className = 'c-txsheet__amount';
-  amt.dataset.type = type;
-  const amtValue = document.createElement('span');
-  amtValue.className = 'c-txsheet__amountvalue';
-  amtValue.textContent = tx.amount || '';
-  amt.append(amtValue);
-  // the unit only rides a real number — a masked amount ("••••") stays bare, as on the hero
-  if (/\d/.test(String(tx.amount || ''))) {
-    const unit = document.createElement('span');
-    unit.className = 'c-txsheet__unit';
-    unit.textContent = 'IXI';   // the currency code — i18n-lint's ALLOW list covers it (never translated)
-    /* ★ #1041 (#46 r1, auditor B m4): a real SPACE between value and unit in the text, so a
-       reader (and anything reading textContent) gets "+0.05 IXI", not "+0.05IXI". In the flex
-       row the whitespace-only text node is not rendered; the gap does the spacing. */
-    amt.append(document.createTextNode(' '), unit);
-  }
-  content.append(amt);
-  if (tx.fiat) {
-    const fiat = document.createElement('div');
-    fiat.className = 'c-txsheet__fiat';
-    fiat.textContent = tx.fiat;
-    content.append(fiat);
-  }
-  const stamp = document.createElement('div');
-  stamp.className = 'c-txsheet__stamp';
-  stamp.append(createBadge({ label: strings[meta.key] || meta.label, type: meta.type, weight: 'tonal', icon: meta.glyph }));
-  content.append(stamp);
+  /* the card: the state and the date, and the details behind "See details" */
+  const card = sheetPart('div', 'c-txsheet__card');
+  const state = document.createDocumentFragment();
+  state.append(icon(meta.glyph, { size: 18 }), sheetPart('span', '', strings[meta.key] || meta.label));
+  const stateRow = txRow(strings.status || 'Status', state);
+  stateRow.dataset.status = status;
+  card.append(stateRow);
+  const when = tx.timeText || (tx.timestamp != null ? formatTxTimestamp(tx.timestamp) : '');
+  if (when) card.append(txRow(strings.date || 'Date', when));
 
-  /* ★ N25 (#443, Damir): everything below the amount is SECONDARY — the address, the
-     date, the fee and the transaction id — and it used to make the sheet a wall of
-     monospace the moment it opened. It now lives behind a "See details" disclosure so
-     the sheet answers the first question (how much, to whom, did it go through) in one
-     glance, and the forensic half is one tap away.
-     Status stays OUTSIDE the disclosure: it is the other half of "did it go through".
-     ★ #1040: it is the STAMP under the amount now, and the only place status appears. */
-  const details = document.createElement('div');
-  details.className = 'c-txsheet__details';
-  details.hidden = true;
-  /* ★ #1056 (Damir): the forensic half reads as ONE receipt CARD — address, date, fee and id on
-     a lifted surface, the Explorer action under the card (a tonal button on a tinted card read
-     muddy). `details` stays the disclosure container (the toggle and the pins address it). */
-  const card = document.createElement('div');
-  card.className = 'c-txsheet__card';
-  txSheetSeq += 1;
-  const detailsId = 'c-txsheet-details-' + txSheetSeq;
-
-  /* address — member-sheet addr-chip pattern (#99): FULL address, wrapping, working copy.
-     Labelled by WHOSE address it is (Damir #135): received → sender's, sent → recipient's. */
-  if (tx.address) {
-    const addrLabel = document.createElement('div');
-    addrLabel.className = 'c-txsheet__addrlabel';
-    addrLabel.textContent = tx.direction === 'in'
-      // #171: curly apostrophe — matches the dictionary-wide typographic ’ (was ASCII ')
-      ? (strings.senderAddress || 'Sender’s address')
-      : (strings.recipientAddress || 'Recipient’s address');
-    const addrRow = document.createElement('div');
-    addrRow.className = 'c-txsheet__addr';
-    const addr = document.createElement('span');
-    addr.className = 'c-txsheet__addrvalue';
-    /* ★ #1040 → #1050 (Damir, PR.7 on the premium walk): ONE continuous block. #1040 split the
-       address into groups of four with a CSS gap; copy stayed exact, but a reader took the gaps
-       for spaces and would retype them. Now the node holds ONE text node — the exact address —
-       in a monospace face, wrapping at any character (`word-break: break-all` in the CSS). The
-       copy button copies tx.address, unchanged. */
-    addr.textContent = String(tx.address);
-    addrRow.append(addr, copyButton(tx.address, addrLabel.textContent, strings));
-    card.append(addrLabel, addrRow);   // N25 · #1056: inside the card
+  const details = sheetPart('div', 'c-txsheet__details');
+  if (known && tx.fee) details.append(txRow(strings.fee || 'Fee', String(tx.fee)));
+  if (tx.address) details.append(txCopyRow(strings.address || 'Address', String(tx.address), [8, 6], live, strings));
+  if (tx.txid) details.append(txCopyRow(strings.txId || 'Transaction ID', String(tx.txid), [6, 8], live, strings));
+  if (onExplorer) {
+    const out = txActRow(strings.viewOnIxiScope || 'View on ixiscope', 'external-link');
+    out.addEventListener('click', latched(() => sheet, () => onExplorer(tx)));
+    details.append(out);
   }
+  if (details.childElementCount) card.append(details);
 
-  /* meta — rows render only when the bridge provided the field (data-honest).
-     History of the Status row: Damir #134 made it always render; D2 (#453) moved it into
-     the drawer; ★ #1040 removed it (below) — the badge stamp carries every status incl.
-     unknown (STATUS_META), so nothing it showed is lost. */
-  const metaBox = document.createElement('div');
-  metaBox.className = 'c-txsheet__meta';
-  /* ★ #1040 (Damir 2026-09-29): the Status ROW is gone. D2 moved it into the drawer so the
-     collapsed view did not say "Confirmed" twice — expanded, it still did (the badge sat
-     right above it). The stamp under the amount IS the status, on every host (the sheet
-     and the wallet_sent detail page both render it). */
-  const rows = [
-    // timeText = pre-formatted native-bridge time string (verbatim); timestamp = epoch (formatted)
-    sheetRow(strings.date || 'Date',
-      (tx.timeText != null && tx.timeText !== '') ? tx.timeText
-        : (tx.timestamp != null ? formatTxTimestamp(tx.timestamp) : '')),
-  ].filter(Boolean);
-  if (tx.fee != null && tx.fee !== '') {
-    // fee row carries an ⓘ that reveals a one-line explanation (Damir #135)
-    const feeRow = sheetRow(strings.fee || 'Fee', tx.fee);
-    const feeExplain = document.createElement('p');
-    feeExplain.className = 'c-txsheet__explain';
-    feeExplain.setAttribute('role', 'status');           // announced when filled (polite)
-    const feeInfo = document.createElement('button');
-    feeInfo.type = 'button';
-    feeInfo.className = 'c-txsheet__info u-hover';
-    feeInfo.setAttribute('aria-label', strings.whatsThisFee || 'What is this fee?');
-    feeInfo.setAttribute('aria-expanded', 'false');      // disclosure state for AT (audit n1)
-    feeInfo.append(icon('info-circle', { size: 14 }));
-    feeInfo.addEventListener('click', () => {
-      const open = !feeExplain.textContent;
-      feeExplain.textContent = open
-        ? (strings.feeExplain || 'Network fee, paid to the Ixian network for processing this transaction, not to Spixi.')
-        : '';
-      feeInfo.setAttribute('aria-expanded', String(open));
-    });
-    feeRow.querySelector('.c-txsheet__rowlabel').append(feeInfo);
-    feeRow.append(feeExplain);
-    feeRow.classList.add('c-txsheet__row--fee');
-    rows.push(feeRow);
-  }
-  if (tx.txid) {
-    /* ★ #1040 → #1041 (#46 r1, auditor B MAJOR-2): the tail is what a user checks against an
-       explorer, and the end-ellipsis hid it. The first cut put a fixed "10…8" STRING in the DOM
-       — which the row's own CSS ellipsis then cut AGAIN on a narrow phone, and which a reader
-       read (and a drag-select copied) as a truncated id. Now the FULL id stays in the DOM as
-       two spans: the head shrinks with an ellipsis, the last 8 characters never shrink. The
-       copy button copies the full id, unchanged. */
-    const idStr = String(tx.txid);
-    const idRow = sheetRow(strings.txId || 'Transaction ID', idStr);
-    const idVal = idRow.querySelector('.c-txsheet__rowvalue');
-    idVal.textContent = '';
-    idVal.classList.add('c-txsheet__rowvalue--id');
-    const idHead = document.createElement('span');
-    idHead.className = 'c-txsheet__idhead';
-    idHead.textContent = idStr.length > 8 ? idStr.slice(0, -8) : idStr;
-    idVal.append(idHead);
-    if (idStr.length > 8) {
-      const idTail = document.createElement('span');
-      idTail.className = 'c-txsheet__idtail';
-      idTail.textContent = idStr.slice(-8);
-      idVal.append(idTail);
-    }
-    idVal.title = idStr;
-    idRow.append(copyButton(tx.txid, strings.txId || 'Transaction ID', strings));
-    rows.push(idRow);
-  }
-  metaBox.append(...rows);
-  if (rows.length) card.append(metaBox);   // #1056: inside the card (an empty meta list adds nothing)
-  if (card.childElementCount) details.append(card);
-  /* #1056 (#46 r1 NIT): "is there anything to disclose" = the card has content OR there is an Explorer
-     action. The old test (details.children.length) became always-true once the card wrapper existed. */
-  const hasDetails = card.childElementCount > 0 || !!onExplorer;
-
-  /* N25 disclosure. Rendered only when there is something to disclose — a row with
-     no address, no date, no fee and no id would otherwise offer an empty drawer.
-     ★ Audit MINOR-8: `disclose:false` for a host whose whole PURPOSE is those fields.
-     wallet_sent.html is the transaction DETAIL page — hiding the detail behind a tap
-     there inverts the screen, and its #285 "Show amounts" reveal re-renders, which
-     would have collapsed the drawer again every time. */
-  if (hasDetails && !disclose) {
-    content.append(details);
-    details.hidden = false;
-  } else if (hasDetails) {
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'c-txsheet__disclose';
+  /* The details open above the row that opens them, and a bottom sheet grows upward, so the row stays under the finger and
+     a second tap closes what the first one opened. The price: Tab goes from that row out of the card, and the details are
+     reached with Shift and Tab. */
+  if (details.childElementCount && disclose) {
+    details.hidden = true;
+    details.id = 'c-txsheet-details-' + (++txSheetSeq);
+    const toggle = txActRow(strings.seeDetails || 'See details', 'chevron-down');
+    toggle.classList.add('c-txsheet__disclose');
     toggle.setAttribute('aria-expanded', 'false');
-    const tlabel = document.createElement('span');
-    tlabel.textContent = strings.seeDetails || 'See details';
-    const chev = icon('chevron-down', { size: 16 });   // ★ #1050: sized with the label-sm text (was 18 with label-lg)
-    chev.classList.add('c-txsheet__chev');
-    toggle.append(tlabel, chev);
-    toggle.setAttribute('aria-controls', detailsId);   // audit NIT-18
-    details.id = detailsId;
-    /* The details render ABOVE the toggle and a bottom sheet grows upward, so the toggle stays under the finger and a second
-       tap closes what the first one opened; at its height cap the sheet scrolls, and the scroller takes up the shift.
-       SCOPE: the mobile bottom sheet. The desktop centered dialog grows both ways, but no desktop production path opens this
-       with a toggle (desktop tx taps go to wallet_sent, disclose:false — every production row carries a txid; a txid-less row
-       would fall back here). TRADE-OFF, stated: the revealed content sits BEFORE the toggle in DOM order, so Tab from
-       "Hide details" goes to Close — the drawer is reached with Shift+Tab. A fixed tap target wins over the WAI order. */
+    toggle.setAttribute('aria-controls', details.id);
     toggle.addEventListener('click', () => {
       const open = toggle.getAttribute('aria-expanded') !== 'true';
       keepInPlace(toggle, () => unfold(details, open));
       toggle.setAttribute('aria-expanded', String(open));
-      if (open) toggle.dataset.open = ''; else delete toggle.dataset.open;
-      tlabel.textContent = open ? (strings.hideDetails || 'Hide details')
-                                : (strings.seeDetails || 'See details');
+      toggle.firstChild.textContent = open ? (strings.hideDetails || 'Hide details') : (strings.seeDetails || 'See details');
     });
-    content.append(details, toggle);   // ★ #1051: details ABOVE the toggle — the toggle never moves under the finger
+    card.append(toggle);
   }
+  content.append(card, live);
 
-  /* explorer — routes through the external-link confirm in the shell (onExplorer duty).
-     ★ #443 (Damir): this opens the TRANSACTION, so it says so. The old copy came from
-     the address-only verb the wallet tab used to have. */
-  /* ★ #1041 (Damir 2026-09-29: "remove View on Explorer when details are not open — too many
-     buttons"): the Explorer link is FORENSIC, so it lives WITH the forensic half — the last item
-     of the details drawer. Collapsed, the sheet offers one action (See details) and Close. Where
-     the details are always open (the wallet_sent page, disclose:false) it shows as before. */
-  if (onExplorer) {
-    const explorerBtn = createButton({
-      /* ★ #1051 (Damir): TONAL, and it names the explorer — "View on ixiscope". */
-      label: strings.viewOnIxiScope || 'View on ixiscope', type: 'tonal', size: 44, width: 'full',
-      icon: icon('external-link', { size: 18 }), iconPosition: 'trailing',   // #710: an Explorer link opens outside the app
-      onClick: latched(() => sheet, () => onExplorer(tx)),
-    });
-    details.append(explorerBtn);   // #1042 (r2) → #1056: an Explorer action alone makes `hasDetails` true, so `details` is always appended when this runs
-  }
-
-  /* ★ #453 (Damir on device): the sheet had no way out except the scrim or a swipe. Every
-     other sheet in the app offers a text action; this one lost it when the explorer CTA
-     was added below it. `type: 'text'` so it never competes with the explorer button.
-
-     ★ F4 (#453 ④ regression, Damir on device 2026-08-21): this button belongs to the
-     SHEET, and only to the sheet. `wallet_sent.html` LIFTS the built `.c-txsheet` out of
-     a ghost sheet and reparents it into a full-screen page (its §2.2 ghost-lift recipe);
-     the Close button rode along and called `closeSheet` on a sheet that was closed and
-     discarded lines earlier — so it rendered on a surface it could not act on and did
-     nothing. `showClose` is its OWN option and is NOT keyed off `disclose`: they answer
-     different questions ("does this host own the sheet?" vs "should the fields hide
-     behind a disclosure?"), and coupling them is how the next surface inherits the wrong
-     one. Damir's steer: it belongs only in the sheet. */
-  if (showClose) {
-    content.append(createButton({
-      label: strings.close || 'Close', type: 'text', size: 44, width: 'full',
-      onClick: () => closeSheet(sheet),
-    }));
-  }
-
-  const sheet = createSheet({ content, host, strings, title: '' });   // head carries the identity
-  sheet.setAttribute('aria-label', strings.txDetails || 'Transaction details');
-  openSheet(sheet);
+  const sheet = openSoftSheet({ label: strings.txDetails || 'Transaction details', content, host, strings });
   return sheet;
 }
 
-/* ————————————————————— missing-tx explainer sheet (#98) ————————————————————— */
+/* ————————————————————————— "Missing a payment?" ————————————————————————— */
 
+/**
+ * openMissingTxSheet({ host, strings, onExplorer, scan }): from which day on Spixi has checked, and the way to the older
+ * payments. It does not say that each payment is in the list.
+ *   scan — { state: 'unknown' | 'scanning' | 'done', percent, since }. `since`: the time, in seconds, of the block at which
+ *          the check begins; 0 or none = no day in the text. No scan yet: no card, because nothing was checked.
+ */
 export function openMissingTxSheet({ host, strings = getStrings(), onExplorer, scan = null } = {}) {
-  /* ★★ #1072 (Damir picked A of three renders, `docs/sheets/1071/misstx-*.png`: "this block of text
-   * seems quite heavy — premiumize this sheet"). Was: a 3-line paragraph, a card with a 3-line note,
-   * a second paragraph and a FILL button — four blocks of prose for one question. Now ONE status card
-   * (a glyph + one line + one short line) and ONE sentence, then the tonal ixiscope button (#1051's
-   * grammar on the tx sheet).
-   *
-   * The card answers "is it still arriving?" in all three states the wallet row knows
-   * (`scanProgressState`): unknown = "Starting the check" (the #2026-08-22 copy, kept — never
-   * "Connecting"), scanning = the percent, done = a check. ★ done is the row being HIDDEN, which is the
-   * row's own "caught up" reading (#440) — the card claims only that the latest blocks were checked;
-   * no report yet (`null`) = no card at all.
-   * The sentence is the standing truth (#443): nothing older than Spixi's fixed starting block is ever
-   * listed, so ixiscope is the real resolution. */
-  const content = document.createElement('div');
-  content.className = 'c-misstx';
+  const title = strings.missingPayTitle || 'Missing a payment?';
+  const content = sheetPart('div', 'c-misstx');
+  content.append(sheetPart('h2', 'c-misstx__title', title));
 
-  /* #1072 r1 (MAJOR): no scan report yet (`null` until the first push, or an older exe) = NO card —
-     the sheet never claims "up to date" for blocks nobody has checked. */
   const st = !scan ? null : (scan.state === 'scanning' || scan.state === 'unknown') ? scan.state : 'done';
   if (st) {
-  const card = document.createElement('div');
-  card.className = 'c-misstx__status';
-  card.dataset.state = st;
-  let glyph;
-  if (st === 'done') {
-    glyph = document.createElement('span');
-    glyph.className = 'c-misstx__check';
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.append(icon('check', { size: 22 }));
-  } else {
-    glyph = createScanRing({ size: 28, stroke: 3 });
-    if (st === 'unknown') setScanRing(glyph, { indeterminate: true });
-    else setScanRing(glyph, { percent: Number(scan.percent) || 0 });
+    const card = sheetPart('div', 'c-misstx__card');
+    card.dataset.state = st;
+    let headText, subText;
+    if (st === 'done') {
+      const since = Number(scan.since) > 0 ? new Date(Number(scan.since) * 1000).toLocaleDateString(docLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const line = sheetPart('div', 'c-misstx__line'), now = sheetPart('span', 'c-misstx__now');
+      line.setAttribute('aria-hidden', 'true');
+      now.append(icon('check', { size: 14 }));
+      line.append(sheetPart('span', 'c-misstx__before'), sheetPart('span', 'c-misstx__start'), sheetPart('span', 'c-misstx__checked'), now);
+      const marks = sheetPart('div', 'c-misstx__marks');
+      marks.setAttribute('aria-hidden', 'true');
+      marks.append(sheetPart('span', '', strings.missingPayOlder || 'Older'), sheetPart('span', '', since), sheetPart('span', '', strings.missingPayNow || 'Now'));
+      card.append(line, marks);
+      headText = since ? (strings.missingPayCheckedFrom || 'Checked from {date} until now').split('{date}').join(since)
+        : (strings.missingPayChecked || 'Checked until now');
+      subText = strings.missingPayNew || 'A new payment can take a few minutes to show.';
+    } else {
+      const ring = createScanRing({ size: 28, stroke: 3 });
+      const pct = Math.max(0, Math.min(100, Math.round(Number(scan.percent) || 0)));
+      setScanRing(ring, st === 'unknown' ? { indeterminate: true } : { percent: pct });
+      card.append(ring);
+      headText = st === 'unknown' ? (strings.chainScanStarting || 'Starting the check') : (strings.missingTxCheckingHead || 'Checking the blockchain');
+      subText = st === 'unknown' ? (strings.missingTxStartingSub || 'This usually takes a few moments.')
+        : (strings.missingTxScanSub || '{0}% of new blocks checked').split('{0}').join(String(pct));
+    }
+    const text = sheetPart('div', 'c-misstx__text');
+    text.append(sheetPart('p', 'c-misstx__head', headText), sheetPart('p', 'c-misstx__sub', subText));
+    card.append(text);
+    content.append(card);
   }
-  const col = document.createElement('div');
-  col.className = 'c-misstx__statuscol';
-  const h = document.createElement('p');
-  h.className = 'c-misstx__statushead';
-  const sub = document.createElement('p');
-  sub.className = 'c-misstx__statussub';
-  if (st === 'scanning') {
-    h.textContent = strings.missingTxCheckingHead || 'Checking the blockchain';   // one line in the card (the row keeps chainScanTitle)
-    const pct = String(Math.max(0, Math.min(100, Math.round(Number(scan.percent) || 0))));
-    sub.textContent = (strings.missingTxScanSub || '{0}% of new blocks checked').split('{0}').join(pct);
-  } else if (st === 'unknown') {
-    h.textContent = strings.chainScanStarting || 'Starting the check';
-    sub.textContent = strings.missingTxStartingSub || 'This usually takes a few moments.';
-  } else {
-    h.textContent = strings.missingTxUpToDate || 'Up to date';
-    sub.textContent = strings.missingTxUpToDateSub || 'Spixi has checked the latest blocks.';
-  }
-  col.append(h, sub);
-  card.append(glyph, col);
-  content.append(card);
-  }
+  content.append(sheetPart('p', 'c-misstx__body', strings.missingPayBody || 'Older payments are not in the list, but they count in your balance. ixiscope shows all of them.'));
 
-  const body = document.createElement('p');
-  body.className = 'c-misstx__body';
-  body.textContent = strings.missingTxOlder
-    || "Transactions from before Spixi's starting block are not listed here. ixiscope shows your full history.";
-  content.append(body);
-
-  const actions = document.createElement('div');
-  actions.className = 'c-misstx__actions';
-  // single action — no refresh command exists in the bridge (Damir #135)
-  if (onExplorer) {
-    // legacy parity: `ixian:explorer` opens THIS address on the explorer; #1072: tonal + named (#1051)
-    actions.append(createButton({
-      label: strings.viewOnIxiScope || 'View on ixiscope', type: 'tonal', size: 44, width: 'full',
-      icon: icon('external-link', { size: 18 }), iconPosition: 'trailing',   // #710: opens outside the app
-      onClick: latched(() => sheet, () => onExplorer(null)),
-    }));
-  }
-  content.append(actions);
-
-  const sheet = createSheet({
-    content, host, strings,
-    title: strings.missingTx || 'Missing a transaction?',   // sheet title = accessible name
-  });
-  openSheet(sheet);
+  const actions = onExplorer ? [createButton({
+    label: strings.missingPayAll || 'See all on ixiscope', type: 'tonal', size: 56, width: 'full',
+    icon: icon('external-link', { size: 20 }), iconPosition: 'trailing',
+    onClick: latched(() => sheet, () => onExplorer(null)),
+  })] : [];
+  const sheet = openSoftSheet({ label: title, content, actions, look: 'plain', host, strings });
   return sheet;
 }

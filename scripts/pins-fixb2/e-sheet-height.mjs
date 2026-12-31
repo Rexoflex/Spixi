@@ -12,16 +12,15 @@
  *   (3) the SMALL window uses the free height (and 528…780 = min(H − 48, 608), so the 608 is held): at 360 (the Windows window minimum, `MinHeightDip`, App.xaml.cs:38) and 328 (the same minus
  *       a 32 px title bar) the cap is H − 48 (a --spacing-24 margin each side), larger than 0.76 × H, and never above H − 48 at any height 300…800;
  *       the cap is monotone (never shrinks when the host grows) and never below 0.76 × H;
- *   (4) no other rule of ANY built page — inside an at-rule at any depth too (`@media (hover: hover) … { … .c-sheet--addr { max-height: 76% } }`) — that names `data-desktop`
+ *   (4) no other rule of ANY built page — inside an at-rule at any depth too (`@media (hover: hover) … { … .c-sheet--soft { max-height: 76% } }`) — that names `data-desktop`
  *       and a sheet class sets a `height` / `max-height` other than none / auto, apart from the held ones: BASE and NEW (top level), the chat app picker's `height` (see (6)), and the Windows
  *       call-card decline sheet (call.html `calc(100% - 48px)`: a real centred .c-sheet in the call WebView, deliberately taller than the shared cap — H − 48 is never under it; held exactly);
- *   (5) the inner scroller of the address sheet is unchanged: `:root[data-desktop] .c-addr-sheet { … max-height: none; }` and
- *       `:root[data-desktop] .c-sheet--addr { overflow-y: hidden; }` (the one scroller binds against the dialog).
+ *   (5) the sheets of soft-sheet.css clip and have one scroller without a height of its own (it binds against the dialog).
  *   (6) the chat app picker's fixed `height` is `min(560px, <the shared cap>)` (360 → 312, 800 → 560).
  * Deliberate breaks (#802, fixb2 report; one token of src/styles/components/overlay.css in a full temp copy + build-shells): the cap 608px → 400px → (3) red (the
  *   528…780 growth region); 608px → 800px → (2) and (3) red; `calc(100% - 2 * var(--spacing-24))` → `100%` (no margin) → (3) red; the new rule's selector renamed
  *   (= the rule gone) → (1) (2) (3) (4) red; `:not([data-dt-anchor])` dropped (the rule then collides with the base selector) → (1) (2) (3) red; a
- *   `max-height: 76%` added to `:root[data-desktop] .c-sheet--addr` (wallet-receive.css) → (4) red; the same inside `@media (hover: hover) and (pointer: fine) { … }` → (4) red (fixb2 #46 r1 m-1);
+ *   `max-height: 76%` added to `:root[data-desktop] .c-sheet--soft` (soft-sheet.css) → (4) red; the same inside `@media (hover: hover) and (pointer: fine) { … }` → (4) red (fixb2 #46 r1 m-1);
  *   chat.html picker `height: min(560px, <cap>)` → `min(560px, 76%)` → (6) red; → `min(480px, <cap>)` → (6) red (m-2); call.html decline sheet `calc(100% - 48px)` → `76%` → (4) red.  */
 export default async function (h) {
   const { ok, root, readFileSync, readdirSync, join, stripCssComments } = h;
@@ -84,7 +83,7 @@ export default async function (h) {
         if (top && prop === 'max-height' && (r.sel === BASE || r.sel === NEW)) continue;
         if (top && f === 'chat.html' && r.sel === PICKER && prop === 'height') { picker.push(v); continue; }
         if (top && f === 'call.html' && r.sel === DECLINE && prop === 'max-height' && v === 'calc(100% - 48px)') continue;
-        if (top && r.sel === ':root[data-desktop] .c-sheet.c-sheet--addr' && prop === 'max-height' && v === 'calc(100% - 2 * var(--spacing-16))') continue;   // macfixa item 5 re-base: the address dialog may use the window minus 16 px (H − 32 is never under the shared cap for H ≥ 134); held exactly (pins-macfixa/e-addr-fit e1)
+        if (top && /^:root\[data-desktop\] \.c-sheet\.c-sheet--(addr|soft)$/.test(r.sel) && prop === 'max-height' && v === 'calc(100% - 2 * var(--spacing-16))') continue;   // the sheets with the look of soft-sheet.css may use the window minus 16 px (H − 32 is never under the shared cap for H ≥ 134)
         strays.push(f + ' → ' + (r.at.length ? r.at.join(' ') + ' { ' : '') + r.sel + ' { ' + prop + ': ' + v);
       }
     }
@@ -120,11 +119,9 @@ export default async function (h) {
 
   ok(strays.length === 0, '★ fixb2 item 5 (4): no other desktop sheet rule of any built page (at-rule scoped ones included) sets a height / max-height (a per-sheet cap would defeat the fix for that sheet): ' + JSON.stringify(strays));
 
-  const settings = rules(css('settings.html')).filter((r) => !r.at.length);
-  const inner = settings.filter((r) => r.sel === ':root[data-desktop] .c-addr-sheet');
-  const clip = settings.filter((r) => r.sel === ':root[data-desktop] .c-sheet--addr' && /overflow-y:\s*hidden/.test(r.body));
-  ok(inner.length === 1 && /max-height:\s*none/.test(inner[0].body) && /min-height:\s*0/.test(inner[0].body) && clip.length === 1,
-    '★ fixb2 item 5 (5): the address sheet\'s inner scroller is unchanged in the built settings shell — `.c-addr-sheet { min-height: 0; max-height: none }` and the dialog clips (`overflow-y: hidden`), so the one scroller binds against the taller dialog');
+  const soft = rules(css('settings.html')).filter((r) => !r.at.length), body = (sel) => soft.filter((r) => r.sel === sel).map((r) => r.body).join(';');
+  ok(/overflow:\s*hidden/.test(body(':root .c-sheet.c-sheet--soft')) && /min-height:\s*0/.test(body('.c-soft-sheet__scroll')) && !/max-height|[^-]height:/.test(body('.c-soft-sheet__scroll').replace(/min-height/g, '')),
+    '★ fixb2 item 5 (5): the sheets with the look of soft-sheet.css clip, and their one scroller takes its height from the sheet, so it binds against the taller dialog');
 
   /* (6) the chat app picker (chat.html `.chat-app-picker-sheet[data-tall]`, a centred desktop sheet with a FIXED height that out-ranks max-height): its height is `min(560px, <the shared cap>)`,
      so at a 800 px host it is 560 (today's) and at 360 it is 312 (was 273.6) */

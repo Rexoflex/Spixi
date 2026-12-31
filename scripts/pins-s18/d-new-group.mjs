@@ -16,7 +16,7 @@
  * Deliberate breaks (S18 C report): `createBtn.disabled = list.length === 0` → the bug-fix clause; the rule line appended
  * to the body instead of the card → the bug-fix clause; groupNeedsTwo/LimitNote swapped → the cap clause; no face
  * prepended → the members clause; setGroupAvatar keeps the camera → the photo clause; the label's click listener dropped →
- * the photo clause; .c-addr-sheet__band back to the
+ * the photo clause; .c-soft-sheet__field back to the
  * literal gradient → the band clause; --disc-hub-8 → -7 on the blind disc → the disc/switch clause; the switch border
  * back to -01 → the disc/switch clause; the ground back to --surface-screen → the ground clause.
  * ★ #46 r1 (R3-MINOR-1 / NOTE2) the component clause: settle() without the disabled re-assert → failKeepsRule; submit
@@ -136,12 +136,12 @@ export default async function (h) {
       && av.getAttribute('aria-label') === 'Change group photo' && lab.textContent === 'Change group photo';
     av.click();
     r.photo.released = picks() === 2;
-    /* —— the band: ONE token for the hero and the address card, the #1358 picture in both themes —— */
+    /* —— the band: ONE token for the hero and the address sheet, the #1358 picture in both themes —— */
     const hero = g.querySelector('.c-contacts-group__hero');
     const band = hero && hero.firstElementChild;
     W.Spixi.openAddressSheet({ address: '4JsLSmAF4yp3j1T5gcrAkiFF2fYJSe4XM7rJBngtPmPUw2kL5AXKvvwg5yYbncdFa', host: d.body, name: 'Shang Tsung' });
     await sleep(100);
-    const aBand = d.querySelector('.c-addr-sheet__band');
+    const aBand = d.querySelector('.c-soft-sheet__field');
     r.band.oneToken = !!band && band.matches('.c-contacts-group__band') && band.getAttribute('aria-hidden') === 'true' && !!aBand
       && declared(band, 'background') === 'var(--identity-band)' && declared(aBand, 'background') === 'var(--identity-band)';
     for (const theme of ['light', 'dark']) {
@@ -233,7 +233,7 @@ export default async function (h) {
   ok(all(r.photo),
     '★ #1361 the photo: a camera badge on the 88 px photo and an action label that is itself a button doing the SAME pick (one latch — a second tap while pending sends nothing); the C# loadGroupAvatar push puts the photo in, turns the badge to a pencil and both the photo button\'s name and the label to "Change group photo"; the latch releases — ' + JSON.stringify(r.photo));
   ok(all(r.band),
-    '★★ #1361 tokens first: the hero band (the hero\'s first child, aria-hidden) and the address card\'s .c-addr-sheet__band both declare var(--identity-band), and that token resolves VALUE-IDENTICAL to the #1358 picture in light AND dark — ' + JSON.stringify(r.band));
+    '★★ #1361 tokens first: the hero band (the hero\'s first child, aria-hidden) and the address sheet\'s .c-soft-sheet__field both declare var(--identity-band), and that token resolves VALUE-IDENTICAL to the #1358 picture in light AND dark — ' + JSON.stringify(r.band));
   ok(all(r.disc),
     '★ #1361: the blind disc wears the hub violet (rule-resolved var(--disc-hub-8)) and the blind switch\'s border is --outline-neutral-02 (the settings switch; the local copy had drifted to -01, the card colour in dark); OFF it wears --switch-edge-off, ≥ 3 : 1 on the card and its corner tints in both themes, as the settings switch (artbuild) — ' + JSON.stringify(r.disc));
   ok(all(r.ground),

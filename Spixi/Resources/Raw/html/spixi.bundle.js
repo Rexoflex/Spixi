@@ -3514,7 +3514,7 @@ function momentAiEntry(n) {
  * its own subtree) picks the dark set from that subtree.
  *
  * One factory per illustration: illoWelcome1 … illoWelcome4, illoRestore, illoChatsEmpty,
- * illoContactsEmpty, illoAddContact, illoAppsEmpty, illoExplore, illoBackup, illoRating,
+ * illoContactsEmpty, illoDeclinedEmpty, illoAddContact, illoAppsEmpty, illoExplore, illoBackup, illoRating,
  * illoWalletEmpty — each `({ className } = {}) → SVGSVGElement`, decorative
  * (aria-hidden="true" focusable="false"; the copy beside it carries the meaning).
  * Gradient / filter ids are UNIQUE PER CALL: every id in the art carries `@@`, and each
@@ -3558,6 +3558,8 @@ const IL_ART = {
   restore: { vb: '0 0 240 240', cls: 'il', b: '<defs><clipPath id="e6c@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(120 222) scale(2.600)"/></clipPath><linearGradient id="e6s@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a80"/><stop offset=".42" stop-color="#6f41c4"/><stop offset=".78" stop-color="#ea93dc"/></linearGradient></defs><g clip-path="url(#e6c@@)"><rect width="240" height="240" fill="url(#e6s@@)"/><radialGradient id="w2iz@@"><stop offset="0" stop-color="#ffd3f2" stop-opacity="0.5"/><stop offset=".45" stop-color="#ffd3f2" stop-opacity="0.2"/><stop offset="1" stop-color="#ffd3f2" stop-opacity="0"/></radialGradient><circle cx="74" cy="62" r="80" fill="url(#w2iz@@)"/><linearGradient id="w2jz@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3fb"/><stop offset="1" stop-color="#e9b5ee"/></linearGradient><circle cx="74" cy="62" r="24" fill="url(#w2jz@@)"/><circle cx="120" cy="40" r="1.2" fill="#fff" opacity=".8"/><circle cx="36" cy="96" r="1.2" fill="#fff" opacity=".8"/><circle cx="200" cy="50" r="1.2" fill="#fff" opacity=".8"/><circle cx="152" cy="28" r="1" fill="#fff" opacity=".8"/><linearGradient id="e69a5fd0@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#9a5fd0"/><stop offset="1" stop-color="#6a40bb"/></linearGradient><path d="M0 150C40 132 70 140 110 150S190 138 240 146V240H0Z" fill="url(#e69a5fd0@@)"/><linearGradient id="e66a40bb@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#6a40bb"/><stop offset="1" stop-color="#46309c"/></linearGradient><path d="M0 182C60 168 120 186 240 172V240H0Z" fill="url(#e66a40bb@@)"/></g><g class="il-pop" style="--o:0.3s;--to:50% 100%"><g transform="translate(146 140) rotate(5) scale(1)"><linearGradient id="w33z@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe2ff"/></linearGradient><clipPath id="w34z@@"><path d="M-35 -56H23L49 -30V42A14 14 0 0 1 35 56H-35A14 14 0 0 1 -49 42V-42A14 14 0 0 1 -35 -56Z"/></clipPath><path d="M-35 -56H23L49 -30V42A14 14 0 0 1 35 56H-35A14 14 0 0 1 -49 42V-42A14 14 0 0 1 -35 -56Z" fill="#a5adf2"/><g clip-path="url(#w34z@@)"><path d="M-35 -56H23L49 -30V42A14 14 0 0 1 35 56H-35A14 14 0 0 1 -49 42V-42A14 14 0 0 1 -35 -56Z" transform="translate(-0.4 -1.2)" fill="url(#w33z@@)" opacity=".42"/><path d="M-35 -56H23L49 -30V42A14 14 0 0 1 35 56H-35A14 14 0 0 1 -49 42V-42A14 14 0 0 1 -35 -56Z" transform="translate(-0.8 -2.4)" fill="url(#w33z@@)" opacity=".42"/><path d="M-35 -56H23L49 -30V42A14 14 0 0 1 35 56H-35A14 14 0 0 1 -49 42V-42A14 14 0 0 1 -35 -56Z" transform="translate(-1.3 -3.6)" fill="url(#w33z@@)" opacity=".42"/><path d="M-35 -56H23L49 -30V42A14 14 0 0 1 35 56H-35A14 14 0 0 1 -49 42V-42A14 14 0 0 1 -35 -56Z" transform="translate(-1.7 -4.8)" fill="url(#w33z@@)" opacity=".42"/><path d="M-35 -56H23L49 -30V42A14 14 0 0 1 35 56H-35A14 14 0 0 1 -49 42V-42A14 14 0 0 1 -35 -56Z" transform="translate(-2.1 -6)" fill="url(#w33z@@)"/></g><path d="M23 -56V-40A10 10 0 0 0 33 -30H49Z" fill="#aeb6f6"/><rect x="-32" y="-22" width="40" height="7" rx="3.5" fill="#b4bbf4"/><rect x="-32" y="-6" width="62" height="7" rx="3.5" fill="#b4bbf4"/><rect x="-32" y="10" width="62" height="7" rx="3.5" fill="#d5d9fb"/><rect x="-32" y="26" width="44" height="7" rx="3.5" fill="#d5d9fb"/></g></g><g class="il-pop" style="--o:0.45s;--to:50% 100%"><g transform="translate(128 50) rotate(0) scale(1)"><linearGradient id="w35z@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#7f8cff"/><stop offset="1" stop-color="#5a5cf0"/></linearGradient><clipPath id="w36z@@"><path d="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z"/></clipPath><path d="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z" fill="#3a36b8"/><g clip-path="url(#w36z@@)"><path d="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z" transform="translate(-0.2 -0.6)" fill="url(#w35z@@)" opacity=".42"/><path d="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z" transform="translate(-0.4 -1.2)" fill="url(#w35z@@)" opacity=".42"/><path d="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z" transform="translate(-0.6 -1.8)" fill="url(#w35z@@)" opacity=".42"/><path d="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z" transform="translate(-0.9 -2.4)" fill="url(#w35z@@)" opacity=".42"/><path d="M-19 0A19 19 0 1 1 19 0A19 19 0 1 1 -19 0Z" transform="translate(-1.1 -3)" fill="url(#w35z@@)"/></g><g fill="none" stroke="#fff" stroke-width="3.8000000000000003" stroke-linecap="round" stroke-linejoin="round" transform="scale(1.3571428571428572)"></g></g><g transform="translate(128 50) rotate(0) scale(1.05)"><circle cy="-4.500" r="5" fill="#fff"/><path d="M-9.500 9A9.500 8.500 0 0 1 9.500 9Z" fill="#fff"/></g></g><g class="il-pop" style="--o:0.55s;--to:50% 100%"><g transform="translate(182 40) rotate(10) scale(1)"><linearGradient id="w37z@@" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset="1" stop-color="#f2a531"/></linearGradient><circle cx="1" cy="1.7" r="19" fill="#c9771c"/><circle r="19" fill="url(#w37z@@)"/><circle r="14.6" fill="none" stroke="#c9801f" stroke-opacity=".5" stroke-width="1.1"/><g transform="scale(0.792) rotate(-20)" fill="#c0741a"><rect x="-7.4" y="-9.5" width="5.6" height="15" rx="2.8"/><rect x="1.8" y="-5.5" width="5.6" height="15" rx="2.8"/></g></g></g><g class="il-pop" style="--o:0.5s;--to:50% 100%"><g transform="translate(196 194) rotate(0) scale(0.72)"><path d="M-19 -18V-46A19 19 0 0 1 19 -46V-42" fill="none" stroke="#3a36b8" stroke-width="11"/><path d="M-20 -19V-47A19 19 0 0 1 18 -47V-43" fill="none" stroke="#c9ceff" stroke-width="9"/><linearGradient id="w38z@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#7f8cff"/><stop offset="1" stop-color="#5a5cf0"/></linearGradient><clipPath id="w39z@@"><path d="M-17 -20H17A17 17 0 0 1 34 -3V19A17 17 0 0 1 17 36H-17A17 17 0 0 1 -34 19V-3A17 17 0 0 1 -17 -20Z"/></clipPath><path d="M-17 -20H17A17 17 0 0 1 34 -3V19A17 17 0 0 1 17 36H-17A17 17 0 0 1 -34 19V-3A17 17 0 0 1 -17 -20Z" fill="#3a36b8"/><g clip-path="url(#w39z@@)"><path d="M-17 -20H17A17 17 0 0 1 34 -3V19A17 17 0 0 1 17 36H-17A17 17 0 0 1 -34 19V-3A17 17 0 0 1 -17 -20Z" transform="translate(-0.4 -1.2)" fill="url(#w38z@@)" opacity=".42"/><path d="M-17 -20H17A17 17 0 0 1 34 -3V19A17 17 0 0 1 17 36H-17A17 17 0 0 1 -34 19V-3A17 17 0 0 1 -17 -20Z" transform="translate(-0.8 -2.4)" fill="url(#w38z@@)" opacity=".42"/><path d="M-17 -20H17A17 17 0 0 1 34 -3V19A17 17 0 0 1 17 36H-17A17 17 0 0 1 -34 19V-3A17 17 0 0 1 -17 -20Z" transform="translate(-1.3 -3.6)" fill="url(#w38z@@)" opacity=".42"/><path d="M-17 -20H17A17 17 0 0 1 34 -3V19A17 17 0 0 1 17 36H-17A17 17 0 0 1 -34 19V-3A17 17 0 0 1 -17 -20Z" transform="translate(-1.7 -4.8)" fill="url(#w38z@@)" opacity=".42"/><path d="M-17 -20H17A17 17 0 0 1 34 -3V19A17 17 0 0 1 17 36H-17A17 17 0 0 1 -34 19V-3A17 17 0 0 1 -17 -20Z" transform="translate(-2.1 -6)" fill="url(#w38z@@)"/></g><path d="M0 -4A8.500 8.500 0 0 1 4.600 11.200L6.600 22H-6.600L-4.600 11.200A8.500 8.500 0 0 1 0 -4Z" fill="#17124d"/></g></g><ellipse cx="64" cy="214" rx="28.560000000000002" ry="4.488" fill="#0a0636" opacity=".34"/><g class="il-rise" style="--o:.1s;transform-box:fill-box;transform-origin:50% 100%"><g transform="translate(64 214) rotate(0) scale(1.02)"><defs><linearGradient id="q7@@" gradientUnits="userSpaceOnUse" x1="-28" y1="-74" x2="30" y2="-6"><stop offset="0" stop-color="#e3e6ff"/><stop offset="1" stop-color="#adb7ff"/></linearGradient><radialGradient id="h7@@" gradientUnits="userSpaceOnUse" cx="-9" cy="-60" r="40"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".34"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><clipPath id="r7@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z"/></clipPath></defs><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="#7d89f0"/><g clip-path="url(#r7@@)"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.30 -0.62) scale(0.9923)" fill="url(#q7@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.60 -1.24) scale(0.9846)" fill="url(#q7@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.90 -1.86) scale(0.9769)" fill="url(#q7@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.20 -2.48) scale(0.9692)" fill="url(#q7@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.50 -3.10) scale(0.9615)" fill="url(#q7@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.80 -3.72) scale(0.9538)" fill="url(#q7@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-2.10 -4.34) scale(0.9461)" fill="url(#q7@@)"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="url(#h7@@)"/></g><path d="M-20 -36.6q7 -9.5 14 0" fill="none" stroke="#241b85" stroke-width="3.6" stroke-linecap="round"/><path d="M2.5999999999999996 -36.6q7 -9.5 14 0" fill="none" stroke="#241b85" stroke-width="3.6" stroke-linecap="round"/></g></g>' },
   chatsEmpty: { vb: '0 0 240 240', cls: 'il', b: '<defs><clipPath id="e0c@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(120 222) scale(2.600)"/></clipPath><linearGradient id="e0s@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a80"/><stop offset=".42" stop-color="#6f41c4"/><stop offset=".78" stop-color="#ea93dc"/></linearGradient></defs><g clip-path="url(#e0c@@)"><rect width="240" height="240" fill="url(#e0s@@)"/><radialGradient id="w1xz@@"><stop offset="0" stop-color="#ffd3f2" stop-opacity="0.5"/><stop offset=".45" stop-color="#ffd3f2" stop-opacity="0.2"/><stop offset="1" stop-color="#ffd3f2" stop-opacity="0"/></radialGradient><circle cx="74" cy="62" r="80" fill="url(#w1xz@@)"/><linearGradient id="w1yz@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3fb"/><stop offset="1" stop-color="#e9b5ee"/></linearGradient><circle cx="74" cy="66" r="26" fill="url(#w1yz@@)"/><circle cx="120" cy="40" r="1.2" fill="#fff" opacity=".8"/><circle cx="36" cy="96" r="1.2" fill="#fff" opacity=".8"/><circle cx="196" cy="44" r="1.2" fill="#fff" opacity=".8"/><circle cx="150" cy="30" r="1" fill="#fff" opacity=".8"/><linearGradient id="e09a5fd0@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#9a5fd0"/><stop offset="1" stop-color="#6a40bb"/></linearGradient><path d="M0 150C40 132 70 140 110 150S190 138 240 146V240H0Z" fill="url(#e09a5fd0@@)"/><linearGradient id="e06a40bb@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#6a40bb"/><stop offset="1" stop-color="#46309c"/></linearGradient><path d="M0 182C60 168 120 186 240 172V240H0Z" fill="url(#e06a40bb@@)"/></g><g class="il-pop" style="--o:0.35s;--to:50% 100%"><linearGradient id="w1zz@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe2ff"/></linearGradient><clipPath id="w20z@@"><path d="M126 60H192A34 34 0 0 1 226 94V104A34 34 0 0 1 192 138H132C126 147 116 154 103 156C108 149 110 142 109 134A34 34 0 0 1 92 104V94A34 34 0 0 1 126 60Z"/></clipPath><path d="M126 60H192A34 34 0 0 1 226 94V104A34 34 0 0 1 192 138H132C126 147 116 154 103 156C108 149 110 142 109 134A34 34 0 0 1 92 104V94A34 34 0 0 1 126 60Z" fill="#a5adf2"/><g clip-path="url(#w20z@@)"><path d="M126 60H192A34 34 0 0 1 226 94V104A34 34 0 0 1 192 138H132C126 147 116 154 103 156C108 149 110 142 109 134A34 34 0 0 1 92 104V94A34 34 0 0 1 126 60Z" transform="translate(-0.4 -1.2)" fill="url(#w1zz@@)" opacity=".42"/><path d="M126 60H192A34 34 0 0 1 226 94V104A34 34 0 0 1 192 138H132C126 147 116 154 103 156C108 149 110 142 109 134A34 34 0 0 1 92 104V94A34 34 0 0 1 126 60Z" transform="translate(-0.8 -2.4)" fill="url(#w1zz@@)" opacity=".42"/><path d="M126 60H192A34 34 0 0 1 226 94V104A34 34 0 0 1 192 138H132C126 147 116 154 103 156C108 149 110 142 109 134A34 34 0 0 1 92 104V94A34 34 0 0 1 126 60Z" transform="translate(-1.3 -3.6)" fill="url(#w1zz@@)" opacity=".42"/><path d="M126 60H192A34 34 0 0 1 226 94V104A34 34 0 0 1 192 138H132C126 147 116 154 103 156C108 149 110 142 109 134A34 34 0 0 1 92 104V94A34 34 0 0 1 126 60Z" transform="translate(-1.7 -4.8)" fill="url(#w1zz@@)" opacity=".42"/><path d="M126 60H192A34 34 0 0 1 226 94V104A34 34 0 0 1 192 138H132C126 147 116 154 103 156C108 149 110 142 109 134A34 34 0 0 1 92 104V94A34 34 0 0 1 126 60Z" transform="translate(-2.1 -6)" fill="url(#w1zz@@)"/></g><circle cx="130" cy="96" r="7.200" fill="#6a66ee"/><circle cx="158" cy="96" r="7.200" fill="#6a66ee"/><circle cx="186" cy="96" r="7.200" fill="#6a66ee"/></g><ellipse cx="76" cy="214" rx="28.560000000000002" ry="4.488" fill="#0a0636" opacity=".34"/><g class="il-rise" style="--o:.1s;transform-box:fill-box;transform-origin:50% 100%"><g transform="translate(76 214) rotate(0) scale(1.02)"><defs><linearGradient id="q2@@" gradientUnits="userSpaceOnUse" x1="-28" y1="-74" x2="30" y2="-6"><stop offset="0" stop-color="#e3e6ff"/><stop offset="1" stop-color="#adb7ff"/></linearGradient><radialGradient id="h2@@" gradientUnits="userSpaceOnUse" cx="-9" cy="-60" r="40"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".34"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><clipPath id="r2@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z"/></clipPath></defs><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="#7d89f0"/><g clip-path="url(#r2@@)"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.30 -0.62) scale(0.9923)" fill="url(#q2@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.60 -1.24) scale(0.9846)" fill="url(#q2@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.90 -1.86) scale(0.9769)" fill="url(#q2@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.20 -2.48) scale(0.9692)" fill="url(#q2@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.50 -3.10) scale(0.9615)" fill="url(#q2@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.80 -3.72) scale(0.9538)" fill="url(#q2@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-2.10 -4.34) scale(0.9461)" fill="url(#q2@@)"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="url(#h2@@)"/></g><ellipse cx="-9" cy="-44" rx="6.5" ry="9.2" fill="#241b85"/><circle cx="-10.8" cy="-47.6" r="2.4" fill="#fff"/><ellipse cx="13.6" cy="-44" rx="6.5" ry="9.2" fill="#241b85"/><circle cx="11.799999999999999" cy="-47.6" r="2.4" fill="#fff"/></g></g>' },
   contactsEmpty: { vb: '0 0 240 240', cls: 'il', b: '<defs><clipPath id="e1c@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(120 222) scale(2.600)"/></clipPath><linearGradient id="e1s@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141556"/><stop offset=".42" stop-color="#3036b0"/><stop offset=".78" stop-color="#8089ff"/></linearGradient></defs><g clip-path="url(#e1c@@)"><rect width="240" height="240" fill="url(#e1s@@)"/><radialGradient id="w21z@@"><stop offset="0" stop-color="#8f9bff" stop-opacity="0.5"/><stop offset=".45" stop-color="#8f9bff" stop-opacity="0.2"/><stop offset="1" stop-color="#8f9bff" stop-opacity="0"/></radialGradient><circle cx="120" cy="120" r="110" fill="url(#w21z@@)"/><circle cx="60" cy="70" r="1.3" fill="#fff" opacity=".8"/><circle cx="92" cy="44" r="1.2" fill="#fff" opacity=".8"/><circle cx="140" cy="60" r="1.5" fill="#fff" opacity=".8"/><circle cx="184" cy="40" r="1.2" fill="#fff" opacity=".8"/><circle cx="204" cy="84" r="1.2" fill="#fff" opacity=".8"/><circle cx="44" cy="110" r="1" fill="#fff" opacity=".8"/><circle cx="160" cy="88" r="1" fill="#fff" opacity=".8"/><linearGradient id="e15a63e0@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#5a63e0"/><stop offset="1" stop-color="#3a40b4"/></linearGradient><path d="M0 156L44 116L64 134L112 78L150 126L176 104L240 158V240H0Z" fill="url(#e15a63e0@@)"/><path d="M112 78L118 98L108 112L122 134L112 160H172L150 126ZM176 104L180 118L172 130L182 160H230Z" fill="#1a1a6e" opacity=".32"/><path d="M112 78L127 97L118 93L113 101L106 93L97 97ZM176 104L188 114L180 112L176 118L170 111L165 113Z" fill="#eef0ff" opacity=".85"/><linearGradient id="e13a40b4@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#3a40b4"/><stop offset="1" stop-color="#272a86"/></linearGradient><path d="M0 176C60 164 130 184 240 168V240H0Z" fill="url(#e13a40b4@@)"/></g><ellipse cx="62" cy="214" rx="29.68" ry="4.664000000000001" fill="#0a0636" opacity=".34"/><g class="il-rise" style="--o:.1s;transform-box:fill-box;transform-origin:50% 100%"><g transform="translate(62 214) rotate(0) scale(1.06)"><defs><linearGradient id="q3@@" gradientUnits="userSpaceOnUse" x1="-28" y1="-74" x2="30" y2="-6"><stop offset="0" stop-color="#e3e6ff"/><stop offset="1" stop-color="#adb7ff"/></linearGradient><radialGradient id="h3@@" gradientUnits="userSpaceOnUse" cx="-9" cy="-60" r="40"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".34"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><clipPath id="r3@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z"/></clipPath></defs><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="#7d89f0"/><g clip-path="url(#r3@@)"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.30 -0.62) scale(0.9923)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.60 -1.24) scale(0.9846)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.90 -1.86) scale(0.9769)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.20 -2.48) scale(0.9692)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.50 -3.10) scale(0.9615)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.80 -3.72) scale(0.9538)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-2.10 -4.34) scale(0.9461)" fill="url(#q3@@)"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="url(#h3@@)"/></g><ellipse cx="-8" cy="-41" rx="6.5" ry="9.2" fill="#241b85"/><circle cx="-9.8" cy="-44.6" r="2.4" fill="#fff"/><ellipse cx="14.6" cy="-41" rx="6.5" ry="9.2" fill="#241b85"/><circle cx="12.799999999999999" cy="-44.6" r="2.4" fill="#fff"/></g></g><ellipse cx="155" cy="203" rx="25" ry="4.400" fill="#0a0636" opacity=".22"/><g class="il-pop" style="--o:0.4s;--to:50% 100%"><g transform="translate(155 203) rotate(0) scale(0.95)"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="#c9d2ff" fill-opacity=".2" stroke="#e6eaff" stroke-width="3.200" stroke-dasharray="8.500 7" stroke-linecap="round"/><path d="M-1 -54V-26M-15 -40H13" stroke="#fff" stroke-width="6.500" stroke-linecap="round"/></g></g>' },
+  /* Declined requests: the contact with shut eyes beside an envelope with a tick */
+  declinedEmpty: { vb: '0 0 240 240', cls: 'il', b: '<defs><clipPath id="e15c@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(120 222) scale(2.600)"/></clipPath><linearGradient id="e15s@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141556"/><stop offset=".42" stop-color="#3036b0"/><stop offset=".78" stop-color="#8089ff"/></linearGradient></defs><g clip-path="url(#e15c@@)"><rect width="240" height="240" fill="url(#e15s@@)"/><radialGradient id="w21z@@"><stop offset="0" stop-color="#8f9bff" stop-opacity="0.5"/><stop offset=".45" stop-color="#8f9bff" stop-opacity="0.2"/><stop offset="1" stop-color="#8f9bff" stop-opacity="0"/></radialGradient><circle cx="120" cy="120" r="110" fill="url(#w21z@@)"/><circle cx="60" cy="70" r="1.3" fill="#fff" opacity=".8"/><circle cx="92" cy="44" r="1.2" fill="#fff" opacity=".8"/><circle cx="140" cy="60" r="1.5" fill="#fff" opacity=".8"/><circle cx="184" cy="40" r="1.2" fill="#fff" opacity=".8"/><circle cx="204" cy="84" r="1.2" fill="#fff" opacity=".8"/><circle cx="44" cy="110" r="1" fill="#fff" opacity=".8"/><circle cx="160" cy="88" r="1" fill="#fff" opacity=".8"/><linearGradient id="e15a63e0@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#5a63e0"/><stop offset="1" stop-color="#3a40b4"/></linearGradient><path d="M0 156L44 116L64 134L112 78L150 126L176 104L240 158V240H0Z" fill="url(#e15a63e0@@)"/><path d="M112 78L118 98L108 112L122 134L112 160H172L150 126ZM176 104L180 118L172 130L182 160H230Z" fill="#1a1a6e" opacity=".32"/><path d="M112 78L127 97L118 93L113 101L106 93L97 97ZM176 104L188 114L180 112L176 118L170 111L165 113Z" fill="#eef0ff" opacity=".85"/><linearGradient id="e13a40b4@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#3a40b4"/><stop offset="1" stop-color="#272a86"/></linearGradient><path d="M0 176C60 164 130 184 240 168V240H0Z" fill="url(#e13a40b4@@)"/></g><ellipse cx="62" cy="214" rx="29.68" ry="4.664000000000001" fill="#0a0636" opacity=".34"/><g class="il-rise" style="--o:.1s;transform-box:fill-box;transform-origin:50% 100%"><g transform="translate(62 214) rotate(0) scale(1.06)"><defs><linearGradient id="q3@@" gradientUnits="userSpaceOnUse" x1="-28" y1="-74" x2="30" y2="-6"><stop offset="0" stop-color="#e3e6ff"/><stop offset="1" stop-color="#adb7ff"/></linearGradient><radialGradient id="h3@@" gradientUnits="userSpaceOnUse" cx="-9" cy="-60" r="40"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".34"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><clipPath id="r3@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z"/></clipPath></defs><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="#7d89f0"/><g clip-path="url(#r3@@)"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.30 -0.62) scale(0.9923)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.60 -1.24) scale(0.9846)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.90 -1.86) scale(0.9769)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.20 -2.48) scale(0.9692)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.50 -3.10) scale(0.9615)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.80 -3.72) scale(0.9538)" fill="url(#q3@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-2.10 -4.34) scale(0.9461)" fill="url(#q3@@)"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="url(#h3@@)"/></g><path d="M-20 -36.6q7 -9.5 14 0M2.6 -36.6q7 -9.5 14 0" fill="none" stroke="#241b85" stroke-width="3.6" stroke-linecap="round"/></g></g><ellipse cx="155" cy="203" rx="25" ry="4.400" fill="#0a0636" opacity=".22"/><g class="il-pop" style="--o:0.4s;--to:50% 100%"><g transform="translate(158 203) rotate(-5)"><defs><linearGradient id="ev@@" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfd6ff"/></linearGradient></defs><rect x="-46" y="-66" width="92" height="66" rx="15" fill="#7d89f0"/><rect x="-47" y="-68.5" width="92" height="66" rx="15" fill="url(#ev@@)"/><path d="M-39 -60L-7 -35Q0 -30 7 -35L38 -60" fill="none" stroke="#8b95f3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="41" cy="-6" r="19" fill="#0f7a5c"/><circle cx="40.3" cy="-7.3" r="18.6" fill="#2fbf93"/><path d="M32 -7l6 6L49 -13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g>' },
   addContact: { vb: '0 0 240 240', cls: 'il', b: '<defs><clipPath id="e8c@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(120 222) scale(2.600)"/></clipPath><linearGradient id="e8s@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141556"/><stop offset=".42" stop-color="#3036b0"/><stop offset=".78" stop-color="#8089ff"/></linearGradient></defs><g clip-path="url(#e8c@@)"><rect width="240" height="240" fill="url(#e8s@@)"/><radialGradient id="w2kz@@"><stop offset="0" stop-color="#8f9bff" stop-opacity="0.5"/><stop offset=".45" stop-color="#8f9bff" stop-opacity="0.2"/><stop offset="1" stop-color="#8f9bff" stop-opacity="0"/></radialGradient><circle cx="120" cy="120" r="110" fill="url(#w2kz@@)"/><circle cx="60" cy="70" r="1.3" fill="#fff" opacity=".8"/><circle cx="92" cy="44" r="1.2" fill="#fff" opacity=".8"/><circle cx="140" cy="40" r="1.5" fill="#fff" opacity=".8"/><circle cx="184" cy="34" r="1.2" fill="#fff" opacity=".8"/><circle cx="208" cy="84" r="1.2" fill="#fff" opacity=".8"/><circle cx="44" cy="110" r="1" fill="#fff" opacity=".8"/><linearGradient id="e85a63e0@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#5a63e0"/><stop offset="1" stop-color="#3a40b4"/></linearGradient><path d="M0 156L44 116L64 134L112 78L150 126L176 104L240 158V240H0Z" fill="url(#e85a63e0@@)"/><path d="M112 78L118 98L108 112L122 134L112 160H172L150 126ZM176 104L180 118L172 130L182 160H230Z" fill="#1a1a6e" opacity=".32"/><path d="M112 78L127 97L118 93L113 101L106 93L97 97ZM176 104L188 114L180 112L176 118L170 111L165 113Z" fill="#eef0ff" opacity=".85"/><linearGradient id="e83a40b4@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#3a40b4"/><stop offset="1" stop-color="#272a86"/></linearGradient><path d="M0 176C60 164 130 184 240 168V240H0Z" fill="url(#e83a40b4@@)"/></g><g class="il-pop" style="--o:0.3s;--to:50% 100%"><g transform="translate(150 122) rotate(4) scale(1)"><linearGradient id="w3hz@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe2ff"/></linearGradient><clipPath id="w3iz@@"><path d="M-28 -54H28A26 26 0 0 1 54 -28V28A26 26 0 0 1 28 54H-28A26 26 0 0 1 -54 28V-28A26 26 0 0 1 -28 -54Z"/></clipPath><path d="M-28 -54H28A26 26 0 0 1 54 -28V28A26 26 0 0 1 28 54H-28A26 26 0 0 1 -54 28V-28A26 26 0 0 1 -28 -54Z" fill="#a5adf2"/><g clip-path="url(#w3iz@@)"><path d="M-28 -54H28A26 26 0 0 1 54 -28V28A26 26 0 0 1 28 54H-28A26 26 0 0 1 -54 28V-28A26 26 0 0 1 -28 -54Z" transform="translate(-0.5 -1.4)" fill="url(#w3hz@@)" opacity=".42"/><path d="M-28 -54H28A26 26 0 0 1 54 -28V28A26 26 0 0 1 28 54H-28A26 26 0 0 1 -54 28V-28A26 26 0 0 1 -28 -54Z" transform="translate(-1 -2.8)" fill="url(#w3hz@@)" opacity=".42"/><path d="M-28 -54H28A26 26 0 0 1 54 -28V28A26 26 0 0 1 28 54H-28A26 26 0 0 1 -54 28V-28A26 26 0 0 1 -28 -54Z" transform="translate(-1.5 -4.2)" fill="url(#w3hz@@)" opacity=".42"/><path d="M-28 -54H28A26 26 0 0 1 54 -28V28A26 26 0 0 1 28 54H-28A26 26 0 0 1 -54 28V-28A26 26 0 0 1 -28 -54Z" transform="translate(-2 -5.6)" fill="url(#w3hz@@)" opacity=".42"/><path d="M-28 -54H28A26 26 0 0 1 54 -28V28A26 26 0 0 1 28 54H-28A26 26 0 0 1 -54 28V-28A26 26 0 0 1 -28 -54Z" transform="translate(-2.4 -7)" fill="url(#w3hz@@)"/></g><g fill="#4b4fd6" transform="scale(1.62)"><path fill-rule="evenodd" d="M-17.5 -22H-10.5A4.5 4.5 0 0 1 -6 -17.5V-10.5A4.5 4.5 0 0 1 -10.5 -6H-17.5A4.5 4.5 0 0 1 -22 -10.5V-17.5A4.5 4.5 0 0 1 -17.5 -22ZM-16 -18H-12A2 2 0 0 1 -10 -16V-12A2 2 0 0 1 -12 -10H-16A2 2 0 0 1 -18 -12V-16A2 2 0 0 1 -16 -18Z"/><path fill-rule="evenodd" d="M10.5 -22H17.5A4.5 4.5 0 0 1 22 -17.5V-10.5A4.5 4.5 0 0 1 17.5 -6H10.5A4.5 4.5 0 0 1 6 -10.5V-17.5A4.5 4.5 0 0 1 10.5 -22ZM12 -18H16A2 2 0 0 1 18 -16V-12A2 2 0 0 1 16 -10H12A2 2 0 0 1 10 -12V-16A2 2 0 0 1 12 -18Z"/><path fill-rule="evenodd" d="M-17.5 6H-10.5A4.5 4.5 0 0 1 -6 10.5V17.5A4.5 4.5 0 0 1 -10.5 22H-17.5A4.5 4.5 0 0 1 -22 17.5V10.5A4.5 4.5 0 0 1 -17.5 6ZM-16 10H-12A2 2 0 0 1 -10 12V16A2 2 0 0 1 -12 18H-16A2 2 0 0 1 -18 16V12A2 2 0 0 1 -16 10Z"/><rect x="6" y="6" width="6.500" height="6.500" rx="2"/><rect x="15.500" y="6" width="6.500" height="6.500" rx="2"/><rect x="6" y="15.500" width="6.500" height="6.500" rx="2"/><rect x="15.500" y="15.500" width="6.500" height="6.500" rx="2"/></g></g></g><g class="il-pop" style="--o:0.5s;--to:50% 100%"><g transform="translate(202 172) rotate(0) scale(1)"><linearGradient id="w3jz@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#f0508c"/></linearGradient><clipPath id="w3kz@@"><path d="M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z"/></clipPath><path d="M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z" fill="#b72a66"/><g clip-path="url(#w3kz@@)"><path d="M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z" transform="translate(-0.2 -0.7)" fill="url(#w3jz@@)" opacity=".42"/><path d="M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z" transform="translate(-0.5 -1.4)" fill="url(#w3jz@@)" opacity=".42"/><path d="M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z" transform="translate(-0.7 -2.1)" fill="url(#w3jz@@)" opacity=".42"/><path d="M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z" transform="translate(-1 -2.8)" fill="url(#w3jz@@)" opacity=".42"/><path d="M-22 0A22 22 0 1 1 22 0A22 22 0 1 1 -22 0Z" transform="translate(-1.2 -3.5)" fill="url(#w3jz@@)"/></g><g fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" transform="scale(1.5714285714285714)"><path stroke-width="3.200" d="M0 -6V6M-6 0H6"/></g></g></g><ellipse cx="62" cy="214" rx="28.560000000000002" ry="4.488" fill="#0a0636" opacity=".34"/><g class="il-rise" style="--o:.1s;transform-box:fill-box;transform-origin:50% 100%"><g transform="translate(62 214) rotate(0) scale(1.02)"><defs><linearGradient id="q9@@" gradientUnits="userSpaceOnUse" x1="-28" y1="-74" x2="30" y2="-6"><stop offset="0" stop-color="#e3e6ff"/><stop offset="1" stop-color="#adb7ff"/></linearGradient><radialGradient id="h9@@" gradientUnits="userSpaceOnUse" cx="-9" cy="-60" r="40"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".34"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><clipPath id="r9@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z"/></clipPath></defs><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="#7d89f0"/><g clip-path="url(#r9@@)"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.30 -0.62) scale(0.9923)" fill="url(#q9@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.60 -1.24) scale(0.9846)" fill="url(#q9@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.90 -1.86) scale(0.9769)" fill="url(#q9@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.20 -2.48) scale(0.9692)" fill="url(#q9@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.50 -3.10) scale(0.9615)" fill="url(#q9@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.80 -3.72) scale(0.9538)" fill="url(#q9@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-2.10 -4.34) scale(0.9461)" fill="url(#q9@@)"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="url(#h9@@)"/></g><ellipse cx="-8" cy="-44" rx="6.5" ry="9.2" fill="#241b85"/><circle cx="-9.8" cy="-47.6" r="2.4" fill="#fff"/><ellipse cx="14.6" cy="-44" rx="6.5" ry="9.2" fill="#241b85"/><circle cx="12.799999999999999" cy="-47.6" r="2.4" fill="#fff"/></g></g>' },
   appsEmpty: { vb: '0 0 240 240', cls: 'il', b: '<defs><clipPath id="e2c@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(120 222) scale(2.600)"/></clipPath><linearGradient id="e2s@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a9e"/><stop offset=".42" stop-color="#3f78ea"/><stop offset=".78" stop-color="#a4d6ff"/></linearGradient></defs><g clip-path="url(#e2c@@)"><rect width="240" height="240" fill="url(#e2s@@)"/><radialGradient id="w22z@@"><stop offset="0" stop-color="#d8efff" stop-opacity="0.6"/><stop offset=".45" stop-color="#d8efff" stop-opacity="0.24"/><stop offset="1" stop-color="#d8efff" stop-opacity="0"/></radialGradient><circle cx="130" cy="120" r="110" fill="url(#w22z@@)"/><g transform="translate(56 84) scale(0.62)" fill="#fff" opacity="0.75"><path d="M-46 14A13 13 0 0 1 -40 -11A20 20 0 0 1 -6 -21A16 16 0 0 1 20 -12A13.500 13.500 0 0 1 46 1A7 7 0 0 1 42 14Z"/></g><g transform="translate(196 60) scale(0.5)" fill="#fff" opacity="0.6"><path d="M-46 14A13 13 0 0 1 -40 -11A20 20 0 0 1 -6 -21A16 16 0 0 1 20 -12A13.500 13.500 0 0 1 46 1A7 7 0 0 1 42 14Z"/></g><linearGradient id="e27ba2f8@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#7ba2f8"/><stop offset="1" stop-color="#4a74e4"/></linearGradient><path d="M0 150C20 128 56 126 78 146C98 118 142 118 160 144C180 126 214 126 240 148V240H0Z" fill="url(#e27ba2f8@@)"/><linearGradient id="e24a74e4@@" gradientUnits="userSpaceOnUse" x1="0" y1="110" x2="0" y2="225"><stop offset="0" stop-color="#4a74e4"/><stop offset="1" stop-color="#3150bf"/></linearGradient><path d="M0 180C60 166 140 186 240 172V240H0Z" fill="url(#e24a74e4@@)"/></g><g class="il-pop" style="--o:0.3s;--to:50% 100%"><g transform="translate(166 186) rotate(0) scale(1)"><linearGradient id="w25z@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#7f8cff"/><stop offset="1" stop-color="#5a5cf0"/></linearGradient><clipPath id="w26z@@"><path d="M-12.18 -29H12.18A16.82 16.82 0 0 1 29 -12.18V12.18A16.82 16.82 0 0 1 12.18 29H-12.18A16.82 16.82 0 0 1 -29 12.18V-12.18A16.82 16.82 0 0 1 -12.18 -29Z"/></clipPath><path d="M-12.18 -29H12.18A16.82 16.82 0 0 1 29 -12.18V12.18A16.82 16.82 0 0 1 12.18 29H-12.18A16.82 16.82 0 0 1 -29 12.18V-12.18A16.82 16.82 0 0 1 -12.18 -29Z" fill="#3a36b8"/><g clip-path="url(#w26z@@)"><path d="M-12.18 -29H12.18A16.82 16.82 0 0 1 29 -12.18V12.18A16.82 16.82 0 0 1 12.18 29H-12.18A16.82 16.82 0 0 1 -29 12.18V-12.18A16.82 16.82 0 0 1 -12.18 -29Z" transform="translate(-0.3 -1)" fill="url(#w25z@@)" opacity=".42"/><path d="M-12.18 -29H12.18A16.82 16.82 0 0 1 29 -12.18V12.18A16.82 16.82 0 0 1 12.18 29H-12.18A16.82 16.82 0 0 1 -29 12.18V-12.18A16.82 16.82 0 0 1 -12.18 -29Z" transform="translate(-0.7 -2)" fill="url(#w25z@@)" opacity=".42"/><path d="M-12.18 -29H12.18A16.82 16.82 0 0 1 29 -12.18V12.18A16.82 16.82 0 0 1 12.18 29H-12.18A16.82 16.82 0 0 1 -29 12.18V-12.18A16.82 16.82 0 0 1 -12.18 -29Z" transform="translate(-1.1 -3)" fill="url(#w25z@@)" opacity=".42"/><path d="M-12.18 -29H12.18A16.82 16.82 0 0 1 29 -12.18V12.18A16.82 16.82 0 0 1 12.18 29H-12.18A16.82 16.82 0 0 1 -29 12.18V-12.18A16.82 16.82 0 0 1 -12.18 -29Z" transform="translate(-1.4 -4)" fill="url(#w25z@@)" opacity=".42"/><path d="M-12.18 -29H12.18A16.82 16.82 0 0 1 29 -12.18V12.18A16.82 16.82 0 0 1 12.18 29H-12.18A16.82 16.82 0 0 1 -29 12.18V-12.18A16.82 16.82 0 0 1 -12.18 -29Z" transform="translate(-1.8 -5)" fill="url(#w25z@@)"/></g><g transform="translate(-.8 -2) scale(1.3)" fill="#fff" style="--k2:#5a5cf0"><rect x="-11" y="-11" width="9.6" height="9.6" rx="2.8"/><rect x="1.4" y="-11" width="9.6" height="9.6" rx="2.8"/><rect x="-11" y="1.4" width="9.6" height="9.6" rx="2.8"/><rect x="1.4" y="1.4" width="9.6" height="9.6" rx="2.8" opacity=".65"/></g></g></g><g class="il-pop" style="--o:0.45s;--to:50% 100%"><g transform="translate(158 124) rotate(-7) scale(1)"><linearGradient id="w27z@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#f0508c"/></linearGradient><clipPath id="w28z@@"><path d="M-10.920000000000002 -26H10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 26 -10.920000000000002V10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 10.920000000000002 26H-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -26 10.920000000000002V-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -10.920000000000002 -26Z"/></clipPath><path d="M-10.920000000000002 -26H10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 26 -10.920000000000002V10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 10.920000000000002 26H-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -26 10.920000000000002V-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -10.920000000000002 -26Z" fill="#b72a66"/><g clip-path="url(#w28z@@)"><path d="M-10.920000000000002 -26H10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 26 -10.920000000000002V10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 10.920000000000002 26H-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -26 10.920000000000002V-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -10.920000000000002 -26Z" transform="translate(-0.3 -1)" fill="url(#w27z@@)" opacity=".42"/><path d="M-10.920000000000002 -26H10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 26 -10.920000000000002V10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 10.920000000000002 26H-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -26 10.920000000000002V-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -10.920000000000002 -26Z" transform="translate(-0.7 -2)" fill="url(#w27z@@)" opacity=".42"/><path d="M-10.920000000000002 -26H10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 26 -10.920000000000002V10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 10.920000000000002 26H-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -26 10.920000000000002V-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -10.920000000000002 -26Z" transform="translate(-1.1 -3)" fill="url(#w27z@@)" opacity=".42"/><path d="M-10.920000000000002 -26H10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 26 -10.920000000000002V10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 10.920000000000002 26H-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -26 10.920000000000002V-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -10.920000000000002 -26Z" transform="translate(-1.4 -4)" fill="url(#w27z@@)" opacity=".42"/><path d="M-10.920000000000002 -26H10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 26 -10.920000000000002V10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 10.920000000000002 26H-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -26 10.920000000000002V-10.920000000000002A15.079999999999998 15.079999999999998 0 0 1 -10.920000000000002 -26Z" transform="translate(-1.8 -5)" fill="url(#w27z@@)"/></g><g transform="translate(-.8 -2) scale(1.2)" fill="#fff" style="--k2:#f0508c"><path d="M-7 -7H7A7.5 7.5 0 0 1 14.4 1.6L13.6 6A4 4 0 0 1 6.6 7.6L4.8 5.2H-4.8L-6.6 7.6A4 4 0 0 1 -13.6 6L-14.4 1.6A7.5 7.5 0 0 1 -7 -7Z"/><path d="M-7.6 -4V2M-10.6 -1H-4.6" stroke="var(--k2)" stroke-width="2.2" stroke-linecap="round"/><circle cx="5.4" cy=".8" r="1.7" fill="var(--k2)"/><circle cx="9" cy="-2.8" r="1.7" fill="var(--k2)"/></g></g></g><g class="il-pop" style="--o:0.6s;--to:50% 100%"><g transform="translate(173 70) rotate(8) scale(1)"><linearGradient id="w29z@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#8ff0e0"/><stop offset="1" stop-color="#22b8b0"/></linearGradient><clipPath id="w2az@@"><path d="M-9.24 -22H9.24A12.76 12.76 0 0 1 22 -9.24V9.24A12.76 12.76 0 0 1 9.24 22H-9.24A12.76 12.76 0 0 1 -22 9.24V-9.24A12.76 12.76 0 0 1 -9.24 -22Z"/></clipPath><path d="M-9.24 -22H9.24A12.76 12.76 0 0 1 22 -9.24V9.24A12.76 12.76 0 0 1 9.24 22H-9.24A12.76 12.76 0 0 1 -22 9.24V-9.24A12.76 12.76 0 0 1 -9.24 -22Z" fill="#0f7f86"/><g clip-path="url(#w2az@@)"><path d="M-9.24 -22H9.24A12.76 12.76 0 0 1 22 -9.24V9.24A12.76 12.76 0 0 1 9.24 22H-9.24A12.76 12.76 0 0 1 -22 9.24V-9.24A12.76 12.76 0 0 1 -9.24 -22Z" transform="translate(-0.3 -1)" fill="url(#w29z@@)" opacity=".42"/><path d="M-9.24 -22H9.24A12.76 12.76 0 0 1 22 -9.24V9.24A12.76 12.76 0 0 1 9.24 22H-9.24A12.76 12.76 0 0 1 -22 9.24V-9.24A12.76 12.76 0 0 1 -9.24 -22Z" transform="translate(-0.7 -2)" fill="url(#w29z@@)" opacity=".42"/><path d="M-9.24 -22H9.24A12.76 12.76 0 0 1 22 -9.24V9.24A12.76 12.76 0 0 1 9.24 22H-9.24A12.76 12.76 0 0 1 -22 9.24V-9.24A12.76 12.76 0 0 1 -9.24 -22Z" transform="translate(-1.1 -3)" fill="url(#w29z@@)" opacity=".42"/><path d="M-9.24 -22H9.24A12.76 12.76 0 0 1 22 -9.24V9.24A12.76 12.76 0 0 1 9.24 22H-9.24A12.76 12.76 0 0 1 -22 9.24V-9.24A12.76 12.76 0 0 1 -9.24 -22Z" transform="translate(-1.4 -4)" fill="url(#w29z@@)" opacity=".42"/><path d="M-9.24 -22H9.24A12.76 12.76 0 0 1 22 -9.24V9.24A12.76 12.76 0 0 1 9.24 22H-9.24A12.76 12.76 0 0 1 -22 9.24V-9.24A12.76 12.76 0 0 1 -9.24 -22Z" transform="translate(-1.8 -5)" fill="url(#w29z@@)"/></g><g transform="translate(-.8 -2) scale(1)" fill="#fff" style="--k2:#22b8b0"><path d="M-5 9.5V-9L10 -12V6.500" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><ellipse cx="-8.4" cy="9.6" rx="4.4" ry="3.6"/><ellipse cx="6.6" cy="6.6" rx="4.4" ry="3.6"/></g></g></g><ellipse cx="72" cy="214" rx="29.68" ry="4.664000000000001" fill="#0a0636" opacity=".34"/><g class="il-rise" style="--o:.1s;transform-box:fill-box;transform-origin:50% 100%"><g transform="translate(72 214) rotate(0) scale(1.06)"><defs><linearGradient id="q4@@" gradientUnits="userSpaceOnUse" x1="-28" y1="-74" x2="30" y2="-6"><stop offset="0" stop-color="#e3e6ff"/><stop offset="1" stop-color="#adb7ff"/></linearGradient><radialGradient id="h4@@" gradientUnits="userSpaceOnUse" cx="-9" cy="-60" r="40"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".34"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><clipPath id="r4@@"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z"/></clipPath></defs><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="#7d89f0"/><g clip-path="url(#r4@@)"><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.30 -0.62) scale(0.9923)" fill="url(#q4@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.60 -1.24) scale(0.9846)" fill="url(#q4@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-0.90 -1.86) scale(0.9769)" fill="url(#q4@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.20 -2.48) scale(0.9692)" fill="url(#q4@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.50 -3.10) scale(0.9615)" fill="url(#q4@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-1.80 -3.72) scale(0.9538)" fill="url(#q4@@)" opacity=".34"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" transform="translate(-2.10 -4.34) scale(0.9461)" fill="url(#q4@@)"/><path d="M0 -80H29.2C38.7 -80 40 -78.7 40 -69.2V-40A40 40 0 1 1 0 -80Z" fill="url(#h4@@)"/></g><path d="M-20 -36.6q7 -9.5 14 0" fill="none" stroke="#241b85" stroke-width="3.6" stroke-linecap="round"/><path d="M2.5999999999999996 -36.6q7 -9.5 14 0" fill="none" stroke="#241b85" stroke-width="3.6" stroke-linecap="round"/></g></g>' },
   explore: { vb: '0 0 190 100', cls: 'il', par: 'xMaxYMax meet', b: '<g transform="translate(28 0)"><rect class="exl-c" style="--t:9.5s;--d:0.2s;--r:160deg;--dx:-10px" x="-3.5" y="-1.7" width="7.0" height="3.4" rx="1.4" fill="#9fb4ff" fill-opacity="0.38"/></g><g transform="translate(70 0)"><rect class="exl-c" style="--t:11.5s;--d:2.6s;--r:-140deg;--dx:-14px" x="-3.1" y="-1.5" width="6.3" height="3.1" rx="1.2" fill="#e9ecff" fill-opacity="0.3"/></g><g transform="translate(112 0)"><rect class="exl-c" style="--t:8.5s;--d:4.4s;--r:200deg;--dx:-8px" x="-3.9" y="-1.9" width="7.7" height="3.7" rx="1.5" fill="#9fb4ff" fill-opacity="0.45"/></g><g transform="translate(150 0)"><rect class="exl-c" style="--t:10.5s;--d:1.4s;--r:-180deg;--dx:-12px" x="-3.5" y="-1.7" width="7.0" height="3.4" rx="1.4" fill="#e9ecff" fill-opacity="0.7"/></g><g transform="translate(176 0)"><rect class="exl-c" style="--t:12.5s;--d:6.2s;--r:150deg;--dx:-16px" x="-3.0" y="-1.4" width="6.0" height="2.9" rx="1.2" fill="#9fb4ff" fill-opacity="0.32"/></g><g transform="translate(54 0)"><rect class="exl-c" style="--t:13s;--d:7.8s;--r:-120deg;--dx:-6px" x="-3.1" y="-1.5" width="6.3" height="3.1" rx="1.2" fill="#9fb4ff" fill-opacity="0.28"/></g><g transform="translate(188.91 173.53)"><g data-il-explore="f3"><g class="il-explore-fan" style="--r:30deg;--d:0s"><path d="M-7.79 -104.71C1.31 -82.19 6.39 -71.07 2.51 -61.92C-1.37 -52.78 -12.9 -48.71 -35.42 -39.62C-57.94 -30.52 -69.06 -25.43 -78.2 -29.31C-87.34 -33.19 -91.41 -44.73 -100.51 -67.25C-109.61 -89.76 -114.69 -100.89 -110.81 -110.03C-106.93 -119.17 -95.4 -123.24 -72.88 -132.33C-50.36 -141.43 -39.24 -146.52 -30.1 -142.64C-20.96 -138.76 -16.89 -127.22 -7.79 -104.71Z" fill="var(--il-explore-t1)"/></g></g><g data-il-explore="f2"><g class="il-explore-fan" style="--r:20deg;--d:0.05s"><path d="M10.51 -104.47C15.56 -80.71 18.64 -68.88 13.23 -60.55C7.82 -52.22 -4.25 -50.21 -28 -45.16C-51.76 -40.12 -63.59 -37.04 -71.92 -42.45C-80.25 -47.86 -82.26 -59.92 -87.31 -83.68C-92.35 -107.43 -95.43 -119.27 -90.02 -127.6C-84.61 -135.93 -72.55 -137.93 -48.79 -142.98C-25.04 -148.03 -13.2 -151.11 -4.87 -145.7C3.46 -140.29 5.46 -128.22 10.51 -104.47Z" fill="var(--il-explore-t2)"/></g></g><g data-il-explore="f1"><g class="il-explore-fan" style="--r:10deg;--d:0.1s"><path d="M28.49 -101.06C29.34 -76.78 30.31 -64.59 23.54 -57.33C16.77 -50.07 4.54 -50.19 -19.73 -49.34C-44.01 -48.49 -56.2 -47.52 -63.46 -54.29C-70.72 -61.06 -70.6 -73.29 -71.45 -97.57C-72.3 -121.84 -73.27 -134.03 -66.5 -141.29C-59.73 -148.56 -47.5 -148.43 -23.22 -149.28C1.05 -150.13 13.24 -151.1 20.5 -144.33C27.77 -137.56 27.64 -125.33 28.49 -101.06Z" fill="var(--il-explore-t3)"/></g></g><g data-il-explore="f0"><g class="il-explore-fan" style="--r:0deg;--d:0.15s"><path d="M45.61 -94.57C42.23 -70.52 41.07 -58.35 33.14 -52.37C25.21 -46.39 13.18 -48.64 -10.87 -52.02C-34.92 -55.4 -47.09 -56.55 -53.07 -64.49C-59.05 -72.42 -56.8 -84.44 -53.42 -108.49C-50.04 -132.54 -48.89 -144.72 -40.95 -150.69C-33.02 -156.67 -21 -154.43 3.05 -151.05C27.1 -147.67 39.28 -146.51 45.25 -138.58C51.23 -130.65 48.99 -118.62 45.61 -94.57Z" fill="var(--il-explore-hero)"/><g transform="translate(-27.5 -112) rotate(8) scale(1.5)"><path transform="translate(0 .8)" d="M-7.6 -9.6h5.2a2 2 0 0 1 2 2v5.2a2 2 0 0 1 -2 2h-5.2a2 2 0 0 1 -2 -2v-5.2a2 2 0 0 1 2 -2ZM-7.6 .4h5.2a2 2 0 0 1 2 2v5.2a2 2 0 0 1 -2 2h-5.2a2 2 0 0 1 -2 -2v-5.2a2 2 0 0 1 2 -2ZM2.4 .4h5.2a2 2 0 0 1 2 2v5.2a2 2 0 0 1 -2 2h-5.2a2 2 0 0 1 -2 -2v-5.2a2 2 0 0 1 2 -2ZM5 -9.6a1.3 1.3 0 0 1 1.3 1.3v1.8h1.8a1.3 1.3 0 0 1 0 2.6h-1.8v1.8a1.3 1.3 0 0 1 -2.6 0v-1.8h-1.8a1.3 1.3 0 0 1 0 -2.6h1.8v-1.8a1.3 1.3 0 0 1 1.3 -1.3Z" fill="#fff" fill-opacity=".22"/><path d="M-7.6 -9.6h5.2a2 2 0 0 1 2 2v5.2a2 2 0 0 1 -2 2h-5.2a2 2 0 0 1 -2 -2v-5.2a2 2 0 0 1 2 -2ZM-7.6 .4h5.2a2 2 0 0 1 2 2v5.2a2 2 0 0 1 -2 2h-5.2a2 2 0 0 1 -2 -2v-5.2a2 2 0 0 1 2 -2ZM2.4 .4h5.2a2 2 0 0 1 2 2v5.2a2 2 0 0 1 -2 2h-5.2a2 2 0 0 1 -2 -2v-5.2a2 2 0 0 1 2 -2ZM5 -9.6a1.3 1.3 0 0 1 1.3 1.3v1.8h1.8a1.3 1.3 0 0 1 0 2.6h-1.8v1.8a1.3 1.3 0 0 1 -2.6 0v-1.8h-1.8a1.3 1.3 0 0 1 0 -2.6h1.8v-1.8a1.3 1.3 0 0 1 1.3 -1.3Z" fill="var(--il-explore-glyph)"/></g></g></g></g>' },
@@ -3633,6 +3635,7 @@ function illoWelcome4(o = {}) { return buildIllo('welcome4', o.className); }
 function illoRestore(o = {}) { return buildIllo('restore', o.className); }
 function illoChatsEmpty(o = {}) { return buildIllo('chatsEmpty', o.className); }
 function illoContactsEmpty(o = {}) { return buildIllo('contactsEmpty', o.className); }
+function illoDeclinedEmpty(o = {}) { return buildIllo('declinedEmpty', o.className); }
 function illoAddContact(o = {}) { return buildIllo('addContact', o.className); }
 function illoAppsEmpty(o = {}) { return buildIllo('appsEmpty', o.className); }
 function illoExplore(o = {}) { return buildIllo('explore', o.className); }
@@ -3697,7 +3700,7 @@ const IL_LEGACY = {
 /* ★ S11 A2 (#1263, R2-m5): the SYMBOLIC names hosts pass — the art table's own keys. */
 const IL_BY_NAME = {
   welcome1: illoWelcome1, welcome2: illoWelcome2, welcome3: illoWelcome3, welcome4: illoWelcome4,
-  restore: illoRestore, chatsEmpty: illoChatsEmpty, contactsEmpty: illoContactsEmpty, addContact: illoAddContact,
+  restore: illoRestore, chatsEmpty: illoChatsEmpty, contactsEmpty: illoContactsEmpty, declinedEmpty: illoDeclinedEmpty, addContact: illoAddContact,
   appsEmpty: illoAppsEmpty, explore: illoExplore, backup: illoBackup, rating: illoRating, walletEmpty: illoWalletEmpty,
   walletEmptyA: illoWalletEmptyA, walletEmptyB: illoWalletEmptyB,   // ★ S14 (#1290)
 };
@@ -5493,6 +5496,80 @@ function createSheet({
 
 function openSheet(el) { openOverlay(el); }
 function closeSheet(el, opts) { dismissOverlay(el, opts); }   // ★ S19 F2: opts = { instant }
+
+/* ---- src/components/soft-sheet.js ---- */
+/**
+ * c-soft-sheet — the look of the address sheet and of the payment sheets: a soft field of colour at the top that fades out, a
+ * round close button, one scroll region, and the buttons at the bottom, which stay in view. It is a createSheet: focus, Esc,
+ * Back, the scrim, the insets of the phone and the dialog of a computer are those of every sheet. The look hangs on the class
+ * `c-sheet--soft`; a sheet without it has none of these rules.
+ *
+ * openSoftSheet({ label, content, actions, look, host, strings, onDismiss }) → the open sheet
+ *   label   — the name of the dialog for a screen reader; the visible headline is part of `content`
+ *   content — the node of the scroll region
+ *   actions — the buttons at the bottom (none: no bar)
+ *   look    — 'tall' (nearly the whole height of a phone, a high field) · 'field' (as high as its content, a low field) ·
+ *             'plain' (no field)
+ */
+
+
+
+
+function openSoftSheet({ label = '', content, actions = [], look = 'field', host, strings = getStrings(), onDismiss } = {}) {
+  const scroll = sheetPart('div', 'c-soft-sheet__scroll u-scroll');
+  scroll.tabIndex = 0;                       // the arrow keys scroll it
+  scroll.setAttribute('role', 'group');
+  scroll.setAttribute('aria-label', label);
+  scroll.append(content);
+  const parts = document.createDocumentFragment();
+  parts.append(scroll);
+  if (actions.length) {
+    const bar = sheetPart('div', 'c-soft-sheet__actions');
+    bar.append(...actions);
+    parts.append(bar);
+  }
+
+  const sheet = createSheet({ content: parts, host, strings, onDismiss });
+  sheet.classList.add('c-sheet--soft');
+  sheet.dataset.look = look;
+  sheet.setAttribute('aria-label', label);
+
+  /* The close button is first in the document, so it is the first stop of the Tab key, where the eye finds it too. */
+  const close = sheetPart('button', 'c-soft-sheet__close');
+  close.type = 'button';
+  close.setAttribute('aria-label', strings.close || 'Close');
+  close.append(icon('x', { size: 20 }));
+  close.addEventListener('click', () => closeSheet(sheet));
+  sheet.prepend(close);
+  if (look !== 'plain') {
+    const field = sheetPart('div', 'c-soft-sheet__field');
+    field.setAttribute('aria-hidden', 'true');
+    sheet.prepend(field);
+  }
+  openSheet(sheet);
+  return sheet;
+}
+
+/** One element with its class and its text. */
+function sheetPart(tag, cls, text = '') {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text) n.textContent = text;
+  return n;
+}
+
+/** The nodes of a text that is cut in the middle ("abc…xyz"): a narrow place breaks the line at the dots, not inside an end. */
+function cutAtDots(text) {
+  const at = text.indexOf('…') + 1;
+  return at ? [text.slice(0, at), document.createElement('wbr'), text.slice(at)] : [text];
+}
+
+/** The line that a screen reader hears when something was copied: a changed label of the focused button is not announced. */
+function createSheetStatus() {
+  const live = sheetPart('p', 'c-soft-sheet__status');
+  live.setAttribute('role', 'status');
+  return live;
+}
 
 /* ---- src/components/modal.js ---- */
 /**
@@ -20716,8 +20793,7 @@ function setScanProgress(el, { current, target, origin, strings = getStrings() }
  *             name, contact?, address?, avatar?, timestamp, amount, fiat, fee? }
  *   status mirrors the legacy confirmation enum (true→confirmed / false→pending /
  *   error→failed / unknown). amount/fiat/fee arrive PRE-FORMATTED (#55/#77); rows
- *   render only when the field is present (data-honest — addPaymentActivity carries
- *   no fee today: §9 ask = extend the payload or a detail fetch). `contact:true` (or a
+ *   render only when the field is present. `contact:true` (or a
  *   name distinct from the address) personalizes the sheet with the deterministic
  *   avatar (Damir 2026-07-05).
  * state: { txs: [], filter: 'all'|'sent'|'received' }
@@ -20739,7 +20815,7 @@ function setScanProgress(el, { current, target, origin, strings = getStrings() }
  *   hero's Receive action opens (no new bridge verb). Omit it → no CTA.
  * setWalletFilter(listEl, state, filter, opts) — free fn (#44)
  * createWalletFilters(state, { listEl, host, strings, onExplorer }) → row
- * openTxSheet({ tx, host, strings, onExplorer }) / openMissingTxSheet({ host, strings, onExplorer })
+ * openTxSheet({ tx, host, strings, onExplorer, disclose }) / openMissingTxSheet({ host, strings, onExplorer, scan })
  */
 
 
@@ -21540,28 +21616,6 @@ function attachWalletScroll(scrollEl, { hero, tools, collapseAfter = 12, reveal 
 
 /* ————————————————————————— shared bits ————————————————————————— */
 
-/** Copy button with the member-sheet clipboard + check-morph pattern (audit #134①). */
-function copyButton(value, label, strings = getStrings()) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'c-txsheet__copy';
-  const idleLabel = (strings.copy || 'Copy') + ', ' + label;
-  btn.setAttribute('aria-label', idleLabel);
-  btn.append(icon('copy', { size: 16 }));
-  btn.addEventListener('click', () => copyText(String(value)).then((copied) => {
-    if (!copied) return;   // ★ #993: the ✓ only for a copy that happened (a no-op on iPhone/Mac showed it)
-    btn.textContent = '';
-    btn.append(icon('check', { size: 16 }));               // confirmation morph — no false toast
-    btn.setAttribute('aria-label', strings.txCopied || 'Copied');   // SRs hear the confirm
-    setTimeout(() => {
-      btn.textContent = '';
-      btn.append(icon('copy', { size: 16 }));
-      btn.setAttribute('aria-label', idleLabel);
-    }, 1400);
-  }));
-  return btn;
-}
-
 /** Latch a sheet-closing bridge intent so the exit transition can't re-fire it (#72④). */
 function latched(sheetRef, fn) {
   return (e) => {
@@ -21575,395 +21629,221 @@ function latched(sheetRef, fn) {
 }
 
 const STATUS_META = {
-  confirmed: { label: 'Confirmed', key: 'txConfirmed', type: 'success', glyph: 'checks' },
-  pending: { label: 'Pending', key: 'txPending', type: 'warning', glyph: 'clock-hour-10' },
-  failed: { label: 'Failed', key: 'txFailed', type: 'error', glyph: 'alert-square-rounded' },
-  unknown: { label: 'Unknown', key: 'txUnknown', type: 'info', glyph: 'hourglass-empty' },   // badge types: warning|error|info|success|accent (#54)
+  confirmed: { label: 'Confirmed', key: 'txConfirmed', glyph: 'checks' },
+  pending: { label: 'Pending', key: 'txPending', glyph: 'clock-hour-10' },
+  failed: { label: 'Failed', key: 'txFailed', glyph: 'alert-square-rounded' },
+  unknown: { label: 'Unknown', key: 'txUnknown', glyph: 'hourglass-empty' },
 };
 
-/* ————————————————————————— tx detail sheet (Damir: bottom sheet) ————————————————————————— */
+/* ————————————————————————— the details of a payment ————————————————————————— */
 
-function sheetRow(label, value) {
-  if (value == null || value === '') return null;
-  const r = document.createElement('div');
-  r.className = 'c-txsheet__row';
-  const l = document.createElement('span');
-  l.className = 'c-txsheet__rowlabel';
-  l.textContent = label;
-  const v = document.createElement('span');
-  v.className = 'c-txsheet__rowvalue';
-  v.textContent = String(value);
-  r.append(l, v);
+function txRow(label, value) {
+  const r = sheetPart('div', 'c-txsheet__row'), v = sheetPart('span', 'c-txsheet__rowvalue');
+  v.append(value);
+  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), v);
   return r;
 }
 
-let txSheetSeq = 0;   // unique ids for the N25 disclosure's aria-controls
+/* A row whose tap copies the whole value. It shows the value cut in the middle, on two lines in a narrow row; its title
+   holds all of it. It says "Copied" only when the copy worked; when it failed the whole value comes under the row, to select. */
+function txCopyRow(label, value, [head, tail], status, strings) {
+  const r = sheetPart('button', 'c-txsheet__row c-txsheet__row--copy');
+  r.type = 'button';
+  r.title = value;
+  const idle = (strings.copy || 'Copy') + ', ' + label;
+  r.setAttribute('aria-label', idle);
+  const v = sheetPart('span', 'c-txsheet__rowvalue'), g = sheetPart('span', 'c-txsheet__copyicon'), end = sheetPart('span', 'c-txsheet__rowend');
+  end.append(v, g);
+  const show = (nodes, glyph) => { v.replaceChildren(...nodes); g.replaceChildren(icon(glyph, { size: 18 })); };
+  const rest = () => {
+    show(cutAtDots(truncateAddressMiddle(value, head, tail)), 'copy');
+    delete r.dataset.copied;
+    r.style.minHeight = '';
+    r.setAttribute('aria-label', idle);
+    status.textContent = '';
+  };
+  rest();
+  r.append(sheetPart('span', 'c-txsheet__rowlabel', label), end);
+  let timer = null, whole = null;
+  r.addEventListener('click', () => copyText(value).then((copied) => {
+    clearTimeout(timer);
+    if (!copied) {
+      rest();
+      if (!whole) { whole = sheetPart('div', 'c-txsheet__whole'); r.after(whole); }
+      whole.replaceChildren(sheetPart('span', 'c-txsheet__fail', strings.sharedCopyFailed || 'Couldn’t copy'), sheetPart('span', 'c-txsheet__full', value));
+      status.textContent = strings.sharedCopyFailed || 'Couldn’t copy';
+      if (whole.scrollIntoView) whole.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (whole) { whole.remove(); whole = null; }
+    const done = strings.txCopied || 'Copied';
+    r.style.minHeight = r.offsetHeight + 'px';   // the short word must not make a row of two lines lower
+    show([done], 'check');
+    r.dataset.copied = '';
+    r.setAttribute('aria-label', done);
+    status.textContent = done;
+    timer = setTimeout(rest, 1400);
+  }));
+  return r;
+}
 
-function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true, showClose = true } = {}) {
+/* A row that is an action: "View on ixiscope", "See details". */
+function txActRow(label, glyph) {
+  const r = sheetPart('button', 'c-txsheet__row c-txsheet__row--act');
+  r.type = 'button';
+  r.append(sheetPart('span', '', label), icon(glyph, { size: 18 }));
+  return r;
+}
+
+let txSheetSeq = 0;   // a new id for each block of details
+
+/**
+ * openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet
+ *   disclose — false: the details stand open, without "See details" (the page of a payment, which takes the .c-txsheet out
+ *              of the sheet and shows it as its own card)
+ * A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of the amount and no
+ * address; then the sheet shows no unit, no fee and nobody's name.
+ */
+function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true } = {}) {
   const status = STATUS_META[tx.status] ? tx.status : 'unknown';
   const meta = STATUS_META[status];
-  const type = status !== 'confirmed' ? status : (tx.direction === 'in' ? 'received' : 'sent');
+  const incoming = tx.direction === 'in';
+  const type = status !== 'confirmed' ? status : (incoming ? 'received' : 'sent');
   const nick = realNick(tx.name, tx.address);
   const isContact = !!tx.contact || (!!nick && !!tx.address);
+  const amount = String(tx.amount || ''), known = /\d/.test(amount);   // a mask holds no digit
+  const minus = (text) => String(text).replace(/^-/, '\u2212');         // the minus sign of the list
 
-  const content = document.createElement('div');
-  content.className = 'c-txsheet';
+  const content = sheetPart('div', 'c-txsheet');
+  const live = createSheetStatus();
 
-  /* header — contact avatar personalizes when we know the counterparty (Damir #134);
-     otherwise the direction circle carries the identity slot */
-  const head = document.createElement('div');
-  head.className = 'c-txsheet__head';
+  /* the head: who, and how much */
+  const head = sheetPart('div', 'c-txsheet__head');
+  const arrow = () => icon(incoming ? 'arrow-down-left' : 'arrow-up-right', { size: isContact ? 16 : 28 });
   if (isContact) {
-    // B3: thread a real avatar when the bridge provides one (WalletSentPage
-    // addEntry carries the counterparty avatar path/data-URI; #204/X1 family —
-    // createAvatar's onerror degrades to the deterministic gradient).
-    head.append(createAvatar({ name: tx.name, address: tx.address, src: tx.avatar || null, size: 48 }));
+    const photo = createAvatar({ name: tx.name, address: tx.address, src: tx.avatar || null, size: 64 });
+    photo.classList.add('c-soft-sheet__photo');
+    const face = sheetPart('div', 'c-txsheet__face'), way = sheetPart('span', 'c-txsheet__way');
+    way.append(arrow());
+    face.append(photo, way);
+    face.setAttribute('aria-hidden', 'true');
+    head.append(face, sheetPart('p', 'c-soft-sheet__sub', incoming ? (strings.receivedFromLabel || 'Received from') : (strings.sentToLabel || 'Sent to')));
   } else {
-    const dir = document.createElement('span');
-    dir.className = 'c-txsheet__dir';
+    const dir = sheetPart('span', 'c-txsheet__dir');
     dir.dataset.type = type;
-    dir.append(icon(tx.direction === 'in' ? 'arrow-down-left' : 'arrow-up-right', { size: 24 }));
+    dir.append(arrow());
     head.append(dir);
   }
-  /* ★ B2 (#453, Damir on device): the header is TWO LINES, the chat-row grammar — a small
-     kicker over the counterparty — instead of one sentence that wrapped a 65-character
-     address across three lines. The kicker is body-sm/neutral-02; the name keeps the
-     label-lg the title already used, which is what makes the two read as one object.
-     With no counterparty there is nothing to put underneath, so it stays a single line. */
-  const htext = document.createElement('div');
-  htext.className = 'c-txsheet__headtext';
-  const title = document.createElement('h2');
-  title.className = 'c-txsheet__title';
-  if (isContact) {
-    const kicker = document.createElement('span');
-    kicker.className = 'c-txsheet__kicker';
-    kicker.textContent = tx.direction === 'in'
-      ? (strings.receivedFromLabel || 'Received from')
-      : (strings.sentToLabel || 'Sent to');
-    const who = document.createElement('span');
-    who.className = 'c-txsheet__who';
-    who.textContent = nick || truncateAddressMiddle(tx.address);
-    htext.append(kicker, title);
-    title.append(who);
-  } else {
-    title.textContent = tx.direction === 'in' ? (strings.received || 'Received') : (strings.sent || 'Sent');
-    htext.append(title);
-  }
-  head.append(htext);
+  head.append(sheetPart('h2', 'c-soft-sheet__name', isContact
+    ? (nick || truncateAddressMiddle(tx.address))
+    : (incoming ? (strings.received || 'Received') : (strings.sent || 'Sent'))));
+  const amt = sheetPart('p', 'c-txsheet__amount');
+  amt.dataset.type = type;
+  if (amount.length > 11) amt.dataset.long = '';   // smaller, so that a number stands on one line
+  amt.append(sheetPart('span', 'c-txsheet__amountvalue', minus(amount)));
+  if (known) amt.append(' ', sheetPart('span', 'c-txsheet__unit', 'IXI'));
+  head.append(amt);
+  if (tx.fiat) head.append(sheetPart('p', 'c-txsheet__fiat', minus(tx.fiat)));
   content.append(head);
 
-  /* ★★ #1040 (Damir 2026-09-29: "make it more premium or clear"): the RECEIPT layout —
-     identity, amount and status stacked on one centred axis (the head is a column now,
-     the CSS owns it). The amount carries its UNIT ("+0.05 IXI", the hero's grammar —
-     a bare number read like a count), and the status badge sits UNDER the amount as the
-     receipt's stamp instead of competing with the name in the header row. */
-  const amt = document.createElement('div');
-  amt.className = 'c-txsheet__amount';
-  amt.dataset.type = type;
-  const amtValue = document.createElement('span');
-  amtValue.className = 'c-txsheet__amountvalue';
-  amtValue.textContent = tx.amount || '';
-  amt.append(amtValue);
-  // the unit only rides a real number — a masked amount ("••••") stays bare, as on the hero
-  if (/\d/.test(String(tx.amount || ''))) {
-    const unit = document.createElement('span');
-    unit.className = 'c-txsheet__unit';
-    unit.textContent = 'IXI';   // the currency code — i18n-lint's ALLOW list covers it (never translated)
-    /* ★ #1041 (#46 r1, auditor B m4): a real SPACE between value and unit in the text, so a
-       reader (and anything reading textContent) gets "+0.05 IXI", not "+0.05IXI". In the flex
-       row the whitespace-only text node is not rendered; the gap does the spacing. */
-    amt.append(document.createTextNode(' '), unit);
-  }
-  content.append(amt);
-  if (tx.fiat) {
-    const fiat = document.createElement('div');
-    fiat.className = 'c-txsheet__fiat';
-    fiat.textContent = tx.fiat;
-    content.append(fiat);
-  }
-  const stamp = document.createElement('div');
-  stamp.className = 'c-txsheet__stamp';
-  stamp.append(createBadge({ label: strings[meta.key] || meta.label, type: meta.type, weight: 'tonal', icon: meta.glyph }));
-  content.append(stamp);
+  /* the card: the state and the date, and the details behind "See details" */
+  const card = sheetPart('div', 'c-txsheet__card');
+  const state = document.createDocumentFragment();
+  state.append(icon(meta.glyph, { size: 18 }), sheetPart('span', '', strings[meta.key] || meta.label));
+  const stateRow = txRow(strings.status || 'Status', state);
+  stateRow.dataset.status = status;
+  card.append(stateRow);
+  const when = tx.timeText || (tx.timestamp != null ? formatTxTimestamp(tx.timestamp) : '');
+  if (when) card.append(txRow(strings.date || 'Date', when));
 
-  /* ★ N25 (#443, Damir): everything below the amount is SECONDARY — the address, the
-     date, the fee and the transaction id — and it used to make the sheet a wall of
-     monospace the moment it opened. It now lives behind a "See details" disclosure so
-     the sheet answers the first question (how much, to whom, did it go through) in one
-     glance, and the forensic half is one tap away.
-     Status stays OUTSIDE the disclosure: it is the other half of "did it go through".
-     ★ #1040: it is the STAMP under the amount now, and the only place status appears. */
-  const details = document.createElement('div');
-  details.className = 'c-txsheet__details';
-  details.hidden = true;
-  /* ★ #1056 (Damir): the forensic half reads as ONE receipt CARD — address, date, fee and id on
-     a lifted surface, the Explorer action under the card (a tonal button on a tinted card read
-     muddy). `details` stays the disclosure container (the toggle and the pins address it). */
-  const card = document.createElement('div');
-  card.className = 'c-txsheet__card';
-  txSheetSeq += 1;
-  const detailsId = 'c-txsheet-details-' + txSheetSeq;
-
-  /* address — member-sheet addr-chip pattern (#99): FULL address, wrapping, working copy.
-     Labelled by WHOSE address it is (Damir #135): received → sender's, sent → recipient's. */
-  if (tx.address) {
-    const addrLabel = document.createElement('div');
-    addrLabel.className = 'c-txsheet__addrlabel';
-    addrLabel.textContent = tx.direction === 'in'
-      // #171: curly apostrophe — matches the dictionary-wide typographic ’ (was ASCII ')
-      ? (strings.senderAddress || 'Sender’s address')
-      : (strings.recipientAddress || 'Recipient’s address');
-    const addrRow = document.createElement('div');
-    addrRow.className = 'c-txsheet__addr';
-    const addr = document.createElement('span');
-    addr.className = 'c-txsheet__addrvalue';
-    /* ★ #1040 → #1050 (Damir, PR.7 on the premium walk): ONE continuous block. #1040 split the
-       address into groups of four with a CSS gap; copy stayed exact, but a reader took the gaps
-       for spaces and would retype them. Now the node holds ONE text node — the exact address —
-       in a monospace face, wrapping at any character (`word-break: break-all` in the CSS). The
-       copy button copies tx.address, unchanged. */
-    addr.textContent = String(tx.address);
-    addrRow.append(addr, copyButton(tx.address, addrLabel.textContent, strings));
-    card.append(addrLabel, addrRow);   // N25 · #1056: inside the card
+  const details = sheetPart('div', 'c-txsheet__details');
+  if (known && tx.fee) details.append(txRow(strings.fee || 'Fee', String(tx.fee)));
+  if (tx.address) details.append(txCopyRow(strings.address || 'Address', String(tx.address), [8, 6], live, strings));
+  if (tx.txid) details.append(txCopyRow(strings.txId || 'Transaction ID', String(tx.txid), [6, 8], live, strings));
+  if (onExplorer) {
+    const out = txActRow(strings.viewOnIxiScope || 'View on ixiscope', 'external-link');
+    out.addEventListener('click', latched(() => sheet, () => onExplorer(tx)));
+    details.append(out);
   }
+  if (details.childElementCount) card.append(details);
 
-  /* meta — rows render only when the bridge provided the field (data-honest).
-     History of the Status row: Damir #134 made it always render; D2 (#453) moved it into
-     the drawer; ★ #1040 removed it (below) — the badge stamp carries every status incl.
-     unknown (STATUS_META), so nothing it showed is lost. */
-  const metaBox = document.createElement('div');
-  metaBox.className = 'c-txsheet__meta';
-  /* ★ #1040 (Damir 2026-09-29): the Status ROW is gone. D2 moved it into the drawer so the
-     collapsed view did not say "Confirmed" twice — expanded, it still did (the badge sat
-     right above it). The stamp under the amount IS the status, on every host (the sheet
-     and the wallet_sent detail page both render it). */
-  const rows = [
-    // timeText = pre-formatted native-bridge time string (verbatim); timestamp = epoch (formatted)
-    sheetRow(strings.date || 'Date',
-      (tx.timeText != null && tx.timeText !== '') ? tx.timeText
-        : (tx.timestamp != null ? formatTxTimestamp(tx.timestamp) : '')),
-  ].filter(Boolean);
-  if (tx.fee != null && tx.fee !== '') {
-    // fee row carries an ⓘ that reveals a one-line explanation (Damir #135)
-    const feeRow = sheetRow(strings.fee || 'Fee', tx.fee);
-    const feeExplain = document.createElement('p');
-    feeExplain.className = 'c-txsheet__explain';
-    feeExplain.setAttribute('role', 'status');           // announced when filled (polite)
-    const feeInfo = document.createElement('button');
-    feeInfo.type = 'button';
-    feeInfo.className = 'c-txsheet__info u-hover';
-    feeInfo.setAttribute('aria-label', strings.whatsThisFee || 'What is this fee?');
-    feeInfo.setAttribute('aria-expanded', 'false');      // disclosure state for AT (audit n1)
-    feeInfo.append(icon('info-circle', { size: 14 }));
-    feeInfo.addEventListener('click', () => {
-      const open = !feeExplain.textContent;
-      feeExplain.textContent = open
-        ? (strings.feeExplain || 'Network fee, paid to the Ixian network for processing this transaction, not to Spixi.')
-        : '';
-      feeInfo.setAttribute('aria-expanded', String(open));
-    });
-    feeRow.querySelector('.c-txsheet__rowlabel').append(feeInfo);
-    feeRow.append(feeExplain);
-    feeRow.classList.add('c-txsheet__row--fee');
-    rows.push(feeRow);
-  }
-  if (tx.txid) {
-    /* ★ #1040 → #1041 (#46 r1, auditor B MAJOR-2): the tail is what a user checks against an
-       explorer, and the end-ellipsis hid it. The first cut put a fixed "10…8" STRING in the DOM
-       — which the row's own CSS ellipsis then cut AGAIN on a narrow phone, and which a reader
-       read (and a drag-select copied) as a truncated id. Now the FULL id stays in the DOM as
-       two spans: the head shrinks with an ellipsis, the last 8 characters never shrink. The
-       copy button copies the full id, unchanged. */
-    const idStr = String(tx.txid);
-    const idRow = sheetRow(strings.txId || 'Transaction ID', idStr);
-    const idVal = idRow.querySelector('.c-txsheet__rowvalue');
-    idVal.textContent = '';
-    idVal.classList.add('c-txsheet__rowvalue--id');
-    const idHead = document.createElement('span');
-    idHead.className = 'c-txsheet__idhead';
-    idHead.textContent = idStr.length > 8 ? idStr.slice(0, -8) : idStr;
-    idVal.append(idHead);
-    if (idStr.length > 8) {
-      const idTail = document.createElement('span');
-      idTail.className = 'c-txsheet__idtail';
-      idTail.textContent = idStr.slice(-8);
-      idVal.append(idTail);
-    }
-    idVal.title = idStr;
-    idRow.append(copyButton(tx.txid, strings.txId || 'Transaction ID', strings));
-    rows.push(idRow);
-  }
-  metaBox.append(...rows);
-  if (rows.length) card.append(metaBox);   // #1056: inside the card (an empty meta list adds nothing)
-  if (card.childElementCount) details.append(card);
-  /* #1056 (#46 r1 NIT): "is there anything to disclose" = the card has content OR there is an Explorer
-     action. The old test (details.children.length) became always-true once the card wrapper existed. */
-  const hasDetails = card.childElementCount > 0 || !!onExplorer;
-
-  /* N25 disclosure. Rendered only when there is something to disclose — a row with
-     no address, no date, no fee and no id would otherwise offer an empty drawer.
-     ★ Audit MINOR-8: `disclose:false` for a host whose whole PURPOSE is those fields.
-     wallet_sent.html is the transaction DETAIL page — hiding the detail behind a tap
-     there inverts the screen, and its #285 "Show amounts" reveal re-renders, which
-     would have collapsed the drawer again every time. */
-  if (hasDetails && !disclose) {
-    content.append(details);
-    details.hidden = false;
-  } else if (hasDetails) {
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'c-txsheet__disclose';
+  /* The details open above the row that opens them, and a bottom sheet grows upward, so the row stays under the finger and
+     a second tap closes what the first one opened. The price: Tab goes from that row out of the card, and the details are
+     reached with Shift and Tab. */
+  if (details.childElementCount && disclose) {
+    details.hidden = true;
+    details.id = 'c-txsheet-details-' + (++txSheetSeq);
+    const toggle = txActRow(strings.seeDetails || 'See details', 'chevron-down');
+    toggle.classList.add('c-txsheet__disclose');
     toggle.setAttribute('aria-expanded', 'false');
-    const tlabel = document.createElement('span');
-    tlabel.textContent = strings.seeDetails || 'See details';
-    const chev = icon('chevron-down', { size: 16 });   // ★ #1050: sized with the label-sm text (was 18 with label-lg)
-    chev.classList.add('c-txsheet__chev');
-    toggle.append(tlabel, chev);
-    toggle.setAttribute('aria-controls', detailsId);   // audit NIT-18
-    details.id = detailsId;
-    /* The details render ABOVE the toggle and a bottom sheet grows upward, so the toggle stays under the finger and a second
-       tap closes what the first one opened; at its height cap the sheet scrolls, and the scroller takes up the shift.
-       SCOPE: the mobile bottom sheet. The desktop centered dialog grows both ways, but no desktop production path opens this
-       with a toggle (desktop tx taps go to wallet_sent, disclose:false — every production row carries a txid; a txid-less row
-       would fall back here). TRADE-OFF, stated: the revealed content sits BEFORE the toggle in DOM order, so Tab from
-       "Hide details" goes to Close — the drawer is reached with Shift+Tab. A fixed tap target wins over the WAI order. */
+    toggle.setAttribute('aria-controls', details.id);
     toggle.addEventListener('click', () => {
       const open = toggle.getAttribute('aria-expanded') !== 'true';
       keepInPlace(toggle, () => unfold(details, open));
       toggle.setAttribute('aria-expanded', String(open));
-      if (open) toggle.dataset.open = ''; else delete toggle.dataset.open;
-      tlabel.textContent = open ? (strings.hideDetails || 'Hide details')
-                                : (strings.seeDetails || 'See details');
+      toggle.firstChild.textContent = open ? (strings.hideDetails || 'Hide details') : (strings.seeDetails || 'See details');
     });
-    content.append(details, toggle);   // ★ #1051: details ABOVE the toggle — the toggle never moves under the finger
+    card.append(toggle);
   }
+  content.append(card, live);
 
-  /* explorer — routes through the external-link confirm in the shell (onExplorer duty).
-     ★ #443 (Damir): this opens the TRANSACTION, so it says so. The old copy came from
-     the address-only verb the wallet tab used to have. */
-  /* ★ #1041 (Damir 2026-09-29: "remove View on Explorer when details are not open — too many
-     buttons"): the Explorer link is FORENSIC, so it lives WITH the forensic half — the last item
-     of the details drawer. Collapsed, the sheet offers one action (See details) and Close. Where
-     the details are always open (the wallet_sent page, disclose:false) it shows as before. */
-  if (onExplorer) {
-    const explorerBtn = createButton({
-      /* ★ #1051 (Damir): TONAL, and it names the explorer — "View on ixiscope". */
-      label: strings.viewOnIxiScope || 'View on ixiscope', type: 'tonal', size: 44, width: 'full',
-      icon: icon('external-link', { size: 18 }), iconPosition: 'trailing',   // #710: an Explorer link opens outside the app
-      onClick: latched(() => sheet, () => onExplorer(tx)),
-    });
-    details.append(explorerBtn);   // #1042 (r2) → #1056: an Explorer action alone makes `hasDetails` true, so `details` is always appended when this runs
-  }
-
-  /* ★ #453 (Damir on device): the sheet had no way out except the scrim or a swipe. Every
-     other sheet in the app offers a text action; this one lost it when the explorer CTA
-     was added below it. `type: 'text'` so it never competes with the explorer button.
-
-     ★ F4 (#453 ④ regression, Damir on device 2026-08-21): this button belongs to the
-     SHEET, and only to the sheet. `wallet_sent.html` LIFTS the built `.c-txsheet` out of
-     a ghost sheet and reparents it into a full-screen page (its §2.2 ghost-lift recipe);
-     the Close button rode along and called `closeSheet` on a sheet that was closed and
-     discarded lines earlier — so it rendered on a surface it could not act on and did
-     nothing. `showClose` is its OWN option and is NOT keyed off `disclose`: they answer
-     different questions ("does this host own the sheet?" vs "should the fields hide
-     behind a disclosure?"), and coupling them is how the next surface inherits the wrong
-     one. Damir's steer: it belongs only in the sheet. */
-  if (showClose) {
-    content.append(createButton({
-      label: strings.close || 'Close', type: 'text', size: 44, width: 'full',
-      onClick: () => closeSheet(sheet),
-    }));
-  }
-
-  const sheet = createSheet({ content, host, strings, title: '' });   // head carries the identity
-  sheet.setAttribute('aria-label', strings.txDetails || 'Transaction details');
-  openSheet(sheet);
+  const sheet = openSoftSheet({ label: strings.txDetails || 'Transaction details', content, host, strings });
   return sheet;
 }
 
-/* ————————————————————— missing-tx explainer sheet (#98) ————————————————————— */
+/* ————————————————————————— "Missing a payment?" ————————————————————————— */
 
+/**
+ * openMissingTxSheet({ host, strings, onExplorer, scan }): from which day on Spixi has checked, and the way to the older
+ * payments. It does not say that each payment is in the list.
+ *   scan — { state: 'unknown' | 'scanning' | 'done', percent, since }. `since`: the time, in seconds, of the block at which
+ *          the check begins; 0 or none = no day in the text. No scan yet: no card, because nothing was checked.
+ */
 function openMissingTxSheet({ host, strings = getStrings(), onExplorer, scan = null } = {}) {
-  /* ★★ #1072 (Damir picked A of three renders, `docs/sheets/1071/misstx-*.png`: "this block of text
-   * seems quite heavy — premiumize this sheet"). Was: a 3-line paragraph, a card with a 3-line note,
-   * a second paragraph and a FILL button — four blocks of prose for one question. Now ONE status card
-   * (a glyph + one line + one short line) and ONE sentence, then the tonal ixiscope button (#1051's
-   * grammar on the tx sheet).
-   *
-   * The card answers "is it still arriving?" in all three states the wallet row knows
-   * (`scanProgressState`): unknown = "Starting the check" (the #2026-08-22 copy, kept — never
-   * "Connecting"), scanning = the percent, done = a check. ★ done is the row being HIDDEN, which is the
-   * row's own "caught up" reading (#440) — the card claims only that the latest blocks were checked;
-   * no report yet (`null`) = no card at all.
-   * The sentence is the standing truth (#443): nothing older than Spixi's fixed starting block is ever
-   * listed, so ixiscope is the real resolution. */
-  const content = document.createElement('div');
-  content.className = 'c-misstx';
+  const title = strings.missingPayTitle || 'Missing a payment?';
+  const content = sheetPart('div', 'c-misstx');
+  content.append(sheetPart('h2', 'c-misstx__title', title));
 
-  /* #1072 r1 (MAJOR): no scan report yet (`null` until the first push, or an older exe) = NO card —
-     the sheet never claims "up to date" for blocks nobody has checked. */
   const st = !scan ? null : (scan.state === 'scanning' || scan.state === 'unknown') ? scan.state : 'done';
   if (st) {
-  const card = document.createElement('div');
-  card.className = 'c-misstx__status';
-  card.dataset.state = st;
-  let glyph;
-  if (st === 'done') {
-    glyph = document.createElement('span');
-    glyph.className = 'c-misstx__check';
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.append(icon('check', { size: 22 }));
-  } else {
-    glyph = createScanRing({ size: 28, stroke: 3 });
-    if (st === 'unknown') setScanRing(glyph, { indeterminate: true });
-    else setScanRing(glyph, { percent: Number(scan.percent) || 0 });
+    const card = sheetPart('div', 'c-misstx__card');
+    card.dataset.state = st;
+    let headText, subText;
+    if (st === 'done') {
+      const since = Number(scan.since) > 0 ? new Date(Number(scan.since) * 1000).toLocaleDateString(docLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const line = sheetPart('div', 'c-misstx__line'), now = sheetPart('span', 'c-misstx__now');
+      line.setAttribute('aria-hidden', 'true');
+      now.append(icon('check', { size: 14 }));
+      line.append(sheetPart('span', 'c-misstx__before'), sheetPart('span', 'c-misstx__start'), sheetPart('span', 'c-misstx__checked'), now);
+      const marks = sheetPart('div', 'c-misstx__marks');
+      marks.setAttribute('aria-hidden', 'true');
+      marks.append(sheetPart('span', '', strings.missingPayOlder || 'Older'), sheetPart('span', '', since), sheetPart('span', '', strings.missingPayNow || 'Now'));
+      card.append(line, marks);
+      headText = since ? (strings.missingPayCheckedFrom || 'Checked from {date} until now').split('{date}').join(since)
+        : (strings.missingPayChecked || 'Checked until now');
+      subText = strings.missingPayNew || 'A new payment can take a few minutes to show.';
+    } else {
+      const ring = createScanRing({ size: 28, stroke: 3 });
+      const pct = Math.max(0, Math.min(100, Math.round(Number(scan.percent) || 0)));
+      setScanRing(ring, st === 'unknown' ? { indeterminate: true } : { percent: pct });
+      card.append(ring);
+      headText = st === 'unknown' ? (strings.chainScanStarting || 'Starting the check') : (strings.missingTxCheckingHead || 'Checking the blockchain');
+      subText = st === 'unknown' ? (strings.missingTxStartingSub || 'This usually takes a few moments.')
+        : (strings.missingTxScanSub || '{0}% of new blocks checked').split('{0}').join(String(pct));
+    }
+    const text = sheetPart('div', 'c-misstx__text');
+    text.append(sheetPart('p', 'c-misstx__head', headText), sheetPart('p', 'c-misstx__sub', subText));
+    card.append(text);
+    content.append(card);
   }
-  const col = document.createElement('div');
-  col.className = 'c-misstx__statuscol';
-  const h = document.createElement('p');
-  h.className = 'c-misstx__statushead';
-  const sub = document.createElement('p');
-  sub.className = 'c-misstx__statussub';
-  if (st === 'scanning') {
-    h.textContent = strings.missingTxCheckingHead || 'Checking the blockchain';   // one line in the card (the row keeps chainScanTitle)
-    const pct = String(Math.max(0, Math.min(100, Math.round(Number(scan.percent) || 0))));
-    sub.textContent = (strings.missingTxScanSub || '{0}% of new blocks checked').split('{0}').join(pct);
-  } else if (st === 'unknown') {
-    h.textContent = strings.chainScanStarting || 'Starting the check';
-    sub.textContent = strings.missingTxStartingSub || 'This usually takes a few moments.';
-  } else {
-    h.textContent = strings.missingTxUpToDate || 'Up to date';
-    sub.textContent = strings.missingTxUpToDateSub || 'Spixi has checked the latest blocks.';
-  }
-  col.append(h, sub);
-  card.append(glyph, col);
-  content.append(card);
-  }
+  content.append(sheetPart('p', 'c-misstx__body', strings.missingPayBody || 'Older payments are not in the list, but they count in your balance. ixiscope shows all of them.'));
 
-  const body = document.createElement('p');
-  body.className = 'c-misstx__body';
-  body.textContent = strings.missingTxOlder
-    || "Transactions from before Spixi's starting block are not listed here. ixiscope shows your full history.";
-  content.append(body);
-
-  const actions = document.createElement('div');
-  actions.className = 'c-misstx__actions';
-  // single action — no refresh command exists in the bridge (Damir #135)
-  if (onExplorer) {
-    // legacy parity: `ixian:explorer` opens THIS address on the explorer; #1072: tonal + named (#1051)
-    actions.append(createButton({
-      label: strings.viewOnIxiScope || 'View on ixiscope', type: 'tonal', size: 44, width: 'full',
-      icon: icon('external-link', { size: 18 }), iconPosition: 'trailing',   // #710: opens outside the app
-      onClick: latched(() => sheet, () => onExplorer(null)),
-    }));
-  }
-  content.append(actions);
-
-  const sheet = createSheet({
-    content, host, strings,
-    title: strings.missingTx || 'Missing a transaction?',   // sheet title = accessible name
-  });
-  openSheet(sheet);
+  const actions = onExplorer ? [createButton({
+    label: strings.missingPayAll || 'See all on ixiscope', type: 'tonal', size: 56, width: 'full',
+    icon: icon('external-link', { size: 20 }), iconPosition: 'trailing',
+    onClick: latched(() => sheet, () => onExplorer(null)),
+  })] : [];
+  const sheet = openSoftSheet({ label: title, content, actions, look: 'plain', host, strings });
   return sheet;
 }
 
@@ -24430,8 +24310,7 @@ function setQrValue(svg, text, { ecc = 'M', quiet = 4, label } = {}) {
  * onRequestsSent({ amount, contacts, text }) only on an all-clear run. The shell's verb
  * stays `ixian:sendrequest:<addr>:<amount>`.
  *
- * ★ #527 SUPERSEDES the QR-first default: the QR/address/copy/Share live in
- * `openAddressSheet` (see the block after the component).
+ * The code, the address, Copy and Share are in `openAddressSheet` (after the component).
  *
  * ★ W9 (Damir, Windows F5 2026-08-13): "when I sent a request to someone I still
  * remain in the same screen with input active and I can add more … perhaps we can
@@ -24464,6 +24343,7 @@ function setQrValue(svg, text, { ecc = 'M', quiet = 4, label } = {}) {
  *   Numbers are expanded to plain decimals first (audit C1: String(1e-7) → '1e-7'
  *   would sanitize into '17' — a silent magnitude change).
  */
+
 
 
 
@@ -24894,269 +24774,122 @@ function requestUnitsToDecimal(u) {
   return i + (d ? '.' + d : '');
 }
 
-/** ★ #527 — the ONE address surface: QR + full address + honest copy + Share +
- *  the "What is this address?" explainer, in a bottom sheet. The wallet Receive
- *  screen opens it from "Show my address"; the Account screen folds into it at
- *  its batch. Share always carries the BARE address (F3, #301) — the sheet knows
- *  no amount, so the old hide-while-amount rule is structural now. */
-let addrSheetLive = null;                                  // loop fix: a double tap must not stack two sheets
+/* ————————————————————————— the address sheet ————————————————————————— */
 
-/* ★ #591 (Damir 2026-08-26): the CONTACT surface opens this same sheet for someone
- * ELSE's address — "the address can show as sheet, same rules as elsewhere".
- * `subject: 'peer'` is the whole difference, and it is not cosmetic: every line of copy
- * here says "YOUR address", and the safety line — "sharing it is safe, it never gives
- * anyone access to your wallet" — is a claim about the READER's wallet. Pointed at a
- * contact it would be reassurance about the wrong person's money on a surface next to a
- * Pay button. So the peer variant re-words the explainer and DROPS the safety line
- * rather than re-wording it into something true but pointless.
- * `title` lets the caller name whose address it is; everything else is identical, which
- * is the point — one address surface, one set of rules (#527). */
-/* ★★ #1358 (Damir 2026-10-12 14:54, Direction A of the render "Spixi Address Sheet", docs/renders/address-sheet/):
- * the four boxes become ONE identity CARD — a soft band, the avatar + name when the caller knows them (Account), the one-line
- * explainer under it (no box), the QR on its white plate, and the address as ONE start…end group (Damir: "grouped in 1, not
- * many groups like credit cards") with a labelled Copy; Share is the one full-width filled action under the card; the safety
- * line is one quiet line at the foot. Tapping the short address shows it in full (the copy-failure copy says "select the
- * address text instead", which needs the full text on screen). No new string, no new verb; the peer fences are unchanged
- * (no Share, no safety line). `name` / `avatar` are optional: Wallet › Receive and the contact page pass none. */
+let addrSheetLive = null;   // one address sheet at a time
+
+/**
+ * The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
+ *
+ *   subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the app's
+ *             share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
+ *   title   — in place of "Your Ixian address" / "Ixian address"
+ *   name, avatar — whose address it is. Without a name the title is the headline.
+ *   onShare({ address, amount, value }) — none on a computer; Copy then has the whole width
+ * No address: no sheet, and never a code that nobody can use. The code holds no amount.
+ */
 function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
-  const peer = subject === 'peer';
-  // audit m2 holds for the EXPORT too: no address, no confidently scannable garbage QR
-  if (!String(address).trim()) return null;
-  // loop r1 m9: a sheet torn down WITHOUT dismissOverlay (its screen closed under
-  // it) left the latch set and the button dead for the document's life.
-  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;
+  const full = String(address);
+  if (!full.trim()) return null;
+  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;   // its screen went away with it
   if (addrSheetLive) return addrSheetLive;
-  /* ★ W-c (Damir F5 2026-08-23): the sheet SCROLLS INTERNALLY (max-height in
-     wallet-receive.css — the desktop dialog cut the chip + explainer, and a short
-     phone viewport had no scroll at all), the QR card scales with min(), and the
-     surface got the PREMIUM pass — this is the one address surface (Account reuses
-     it, #527), so it is polished once: QR card → caption → the address chip →
-     Share → the explainer block with its info disc. */
-  const content = document.createElement('div');
-  content.className = 'c-addr-sheet u-scroll';
-  // loop r1 A-8: a capped scroll region must be keyboard-reachable — focusable, named
-  content.tabIndex = 0;
-  content.setAttribute('role', 'group');
-  const sheetTitle = title
-    || (peer ? (strings.peerAddressTitle || 'Ixian address')
-             : (strings.addressInfoTitle || 'Your Ixian address'));
-  content.setAttribute('aria-label', sheetTitle);
-  const qrValue = address + ':ixi';                        // legacy receive format (wallet_request parity)
-  /* ★ #1358: the identity card holds the explainer, the QR and the address; Share and the safety line sit under it */
-  const idCard = document.createElement('div');
-  idCard.className = 'c-addr-sheet__card';
-  const band = document.createElement('div');
-  band.className = 'c-addr-sheet__band';
-  band.setAttribute('aria-hidden', 'true');
-  idCard.append(band);
+
+  const peer = subject === 'peer';
+  const heading = title || (peer ? (strings.peerAddressTitle || 'Ixian address') : (strings.addressInfoTitle || 'Your Ixian address'));
   const who = String(name || '').trim();
+  const qrValue = full + ':ixi';
+
+  const content = sheetPart('div', 'c-addr');
   if (who || avatar) {
-    idCard.dataset.who = '';
-    const av = createAvatar({ src: avatar, name: who, address, size: 64 });
-    av.classList.add('c-addr-sheet__avatar');
-    av.setAttribute('aria-hidden', 'true');
-    const nm = document.createElement('p');
-    nm.className = 'c-addr-sheet__name';
-    nm.textContent = who;
-    idCard.append(av);
-    if (who) idCard.append(nm);
+    const photo = createAvatar({ src: avatar, name: who, address: full, size: 72 });
+    photo.classList.add('c-soft-sheet__photo');
+    photo.setAttribute('aria-hidden', 'true');
+    content.append(photo);
   }
-  content.append(idCard);
+  content.append(sheetPart('h2', 'c-soft-sheet__name', who || heading));
+  if (who) content.append(sheetPart('p', 'c-soft-sheet__sub', heading));
 
-  /* ★★ #589 (Damir F5 2026-08-26) — HIS ORDER, not a re-interview:
-   *   the info block ABOVE the QR · the address row · the safety line BELOW it.
-   * The explainer used to be ONE two-column grid at the foot, so the sentence that
-   * says what the thing on screen IS arrived after the thing itself, and the safety
-   * reassurance sat two blocks away from the address it reassures about. Split into
-   * two blocks that each sit beside what they explain. Both keep the #575
-   * glyph-gutter grammar — one left edge for every line of copy — so the split
-   * costs nothing that round bought. */
-  /* ⚠ `variant` stamps THREE modifier classes, and only two of them carry paint
-     (`__explainicon--safe` = the success tint, `__info--safe` = the stronger ink).
-     `__explain--safe` is deliberately paint-free: it is the semantic hook that says
-     WHICH block this is, and the order pin reads it. Naming all three from one
-     `variant` is what keeps them from drifting apart. */
-  const explainRow = ({ glyph, size, text, variant = '' }) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'c-addr-sheet__explain' + (variant ? ' c-addr-sheet__explain--' + variant : '');
-    const g = document.createElement('span');
-    g.className = 'c-addr-sheet__explainicon' + (variant ? ' c-addr-sheet__explainicon--' + variant : '');
-    g.setAttribute('aria-hidden', 'true');
-    g.append(icon(glyph, { size }));
-    const line = document.createElement('p');
-    line.className = 'c-addr-sheet__info' + (variant ? ' c-addr-sheet__info--' + variant : '');
-    line.textContent = text;
-    wrap.append(g, line);
-    return wrap;
-  };
-
-  idCard.append(explainRow({
-    glyph: 'info-circle', size: 20,
-    text: peer
-      ? (strings.peerAddressBody
-        || 'This is their address on the Ixian network. Scan the code or copy the address to send IXI.')
-      : (strings.addressInfoBody
-        || 'This is your address on the Ixian network. Share it, or let someone scan the code, and they can add you as a contact or send you IXI.'),
-  }));
-
-  const qrWrap = document.createElement('div');
-  qrWrap.className = 'c-addr-sheet__qrwrap';
-  const card = document.createElement('div');
-  card.className = 'c-wallet-receive__qrcard c-addr-sheet__qrcard';   // N86 sizing rules ride along
-  /* ⚠ the LAST "your" in this sheet, and the audit found it: the QR's accessible label
-     is not behind the peer branch by default, so a screen-reader user opening a
-     CONTACT's address heard "QR code: your Ixian address" over someone else's wallet,
-     on a surface reached from a screen with a Pay button. */
-  card.append(createQrSvg(qrValue, {
+  const code = sheetPart('div', 'c-addr__code');
+  code.append(createQrSvg(qrValue, {
     label: peer
       ? (strings.peerQrLabel || 'QR code: this contact’s Ixian address')
       : (strings.qrReceiveLabel || 'QR code: your Ixian address'),
   }));
-  qrWrap.append(card);
-  idCard.append(qrWrap);
-  /* ★ #1358: the caption under the QR is gone — the explainer line under the name already says what the code does */
+  content.append(code);
 
-  /* full address + honest copy morph (#99 chip pattern; audit m1/m6 rules kept) */
-  /* ⚠ review MINOR-6: the retired hub chip announced copy success and failure through
-   * the Account hub's polite live region. Swapping an already-focused button's
-   * aria-label is not a reliable announcement on TalkBack/NVDA/VoiceOver — and the
-   * failure copy tells the user to "select the address text instead", which they can
-   * only act on if they heard it. The sheet carries its own region. */
-  const live = document.createElement('p');
-  live.className = 'c-addr-sheet__live';
-  live.setAttribute('role', 'status');
-  live.setAttribute('aria-live', 'polite');
-  content.append(live);
-
-  const addrRow = document.createElement('div');
-  addrRow.className = 'c-wallet-receive__addr c-addr-sheet__addr';
-  const addrValue = document.createElement('span');
-  addrValue.className = 'c-wallet-receive__addrvalue';
-  addrValue.textContent = address;
-  /* ★ #1358: ONE start…end group (8 + 8). The full value stays in the DOM (screen readers read it; it is what a pin and a
-     selection see); a tap on the short form shows it in full, a second tap folds it again. */
-  const addrS = String(address);
-  const shortBtn = document.createElement('button');
-  shortBtn.type = 'button';
-  shortBtn.className = 'c-addr-sheet__short u-hover';
-  shortBtn.setAttribute('aria-expanded', 'false');
-  shortBtn.setAttribute('aria-label', addrS);
-  shortBtn.textContent = addrS.length > 20 ? addrS.slice(0, 8) + ' … ' + addrS.slice(-8) : addrS;
-  shortBtn.addEventListener('click', () => {
-    const full = !addrRow.hasAttribute('data-full');
-    addrRow.toggleAttribute('data-full', full);
-    shortBtn.setAttribute('aria-expanded', String(full));
-  });
-  addrValue.addEventListener('click', () => {   // the full value folds back on a tap (a selection drag is not a click)
-    if (!addrRow.hasAttribute('data-full') || String(window.getSelection && window.getSelection()).length) return;
-    addrRow.removeAttribute('data-full');
-    shortBtn.setAttribute('aria-expanded', 'false');
-    shortBtn.focus();
-  });
-  const copy = document.createElement('button');
-  copy.type = 'button';
-  copy.className = 'c-wallet-receive__copy';
-  const copyIdle = peer
-    ? (strings.copyAddress || 'Copy address')
-    : (strings.copy || 'Copy') + ', ' + (strings.yourAddress || 'Your address');
-  copy.setAttribute('aria-label', copyIdle);
-  /* ★ #1358: a LABELLED pill ("Copy" → "Copied"), the morph keeps the glyph + the live region */
-  const copyText1 = (t) => { const x = document.createElement('span'); x.className = 'c-addr-sheet__copytext'; x.textContent = t; return x; };
-  copy.classList.add('c-addr-sheet__copy', 'u-hover');
-  copy.append(icon('copy', { size: 18 }), copyText1(strings.copy || 'Copy'));
-  let copyTimer = null;
-  const copyMorph = (glyph, label) => {
-    copy.textContent = '';
-    copy.append(icon(glyph, { size: 18 }), copyText1(glyph === 'check' ? label : (strings.copy || 'Copy')));
-    copy.setAttribute('aria-label', label);
-    live.textContent = label;                            // review MINOR-6: announce it
-    copy.dataset.state = glyph === 'check' ? 'ok' : 'fail';
-    if (copyTimer) clearTimeout(copyTimer);                // overlapping clicks: latest wins (audit m6)
-    copyTimer = setTimeout(() => {
-      copy.textContent = '';
-      copy.append(icon('copy', { size: 18 }), copyText1(strings.copy || 'Copy'));
-      copy.setAttribute('aria-label', copyIdle);
-      delete copy.dataset.state;
-      copyTimer = null;
-    }, 1400);
+  /* The short form is a button that opens the whole address. The whole address is text, not a button, so that it can be
+     selected; a tap on it, without a selection, folds it again. */
+  const short = sheetPart('button', 'c-addr__short', full.length > 20 ? full.slice(0, 8) + ' … ' + full.slice(-8) : full);
+  short.type = 'button';
+  short.setAttribute('aria-label', full);
+  const whole = sheetPart('p', 'c-addr__whole', full);
+  whole.tabIndex = 0;
+  const setWhole = (on) => {
+    const had = document.activeElement === short;
+    short.hidden = on;
+    whole.hidden = !on;
+    if (on && had) whole.focus({ preventScroll: true });   // the button that had the focus is gone
   };
-  copy.addEventListener('click', () => {
-    // ✓ only when the write actually resolved — this is a payment address, a false
-    // "Copied" is a money-adjacent lie (audit m1)
-    copyText(address).then((copied) => copied   // ★ #993: + the file:// fallback (was "Couldn't copy" on every iPhone/Mac)
-      ? copyMorph('check', strings.txCopied || 'Copied')
-      : copyMorph('x', strings.copyFailed || 'Couldn’t copy. Select the address text instead'));
-  });
-  /* ★ #575 (Damir, D13/F23): SHARE IS AN ICON BESIDE COPY. It used to be a
-   * full-width outline row under the chip, which "reads as a too-short bar" — a
-   * button the width of the sheet for a secondary action. Copy and Share are the
-   * same kind of act on the same value, so they sit together on the chip.
-   * ⚠ Its own <button>, not createButton: the chip's controls are 40px icon
-   * squares (wallet-receive.css), and a 44px c-button would break that row. */
-  addrRow.append(shortBtn, addrValue, copy);
-  /* ⚠ `!peer` is a COMPONENT-LEVEL fence, not a caller's discipline (round-2 review).
-     `ixian:share` shares the USER'S OWN primary address (HomePage:908-913), so a Share
-     control on someone else's address would send the wrong one. The shell already
-     declines to pass a handler; this makes a future caller unable to reintroduce it. */
-  idCard.append(addrRow);
-  /* ★ #1358 (Direction A, Damir 14:54 "build A"): Share is the ONE filled, full-width action, under the card. This reverses
-     #575's "Share is an icon beside Copy" (that row was a full-width OUTLINE bar for a secondary action; here Share is the
-     primary act of the sheet, and Copy keeps its labelled pill beside the value it copies). */
-  if (onShare && !peer) {
-    const share = createButton({
-      label: strings.shareAddress || 'Share address', type: 'fill', size: 56, width: 'full',
-      icon: icon('share-3', { size: 20 }),
-      onClick: () => onShare({ address, amount: null, value: qrValue }),
-    });
-    share.classList.add('c-addr-sheet__sharebtn');
-    content.append(share);
+  setWhole(false);
+  short.addEventListener('click', () => setWhole(true));
+  const fold = () => { setWhole(false); short.focus({ preventScroll: true }); };
+  whole.addEventListener('click', () => { if (!String(window.getSelection && window.getSelection()).length) fold(); });
+  whole.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); fold(); } });
+  const lineText = peer
+    ? (strings.addrLinePeer || 'Scan the code or copy the address to send IXI.')
+    : (strings.addrLine || 'Let someone scan the code, or share your address. Then they can add you or send you IXI.');
+  const line = sheetPart('p', 'c-addr__line', lineText);
+  const status = createSheetStatus();
+  content.append(short, whole, line, status);
+  if (!peer) {
+    const safe = sheetPart('p', 'c-addr__safe');
+    safe.append(icon('shield-lock', { size: 18 }), sheetPart('span', '', strings.addrSafe || 'Safe to share. It can’t open your wallet.'));
+    content.append(safe);
   }
 
-  /* the safety line, DIRECTLY under the address block it is about (#589). Same
-     glyph-gutter grammar as the info block above the QR; the shield keeps its
-     success tint, which is the one place the pair differ. EXACT existing keys —
-     extract-strings conflict-gates on drifted fallbacks. */
-  // ⚠ the safety line is SELF-ONLY. It reassures the reader about the reader's own
-  // wallet; beside a contact's address it would be a true sentence about the wrong
-  // person, on a surface that sits next to a Pay button.
-  if (!peer) content.append(explainRow({
-    glyph: 'shield-lock', size: 16, variant: 'safe',
-    text: strings.addressInfoSafety
-      || 'Sharing it is safe: it never gives anyone access to your wallet.',
+  const copy = createButton({
+    label: peer ? (strings.copyAddress || 'Copy address') : (strings.copy || 'Copy'),
+    type: 'tonal', size: 56, width: 'full', icon: icon('copy', { size: 20 }),
+  });
+  const copyLabel = copy.querySelector('.c-button__label'), copyIdle = copyLabel.textContent;
+  const showCopy = (glyph, text) => {
+    const g = icon(glyph, { size: 20 });
+    g.classList.add('c-button__icon');
+    copy.querySelector('.c-button__icon').replaceWith(g);
+    copyLabel.textContent = text;
+  };
+  let copyTimer = null;
+  copy.addEventListener('click', () => copyText(full).then((copied) => {
+    clearTimeout(copyTimer);
+    if (!copied) {   // the whole address is on the screen then, and the line says what to do
+      showCopy('copy', copyIdle);
+      setWhole(true);
+      line.textContent = status.textContent = strings.copyFailed || 'Couldn’t copy. Select the address text instead';
+      line.dataset.state = 'fail';
+      if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });   // on a small phone it is under the buttons
+      return;
+    }
+    line.textContent = lineText;
+    delete line.dataset.state;
+    showCopy('check', strings.txCopied || 'Copied');
+    status.textContent = strings.txCopied || 'Copied';
+    copyTimer = setTimeout(() => { showCopy('copy', copyIdle); status.textContent = ''; }, 1400);
+  }));
+  const actions = [copy];
+  if (onShare && !peer) actions.push(createButton({
+    label: strings.share || 'Share', type: 'fill', size: 56, width: 'full', icon: icon('share-3', { size: 20 }),
+    onClick: () => onShare({ address, amount: null, value: qrValue }),
   }));
 
-  const sheet = createSheet({ content, host, strings, title: sheetTitle,
-    onDismiss: () => { addrSheetLive = null; } });
-  sheet.classList.add('c-sheet--addr');                   // W-c: desktop dialog width cap lives on the sheet
-  /* ★ #575 (Damir): an explicit way OUT. The sheet is near-full height on mobile
-   * now, so the scrim is a thin strip at the top — "scrim-tap only" stopped being a
-   * usable exit the moment the sheet grew. Esc and light dismiss are unchanged;
-   * this is an additional control, never the only one.
-   * ⚠ dismissOverlay through closeSheet, so the sheet leaves by the ONE route every
-   * other exit uses — the latch is cleared by onDismiss above, not here. */
-  const dismiss = document.createElement('button');
-  dismiss.type = 'button';
-  dismiss.className = 'c-addr-sheet__dismiss';
-  dismiss.setAttribute('aria-label', strings.close || 'Close');
-  dismiss.append(icon('x', { size: 20 }));
-  dismiss.addEventListener('click', () => { try { closeSheet(sheet); } catch (e) {} });
-  /* ⚠ review MINOR-5: FIRST in the DOM, not appended. The focus trap walks
-   * querySelectorAll order, so an appended button is the LAST stop — after the scroll
-   * region, the address and both explainer paragraphs — while every sighted user sees
-   * it top-right and every keyboard user expects it there. */
-  sheet.insertBefore(dismiss, sheet.firstChild);
-  addrSheetLive = sheet;
-  openSheet(sheet);
-  return sheet;
+  addrSheetLive = openSoftSheet({ label: heading, content, actions, look: 'tall', host, strings, onDismiss: () => { addrSheetLive = null; } });
+  return addrSheetLive;
 }
 
-/** Loop r2 n5: the screen that opened the address sheet closes it on its way out —
- *  a sheet must not outlive its screen (the takeover's Back left it + its scrim on top
- *  of the wallet home). Safe when nothing is open. */
+/** The screen that opened the address sheet closes it on its way out. Safe when none is open. */
 function closeAddressSheet() {
   const live = addrSheetLive;
   addrSheetLive = null;
-  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* already dismissing */ } }
+  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* already closing */ } }
 }
 
 /** Free fn (#44): set the request amount programmatically (tests / bridge deep-link).
@@ -31229,16 +30962,9 @@ function createSettingsHub({
     }
   }
 
-  /* ★ fixb1 item 5 (#1539 Dial 1 = B, #1647) SUPERSEDES #1007 / #1091 (the truncated address, Copy, QR and the caption
-   * in the header): #575's ruling below is back in force.
-   * ★★ #575 (Damir, D13/F23) — THE ADDRESS LEAVES THE HERO. The header shows the photo and the name only — on the phone
-   * and in the desktop pane. No address, Copy, QR or "What is this?" caption sits in it.
-   * Nothing is lost: the "My address" row (below, #589 / S20I) opens `openAddressSheet` — the ONE address surface
-   * (#527) — which holds the QR code, the full address, its own Copy, Share and the explainer (addressInfoBody /
-   * addressInfoSafety). Three header-only strings left with the controls (addressWhatIsThis, copyFailedOpenQr, showQr —
-   * removed by the full pipeline); copyAddress, copied and addressInfoTitle stay (they have other readers).
-   * ⚠ `onShare` is forwarded into that sheet; `onAddressInfo` has no consumer here (a no-op kept in the options so an
-   * unrebuilt host that still passes it does not break). */
+  /* The header shows the photo and the name only, on a phone and on a computer. The address has its own row below, "My address",
+   * which opens `openAddressSheet` with the code, the address, Copy and Share; `onShare` goes into that sheet.
+   * `onAddressInfo` has no reader here: it stays in the options so that a host that still passes it does not break. */
   body.append(hero);
 
   /* ——— row builders (disc + label · value · chevron; #142 grammar) ——— */
@@ -31711,73 +31437,6 @@ function settingsConfirm({ title, bodyText, confirmLabel, host, strings = getStr
   return modal;
 }
 
-/**
- * ★ #978 (#970) — the DECLINED REQUESTS sublevel: one row per address the user declined, each
- * with an Unblock button. The addresses come from SettingsPage's own `setIgnoredRequests` push
- * (C# SRequestIgnore), never from a peer, and are rendered as TEXT (textContent) in the #211
- * truncation canon — the full address rides the row's accessible name only. Unblock is
- * fire-and-forget intent (`onUnblock(address)` → `ixian:unignore:`); C# re-pushes the list,
- * which is the authority, so the row leaves when the list says so, not optimistically.
- */
-function createSettingsIgnored({
-  addresses = [], onUnblock, onBack, strings = getStrings(),
-} = {}) {
-  const el = document.createElement('div');
-  el.className = 'c-settings';
-  el.append(createTopbar({ variant: 'view', title: strings.declinedRequests || 'Declined requests', onBack }));
-  const body = document.createElement('div');
-  body.className = 'c-settings__body u-scroll';
-  el.append(body);
-
-  const note = document.createElement('p');
-  note.className = 'c-settings__ignored-note';
-  note.textContent = strings.declinedRequestsNote
-    || 'A request from these addresses is ignored when it is sent again. They are not told. Unblock to receive their requests again.';
-  body.append(note);
-
-  const list = (addresses || []).filter((a) => typeof a === 'string' && a.trim());
-  if (!list.length) {
-    const empty = document.createElement('p');
-    empty.className = 'c-settings__ignored-empty';
-    empty.textContent = strings.declinedRequestsEmpty || 'You have not declined any requests.';
-    body.append(empty);
-    return el;
-  }
-
-  const wrap = document.createElement('div');
-  wrap.className = 'c-settings__groupwrap';
-  const card = document.createElement('div');
-  card.className = 'c-settings__group';
-  wrap.append(card);
-  list.forEach((address) => {
-    const section = document.createElement('div');
-    section.className = 'c-settings__section';
-    const row = document.createElement('div');
-    row.className = 'c-settings__row c-settings__row--static c-settings__ignored-row';
-    row.dataset.address = address;
-    const who = document.createElement('span');
-    who.className = 'c-settings__row-label';
-    const name = document.createElement('span');
-    name.className = 'c-settings__ignored-addr';
-    name.textContent = truncateAddressMiddle(address, 9, 6);
-    who.append(createAvatar({ name: address, address, size: 32 }), name);
-    const btn = createButton({ label: strings.unblock || 'Unblock', size: 32, type: 'outline' });
-    btn.setAttribute('aria-label', (strings.unblock || 'Unblock') + ' ' + address);
-    let sent = false;
-    btn.addEventListener('click', () => {
-      if (sent || !onUnblock) return;
-      sent = true;
-      setLoading(btn, true);
-      try { onUnblock(address); } catch { sent = false; setLoading(btn, false); }
-    });
-    row.append(who, btn);
-    section.append(row);
-    card.append(section);
-  });
-  body.append(wrap);
-  return el;
-}
-
 function createSettingsDanger({
   host,
   onBack,
@@ -31900,6 +31559,71 @@ function createSettingsDanger({
     }),
   );
 
+  return el;
+}
+
+/* ---- src/components/settings-ignored.js ---- */
+/* c-settings__ignored: the page "Declined requests" of Account. A file of its own: many modules import settings-shell.js, also those of
+ * the chat page, and only this page needs the empty state with its drawings. Styles: soft-sheet.css, settings-shell.css, empty-state.css. */
+
+
+
+
+
+
+
+/**
+ * The page "Declined requests": the people whose contact requests the user declined, each with "Allow again", or the shared
+ * empty state. The addresses come from C# (setIgnoredRequests), never from a contact, and stand as text, cut in the middle;
+ * the whole address is in the name of the button. The tap is an intent (`onUnblock(address)`); the row goes when C# pushes
+ * the new list.
+ */
+function createSettingsIgnored({
+  addresses = [], onUnblock, onBack, strings = getStrings(),
+} = {}) {
+  const el = document.createElement('div');
+  el.className = 'c-settings';
+  el.append(createTopbar({ variant: 'view', title: strings.declinedRequests || 'Declined requests', onBack }));
+  const body = document.createElement('div');
+  body.className = 'c-settings__body u-scroll';
+  el.append(body);
+
+  const list = (addresses || []).filter((a) => typeof a === 'string' && a.trim());
+  if (!list.length) {
+    body.append(createEmptyState({
+      illustration: 'declinedEmpty',
+      title: strings.declinedEmptyTitle || 'No declined requests',
+      body: strings.declinedEmptyBody || 'When you decline a contact request, it appears here. You can allow that person again at any time.',
+    }));
+    return el;
+  }
+
+  const note = document.createElement('p');
+  note.className = 'c-settings__ignored-note';
+  note.textContent = strings.declinedNote || 'New requests from these people are ignored. They are not told.';
+  const card = document.createElement('ul');
+  card.className = 'c-settings__group c-settings__ignored';
+  const again = strings.allowAgain || 'Allow again';
+  for (const address of list) {
+    const row = document.createElement('li');
+    row.className = 'c-settings__ignored-row';
+    row.dataset.address = address;
+    const name = document.createElement('span');
+    name.className = 'c-settings__ignored-addr';
+    name.append(...cutAtDots(truncateAddressMiddle(address, 9, 6)));
+    const btn = createButton({ label: again, size: 32, type: 'outline' });
+    btn.setAttribute('aria-label', again + ' ' + address);
+    let sent = false;
+    btn.addEventListener('click', () => {
+      if (sent || !onUnblock) return;
+      sent = true;
+      setLoading(btn, true);
+      try { onUnblock(address); } catch { sent = false; setLoading(btn, false); }
+    });
+    row.append(createAvatar({ name: address, address, size: 40 }), name, btn);
+    card.append(row);
+  }
+  body.append(note, card);
   return el;
 }
 
@@ -38874,5 +38598,5 @@ function mountEncPassPage({ host, bridge, strings } = {}) {
   return { el, bridge: br };
 }
 
-  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, realNick: realNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, markFace: markFace, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, coverPage: coverPage, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, unfold: unfold, keepInPlace: keepInPlace, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, createChatEvent: createChatEvent, createCodeCopy: createCodeCopy, createRound: createRound, loadCta: loadCta, paintRing: paintRing, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, menuOverField: menuOverField, setComposerForm: setComposerForm, shrinkComposer: shrinkComposer, createComposer: createComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerStop: setComposerStop, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, createFloatDate: createFloatDate, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, createReactRow: createReactRow, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createMoreButton: createMoreButton, placeMoreButton: placeMoreButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, addPhotoGridPlace: addPhotoGridPlace, setAlbumLoad: setAlbumLoad, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentWork: createAgentWork, isFieldLarge: isFieldLarge, setAgentField: setAgentField, shortContactName: shortContactName, createAgentChat: createAgentChat, titlePanelRow: titlePanelRow, markTitlePanelRow: markTitlePanelRow, createTitlePanel: createTitlePanel, createChatChannels: createChatChannels, createChatThreads: createChatThreads, createLiveRegion: createLiveRegion, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, eachOpenViewer: eachOpenViewer, openMediaViewer: openMediaViewer, createPhotoView: createPhotoView, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, isUnreadChat: isUnreadChat, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanTorch: setScanTorch, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, clampTextScale: clampTextScale, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
+  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, realNick: realNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, markFace: markFace, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoDeclinedEmpty: illoDeclinedEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, coverPage: coverPage, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, openSoftSheet: openSoftSheet, sheetPart: sheetPart, cutAtDots: cutAtDots, createSheetStatus: createSheetStatus, createModal: createModal, openModal: openModal, closeModal: closeModal, unfold: unfold, keepInPlace: keepInPlace, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, createChatEvent: createChatEvent, createCodeCopy: createCodeCopy, createRound: createRound, loadCta: loadCta, paintRing: paintRing, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, menuOverField: menuOverField, setComposerForm: setComposerForm, shrinkComposer: shrinkComposer, createComposer: createComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerStop: setComposerStop, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, createFloatDate: createFloatDate, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, createReactRow: createReactRow, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createMoreButton: createMoreButton, placeMoreButton: placeMoreButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, addPhotoGridPlace: addPhotoGridPlace, setAlbumLoad: setAlbumLoad, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentWork: createAgentWork, isFieldLarge: isFieldLarge, setAgentField: setAgentField, shortContactName: shortContactName, createAgentChat: createAgentChat, titlePanelRow: titlePanelRow, markTitlePanelRow: markTitlePanelRow, createTitlePanel: createTitlePanel, createChatChannels: createChatChannels, createChatThreads: createChatThreads, createLiveRegion: createLiveRegion, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, eachOpenViewer: eachOpenViewer, openMediaViewer: openMediaViewer, createPhotoView: createPhotoView, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, isUnreadChat: isUnreadChat, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanTorch: setScanTorch, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsDanger: createSettingsDanger, createSettingsIgnored: createSettingsIgnored, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, clampTextScale: clampTextScale, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
 })();

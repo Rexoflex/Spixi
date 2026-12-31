@@ -884,8 +884,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 </style><!-- c-sheet chrome for the ghost-lift builder (never visible) -->
 <style data-src="../styles/components/wallet-shell.css">
-/* The wallet page: filters, the list of transactions, the sheet of a transaction and the sheet "Missing a
-   transaction?". */
+/* The wallet page: filters, the list of transactions, the details of a payment and "Missing a payment?". */
 
 /* The sticky tools: search and filters. */
 .c-wallet-tools {
@@ -1046,230 +1045,324 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-wallet-misstx-link::after { content: ''; position: absolute; inset: -8px 0; }   /* 28 + 2×8 = 44 */
 @media (hover: hover) and (pointer: fine) { .c-wallet-misstx-link:hover { text-decoration: underline; } }
 
-/* —— tx detail sheet —— */
-/* Laid out like a receipt: the person, the amount and the state on one centred axis; the details below are
-   aligned to the start, because they are read as a column. */
-.c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-12); }
-.c-txsheet__head {
-  display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8);
-  text-align: center;
-  padding-block-start: var(--spacing-4);
-}
-/* direction circle mirrors c-txlist-item's (48, same state inks) so list → sheet reads
-   as the same object */
-.c-txsheet__dir {
-  width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
+/* —— the details of a payment —— the sheet around them is soft-sheet.css; the page of a payment (wallet_sent.html) shows
+   the same .c-txsheet as its card. The head stands on one centred axis; the card below it is read as two columns. */
+.c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-24); }
+.c-txsheet__head { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.c-txsheet__face { position: relative; }
+/* the small arrow on the photo: sent or received */
+.c-txsheet__way {
+  position: absolute;
+  inset-block-end: -4px; inset-inline-end: -4px;
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
   border-radius: var(--radius-full);
-  display: inline-flex; align-items: center; justify-content: center;
-  border: var(--outline-width-1) solid var(--outline-neutral-04);
+  background: var(--surface-sheet);
   color: var(--icon-neutral-01);
+  box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-02);
 }
-.c-txsheet__dir[data-type="received"] { border-color: var(--outline-amount-positive); color: var(--text-amount-positive); }
-.c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
-.c-txsheet__headtext { min-width: 0; max-width: 100%; }
-.c-txsheet__title {
-  margin: 0;
-  font-family: var(--font-secondary);
-  font-size: var(--font-size-label-lg);        /* not larger, or it would outweigh the amount */
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-  overflow-wrap: anywhere;
-}
-/* the small line above the name */
-.c-txsheet__kicker {
-  display: block;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-.c-txsheet__who { overflow-wrap: anywhere; }
-/* The amount with a smaller unit beside it, like the total of the wallet. */
-.c-txsheet__amount {
-  display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap;
-  gap: var(--spacing-4);
-  margin-block-start: var(--spacing-4);
-  font-family: var(--font-primary);
-  font-size: var(--font-size-heading-lg);
-  line-height: var(--line-height-heading-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.c-txsheet__amountvalue { min-width: 0; }
-.c-txsheet__unit {
-  flex: none;
-  font-size: var(--font-size-label-lg);
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-  color: inherit;   /* no opacity: at 0.75 the unit falls under 4.5:1. The size makes the difference */
-}
-.c-txsheet__stamp { display: flex; justify-content: center; }
-.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
-.c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* mirrors txlist pending muting */
-.c-txsheet__amount[data-type="failed"] { color: var(--text-neutral-disabled); text-decoration: line-through; }
-.c-txsheet__fiat {
-  margin-block-start: calc(-1 * var(--spacing-8));
-  font-size: var(--font-size-body-md);
-  color: var(--text-neutral-02);
-  text-align: center;
-}
-
-/* The full address; it wraps and can be copied. */
-.c-txsheet__addrlabel {
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  margin-block-end: calc(-1 * var(--spacing-8));   /* hugs its chip (parent gap is 12) */
-}
-.c-txsheet__addr {
-  display: flex; align-items: center; gap: var(--spacing-8);
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-neutral-02);
-}
-.c-txsheet__addrvalue {
-  flex: 1; min-width: 0;
-  /* A block with one text node, so that the address is selected, read out and copied as one. Isolated from left
-     to right, so that a right-to-left page cannot reorder it. */
-  display: block;
-  direction: ltr; unicode-bidi: isolate; text-align: start;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;                       /* wraps at any character: the full address is what the user compares */
-}
-
-.c-txsheet__meta { display: flex; flex-direction: column; }
-.c-txsheet__row {
-  display: flex; align-items: center; gap: var(--spacing-12);
-  padding-block: var(--spacing-12);
-  border-block-end: var(--outline-width-1) solid var(--outline-neutral-01);
-}
-.c-txsheet__row:last-child { border-block-end: 0; }
-.c-txsheet__rowlabel { flex: none; color: var(--text-neutral-02); font-size: var(--font-size-body-md); }
-.c-txsheet__rowvalue {
-  flex: 1; min-width: 0;
-  text-align: end;
-  color: var(--text-neutral-01);
-  font-size: var(--font-size-body-md);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-/* The transaction id: the first part takes the dots, the last 8 characters never do, because a user compares
-   them with an explorer. */
-/* A flex row, so that the first part shrinks right up to the last one. A selection by hand gets a line break
-   between the two parts; the Copy button copies the whole id. */
-.c-txsheet__rowvalue--id { display: flex; justify-content: flex-end; min-width: 0; direction: ltr; unicode-bidi: isolate; }   /* an id reads from left to right in any language */
-.c-txsheet__idhead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-txsheet__idtail { flex: none; white-space: nowrap; }
-/* The fee has a small info button that shows one line of explanation. */
-.c-txsheet__row--fee { flex-wrap: wrap; }
-.c-txsheet__info {
-  display: inline-flex; align-items: center; justify-content: center;
-  vertical-align: middle;
-  margin-inline-start: var(--spacing-4);
-  border: 0; background: transparent; padding: var(--spacing-4);
-  position: relative;
+/* nobody to show: the arrow stands in the place of the photo */
+.c-txsheet__dir {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
   border-radius: var(--radius-full);
-  color: var(--icon-action-default);
-  cursor: pointer;
+  background: var(--surface-sheet);
+  color: var(--icon-neutral-01);
+  box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-02);
 }
-.c-txsheet__info::after { content: ''; position: absolute; inset: -8px; }   /* a hit area of 44px */
-.c-txsheet__explain {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
+.c-txsheet__dir[data-type="received"] { color: var(--text-amount-positive); }
+.c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
+.c-txsheet__face + .c-soft-sheet__sub, .c-txsheet__dir + .c-soft-sheet__name { margin-block-start: var(--spacing-12); }
+.c-txsheet__amount {
+  margin: var(--spacing-20) 0 0;
+  max-width: 100%;
+  font-family: var(--font-primary);
+  font-size: 40px;   /* sanctioned: between heading-lg and display-md, the one number of the sheet */
+  line-height: 48px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.5px;
+  color: var(--text-neutral-01);
+  overflow-wrap: anywhere;
+}
+.c-txsheet__amount[data-long] { font-size: 24px; line-height: 32px; }
+.c-txsheet__unit {
+  font-size: var(--font-size-heading-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
   color: var(--text-neutral-02);
 }
-.c-txsheet__explain:empty { display: none; }
-
-.c-txsheet__copy {
-  flex: none;
-  width: 32px; height: 32px;                   /* looks 32px; the hit area is larger, see below */
-  position: relative;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-neutral-02);
-  cursor: pointer;
-}
-.c-txsheet__copy::after { content: ''; position: absolute; inset: -6px; }
-@media (hover: hover) and (pointer: fine) { .c-txsheet__copy:hover { background: var(--surface-interactive-hover); } }
-.c-txsheet__copy:active { background: var(--surface-interactive-pressed); }
-
-/* The sheet "Missing a transaction?". */
-.c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }
-.c-misstx__body {
-  margin: 0;
+.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
+.c-txsheet__amount[data-type="received"] .c-txsheet__unit { color: var(--text-amount-positive); }
+.c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* as in the list */
+.c-txsheet__amount[data-type="failed"], .c-txsheet__amount[data-type="failed"] .c-txsheet__unit { color: var(--text-neutral-disabled); }
+.c-txsheet__amount[data-type="failed"] .c-txsheet__amountvalue { text-decoration: line-through; }
+.c-txsheet__amount, .c-txsheet__fiat { direction: ltr; }   /* the sign stands before the number in any language */
+.c-txsheet__fiat {
+  margin: var(--spacing-2) 0 0;
   font-size: var(--font-size-body-md);
   line-height: var(--line-height-body-md);
   color: var(--text-neutral-02);
 }
-.c-misstx__actions { display: flex; flex-direction: column; gap: var(--spacing-8); }
 
-/* "See details": the address, the date, the fee and the id stand behind it; the amount, the person and the
-   state are always visible. wallet-shell.js animates the height (at once under reduced motion), and the button
-   stays where it is. */
-.c-txsheet__disclose {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-4);
-  width: 100%;
-  min-height: 44px;
-  margin-block-start: var(--spacing-12);   /* space above the button */
-  padding: var(--spacing-8) var(--spacing-12);
+.c-txsheet__card { border-radius: var(--radius-20); background: var(--surface-sheet-card); overflow: hidden; }
+.c-txsheet__row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--spacing-12);   /* with a very large text the value goes under its label */
+  width: 100%; min-height: 52px;
+  box-sizing: border-box;
+  padding: var(--spacing-8) var(--spacing-16);
   border: 0;
-  /* The type of the Close button below it, so that neither looks more important. */
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-action-default);
+  background: none;
+  color: var(--text-neutral-01);
   font-family: var(--font-secondary);
-  font-size: var(--font-size-label-sm);
-  line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  text-align: start;
+}
+.c-txsheet__row + .c-txsheet__row, .c-txsheet__details > .c-txsheet__row, .c-txsheet__details + .c-txsheet__row {
+  border-block-start: var(--outline-width-1) solid var(--outline-on-card);
+}
+.c-txsheet__rowlabel { flex: none; max-width: 100%; color: var(--text-neutral-02); }
+.c-txsheet__rowvalue {
+  flex: 1 1 8ch; min-width: 0;
+  font-weight: var(--font-weight-medium);
+  text-align: end;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;   /* an amount, an address and an id read from left to right in any language */
+}
+[dir="rtl"] .c-txsheet__rowvalue { text-align: left; }   /* `end` would follow the direction of the value */
+/* the state has the colour of its word */
+.c-txsheet__row[data-status] .c-txsheet__rowvalue { flex-basis: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.c-txsheet__row[data-status] .c-icon, .c-txsheet__row[data-status] svg { flex: none; }
+.c-txsheet__row[data-status="confirmed"] .c-txsheet__rowvalue { color: var(--text-success); }
+.c-txsheet__row[data-status="pending"] .c-txsheet__rowvalue { color: var(--text-warning); }
+.c-txsheet__row[data-status="failed"] .c-txsheet__rowvalue { color: var(--text-error); }
+.c-txsheet__row[data-status="unknown"] .c-txsheet__rowvalue { color: var(--text-info); }
+
+/* the rows that can be tapped */
+button.c-txsheet__row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(--radius-20); }   /* the card clips */
+@media (hover: hover) and (pointer: fine) { button.c-txsheet__row:hover { background: var(--surface-interactive-hover); } }
+.c-txsheet__row--copy:active { background: var(--surface-interactive-pressed); }   /* the rows that open something answer by what they open */
+.c-txsheet__rowend { flex: 1 1 calc(8ch + 30px); min-width: 0; display: flex; align-items: center; gap: var(--spacing-12); }   /* the sign goes with its value */
+.c-txsheet__copyicon { flex: none; display: grid; color: var(--icon-action-default); }
+.c-txsheet__whole { display: grid; gap: var(--spacing-4); padding: 0 var(--spacing-16) var(--spacing-12); scroll-margin-block: var(--spacing-16); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
+.c-txsheet__fail { color: var(--text-error); }
+.c-txsheet__full { font-family: var(--font-mono); direction: ltr; word-break: break-all; -webkit-user-select: text; user-select: text; }
+.c-txsheet__row[data-copied] .c-txsheet__rowvalue, .c-txsheet__row[data-copied] .c-txsheet__copyicon { color: var(--text-success); }
+.c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-semibold); text-align: center; }
+.c-txsheet__row--act svg { flex: none; }
+.c-txsheet__disclose svg { transition: transform var(--duration-200) var(--easing-standard); }
+.c-txsheet__disclose[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* —— "Missing a payment?" —— */
+.c-misstx { display: flex; flex-direction: column; }
+.c-misstx__title {
+  margin: 0;
+  padding-inline-end: 52px;   /* the close button */
+  font-family: var(--font-primary);
+  font-size: var(--font-size-heading-sm);
+  line-height: var(--line-height-heading-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-neutral-01);
+}
+.c-misstx__card { margin-block-start: var(--spacing-20); padding: var(--spacing-16); border-radius: var(--radius-20); background: var(--surface-sheet-card); }
+/* starting and checking: the ring beside the two lines */
+.c-misstx__card:not([data-state="done"]) { display: flex; align-items: center; gap: var(--spacing-12); }
+/* The time line: a dotted part that was not checked, the day of the first block, the checked part, now. The day stands
+   under its point, which is at 37 % of the line. */
+.c-misstx__line { display: flex; align-items: center; padding-block-start: var(--spacing-4); }
+.c-misstx__before { flex: 37; height: 4px; background: repeating-linear-gradient(90deg, var(--outline-neutral-03) 0 5px, transparent 5px 11px); }
+.c-misstx__checked { flex: 63; height: 4px; margin-inline: -1px; background: var(--text-success); }
+.c-misstx__start { flex: none; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--text-success); }
+.c-misstx__now { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--text-success); color: var(--surface-sheet-card); }
+.c-misstx__marks {
+  display: grid;
+  grid-template-columns: minmax(0, 20fr) minmax(0, 34fr) minmax(0, 46fr);
+  margin-block-start: var(--spacing-8);
+  font-size: var(--font-size-body-xs);
+  line-height: var(--line-height-body-xs);
+  color: var(--text-neutral-02);
+}
+.c-misstx__marks > :nth-child(2) { text-align: center; }
+.c-misstx__marks > :nth-child(3) { text-align: end; }
+.c-misstx__text { min-width: 0; }
+.c-misstx__marks + .c-misstx__text { margin-block-start: var(--spacing-16); }
+.c-misstx__head, .c-misstx__sub, .c-misstx__body { margin: 0; }
+.c-misstx__head { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }
+.c-misstx__sub { margin-block-start: var(--spacing-2); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
+.c-misstx__body { margin-block-start: var(--spacing-16); text-wrap: balance; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); color: var(--text-neutral-02); }
+
+</style><!-- .c-txsheet detail-card grammar -->
+<style data-src="../styles/components/soft-sheet.css">
+/* The look of the address sheet, the details of a payment and "Missing a payment?" (soft-sheet.js), and the page of the
+   declined requests. All of it hangs on `c-sheet--soft`: how a sheet moves, closes, rises for the keyboard and becomes a
+   dialog on a computer stays in overlay.css. */
+
+/* sanctioned-block: light on the colours of the identity band, which has no scale of its own; the shadow of the plate is a cool one */
+:root {
+  --soft-field-strength: 0.72;                              /* the identity band is strong for so large a field */
+  --soft-field-line: rgba(255, 255, 255, 0.75);             /* the thin rings in the field */
+  --soft-photo-ring: rgba(255, 255, 255, 0.55);
+  --soft-close-surface: rgba(255, 255, 255, 0.6);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.85);
+  --soft-code-shadow: 0 18px 40px -16px rgba(30, 20, 90, 0.45), 0 2px 6px rgba(20, 20, 50, 0.08);
+}
+[data-theme="dark"] {
+  --soft-field-strength: 1;
+  --soft-field-line: rgba(255, 255, 255, 0.13);
+  --soft-close-surface: rgba(255, 255, 255, 0.16);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.26);
+}
+
+/* —— the sheet: one scroll region, the buttons under it —— */
+/* .c-sheet twice: the weight of the phone rules and of the desktop rules in overlay.css */
+:root .c-sheet.c-sheet--soft {
+  --soft-foot: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  padding: 0;
+  overflow: hidden;
+}
+:root .c-sheet--soft > .c-sheet__handle { flex: none; margin: var(--spacing-8) auto 0; background: currentColor; color: var(--text-neutral-01); opacity: 0.35; }
+.c-sheet--soft > .c-sheet__content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.c-soft-sheet__scroll {
+  flex: 1 1 auto; min-height: 0;
+  padding: var(--spacing-20) var(--spacing-20) var(--soft-foot);
+  overscroll-behavior: contain;
+  /* sanctioned-block: a mask reads only the alpha. What scrolls fades out at both edges; at rest there is only padding there */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+}
+.c-soft-sheet__scroll:not(:last-child) { padding-block-end: var(--spacing-12); }
+.c-soft-sheet__scroll:focus-visible { outline-offset: -2px; border-radius: var(--radius-24); }
+.c-soft-sheet__actions { flex: none; display: flex; gap: var(--spacing-12); padding: var(--spacing-12) var(--spacing-20) var(--soft-foot); }
+.c-soft-sheet__actions > .c-button { flex: 1 1 0; min-width: 0; }
+.c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1.35; }
+/* two buttons on a small phone: the same width, and on the smallest one no icons, so that a long word stands inside its button */
+@media (max-width: 380px) { .c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1; } }
+@media (max-width: 340px) { .c-soft-sheet__actions > .c-button:not(:only-child) .c-button__icon { display: none; } }
+.c-soft-sheet__close {
+  position: absolute; z-index: 2;
+  inset-block-start: var(--spacing-12); inset-inline-end: var(--spacing-12);
+  width: var(--size-target-min); height: var(--size-target-min);
+  display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-full);
+  background: var(--soft-close-surface);
+  color: var(--icon-neutral-01);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) and (pointer: fine) {
-  .c-txsheet__disclose:hover { background: var(--surface-interactive-hover); }
-}
-/* No fill while pressed: on a text button it only flashes, and the chevron already answers. */
-.c-txsheet__chev { transition: transform var(--duration-200) var(--easing-standard); }
-.c-txsheet__disclose[data-open] .c-txsheet__chev { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .c-txsheet__chev { transition: none; } }
-/* The gap must stay 12: the label of the address has a margin of -8 to stand close to its field, and with a gap
-   of 8 it would touch it. */
-.c-txsheet__details { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* The details are one raised card with no boxes inside: the address loses its own ground, and the lines take
-   the hairline for cards. */
-.c-txsheet__card {
-  display: flex; flex-direction: column; gap: var(--spacing-12);
-  padding: var(--spacing-16);
-  border-radius: var(--radius-16);
-  background: var(--surface-sheet-card);
-}
-.c-txsheet__card .c-txsheet__addr { background: transparent; padding: 0; }
-.c-txsheet__card .c-txsheet__row { border-block-end-color: var(--outline-on-card); }
-.c-txsheet__card .c-txsheet__row:last-child { padding-block-end: 0; }
+@media (hover: hover) and (pointer: fine) { .c-soft-sheet__close:hover { background: var(--soft-close-surface-hover); } }
+.c-soft-sheet__status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The scan card and the line about the starting point of the "Missing a transaction?" sheet are in
-   scan-progress.css. */
-
-/* ART PACK: begin */
-/* ── the glass of the Account groups, half strength ── */
-.c-txsheet__card {
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
-  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+/* nearly the whole phone, so that the buttons stand at the bottom; on a very tall screen it stops growing */
+:root:not([data-desktop]) .c-sheet--soft[data-look="tall"] { height: min(100% - var(--safe-top, 0px) - var(--spacing-20), 820px); }
+/* a phone on its side: too low for a fixed bar, so the buttons scroll with the content */
+@media (max-height: 420px) {
+  :root:not([data-desktop]) .c-sheet--soft > .c-sheet__content { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  :root:not([data-desktop]) .c-soft-sheet__scroll { overflow: visible; -webkit-mask-image: none; mask-image: none; }
 }
-/* ART PACK: end */
-[data-theme="dark"] .c-txsheet__card { --nt-surface: var(--surface-sheet-card); --nt-half-a: var(--nt-surface); --nt-half-b: var(--nt-surface); }
+/* a computer: a dialog that may use the whole height of a low window */
+:root[data-desktop] .c-sheet.c-sheet--soft { --soft-foot: var(--spacing-24); width: min(440px, 92%); max-height: calc(100% - 2 * var(--spacing-16)); }
+/* The thumb stays visible on a computer while there is more to see. .u-scroll keeps 6px for it; here on both sides, so that the
+   content stays on the axis of the sheet and as wide as the buttons. */
+:root[data-desktop] .c-soft-sheet__scroll { scrollbar-color: var(--outline-neutral-02) transparent; scrollbar-gutter: stable both-edges; padding-inline: calc(var(--spacing-20) - 6px); }
+:root[data-desktop] .c-soft-sheet__scroll::-webkit-scrollbar-thumb { background: var(--outline-neutral-02); }
 
-</style><!-- .c-txsheet detail-card grammar -->
+/* —— the field of colour —— under everything else, and it fades out before its lower edge */
+.c-soft-sheet__field {
+  position: absolute; inset: 0 0 auto; z-index: -1;
+  height: 190px;
+  background: var(--identity-band);
+  opacity: var(--soft-field-strength);
+  /* sanctioned-block: a mask reads only the alpha */
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
+}
+.c-sheet--soft[data-look="tall"] > .c-soft-sheet__field { height: min(330px, 46%); }
+.c-soft-sheet__field::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-radial-gradient(circle at 50% 100%, transparent 0 69px, var(--soft-field-line) 70px 71px);
+  /* sanctioned-block: a mask reads only the alpha */
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+  mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+}
+
+/* —— who —— */
+.c-soft-sheet__photo { box-shadow: 0 0 0 3px var(--soft-photo-ring), var(--identity-avatar-lift); }
+.c-soft-sheet__name {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-primary);
+  font-size: 22px;   /* sanctioned: between heading-sm and heading-md */
+  line-height: 28px;
+  font-weight: var(--font-weight-bold);
+  color: var(--text-neutral-01);
+}
+.c-soft-sheet__sub { margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-01); }
+
+/* —— the address —— */
+.c-addr { display: flex; flex-direction: column; align-items: center; min-height: 100%; text-align: center; }
+.c-addr > * { flex: none; }
+.c-addr > .c-soft-sheet__name { padding-inline: 44px; box-sizing: border-box; white-space: normal; }   /* the title alone: clear of the close button, whole in any language */
+.c-addr > .c-soft-sheet__photo + .c-soft-sheet__name { margin-block-start: var(--spacing-12); padding-inline: 0; white-space: nowrap; }
+.c-addr > .c-soft-sheet__sub { margin-block-start: var(--spacing-2); }
+/* The code is black on white in both themes. The svg brings the quiet zone of 4 modules that a scanner needs; the plate
+   adds 8px. It shrinks with the window so that what stands under it is in view, but the code itself never gets narrower
+   than 185px, which a scanner still reads: 185 + 16 = 201. --addr-rest is the height of everything else in the sheet, less without photo and name. */
+.c-addr { --addr-rest: 364px; }
+.c-addr > .c-soft-sheet__photo ~ .c-addr__code { --addr-rest: 470px; }
+.c-addr__code {
+  width: min(264px, 100%, max(201px, 100vh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  width: min(264px, 100%, max(201px, 100dvh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  box-sizing: border-box;
+  margin-block-start: var(--spacing-20);
+  padding: var(--spacing-8);
+  border-radius: 28px;   /* sanctioned: the corner cuts at most 11.6px, inside the plate and the quiet zone */
+  background: var(--surface-qr);
+  box-shadow: var(--soft-code-shadow);
+}
+.c-addr__code .c-qr { display: block; width: 100%; height: auto; }
+.c-addr__short, .c-addr__whole {
+  max-width: 100%;
+  margin: var(--spacing-12) 0 0;
+  padding: var(--spacing-8) var(--spacing-12);
+  border: 0; border-radius: var(--radius-12);
+  background: none;
+  color: var(--text-neutral-01);
+  font-family: var(--font-mono);
+  direction: ltr; unicode-bidi: isolate;   /* an address reads from left to right in any language */
+}
+.c-addr__short { cursor: pointer; min-height: var(--size-target-min); font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) { .c-addr__short:hover { background: var(--surface-interactive-hover); } }
+.c-addr__whole { cursor: text; max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; }
+.c-addr__whole:focus:not(:focus-visible) { outline: none; }
+.c-addr__short[hidden], .c-addr__whole[hidden] { display: none; }
+.c-addr__line { scroll-margin-block: var(--spacing-16); margin: var(--spacing-4) 0 0; max-width: 34ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); text-wrap: balance; }
+.c-addr__line[data-state="fail"] { color: var(--text-error); }
+.c-addr__safe {
+  display: flex; align-items: center; justify-content: center; gap: var(--spacing-8);
+  margin: auto 0 0;                        /* just above the buttons */
+  padding-block-start: var(--spacing-16);
+  font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm);
+  color: var(--text-neutral-02);
+}
+.c-addr__safe svg { flex: none; color: var(--text-success); }
+
+/* —— the page "Declined requests" —— */
+.c-settings__ignored { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-20); overflow: hidden; }
+.c-settings__ignored-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; padding: var(--spacing-12) var(--spacing-16); }
+.c-settings__ignored-row + .c-settings__ignored-row { border-block-start: var(--outline-width-1) solid var(--outline-neutral-01); }
+.c-settings__ignored-addr { flex: 1 1 9ch; white-space: normal; font-family: var(--font-mono); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); direction: ltr; text-align: start; }
+@media (max-width: 360px) { .c-settings__ignored-addr { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); } }   /* two lines, broken at the dots */
+/* the button looks 32px; its touch area is 44px */
+.c-settings__ignored-row .c-button { position: relative; height: auto; min-height: 32px; }
+.c-settings__ignored-row .c-button::after { content: ''; position: absolute; inset: -7px -4px; }
+
+</style>
 <!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
 <style>
   /* Production shell: fill the WebView. wallet_sent.html is loaded by the C#

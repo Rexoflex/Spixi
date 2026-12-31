@@ -28,7 +28,7 @@ import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad, spreadDiscs } from './disc.js';
 import { createFlag } from './flags.js';
-import { createAvatar, truncateAddressMiddle } from './avatar.js';
+import { createAvatar } from './avatar.js';
 import { createButton, setLoading } from './button.js';
 import { createTopbar } from './topbar.js';
 import { createBadge } from './badge.js';
@@ -768,16 +768,9 @@ export function createSettingsHub({
     }
   }
 
-  /* ★ fixb1 item 5 (#1539 Dial 1 = B, #1647) SUPERSEDES #1007 / #1091 (the truncated address, Copy, QR and the caption
-   * in the header): #575's ruling below is back in force.
-   * ★★ #575 (Damir, D13/F23) — THE ADDRESS LEAVES THE HERO. The header shows the photo and the name only — on the phone
-   * and in the desktop pane. No address, Copy, QR or "What is this?" caption sits in it.
-   * Nothing is lost: the "My address" row (below, #589 / S20I) opens `openAddressSheet` — the ONE address surface
-   * (#527) — which holds the QR code, the full address, its own Copy, Share and the explainer (addressInfoBody /
-   * addressInfoSafety). Three header-only strings left with the controls (addressWhatIsThis, copyFailedOpenQr, showQr —
-   * removed by the full pipeline); copyAddress, copied and addressInfoTitle stay (they have other readers).
-   * ⚠ `onShare` is forwarded into that sheet; `onAddressInfo` has no consumer here (a no-op kept in the options so an
-   * unrebuilt host that still passes it does not break). */
+  /* The header shows the photo and the name only, on a phone and on a computer. The address has its own row below, "My address",
+   * which opens `openAddressSheet` with the code, the address, Copy and Share; `onShare` goes into that sheet.
+   * `onAddressInfo` has no reader here: it stays in the options so that a host that still passes it does not break. */
   body.append(hero);
 
   /* ——— row builders (disc + label · value · chevron; #142 grammar) ——— */
@@ -1248,73 +1241,6 @@ export function settingsConfirm({ title, bodyText, confirmLabel, host, strings =
   });
   openModal(modal);
   return modal;
-}
-
-/**
- * ★ #978 (#970) — the DECLINED REQUESTS sublevel: one row per address the user declined, each
- * with an Unblock button. The addresses come from SettingsPage's own `setIgnoredRequests` push
- * (C# SRequestIgnore), never from a peer, and are rendered as TEXT (textContent) in the #211
- * truncation canon — the full address rides the row's accessible name only. Unblock is
- * fire-and-forget intent (`onUnblock(address)` → `ixian:unignore:`); C# re-pushes the list,
- * which is the authority, so the row leaves when the list says so, not optimistically.
- */
-export function createSettingsIgnored({
-  addresses = [], onUnblock, onBack, strings = getStrings(),
-} = {}) {
-  const el = document.createElement('div');
-  el.className = 'c-settings';
-  el.append(createTopbar({ variant: 'view', title: strings.declinedRequests || 'Declined requests', onBack }));
-  const body = document.createElement('div');
-  body.className = 'c-settings__body u-scroll';
-  el.append(body);
-
-  const note = document.createElement('p');
-  note.className = 'c-settings__ignored-note';
-  note.textContent = strings.declinedRequestsNote
-    || 'A request from these addresses is ignored when it is sent again. They are not told. Unblock to receive their requests again.';
-  body.append(note);
-
-  const list = (addresses || []).filter((a) => typeof a === 'string' && a.trim());
-  if (!list.length) {
-    const empty = document.createElement('p');
-    empty.className = 'c-settings__ignored-empty';
-    empty.textContent = strings.declinedRequestsEmpty || 'You have not declined any requests.';
-    body.append(empty);
-    return el;
-  }
-
-  const wrap = document.createElement('div');
-  wrap.className = 'c-settings__groupwrap';
-  const card = document.createElement('div');
-  card.className = 'c-settings__group';
-  wrap.append(card);
-  list.forEach((address) => {
-    const section = document.createElement('div');
-    section.className = 'c-settings__section';
-    const row = document.createElement('div');
-    row.className = 'c-settings__row c-settings__row--static c-settings__ignored-row';
-    row.dataset.address = address;
-    const who = document.createElement('span');
-    who.className = 'c-settings__row-label';
-    const name = document.createElement('span');
-    name.className = 'c-settings__ignored-addr';
-    name.textContent = truncateAddressMiddle(address, 9, 6);
-    who.append(createAvatar({ name: address, address, size: 32 }), name);
-    const btn = createButton({ label: strings.unblock || 'Unblock', size: 32, type: 'outline' });
-    btn.setAttribute('aria-label', (strings.unblock || 'Unblock') + ' ' + address);
-    let sent = false;
-    btn.addEventListener('click', () => {
-      if (sent || !onUnblock) return;
-      sent = true;
-      setLoading(btn, true);
-      try { onUnblock(address); } catch { sent = false; setLoading(btn, false); }
-    });
-    row.append(who, btn);
-    section.append(row);
-    card.append(section);
-  });
-  body.append(wrap);
-  return el;
 }
 
 export function createSettingsDanger({

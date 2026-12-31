@@ -59,6 +59,7 @@ const FILES = [
   'src/components/txlist-item.js',
   'src/components/overlay.js',
   'src/components/sheet.js',
+  'src/components/soft-sheet.js',   // the look of the address sheet and the payment sheets: after sheet.js, before wallet-shell and wallet-receive
   'src/components/modal.js',
   'src/components/unfold.js',       // a part that opens in its place (no imports): before every component that has one
   'src/components/desktop-anchors.js', // Batch C (#256 M6): desktop overlay anchoring (no imports — pure DOM)
@@ -137,6 +138,7 @@ const FILES = [
   'src/components/scan-shell.js',       // Phase 1 #3: scan takeover (mock camera in the demo)
   'src/components/lock-shell.js',       // Phase 1 #4: unlock/confirm + change-encryption-password
   'src/components/settings-shell.js',   // #146: exports backupStatusParts — must precede settings-backup
+  'src/components/settings-ignored.js',   // the page "Declined requests"
   'src/components/settings-backup.js',
   'src/components/settings-screens.js', // #147: chat appearance · privacy · notifications · security tiers
   'src/components/settings-app.js',     // §9b: downloads · dev log · contributors (imports settingsConfirm from settings-shell)

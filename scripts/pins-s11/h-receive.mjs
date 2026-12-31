@@ -48,7 +48,7 @@ export default async function (h) {
       && rows().filter((b) => b.getAttribute('aria-checked') === 'true').length === 2;
     v.querySelector('.c-wallet-receive__addrbtn').click();   // #303 with an amount on the keypad
     await sleep(40);
-    const qr = s.d.querySelector('.c-addr-sheet .c-qr');
+    const qr = s.d.querySelector('.c-addr .c-qr');
     r.qrConstant = !!qr && qr.dataset.qrValue === 'OWNz8xC4vB7nM2qW5eR9tY3uI6oP1aS:ixi';
     s.W.Spixi.dismissTopOverlay();
     await sleep(450);

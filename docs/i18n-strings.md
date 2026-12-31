@@ -206,7 +206,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
 | `dismiss` | Dismiss | aria | short |  | `wallet-sent-dismiss` |
-| `status` | Status | aria | short |  | `chat-status` |
+| `status` | Status | aria/label | short |  | `chat-status` |
 
 ## bottomnav.js (2)
 
@@ -220,7 +220,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
 | `clickToLoad` | Click to load | text | short |  | — |
-| `copy` | Copy | text/label | short |  | `address-copy` |
+| `copy` | Copy | text/label/title | short |  | `address-copy` |
 | `tapToLoad` | Tap to load | text | short |  | — |
 
 ## call-overlay.js (14)
@@ -739,7 +739,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `checkLength` | {n}+ characters | text | short | {n} | — |
 | `checkMatch` | Passwords match | label | short |  | `create-account-step-2-password-confirm-note-success` |
 | `checkMismatch` | Don’t match yet | label | short |  | — |
-| `close` | Close | aria/label | short |  | — |
+| `close` | Close | aria | short |  | — |
 | `continue` | Continue | label/text | short |  | `apps-removing-app-continue` |
 | `create1Sub` | Pick a nickname. A photo is optional. | text | medium |  | — |
 | `create1Title` | Who are you on Spixi? | text | medium |  | — |
@@ -874,7 +874,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 |---|---|---|---|---|---|
 | `blindSub` | Members of a blind group can’t be viewed or added to contacts. | text | long |  | — |
 | `blindTitle` | Identities are hidden in this group | text | medium |  | — |
-| `copyAddress` | Copy address | aria/text | short |  | — |
+| `copyAddress` | Copy address | aria/label | short |  | — |
 | `inContacts` | In your contacts | badge | short |  | — |
 | `ixianAddress` | Ixian address | label/placeholder/aria | short |  | — |
 | `memberDetails` | Member details | aria | short |  | — |
@@ -985,7 +985,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `photosSavedSome` | Saved: {n}. Not saved: {m}. | text | medium | {n} {m} | — |
 | `photosShareAll` | Share all photos ({n}) | text | medium | {n} | — |
 | `save` | Save | text/label/aria | short |  | `settings-save` |
-| `share` | Share | text | short |  | `address-share` |
+| `share` | Share | text/label | short |  | `address-share` |
 
 ## rating-nudge.js (4)
 
@@ -1156,6 +1156,16 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `backupRestoreNote` | Restoring needs this file and your password. Spixi can’t recover either for you. | text | long |  | — |
 | `backupTitle` | Backup | title | short |  | `index-side-backup` |
 
+## settings-ignored.js (5)
+
+| Key | English | Kind | Len | {…} | Legacy id |
+|---|---|---|---|---|---|
+| `allowAgain` | Allow again | text | short |  | — |
+| `declinedEmptyBody` | When you decline a contact request, it appears here. You can allow that person again at any time. | title | long |  | — |
+| `declinedEmptyTitle` | No declined requests | title | short |  | — |
+| `declinedNote` | New requests from these people are ignored. They are not told. | text | long |  | — |
+| `declinedRequests` | Declined requests | title/label | short |  | — |
+
 ## settings-screens.js (73)
 
 | Key | English | Kind | Len | {…} | Legacy id |
@@ -1234,7 +1244,7 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `typingIndicators` | Typing indicators | label | short |  | — |
 | `typingIndicatorsHint` | When off, others don’t see when you type, and you don’t see when they type. | label | long |  | — |
 
-## settings-shell.js (57)
+## settings-shell.js (53)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
@@ -1254,9 +1264,6 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `chatAppearanceSub` | Background and text size | text | medium |  | — |
 | `choosePhoto` | Choose photo | error | short |  | — |
 | `dangerZone` | Danger zone | text | short |  | — |
-| `declinedRequests` | Declined requests | label/title | short |  | — |
-| `declinedRequestsEmpty` | You have not declined any requests. | text | medium |  | — |
-| `declinedRequestsNote` | A request from these addresses is ignored when it is sent again. They are not told. Unblock to receive their requests again. | text | long |  | — |
 | `deleteAccount` | Delete account | text | short |  | `settings-account-delete` |
 | `deleteAccountBody` | Your wallet, contacts, chat history, files and settings are removed from this device. Without your backup file AND your password nobody can recover the account. Spixi asks you to confirm with your PIN, then shows the welcome screen. | title | long |  | — |
 | `deleteAccountConfirm` | Delete account | text | short |  | `settings-account-delete` |
@@ -1294,7 +1301,6 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `themeLead` | System follows your device’s light or dark setting. | text | medium |  | — |
 | `themeLight` | Light | label | short |  | `settings-account-appearance-light` |
 | `themeSystem` | System | label | short |  | — |
-| `unblock` | Unblock | label/aria | short |  | — |
 
 ## settings.html (3)
 
@@ -1443,13 +1449,14 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `hideBalance` | Hide balance | aria | short |  | — |
 | `receive` | Receive | label | short |  | `contact-details-receive` |
 
-## wallet-receive.js (28)
+## wallet-receive.js (26)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
+| `addrLine` | Let someone scan the code, or share your address. Then they can add you or send you IXI. | text | long |  | — |
+| `addrLinePeer` | Scan the code or copy the address to send IXI. | text | medium |  | — |
+| `addrSafe` | Safe to share. It can’t open your wallet. | text | medium |  | — |
 | `addressAnyAmount` | QR for any amount | text | short |  | — |
-| `addressInfoBody` | This is your address on the Ixian network. Share it, or let someone scan the code, and they can add you as a contact or send you IXI. | text | long |  | — |
-| `addressInfoSafety` | Sharing it is safe: it never gives anyone access to your wallet. | text | long |  | — |
 | `addressInfoTitle` | Your Ixian address | text | short |  | — |
 | `copyFailed` | Couldn’t copy. Select the address text instead | error | medium |  | — |
 | `fiatApprox` | ≈ {f} | text | short | {f} | — |
@@ -1457,7 +1464,6 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `moreContacts` | {n} more. Keep typing to narrow it down | text | medium | {n} | — |
 | `noContactMatchRequest` | No one in this list matches “{q}”. | text | medium | {q} | — |
 | `noOwnAddress` | Your address isn’t available yet. | text | medium |  | — |
-| `peerAddressBody` | This is their address on the Ixian network. Scan the code or copy the address to send IXI. | text | long |  | — |
 | `peerAddressTitle` | Ixian address | text/title | short |  | — |
 | `peerQrLabel` | QR code: this contact’s Ixian address | label | medium |  | — |
 | `qrReceiveLabel` | QR code: your Ixian address | text | medium |  | — |
@@ -1471,10 +1477,8 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `requestSentPartly` | Sent to {n}. The rest are still selected. Try again. | text | medium | {n} | — |
 | `requestSentTo` | Request for {a} IXI sent to {name} | error | medium | {a} {name} | — |
 | `requestSentToMany` | Request for {a} IXI sent to {n} contacts | text | medium | {a} {n} | — |
-| `shareAddress` | Share address | label | short |  | — |
 | `showMyAddress` | Show my address | label | short |  | — |
-| `txCopied` | Copied | error/aria | short |  | — |
-| `yourAddress` | Your address | text | short |  | — |
+| `txCopied` | Copied | text | short |  | — |
 
 ## wallet-send.js (27)
 
@@ -1508,43 +1512,44 @@ Summary: **1159** keys · **168** map to a legacy id · **991** new · legacy di
 | `useAddress` | Use this address | label | short |  | — |
 | `useMax` | Use max | error | short |  | — |
 
-## wallet-shell.js (33)
+## wallet-shell.js (34)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
-| `feeExplain` | Network fee, paid to the Ixian network for processing this transaction, not to Spixi. | text | long |  | — |
 | `filterAll` | All | label | short |  | `index-all` |
 | `filterReceived` | Received | label | short |  | `index-received` |
 | `filterSent` | Sent | label | short |  | `index-sent` |
 | `filterTx` | Filter transactions | aria | short |  | — |
-| `hideDetails` | Hide details | label | short |  | — |
-| `missingTx` | Missing a transaction? | text/label/aria/title | medium |  | — |
+| `hideDetails` | Hide details | aria | short |  | — |
+| `missingPayAll` | See all on ixiscope | label | short |  | — |
+| `missingPayBody` | Older payments are not in the list, but they count in your balance. ixiscope shows all of them. | text | long |  | — |
+| `missingPayChecked` | Checked until now | text | short |  | — |
+| `missingPayCheckedFrom` | Checked from {date} until now | text | medium | {date} | — |
+| `missingPayNew` | A new payment can take a few minutes to show. | text | medium |  | — |
+| `missingPayNow` | Now | aria | short |  | `global-time-justnow` |
+| `missingPayOlder` | Older | aria | short |  | — |
+| `missingPayTitle` | Missing a payment? | title | short |  | — |
+| `missingTx` | Missing a transaction? | text/label/aria | medium |  | — |
 | `missingTxCheckingHead` | Checking the blockchain | text | medium |  | — |
-| `missingTxOlder` | Transactions from before Spixi's starting block are not listed here. ixiscope shows your full history. | text | long |  | — |
 | `missingTxScanSub` | {0}% of new blocks checked | text | medium | {0} | — |
 | `missingTxStartingSub` | This usually takes a few moments. | text | medium |  | — |
-| `missingTxUpToDate` | Up to date | text | short |  | — |
-| `missingTxUpToDateSub` | Spixi has checked the latest blocks. | text | medium |  | — |
-| `receivedFromLabel` | Received from | text | short |  | — |
-| `recipientAddress` | Recipient’s address | text | short |  | `wallet-request-address` |
+| `receivedFromLabel` | Received from | aria | short |  | — |
 | `searchTx` | Search transactions | placeholder | short |  | — |
-| `seeDetails` | See details | label | short |  | — |
-| `senderAddress` | Sender’s address | text | short |  | — |
-| `sentToLabel` | Sent to | text | short |  | — |
+| `seeDetails` | See details | text/aria | short |  | — |
+| `sentToLabel` | Sent to | aria | short |  | — |
 | `txConfirmed` | Confirmed | label | short |  | `chat-payment-status-confirmed` |
-| `txDetails` | Transaction details | aria/title | short |  | — |
+| `txDetails` | Transaction details | label/title | short |  | — |
 | `txFailed` | Failed | label | short |  | — |
-| `txId` | Transaction ID | text/title | short |  | `wallet-sent-txid` |
+| `txId` | Transaction ID | text | short |  | `wallet-sent-txid` |
 | `txPending` | Pending | label | short |  | `chat-payment-status-pending` |
 | `txUnknown` | Unknown | label | short |  | — |
-| `viewOnIxiScope` | View on ixiscope | label | short |  | — |
+| `viewOnIxiScope` | View on ixiscope | text | short |  | — |
 | `walletEmptyAll` | No activity yet | title | short |  | `index-no-transactions-title` |
 | `walletEmptyBody` | Payments you send and receive show up here. | text | medium |  | — |
 | `walletEmptyCta` | Show my address | text | short |  | — |
 | `walletEmptyReceived` | No received payments yet | text | medium |  | — |
 | `walletEmptySearch` | No transactions match “{q}” | text | medium | {q} | — |
 | `walletEmptySent` | No sent payments yet | text | short |  | — |
-| `whatsThisFee` | What is this fee? | aria | short |  | — |
 
 ## wallet_sent.html (1)
 

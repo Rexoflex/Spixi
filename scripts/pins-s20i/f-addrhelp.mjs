@@ -2,7 +2,7 @@
  * On the BUILT settings.html (jsdom; C# pushes via executeUiCommand; ixian: verbs captured):
  *   (A) the row: with an address, the hub carries ONE `.c-settings__row[data-setting-key="address"]` "My address" with the line
  *       "How people add you", in the SAME card as Contacts and directly ABOVE it; a click opens the ONE address
- *       sheet (.c-addr-sheet, #527) holding the full address; with no address there is no row;
+ *       sheet (.c-addr) holding the full address; with no address there is no row;
  *   (B) the moment: caps `moments,addrhelp` + setMoments {"seen":[]} on the hub → exactly ONE `ixian:moment:addrhelp`;
  *       momentAnswer "1" → the sheet [data-moment="addrhelp"]: the title "How people find you", the moAddr art, exactly two
  *       buttons (fill "Show my address" · text "Got it"); "Show my address" → the address sheet opens;
@@ -55,7 +55,7 @@ export default async function (h) {
       above: !!(row && contacts && sec(row).nextElementSibling === sec(contacts)) };
     if (row) row.click();
     await sleep(250);
-    const sheet = d.querySelector('.c-addr-sheet');
+    const sheet = d.querySelector('.c-addr');
     R.rowSheet = !!sheet && sheet.textContent.replace(/\s+/g, '').includes(ADDR);
     close();
 
@@ -78,7 +78,7 @@ export default async function (h) {
     const show = btns.find((b) => b.dataset.value === 'address');
     if (show) show.click();
     await sleep(700);
-    const asheet = d.querySelector('.c-addr-sheet');
+    const asheet = d.querySelector('.c-addr');
     R.showOpens = !!asheet && asheet.textContent.replace(/\s+/g, '').includes(ADDR) && !d.querySelector('.c-moment[data-moment="addrhelp"]');   // #46 r1 M4: the full address, the moment gone
     n0 = sent.length;
     push('setMoments', JSON.stringify({ seen: ['addrhelp'], apps: [], lang: '', session: false }));

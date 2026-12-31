@@ -1630,3 +1630,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3591 | One function each for: the file name of a download word, Back of the Downloads page, the sender and the path of a received file, a dropped photo tile, the header picture of an open chat, one row of the chats list, the Android insets. The behaviour is the same. |
 | #3592 | A text with signs counts as an address only with digits in two places (and a small and a capital letter); the lower limit is 40 in the pages and in C#. |
 | #3593 | The review. |
+
+### Address, payment details, Missing a payment, Declined requests (`lastpolish`, 2026-12-31, #3601–#3604, L502, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3601 | One look for three sheets: `openSoftSheet`, class `c-sheet--soft`; no other sheet changes. |
+| #3602 | What each sheet says; hidden amounts show no unit, no fee, no name; a failed copy shows the whole value. |
+| #3603 | Declined requests: the shared empty state, "Allow again", no native question. |
+| #3604 | `scripts/lib/page-styles.mjs` links the stylesheet into four pages, until the join moves the lines into the shells. |

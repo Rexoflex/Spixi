@@ -1251,3 +1251,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: smoke `CLEAN`, 8884 pass (one full run, alone, on the last code and tests; behind it only numbers in the records) · CSH `pass=1617 fail=0` · app C# code lines 68,479 · switches 78 · verbs 202.
   - NEXT SESSION: by Mission Control. Owed: the walk `docs/walk-lean1.md` (4 cards, about 12 minutes), with the next join.
   - Out of `CLAUDE.md`: Merged: `toolsgate` (53), the art train with `fixb9` (54). Last: `30-revfix15`.
+- **2026-12-31 · lastpolish, the look of four screens** (MC `lastpolish`; `work/lastpolish` on `work/train14` @ `d5c203f9`; #3601–#3604, L502, no packet). The address sheet, the details of a payment, "Missing a payment?" and "Declined requests" have the form of the drawing; the old form of each is gone. No C#, no verb, no switch. `smoke test CLEAN — 8860 pass` (8870 − 10: 25 rows of the new pins, the rows of the old form gone; one full run to its end, alone, on the last code and tests) · CSH `pass=1617 fail=0`, C# code lines 68,479, switches 78, verbs 202 (no C# changed). Review: two rounds, MAJOR 6 / 1, no fault in the code after round 1 (`docs/review-brief-lastpolish.md` § 4).
+  - C# UNCOMPILED: none.
+  - NEXT SESSION: by Mission Control. Owed: the walk `docs/walk-lastpolish.md` (3 cards, about 11 minutes), with the next join; the points "For the join" of the handoff.
+  - `CLAUDE.md` is not changed: the join writes its lines and the number of the smoke.

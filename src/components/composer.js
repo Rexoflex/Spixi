@@ -11,7 +11,6 @@
  *
  * createComposer({ placeholder, voice = false, onSend(text), onAttach,
  *                  onTyping, onRecord, onVoiceCancel, onVoiceSend, maxLength, onTooLong, strings }) → el
- * clearComposer(el) — bridge clearInput hook (#44 free fn)
  * setComposerVoice(el, on) · setComposerRecording(el, state, ms) · getComposerRecording(el) — ★ #1208
  * setComposerRecLevel(el, level) — ★ S8 (#1239): one live-wave bar per C# voiceRecLevel push
  * setComposerStop(el, state, onStop) — an agent works in this chat: with an empty field the button is Stop (agent-work.js)
@@ -279,7 +278,7 @@ export function createComposer({
     grow();
     syncCounter();     // fires after paste too — the `input` event covers it
     syncAction();
-    // synthetic events (clearComposer) must not emit a spurious ixian:typing
+    // a synthetic event must not emit a spurious ixian:typing
     if (onTyping && e.isTrusted) onTyping(); // shell throttles → ixian:typing
   });
   // Enter sends on keyboard-first devices; Shift+Enter = newline.
@@ -473,15 +472,6 @@ function wireMentions(el, input, mentionSource, strings) {
     else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
   }, true);
   input.addEventListener('blur', () => { setTimeout(close, 120); });   // allow row mousedown to land first
-}
-
-/** Bridge clearInput hook — empties the field and resets height/state. */
-export function clearComposer(el) {
-  const input = el.querySelector('.c-composer__input');
-  if (!input) return;
-  input.value = '';
-  input.style.height = 'auto';
-  input.dispatchEvent(new Event('input'));
 }
 
 /* —— batch 3b: context strip above the field for reply/edit modes. #44 free fns.

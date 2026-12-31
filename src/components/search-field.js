@@ -5,7 +5,7 @@
  *
  * createSearchField({ placeholder = 'Search', value = '', onInput, onSubmit,
  *                     ariaLabel, strings })
- * Free fns (#44): setSearchValue(el, v) · getSearchValue(el)
+ * Free fns (#44): setSearchValue(el, v)
  *                 resetSearchField(el) · resetSearchFields({ keepWithin })
  *
  * ★ BUG-3 — A STALE FILTER MUST NEVER SILENTLY HIDE CONTENT (Damir F5 2026-08-13:
@@ -116,11 +116,6 @@ export function setSearchValue(el, v) {
   const input = el.querySelector('.c-search-field__input');
   input.value = v;
   syncSearchField(el);
-}
-
-/** Read the field's current value. */
-export function getSearchValue(el) {
-  return el.querySelector('.c-search-field__input').value;
 }
 
 /**

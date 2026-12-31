@@ -5115,7 +5115,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   attachPressFeedback();
   installExecuteUiCommand();                     // defines window.executeUiCommand for C#
 
-  const dbg = (...a) => { try { console.debug('[contact-details]', ...a); } catch (_) {} };
   const asBool = (v) => v === 'True' || v === 'true' || v === true;
 
   const root = document.getElementById('contact-root');

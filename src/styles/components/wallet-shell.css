@@ -1,5 +1,4 @@
-/* The wallet page: filters, the list of transactions, the sheet of a transaction and the sheet "Missing a
-   transaction?". */
+/* The wallet page: filters, the list of transactions, the details of a payment and "Missing a payment?". */
 
 /* The sticky tools: search and filters. */
 .c-wallet-tools {
@@ -160,160 +159,109 @@
 .c-wallet-misstx-link::after { content: ''; position: absolute; inset: -8px 0; }   /* 28 + 2×8 = 44 */
 @media (hover: hover) and (pointer: fine) { .c-wallet-misstx-link:hover { text-decoration: underline; } }
 
-/* —— tx detail sheet —— */
-/* Laid out like a receipt: the person, the amount and the state on one centred axis; the details below are
-   aligned to the start, because they are read as a column. */
-.c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-12); }
-.c-txsheet__head {
-  display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8);
-  text-align: center;
-  padding-block-start: var(--spacing-4);
-}
-/* direction circle mirrors c-txlist-item's (48, same state inks) so list → sheet reads
-   as the same object */
-.c-txsheet__dir {
-  width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
+/* —— the details of a payment —— the sheet around them is soft-sheet.css; the page of a payment (wallet_sent.html) shows
+   the same .c-txsheet as its card. The head stands on one centred axis; the card below it is read as two columns. */
+.c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-24); }
+.c-txsheet__head { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.c-txsheet__face { position: relative; }
+/* the small arrow on the photo: sent or received */
+.c-txsheet__way {
+  position: absolute;
+  inset-block-end: -4px; inset-inline-end: -4px;
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
   border-radius: var(--radius-full);
-  display: inline-flex; align-items: center; justify-content: center;
-  border: var(--outline-width-1) solid var(--outline-neutral-04);
+  background: var(--surface-sheet);
   color: var(--icon-neutral-01);
+  box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-02);
 }
-.c-txsheet__dir[data-type="received"] { border-color: var(--outline-amount-positive); color: var(--text-amount-positive); }
-.c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
-.c-txsheet__headtext { min-width: 0; max-width: 100%; }
-.c-txsheet__title {
-  margin: 0;
-  font-family: var(--font-secondary);
-  font-size: var(--font-size-label-lg);        /* not larger, or it would outweigh the amount */
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-  overflow-wrap: anywhere;
-}
-/* the small line above the name */
-.c-txsheet__kicker {
-  display: block;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-.c-txsheet__who { overflow-wrap: anywhere; }
-/* The amount with a smaller unit beside it, like the total of the wallet. */
-.c-txsheet__amount {
-  display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap;
-  gap: var(--spacing-4);
-  margin-block-start: var(--spacing-4);
-  font-family: var(--font-primary);
-  font-size: var(--font-size-heading-lg);
-  line-height: var(--line-height-heading-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.c-txsheet__amountvalue { min-width: 0; }
-.c-txsheet__unit {
-  flex: none;
-  font-size: var(--font-size-label-lg);
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-  color: inherit;   /* no opacity: at 0.75 the unit falls under 4.5:1. The size makes the difference */
-}
-.c-txsheet__stamp { display: flex; justify-content: center; }
-.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
-.c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* mirrors txlist pending muting */
-.c-txsheet__amount[data-type="failed"] { color: var(--text-neutral-disabled); text-decoration: line-through; }
-.c-txsheet__fiat {
-  margin-block-start: calc(-1 * var(--spacing-8));
-  font-size: var(--font-size-body-md);
-  color: var(--text-neutral-02);
-  text-align: center;
-}
-
-/* The full address; it wraps and can be copied. */
-.c-txsheet__addrlabel {
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  margin-block-end: calc(-1 * var(--spacing-8));   /* hugs its chip (parent gap is 12) */
-}
-.c-txsheet__addr {
-  display: flex; align-items: center; gap: var(--spacing-8);
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-neutral-02);
-}
-.c-txsheet__addrvalue {
-  flex: 1; min-width: 0;
-  /* A block with one text node, so that the address is selected, read out and copied as one. Isolated from left
-     to right, so that a right-to-left page cannot reorder it. */
-  display: block;
-  direction: ltr; unicode-bidi: isolate; text-align: start;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;                       /* wraps at any character: the full address is what the user compares */
-}
-
-.c-txsheet__meta { display: flex; flex-direction: column; }
-.c-txsheet__row {
-  display: flex; align-items: center; gap: var(--spacing-12);
-  padding-block: var(--spacing-12);
-  border-block-end: var(--outline-width-1) solid var(--outline-neutral-01);
-}
-.c-txsheet__row:last-child { border-block-end: 0; }
-.c-txsheet__rowlabel { flex: none; color: var(--text-neutral-02); font-size: var(--font-size-body-md); }
-.c-txsheet__rowvalue {
-  flex: 1; min-width: 0;
-  text-align: end;
-  color: var(--text-neutral-01);
-  font-size: var(--font-size-body-md);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-/* The transaction id: the first part takes the dots, the last 8 characters never do, because a user compares
-   them with an explorer. */
-/* A flex row, so that the first part shrinks right up to the last one. A selection by hand gets a line break
-   between the two parts; the Copy button copies the whole id. */
-.c-txsheet__rowvalue--id { display: flex; justify-content: flex-end; min-width: 0; direction: ltr; unicode-bidi: isolate; }   /* an id reads from left to right in any language */
-.c-txsheet__idhead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-txsheet__idtail { flex: none; white-space: nowrap; }
-/* The fee has a small info button that shows one line of explanation. */
-.c-txsheet__row--fee { flex-wrap: wrap; }
-.c-txsheet__info {
-  display: inline-flex; align-items: center; justify-content: center;
-  vertical-align: middle;
-  margin-inline-start: var(--spacing-4);
-  border: 0; background: transparent; padding: var(--spacing-4);
-  position: relative;
+/* nobody to show: the arrow stands in the place of the photo */
+.c-txsheet__dir {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
   border-radius: var(--radius-full);
-  color: var(--icon-action-default);
-  cursor: pointer;
+  background: var(--surface-sheet);
+  color: var(--icon-neutral-01);
+  box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-02);
 }
-.c-txsheet__info::after { content: ''; position: absolute; inset: -8px; }   /* a hit area of 44px */
-.c-txsheet__explain {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
+.c-txsheet__dir[data-type="received"] { color: var(--text-amount-positive); }
+.c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
+.c-txsheet__face + .c-soft-sheet__sub, .c-txsheet__dir + .c-soft-sheet__name { margin-block-start: var(--spacing-12); }
+.c-txsheet__amount {
+  margin: var(--spacing-20) 0 0;
+  max-width: 100%;
+  font-family: var(--font-primary);
+  font-size: 40px;   /* sanctioned: between heading-lg and display-md, the one number of the sheet */
+  line-height: 48px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.5px;
+  color: var(--text-neutral-01);
+  overflow-wrap: anywhere;
+}
+.c-txsheet__unit {
+  font-size: var(--font-size-heading-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
   color: var(--text-neutral-02);
 }
-.c-txsheet__explain:empty { display: none; }
-
-.c-txsheet__copy {
-  flex: none;
-  width: 32px; height: 32px;                   /* looks 32px; the hit area is larger, see below */
-  position: relative;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-neutral-02);
-  cursor: pointer;
+.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
+.c-txsheet__amount[data-type="received"] .c-txsheet__unit { color: inherit; }
+.c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* as in the list */
+.c-txsheet__amount[data-type="failed"], .c-txsheet__amount[data-type="failed"] .c-txsheet__unit { color: var(--text-neutral-disabled); }
+.c-txsheet__amount[data-type="failed"] .c-txsheet__amountvalue { text-decoration: line-through; }
+.c-txsheet__amount, .c-txsheet__fiat { direction: ltr; }   /* the sign stands before the number in any language */
+.c-txsheet__fiat {
+  margin: var(--spacing-2) 0 0;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  color: var(--text-neutral-02);
 }
-.c-txsheet__copy::after { content: ''; position: absolute; inset: -6px; }
-@media (hover: hover) and (pointer: fine) { .c-txsheet__copy:hover { background: var(--surface-interactive-hover); } }
-.c-txsheet__copy:active { background: var(--surface-interactive-pressed); }
+
+.c-txsheet__card { border-radius: var(--radius-20); background: var(--surface-sheet-card); overflow: hidden; }
+.c-txsheet__row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--spacing-12);   /* with a very large text the value goes under its label */
+  width: 100%; min-height: 52px;
+  box-sizing: border-box;
+  padding: var(--spacing-8) var(--spacing-16);
+  border: 0;
+  background: none;
+  color: var(--text-neutral-01);
+  font-family: var(--font-secondary);
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  text-align: start;
+}
+.c-txsheet__row + .c-txsheet__row, .c-txsheet__details > .c-txsheet__row, .c-txsheet__details + .c-txsheet__row {
+  border-block-start: var(--outline-width-1) solid var(--outline-on-card);
+}
+.c-txsheet__rowlabel { flex: none; max-width: 100%; color: var(--text-neutral-02); }
+.c-txsheet__rowvalue {
+  flex: 1 1 8ch; min-width: 0;
+  font-weight: var(--font-weight-medium);
+  text-align: end;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;   /* an amount, an address and an id read from left to right in any language */
+}
+[dir="rtl"] .c-txsheet__rowvalue { text-align: left; }   /* `end` would follow the direction of the value */
+/* the state has the colour of its word */
+.c-txsheet__row[data-status] .c-txsheet__rowvalue { flex-basis: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.c-txsheet__row[data-status] .c-icon, .c-txsheet__row[data-status] svg { flex: none; }
+.c-txsheet__row[data-status="confirmed"] .c-txsheet__rowvalue { color: var(--text-success); }
+.c-txsheet__row[data-status="pending"] .c-txsheet__rowvalue { color: var(--text-warning); }
+.c-txsheet__row[data-status="failed"] .c-txsheet__rowvalue { color: var(--text-error); }
+.c-txsheet__row[data-status="unknown"] .c-txsheet__rowvalue { color: var(--text-info); }
+
+/* the rows that can be tapped */
+button.c-txsheet__row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(--radius-20); }   /* the card clips */
+@media (hover: hover) and (pointer: fine) { button.c-txsheet__row:hover { background: var(--surface-interactive-hover); } }
+.c-txsheet__row--copy:active { background: var(--surface-interactive-pressed); }   /* the rows that open something answer by what they open */
+.c-txsheet__copyicon { flex: none; display: grid; color: var(--icon-action-default); }
+.c-txsheet__row[data-copied] .c-txsheet__rowvalue, .c-txsheet__row[data-copied] .c-txsheet__copyicon { color: var(--text-success); }
+.c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-semibold); text-align: center; }
+.c-txsheet__row--act svg { flex: none; }
+.c-txsheet__disclose svg { transition: transform var(--duration-200) var(--easing-standard); }
+.c-txsheet__disclose[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* The sheet "Missing a transaction?". */
 .c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }

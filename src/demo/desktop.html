@@ -1642,7 +1642,7 @@
     // same defect — a Close button that calls closeSheet on the sheet discarded on the
     // next line. Damir uses this demo as the desktop art-direction reference, so it must
     // not model the bug the production shell just fixed.
-    const sheet = openTxSheet({ tx, host: ghost, strings, onExplorer, showClose: false });
+    const sheet = openTxSheet({ tx, host: ghost, strings, onExplorer });
     const detail = sheet.querySelector('.c-txsheet');
     closeSheet(sheet);                            // pops the ghost entry — frame stack untouched
     return detail;

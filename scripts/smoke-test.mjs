@@ -7906,9 +7906,9 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
       const metaRule = /\.c-chatlist-item__meta \{([^}]*)\}/.exec(rowCss);
       const indRule = /\.c-chatlist-item__indicators \{([^}]*)\}/.exec(rowCss);
       ok(!!rightRule && /justify-content: flex-start;/.test(rightRule[1]) && /gap: 0;/.test(rightRule[1])
-        && /min-height: calc\(var\(--row-name-line-height\) \+ var\(--line-height-body-sm\)\);/.test(rightRule[1])
+        && /min-height: calc\(var\(--row-name-line-height\) \+ var\(--row-text-line-height\)\);/.test(rightRule[1])
         && !!metaRule && /height: var\(--row-name-line-height\);/.test(metaRule[1])
-        && !!indRule && /height: var\(--line-height-body-sm\);/.test(indRule[1]),
+        && !!indRule && /height: var\(--row-text-line-height\);/.test(indRule[1]),
         '★ Session X: the chats-row trailing column is two line boxes (name-line + excerpt-line) and always both tall — the time sits on the name line in every row, indicators or not');
       const bubCss = stripCssComments(readFileSync(join(root, 'src/styles/components/message-bubble.css'), 'utf8'));
       /* ★ REVERSED the same day (#877, Damir: "same weight always, colour only differentiator").
@@ -26204,11 +26204,11 @@ console.log('Session I ③: the premium pass token batch');
   }
   /* 2 = current avatar + A */
   /* ★ Session J re-base (Damir on his Seed-50 screenshot: "semibold is too strong for read … could be used for unread"): names MEDIUM at rest, SEMIBOLD unread — one notch down each; the Session I pair (semibold / bold) is the reversal in the token comment. */
-  ok(val('row-name-size') === '17px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
+  ok(val('row-name-size') === '16px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
      && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
      && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: nick, address, size: 48/.test(rdF('src/components/chatlist-item.js')),
-    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
+    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 16 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
     '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
   ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--row-name-weight\);/.test(rdF('src/styles/components/chatlist-item.css'))
@@ -42729,6 +42729,7 @@ for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smo
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
 await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
+for (const m of ['a-list']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

@@ -67,7 +67,7 @@
   align-items: flex-end;
   justify-content: flex-start;
   gap: 0;
-  min-height: calc(var(--row-name-line-height) + var(--line-height-body-sm));
+  min-height: calc(var(--row-name-line-height) + var(--row-text-line-height));
   flex: none;
 }
 .c-chatlist-item__meta {
@@ -86,7 +86,7 @@
 /* The time of an unread chat has the colour of its badge (6.7:1 in light, 9.3:1 in dark). A muted row keeps it
    grey, as its badge is grey. */
 .c-chatlist-item[data-unread]:not([data-muted]) .c-chatlist-item__time { color: var(--text-accent); }
-.c-chatlist-item__indicators { display: flex; align-items: center; height: var(--line-height-body-sm); gap: var(--spacing-4); }
+.c-chatlist-item__indicators { display: flex; align-items: center; height: var(--row-text-line-height); gap: var(--spacing-4); }
 /* The ticks and the badges are 2px larger in the chats list than elsewhere: createStatusIcon and
    createIndicator are shared with bubbles and other lists, which keep their size. These rules beat the width
    and height attributes of the svg. */
@@ -154,8 +154,8 @@
   gap: var(--spacing-4);
   min-width: 0;
   /* smaller than the name of the row, on phones and on desktop */
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
+  font-size: var(--row-text-size);
+  line-height: var(--row-text-line-height);
   letter-spacing: var(--tracking-body-sm);
   color: var(--text-neutral-02);
 }
@@ -352,10 +352,10 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   white-space: normal;
-  min-height: calc(2 * var(--line-height-body-sm));
+  min-height: calc(2 * var(--row-text-line-height));
 }
 :root[data-preview-lines="2"] .c-chatlist-item__right {
-  min-height: calc(var(--row-name-line-height) + 2 * var(--line-height-body-sm));
+  min-height: calc(var(--row-name-line-height) + 2 * var(--row-text-line-height));
 }
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender,
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender-name,
@@ -393,7 +393,7 @@
 /* the glyph and the typing dots sit on the text's line with the gap the flex row had (spacing-4) */
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt > svg {
   display: inline-block;
-  vertical-align: -3px;             /* sanctioned: 16 px glyph on the body-sm baseline */
+  vertical-align: -3px;             /* sanctioned: 16 px glyph on the baseline of the message line */
   margin-inline-end: var(--spacing-4);
 }
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__typing {

@@ -44,11 +44,11 @@ export default async function (h) {
       two: root() === '2',
       flow: cs(g).display === '-webkit-box' && cs(g).getPropertyValue('-webkit-line-clamp') === '2' && cs(g).overflowWrap === 'anywhere' && cs(g).whiteSpace === 'normal'
         && cs(g).getPropertyValue('-webkit-box-orient') === 'vertical' && cs(g).overflow === 'hidden'   /* (#46 r1 R3-4) the clamp needs both */
-        && /^calc\(2 \* var\(--line-height-body-sm\)\)$/.test(cs(g).minHeight),
+        && /^calc\(2 \* var\(--row-text-line-height\)\)$/.test(cs(g).minHeight),
       inline: cs(sender).display === 'inline' && cs(g && g.querySelector('.c-excerpt__text')).display === 'inline' && cs(g && g.querySelector('.c-excerpt__text')).whiteSpace === 'normal',
       glyphGap: !!f && /var\(--spacing-4\)/.test(cs(f.querySelector(':scope > svg')).marginInlineEnd || cs(f.querySelector(':scope > svg')).getPropertyValue('margin-inline-end')),
       unreadBold: /semibold/.test(cs(g && g.querySelector('.c-excerpt__text')).fontWeight),
-      rightGrows: /\+ 2 \* var\(--line-height-body-sm\)/.test(cs(g && g.closest('.c-chatlist-item').querySelector('.c-chatlist-item__right')).minHeight),
+      rightGrows: /\+ 2 \* var\(--row-text-line-height\)/.test(cs(g && g.closest('.c-chatlist-item').querySelector('.c-chatlist-item__right')).minHeight),
     };
     /* (#46 r1 R3-2) the peer name and the peer text are bidi-isolated in the inline flow */
     r.bidi = cs(g.querySelector('.c-excerpt__sender-name')).unicodeBidi === 'isolate' && cs(g.querySelector('.c-excerpt__text')).unicodeBidi === 'isolate';

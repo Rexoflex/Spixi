@@ -16,7 +16,7 @@
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* With no nick the title IS the wallet address: the size and the weight of the excerpt, so that it is never louder than the
+/* With no nick the title IS the wallet address: the size and the weight of the second line, so that it is never louder than the
    real names below it. Marker is set in contact-request.js. */
 .c-contact-request__name[data-address] {
   font-size: var(--font-size-body-sm);
@@ -24,6 +24,6 @@
   letter-spacing: var(--tracking-body-sm);
   font-weight: var(--font-weight-regular, 400);
 }
-.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* the size of the second line in the chat list */
+.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-contact-request__time { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-contact-request__actions { display: flex; gap: var(--spacing-8); margin-block-start: var(--spacing-8); }

@@ -353,6 +353,9 @@
   --layout-bubble-max: 680px;
   /* list rows: desktop keeps its own sizes; the weights come from the shared row tokens */
   --row-name-size: var(--font-size-body-lg);
+  --row-name-line-height: var(--line-height-body-lg);
+  --row-text-size: var(--font-size-body-sm);
+  --row-text-line-height: var(--line-height-body-sm);
   --row-pad-y: var(--spacing-12);
   --row-time-size: var(--font-size-body-sm);          /* desktop reads 13px; the 12px of the shared token is for phones */
   --row-time-line-height: var(--line-height-body-sm);
@@ -1053,8 +1056,10 @@
 
   /* List rows (chats, contacts, transactions): the avatar is 48px. Desktop sets its own sizes above and takes
      only the weights. */
-  --row-name-size: 17px;
-  --row-name-line-height: var(--line-height-body-lg);
+  --row-name-size: 16px;
+  --row-name-line-height: 26px;
+  --row-text-size: 15px;                              /* the message line of the chats list; name and message lines are 48px together, so a row is 76px */
+  --row-text-line-height: 22px;
   --row-name-weight: var(--font-weight-medium, 500);  /* medium at rest, so that semibold can mean "unread" */
   --row-name-weight-unread: var(--font-weight-semibold);
   --row-pad-y: 14px;

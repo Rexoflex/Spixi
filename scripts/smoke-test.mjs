@@ -14189,7 +14189,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ N42 (#443) → S11 (Session AD): Contacts is reachable from Account — and now over a VERB (`ixian:landtab:contacts` → SettingsPage → HomePage.landOnTab → the landOnTab push), the C# route the old row said did not exist; the localStorage hand-off spelling is gone');
   ok(/if \(id === 'contacts'\) \{/.test(home443) && /openContacts\('directory', '', \{ returnTo: 'account' \}\);/.test(home443),   // C4 (#547): …and Back returns to Account
     '★ N42 (#443): home consumes the hand-off, lands on Chats and opens the directory takeover');
-  ok(/onAddressInfo:/.test(set443) && /addressInfoSafety/.test(set443),
+  ok(/onAddressInfo: \(\) => \{\s*openAddressSheet\(\{/.test(set443) && /strings\.addrSafe\b/.test(read4('src/components/wallet-receive.js')),
     '★ #443 (Damir V1): the Account address says what it is FOR. ⚠ COPY IS A DRAFT pending his sign-off — and it deliberately does NOT claim the address hides anything: an Ixian address is public and its balance is visible in any explorer, so the honest promise is about WALLET ACCESS');
 }
 
@@ -16867,10 +16867,10 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        shared sheet — so the measured numbers move to the file that DOES draw the code,
        and the pin follows them there. Keeping the docblock beside a retired card is how
        a comment outlives the thing it describes. */
-    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* The geometry of the QR code');
+    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/soft-sheet.css'), 'utf8'), '/* The geometry of the QR code');
     ok(rcvDoc.length > 400 && /4\.51px per cell/.test(rcvDoc) && /18\.05px quiet zone/.test(rcvDoc)
-       && /16\.44px quiet zone/.test(rcvDoc) && /R\(√2−1\) = 6\.63px/.test(rcvDoc),
-      '★ PIN-G HALF 2 (#591 rebase): the MEASURED numbers live in wallet-receive.css, the ONE file that still draws a QR card — 4.51px per cell, 18.05px and 16.44px of quiet zone, R(√2−1) = 6.63px of diagonal depth');
+       && /16\.44px quiet zone/.test(rcvDoc) && /The 28px radius of the plate cuts at most R\(√2−1\) = 11\.60px/.test(rcvDoc),
+      '★ PIN-G HALF 2 (#591 rebase): the MEASURED numbers live in soft-sheet.css, the ONE file that still draws a QR card — 4.51px per cell, 18.05px and 16.44px of quiet zone, R(√2−1) = 11.60px of diagonal depth');
     ok(rcvDoc.length > 400 && !/185\/45/.test(rcvDoc) && !/≈3\.8px/.test(rcvDoc)
        && !/≈4\.7px of DIAGONAL/.test(rcvDoc) && !/≈45-module grid/.test(rcvDoc),
       '★ PIN-G HALF 2 (#46 loop §5): and it carries NONE of the three retired wrong numbers');

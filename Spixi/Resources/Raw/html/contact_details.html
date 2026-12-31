@@ -4536,9 +4536,15 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-addr > .c-soft-sheet__name { padding-inline: 44px; box-sizing: border-box; white-space: normal; }   /* the title alone: clear of the close button, whole in any language */
 .c-addr > .c-soft-sheet__photo + .c-soft-sheet__name { margin-block-start: var(--spacing-12); padding-inline: 0; white-space: nowrap; }
 .c-addr > .c-soft-sheet__sub { margin-block-start: var(--spacing-2); }
-/* The code is black on white in both themes. The svg brings the quiet zone of 4 modules that a scanner needs; the plate
-   adds 8px. It shrinks with the window so that what stands under it is in view, but the code itself never gets narrower
-   than 185px, which a scanner still reads: 185 + 16 = 201. --addr-rest is the height of everything else in the sheet, less without photo and name. */
+/* The geometry of the QR code. The encoder draws the quiet zone of 4 modules that ISO/IEC 18004 asks for, and scanners fail
+   below it. Measured with the encoder at a width of 185px:
+     34 to 42 characters: 5.00px per cell, 20.00px quiet zone · 43 to 62, an Ixian address: 4.51px per cell, 18.05px quiet zone
+     63 to 76 characters: 4.11px per cell, 16.44px quiet zone
+   The 28px radius of the plate cuts at most R(√2−1) = 11.60px at a corner, and stays inside the quiet zone in every case. A
+   larger radius, or a longer payload, needs these numbers again. */
+/* The code is black on white in both themes. The svg brings its quiet zone; the plate adds 8px. It shrinks
+   with the window so that what stands under it is in view, but the code itself never gets narrower than 185px, which a
+   scanner still reads: 185 + 16 = 201. --addr-rest is the height of everything else in the sheet, less without photo and name. */
 .c-addr { --addr-rest: 364px; }
 .c-addr > .c-soft-sheet__photo ~ .c-addr__code { --addr-rest: 470px; }
 .c-addr__code {
@@ -4547,7 +4553,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   box-sizing: border-box;
   margin-block-start: var(--spacing-20);
   padding: var(--spacing-8);
-  border-radius: 28px;   /* sanctioned: the corner cuts at most 11.6px, inside the plate and the quiet zone */
+  border-radius: 28px;   /* sanctioned: see the geometry above */
   background: var(--surface-qr);
   box-shadow: var(--soft-code-shadow);
 }

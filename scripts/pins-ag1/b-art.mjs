@@ -46,7 +46,7 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
   const other = factories.filter((n) => [shell, ...[...seen].filter((f) => !isArt(f)).map((f) => src[f])].some((t) => new RegExp('\\b' + n + '\\b').test(t)));
   const out = [...inFull].filter((c) => !inCut.has(c));
   const used = out.filter((c) => [shell, ...[...seen].filter((f) => !isArt(f)).map((f) => src[f])].some((t) => new RegExp('(?<![\\w-])' + c + '(?![\\w-])').test(t)));
-  ok(seen.size > 30 && drawers.join() === 'moment-sheet.js' && !other.length && out.length > 30 && !used.length, 'ag1 B (A3): of the ' + seen.size + ' modules that the chat page reaches only moment-sheet.js draws, with illoMoment only, and none of the ' + out.length + ' classes left out is named there — ' + JSON.stringify({ drawers, other, used }));
+  ok(seen.size > 30 && drawers.join() === 'moment-sheet.js' && !other.length && out.length > 20 && !used.length, 'ag1 B (A3): of the ' + seen.size + ' modules that the chat page reaches only moment-sheet.js draws, with illoMoment only, and none of the ' + out.length + ' classes left out is named there — ' + JSON.stringify({ drawers, other, used }));
 
   /* (A4) the built page carries the cut in place of the whole sheet */
   const built = rd('Spixi/Resources/Raw/html/chat.html');

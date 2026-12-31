@@ -4,8 +4,8 @@
  *     file's .t-light/.t-dark sets; no component sheet declares an
  *     --il- or --rn- token (tokens live in tokens.css only)
  *   · MOTION (illo.css as BUILT into every shell that draws the set — index, intro, settings, settings_backup —
- *     linked exactly once): every il-* / rn-* class the art uses has an animation; NOTHING loops (no `infinite`, the
- *     only count above 1 is il-dot's three-beat settle) and every animation fills `both` = one entrance, then the
+ *     linked exactly once): every il-* / rn-* class the art uses has an animation; NOTHING loops (no `infinite`,
+ *     no count above 1) and every animation fills `both` = one entrance, then the
  *     frame holds; reduced motion = `animation: none` on every part of .il and .rn-illo (static)
  * Deliberate breaks: see the S11 B report. */
 export default async function (h) {
@@ -38,21 +38,20 @@ export default async function (h) {
   for (const f of shells) {
     const raw = readFileSync(join(dir, f), 'utf8');
     const css = stripCssComments([...raw.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n'));
-    const once = (raw.match(/\.rn-once \.rn-rise \{/g) || []).length === 1;
+    const once = (raw.match(/\n\.il-fade \{/g) || []).length === 1;
     const anim = {};
     for (const c of classes) {
       const r = new RegExp('(?:^|[}\\s,])(?:\\.rn-once )?\\.' + c + ' \\{([^}]*)\\}').exec(css);
       const rep = r ? /\s(\d+)\s+both;/.exec(r[1]) : null;
       const count = rep ? +rep[1] : 1;
-      anim[c] = !!r && /animation:\s*[^;]+\bboth;/.test(r[1]) && !/infinite/.test(r[1]) && (count === 1 || (c === 'il-dot' && count === 3));
+      anim[c] = !!r && /animation:\s*[^;]+\bboth;/.test(r[1]) && !/infinite/.test(r[1]) && count === 1;
     }
-    const dotOk = /\.il-dot \{[^}]*\s3 both;/.test(css);
     const rm = /@media \(prefers-reduced-motion: reduce\) \{\s*\.il \*, \.rn-illo \* \{ animation: none !important; \}/.test(css);
     const noLoop = !/\.(?:il|rn)-[\w-]+[^{}]*\{[^}]*infinite/.test(css);
-    per[f] = once && dotOk && rm && noLoop && Object.values(anim).every(Boolean);
-    if (!per[f]) per[f] = { once, dotOk, rm, noLoop, bad: Object.keys(anim).filter((k) => !anim[k]) };
+    per[f] = once && rm && noLoop && Object.values(anim).every(Boolean);
+    if (!per[f]) per[f] = { once, rm, noLoop, bad: Object.keys(anim).filter((k) => !anim[k]) };
   }
   ok(classes.length >= 11 &&   /* artbuild2 (ruling 2606): was 18 — the new drawings use il-pop and il-rise only */
      Object.values(per).every((v) => v === true),
-    '★ S11 B: illo.css ships ONCE in each art shell; all ' + classes.length + ' il-*/rn-* parts animate ONCE with fill both (no loop; il-dot\'s three-beat settle the only repeat) and reduced motion = static — ' + JSON.stringify(per));
+    '★ S11 B: illo.css ships ONCE in each art shell; all ' + classes.length + ' il-*/rn-* parts animate ONCE with fill both (no loop, no repeat) and reduced motion = static — ' + JSON.stringify(per));
 }

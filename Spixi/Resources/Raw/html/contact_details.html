@@ -4045,7 +4045,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 </style>
 <style data-src="../styles/components/illo.css">
 /* The motion of the inline drawings (illustrations.js). Each drawing comes in once and then holds its last
-   frame; under reduced motion it stands still. The colours are tokens (--il-*, --rn-*); a drawing sets its own
+   frame; under reduced motion it stands still. The colours are tokens (--il-*); a drawing sets its own
    delays as inline custom properties (--o the delay, --i the place in a row). */
 
 .il { display: block; overflow: visible; }
@@ -4057,13 +4057,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .il-in { animation: ilIn .8s cubic-bezier(.2,.8,.3,1) var(--o,0s) both; }
 .il-drop { animation: ilDrop .9s cubic-bezier(.35,1.25,.55,1) var(--o,0s) both; }
 .il-fly { animation: ilFly 1.1s cubic-bezier(.3,.9,.35,1) var(--o,0s) both; }
-.il-grow { animation: ilGrow .7s cubic-bezier(.3,.8,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
 .il-draw { stroke-dasharray: var(--len) var(--len); animation: ilDraw 1s cubic-bezier(.4,0,.2,1) var(--o,0s) both; }
 .il-tw { animation: ilTw 1.6s ease-in-out calc(var(--o,1s) + var(--i) * .25s) both; transform-box: fill-box; transform-origin: center; }
-.il-dot { animation: ilDot 1.1s ease-in-out calc(var(--i) * .16s + 1.2s) 3 both; }
-.il-scan { animation: ilScan 2.2s ease-in-out var(--o,1s) both; }
-.il-glowin { animation: ilGlowIn 1.6s ease-out var(--o,0s) both; }
-.il-float { animation: ilFloat 4.6s cubic-bezier(.45,0,.55,1) calc(var(--d,0s) * -.25) both; }
 .il-rise { animation: ilRise .8s cubic-bezier(.3,1.2,.5,1) calc(var(--o,0s) + .15s) both; }
 @keyframes ilRing { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
 @keyframes ilFade { from { opacity: 0; } }
@@ -4071,31 +4066,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 @keyframes ilIn { from { opacity: 0; transform: translate(var(--fx,0),var(--fy,8px)); } to { opacity: 1; transform: none; } }
 @keyframes ilDrop { 0% { opacity: 0; transform: translateY(var(--dy,-34px)); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes ilFly { 0% { opacity: 0; transform: translate(var(--fx),var(--fy)) scale(.5); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes ilGrow { from { opacity: 0; transform: scaleX(.1); } to { opacity: 1; transform: none; } }
 @keyframes ilDraw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @keyframes ilTw { 0% { opacity: 0; transform: scale(.3); } 55% { opacity: 1; transform: scale(1.2); } 100% { opacity: .9; transform: none; } }
-@keyframes ilDot { 0%, 100% { opacity: .45; } 40% { opacity: 1; } }
-@keyframes ilScan { 0% { opacity: 0; transform: translateY(calc(var(--sy) * -1)); } 15% { opacity: 1; } 55% { transform: translateY(var(--sy)); } 100% { opacity: .8; transform: none; } }
-@keyframes ilGlowIn { 0% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: .85; } }
-@keyframes ilFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
 @keyframes ilRise { from { opacity: 0; transform: translateY(22px) scale(.92); } to { opacity: 1; transform: none; } }
 
-/* the rating art (version D "Phone", rn-once): bubbles pop in, a heart lands, hearts rise
-   beside the phone — ONCE (the design file looped the idle motions twice; "plays once and
-   holds" wins), then the frame holds. */
+/* The rating art. */
 .rn-illo { display: block; width: 100%; height: auto; margin-inline: auto; overflow: visible; }
-.rn-once .rn-pop { animation: rnPopIn .5s cubic-bezier(.3,.7,.4,1) calc(var(--o) + .3s) both; transform-box: fill-box; transform-origin: left bottom; }
-.rn-once .rn-rise { animation: rnRise 5.2s cubic-bezier(.3,0,.5,1) var(--o) both; }
-.rn-once .rn-float { animation: rnFloat 5.2s cubic-bezier(.45,0,.55,1) var(--d) both; }
-.rn-once .rn-beat { animation: rnBeat 2.8s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: 50% 60%; }
-.rn-once .rn-spin { animation: rnSpin 7s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: center; }
-.rn-once .rn-tw { animation: rnTw 3.2s ease-in-out calc(var(--i) * .8s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes rnPopIn { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes rnRise { 0% { opacity: 0; transform: translate(0,0) scale(.7); } 15% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x),-84px) scale(1); } }
-@keyframes rnFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
-@keyframes rnBeat { 0%, 20%, 42%, 100% { transform: none; } 10% { transform: scale(1.07); } 30% { transform: scale(1.05); } }
-@keyframes rnSpin { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg) scale(1.04); } }
-@keyframes rnTw { 0%, 100% { opacity: .2; transform: scale(.55); } 50% { opacity: .9; transform: none; } }
 
 /* A drawing that has played its entrance (data-held, illustrations.js) shows its end when it starts again: the
    delay lies 60 seconds in the past. Not `animation: none`, which would show the first state. */
@@ -4103,11 +4079,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
 @media (prefers-reduced-motion: reduce) {
   .il *, .rn-illo * { animation: none !important; }
-  .rn-rise, .rn-pop { opacity: .9; }
 }
 
-/* ═══ The motion of the scenes in What's new (wn-), About (ab-), the calm chest (ch-), the Moment sheets (mo-)
-   and the Contributors heart (ct-). Ported from docs/renders/whats-new. ═══ */
+/* ═══ The motion of the scenes in What's new (wn-), About (ab-), the Moment sheets (mo-) and the Contributors
+   heart (ct-). Ported from docs/renders/whats-new. ═══ */
 
 /* ---------- roots ---------- */
 /* a layer fills its panel (bg under fg, both absolute); the slice roots clip, the What's new foreground may overhang */
@@ -4123,56 +4098,26 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .il-wn-knob { animation: ilWnKnob .45s cubic-bezier(.3, 1.3, .5, 1) var(--o, 0s) both; }
 .il-wn-dim { animation: ilWnDim .6s ease var(--o, 0s) both; }
 .il-wn-tap { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ilWnTap .8s ease-out var(--o, 0s) both; }
-.il-ch-in { animation: ilChIn .7s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-ch-lid { transform-box: fill-box; transform-origin: 50% 100%; animation: ilChLid 1s cubic-bezier(.25, .8, .25, 1) .35s both; }
-.il-ch-rise { animation: ilChRise .9s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-mo-in { animation: ilMoIn .7s cubic-bezier(.2, .75, .2, 1) calc(var(--o, 0s) + .25s) both; }
-.il-mo-ring { stroke-dashoffset: 100; animation: ilMoRing 1.6s cubic-bezier(.4, 0, .2, 1) .9s both; }
 @keyframes ilWnPulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
 @keyframes ilWnNudge { 0% { transform: translateX(-10px); opacity: 0; } 22% { opacity: 1; transform: none; } 55% { transform: translateX(20px); } 100% { transform: none; } }
 @keyframes ilWnOff { to { opacity: 0; } }
 @keyframes ilWnKnob { to { transform: translateX(-24px); } }
 @keyframes ilWnDim { to { opacity: .6; } }
 @keyframes ilWnTap { 0% { transform: scale(.4); opacity: 0; } 30% { opacity: .6; } 100% { transform: scale(1.8); opacity: 0; } }
-@keyframes ilChIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes ilChLid { from { transform: scaleY(.3); } to { transform: none; } }
-@keyframes ilChRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes ilMoIn { from { opacity: 0; transform: translateY(14px) scale(.94); } }
-@keyframes ilMoRing { to { stroke-dashoffset: 0; } }
 
 /* the end frame once held (illo.css's `.il[data-held] *` already does this; listed so the s17 set states it itself) */
 .il[data-held] .il-wn-pulse, .il[data-held] .il-wn-nudge, .il[data-held] .il-wn-off, .il[data-held] .il-wn-knob,
-.il[data-held] .il-wn-dim, .il[data-held] .il-wn-tap, .il[data-held] .il-ch-in, .il[data-held] .il-ch-lid,
-.il[data-held] .il-ch-rise, .il[data-held] .il-mo-in, .il[data-held] .il-mo-ring { animation-delay: -60s !important; }
+.il[data-held] .il-wn-dim, .il[data-held] .il-wn-tap { animation-delay: -60s !important; }
 
 /* ---------- LOOPS (.wn-loop; ≤ 0.5 Hz; transform / opacity only; delay in --ld) ---------- */
 .wn-drift { --ld: 0s; animation: wnDrift var(--d, 16s) ease-in-out var(--ld) infinite alternate; }
-.wn-tw { --ld: calc(var(--i, 0) * -.7s); animation: wnTw 3.6s ease-in-out var(--ld) infinite alternate; }
-.wn-rise { --ld: 0s; animation: wnRise var(--d, 12s) ease-in-out var(--ld) infinite alternate; }
-.wn-bar { --ld: calc(var(--i, 0) * -.17s); transform-box: fill-box; transform-origin: center; animation: wnBar 2.6s ease-in-out var(--ld) infinite alternate; }
-.wn-pan { --ld: 0s; animation: wnPan 28s ease-in-out var(--ld) infinite alternate; }
-.wn-ripple { --ld: var(--o, 0s); transform-box: fill-box; transform-origin: center; animation: wnRipple 6s ease-out var(--ld) infinite; }
-.wn-orbit { --ld: 0s; transform-box: view-box; transform-origin: 200px 120px; animation: wnOrbit 90s linear var(--ld) infinite; }
-.wn-orbit--rev { animation-duration: 70s; animation-direction: reverse; }
 .wn-bob { --ld: var(--bd, 1.6s); animation: wnBob var(--d, 5s) ease-in-out var(--ld) infinite alternate; }
-.ch-float { --ld: 2.2s; animation: chFloat var(--d, 7s) ease-in-out var(--ld) infinite alternate; }
-.mo-float { --ld: 1.2s; animation: moFloat var(--d, 14s) ease-in-out var(--ld) infinite alternate; }
-.mo-tw { --ld: calc(var(--i, 0) * -.7s); animation: moTw 3.2s ease-in-out var(--ld) infinite alternate; }
 .ct-tw { --ld: calc(var(--i, 0) * -.6s); animation: ctTw 3.4s ease-in-out var(--ld) infinite alternate; }
 @keyframes wnDrift { to { transform: translate(var(--dx), var(--dy)); } }
-@keyframes wnTw { from { opacity: .12; } to { opacity: .9; } }
-@keyframes wnRise { to { transform: translateY(-34px); } }
-@keyframes wnBar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
-@keyframes wnPan { to { transform: translate(-64px, -40px); } }
-@keyframes wnRipple { from { transform: scale(.6); opacity: .55; } to { transform: scale(5); opacity: 0; } }
-@keyframes wnOrbit { to { transform: rotate(360deg); } }
 @keyframes wnBob { to { transform: translateY(-5px); } }
-@keyframes chFloat { to { transform: translateY(-3px); } }
 /* The Contributors heart moves twice as far as the shared .wn-bob, at the same speed. */
 .il.ct-l .wn-bob { animation-name: ctBob; }
 @keyframes ctBob { to { transform: translateY(-10px); } }
-@keyframes moFloat { to { transform: translateY(var(--dy, 4px)); } }
-@keyframes moTw { from { opacity: .25; } to { opacity: 1; } }
 @keyframes ctTw { from { opacity: .2; } to { opacity: .95; } }
 
 /* a held drawing: loops keep their own delay (no jump); paused on demand */
@@ -4185,24 +4130,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   .il .il-wn-off { opacity: 0; }
   .il .il-wn-knob { transform: translateX(-24px); }
   .il .il-wn-dim { opacity: .6; }
-  .il .il-mo-ring { stroke-dashoffset: 0; }
   /* il-wn-pulse · il-wn-tap: their base opacity 0 is the end frame */
 }
 
 /* ART PACK: begin */
 /* The drawings with an entrance of their own. Each plays once, and its last frame is the drawing without
    motion. */
-/* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
-.il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }
-/* the coin: one hop along its dotted arc, a turn and a grow, then still (end frame = transform:none) */
-.il-wallet-coin { animation: ilWalletCoin 1.1s cubic-bezier(.4,.1,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilWalletCoin { 0% { opacity: 0; transform: translate(-105.73px,30.38px) rotate(-120deg) scale(0.5); } 40% { transform: translate(-64.69px,-16.92px) rotate(-50deg) scale(0.78); } 70% { transform: translate(-26.89px,-20.63px) rotate(-12deg) scale(0.96); } 18% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-/* backup: the shackle drops into the body (a short click); restore: it lifts straight out (one leg out) */
-.il-backup-shut { animation: ilBackupShut .42s cubic-bezier(.5,0,.6,1.6) var(--o,0s) both; }
-@keyframes ilBackupShut { from { transform: translateY(-6px); } to { transform: none; } }
-.il-restore-open { animation: ilRestoreOpen .6s cubic-bezier(.3,1.5,.5,1) var(--o,0s) both; }
-@keyframes ilRestoreOpen { from { transform: translateY(9px); } to { transform: none; } }
 /* the Explore banner: the tiles open one after the other */
 .il-explore-fan { animation: ilExFan .6s cubic-bezier(.2, .8, .3, 1) var(--d, 0s) both; }
 @keyframes ilExFan { from { transform: rotate(var(--r)); } to { transform: none; } }

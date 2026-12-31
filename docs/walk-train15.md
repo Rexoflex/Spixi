@@ -2,9 +2,9 @@
 
 ★ **NOT YET. This is a draft, not a page.** The batch `lean4` comes on top of `work/join15`, adds its own cards, writes the lines of the script and makes the one page. Nothing here is to be walked before that.
 
-10 cards in 4 parts, about 40 minutes in all with the set-up (an estimate). The cards are those of `docs/walk-feefix.md`, `docs/walk-lean3.md`, `docs/walk-lean1.md` and `docs/walk-lastpolish.md`; what is folded stands at the end.
+10 cards in 4 parts, about 40 minutes of your time with the set-up (an estimate). The Android build comes on top: it runs alone, and Part 2 needs it, because each card of Part 2 looks at a phone. `lean4` can put a card for Windows alone into that wait. The cards are those of `docs/walk-feefix.md`, `docs/walk-lean3.md`, `docs/walk-lean1.md` and `docs/walk-lastpolish.md`; what is folded stands at the end.
 
-- **Only TEST accounts,** never your own account. The Motorola holds your own account: there you only look.
+- **Only TEST accounts,** never your own account. The Motorola holds your own account: there you only look, and change the theme for a moment.
 - ★ **Two cards SEND IXI: FEE and PAYREQ2.** Each sends 0.01 IXI from Windows to the A52s, between your two test accounts. The fees of the network come on top: up to 0.03 IXI for each payment. The Windows account needs at least 0.1 IXI. No other card sends IXI: there, never press **Pay** and never press **Confirm & send**.
 - **Never Delete account on a test account.** Never `adb uninstall`, never `pm clear`. Only the second copy SpixiProbe goes, by hand, at the end of the card DECLINED.
 - Windows and the A52s are contacts of each other. Spixi is set to **English** on every device. Connect only one phone by USB.
@@ -12,7 +12,7 @@
 - A window "of Windows" or "of the phone" is a window of the system: its words are not the words of Spixi.
 - On a computer you click where a phone step says "tap".
 
-## Part 1 · One set-up — about 10 minutes; the Android build runs alone while you do Part 2
+## Part 1 · One set-up — about 10 minutes, and the wait for the Android build
 
 ### S-WIN — The copy, the branch and the Windows build  (new: copy, branch, build · about 6 minutes)
 
@@ -25,6 +25,8 @@ Result: Pass / Fail / N/A · note:
 ### S-AND — The Android build on the A52s and the Motorola  (new: build, install · about 4 minutes)
 
 You need: A52s, Motorola. The steps are those of S-AND in `docs/walk-train14.md`; `lean4` writes the lines. `adb install -r` only. The card LIST looks at the Motorola too, so it needs the new build; first the app's own backup there.
+
+★ Go on with Part 2 only when both phones have the new build.
 
 Result: Pass / Fail / N/A · note:
 
@@ -130,6 +132,7 @@ You need: Windows, A52s.
    You should see: The sheet goes nearly to the top of the screen, with a sharp code and the address of the A52s. **Copy** and **Share** stand side by side at the bottom, over the bar of the phone. Above them: **Safe to share. It can’t open your wallet.**
 5. **Windows:** Go to **Account** › **Contacts** and click the A52s, then click the short address under its name.
    You should see: The same window with the photo and the name of the A52s, **Ixian address**, the button **Copy address**, no **Share**, and no line about your wallet.
+   Then: Close the window with the round button.
 6. **A52s:** Go to **Account** › **Theme** and tap **Dark**. Open **My address** one time more, look, close it with the round button, and put the theme back.
    You should see: The field is dark, the plate of the code is white, each text is easy to read.
 
@@ -139,29 +142,34 @@ Result: Pass / Fail / N/A · note:
 
 ★ **This card sends 0.01 IXI from Windows to the A52s.** You need: Windows, A52s. The amounts are not hidden: when you see dots in Wallet, tap the eye beside the balance. When **Confirm payments** is on, the app asks for your password or your finger after **Confirm**.
 
-1. **Windows:** Open the chat with the A52s. Click the plus sign › **Pay**, type 0.01 and click **Review**.
+1. **A52s:** Open the chat with Windows.
+   **Windows:** Open the chat with the A52s. Click the plus sign › **Pay**, type 0.01 and click **Review**.
    You should see: **Review payment** with 0.01 IXI, and the fee on a line of its own (0.01, 0.02 or 0.03).
    Then: Write the fee in the note.
 2. **Windows:** Click **Confirm & send**. In the question **You are about to send** click **Confirm**.
    You should see: In the chat a card **You sent** with 0.01, not 0.02 or 0.03. On the A52s a card with the name of the Windows account and 0.01.
    If it is different: Another amount on a card: mark Fail and write it.
 3. **Windows:** Click **Wallet** at the left (in a narrow window: at the bottom). Look at the first row. Click it.
-   You should see: The row says −0.01 and the name of the A52s. The payment opens at the right: the photo with a small arrow, **Sent to**, the name of the A52s, −0.01 IXI. Under it one card with all rows at once, no **See details**: **Status**, **Date**, **Fee** with the fee of your note, **Address**, **Transaction ID**, **View on ixiscope**.
+   You should see: The row says −0.01 and the name of the A52s. The payment opens at the right (in a narrow window: as a page of its own): the photo with a small arrow, **Sent to**, the name of the A52s, −0.01 IXI. Under it one card with all rows at once, no **See details**: **Status**, **Date**, **Fee** with the fee of your note, **Address**, **Transaction ID**, **View on ixiscope**.
    If it is different: The fee is another one than in your note: one relay node more or less was connected when you confirmed. Write both numbers, it is no Fail. No row Fee, or no row Address: mark Fail.
 4. **A52s:** Tap **Wallet** at the bottom. Tap the first row.
    You should see: The row says +0.01 and the name of the Windows account. The sheet has the photo with a small arrow, **Received from**, the name, +0.01 IXI, and one card with **Status**, **Date** and **See details**.
 5. **A52s:** Tap **See details**. Then tap **Address**, then **Transaction ID**.
    You should see: The rows open. The row under your finger does not jump, it says **Hide details** now. There is no row **Fee**: the other side paid it. Each row that you copy says **Copied** for a moment.
-6. **Windows:** Go back to the chat with the A52s. Click the name at the top, then **Payments**.
+6. **A52s:** Close the sheet. If the list has a payment that you sent from the A52s, tap it, then **See details**.
+   You should see: The minus sign, **Sent to**, the name, and a row **Fee** between the other rows.
+   If it is different: No row **Fee** there: the phone does not know the fee of this payment; write its date in the note. No payment that you sent: write "none sent" in the note.
+7. **Windows:** Go back to the chat with the A52s. Click the name at the top, then **Payments**.
    You should see: The newest row says 0.01.
-7. **Windows:** Click **Wallet**. Click the eye beside the balance. Click the first row.
-   You should see: Dots in the place of the amounts and the names. The details show no fee, no name and no address.
+8. **Windows:** Click **Wallet**. Click the eye beside the balance. Click the first row.
+   You should see: Dots in the place of the amounts and the names. The details show no fee, no name and no address, and a button **Show amounts**.
    Then: Click the eye again.
-8. **A52s:** Close the sheet. Tap the round **?** beside **All**, **Sent**, **Received**.
+9. **A52s:** Close the sheet, if one is open. Tap the round **?** beside **All**, **Sent**, **Received**.
    You should see: **Missing a payment?** with a line from **Older** to **Now**, the words **Checked from** a day **until now** (or **Checked until now**), one text about older payments, and **See all on ixiscope**.
    If it is different: No **?** there: Spixi still checks. Tap the row with the ring above the payments: the same sheet opens, with a ring in the place of the line. That is right too.
-9. **Windows:** In the list of the wallet, at the end of the row **All**, **Sent**, **Received**, click the small round sign with an **i** (when the list is wide it says **Missing a transaction?**). No sign there: click the row with the ring, as in step 8. Then click **See all on ixiscope**.
-   You should see: The same sheet as in step 8, as a small window over the list of payments. Then the browser opens ixiscope. Close the browser.
+   Then: Close the sheet.
+10. **Windows:** In the list of the wallet, at the end of the row **All**, **Sent**, **Received**, click the small round sign with an **i** (when the list is wide it says **Missing a transaction?**). No sign there: click the row with the ring, as in step 9. Then click **See all on ixiscope**.
+   You should see: The same sheet as in step 9, as a small window over the list of payments. Then the browser opens ixiscope. Close the browser.
 
 Result: Pass / Fail / N/A · note:
 
@@ -169,7 +177,8 @@ Result: Pass / Fail / N/A · note:
 
 ★ **This card sends 0.01 IXI from Windows to the A52s.** You need: Windows, A52s.
 
-1. **A52s:** Open the chat with Windows. Tap the plus sign › **Request**, type 0.01 and tap **Request 0.01 IXI**.
+1. **Windows:** Open the chat with the A52s.
+   **A52s:** Open the chat with Windows. Tap the plus sign › **Request**, type 0.01 and tap **Request 0.01 IXI**.
    You should see: A52s: **You requested** and 0.01. Windows: a card with **Decline** and **Pay 0.01 IXI**.
 2. **Windows:** Click **Pay 0.01 IXI**, then **Confirm & send**. In the question **You are about to send** click **Confirm**.
    You should see: Windows: **You paid** with the name of the A52s, and 0.01. A52s: the name of the Windows account with **paid you**, and 0.01.
@@ -213,8 +222,8 @@ Result: Pass / Fail / N/A · note:
 
 | Card of a batch | Here |
 |---|---|
-| feefix FEE 1 to 6 | FEE 1 to 7; its step 4 is two steps, because the sheet has "See details" |
-| lastpolish PAYSHEET 1 to 6 | FEE 3, 4, 5, 8 and 9: the payment that the card makes is the one to look at |
+| feefix FEE 1 to 6 | FEE 1 to 5, 7 and 8; its step 4 is two steps, because the sheet has "See details" |
+| lastpolish PAYSHEET 1 to 6 | FEE 3 to 6, 9 and 10: the payment that the card makes, and one that the phone sent |
 | feefix PAYREQ2 | PAYREQ2, as it is |
 | lean1 QR 1, 2, 3 | ADDRESS 1, 2, 4: one scan proves the code and the sheet |
 | lastpolish ADDRESS | ADDRESS, as it is |

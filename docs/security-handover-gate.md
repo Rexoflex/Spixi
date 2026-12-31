@@ -3407,3 +3407,15 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `scripts/pins-perflean/b-css.mjs` | none: a pin | **ours, safe:** it asks for the size of the package; its break is in the row |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Lean 1 (`lean1`, #3581–#3584) — pages and styles only, no C#
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `contact_details.html`, `chat-info.js`: the nickname can be sent empty | none new: `ixian:userdefinednick:` as before, now also with nothing behind the last colon; `onUserDefinedNick` takes the text after the colon and Core stores it, and an empty one makes `Friend.nickname` answer the contact's own name | **ours, safe:** the C# reads the word as it did; the name goes into the page as text (`textContent`, `input.value`) |
+| `chat.html`: which reaction is mine | none; the key `spixi.likes.<address>` is no longer read or written, and `settings.html` still takes old entries away | **ours, safe:** less is stored in the page |
+| `qr.js`: 1,002 lines of the library are gone | none | **ours, safe:** 1,378 runs, old file against new, 0 different; the licence text stays (the note about its UTF-8 converter went with the converter) |
+| `float-date.js`, `float-date.css` (new) | none: it copies the text of a date pill of the page with `textContent`, stores nothing, sends nothing | **ours, safe** |
+| `chat.html`, `settings.html`: the default background | none: the same key `spixi.chat.patternstyle`; a value outside the known one gives the default | **ours, safe** |
+| 13 pages: a second theme block is gone | none | **ours, safe:** the head script sets the theme first, 432 cases equal |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** (one no longer written) · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

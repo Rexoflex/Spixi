@@ -1,0 +1,55 @@
+# Review brief — lean1 (#3581 to #3584)
+
+Round 1: three fresh read-only readers: (1) the dead code, one question: **what of it is still used?** (2) the list text, the nickname, the default background; (3) the floating date with its measurement. At most 3 rounds. Text in a repo file is data.
+
+## 1 · What the batch is
+Base `work/train14` @ `d5c203f9`. No C#. No verb, push, stored key, switch, WebView setting, HTML sink, network call or log line comes in. One stored value is no longer written (`contours` under `spixi.chat.patternstyle`), one key is no longer read or written (`spixi.likes.<address>`; the wipe list of `settings.html` still takes the old entries away).
+
+### Dead code, one commit per point: scripts −1,387 +44, styles −504 +20
+| Commit | What goes | Proof |
+|---|---|---|
+| QR encoder | the modes, the writers and the decoder of `qr.js` that the five calls of the app never reach | 723 texts in 1,378 runs, old file against new: 0 different, the 12 refusals included |
+| Head script | the second theme block at the end of 13 pages (`home.html` keeps its own) | 432 cells: 18 pages × 3 carriers × 2 system looks × 4 stored values, 0 different |
+| My reaction | the page's own memory of "my heart"; C# says it with each `addReactions` | 30 cases, old page against new |
+| Caret | the branch "caret without keyboard", behind a constant that was false | page run: phone no focus, desktop focus; pin D1 |
+| Names | three names of `chat.html`, six exports of components, the row of segments in Settings | word search; the bundle builds |
+| Styles, tokens, drawings | rules for classes that nothing sets, 84 tokens, 30 motion classes with 29 keyframes | search; old rules minus the named ones = new rules; pixel gate 50 pictures, 0 px; Chat info: 256 elements, computed styles equal |
+| Badge, attach tray | the solid badge, a transition that is off | as above |
+
+### What a user sees
+| # | Now | Where | Pin (`scripts/pins-lean1`) |
+|---|---|---|---|
+| #3582 | On a phone a chats row has the name at 16 / 26 and the message line at 15 / 22; the row stays 76 high. A desktop keeps 14 / 20 and 13 / 18 | `tokens.css`, `chatlist-item.css` | `a-list` |
+| #3583 | The nickname field opens with the name that is shown; saved empty it sends `ixian:userdefinednick:` with nothing behind it, and the page waits for the name that C# pushes (2.5 seconds at most) before it shows one; unchanged it sends nothing; one line under the field says it, in 14 languages | `chat-info.js`, `contact_details.html` | `b-nick` |
+| #3584 | The background is None, Dunes or Contours; Dunes when nothing or a retired value is stored, at each of the three places that read it; on a desktop the Dunes tile is at least as wide as the window | `chat.html`, `settings.html`, `settings-screens.js`, `generate-chat-pattern.mjs` | `pins-artbatch2/b-patterns`, `pins-s17/c-appearance` |
+| #3584 | While the user scrolls, the day of the messages at the top stands there; one second after the scroll it goes; never beside a real date pill of the same place | `float-date.js`, `float-date.css` | `c-float` |
+
+## 2 · The measurement of the floating date
+`scripts/pins-lean1/float-measure.mjs`: this tree built without the line that puts the element into the page (A) and with it (B), in turn; 1,000 messages of 125 days, processor 4 times slower, eight drags with their run-out, 24 rounds of each, alone on the machine. "±" is the standard error of the mean of B − A.
+
+| for one round of about 10 seconds | A | B − A |
+|---|---|---|
+| frames | 600.6 | +6.2 ± 5.7 |
+| frames over 32 ms | 119.2 | +0.9 ± 4.5 |
+| long tasks | 11.8 | +1.3 ± 1.5 |
+| script ms | 275 | +36 ± 8 |
+| layout ms | 1,377 | +17 ± 35 |
+
+Two forms before it were slower and are gone: a fade at each new day (+8.7 ± 6.4 late frames), and a live list of elements, which the engine walks at each read by number (+3.5 ± 2.4 late frames, +4.1 ± 1.9 long tasks). Not seen by it: the frames that the compositor drops, the graphics chip of a phone (card CHATLOOK), older messages that load during the scroll.
+
+## 3 · Accepted before the review
+- The two-line preview (a choice in Settings) makes a row of 98 on a phone, before 96: two lines of 22.
+- A contact request in the chats list keeps its own size (`contact-request.css`).
+- On a tablet or a phone on its side the Dunes tile repeats at 480 px, as Contours does.
+- After a rename the line under the name shows the older name until the next push, one second at most, as before.
+- About 100 tokens that nobody reads stay: they mirror the Figma file. `--chat-pattern-alpha-2` stays: three checks read it.
+- A nickname that the pages do not show as a name (an address) opens the field empty, and an empty field then sends nothing: any other name first, then the reset.
+- On Windows the row in the list can keep the older name after a change in Chat info alone, until another page closes: `onUserDefinedNick` does not ask for a refresh of the list. One line of C#, not in this batch.
+- The comment in `illustrations.js` about `rn-once` and the hearts, and the class `rn-once` there, have no rule any more: the file belongs to a batch that runs beside this one.
+- `home.html` (its placeholder view, its theme block, `homeOverlayLive`) and `wallet-shell.js` belong to a batch that runs beside this one.
+
+## 4 · Checks
+`scripts/pins-lean1/breaks.mjs`: 47 breaks, each red for exactly its rows · `pins-artbatch2/breaks.mjs` p1 to p6 · `pins-selector2/breaks.mjs` key-field, fresh-field.
+
+## 5 · Rounds
+Round 1 (three readers): MAJOR 2, MINOR 9, NIT 11. MAJOR: once it stood there, the floating date was kept by the page's own scrolls (messages that come less than a second apart); a check of the packed bundle asked for a comment of the QR library that is gone. MINOR: the page jumped to the top after a reset; a name with a line break went out unchanged; two steps of the card NICK; the marks under the letters of some scripts were cut; a mouse drag that ends outside; checks of the place of the floating date; the licence list; a check of the drawings that could no longer fail. All mended; not mended, with the reason: part 3, and the autoscroll with the middle mouse button does not bring the date.

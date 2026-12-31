@@ -1606,3 +1606,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3563 | The lean package has a size limit of its own (3,600,000 bytes); the CI gives the smoke 150 minutes. |
 | #3564 | One walk: 12 cards in five parts, about 65 minutes. |
 | #3565 | The review. |
+
+### Lean 1 (`lean1`, 2026-12-31, #3581–#3584, L500, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3581 | Dead code of the pages goes: about 1,340 script lines and 480 style lines less. |
+| #3582 | A chats row on a phone: name 16 / 26, message line 15 / 22, 76 high; a desktop as before. |
+| #3583 | An empty nickname brings the contact's own name back. |
+| #3584 | Background None, Dunes (default), Contours; the date floats while the user scrolls. |

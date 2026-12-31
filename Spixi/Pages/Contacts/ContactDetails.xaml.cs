@@ -1123,7 +1123,7 @@ namespace SPIXI
                 
                 /* The DIRECTION (`in` | `out`) and the STATUS (`true` = Final · `false` = Pending · `unknown` · `error`) go
                  * as fixed words in the two last arguments (a new argument goes behind them, never between); the localized
-                 * label is for DISPLAY only. A received amount is the NET amount, as the wallet tab shows it. */
+                 * label is for DISPLAY only. The amount is what went between this contact and me. */
                 bool outgoing = activity.type == IXICore.Activity.ActivityType.TransactionSent
                     || activity.type == IXICore.Activity.ActivityType.IxiName;
                 string tx_type = SpixiLocalization._SL(outgoing ? "global-sent" : "global-received");
@@ -1144,11 +1144,7 @@ namespace SPIXI
                     confirmed = "unknown";
                 }
 
-                IxiNumber amount = transaction.amount;
-                if (!outgoing)
-                {
-                    amount = HomePage.calculateReceivedAmount(transaction);
-                }
+                IxiNumber amount = outgoing ? PaymentAmounts.sentTo(transaction, friend.walletAddress) : PaymentAmounts.of(transaction, false).amount;
 
                 Utils.sendUiCommand(this, "addPaymentActivity", transaction.getTxIdString(), tx_type, time, amount.ToString(), confirmed, outgoing ? "out" : "in");
             }

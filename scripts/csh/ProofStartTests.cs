@@ -12,7 +12,7 @@ using SPIXI;
 
 namespace IXICore
 {
-    public class Transaction   // the fields and the one constructor that ProofStart uses: bytes = id, block in which it was made, block that the packet names
+    public partial class Transaction   // the fields and the one constructor that ProofStart uses: bytes = id, block in which it was made, block that the packet names
     {
         public byte[] id = Array.Empty<byte>();
         public ulong blockHeight, applied;

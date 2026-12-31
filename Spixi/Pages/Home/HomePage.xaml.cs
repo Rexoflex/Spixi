@@ -3624,19 +3624,6 @@ namespace SPIXI
             onChat(new Address(navKey.Substring(prefix.Length)), null);
         }
 
-        public static IxiNumber calculateReceivedAmount(Transaction tx)
-        {
-            IxiNumber amount = 0;
-            foreach (var entry in tx.toList)
-            {
-                if (IxianHandler.getWalletStorage().isMyAddress(entry.Key))
-                {
-                    amount += entry.Value.amount;
-                }
-            }
-            return amount;
-        }
-
         public void filterTransactions(string filter)
         {
             switch (filter)
@@ -3945,35 +3932,17 @@ namespace SPIXI
                 void addPaymentActivity(ActivityObject activity)
                 {
                     Transaction tx = activity.transaction;
-                    string received = "1";
-                    string tx_text = tx.pubKey.ToString();
-                    IxiNumber amount = tx.amount;
-                    if (IxianHandler.getWalletStorage().isMyAddress(tx.pubKey))
+                    bool sent = IxianHandler.getWalletStorage().isMyAddress(tx.pubKey);
+                    if (transactionFilter == (sent ? 2 : 1))
                     {
-                        tx_text = tx.toList.First().Key.ToString();
-                        Friend? friend = FriendList.getFriend(tx.toList.First().Key);
-                        if (friend != null)
-                        {
-                            tx_text = friend.nickname;
-                        }
-
-                        received = "0";
-                        if (transactionFilter == 2)
-                            return;
+                        return;
                     }
-                    else
-                    {
-                        Friend? friend = FriendList.getFriend(tx.pubKey);
-                        if (friend != null)
-                        {
-                            tx_text = friend.nickname;
-                        }
-                        amount = calculateReceivedAmount(tx);
-                        if (transactionFilter == 1)
-                            return;
-                    }
-                    string amount_string = Utils.amountToHumanFormatString(amount);
-                    string fiat_amount_string = Utils.amountToHumanFormatString(amount * Node.fiatPrice);
+                    // The other side: its address, and its name when it is a contact. The first output is the receiver's.
+                    Address other = sent ? tx.toList.First().Key : tx.pubKey;
+                    string tx_text = FriendList.getFriend(other)?.nickname ?? other.ToString();
+                    var shown = PaymentAmounts.of(tx, sent);
+                    string amount_string = Utils.amountToHumanFormatString(shown.amount);
+                    string fiat_amount_string = Utils.amountToHumanFormatString(shown.amount * Node.fiatPrice);
 
                     string confirmed = "error";
                     if (activity.status == IXICore.Activity.ActivityStatus.Final)
@@ -3996,7 +3965,7 @@ namespace SPIXI
                     // The RAW epoch in seconds: the shell formats it for the language of the app, as it does for chat
                     // rows.
                     string time = activity.timestamp.ToString();
-                    Utils.sendUiCommand(this, "addPaymentActivity", tx.getTxIdString(), received, tx_text, time, amount_string, fiat_amount_string, confirmed);
+                    Utils.sendUiCommand(this, "addPaymentActivity", tx.getTxIdString(), sent ? "0" : "1", tx_text, time, amount_string, fiat_amount_string, confirmed);
                     p1Rows++;   // temporary [P1]
                 }
 

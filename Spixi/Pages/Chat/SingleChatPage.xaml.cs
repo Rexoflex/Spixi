@@ -4675,8 +4675,8 @@ namespace SPIXI
                     {
                         /* The NATIVE CONFIRM is the review step of a tip: everything below spends
                          * money from an amount that the WebView composed. The dialog names the
-                         * payee as Send and Pay do (SPayments) and shows the fee of the prepared
-                         * transaction.
+                         * payee as Send and Pay do (SPayments) and shows the amount that the payee
+                         * gets and the whole fee of the prepared transaction.
                          * ORDER: the confirm runs BEFORE friend.addReaction. The reaction writes
                          * the local tip mark; a confirm after it would leave a mark over a payment
                          * that the user refused.
@@ -4687,6 +4687,7 @@ namespace SPIXI
                          * also a throw. */
                         var relaysForTip = relayNodeAddresses;
                         var txForTip = tx;
+                        var shownForTip = PaymentAmounts.of(tx, true);
                         var senderForTip = sender_address;
                         var msgIdForTip = msg_id;
                         int channelForTip = selectedChannel;
@@ -4699,7 +4700,7 @@ namespace SPIXI
                                 // Tell the sheet "pending" before the wait, so that the shell
                                 // uses its long time limit while the user reads the dialog.
                                 sendTipResultFor("pending", "", tipIdForAnswer);
-                                bool confirmed = await SPayments.confirmTip(this, tipPayee, txForTip.amount, txForTip.fee);
+                                bool confirmed = await SPayments.confirmTip(this, tipPayee, shownForTip.amount, shownForTip.fee);
                                 if (!confirmed)
                                 {
                                     // A cancel is not a failure: "cancel" enables the sheet again
@@ -4707,13 +4708,13 @@ namespace SPIXI
                                     sendTipResultFor("cancel", "", tipIdForAnswer);
                                     return;
                                 }
-                                /* The tip token holds the AMOUNT ("tip:<amount>"): Core keeps the
+                                /* The tip token holds the AMOUNT that the payee gets ("tip:<amount>"): Core keeps the
                                  * text after the first ':' as the data of the reaction per sender,
                                  * and refuses a reaction text over 32 characters (an IxiNumber
                                  * string fits). It is what the client of the TIPPER says, never a
                                  * balance; this app shows the count of tips only. The real
                                  * transfer is the tx. */
-                                string tipToken = "tip:" + txForTip.amount.ToString();
+                                string tipToken = "tip:" + shownForTip.amount.ToString();
                                 if (friend.addReaction(IxianHandler.getWalletStorage().getPrimaryAddress(), new ReactionMessage(msgIdForTip, tipToken), channelForTip))
                                 {
                                     CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), channelForTip);   // the tip mark must be on disk for a quick open of the chat again
@@ -6253,7 +6254,7 @@ namespace SPIXI
 
                     if (transaction != null)
                     {
-                        amount = transaction.amount.ToString();
+                        amount = PaymentAmounts.of(transaction, !message.localSender).amount.ToString();   // the one who asked gets the payment
                     }
                     else
                     {
@@ -6307,13 +6308,7 @@ namespace SPIXI
 
                 if (transaction != null)
                 {
-                    if(message.localSender)
-                    {
-                        amount = transaction.amount.ToString();
-                    }else
-                    {
-                        amount = HomePage.calculateReceivedAmount(transaction).ToString();
-                    }
+                    amount = PaymentAmounts.of(transaction, message.localSender).amount.ToString();
                 }
                 else
                 {

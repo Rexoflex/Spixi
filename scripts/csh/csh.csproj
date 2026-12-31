@@ -159,6 +159,7 @@
     <Compile Include="../../Spixi-UnitTests/ImageSniffTests.cs" />
     <!-- ★ Session Safety (P33, Lane A): the REAL mini-app path code — S-1 storage table, S-2 app id — run over StubsSafety.cs in temp folders (tests: SafetyAppTests.cs) -->
     <Compile Include="../../Spixi/MiniApps/MiniApp.cs" /><Compile Include="../../Spixi/MiniApps/MiniAppStorage.cs" /><Compile Include="../../Spixi/MiniApps/MiniAppManager.cs" />
+    <Compile Include="../../Spixi/Utils/PaymentAmounts.cs" /><Compile Include="../../../Ixian-Core/Utils/IxiNumber.cs" />   <!-- the amount and the fee that the app shows for a payment, over the real number type of Core (tests: PaymentAmountsTests.cs, beside this file) -->
     <Compile Include="../../../Ixian-Core/Utils/IxiVarInt.cs" /><Compile Include="../../../Ixian-Core/Utils/IxiUtils.cs" /><Compile Include="../../../Ixian-Core/Utils/ByteArrayComparer.cs" />
   </ItemGroup>
 </Project>

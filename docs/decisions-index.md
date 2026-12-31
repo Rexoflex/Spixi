@@ -1606,3 +1606,12 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3563 | The lean package has a size limit of its own (3,600,000 bytes); the CI gives the smoke 150 minutes. |
 | #3564 | One walk: 12 cards in five parts, about 65 minutes. |
 | #3565 | The review. |
+
+### A payment shows what the other person gets, its fee and the address (`feefix`, 2026-12-31, #3571–#3575, L499, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3571 | `PaymentAmounts` gives the amount and the fee of a payment to the wallet, the chat, Contact details and the question of a tip; for display only. |
+| #3572 | `addPaymentActivity` ends with the address of the other side and the fee; the wallet page joins the contact by the address; `dressTx` is the one place of the mask. |
+| #3573 | 🟡 `Node.startBlockTime` belongs to one start height and is 0 for another one; its day stands on our own note. |
+| #3574 | `selectTab` of the home page refuses a tab without a view. |
+| #3575 | The review. |

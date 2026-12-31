@@ -86,7 +86,7 @@
   /* ★ N73 (#391): the launch flow is FIXED DARK in both themes, so the page
      ground must be too — var(--surface-screen) painted LIGHT behind a dark shell
      in light mode, which is the wrong status-bar strip Damir reported. This is
-     the same value C# paints behind the WebView (SpixiContentPage.surfaceColorFor)
+     the same value C# paints behind the WebView (SpixiContentPage.surfaceColorStringFor)
      and the same value the instant-bg above uses: one colour, three layers. */
   html, body { margin: 0; height: 100%; background: #1b163c; }
   body { display: flex; flex-direction: column; overflow: hidden; }

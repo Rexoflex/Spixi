@@ -4,7 +4,7 @@
  *                 spixi.strings.js).
  *   t2 native   — the five native texts of a file error and of the send error stand in all 13 languages, once, and are not the English.
  *   t3 ban      — in es, fr, ja, sr, id, lt, sl every ban text (four dictionary keys, seven native keys) holds the language's own word for "ban" and no
- *                 ban text holds the word for block (no text of the app has that word, so the list below is the only place for it). `banBody` ("They won't be able to rejoin this group.") names no ban in English: only its block word is looked at.
+ *                 ban text holds the word for block (no text for blocking a person is left, so the list below is the only place for it). `banBody` ("They won't be able to rejoin this group.") names no ban in English: only its block word is looked at.
  *   t4 values   — every text of changed.json has the same {…} parameters and the same tags as the English, each as often; a native text has no ".
  *                 The list is the one of the batch: its count is held (each entry one time), so a shorter list is red.
  * LIMITS: text only. A wrong translation that is not the English, holds the right ban word and keeps its parameters is green: the check

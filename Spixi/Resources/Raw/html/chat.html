@@ -2081,8 +2081,7 @@ button.c-round:active { filter: brightness(0.88); }
 
 </style>
 <style data-src="../styles/components/badge.css">
-/* c-badge (docs/tx-row-spec.md). tonal: the pale ground of the type with its ink; solid: the colour of the type
-   with the inverse ink. */
+/* c-badge (docs/tx-row-spec.md): the pale ground of the type with its ink. */
 
 .c-badge {
   display: inline-flex;
@@ -2102,12 +2101,6 @@ button.c-round:active { filter: brightness(0.88); }
 .c-badge[data-weight="tonal"][data-type="info"]    { background: var(--surface-info-inverse);    color: var(--text-info); }
 .c-badge[data-weight="tonal"][data-type="success"] { background: var(--surface-success-inverse); color: var(--text-success); }
 .c-badge[data-weight="tonal"][data-type="accent"]  { background: var(--surface-accent-inverse);  color: var(--text-accent); }
-
-.c-badge[data-weight="solid"][data-type="warning"] { background: var(--surface-warning); color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="error"]   { background: var(--surface-error);   color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="info"]    { background: var(--surface-info);    color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="success"] { background: var(--surface-success); color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="accent"]  { background: var(--surface-accent);  color: var(--text-neutral-inverse-01); }
 
 </style>
 <style data-src="../styles/components/typed-bubbles.css">
@@ -3823,7 +3816,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
    has been seen (rememberKbSlot in chat.html), and is 268px until then; attach-sheet.js publishes the height of
    the tiles. On a phone with a navigation bar 268px is too low for two rows, hence max(). */
 .c-attach-tray[data-open] { height: max(var(--kb-slot-h, 268px), var(--tray-content-h, 0px)); } /* sanctioned: the keyboard-slot class */
-.c-attach-tray[data-instant] { transition: none; } /* changes places with the keyboard, without motion */
 .c-attach-tray .c-attach {
   gap: var(--spacing-12) var(--spacing-8);
   padding: var(--spacing-8) 0 calc(var(--spacing-16) + var(--safe-bottom, 0px));   /* 16 and not the 24 of a sheet: the height of the tray is fixed, so a larger foot would take room from the grid */
@@ -3832,9 +3824,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 /* While the tray is open it owns the inset of the home bar, because the composer is not the lowest part. The
    tray writes the attribute; :has() would fail silently on an older WebView. */
 .c-composer[data-tray-open] { padding-block-end: var(--spacing-8); }
-@media (prefers-reduced-motion: reduce) {
-  .c-attach-tray { transition: none; }
-}
 
 </style>
 <style data-src="../styles/components/tip-sheet.css">

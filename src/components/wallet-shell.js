@@ -285,8 +285,7 @@ export function setWalletQuery(listEl, state, query, opts) {
  *  the animation (explicit @media escape, #117 raw-keyframe precedent). */
 export function flashWalletTx(listEl, txid) {
   if (!listEl || txid == null) return null;
-  const esc = window.CSS && CSS.escape ? CSS.escape(String(txid)) : String(txid).replace(/"/g, '\\"');
-  const row = listEl.querySelector('.c-txlist-item[data-txid="' + esc + '"]');
+  const row = [...listEl.querySelectorAll('.c-txlist-item')].find((r) => r.dataset.txid === String(txid));
   if (!row) return null;
   row.dataset.flash = '';
   row.addEventListener('animationend', () => { delete row.dataset.flash; }, { once: true });

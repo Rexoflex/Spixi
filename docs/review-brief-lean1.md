@@ -39,6 +39,8 @@ Two forms before it were slower and are gone: a fade at each new day (+8.7 ± 6.
 
 ## 3 · Accepted before the review
 - The two-line preview (a choice in Settings) makes a row of 98 on a phone, before 96: two lines of 22.
+- In the preview of two lines the marks under the second line of Arabic, Khmer and Thai are cut, as before: 2 px more there show the tops of the hidden third line (seen in a picture).
+- After a rename the next push builds the page again and the focus of a keyboard user goes to the page, as before.
 - A contact request in the chats list keeps its own size (`contact-request.css`).
 - On a tablet or a phone on its side the Dunes tile repeats at 480 px, as Contours does.
 - After a rename the line under the name shows the older name until the next push, one second at most, as before.
@@ -49,7 +51,8 @@ Two forms before it were slower and are gone: a fade at each new day (+8.7 ± 6.
 - `home.html` (its placeholder view, its theme block, `homeOverlayLive`) and `wallet-shell.js` belong to a batch that runs beside this one.
 
 ## 4 · Checks
-`scripts/pins-lean1/breaks.mjs`: 47 breaks, each red for exactly its rows · `pins-artbatch2/breaks.mjs` p1 to p6 · `pins-selector2/breaks.mjs` key-field, fresh-field.
+`scripts/pins-lean1/breaks.mjs`: 51 breaks, each red for exactly its rows · `pins-artbatch2/breaks.mjs` p1 to p6 · `pins-selector2/breaks.mjs` key-field, fresh-field.
 
 ## 5 · Rounds
 Round 1 (three readers): MAJOR 2, MINOR 9, NIT 11. MAJOR: once it stood there, the floating date was kept by the page's own scrolls (messages that come less than a second apart); a check of the packed bundle asked for a comment of the QR library that is gone. MINOR: the page jumped to the top after a reset; a name with a line break went out unchanged; two steps of the card NICK; the marks under the letters of some scripts were cut; a mouse drag that ends outside; checks of the place of the floating date; the licence list; a check of the drawings that could no longer fail. All mended; not mended, with the reason: part 3, and the autoscroll with the middle mouse button does not bring the date.
+Round 2 (one reader, the mends): MAJOR 1, MINOR 4. MAJOR: the date went in the middle of a run-out when older messages came, because the place that the page sets then sends a `scrollend`; now a run goes on over it, for five seconds after the last input at most. MINOR: the focus of a keyboard user after a reset and after Tab; the preview of two lines (part 3); a sentence about the measurement. The pin of the floating date has a clock of its own since then.

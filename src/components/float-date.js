@@ -14,7 +14,9 @@
  */
 const FLOAT_QUIET_MS = 1000;    // from the last scroll event to the fade
 const FLOAT_INPUT_MS = 300;     // a scroll event this soon after the user's input is the user's
-const FLOAT_RUN_MS = 150;       // … and so is each next one of the run, closer together than this
+const FLOAT_RUN_MS = 220;       // … and so is each next one of the run, closer together than this,
+const FLOAT_FLING_MS = 5000;    // for this long after the input,
+const FLOAT_END_MS = 100;       // and closer than this after a scrollend (a place that the page sets sends one in the middle of a run-out)
 const FLOAT_TOP = 8;            // the place under the upper edge = the inset in float-date.css
 const FLOAT_GAP = 4;            // the air between it and a real pill
 
@@ -66,7 +68,7 @@ export function createFloatDate({ target }) {
   }
   target.addEventListener('scroll', () => {
     const now = performance.now();
-    run = held || now - inputAt <= FLOAT_INPUT_MS || (run && now - eventAt <= FLOAT_RUN_MS);
+    run = held || now - inputAt <= FLOAT_INPUT_MS || (run && now - eventAt <= FLOAT_RUN_MS && now - inputAt <= FLOAT_FLING_MS);
     eventAt = now;
     if (!run) { if (live) lookSoon(); return; }
     if (!live) {
@@ -78,7 +80,7 @@ export function createFloatDate({ target }) {
     if (!timer) timer = setTimeout(rest, FLOAT_QUIET_MS);
     lookSoon();
   }, { passive: true });
-  target.addEventListener('scrollend', () => { run = false; }, { passive: true });   // an engine without it has FLOAT_RUN_MS
+  target.addEventListener('scrollend', () => { eventAt = Math.min(eventAt, performance.now() - FLOAT_RUN_MS + FLOAT_END_MS); }, { passive: true });
 
   const input = (e) => { if (!e.touches || e.touches.length < 2) inputAt = performance.now(); };   // two fingers change the text size
   for (const type of ['touchmove', 'wheel', 'keydown']) target.addEventListener(type, input, { passive: true });

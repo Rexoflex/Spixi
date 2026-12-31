@@ -35,6 +35,8 @@ export default async function (h) {
   s.edit(); await s.save(''); s.push('setNickname', 'Ana'); const e = { first: !!s.field() }; s.push('setNickname', 'Ana'); e.second = !s.field() && s.shown() === 'Ana';
   s.edit(); await s.save(''); await sleep(2700); e.alone = !s.field() && s.shown() === 'Ana';
   s.edit(); await s.save(''); const other = [...s.d.querySelectorAll('button')].find((x) => !x.closest('.c-chat-info') || /back/i.test(x.getAttribute('aria-label') || '')); other.focus(); await sleep(2700); e.elsewhere = !s.field() && s.d.activeElement !== s.d.querySelector('.c-chat-info__nick-edit');
+  s.push('setNickname', 'Ana'); s.edit(); await s.save(''); s.d.querySelector('.c-chat-info__addr-row').focus(); s.push('setNickname', 'Bea'); await sleep(60); e.inside = s.shown() === 'Bea' && s.d.activeElement !== s.d.body;
+  s.edit(); const g = s.field(), back2 = s.d.querySelector('.c-chat-info__addr-row'); g.value = 'Dora'; back2.focus(); await sleep(60); e.tab = !s.field() && s.d.activeElement !== s.d.querySelector('.c-chat-info__nick-edit') && s.shown() === 'Dora';
   row('N4', 'the editor always closes: at the second equal name, or by itself; the focus stays where the user went', e);
   const n = await open(''); n.edit(); const z = { empty: n.field().value === '' }; await n.save(); z.quiet = n.verbs() === '' && !n.field();
   row('N5', 'a contact without a name: the field is empty, and saving it so sends nothing', z);

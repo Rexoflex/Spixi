@@ -14,6 +14,9 @@ export default async function (h) {
   const row = (id, what, r) => ok(Object.values(r).every((v) => v === true), 'lean1 (' + id + '): ' + what + ' — ' + JSON.stringify(r));
   const { W, d } = await (async () => { const dom = await load('components.html'); return { W: dom.window, d: dom.window.document }; })();
   let frames = []; W.requestAnimationFrame = (f) => frames.push(f); const frame = async () => { await sleep(0); const f = frames; frames = []; for (const x of f) x(0); };
+  /* a clock of the test for this window, so that a busy machine changes no answer */
+  let clock = 1000, timers = []; W.performance.now = () => clock; W.setTimeout = (f, ms = 0) => { timers.push({ at: clock + ms, f }); return timers.length; };
+  const wait = async (ms) => { const end = clock + ms; for (;;) { const t = timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!t) break; timers = timers.filter((x) => x !== t); clock = Math.max(clock, t.at); t.f(); await sleep(0); } clock = end; await sleep(0); };
   const reads = { sep: 0, other: 0 }, HIGH = 22, EP = W.Element.prototype, rect = EP.getBoundingClientRect;
   EP.getBoundingClientRect = function () { reads.other++; return rect.call(this); };
   for (const k of ['scrollHeight', 'clientHeight', 'clientWidth']) Object.defineProperty(EP, k, { configurable: true, get() { reads.other++; return 0; } });
@@ -35,18 +38,19 @@ export default async function (h) {
 
   let s = make([...day('Mon'), ...day('Tue'), ...day('Wed')]);
   const r1 = { before: s.state === '' };
-  for (const [how, y, want] of [['touchmove', 300, 'Mon'], ['wheel', 1500, 'Tue'], ['keydown', 2600, 'Wed']]) { await s.to(y, how); r1[how] = s.state === 'on' && s.text === want; await sleep(1100); r1[how + 'Goes'] = s.state === 'off'; }
-  s.fire('pointerdown', { pointerType: 'mouse' }); await sleep(350); await s.to(400, null); r1.bar = s.state === 'on' && s.text === 'Mon';
-  await sleep(600); await s.to(420, null); await sleep(600); r1.stays = s.state === 'on'; await sleep(500); r1.oneSecond = s.state === 'off';
+  for (const [how, y, want] of [['touchmove', 300, 'Mon'], ['wheel', 1500, 'Tue'], ['keydown', 2600, 'Wed']]) { await s.to(y, how); r1[how] = s.state === 'on' && s.text === want; await wait(1100); r1[how + 'Goes'] = s.state === 'off'; }
+  s.fire('pointerdown', { pointerType: 'mouse' }); await wait(350); await s.to(400, null); r1.bar = s.state === 'on' && s.text === 'Mon';
+  await wait(600); await s.to(420, null); await wait(600); r1.stays = s.state === 'on'; await wait(500); r1.oneSecond = s.state === 'off';
   W.dispatchEvent(new W.Event('pointerup'));
   row('F1', 'it comes with a scroll of the user, says the day at the top and goes one second after the last one', r1);
-  await sleep(320); await s.to(1500, null); const r2 = { quiet: s.state === 'off' }; s.fire('pointerdown', { pointerType: 'touch' }); await s.to(1600, null); r2.tap = s.state === 'off';
+  await wait(320); await s.to(1500, null); const r2 = { quiet: s.state === 'off' }; s.fire('pointerdown', { pointerType: 'touch' }); await s.to(1600, null); r2.tap = s.state === 'off';
   s.fire('touchmove', { touches: [{}, {}] }); await s.to(1500, null); r2.pinch = s.state === 'off';
   s.fire('pointerdown', { pointerType: 'mouse' }); W.dispatchEvent(new W.Event('pointercancel')); await s.to(1600, null); r2.drop = s.state === 'off';
-  for (const [name, every, ends] of [['kept', 60, true], ['keptNoEnd', 250, false]]) {   // the user's scroll, its run-out, then the page's own ones without a pause of one second
-    await s.to(1500); for (let i = 0; i < 6; i++) { await sleep(90); await s.to(1500 + i, null); } r2[name + 'Run'] = s.state === 'on'; if (ends) s.fire('scrollend');
-    await sleep(340); for (let t = 0; t < 1000; t += every) { await s.to(1600 + t / 10, null); await sleep(every); } r2[name] = s.state === 'off';
+  for (const [name, every, ends] of [['kept', 130, true], ['keptNoEnd', 250, false], ['keptByFrames', 16, true]]) {   // the user's scroll, its run-out, then the page's own ones without a pause of one second
+    await s.to(1500); for (let i = 0; i < 6; i++) { await wait(200); await s.to(1500 + i, null); } r2[name + 'Run'] = s.state === 'on'; if (ends) s.fire('scrollend');
+    for (let t = 0; t < 7000; t += every) { await wait(every); await s.to(1600 + t / 100, null); } r2[name] = s.state === 'off';
   }
+  r2.pageInRunOut = await (async () => { await s.to(1500); for (let i = 0; i < 80; i++) { await wait(16); await s.to(1500 + i, null); if (i === 20) s.fire('scrollend'); } return s.state === 'on'; })(); await wait(1100); r2.thenGoes = s.state === 'off';
   row('F2', 'a scroll of the page itself does not bring it and does not keep it', r2);
 
   const at = async (y) => { await s.to(y); return s.state + (s.state === 'on' ? ':' + s.text : ''); }, T = 1038 + 12;   // the place of the pill of Tue
@@ -63,7 +67,7 @@ export default async function (h) {
 
   s = make(Array.from({ length: 128 }, (_, i) => day('Day ' + i, 7)).flat()); reads.sep = 0; reads.other = 0;
   s.fire('touchmove'); for (let i = 0; i < 40; i++) { s.at = 50000 + i; s.fire('scroll'); } const queued = frames.length; await s.frame(); const one = reads.sep;
-  const before = s.log.outerHTML; await s.to(60000); const text = s.text, same = s.log.outerHTML === before; await sleep(1100); const rest = reads.sep; s.at = 100; s.fire('scroll'); await s.frame(); s.log.append(s.put('row', 10)); await sleep(0);
+  const before = s.log.outerHTML; await s.to(60000); const text = s.text, same = s.log.outerHTML === before; await wait(1100); const rest = reads.sep; s.at = 100; s.fire('scroll'); await s.frame(); s.log.append(s.put('row', 10)); await sleep(0);
   row('F5', 'one look for each frame, by halves, of the date pills only, and none at rest', { one: queued === 1, few: one > 0 && one <= 10, pillsOnly: reads.other === 0, right: /^Day \d+$/.test(text), rest: reads.sep === rest && frames.length === 0 });
 
   const css = stripCssComments(readFileSync(join(HTML, 'chat.html'), 'utf8')), src = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');

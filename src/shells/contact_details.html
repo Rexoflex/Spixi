@@ -724,7 +724,8 @@
     ctrl.done();
     buildIfChanged();   // in the same turn, so that the old name does not stand there for a moment
     const pencil = root.querySelector('.c-chat-info__nick-edit');
-    if (free && pencil) pencil.focus({ preventScroll: true });
+    /* … and the new page can have taken the control away */
+    if (pencil && (free || document.activeElement === document.body)) pencil.focus({ preventScroll: true });
   }
 
   function applyAgentChat(v) {

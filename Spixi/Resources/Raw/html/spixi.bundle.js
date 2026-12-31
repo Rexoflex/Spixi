@@ -10968,7 +10968,9 @@ function setScrollLatestCount(el, count, strings = getStrings()) {
  */
 const FLOAT_QUIET_MS = 1000;    // from the last scroll event to the fade
 const FLOAT_INPUT_MS = 300;     // a scroll event this soon after the user's input is the user's
-const FLOAT_RUN_MS = 150;       // … and so is each next one of the run, closer together than this
+const FLOAT_RUN_MS = 220;       // … and so is each next one of the run, closer together than this,
+const FLOAT_FLING_MS = 5000;    // for this long after the input,
+const FLOAT_END_MS = 100;       // and closer than this after a scrollend (a place that the page sets sends one in the middle of a run-out)
 const FLOAT_TOP = 8;            // the place under the upper edge = the inset in float-date.css
 const FLOAT_GAP = 4;            // the air between it and a real pill
 
@@ -11020,7 +11022,7 @@ function createFloatDate({ target }) {
   }
   target.addEventListener('scroll', () => {
     const now = performance.now();
-    run = held || now - inputAt <= FLOAT_INPUT_MS || (run && now - eventAt <= FLOAT_RUN_MS);
+    run = held || now - inputAt <= FLOAT_INPUT_MS || (run && now - eventAt <= FLOAT_RUN_MS && now - inputAt <= FLOAT_FLING_MS);
     eventAt = now;
     if (!run) { if (live) lookSoon(); return; }
     if (!live) {
@@ -11032,7 +11034,7 @@ function createFloatDate({ target }) {
     if (!timer) timer = setTimeout(rest, FLOAT_QUIET_MS);
     lookSoon();
   }, { passive: true });
-  target.addEventListener('scrollend', () => { run = false; }, { passive: true });   // an engine without it has FLOAT_RUN_MS
+  target.addEventListener('scrollend', () => { eventAt = Math.min(eventAt, performance.now() - FLOAT_RUN_MS + FLOAT_END_MS); }, { passive: true });
 
   const input = (e) => { if (!e.touches || e.touches.length < 2) inputAt = performance.now(); };   // two fingers change the text size
   for (const type of ['touchmove', 'wheel', 'keydown']) target.addEventListener(type, input, { passive: true });
@@ -26867,7 +26869,7 @@ function createChatInfo({
       let committing = false;      // audit #141-M1: Enter disables the input,
                                    // Chrome blurs it, blur re-ran commit — two
                                    // ctrls for one edit. Latch until resolve.
-      /* The focus goes back to the pencil, but never from another control, and the page does not scroll for it. */
+      /* After a key the focus goes back to the pencil, but never from another control; the page does not scroll for it. */
       const pencilFocus = () => { if (document.activeElement === document.body) pencil.focus({ preventScroll: true }); };
       const closeEdit = () => {
         if (closed) return;
@@ -26878,7 +26880,7 @@ function createChatInfo({
         pencil.hidden = false;
         ghost.hidden = false;
       };
-      const commit = () => {
+      const commit = (byKey) => {
         if (closed || committing) return;
         const nick = input.value.trim();
         if (nick === start) { closeEdit(); return; }
@@ -26891,7 +26893,7 @@ function createChatInfo({
             sub.textContent = (nickname && nickname !== given) ? given : '';
             sub.hidden = !sub.textContent;
             closeEdit();
-            pencilFocus();
+            if (byKey) pencilFocus();                 // left by a tap or by Tab: the focus is where the user went
           },
           (msg) => {
             committing = false;
@@ -26903,7 +26905,7 @@ function createChatInfo({
         ));
       };
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); commit(); if (closed) pencilFocus(); }
+        if (e.key === 'Enter') { e.preventDefault(); commit(true); if (closed) pencilFocus(); }
         else if (e.key === 'Escape') {
           e.stopPropagation();
           if (committing) return;   // M1: no escape hatch mid-flight — the
@@ -26912,7 +26914,7 @@ function createChatInfo({
           pencilFocus();
         }
       });
-      input.addEventListener('blur', commit);         // Enter/blur commit (spec)
+      input.addEventListener('blur', () => commit(false));         // Enter/blur commit (spec)
     }
   }
 

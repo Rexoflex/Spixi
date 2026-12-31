@@ -475,7 +475,7 @@ export function createChatInfo({
       let committing = false;      // audit #141-M1: Enter disables the input,
                                    // Chrome blurs it, blur re-ran commit — two
                                    // ctrls for one edit. Latch until resolve.
-      /* The focus goes back to the pencil, but never from another control, and the page does not scroll for it. */
+      /* After a key the focus goes back to the pencil, but never from another control; the page does not scroll for it. */
       const pencilFocus = () => { if (document.activeElement === document.body) pencil.focus({ preventScroll: true }); };
       const closeEdit = () => {
         if (closed) return;
@@ -486,7 +486,7 @@ export function createChatInfo({
         pencil.hidden = false;
         ghost.hidden = false;
       };
-      const commit = () => {
+      const commit = (byKey) => {
         if (closed || committing) return;
         const nick = input.value.trim();
         if (nick === start) { closeEdit(); return; }
@@ -499,7 +499,7 @@ export function createChatInfo({
             sub.textContent = (nickname && nickname !== given) ? given : '';
             sub.hidden = !sub.textContent;
             closeEdit();
-            pencilFocus();
+            if (byKey) pencilFocus();                 // left by a tap or by Tab: the focus is where the user went
           },
           (msg) => {
             committing = false;
@@ -511,7 +511,7 @@ export function createChatInfo({
         ));
       };
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); commit(); if (closed) pencilFocus(); }
+        if (e.key === 'Enter') { e.preventDefault(); commit(true); if (closed) pencilFocus(); }
         else if (e.key === 'Escape') {
           e.stopPropagation();
           if (committing) return;   // M1: no escape hatch mid-flight — the
@@ -520,7 +520,7 @@ export function createChatInfo({
           pencilFocus();
         }
       });
-      input.addEventListener('blur', commit);         // Enter/blur commit (spec)
+      input.addEventListener('blur', () => commit(false));         // Enter/blur commit (spec)
     }
   }
 

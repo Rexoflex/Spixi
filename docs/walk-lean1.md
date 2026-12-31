@@ -84,4 +84,4 @@ Result: Pass / Fail / N/A · note:
 
 ## Not on a card, and why
 - The dead code itself has no look. Checked by programs: the QR encoder with 1,378 texts, the start colours of 18 pages in 432 cases, the card and the tiles of Chat info on 256 elements, and 50 pictures of the pages before and after with 0 pixels different.
-- The scroll with the processor slowed 4 times was measured before and after, 20 rounds of each: the same number of late frames within the noise, and no more long tasks.
+- The scroll with the processor slowed 4 times was measured with the floating date and without it, 24 rounds of each: late frames +0.9 ± 4.5 of 119, long tasks +1.3 ± 1.5 of 12.

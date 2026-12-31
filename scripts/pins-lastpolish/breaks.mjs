@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RE = 'src/components/wallet-receive.js', WS = 'src/components/wallet-shell.js', SO = 'src/components/soft-sheet.js', SE = 'src/components/settings-shell.js', CSS = 'src/styles/components/soft-sheet.css', PS = 'scripts/lib/page-styles.mjs';
+const RE = 'src/components/wallet-receive.js', WS = 'src/components/wallet-shell.js', SO = 'src/components/soft-sheet.js', SE = 'src/components/settings-ignored.js', CSS = 'src/styles/components/soft-sheet.css', PS = 'scripts/lib/page-styles.mjs';
 const br = (pin) => (id, file, find, to, ...red) => ({ id, pin, file, find, to, red }), a = br('a-address'), b = br('b-payment'), c = br('c-missing-declined'), d = br('d-look');
 const BREAKS = [
   a('a-share-for-a-contact', RE, 'if (onShare && !peer)', 'if (onShare)', 'A6'),

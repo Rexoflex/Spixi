@@ -1157,6 +1157,16 @@ Summary: **1161** keys · **168** map to a legacy id · **993** new · legacy di
 | `backupRestoreNote` | Restoring needs this file and your password. Spixi can’t recover either for you. | text | long |  | — |
 | `backupTitle` | Backup | title | short |  | `index-side-backup` |
 
+## settings-ignored.js (5)
+
+| Key | English | Kind | Len | {…} | Legacy id |
+|---|---|---|---|---|---|
+| `allowAgain` | Allow again | text | short |  | — |
+| `declinedEmptyBody` | When you decline a contact request, it appears here. You can allow that person again at any time. | title | long |  | — |
+| `declinedEmptyTitle` | No declined requests | title | short |  | — |
+| `declinedNote` | New requests from these people are ignored. They are not told. | text | long |  | — |
+| `declinedRequests` | Declined requests | title/label | short |  | — |
+
 ## settings-screens.js (74)
 
 | Key | English | Kind | Len | {…} | Legacy id |
@@ -1236,13 +1246,12 @@ Summary: **1161** keys · **168** map to a legacy id · **993** new · legacy di
 | `typingIndicators` | Typing indicators | label | short |  | — |
 | `typingIndicatorsHint` | When off, others don’t see when you type, and you don’t see when they type. | label | long |  | — |
 
-## settings-shell.js (58)
+## settings-shell.js (53)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
 | `aboutSub` | Links and legal | text | short |  | — |
 | `account` | Account | title/label/text | short |  | — |
-| `allowAgain` | Allow again | text | short |  | — |
 | `appLock` | App lock | label | short |  | — |
 | `appLockSub` | Password on app open | label | short |  | — |
 | `avatarFailed` | Couldn’t update the photo. | error | medium |  | — |
@@ -1257,10 +1266,6 @@ Summary: **1161** keys · **168** map to a legacy id · **993** new · legacy di
 | `chatAppearanceSub` | Background and text size | text | medium |  | — |
 | `choosePhoto` | Choose photo | error | short |  | — |
 | `dangerZone` | Danger zone | text | short |  | — |
-| `declinedEmptyBody` | When you decline a contact request, it appears here. You can allow that person again at any time. | title | long |  | — |
-| `declinedEmptyTitle` | No declined requests | title | short |  | — |
-| `declinedNote` | New requests from these people are ignored. They are not told. | text | long |  | — |
-| `declinedRequests` | Declined requests | label/title | short |  | — |
 | `deleteAccount` | Delete account | text | short |  | `settings-account-delete` |
 | `deleteAccountBody` | Your wallet, contacts, chat history, files and settings are removed from this device. Without your backup file AND your password nobody can recover the account. Spixi asks you to confirm with your PIN, then shows the welcome screen. | title | long |  | — |
 | `deleteAccountConfirm` | Delete account | text | short |  | `settings-account-delete` |

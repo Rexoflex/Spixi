@@ -7395,11 +7395,10 @@ button.c-round:active { filter: brightness(0.88); }
   color: var(--text-neutral-01);
   font-family: var(--font-mono);
   direction: ltr; unicode-bidi: isolate;   /* an address reads from left to right in any language */
-  cursor: pointer;
 }
-.c-addr__short { min-height: var(--size-target-min); font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); -webkit-tap-highlight-color: transparent; }
+.c-addr__short { cursor: pointer; min-height: var(--size-target-min); font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) and (pointer: fine) { .c-addr__short:hover { background: var(--surface-interactive-hover); } }
-.c-addr__whole { max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; }
+.c-addr__whole { cursor: text; max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; }
 .c-addr__whole:focus:not(:focus-visible) { outline: none; }
 .c-addr__short[hidden], .c-addr__whole[hidden] { display: none; }
 .c-addr__line { scroll-margin-block: var(--spacing-16); margin: var(--spacing-4) 0 0; max-width: 34ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); text-wrap: balance; }

@@ -3411,7 +3411,7 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 ## Session lastpolish (`lastpolish`, #3601–#3604) — the look of four screens; nothing new
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
-| The address sheet, the details of a payment, "Missing a payment?", "Declined requests" (`wallet-receive.js`, `wallet-shell.js`, `settings-shell.js`, `soft-sheet.js`) | none: each text, name, address and id goes in as text; the actions are the ones of before (`ixian:share`, `ixian:viewexplorer`, `ixian:unignore:`, the copy in the app). A contact's sheet still has no Share. The code holds the address and no amount | **ours, safe:** pins `pins-lastpolish` A1 to A6, B1 to B8, C1 to C7 |
+| The address sheet, the details of a payment, "Missing a payment?", "Declined requests" (`wallet-receive.js`, `wallet-shell.js`, `settings-ignored.js`, `soft-sheet.js`) | none: each text, name, address and id goes in as text; the actions are the ones of before (`ixian:share`, `ixian:viewexplorer`, `ixian:unignore:`, the copy in the app). A contact's sheet still has no Share. The code holds the address and no amount | **ours, safe:** pins `pins-lastpolish` A1 to A6, B1 to B8, C1 to C7 |
 | Hidden amounts | the caller gives a mask and no address; the sheet then shows no unit, no fee and no name. Before, the fee of a payment stood there under hidden amounts | **ours, safe, less is shown:** pin B6 |
 | `scripts/lib/inline.mjs`, `scripts/lib/page-styles.mjs` (new) | none: the build links two stylesheets of this repo into four pages, from a fixed table; the pages could not be opened in this batch | **ours, safe:** no script, no address from outside; pin D3; `build-shells --check` |
 

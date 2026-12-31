@@ -11,7 +11,7 @@ Base `work/train14` @ `d5c203f9`. No C#, no verb, push, key or switch. Four scre
 | 2 | Address: the photo and the name, the code, the short address that opens the whole one, one line, Copy and Share; a contact has "Copy address" and no Share | `openAddressSheet` in `wallet-receive.js` |
 | 3 | Details of a payment: who, the amount, then a card with Status, Date and "See details", which opens the fee, the address, the id and ixiscope; Address and Transaction ID copy with a tap. `wallet_sent.html` takes the same card, all rows open | `openTxSheet` in `wallet-shell.js`, `wallet-shell.css` |
 | 4 | "Missing a payment?": from which day on Spixi has checked (`scan.since`, seconds), a new payment can take minutes, older ones count in the balance | `openMissingTxSheet` in `wallet-shell.js` |
-| 5 | Declined requests: the shared empty state with a drawing of its own; each row has "Allow again" | `createSettingsIgnored` in `settings-shell.js`, `illustrations.js` |
+| 5 | Declined requests: the shared empty state with a drawing of its own; each row has "Allow again" | `createSettingsIgnored` in `settings-ignored.js` (moved out of `settings-shell.js` as it is, after round 2: the chat page reaches `settings-shell.js` and must not reach the drawings), `illustrations.js` |
 | 6 | The build links the stylesheets into four pages | `scripts/lib/page-styles.mjs`, `inline.mjs` |
 
 ## 2 · Accepted before the review
@@ -29,4 +29,4 @@ Base `work/train14` @ `d5c203f9`. No C#, no verb, push, key or switch. Four scre
 ## 4 · Rounds
 - Round 1, two readers: MAJOR 6 (three of them steps of the walk; the word "Now" in 12 languages; the words of Copy at 320 in Russian and Japanese; a check that was lost), MINOR 8, NIT 6. Mended, but for one that is recorded: the words `txConfirmed` and `txPending` are in capitals in seven languages; they belong to the list of payments too.
 - Round 2, one reader, the mends only: MAJOR 1, MINOR 1, NIT 3. No fault in the code; four of the five are steps of the walk, mended after it (words of `docs/walk-lastpolish.md` only, no reader after that). Recorded, not mended: an amount of exactly 11 signs keeps the large size, so at 320 px its unit stands on a second line; from 360 px up it is one line.
-- The code files are as the reader of round 2 read them. No round 3: nothing but those words changed.
+- After round 2 the full smoke found nine rows, and these mends have no reader: the reason beside each colour of the new stylesheet, the unit of a received amount by its own token, the move of `createSettingsIgnored` into a file of its own, the pointer of the whole address (now the one for text), and the rows that read the old form. No text and no behaviour changed. No round 3.

@@ -1607,7 +1607,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3564 | One walk: 12 cards in five parts, about 65 minutes. |
 | #3565 | The review. |
 
-### Double blocks outside the chat became one (`lean3`, 2026-12-31, #3591–#3593, no lesson, no packet) — in force when Damir merges
+### Double blocks outside the chat became one (`lean3`, 2026-12-31, #3591–#3593, no lesson, no packet) — in force after the merge
 | # | Rule |
 |---|---|
 | #3591 | One function each for: the file name of a download word, Back of the Downloads page, the sender and the path of a received file, a dropped photo tile, the header picture of an open chat, one row of the chats list, the Android insets. The behaviour is the same. |

@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/lean3` on `work/train14` @ `d5c203f9` (#3591–#3593, no lesson, no packet). Not merged, not walked.
-- Numbers: @@SMOKE@@ · CSH `pass=1618 fail=0` (1617 + 1) · app C# code lines 68,395 (−84) · switches 78 · verbs 202 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff MISSING 0 · MSBuild harness: every scenario held, `--fake` 127 and `--real` 118.
+- Numbers: `smoke test CLEAN — 8870 pass` (one full run, alone, on the last code and tests; no new row) · CSH `pass=1618 fail=0` (1617 + 1) · app C# code lines 68,395 (−84) · switches 78 · verbs 202 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff MISSING 0 · MSBuild harness: every scenario held, `--fake` 127 and `--real` 118.
 - ⚠ C# UNCOMPILED: `SpixiContentPage.cs`, `SpixiContentPage.Downloads.cs` (new), `SettingsPage.xaml.cs`, `DownloadsPage.xaml.cs`, `DownloadsIndex.cs`, `SContacts.cs`, `SharedItems.cs`, `StreamProcessor.cs`, `UIHelpers.cs`. `S15MediaRules.cs` and `MemberNameRule.cs` compile in the C# harness. All C# of the app was bound by the compiler with Core and without the MAUI libraries, base against head, for Windows, Android, iPhone and Mac: no new error.
 
 ## 1 · What is built

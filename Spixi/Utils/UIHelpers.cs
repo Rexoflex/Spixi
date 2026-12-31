@@ -368,41 +368,26 @@ namespace SPIXI
         /** Re-push ONE chats row (typing start / end): a lone addChat when HomePage is the live root, else the flag. */
         /** ⚠ NEVER THROWS: the typing END edge runs on a System.Threading.Timer callback, where an exception is unhandled
          *  and ends the process. Any failure degrades to the flag (the old behaviour); the log line carries the TYPE only. */
-        public static void refreshChatRowLive(Friend friend)
-        {
-            try
-            {
-                HomePage? home = liveHome();
-                if (home != null)
-                {
-                    home.updateChat(friend, true);   // true = a start or an end of "typing…"
-                    return;
-                }
-            }
-            catch (Exception ex)
-            {
-                Logging.warn("refreshChatRowLive: " + ex.GetType().Name);
-            }
-            shouldRefreshContacts = true;
-        }
+        public static void refreshChatRowLive(Friend friend) => rowLive(friend, true, "refreshChatRowLive");   // true = a start or an end of "typing…"
 
         /** Pushes ONE row of the chats list again for a change that is not "typing…" (the unread count at the open of a chat): with the home page on
-         *  top that is the whole change, else the flag is set. refreshChatRow sets the flag in both cases.
-         *  ⚠ NEVER THROWS: any failure sets the flag; the log line has the type only. */
-        public static void pushChatRowLive(Friend friend)
+         *  top that is the whole change, else the flag is set. refreshChatRow sets the flag in both cases. It never throws, as refreshChatRowLive. */
+        public static void pushChatRowLive(Friend friend) => rowLive(friend, false, "pushChatRowLive");
+
+        private static void rowLive(Friend friend, bool typingEdge, string caller)
         {
             try
             {
                 HomePage? home = liveHome();
                 if (home != null)
                 {
-                    home.updateChat(friend, false);   // not a "typing…" change
+                    home.updateChat(friend, typingEdge);
                     return;
                 }
             }
             catch (Exception ex)
             {
-                Logging.warn("pushChatRowLive: " + ex.GetType().Name);
+                Logging.warn(caller + ": " + ex.GetType().Name);
             }
             shouldRefreshContacts = true;
         }

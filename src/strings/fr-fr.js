@@ -682,6 +682,7 @@ export const frfr = {
   nickname: "Nom",
   nicknameEmpty: "Saisissez un nom. C'est ainsi que vos contacts vous voient.",
   nicknameFailed: "Impossible d'enregistrer le nom.",
+  nicknameResetHint: "Laissez ce champ vide pour utiliser le nom choisi par le contact.",
   noAddressYet: "Pas encore d’adresse",
   noAnswer: "Pas de réponse",
   noApps: "Aucune app installée pour l’instant.",

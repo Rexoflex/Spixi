@@ -681,6 +681,7 @@
   "nickname": "昵称",
   "nicknameEmpty": "请输入昵称。联系人将通过它来认识您。",
   "nicknameFailed": "无法保存昵称。",
+  "nicknameResetHint": "留空则使用联系人自己的名称。",
   "noAddressYet": "暂无地址",
   "noAnswer": "无应答",
   "noApps": "尚未安装任何应用。",

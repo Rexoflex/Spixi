@@ -406,6 +406,7 @@
   "nickEmpty": "Izaberite nadimak.",
   "nicknameEmpty": "Unesite nadimak. Tako vas kontakti vide.",
   "nicknameFailed": "Čuvanje nadimka nije uspelo.",
+  "nicknameResetHint": "Ostavite prazno da bi se koristilo ime koje je kontakt izabrao.",
   "noAddressYet": "Još nema adrese",
   "noApps": "Još nema instaliranih aplikacija.",
   "noContactMatch": "Nijedan kontakt ne odgovara upitu „{q}“. Umesto toga možete nalepiti njihovu adresu.",

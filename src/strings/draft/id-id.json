@@ -375,6 +375,7 @@
   "nickEmpty": "Pilih nama panggilan.",
   "nicknameEmpty": "Masukkan nama panggilan. Begitulah kontak melihat Anda.",
   "nicknameFailed": "Tidak dapat menyimpan nama panggilan.",
+  "nicknameResetHint": "Kosongkan untuk memakai nama yang dipilih kontak itu sendiri.",
   "noApps": "Belum ada aplikasi terpasang.",
   "noContactMatch": "Tidak ada kontak yang cocok dengan “{q}”. Anda bisa menempelkan alamat mereka.",
   "noContacts": "Belum ada kontak",

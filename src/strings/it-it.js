@@ -682,6 +682,7 @@ export const itit = {
   nickname: "Nickname",
   nicknameEmpty: "Inserisci un nickname. È così che i contatti ti vedono.",
   nicknameFailed: "Impossibile salvare il nickname.",
+  nicknameResetHint: "Lascia vuoto per usare il nome scelto dal contatto.",
   noAddressYet: "Ancora nessun indirizzo",
   noAnswer: "Nessuna Risposta",
   noApps: "Ancora nessuna app installata.",

@@ -682,6 +682,7 @@ export const jajp = {
   nickname: "ニックネーム",
   nicknameEmpty: "ニックネームを入力してください。連絡先にはこの名前が表示されます。",
   nicknameFailed: "ニックネームを保存できませんでした。",
+  nicknameResetHint: "空欄にすると、連絡先本人が設定した名前になります。",
   noAddressYet: "アドレスはまだありません",
   noAnswer: "応答なし",
   noApps: "インストールされているアプリはまだありません。",

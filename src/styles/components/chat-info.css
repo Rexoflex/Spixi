@@ -278,6 +278,14 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-size: var(--font-size-body-sm);
   color: var(--text-error);
 }
+/* What an empty field does; it stands under the field while the user edits. */
+.c-chat-info__nick-hint {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  color: var(--text-neutral-02);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 
 /* The action row: at most four equal tiles with a glyph and a label inside, in the colour and radius of the
    cards below. They share the width; a tile that stands alone hugs its content. A label wraps and is not cut,

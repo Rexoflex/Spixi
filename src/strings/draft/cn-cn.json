@@ -375,6 +375,7 @@
   "nickEmpty": "请设置一个昵称。",
   "nicknameEmpty": "请输入昵称。联系人将通过它来认识您。",
   "nicknameFailed": "无法保存昵称。",
+  "nicknameResetHint": "留空则使用联系人自己的名称。",
   "noApps": "尚未安装任何应用。",
   "noContactMatch": "没有与“{q}”匹配的联系人。您可以改为粘贴对方的地址。",
   "noContacts": "暂无联系人",

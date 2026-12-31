@@ -682,6 +682,7 @@ export const ptbr = {
   nickname: "Apelido",
   nicknameEmpty: "Insira um apelido. É como os contatos veem você.",
   nicknameFailed: "Não foi possível salvar o apelido.",
+  nicknameResetHint: "Deixe em branco para usar o nome escolhido pelo contato.",
   noAddressYet: "Ainda sem endereço",
   noAnswer: "Sem resposta",
   noApps: "Nenhum app instalado ainda.",

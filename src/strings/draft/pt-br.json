@@ -406,6 +406,7 @@
   "nickEmpty": "Escolha um apelido.",
   "nicknameEmpty": "Insira um apelido. É como os contatos veem você.",
   "nicknameFailed": "Não foi possível salvar o apelido.",
+  "nicknameResetHint": "Deixe em branco para usar o nome escolhido pelo contato.",
   "noAddressYet": "Ainda sem endereço",
   "noApps": "Nenhum app instalado ainda.",
   "noContactMatch": "Nenhum contato corresponde a “{q}”. Você pode colar o endereço dele.",

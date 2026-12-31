@@ -381,6 +381,7 @@
   "nickname": "Nickname",
   "nicknameEmpty": "Inserisci un nickname. È così che i contatti ti vedono.",
   "nicknameFailed": "Impossibile salvare il nickname.",
+  "nicknameResetHint": "Lascia vuoto per usare il nome scelto dal contatto.",
   "noApps": "Ancora nessuna app installata.",
   "noContactMatch": "Nessun contatto corrisponde a “{q}”. Puoi incollare direttamente il suo indirizzo.",
   "noContacts": "Ancora nessun contatto",

@@ -406,6 +406,7 @@
   "nickEmpty": "Elige un nombre.",
   "nicknameEmpty": "Ingresa un nombre: así te ven tus contactos.",
   "nicknameFailed": "No se pudo guardar el nombre.",
+  "nicknameResetHint": "Déjalo vacío para usar el nombre que eligió el contacto.",
   "noAddressYet": "Aún sin dirección",
   "noApps": "Aún no hay apps instaladas.",
   "noContactMatch": "Ningún contacto coincide con “{q}”. Puedes pegar su dirección en su lugar.",

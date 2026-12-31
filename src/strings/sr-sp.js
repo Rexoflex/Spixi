@@ -682,6 +682,7 @@ export const srsp = {
   nickname: "Nadimak",
   nicknameEmpty: "Unesite nadimak. Tako vas kontakti vide.",
   nicknameFailed: "Čuvanje nadimka nije uspelo.",
+  nicknameResetHint: "Ostavite prazno da bi se koristilo ime koje je kontakt izabrao.",
   noAddressYet: "Još nema adrese",
   noAnswer: "Nema odgovora",
   noApps: "Još nema instaliranih aplikacija.",

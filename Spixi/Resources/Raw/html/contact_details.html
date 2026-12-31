@@ -1346,6 +1346,14 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-size: var(--font-size-body-sm);
   color: var(--text-error);
 }
+/* What an empty field does; it stands under the field while the user edits. */
+.c-chat-info__nick-hint {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  color: var(--text-neutral-02);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 
 /* The action row: at most four equal tiles with a glyph and a label inside, in the colour and radius of the
    cards below. They share the width; a tile that stands alone hugs its content. A label wraps and is not cut,
@@ -5245,8 +5253,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       online: state.online,            // A4 (#302): seed the hero dot on (re)build; live flips go
                                        // through setChatInfoPresence, see showIndicator
       agentChat: state.agentChat, onAgentChat, hasThreads: () => state.threads,
-      nickname: '',                    // no separate wire-name vs override signal; name = display name,
-                                       // edit prefills empty w/ name as placeholder (empty = clear override)
+      nickname: '',                    // C# gives one name, the one that is shown; whether the user or the contact chose it is not said
       txs: state.txs,
       // ★ A4 (Batch A 2026-08-24): groups you are both in — asked at boot
       // (ixian:sharedGroups), answered by setSharedGroups; null until then.
@@ -5283,9 +5290,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         ctrl.done();
       },
 
-      // nickname → local user-defined override (ixian:userdefinednick). Empty clears it.
-      // C# re-pushes friend.nickname on the next tick, so the display self-heals.
-      onNickname: (nick, ctrl) => { bridge.send('ixian:userdefinednick:' + nick); ctrl.done(); },
+      // nickname → the name that only this device shows (ixian:userdefinednick). Nothing after the colon = the
+      // contact's own name again, which only C# knows: the editor stays until its next name push.
+      onNickname: (nick, ctrl) => {
+        bridge.send('ixian:userdefinednick:' + nick);
+        if (nick) ctrl.done(); else awaitOwnName(ctrl);
+      },
 
       /* ★★ #591 (Damir's mockup): CALL joins the action row. `ixian:call` was handled
          ONLY by SingleChatPage — this page had no such verb, so the button would have
@@ -5381,6 +5391,27 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       boot.classList.add('is-leaving');
       next.classList.remove('cd-fade--in');
     }));
+  }
+
+  /* After a reset the page waits for the name that C# pushes each second. The first push can still carry the old
+     name (it was on its way), so an equal name counts from the second push on. Without a push the editor closes by
+     itself. */
+  const OWN_NAME_WAIT_MS = 2500;
+  let ownName = null;   // { was, pushes, timer, ctrl }
+  function awaitOwnName(ctrl) {
+    ownName = { was: state.name, pushes: 0, ctrl, timer: setTimeout(landOwnName, OWN_NAME_WAIT_MS) };
+  }
+  function ownNameCame() {
+    if (ownName && (state.name !== ownName.was || ++ownName.pushes > 1)) landOwnName();
+  }
+  function landOwnName() {
+    const { timer, ctrl } = ownName;
+    ownName = null;
+    clearTimeout(timer);
+    ctrl.done();
+    buildIfChanged();   // in the same turn, so that the old name does not stand there for a moment
+    const pencil = root.querySelector('.c-chat-info__nick-edit');
+    if (pencil) pencil.focus({ preventScroll: true });
   }
 
   function applyAgentChat(v) {
@@ -5873,7 +5904,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        arrives as removeContactResult('blocked', …) and re-opens the SHEET, which can
        actually get the user past the blocker. */
     setAddress(address) { state.address = address || ''; scheduleCommit(); },
-    setNickname(nick) { state.name = realNick(nick, state.address); scheduleCommit(); },
+    setNickname(nick) { state.name = realNick(nick, state.address); scheduleCommit(); ownNameCame(); },
     // ★ A4 (Batch A): the shared-groups answer — flat name/address pairs (C# escapes each arg)
     setSharedGroups(address, ...pairs) {
       const groups = [];

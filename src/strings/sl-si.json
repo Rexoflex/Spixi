@@ -681,6 +681,7 @@
   "nickname": "Vzdevek",
   "nicknameEmpty": "Vnesite vzdevek. Tako vas vidijo stiki.",
   "nicknameFailed": "Vzdevka ni bilo mogoče shraniti.",
+  "nicknameResetHint": "Pustite prazno, če želite ime, ki ga je izbral stik.",
   "noAddressYet": "Še brez naslova",
   "noAnswer": "Ni odgovora",
   "noApps": "Ni še nameščenih aplikacij.",

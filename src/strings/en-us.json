@@ -681,6 +681,7 @@
   "nickname": "Nickname",
   "nicknameEmpty": "Enter a nickname. It’s how contacts see you.",
   "nicknameFailed": "Couldn’t save the nickname.",
+  "nicknameResetHint": "Leave it empty to use the contact’s own name.",
   "noAddressYet": "No address yet",
   "noAnswer": "No answer",
   "noApps": "No apps installed yet.",

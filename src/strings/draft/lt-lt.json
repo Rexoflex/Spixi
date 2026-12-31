@@ -375,6 +375,7 @@
   "nickEmpty": "Sugalvokite slapyvardį.",
   "nicknameEmpty": "Įveskite slapyvardį. Taip jus matys kontaktai.",
   "nicknameFailed": "Nepavyko išsaugoti slapyvardžio.",
+  "nicknameResetHint": "Palikite tuščią, kad būtų naudojamas paties kontakto pasirinktas vardas.",
   "noApps": "Įdiegtų programėlių kol kas nėra.",
   "noContactMatch": "Nėra kontakto, atitinkančio „{q}“. Vietoj to galite įklijuoti adresą.",
   "noContacts": "Kontaktų dar nėra",

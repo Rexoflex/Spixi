@@ -682,6 +682,7 @@ export const esco = {
   nickname: "Nombre",
   nicknameEmpty: "Ingresa un nombre: así te ven tus contactos.",
   nicknameFailed: "No se pudo guardar el nombre.",
+  nicknameResetHint: "Déjalo vacío para usar el nombre que eligió el contacto.",
   noAddressYet: "Aún sin dirección",
   noAnswer: "Sin respuesta",
   noApps: "Aún no hay apps instaladas.",

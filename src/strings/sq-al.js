@@ -682,6 +682,7 @@ export const sqal = {
   nickname: "Pseudonimi",
   nicknameEmpty: "Shkruani një pseudonim. Kështu ju shohin kontaktet.",
   nicknameFailed: "Pseudonimi nuk u ruajt.",
+  nicknameResetHint: "Lëreni bosh për të përdorur emrin që ka zgjedhur vetë kontakti.",
   noAddressYet: "Ende pa adresë",
   noAnswer: "Pa përgjigje",
   noApps: "Ende nuk ka aplikacione të instaluara.",

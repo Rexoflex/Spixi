@@ -26741,15 +26741,27 @@ function createChatInfo({
     nickErr.hidden = true;
     idCol.append(nickErr);
 
+    const nickHint = document.createElement('span');
+    nickHint.className = 'c-chat-info__nick-hint';
+    nickHint.id = overlayId('c-chat-info-nick-hint');
+    nickHint.textContent = strings.nicknameResetHint || 'Leave it empty to use the contact’s own name.';
+    nickHint.hidden = true;
+    nameRow.after(nickHint);
+
+    /* The field opens with the name that is shown; a contact without a name opens it empty. Saved as it opened, it
+       sends nothing. Saved empty, it sends '' = back to the contact's own name. */
     function startNickEdit() {
       if (nameRow.querySelector('.c-chat-info__nick-input')) return;
       nickErr.hidden = true;
+      nickHint.hidden = false;
+      const opened = nickname || given;
       const input = document.createElement('input');
       input.className = 'c-chat-info__nick-input';
       input.type = 'text';
-      input.value = nickname;
+      input.value = opened;
       input.setAttribute('aria-label', strings.nickname || 'Nickname');
-      input.placeholder = given || shownName();
+      input.setAttribute('aria-describedby', nickHint.id);
+      input.placeholder = (nickname && given) || strings.nickname || 'Nickname';
       nameEl.hidden = true;
       pencil.hidden = true;
       ghost.hidden = true;
@@ -26763,6 +26775,7 @@ function createChatInfo({
         if (closed) return;
         closed = true;
         input.remove();
+        nickHint.hidden = true;
         nameEl.hidden = false;
         pencil.hidden = false;
         ghost.hidden = false;
@@ -26770,7 +26783,7 @@ function createChatInfo({
       const commit = () => {
         if (closed || committing) return;
         const nick = input.value.trim();
-        if (nick === nickname) { closeEdit(); return; }
+        if (nick === opened.trim()) { closeEdit(); return; }
         committing = true;
         input.disabled = true;                        // locked until resolve (spec)
         onNickname(nick, ctrlFor(

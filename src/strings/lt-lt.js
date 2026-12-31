@@ -682,6 +682,7 @@ export const ltlt = {
   nickname: "Slapyvardis",
   nicknameEmpty: "Įveskite slapyvardį. Taip jus matys kontaktai.",
   nicknameFailed: "Nepavyko išsaugoti slapyvardžio.",
+  nicknameResetHint: "Palikite tuščią, kad būtų naudojamas paties kontakto pasirinktas vardas.",
   noAddressYet: "Adreso dar nėra",
   noAnswer: "Neatsakyta",
   noApps: "Įdiegtų programėlių kol kas nėra.",

@@ -682,6 +682,7 @@ export const idid = {
   nickname: "Nama Panggilan",
   nicknameEmpty: "Masukkan nama panggilan. Begitulah kontak melihat Anda.",
   nicknameFailed: "Tidak dapat menyimpan nama panggilan.",
+  nicknameResetHint: "Kosongkan untuk memakai nama yang dipilih kontak itu sendiri.",
   noAddressYet: "Belum ada alamat",
   noAnswer: "Tidak ada jawaban",
   noApps: "Belum ada aplikasi terpasang.",

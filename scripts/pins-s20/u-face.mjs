@@ -10,9 +10,9 @@
  *     fill, a 2 px ring in --surface-screen (declared cascade — jsdom has no layout); the Pending chip stays;
  *   · hidden balance → no face may say WHO: every row is the wallet disc, no photo, no initials.
  * DELIBERATE BREAKS (each run once, the pin failed for exactly that reason, then restored — see the S20 U report):
- *   ① home.html faceOf `hits.length === 1 ? hits[0]` → `hits[0]` — the shared-nickname row shows a photo.
+ *   ① home.html txContact `r.address || hits.length === 1` → `true` — the shared-nickname row shows a photo.
  *   ② txlist-item.js `el.dataset.direction = direction` → `= 'out'` — the received badge loses the success fill.
- *   ③ home.html faceOf `return r.address ? { unknown: true } : { name: r.name };` → `return { name: r.name };` — no wallet disc.
+ *   ③ home.html faceOf: drop the line `if (r.address && !(r.sure && r.nick)) return { unknown: true };` — no wallet disc.
  *   ④ txlist-item.css: drop `--mark-ring` from the [aria-current] rule — the selected row's badge keeps the screen ring. */
 import { aKit } from '../pins-s11/a-kit.mjs';
 export default async function (h) {

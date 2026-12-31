@@ -19,8 +19,8 @@ export default async function (h) {
   const A = '3X7kq9PmWvR2tYb8NcLd4Hs6ZuJf5gAe1oQi9KxM2yTr4UoPb7VnDc3LhS8FwEjGq', B = '2Bv8nQm4KfLp6WsR9tYc3XhJ7dZa5GuE1oNi8Vb2Mq4Rk7TyPw3Lc6Sx9Hf5Dj1Az';
   const C = '4Zp8nQm4KfLp6WsR9tYc3XhJ7dZa5GuE1oNi8Vb2Mq4Rk7TyPw3Lc6Sx9Hf5Dj1Bb', D = '5Yp8nQm4KfLp6WsR9tYc3XhJ7dZa5GuE1oNi8Vb2Mq4Rk7TyPw3Lc6Sx9Hf5Dj1Cc';
   const cut = (a) => a.slice(0, 6) + '…' + a.slice(-6), T = String(Math.floor(Date.now() / 1000) - 600);
-  /* the call of the sheet, seen before it opens */
-  const SPY = '<script>(function(){var o=window.Spixi.openMissingTxSheet;window.Spixi.openMissingTxSheet=function(a){window.__scan=a.scan;return o(a);};})();</script>';
+  /* the call of the sheet, seen before it opens, and the payments that the page gives to its list */
+  const SPY = '<script>(function(){var S=window.Spixi,o=S.openMissingTxSheet,l=S.renderWalletTxList;S.openMissingTxSheet=function(a){window.__scan=a.scan;return o(a);};S.renderWalletTxList=function(e,m,p){window.__txs=m.txs;return l(e,m,p);};})();</script>';
   const s = await K.boot('index.html', { html: (t) => { const i = t.lastIndexOf('<script>', t.indexOf('} = window.Spixi;')); return t.slice(0, i) + SPY + t.slice(i); } });
   try {
     const { d, W, push } = s;
@@ -57,6 +57,8 @@ export default async function (h) {
     const SECRET = [A, B, cut(A), cut(B), 'Sam', '0.03', '4,321', '77.66', P1, P2], look = async (what) => {
       const txt = [...d.querySelectorAll('#wallet-view .c-txlist-item')].map((n) => n.outerHTML).join('') + (await sheet('t1')).html + (await sheet('t2')).html;
       for (const x of SECRET) if (txt.includes(x)) bad.push([what, x]);
+      /* the page itself hands over neither: the sheet has a mask of its own, so what it shows does not tell */
+      if (W.__txs.length !== 2 || W.__txs.some((t) => t.fee || t.address || t.fiat)) bad.push([what, 'given to the list']);
     };
     push('setHideBalance', 'True'); await sleep(150); await look('hidden');
     await pay(SENT('t1', 'Sam', A), SENT('t2', 'Sam', B)); await look('pushed while hidden');

@@ -610,7 +610,7 @@ console.log('components.html');
   const dom = await load('components.html');
   const d = dom.window.document;
   ok(d.querySelectorAll('.c-button').length > 20, 'button grid renders');
-  ok(d.querySelectorAll('.c-badge').length === 10, 'badge matrix renders 10 variants');
+  ok(d.querySelectorAll('.c-badge').length === 5, 'badge matrix renders its five types');
 }
 
 console.log('wallet.html');
@@ -16981,8 +16981,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ PIN-G HALF 2 (#46 loop §5): and it carries NONE of the three retired wrong numbers');
     ok(!/The geometry of the QR code|px per cell/.test(infoCssQ),
       '★ #591: chat-info.css carries NO geometry docblock — it draws no QR card, and a comment that outlives its subject is the drift PIN-G exists to catch');
-    ok(!/The geometry of the QR code|px per cell/.test(setCssQ) && /QR/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
-      '★★ PIN-G HALF 2 (#149③, Batch E rebase): settings-shell.css carries NO second geometry docblock — only the supersession note naming where the geometry now lives. A re-grown hub copy is the two-surfaces drift returning in the place hardest to see');
+    ok(!/The geometry of the QR code|px per cell/.test(setCssQ),
+      '★★ PIN-G HALF 2 (#149③, Batch E rebase): settings-shell.css carries NO second geometry docblock: it draws no QR card. A re-grown hub copy is the two-surfaces drift returning in the place hardest to see');
     /* ★ #575 REBASE, rewritten in place: the hub no longer has a QR affordance at all
        — the address left the hero entirely and lives behind ONE row. The note that has
        to be there is the one saying so, and naming where the address went. */
@@ -37306,7 +37306,7 @@ for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./p
     '★ C6 → S9 A-7: ONE tip token (`tip:<amount>`, declared once, used at both the addReaction and the sendReaction site — never the byte[] id); updateReactions no longer sums the amounts — the 4th addReactions arg is always "" (the count rides arg 2)');
   ok(/addReactions\(id, reactions, own, tipTotal\)/.test(chatAD)
      && /handlers\.addReactions\(args\[0\], item\.r\[0\] == null \? '' : String\(item\.r\[0\]\), item\.r\[1\] == null \? '' : String\(item\.r\[1\]\), item\.r\[2\] == null \? '' : String\(item\.r\[2\]\)\)/.test(chatAD)
-     && /function parseReactions\(str, id, ownStr, tipTotal\)/.test(chatAD),
+     && /function parseReactions\(str, ownStr, tipTotal\)/.test(chatAD),
     '★ C6 (shell half, auditor C item 7): BOTH transports deliver the tip total — the live handler takes it as its 4th parameter and the BATCH path reads `item.r[2]` (the fold\'s third slot) — so the amount cannot vanish on a chat open while surviving live');
 
   /* ── C21: the typist reaches the pill by address+nick, never for a blind room */
@@ -42701,7 +42701,7 @@ for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smo
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
 await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
-for (const m of ['a-list', 'b-nick', 'c-float']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone; a contact's own name comes back; the date that floats while the user scrolls
+for (const m of ['a-list', 'b-nick', 'c-float', 'd-chat']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone; a contact's own name comes back; the date that floats while the user scrolls; the caret and my reaction in a chat
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

@@ -738,7 +738,6 @@ export const idid = {
   patternNone: "Tidak ada",
   patternRings: "Kontur",
   patternStyle: "Latar belakang",
-  patternStyleContours: "Gelombang",
   pauseVoice: "Jeda pesan suara",
   pay: "Bayar",
   payAmountIxi: "Bayar {amount} IXI",

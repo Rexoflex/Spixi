@@ -771,7 +771,6 @@
   "youDeclinedCall": "Rechazaste",
   "copyFailedOpenQr": "No se pudo copiar. Abre el código QR para copiar la dirección completa.",
   "groundBrandGradient": "Iris",
-  "patternStyleContours": "Ondas",
   "viewOnIxiScope": "Ver en ixiscope",
   "missingTxCheckingHead": "Revisando la blockchain",
   "missingTxOlder": "Las transacciones anteriores al bloque inicial de Spixi no aparecen aquí. ixiscope muestra todo tu historial.",

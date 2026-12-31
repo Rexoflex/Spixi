@@ -108,9 +108,8 @@
   -webkit-mask-size: 110px 191px;
   mask-size: 110px 191px;
 }
-/* Contours and rings are 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
+/* Contours (rings) is 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
    stylesheet: the mask is on ::before, and an inline style on the face does nothing. */
-.c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='contours']::before,
 .c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='rings']::before {
   -webkit-mask-size: 140px 112px;   /* the whole drawing in small: about .35 of its 400 × 320 tile */
   mask-size: 140px 112px;

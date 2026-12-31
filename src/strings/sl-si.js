@@ -738,7 +738,6 @@ export const slsi = {
   patternNone: "Brez",
   patternRings: "Plastnice",
   patternStyle: "Ozadje",
-  patternStyleContours: "Valovi",
   pauseVoice: "Začasno ustavi glasovno sporočilo",
   pay: "Plačaj",
   payAmountIxi: "Plačaj {amount} IXI",

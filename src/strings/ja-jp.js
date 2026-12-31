@@ -738,7 +738,6 @@ export const jajp = {
   patternNone: "なし",
   patternRings: "等高線",
   patternStyle: "背景",
-  patternStyleContours: "ウェーブ",
   pauseVoice: "音声メッセージを一時停止",
   pay: "支払う",
   payAmountIxi: "{amount} IXI を支払う",

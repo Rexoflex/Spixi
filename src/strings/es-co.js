@@ -738,7 +738,6 @@ export const esco = {
   patternNone: "Ninguno",
   patternRings: "Contornos",
   patternStyle: "Fondo",
-  patternStyleContours: "Ondas",
   pauseVoice: "Pausar mensaje de voz",
   pay: "Pagar",
   payAmountIxi: "Pagar {amount} IXI",

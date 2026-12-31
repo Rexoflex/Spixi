@@ -3911,9 +3911,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   -webkit-mask-size: 110px 191px;
   mask-size: 110px 191px;
 }
-/* Contours and rings are 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
+/* Contours (rings) is 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
    stylesheet: the mask is on ::before, and an inline style on the face does nothing. */
-.c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='contours']::before,
 .c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='rings']::before {
   -webkit-mask-size: 140px 112px;   /* the whole drawing in small: about .35 of its 400 × 320 tile */
   mask-size: 140px 112px;
@@ -5294,7 +5293,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours and Waves in dark only (chat-pattern.css) */
+  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours in dark only (chat-pattern.css) */
   overflow: hidden;
 }
 .c-chat-canvas::before {
@@ -6172,7 +6171,7 @@ button.c-round:active { filter: brightness(0.88); }
 
 </style><!-- .c-chat-canvas paint for the appearance preview -->
 <!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
-<link rel="stylesheet" href="spixi.chat-pattern.css"><!-- generated pattern tile (contours, #997) for the preview canvas -->
+<link rel="stylesheet" href="spixi.chat-pattern.css"><!-- the generated pattern tiles, for the preview canvas -->
 <style data-src="../styles/components/bottomnav.css">
 /* c-bottomnav — mirrors Figma nav-bot / nav-item (selected = "super selected":
    tonal pill around stacked icon + label). Height: --layout-bar-bottom. */
@@ -7504,11 +7503,9 @@ button.c-round:active { filter: brightness(0.88); }
     // Chat-appearance swatch pre-selects what the chat actually shows.
     const desktop = document.documentElement.hasAttribute('data-desktop');
     let pattern = 1, textScale = 1;   // · scale M  ★ Session I (#735③): pattern default-ON in light on EVERY platform (was desktop ? 0 : 1)
-    /* ★★ #835: ONE style. Doodles and Live flow are retired, so this ladder — the THIRD of
-       the #690 three (chat.html's head script and its live re-resolve are the others) —
-       answers the ONE style (contours since #997) for every stored value, which is what makes a device holding
-       'doodles' or 'flow' fall through instead of rendering nothing. */
-    let patternStyle = 'contours';    // ★ #997: the only style left (the data matrix retired)
+    /* The third of the three ladders of the pattern (chat.html's head script and its live re-resolve are the
+       others): 'dunes' for nothing stored and for every name that is not in PATTERN_STYLES. */
+    let patternStyle = 'dunes';
     /* ★★ THE LIGHT CANVAS IS SOLID, and 'flat' is the ONLY value this ladder admits.
        THIS IS THE THIRD LADDER (#690): chat.html's pre-paint script and its live re-resolve
        are the other two, and all three must agree or the picker shows a selection the chat
@@ -7524,9 +7521,7 @@ button.c-round:active { filter: brightness(0.88); }
       const t = parseFloat(localStorage.getItem(CHAT_PREFS.textScale));
       if (!isNaN(t)) textScale = clampTextScale(t);
       const st = localStorage.getItem(CHAT_PREFS.patternStyle);
-      // ★ #835: 'triangles', 'lineart', 'doodles' and 'flow' are all retired and
-      // deliberately absent here, so any of them falls through to the default above.
-      if (st === 'contours' || st === 'rings' || st === 'dunes') patternStyle = st;   // the ids of PATTERN_STYLES; any other stored value falls through
+      if (st === 'rings') patternStyle = st;
       const gr = localStorage.getItem(CHAT_PREFS.ground);
       /* ★ Session J (Damir, Windows: "sometimes it shows the gradient selected but doesn't have it
          applied"): this line only ever set 'gradient'. Since Session I the DEFAULT is 'gradient',

@@ -738,7 +738,6 @@ export const ltlt = {
   patternNone: "Nėra",
   patternRings: "Kontūrai",
   patternStyle: "Fonas",
-  patternStyleContours: "Bangos",
   pauseVoice: "Pristabdyti balso žinutę",
   pay: "Sumokėti",
   payAmountIxi: "Sumokėti {amount} IXI",

@@ -2138,7 +2138,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const ahost = d.createElement('div');
   d.body.append(ahost);
   const appear = S.createChatAppearance({
-    patternOpacity: 1, patternStyle: 'contours', textScale: 1,   // ★ #997 re-base: contours replaced matrix
+    patternOpacity: 1, patternStyle: 'dunes', textScale: 1,
     onBack() {},
     onPattern: (v) => { patternPick = v; },
     onPatternStyle: (v) => { stylePick = v; },
@@ -2168,13 +2168,12 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     && !appear.querySelector('.c-settings-swatches:not(.c-settings-swatches--style)'),
     '★★★ #774: ONE swatch group on the screen, and it is the Background one. The Opacity row is GONE — its two levels are members of Background now (None = the old level 0). A second tile pair reappearing on this screen, under any label, turns this red');
   /* ★ S17 C RE-BASE (#1334 / #1335): the text size is a 12–24 px SLIDER now (the render; no 4-pill segGroup on the
-     screen), and Background = None + Waves (the contours id, its tile redrawn) + Contours (the NEW rings id) */
+     screen), and Background = None + Dunes + Contours (the id rings) */
   const sizeRange = appear.querySelector('.c-settings-appearance__size input[type="range"]');
   ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '24' && sizeRange.value === '16'
-    && swatches.length === 4
-    && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours,dunes'   /* ★ artbatch2 RE-BASE (ruling 2682 (3)): + dunes */
+    && swatches.map((t) => t.dataset.value).join() === 'none,dunes,rings'
     && swatches.every((t) => t.getAttribute('role') === 'radio' && t.getAttribute('aria-label')),
-    '★★ #774, re-based by #835 and by #997 (Damir 2026-09-28 picked CONTOURS; the data matrix is retired and falls through): Background = None + the ONE shipping style, role=radio + localized aria-label each; text size keeps its 4-pill segGroup. The VALUES are pinned, not the arity: a resurrected "doodles"/"lineart" or a dropped "matrix" both turn this red. ⓘ Two tiles is what Damir meant by "the Background control stops being a picker" — the control still exists, it just has nothing left to pick between beyond on and off');
+    '★★ #774: Background = None + the two styles, in this order, role=radio + a localized aria-label each; the text size is a slider. The VALUES are pinned, not the count: a retired style that comes back turns this red');
   const noneTile = appear.querySelector('.c-settings-swatch[data-off]');
   ok(!!noneTile && noneTile.dataset.value === 'none'
     && noneTile.querySelector('.c-settings-swatch__canvas').style.getPropertyValue('--chat-pattern-opacity') === '0'
@@ -2188,15 +2187,9 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   ok(patternPick === 0 && stylePick === null
     && appear.querySelector('.c-settings-appearance__preview').style.getPropertyValue('--chat-pattern-opacity') === '0',
     '★★ #774: picking None writes the LEVEL (0) and leaves the stored STYLE untouched — so None → a style → None never loses the pattern the user had. The preview follows in the same frame');
-  /* ★ #997 RE-BASE: the one surviving style is CONTOURS now (Damir's pick, 2026-09-28) —
-     the data matrix is retired and a stored 'matrix' falls through (pinned in the #1001–#1010
-     block). The round trip below is unchanged; only the style it lands on moved. */
-  const contoursTile = swatches.find((t) => t.dataset.value === 'contours');
-  /* ★ #835 RE-BASE: this used to come back from None onto DOODLES and then swap to matrix,
-     which tested two things at once. Doodles is retired, so the round trip runs on the one
-     surviving style. */
-  contoursTile.click();
-  ok(stylePick === 'contours' && patternPick === 1
+  const dunesTile = swatches.find((t) => t.dataset.value === 'dunes');
+  dunesTile.click();
+  ok(stylePick === 'dunes' && patternPick === 1
     && appear.querySelector('.c-settings-appearance__preview').style.getPropertyValue('--chat-pattern-opacity') !== '0',
     '★★★ #774 THE REGRESSION THIS PIN EXISTS FOR: coming back from None must restore the LEVEL as well as the style, or the user picks a pattern and nothing appears. Both callbacks fire, and the preview stops being blank');
   /* ★★ #835: the second half — "a plain style swap does NOT re-write the level" — is NOT
@@ -7578,33 +7571,28 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
  * visibility dial; "Off" stays in the visibility control only. */
 {
   const gen = readFileSync(join(root, 'scripts/generate-chat-pattern.mjs'), 'utf8');
-  ok(/--chat-pattern-uri-contours: \$\{contoursUri\}/.test(gen) && !/--chat-pattern-uri-doodles/.test(gen) && !/doodlesUri/.test(gen)
+  ok(/--chat-pattern-uri-dunes: \$\{dunesUri\}/.test(gen) && /--chat-pattern-uri-rings: \$\{ringsUri\}/.test(gen) && !/contours(?:Uri|Size)|-(?:uri|size)-contours|buildContoursSvg/.test(gen) && !/--chat-pattern-uri-doodles/.test(gen) && !/doodlesUri/.test(gen)
     && !/--chat-pattern-uri-matrix|matrixUri|buildMatrixSvg/.test(stripCode(gen)),
-    'W5 (★ E1 rebase, ★★ #866 re-base, ★★ #997 re-base: the ONE tile is CONTOURS now — the matrix URI, its builder and its variable are gone from the generator too): the generator emits ONE tile (data matrix) and the doodles declaration is GONE from it — not the :root default, not the style block, not the variable. #835 retired the selector and deliberately left the URI emitted (the drift guard owned the asset); #857 measured that leftover at 233 KB of a 252 KB sheet, 94%, shipped in every shell that links chat-pattern.css and selectable by nothing; #866 is the pipeline change #835 named. It is the DECLARATION that is pinned, not the name. Superseded: "the generator emits BOTH tiles (doodles + data matrix) from one run". ⚠ MUTATION 01 SURVIVED the first version of this pin: `--chat-pattern-uri-doodles` occurs three times in the generator (the declaration, the :root default, the style block), so breaking the one that emits the tile left two matches behind and the pin stayed green. Session D\'s "a bare key name is a PREFIX TEST" — the same class, found again in a pin written the same day it was quoted');
+    'W5: the generator emits TWO tiles, Dunes and Contours (rings). No address, builder or variable of a retired drawing is left in it: a tile that nothing can select is weight in every page that links the sheet');
   ok(!/doodles-natural:/.test(gen) && !/ACCEPT_DOODLES_CHANGE|--accept-doodles-change/.test(gen)
     && !/chat-bg-doodles\.svg|readFileSync\(SRC/.test(stripCode(gen))
     && !/\breadFileSync\b/.test(stripCode(gen).replace(/import \{[^}]*\} from 'node:fs';/, '')),
     '★★ #866: the DOODLES DRIFT GUARD IS RETIRED WITH THE ASSET IT GUARDED — no `doodles-natural` marker, no `--accept-doodles-change` flag, and the generator READS NO FILE at all now (readFileSync is not even imported): the one tile left is synthesized from a seeded PRNG, so there is no export whose drift could reskin the chat from inside an unrelated batch. A guard with nothing to guard is a comment stating an unenforced invariant (#772). Superseded — kept for the mechanism it recorded: E1: the drift guard MOVED to the new asset with the style, and the MECHANISM is what is pinned: read the committed NATURAL size out of the marker line in the previous sheet, compare it to the asset, and on a mismatch CARRY THE COMMITTED URI THROUGH rather than re-encode — gated on the opt-in flag. ⚠ E1b MOVED WHAT IT READS: the guard used to read --chat-pattern-size-doodles, which stopped being the natural size the moment DOODLES_SCALE arrived, and this pin went red on the change — correctly, and it is the pin catching my own edit rather than a defect. It is the same guard that refused to reskin the shipped tile from inside an unrelated batch, but it now starts in AGREEMENT (asset and committed tile both 610×610) instead of papering over the old 248-vs-314 mismatch. Never pass the flag to silence it. ⚠ MUTATION 02 SURVIVED the first version, which grepped for the words "DOODLES DRIFT" — a string that also appears in the console.warn, so the pin could not tell whether the guard\'s LOGIC still existed or only its shouting');
   ok(!/buildTriangleSvg|--chat-pattern-uri-triangles|--chat-pattern-uri-lineart|--chat-pattern-uri-doodles|--chat-pattern-size-doodles|DOODLES_SCALE/.test(gen),
     '★★ E1 NEGATIVE, widened by #866: the triangles synth, the line-art tile AND the doodles tile (URI, size, scale) are GONE from the generator, not merely unlisted in the picker. A retired style that still emits a URI is a style someone can reach by hand-editing a pref');
-  /* ★ #997 RE-BASE: the dial pinned here was the data matrix's; the matrix is retired, so
-     the dial pinned is the CONTOURS literal Damir picked from the three rendered candidates
-     (2026-09-28). The WHOLE literal is matched, braces included, so a changed or appended
-     field turns this red — the M8 lesson (a bare `seed: 3` matches `seed: 31`). */
-  /* ★ S17 C (#1335) re-base: Damir's 19:13 rework ("the waves seem more visible in the render … rework current waves so it
-     fits") — the WAVES literal of the render, whole, braces included (the M8 lesson). The id stays 'contours'. */
-  ok(/const CONTOURS = \{ w: 400, h: 320, lines: 16, step: 20, x: 8, lineW: 1\.3 \};/.test(gen),   /* values file 21:24: x step 8 */
-    'W5 (★ #997 re-base, ★ #1058, ★ S17 C #1335): the Damir-picked waves dial is intact (400×320 · 16 lines · step 20 · a point every 10 · stroke 1.3)');
+  /* The WHOLE literal of the drawing is matched, braces included, so that a changed or an added field turns this red. */
+  ok(/const DUNES = \{ w: 480, h: 720, folds: 9, x: 24, fade: 130, ink: \[0\.9, 0\.62, 0\.78\] \};/.test(gen),
+    'W5: the numbers of the picked Dunes drawing stand (480 × 720, nine folds)');
 
   const pat = readFileSync(join(root, 'src/styles/chat-pattern.css'), 'utf8');
   ok(!/--chat-pattern-size-doodles/.test(stripCssComments(pat)) && !/doodles-natural:/.test(pat) && !/--chat-pattern-uri-doodles/.test(stripCssComments(pat)),
     '★★ #866: the doodles tile is GONE from the generated sheet — no size, no URI (swept on STRIPPED css, #771 — the header comment is allowed to record the retirement), and no natural-size marker (swept RAW, because that marker lived in a comment by design). Nothing painted it since #835; the 233 KB was pure weight (#857). Superseded, kept for the reasoning about painting a tile below its export: AUG TILE (Damir 2026-08-30): the tile is PAINTED at 220×383 from a 320×557 export — about 1.77 repeats across a 390px phone, which is the 1.5x–2x density Damir asked for. ⚠ THE EXPORT IS DELIBERATELY SMALL: the artwork arrived as a 3078×5361 sheet and was rescaled with coordinates rounded to INTEGERS, which is what took the asset 306KB → 237KB and chat-pattern.css 323KB → 255KB (-21%) while the pattern got DENSER. That rounding is safe because the tile is a mask painted at 5% ink: the worst measured deviation is 0.135 of one 8-bit level on screen. Superseded, kept because the reasoning still holds for why a tile is painted below its export: E1b (Damir 2026-08-29): the tile is PAINTED at 366×366 — 40% smaller — while the export stays 610×610. At its natural size the motifs read as individual drawings; at 0.6 they read as texture, which is what a chat background is for. Both numbers are pinned because the pair is the point: scaling is a CSS concern and the ASSET IS UNTOUCHED, so this can never be confused with the export moving');
   ok(!/DOODLES_SCALE/.test(gen) && !/scaled\(/.test(stripCode(gen)),
     '★★ #866: DOODLES_SCALE and its scaled() helper are gone with the tile they scaled — the matrix is emitted at its natural 288px and there is no second size to derive. Superseded: E1b: the drift guard reads the NATURAL size from the emitted marker, not the scaled --chat-pattern-size. Compare the asset\'s 610 against the emitted 366 and the guard fires on EVERY run — which would train whoever hits it to pass --accept-doodles-change, i.e. to disarm the one thing the guard exists to do');
-  ok(/--chat-pattern-size-contours: 400px 320px/.test(pat) && /--chat-pattern-size-rings: 400px 320px/.test(pat) && !/--chat-pattern-size-matrix|--chat-pattern-uri-matrix/.test(stripCssComments(pat)),   /* ★ S17 C (#1335): 400 × 320 — the waves and the rings share the tile size */
-    'W5 (★ #997 re-base, ★ S17 C #1335): the waves and rings tiles are 400×320 and the MATRIX size/URI are gone from the generated sheet (stripped css — the header records the retirement)');
-  ok(/\[data-chat-pattern='contours'\]/.test(pat) && !/\[data-chat-pattern='matrix'\]/.test(stripCssComments(pat)),
-    'W5 (★ #853 re-base, ★ #997: the block is contours, and NO matrix block remains — a stored "matrix" must fall through to :root): styles switch on an ATTRIBUTE selector, not a descendant one — which is why a swatch can paint its own style beside the chat. The `flow` half of this pin retired with the canvas renderer; one attribute-keyed block is all that is left to assert');
+  ok(/--chat-pattern-size-dunes: 480px 720px/.test(pat) && /--chat-pattern-size-rings: 400px 320px/.test(pat) && !/-(?:size|uri)-(?:matrix|contours)\b/.test(stripCssComments(pat)),
+    'W5: the Dunes tile is 480 × 720, the Contours tile 400 × 320, and no size or address of a retired drawing is in the generated sheet');
+  ok(/\[data-chat-pattern='dunes'\]/.test(pat) && /\[data-chat-pattern='rings'\]/.test(pat) && !/\[data-chat-pattern='(?:matrix|contours)'\]/.test(stripCssComments(pat)),
+    'W5: the styles switch on an ATTRIBUTE selector, not a descendant one, so a swatch can paint its own style beside the chat; a retired name has no block and falls through to :root');
   ok(/display: var\(--chat-pattern-tile, block\)/.test(pat),
     'W5: the tile hides via an INHERITED custom property, so :root and a single canvas can both drive it');
   /* ★★ RETIRED BY #853 — this pin read the `[data-chat-pattern='flow']` block and asserted
@@ -7999,8 +7987,8 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      fall-through that keeps a device holding a retired style off a bare gradient. GATE 62
      asserts the same property across all FOUR readers; this keeps it asserted here too,
      where the rest of the W5 story lives. */
-  ok(/if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(chatW5),
-    "★★ #835 MIGRATION (pre-paint), ★ #997 re-base: the live style is CONTOURS, so a stored 'matrix' joins the retired set here: the head-script allowlist names only the LIVE style, which is what migrates every retired one — a stored 'doodles', 'flow', 'triangles' or 'lineart' matches nothing and lands on contours BEFORE first paint. Retiring a style without this is how you re-skin someone to a bare gradient on launch");
+  ok(/if\(s!=='rings'\)s='dunes'/.test(chatW5),
+    "the pattern before the first paint: only 'rings' is kept; nothing stored and every other stored name (a retired style) is 'dunes'");
   ok(chatW5.indexOf("p.get('desktop')==='1'") < chatW5.indexOf("spixi.chat.patternstyle"),
     'W5: the ?desktop/?mobile forcing still runs BEFORE the style default derives (the B2 ordering rule)');
   /* ★★ #835: the two mount/sync pins are INVERTED rather than deleted. They asserted that
@@ -8044,9 +8032,9 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     'W5 live-apply: gated on an ACTUAL change of the stored pair — the poll is a no-op read under a live chat');
   /* ★ #835: the desktop-only pin retired with Live flow — it was the only style gated on
      `de`, so there is no platform rule left for the re-resolve to keep. */
-  ok(/if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(chatW5)
-    && !/'triangles'|'lineart'|'doodles'|'flow'|'matrix'/.test(stripCode(chatW5)),
-    '★★ #835 MIGRATION (live re-apply), ★ #997 re-base (contours live; matrix joins the retired ids): the SECOND ladder carries the same allowlist, and NO retired id survives anywhere in chat.html once comments are stripped — triangles and lineart (#690), doodles and flow (#835). Two ladders that must agree is exactly the shape the W5 F5 bug had: pin BOTH, or the live path keeps re-resolving to a style the sheet no longer defines');
+  ok(/if \(s !== 'rings'\) s = 'dunes';/.test(chatW5)
+    && !/'triangles'|'lineart'|'doodles'|'flow'|'matrix'|'contours'/.test(stripCode(chatW5)),
+    'the live re-apply answers as the script in the head does, and no retired id stands in the code of chat.html');
   /* ★★ #835: this pinned an ORDER — attribute first, canvas mount second — so that a style
      switch could never leave a tile and a canvas painting at once. There is no second
      painter any more, so the ordering hazard is gone with the renderer. What survives is
@@ -8067,23 +8055,19 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     '★ N81/#835: setTheme still re-runs the pattern ladder via the shared onApplied hook. ⚠ ITS REASON CHANGED AND THE ASSERTION DID NOT: the justification used to be the flow canvas (under prefers-reduced-motion there is no loop to re-theme itself), and that canvas is retired. It stays because the GROUND is theme-scoped — data-chat-ground is light-only in effect — and because re-resolving on a theme push is the cheap, already-wired way to keep the four prefs in step. A pin kept for a reason that evaporated is a #772 defect, so the new reason is written down rather than the old one left standing');
 
   const setW5 = readFileSync(join(root, 'src/shells/settings.html'), 'utf8');
-  ok(/let patternStyle = 'contours';/.test(setW5)
-    && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(setW5),
-    '★★ #835 MIGRATION (settings), ★ #997 re-base (contours): the THIRD ladder. settings.html reads the same pref with its own allowlist, and it too names only the LIVE style — so a stored \'doodles\', \'flow\', \'triangles\' or \'lineart\' falls through to contours and the Account screen agrees with the chat about what is selected. Three ladders had to move together; the retirement is only safe because all three did (GATE 62 adds the generated stylesheet as the fourth reader)');
+  ok(/let patternStyle = 'dunes';/.test(setW5)
+    && /if \(st === 'rings'\) patternStyle = st;/.test(setW5),
+    'the settings read the choice as the chat does, so that the picker marks what the chat shows');
   {
     const ssCss = readFileSync(join(root, 'src/styles/components/settings-screens.css'), 'utf8');
     ok(/\.c-settings-swatch \.c-settings-swatch__canvas::before \{[\s\S]*?-webkit-mask-size: 110px 191px;\s*mask-size: 110px 191px;/.test(ssCss),
       '★★ AUG TILE (Damir 2026-08-30, ON DEVICE): the swatch mask is 110×191 — the TILE\'S OWN ASPECT, not a square. ⚠ THE OLD VALUE WAS 140px 140px AND IT WAS A LATENT BUG: it only worked because the doodles tile was itself square, and the moment the tile became 320×557 the art letterboxed inside the square cell and the swatch rendered band/gap/band on both desktop and Android. 110px re-picked BY RENDERING at the real 185×64 swatch at the boosted alpha (90 reads as noise, 180/220 read as a crop of one motif) and it is a clean half of the chat\'s painted 220, so the swatch stays a miniature of the chat. The companion pin (SESSION F block, AUG TILE) asserts the ASPECT against the emitted tile size — the matrix since #866/#868 — so this cannot silently break again; this 110×191 value itself is reachable only by the None face since #866, at zero alpha. Superseded: E1: the swatch mask is re-scaled to 140px for the new tile. 96px was derived from the 314px LINE-ART tile (a 3.3× reduction); the doodles tile is 610px NATURAL, so carrying 96px over would have been 6.4× and shrunk the motifs to noise in a 64px-tall swatch. ⚠ E1b: the CHAT now paints that tile at 366, but this override is an absolute mask-size and is deliberately independent of DOODLES_SCALE — the swatch is an icon for a choice, not a scale model of the canvas. Re-picked by RENDERING the swatch at both themes and the boosted alpha, not by arithmetic — 96px crowded, 187px and 240px too sparse');
-    /* ★ #997 RE-BASE: the override follows the ONE tile — contours at half its natural
-       320×240, keeping the tile's own aspect (the AUG lesson above). The matrix override is
-       gone with the matrix, and must not survive as a dead selector. */
-    /* ★ S17 C (#1335) re-base: 140 × 112 for the waves AND the rings (the 400 × 320 tile at .35, aspect kept — the render's
-       tiles show the whole drawing in miniature) */
-    ok(/\[data-chat-pattern='contours'\]::before,\n\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*-webkit-mask-size: 140px 112px;[^}]*\n  mask-size: 140px 112px;/.test(ssCss)
-      && !/\[data-chat-pattern='matrix'\]/.test(stripCssComments(ssCss))
+    /* the Contours tile (400 × 320) stands at .35 of its size, with its own aspect */
+    ok(/\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*-webkit-mask-size: 140px 112px;[^}]*\n  mask-size: 140px 112px;/.test(ssCss)
+      && !/\[data-chat-pattern='(?:matrix|contours)'\]/.test(stripCssComments(ssCss))
       && /-webkit-mask-size: 110px 191px;/.test(ssCss)
       && /an inline style on the face does\s+nothing/.test(ssCss),
-      '★ E1, RE-CHECKED by #774, ★ #997 re-base: the contours override is 160×120 (the 320×240 tile at half, aspect kept) and no matrix override remains. Superseded: the matrix override stays 144px and stays its own value, separate from the doodles rule above it — the two never agreed for a reason (144 from the 288px matrix tile, 110×191 from the doodles tile\'s own aspect) and merging them would couple two unrelated tiles to one number. Background absorbed Opacity, so the row holds THREE tiles and the tile is 120×64: re-derived by render, six candidates, both themes, and 144px is the most legible of them. ⚠ The comment recording that the FIRST of those renders was wrong is asserted too — it set mask-size on the face, not on its ::before, so it photographed six identical tiles, and its answer (96px) was shipped for about an hour before the corrected strip reversed it. A value re-derived and returned to its old number is indistinguishable from a value nobody checked, unless the check is written down');
+      'the swatch of Contours has a size of its own with the aspect of its tile, and no rule for a retired pattern is left');
   }
   {
     const snjs = readFileSync(join(root, 'src/components/system-notice.js'), 'utf8');
@@ -8115,13 +8099,13 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   wdoc.documentElement.setAttribute('data-desktop', '');
   const host5 = wdoc.createElement('div');
   wdoc.body.append(host5);
-  const ap5 = wd.Spixi.createChatAppearance({ patternOpacity: 0.5, patternStyle: 'contours', isDesktop: true });   // ★ #997 re-base
+  const ap5 = wd.Spixi.createChatAppearance({ patternOpacity: 0.5, patternStyle: 'dunes', isDesktop: true });
   host5.append(ap5);
   const sg = ap5.querySelector('.c-settings-swatches--style');
   ok(!!sg && sg.getAttribute('role') === 'radiogroup', 'W5: the style picker is its own radiogroup');
   const styleTiles = [...sg.querySelectorAll('.c-settings-swatch')];
-  ok(styleTiles.length === 4 && styleTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE (#1335): + the rings ("Contours") */
-    '★★ #835 (★ #997 re-base: the one style is contours): Background offers None + the ONE surviving style, and the same two on every platform — Live flow was the only desktop-only member. This IS Damir\'s "the Background control stops being a picker": with the intensity dial already folded in (#774), two tiles is the whole control. Was four (none/doodles/matrix/flow), and four before that');
+  ok(styleTiles.map((b) => b.dataset.value).join() === 'none,dunes,rings',
+    'Background offers None, Dunes and Contours, the same three on every platform');
   ok(styleTiles.every((b) => b.getAttribute('role') === 'radio' && b.getAttribute('aria-label')),
     'W5: style tiles keep the #334 swatch a11y grammar (role=radio + localized label, no visible text to overflow)');
   ok(styleTiles.every((b) => (b.dataset.value === 'none'
@@ -8133,8 +8117,8 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      front shifted every index and turned three pins red at once; a value lookup cannot be
      broken by the next style anyone adds. ★ E1 vindicated it: REMOVING two styles moved
      every index again, and the value lookups below needed no edit at all. */
-  styleTiles.find((b) => b.dataset.value === 'contours').click();   // ★ #997 re-base
-  ok(prev5.dataset.chatPattern === 'contours', 'W5: the live preview reflects the style pick');
+  styleTiles.find((b) => b.dataset.value === 'rings').click();
+  ok(prev5.dataset.chatPattern === 'rings', 'W5: the live preview reflects the style pick');
   /* ★★ Session M (#774): THE INTENSITY ROW IS GONE — its two levels are members of the
      Background list now, so "the intensity tiles re-skin to the picked style" no longer
      names anything on this screen. What that pin was PROTECTING survives and is asserted
@@ -8165,7 +8149,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      ⓘ The pin's real subject — that a tile assigns the per-theme alpha VAR and never a
      baked number, which is what closed the #239 ⓐ flag — is the clause immediately below
      and is untouched. `faceOf`/`boostOf` stay: the boost format is still asserted there. */
-  ok(bgFaces.length === 4 /* ★ artbatch2 RE-BASE: + dunes */ && !!faceOf('none')   /* ★ S17 C RE-BASE: three tiles */ && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
+  ok(bgFaces.length === 3 && !!faceOf('none') && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
     && styleTiles.filter((b) => b.dataset.value !== 'none')
       .every((b) => /^min\(var\(--chat-pattern-tile-max, 1\), calc\(var\(--chat-pattern-alpha-1\) \* [\d.]+\)\)$/.test(b.querySelector('.c-settings-swatch__canvas').style.getPropertyValue('--chat-pattern-opacity'))),
     '★ N81 (closes #239 ⓐ), rebased by #774: every PATTERN tile assigns the per-theme ALPHA VAR so the swatch resolves under the same theme as the chat (the boost is the swatch-legibility dial, PATTERN_SWATCH_BOOST — not a second scale), and the None tile assigns a literal 0, the one honest answer for "no pattern"');
@@ -8214,11 +8198,11 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      the harness document happens to carry data-theme="dark", where the ground row does not
      render — i.e. it was passing by accident, not by construction. Indexed explicitly now. */
   const mobileTiles = [...apMobile.querySelectorAll('.c-settings-swatches--style')[0].querySelectorAll('.c-settings-swatch')];
-  ok(mobileTiles.length === 4 && mobileTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE: + the rings */
-    '★★ #835 → #997: mobile and desktop offer the SAME two tiles — None and CONTOURS (Damir 2026-09-28; superseded: the data matrix ("keep that tech thingy on mobile", Damir 2026-08-29, and it is the one that stayed). Live flow was the only platform split');
+  ok(mobileTiles.map((b) => b.dataset.value).join() === 'none,dunes,rings',
+    'a phone and a computer offer the same three tiles');
   const mobileChecked = mobileTiles.filter((b) => b.getAttribute('aria-checked') === 'true');
-  ok(mobileChecked.length === 1 && mobileChecked[0].dataset.value === 'contours',
-    '★★★ #835 → #997 THE FALL-THROUGH, DRIVEN END TO END: the fixture stores the just-RETIRED style (\'matrix\') at level 1, and the control resolves it to a SELECTED contours — never an empty radiogroup, never None. This is the failure #835 named ("a device holding doodles must not render nothing") reproduced in the component rather than read off the source, and it also proves the selection comes from the (style, level) PAIR: a control resolving it from the level alone would check the wrong tile here');
+  ok(mobileChecked.length === 1 && mobileChecked[0].dataset.value === 'dunes',
+    '★★★ #835 → #997 THE FALL-THROUGH, DRIVEN END TO END: the fixture stores the just-RETIRED style (\'matrix\') at level 1, and the control resolves it to a SELECTED Dunes — never an empty radiogroup, never None. This is the failure #835 named ("a device holding doodles must not render nothing") reproduced in the component rather than read off the source, and it also proves the selection comes from the (style, level) PAIR: a control resolving it from the level alone would check the wrong tile here');
 }
 
 /* —— Contact-details PREMIUM pass (Damir 2026-08-12) ——————————————————————
@@ -9668,8 +9652,8 @@ console.log('#341 — Change password renders inside the Account pane');
      styles reddened it for the right reason and would have been "fixed" by editing the
      spelling; this form goes red only when the two sets actually disagree. */
   const liveStyleKeys = [...stripCode(readFileSync(join(root, 'src/components/settings-screens.js'), 'utf8'))
-    .matchAll(/key: '(patternStyle[A-Za-z]+)'/g)].map((m) => m[1]);
-  const tableKeys = [...stripCode(extractSrc).matchAll(/^\s*(patternStyle[A-Za-z]+):/gm)].map((m) => m[1]);
+    .matchAll(/key: '(pattern[A-Z][A-Za-z]+)'/g)].map((m) => m[1]);
+  const tableKeys = [...stripCode(extractSrc).matchAll(/^\s*(pattern[A-Z][A-Za-z]+):/gm)].map((m) => m[1]);
   ok(liveStyleKeys.length > 0
     && liveStyleKeys.every((k) => tableKeys.includes(k))
     && tableKeys.every((k) => liveStyleKeys.includes(k)),
@@ -17445,8 +17429,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     && !stripCssComments(patCss).includes("[data-chat-pattern='doodles']")
     && !/doodles/.test(stripCssComments(patCss)),
     '★★ #866 (inverts #835, which inverted E1): the doodles tile is neither EMITTED nor SELECTABLE — once comments are stripped the word does not occur in the generated sheet. Sequence, so nobody reads this as a flip-flop: E1 "generated and selectable" → #835 "generated, not selectable" (retired the selector, kept the URI because the drift guard owned the asset) → #857 measured the kept URI at 233 KB / 94% of the sheet → #866 retired the URI and the guard together. The :root default and the matrix block are what remains, pinned separately below');
-  ok(/--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(patCss.split(':root {')[1].split('}')[0]),
-    '★★ #835 → #997 PATTERN: CONTOURS is the :root default (Damir 2026-09-28), replacing the data matrix, which replaced doodles. Superseded: DATA MATRIX is the :root default, replacing doodles (which replaced the triangles synth, which replaced line art). This is the FOURTH reader of the fall-through — an install with no stored style, or one carrying any retired style, lands here because no block below matches it. GATE 62 asserts all four readers as a set');
+  ok(/--chat-pattern-uri: var\(--chat-pattern-uri-dunes\);/.test(patCss.split(':root {')[1].split('}')[0]),
+    'Dunes is the default of :root in the generated sheet: a page with no stored style, or with the name of a retired one, lands there');
   ok(!/--chat-pattern-uri-triangles:/.test(patCss) && !/--chat-pattern-uri-lineart:/.test(patCss),
     '★★ E1 PATTERN: triangles and line art are RETIRED — and this pin is the inverse of the one it replaces, which said line art was "KEPT, not retired". That was the right rule under the old ruling and it is not a rule anyone may reverse quietly: Damir retired both explicitly on 2026-08-29, and the allowlists in chat.html and settings.html migrate the stored prefs so nobody lands on a style that no longer exists');
   {
@@ -24833,15 +24817,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const genCode = stripCode(gen);
     ok(!/process\.argv/.test(genCode) && !/readFileSync|readFile\(|existsSync/.test(genCode),
       '★★ SESSION F (mutation M4) → #866/#868 re-base: the generator reads NO argv and NO asset — the drift guard (and its --accept-doodles-change escape hatch) existed to notice the doodles export changing under the encoded tile, and #866 removed the export from the pipeline, so the honest invariant is now that the generator is a pure function of its source: same script, same bytes (Session W ran it twice to one hash). Swept on STRIPPED source (#771) because the header comment is allowed to record what was retired. A flag or a file read coming back is a new input to the sheet and needs a new pin, not this one');
-    /* ★ #997 RE-BASE of M3 and M8: the one tile is CONTOURS, so the interpolation and the
-       comma-bound dial follow it. Same two properties, new constant. */
-    ok(/const contoursSize = `\$\{CONTOURS\.w\}px \$\{CONTOURS\.h\}px`;/.test(genCode)
-      && /--chat-pattern-size-contours: \$\{contoursSize\};/.test(genCode),
-      '★★ SESSION F (mutation M3) → #866/#868 → #997 re-base (contours w × h): the emitted matrix tile size is INTERPOLATED from the same constant that builds the SVG (cells × cell), not typed into the template — M3\'s class was a size declared in one place and a literal painted in another, which is a mask that repeats on a period the art was not drawn to (a visible seam every tile). The matrix has no scale step (it is painted at its synthesized size, #774 re-checked), so the pin binds emission to derivation and nothing else');
-    /* ★ S17 C (#1335) re-base: the WAVES dial (Damir 19:13 "rework current waves so it fits") — 400 × 320, 16 lines every
-       20 px (the step divides the height: no seam), a point every 10 px, 1.3 px — each field still bound by its comma/brace */
-    ok(/\bw: 400,/.test(gen) && /\bh: 320,/.test(gen) && /\blines: 16,/.test(gen) && /\bstep: 20,/.test(gen) && /\bx: 8,/.test(gen) && /\blineW: 1\.3 \}/.test(gen),
-      '★ SESSION F (mutation M8) → #997 re-base (the contours dial, each field bound by its trailing comma/brace). Superseded: the data-matrix dial is bound by the trailing comma, not left as a prefix test — `seed: 11` matched `seed: 117` and `cell: 12` matched `cell: 120`, so the whole approved layout could change under a green pin');
+    /* the size of a tile comes from the same constant that draws it */
+    ok(/const ringsSize = `\$\{RINGS\.w\}px \$\{RINGS\.h\}px`;/.test(genCode) && /--chat-pattern-size-rings: \$\{ringsSize\};/.test(genCode),
+      'the size of the Contours tile in the sheet is INTERPOLATED from the constant that builds the drawing, so that the two cannot part');
   }
 
   /* ★ M5/M16: last-declaration-wins. CSS takes the LAST declaration in a block, so a pin
@@ -24851,8 +24829,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     try { pat = rdF('src/styles/chat-pattern.css'); } catch (_) { pat = ''; }
     const rootBlock = (pat.split(':root {')[1] || '').split('}')[0];
     ok((rootBlock.match(/--chat-pattern-uri:/g) || []).length === 1
-      && /--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(rootBlock),
-      '★★ SESSION F (mutation M5) → #853 → #997 (the default is CONTOURS now): the :root default declares --chat-pattern-uri exactly ONCE and it is CONTOURS — a second, later declaration wins on source order and would land every no-pref install (and every device carrying a retired style) somewhere else, which a contains-test cannot see. ⓘ This is the FOURTH reader of #835\'s fall-through; GATE 62 (b) asserts all four as a set. Superseded: doodles, which #835 retired');
+      && /--chat-pattern-uri: var\(--chat-pattern-uri-dunes\);/.test(rootBlock),
+      '★★ SESSION F (mutation M5): the :root default declares --chat-pattern-uri exactly ONCE and it is Dunes — a second, later declaration wins on source order and would land every no-pref install (and every device carrying a retired style) somewhere else, which a contains-test cannot see. ⓘ This is the FOURTH reader of #835\'s fall-through; GATE 62 (b) asserts all four as a set. Superseded: doodles, which #835 retired');
     let ovl = '';
     try { ovl = rdF('src/styles/components/overlay.css'); } catch (_) { ovl = ''; }
     ok((ovl.match(/overflow-wrap:\s*normal/g) || []).length === 0,
@@ -24928,17 +24906,14 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        paints at zero alpha, so it letterboxes nothing anyone can see — recorded, not changed,
        because a value nobody can see is not worth a render pass to re-pick (#294). The lesson
        is unchanged: the mask must carry the TILE'S aspect, and the check re-derives itself. */
-    /* ★ #997 RE-BASE: the live tile is CONTOURS (320×240) and its swatch rule is the
-       contours override (160×120) — same relation, re-derived from the emitted sheet. */
-    const nat = pat.match(/--chat-pattern-size-contours: (\d+)px (\d+)px;/);
-    /* ★ S17 C (#1335) re-base: the waves and the rings share ONE rule (400 × 320 tiles) — the selector list names both */
-    const mblock = css.match(/\[data-chat-pattern='contours'\]::before,\n\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*\n  mask-size: (\d+)px (\d+)px;/);
+    const nat = pat.match(/--chat-pattern-size-rings: (\d+)px (\d+)px;/);
+    const mblock = css.match(/\[data-chat-pattern='rings'\]::before \{[^}]*\n  mask-size: (\d+)px (\d+)px;/);
     let aspectOk = false, detail = 'not found';
     if (nat && mblock) {
       const tileAspect = Number(nat[2]) / Number(nat[1]);
       const maskAspect = Number(mblock[2]) / Number(mblock[1]);
       aspectOk = Math.abs(tileAspect - maskAspect) / tileAspect < 0.02;
-      detail = `tile ${nat[1]}x${nat[2]} (${tileAspect.toFixed(3)}) vs contours swatch mask ${mblock[1]}x${mblock[2]} (${maskAspect.toFixed(3)})`;
+      detail = `tile ${nat[1]}x${nat[2]} (${tileAspect.toFixed(3)}) vs its swatch mask ${mblock[1]}x${mblock[2]} (${maskAspect.toFixed(3)})`;
     }
     ok(aspectOk,
       '★★ AUG TILE → #866/#868 re-base: the chat-appearance swatch mask-size carries the LIVE TILE\'S OWN ASPECT within 2% — ' + detail
@@ -35256,29 +35231,26 @@ console.log('#907: the history window counts visible messages');
    look reconcilable, ask which he meant — do not quietly pick the reading that changes less
    and pin it as settled. */
 {
-  const RETIRED62 = ['doodles', 'flow', 'triangles', 'lineart', 'matrix'];   // ★ #997: matrix retired (Damir picked contours)
+  const RETIRED62 = ['doodles', 'flow', 'triangles', 'lineart', 'matrix', 'contours'];
   const scr62 = stripCode(readFileSync(join(root, 'src/components/settings-screens.js'), 'utf8'));
   const chat62 = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
   const set62 = stripCode(readFileSync(join(root, 'src/shells/settings.html'), 'utf8'));
   const pat62 = readFileSync(join(root, 'src/styles/chat-pattern.css'), 'utf8');
 
-  /* (a) the offer: exactly one style, and it is contours (★ #997 re-base; was matrix) */
-  const styles62 = [...scr62.matchAll(/\{ id: '([a-z]+)', key: 'patternStyle/g)].map((m) => m[1]);
-  ok(styles62.length === 1 && styles62[0] === 'contours',
-    '★★ GATE 62 (a) ONE STYLE IS OFFERED — PATTERN_STYLES = ' + JSON.stringify(styles62)
-    + '. Doodles and Live flow are retired; with the intensity dial already folded in (#774) the Background control renders None + Contours (★ #997; superseded: Data matrix), which is the toggle Damir asked for');
+  /* (a) the offer */
+  const styles62 = [...(/PATTERN_STYLES = \[([\s\S]*?)\];/.exec(scr62) || ['', ''])[1].matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]);
+  ok(styles62.join() === 'dunes,rings',
+    '★★ GATE 62 (a): two styles are offered, Dunes first — PATTERN_STYLES = ' + JSON.stringify(styles62));
 
-  /* ★ artbatch2 (ruling 2682 (3), #2702) RE-BASE: every ladder admits 'dunes' too; a retired value still lands on contours. */
-  /* (b) THE FALL-THROUGH, across all four readers. Each must resolve a retired value to
-     'matrix' — the head script pre-paint, the live re-resolve, settings' readChatPrefs,
-     and the generated stylesheet's :root default (which is what paints when an attribute
-     is absent or names a block that no longer exists). */
+  /* (b) THE FALL-THROUGH, across all four readers. Each must resolve a retired value to 'dunes' — the head script
+     pre-paint, the live re-resolve, settings' readChatPrefs, and the generated stylesheet's :root default (which is
+     what paints when an attribute is absent or names a block that does not exist). */
   const headScript62 = (chat62.match(/<script>\(function\(\)\{var r=document\.documentElement\.style[\s\S]*?<\/script>/) || [''])[0];
   const readers62 = {
-    'chat.html head (pre-paint)': /if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(headScript62),
-    'chat.html readPatternPrefs': /if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(stripCode(chat62)),
-    'settings.html readChatPrefs': /let patternStyle = 'contours';/.test(set62) && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(set62),
-    'chat-pattern.css :root default': /--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(
+    'chat.html head (pre-paint)': /if\(s!=='rings'\)s='dunes'/.test(headScript62),
+    'chat.html readPatternPrefs': /if \(s !== 'rings'\) s = 'dunes';/.test(stripCode(chat62)),
+    'settings.html readChatPrefs': /let patternStyle = 'dunes';/.test(set62) && /if \(st === 'rings'\) patternStyle = st;/.test(set62),
+    'chat-pattern.css :root default': /--chat-pattern-uri: var\(--chat-pattern-uri-dunes\);/.test(
       pat62.slice(pat62.indexOf(':root {'), pat62.indexOf('[data-chat-pattern='))),
   };
   const stale62 = Object.keys(readers62).filter((k) => !readers62[k]);

@@ -738,7 +738,6 @@ export const frfr = {
   patternNone: "Aucun",
   patternRings: "Contours",
   patternStyle: "Arrière-plan",
-  patternStyleContours: "Vagues",
   pauseVoice: "Mettre le message vocal en pause",
   pay: "Payer",
   payAmountIxi: "Payer {amount} IXI",

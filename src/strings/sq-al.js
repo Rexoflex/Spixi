@@ -738,7 +738,6 @@ export const sqal = {
   patternNone: "Asnjë",
   patternRings: "Kontura",
   patternStyle: "Sfondi",
-  patternStyleContours: "Valë",
   pauseVoice: "Pauzo mesazhin zanor",
   pay: "Paguaj",
   payAmountIxi: "Paguaj {amount} IXI",

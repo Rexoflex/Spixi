@@ -738,7 +738,6 @@ export const dede = {
   patternNone: "Ohne",
   patternRings: "Konturen",
   patternStyle: "Hintergrund",
-  patternStyleContours: "Wellen",
   pauseVoice: "Sprachnachricht pausieren",
   pay: "Zahlen",
   payAmountIxi: "{amount} IXI zahlen",

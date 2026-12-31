@@ -738,7 +738,6 @@ export const itit = {
   patternNone: "Nessuno",
   patternRings: "Contorni",
   patternStyle: "Sfondo",
-  patternStyleContours: "Onde",
   pauseVoice: "Metti in pausa il messaggio vocale",
   pay: "Paga",
   payAmountIxi: "Paga {amount} IXI",

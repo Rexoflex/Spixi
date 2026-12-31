@@ -738,7 +738,6 @@ export const srsp = {
   patternNone: "Nijedna",
   patternRings: "Konture",
   patternStyle: "Pozadina",
-  patternStyleContours: "Talasi",
   pauseVoice: "Pauziraj glasovnu poruku",
   pay: "Plati",
   payAmountIxi: "Plati {amount} IXI",

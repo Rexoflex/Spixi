@@ -738,7 +738,6 @@ export const ptbr = {
   patternNone: "Nenhum",
   patternRings: "Contornos",
   patternStyle: "Fundo",
-  patternStyleContours: "Ondas",
   pauseVoice: "Pausar mensagem de voz",
   pay: "Pagar",
   payAmountIxi: "Pagar {amount} IXI",

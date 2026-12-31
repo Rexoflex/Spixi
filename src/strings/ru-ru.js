@@ -738,7 +738,6 @@ export const ruru = {
   patternNone: "Нет",
   patternRings: "Контуры",
   patternStyle: "Фон",
-  patternStyleContours: "Волны",
   pauseVoice: "Приостановить голосовое сообщение",
   pay: "Оплатить",
   payAmountIxi: "Оплатить {amount} IXI",

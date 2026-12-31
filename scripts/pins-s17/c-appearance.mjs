@@ -1,6 +1,6 @@
-/* ==== S17 C (#1334–#1336) — CHAT APPEARANCE, premium: the new canvases, bubble colours, corners, Waves / Contours ====
+/* ==== S17 C (#1334–#1336) — CHAT APPEARANCE, premium: the new canvases, bubble colours, corners, Contours ====
  * On the BUILT shells (jsdom):
- *   · DEFAULT UNCHANGED: chat.html with no stored key = Mist (flat) + the waves pattern at level 1, NO data-chat-sent, no
+ *   · THE DEFAULT: chat.html with no stored key = Mist (flat) + Dunes at level 1, NO data-chat-sent, no
  *     --bubble-radius override — an update changes nobody's chat
  *   · EVERY NEW KEY, all three #690 ladders: the head script paints a stored ground (aurora), pattern (rings), colour
  *     (pink) and corners (10 px) BEFORE first paint; the live re-resolve follows a change (focus); garbage falls through
@@ -12,9 +12,9 @@
  *     is DARKER than its light value (Damir 15:15)
  *   · TODAY'S LOOK: today's four grounds keep their exact values (Mist · Iris · Spixi · Meadow, both themes), the received
  *     glass edge tokens are untouched (dark 4.5 % hairline + 4 % top light, none in light)
- *   · THE TILES: Waves repeats with no seam (every line ends where it starts) and stays one small mask; Contours (rings)
+ *   · THE TILE: Contours (rings)
  *     draws a wrapped copy of every ring that crosses an edge
- *   · NAMES: the seven canvas names + Waves / Contours in en-us; every locale has every new key, non-empty
+ *   · NAMES: the seven canvas names + Dunes / Contours in en-us; every locale has every new key, non-empty
  *   · THEME CARD: a tap sends the SAME commit as the hub's sheet (ixian:appearance:<v>)
  * Deliberate breaks (S17 report). */
 import { aKit } from '../pins-s11/a-kit.mjs';
@@ -32,7 +32,7 @@ export default async function (h) {
   try {
     let s = await K.boot('chat.html', { wait: 900 });
     const R = s.d.documentElement;
-    const def = R.getAttribute('data-chat-ground') === 'flat' && R.getAttribute('data-chat-pattern') === 'contours'
+    const def = R.getAttribute('data-chat-ground') === 'flat' && R.getAttribute('data-chat-pattern') === 'dunes'
       && !R.hasAttribute('data-chat-sent') && !R.style.getPropertyValue('--bubble-radius')
       && R.style.getPropertyValue('--chat-pattern-opacity') === 'var(--chat-pattern-alpha-1)';
     close(s);
@@ -168,7 +168,7 @@ export default async function (h) {
       && tok('--chat-pattern-alpha-1') === '0.0864';   // ★ photo1b (#1644 Calmer 2): the dark Meadow root's own alpha (was 0.101). Re-based by S20 R (#1377 D: 0.0932 → 0.101, the darker grounds). ★ S19 option B RE-BASE (was 0.0832)
     R2.removeAttribute('data-theme');
     close(s);
-    ok(def, '★ S17 C (#1334): DEFAULT UNCHANGED — a chat with no stored key paints Mist (flat) + the waves pattern at level 1, no bubble-colour attribute, no radius override (an update changes nobody\'s chat)');
+    ok(def, '★ S17 C (#1334): the default — a chat with no stored key paints Mist (flat) + Dunes at level 1, no bubble-colour attribute, no radius override');
     ok(head && live && live2 && live3, '★ S17 C (#1334): the NEW keys ride the chat ladders — the head script paints a stored aurora / rings / pink / 10 px / 0.75 BEFORE first paint; the live re-resolve follows a change; an unknown colour = Auto, corners clamp to 4–22, an unknown ground = flat, a removed corners key = the token default — ' + JSON.stringify({ head, live, live2, live3 }));
     ok(contrast && darker && auto, '★ S17 C (#1334): white text ≥ 4.5 : 1 on EVERY sent colour (6 picks + the new canvases\' own) in BOTH themes, each dark step DARKER than its light value, the gradient + card tint follow; Auto = EACH canvas its OWN flat colour (values v3 21:50) — ' + JSON.stringify({ pairs, autoGot }));
     ok(meta && metaSwap, '★ S17 C (values v3 §2–3): the sent META ink (time + ticks) holds ≥ 4.5 : 1 on every sent colour in both themes — #f9fafb on light violet / teal / pink / orange and the Meadow / Dusk / Ocean Auto (today\'s #e9ecf3 fails or sits too close there), today\'s ink everywhere else — ' + JSON.stringify(metaPairs));
@@ -181,10 +181,7 @@ export default async function (h) {
   try {
     const css = readFileSync(join(root, 'src/styles/chat-pattern.css'), 'utf8');
     const uri = (name) => { const m = css.match(new RegExp('--chat-pattern-uri-' + name + ': url\\("data:image/svg\\+xml,([^"]*)"\\)')); return m ? decodeURIComponent(m[1]) : ''; };
-    const waves = uri('contours'), rings = uri('rings');
-    const wd = (waves.match(/ d='([^']*)'/) || [])[1] || '';
-    const lines = wd.split('M').filter(Boolean).map((p) => p.split('L').map((q) => q.trim().split(/\s+/).map(Number)));
-    const seamless = lines.length === 16 && lines.every((pts) => pts[0][0] === 0 && pts[pts.length - 1][0] === 400 && Math.abs(pts[0][1] - pts[pts.length - 1][1]) < 0.11);
+    const rings = uri('rings');
     const rd = (rings.match(/ d='([^']*)'/) || [])[1] || '';
     const ringsN = rd.split('M').filter(Boolean).length;
     /* ★ artbuild (ruling 2600): Contours is a smooth closed curve now (relative c / s segments), so the points are walked from the pen point; a segment ends at its last pair */
@@ -192,9 +189,9 @@ export default async function (h) {
     const crossers = ringPts.filter((p) => p && p.some(([x, y]) => x < 0 || x > 400 || y < 0 || y > 320)).length;
     const ringsSmooth = ringPts.every((p) => p && p.length >= 16 && Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 0.5) && (rd.match(/z/g) || []).length === ringPts.length;
     const ringsWide = Math.max(...ringPts.filter(Boolean).map((p) => Math.max(...p.map((q) => q[0])) - Math.min(...p.map((q) => q[0]))));
-    ok(seamless && waves.length <= 8192 && waves.length <= rings.length && /stroke-width='1.3'/.test(waves) && ringsN > 35 && crossers > 0 && ringsSmooth && ringsWide <= 221 && /stroke-width='0?\.9'/.test(rings) && rings.length <= 23552
+    ok(ringsN > 35 && crossers > 0 && ringsSmooth && ringsWide <= 221 && /stroke-width='0?\.9'/.test(rings) && rings.length <= 23552
       && /\[data-chat-pattern='rings'\] \{[^}]*--chat-pattern-uri: var\(--chat-pattern-uri-rings\)/.test(css),
-      '★ S17 C (#1334 / #1335): the tiles — Waves (the contours id) = 16 lines, each ending where it starts (no seam), 1.3 px, a point every 8 units (values file 21:24), ≤ 8 KB and ≤ the Contours tile; Contours (rings) = the rings up to 220 px wide + a wrapped copy of every ring that crosses an edge, each a smooth CLOSED curve on 0.1 px points, 0.9 px, ≤ 23 KB (artbuild, his pick E; was 35 straight-segment rings of 1.4 px, ≤ 18 KB), its own style block — ' + JSON.stringify({ lines: lines.length, seamless, wavesB: waves.length, ringsN, ringsSmooth, ringsWide, crossers, ringsB: rings.length }));
+      '★ S17 C (#1334 / #1335): the tile of Contours (rings) = the rings up to 220 px wide + a wrapped copy of every ring that crosses an edge, each a smooth CLOSED curve on 0.1 px points, 0.9 px, ≤ 23 KB (artbuild, his pick E; was 35 straight-segment rings of 1.4 px, ≤ 18 KB), its own style block — ' + JSON.stringify({ ringsN, ringsSmooth, ringsWide, crossers, ringsB: rings.length }));
   } catch (e) { ok(false, '★ S17 C tiles threw: ' + e.message); }
 
   /* ★ artbuild (review round 1): Contours has its own opacity rule (1.25 ×), and it must follow the LEVEL that is set: level 0 (None) = off */
@@ -213,7 +210,7 @@ export default async function (h) {
   /* —— names, every locale —— */
   try {
     const en = JSON.parse(readFileSync(join(root, 'src/strings/en-us.json'), 'utf8'));
-    const NAMES = { groundFlat: 'Mist', groundBrandGradient: 'Iris', groundBlueGradient: 'Spixi', groundGreenGradient: 'Meadow', groundAurora: 'Aurora', groundDusk: 'Dusk', groundOcean: 'Ocean', patternStyleContours: 'Waves', patternRings: 'Contours', patternDunes: 'Dunes' };
+    const NAMES = { groundFlat: 'Mist', groundBrandGradient: 'Iris', groundBlueGradient: 'Spixi', groundGreenGradient: 'Meadow', groundAurora: 'Aurora', groundDusk: 'Dusk', groundOcean: 'Ocean', patternRings: 'Contours', patternDunes: 'Dunes' };
     const NEW = ['groundAurora', 'groundDusk', 'groundOcean', 'patternRings', 'bubbleColour', 'bubbleColourAuto', 'bubbleCorners', 'colourBlue', 'colourViolet', 'colourTeal', 'colourPink', 'colourOrange', 'colourGraphite', 'previewSender'];
     const enOK = Object.entries(NAMES).every(([k, v]) => en[k] === v);
     const locs = readdirSync(join(root, 'src/strings')).filter((f) => /^[a-z]{2}-[a-z]{2}\.json$/.test(f) && f !== 'en-us.json');
@@ -225,7 +222,7 @@ export default async function (h) {
       for (const k of ['groundFlat', 'groundBrandGradient', 'groundBlueGradient', 'groundGreenGradient']) if (OLD.indexOf(j[k]) >= 0) bad.push(f + ':' + k + '=' + j[k]);
     }
     ok(enOK && locs.length >= 12 && bad.length === 0,
-      '★ S17 C (Damir 15:55): the canvas NAMES — en-us Mist · Iris · Spixi · Meadow · Aurora · Dusk · Ocean + Waves / Contours; every locale (' + locs.length + ') carries every new key, and none still says the old English names — off: ' + JSON.stringify(bad.slice(0, 12)));
+      '★ S17 C (Damir 15:55): the canvas NAMES — en-us Mist · Iris · Spixi · Meadow · Aurora · Dusk · Ocean + Dunes / Contours; every locale (' + locs.length + ') carries every new key, and none still says the old English names — off: ' + JSON.stringify(bad.slice(0, 12)));
   } catch (e) { ok(false, '★ S17 C names threw: ' + e.message); }
 
   /* —— settings.html: ladder 3, the writes, reset-to-Auto, the theme card —— */
@@ -252,15 +249,15 @@ export default async function (h) {
     /* writes */
     const ls = W.localStorage;
     const tap = (sel, v) => { const b = el && [...el.querySelectorAll(sel)].find((x) => x.dataset.value === v); if (b) b.click(); };
-    /* ★ values v3 §6 (Damir 21:56): the CANVAS tiles draw the SELECTED background (None / Contours / Waves), the BACKGROUND tiles
+    /* ★ values v3 §6 (Damir 21:56): the CANVAS tiles draw the SELECTED background (None / Dunes / Contours), the BACKGROUND tiles
        sit on the SELECTED canvas */
     const faces = () => (el ? [...el.querySelectorAll('.c-settings-appearance__dot-face')] : []);
     const grp = q('.c-settings-swatches--style');
     r.tilesFollowPattern = faces().length === 7 && faces().every((f) => f.dataset.chatPattern === 'rings' && f.style.getPropertyValue('--chat-pattern-opacity') !== '0');
     tap('.c-settings-swatch', 'none');
     r.tilesFollowNone = faces().every((f) => f.style.getPropertyValue('--chat-pattern-opacity') === '0');
-    tap('.c-settings-swatch', 'contours');
-    r.tilesFollowWaves = faces().every((f) => f.dataset.chatPattern === 'contours' && f.style.getPropertyValue('--chat-pattern-opacity') !== '0');
+    tap('.c-settings-swatch', 'dunes');
+    r.tilesFollowDunes = faces().every((f) => f.dataset.chatPattern === 'dunes' && f.style.getPropertyValue('--chat-pattern-opacity') !== '0');
     tap('.c-settings-swatch', 'rings');
     r.bgFollowsCanvas = !!grp && grp.getAttribute('data-chat-ground') === 'dusk' && ![...grp.querySelectorAll('[data-chat-ground]')].length;
     tap('.c-settings-appearance__colour', 'teal');

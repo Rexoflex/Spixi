@@ -771,7 +771,6 @@
   "youDeclinedCall": "Du hast abgelehnt",
   "copyFailedOpenQr": "Kopieren fehlgeschlagen. Öffne den QR-Code, um die vollständige Adresse zu kopieren.",
   "groundBrandGradient": "Iris",
-  "patternStyleContours": "Wellen",
   "viewOnIxiScope": "In ixiscope ansehen",
   "missingTxCheckingHead": "Blockchain wird geprüft",
   "missingTxOlder": "Transaktionen vor dem Startblock von Spixi werden hier nicht angezeigt. ixiscope zeigt deinen vollständigen Verlauf.",

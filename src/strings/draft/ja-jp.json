@@ -709,7 +709,6 @@
   "youDeclinedCall": "拒否しました",
   "copyFailedOpenQr": "コピーできませんでした。QRコードを開いて完全なアドレスをコピーしてください。",
   "groundBrandGradient": "アイリス",
-  "patternStyleContours": "ウェーブ",
   "viewOnIxiScope": "ixiscope で表示",
   "missingTxCheckingHead": "ブロックチェーンを確認中",
   "missingTxOlder": "Spixiの開始ブロックより前の取引はここに表示されません。ixiscopeで全履歴を確認できます。",

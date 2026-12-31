@@ -49,9 +49,8 @@
      settings swatches can override it per element). Two dials, orthogonal:
      style picks the SOURCE, the intensity pref keeps mapping to opacity, and
      "Off" lives ONLY in the intensity dial (there is no fourth style).
-     ★ #835 → #997: ONE style is left (contours; the data matrix retired). A stored 'matrix', 'doodles', 'flow',
-     'triangles' or 'lineart' matches no allowlist below and lands on contours
-     before first paint — the fall-through, not a migration (#422 rule). -->
+     Two styles: 'dunes', the default, and 'rings' (the user reads "Contours"). Any other stored name matches
+     no allowlist below and lands on dunes before first paint — a fall-through, not a migration. -->
 <!-- ★ N81 (#422): the level is an INDEX (0 Off / 1 Default / 2 Strong) and the
      alpha comes from the theme's own --chat-pattern-alpha-N. The old dark ×0.36
      derivation is GONE from every script — CSS resolves var() under the current
@@ -73,7 +72,7 @@
         ★ S8 (#1237): four values now — flat · gradient · green · blue — each with a light AND a dark
         rule; this is ladder 1 of the #690 three (readPatternPrefs below · settings.html readChatPrefs). -->
 <!-- ★ S17 C (#1334): ladder 1 of the #690 three also reads the NEW keys — spixi.chat.sentcolour (6 ids, else no attribute = the canvas's Auto colour) and spixi.chat.corners (4–22 px, else the token 18) — and admits the new ground ids (aurora · dusk · ocean) and the new pattern id (rings); the text-size floor is 0.75 (the 12 px end of the slider). -->
-<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='contours'&&s!=='rings'&&s!=='dunes')s='contours';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
+<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='rings')s='dunes';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
 <style>
   /* Paint the screen surface IMMEDIATELY — before tokens.css/base.css load and
      before the JS bundle parses — so entering a chat doesn't flash an empty
@@ -762,15 +761,9 @@
     // ★ N81 (#422): p is a LEVEL INDEX now. readPatternLevel migrates the legacy
     // fractional alphas (0.3/0.5/0.7) and clamps. ★ S19 F1: unset = 1 on every platform, as the head script + settings (#690)
     p = readPatternLevel(p, 1);
-    /* ★★ #835: ONE style left. The allowlist IS the migration for every retired style —
-       'triangles' and 'lineart' (#690), and now 'doodles' and 'flow' — because a stored
-       value that matches nothing falls through to the default instead of rendering
-       nothing, which is the failure #835 named. The stale string stays in localStorage
-       until the next pick overwrites it; it is never read back as anything but "not in
-       the list". `de` no longer gates anything here: Live flow was the only desktop-only
-       style. */
-    // ★★ #997: CONTOURS replace the data matrix — a stored 'matrix' falls through like every retired style
-    if (s !== 'contours' && s !== 'rings' && s !== 'dunes') s = 'contours';   // the ids of PATTERN_STYLES; any other value = Waves
+    /* The ids of PATTERN_STYLES: 'rings' stays, every other value (nothing stored, or a retired style) is the
+       default 'dunes', so a pattern is always drawn. The stored text stays until the next pick. */
+    if (s !== 'rings') s = 'dunes';
     /* ★★ #835 (Damir, 2026-09-09): "we will remove the gradient on light, it's too busy."
        THE DEFAULT FLIPS; THE OPTION STAYS. He ruled the other way on 2026-08-30 — "leave
        the gradient as an option in chat appearance on light mode", recorded verbatim at

@@ -52,7 +52,7 @@ export default async function (h) {
       if (teal) teal.click(); if (cr) { cr.value = '9'; cr.dispatchEvent(new W.Event('input')); }
       set(F2, 'live', !!pv && pv.getAttribute('data-chat-sent') === 'teal' && pv.style.getPropertyValue('--bubble-radius') === '9px');
       set(F3, 'oneCard', parts(cc) === 'h3 ground h3 background');
-      set(F3, 'sevenAndTiles', !!cc && cc.querySelectorAll(A + 'dot').length === 7 && cc.querySelectorAll('.c-settings-swatch').length === 4);
+      set(F3, 'sevenAndTiles', !!cc && cc.querySelectorAll(A + 'dot').length === 7 && cc.querySelectorAll('.c-settings-swatch').length === 3);
       const kind = (c) => (c === pc ? 'preview' : c === cc ? 'canvas' : c.matches(A + 'card--theme') ? 'theme' : c.matches(A + 'card--list') ? 'list' : '?');
       set(F3, 'cards', [q('col--a'), q('col--b')].map((c) => (c ? [...c.children].map(kind).join(' ') : '')).join(' | ') === 'preview | canvas theme list' && cards.length === 4);
       el.release(); el.remove();

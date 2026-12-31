@@ -10960,8 +10960,8 @@ function setScrollLatestCount(el, count, strings = getStrings()) {
  *
  * It says what the last date pill above the top says, in the same words. It comes with a scroll that a finger, a wheel,
  * a key or the scroll bar started, and goes FLOAT_QUIET_MS after the last event of that scroll. A scroll of the page's
- * own (a new message, an answer that grows, an open chat) does not bring it and does not keep it. While a real date pill
- * stands at its place it is not there.
+ * own (a new message, an answer that grows, an open chat) does not bring it, and does not keep it for longer than
+ * FLOAT_FLING_MS after the last input. While a real date pill stands at its place it is not there.
  *
  * Cost: at most one look for each frame, and only while it is live. One look reads the place of the date pills alone,
  * by halves (about seven of a hundred), and writes only when the day changes. No message is read or changed.

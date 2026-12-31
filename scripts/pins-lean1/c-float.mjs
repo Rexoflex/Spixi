@@ -15,7 +15,7 @@ export default async function (h) {
   const { W, d } = await (async () => { const dom = await load('components.html'); return { W: dom.window, d: dom.window.document }; })();
   let frames = []; W.requestAnimationFrame = (f) => frames.push(f); const frame = async () => { await sleep(0); const f = frames; frames = []; for (const x of f) x(0); };
   /* a clock of the test for this window, so that a busy machine changes no answer */
-  let clock = 1000, timers = []; W.performance.now = () => clock; W.setTimeout = (f, ms = 0) => { timers.push({ at: clock + ms, f }); return timers.length; };
+  let clock = 1000, timers = []; W.performance.now = () => clock; W.setTimeout = (f, ms = 0) => { timers.push({ at: clock + Math.max(1, ms), f }); return timers.length; };
   const wait = async (ms) => { const end = clock + ms; for (;;) { const t = timers.filter((x) => x.at <= end).sort((a, b) => a.at - b.at)[0]; if (!t) break; timers = timers.filter((x) => x !== t); clock = Math.max(clock, t.at); t.f(); await sleep(0); } clock = end; await sleep(0); };
   const reads = { sep: 0, other: 0 }, HIGH = 22, EP = W.Element.prototype, rect = EP.getBoundingClientRect;
   EP.getBoundingClientRect = function () { reads.other++; return rect.call(this); };
@@ -46,11 +46,11 @@ export default async function (h) {
   await wait(320); await s.to(1500, null); const r2 = { quiet: s.state === 'off' }; s.fire('pointerdown', { pointerType: 'touch' }); await s.to(1600, null); r2.tap = s.state === 'off';
   s.fire('touchmove', { touches: [{}, {}] }); await s.to(1500, null); r2.pinch = s.state === 'off';
   s.fire('pointerdown', { pointerType: 'mouse' }); W.dispatchEvent(new W.Event('pointercancel')); await s.to(1600, null); r2.drop = s.state === 'off';
-  for (const [name, every, ends] of [['kept', 130, true], ['keptNoEnd', 250, false], ['keptByFrames', 16, true]]) {   // the user's scroll, its run-out, then the page's own ones without a pause of one second
+  for (const [name, every, ends, long] of [['kept', 130, true, 3000], ['keptNoEnd', 250, false, 3000], ['keptByFrames', 16, true, 7000]]) {   // the user's scroll, its run-out, then the page's own ones without a pause of one second
     await s.to(1500); for (let i = 0; i < 6; i++) { await wait(200); await s.to(1500 + i, null); } r2[name + 'Run'] = s.state === 'on'; if (ends) s.fire('scrollend');
-    for (let t = 0; t < 7000; t += every) { await wait(every); await s.to(1600 + t / 100, null); } r2[name] = s.state === 'off';
+    for (let t = 0; t < long; t += every) { await wait(every); await s.to(1600 + t / 100, null); } r2[name] = s.state === 'off';
   }
-  r2.pageInRunOut = await (async () => { await s.to(1500); for (let i = 0; i < 80; i++) { await wait(16); await s.to(1500 + i, null); if (i === 20) s.fire('scrollend'); } return s.state === 'on'; })(); await wait(1100); r2.thenGoes = s.state === 'off';
+  r2.pageInRunOut = await (async () => { await s.to(1500); for (let i = 0; i < 120; i++) { await wait(16); await s.to(1500 + i, null); if (i === 20) s.fire('scrollend'); } return s.state === 'on'; })(); await wait(1100); r2.thenGoes = s.state === 'off';
   row('F2', 'a scroll of the page itself does not bring it and does not keep it', r2);
 
   const at = async (y) => { await s.to(y); return s.state + (s.state === 'on' ? ':' + s.text : ''); }, T = 1038 + 12;   // the place of the pill of Tue

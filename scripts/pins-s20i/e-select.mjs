@@ -10,9 +10,9 @@
  *       (= selectable by default), and every element that DECLARES `text` itself is an allowed one (fields, the message
  *       text, an address, or one of the explicit settings/wallet-receive copy targets);
  *   (2) synthetic probes in chat.html: .c-bubble__text → text; the same inside [data-dragselect] → none; an input → text;
- *       a contenteditable child → text; a full address (.c-addr-sheet__addr) → text; a plain heading → none; #46 r1: the
+ *       a contenteditable child → text; a full address (.c-member__addr-text) → text; a plain heading → none; #46 r1: the
  *       TRUNCATED address displays (chat info, the Account header; r2: the declined list, the sheet's folded short form) and
- *       the payment card's fixed hint → none; the tx id, a file name, a mini app's URL and (r3) a photo caption → text;
+ *       the payment card's fixed hint → none; a file name, a mini app's URL and (r3) a photo caption → text;
  *   (3) the phone (no data-desktop) is unchanged: body none, input text (the #322 block), message text INSIDE a bubble none
  *       (#46 r1 N1: probed inside .c-bubble; on the phone iOS-33 and the #322 body rule both give none — the S20I change is
  *       desktop-only, so this leg guards against a desktop rule leaking to the phone, not against an iOS-33 removal).
@@ -21,7 +21,7 @@
  *   (c) `.c-bubble__text` dropped from the re-enable list → (2) fails (message text none on desktop). */
 import { b2Kit } from '../pins-s9/b2-kit.mjs';
 const ALLOW = /^(INPUT|TEXTAREA)$/;
-const ALLOW_CLASS = /(^|\s)(c-bubble__text|c-mgrid__caption|c-fbubble__name|c-txsheet__addrvalue|c-txsheet__rowvalue--id|c-member__addr-text|c-sendreview__addr|c-contacts-pending__addr|c-app-details__urlvalue|c-wallet-receive__addrvalue|c-settings-dev__log|c-settings-links__url|c-settings-contrib__credit-who)(\s|$)/;   // #46 r1 N2: the real class names of the explicit settings-app.css text rules
+const ALLOW_CLASS = /(^|\s)(c-bubble__text|c-mgrid__caption|c-fbubble__name|c-addr__whole|c-member__addr-text|c-sendreview__addr|c-contacts-pending__addr|c-app-details__urlvalue|c-settings-dev__log|c-settings-links__url|c-settings-contrib__credit-who)(\s|$)/;   // #46 r1 N2: the real class names of the explicit settings-app.css text rules
 export default async function (h) {
   const { ok } = h;
   const { boot } = b2Kit(h);
@@ -66,10 +66,9 @@ export default async function (h) {
       + '<span class="c-member__addr-text" id="pa">addr</span><h2 id="ph">Chats</h2>'
       /* #46 r1 M1: a TRUNCATED address display stays unselectable (a drag-copied "425Hqz…XyZ12" is not an address) */
       + '<span class="c-chat-info__addr-value" id="ptr">425Hqz…XyZ12</span><span class="c-settings__addr-text" id="ptr2">425Hqz…XyZ12</span>'
-      + '<span class="c-settings__ignored-addr" id="ptr3">425HqzWpM…XyZ12</span><div class="c-addr-sheet__addr"><span class="c-addr-sheet__short" id="ptr4">425HqzWp … AbXyZ12</span></div>'
+      + '<span class="c-settings__ignored-addr" id="ptr3">425HqzWpM…XyZ12</span><span class="c-addr__short" id="ptr4">425HqzWp … AbXyZ12</span>'
       + '<p class="c-tcard__note" id="pnote">Not enough IXI</p>'
-      /* #46 r1 M2: the real copy targets keep drag-select — the #1041 tx id, a payment card's note, a file name, a mini app's URL */
-      + '<span class="c-txsheet__rowvalue--id" id="pid"><span class="c-txsheet__idhead">abc</span></span>'
+      /* #46 r1 M2: the real copy targets keep drag-select — a payment card's note, a file name, a mini app's URL */
       + '<p class="c-mgrid__caption" id="pcap">caption</p><span class="c-fbubble__name" id="pf">a.pdf</span><span class="c-app-details__urlvalue" id="pu">https://x</span>'
       /* #46 r1 N1: the phone probe of the iOS-33 rule — message text INSIDE a bubble, outside any drag */
       + '<div class="c-bubble"><p class="c-bubble__text" id="pbt">in a bubble</p></div>';
@@ -77,7 +76,7 @@ export default async function (h) {
     const v = (id) => eff(W, d.getElementById(id));
     d.documentElement.setAttribute('data-desktop', '');
     p.desk = { text: v('pt'), drag: v('pd'), input: v('pi'), ce: v('pcb'), addr: v('pa'), head: v('ph'), trunc: v('ptr'), trunc2: v('ptr2'),
-      trunc3: v('ptr3'), trunc4: v('ptr4'), hint: v('pnote'), txid: v('pid'), file: v('pf'), url: v('pu'), cap: v('pcap') };
+      trunc3: v('ptr3'), trunc4: v('ptr4'), hint: v('pnote'), file: v('pf'), url: v('pu'), cap: v('pcap') };
     d.documentElement.removeAttribute('data-desktop');
     p.phone = { body: eff(W, d.body), input: v('pi'), text: v('pbt'), head: v('ph') };
   } catch (e) { p.err = String(e); }
@@ -85,8 +84,8 @@ export default async function (h) {
   const D = p.desk || {}, P = p.phone || {};
   ok(!p.err && D.text === 'text' && D.drag === 'none' && D.input === 'text' && D.ce === 'text' && D.addr === 'text' && D.head === 'none'
      && D.trunc === 'none' && D.trunc2 === 'none' && D.trunc3 === 'none' && D.trunc4 === 'none' && D.hint === 'none'
-     && D.txid === 'text' && D.file === 'text' && D.url === 'text' && D.cap === 'text',
-    `★ S20I OW-X-SELECT (2): desktop — message text + fields + full addresses + the tx id / file name / app URL / a photo caption (#46 r3) selectable; a heading, the card hint and every TRUNCATED address display not (#46 r1 M1, r2 M1); NOTHING during a row drag (W9-④) — ${JSON.stringify(p)}`);
+     && D.file === 'text' && D.url === 'text' && D.cap === 'text',
+    `★ S20I OW-X-SELECT (2): desktop — message text + fields + full addresses + a file name / app URL / a photo caption (#46 r3) selectable; a heading, the card hint and every TRUNCATED address display not (#46 r1 M1, r2 M1); NOTHING during a row drag (W9-④) — ${JSON.stringify(p)}`);
   ok(!p.err && P.body === 'none' && P.input === 'text' && P.text === 'none' && P.head === 'none',
     `★ S20I OW-X-SELECT (3): the phone is unchanged (#322 body none · fields text · iOS-33 bubble text none) — ${JSON.stringify(p)}`);
 }

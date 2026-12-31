@@ -11,7 +11,7 @@
  *       word on the ground ≥ 4.5 : 1, the address on its hover too; the search field and the hairline differ from the card, the field also
  *       when hovered. ONE exception, held by its own number: the amount of a FAILED payment is struck through in the ink of a disabled word
  *       (txlist-item.css); on hover ≥ 3.75 : 1 in light (as before this batch) and ≥ 4.5 : 1 in dark
- *  (G4) the eleven other rules with the container glass (14 containers; of the list of Account one) read the five tokens and hold no colour of their own (each token is replaced by a mark and
+ *  (G4) the ten other rules with the container glass (13 containers; of the list of Account one) read the five tokens and hold no colour of their own (each token is replaced by a mark and
  *       the marks must arrive); the two corner lights stay near the surface (every channel ≤ 6 in dark, ≤ 3 in light), the light edge and the
  *       shadow stay quiet; a card is told from the ground by its fill or its shadow, in both themes, on both grounds; the two
  *       containers that stand in a sheet (the choices of Add contact, the transaction card) on the ground of the sheet too
@@ -183,7 +183,7 @@ export default async function (h) {
     /* ── (G4) (G5) the other rules, each on a page that carries it (its sheets only, no script) ── */
     const file = (f) => h.readFileSync(h.join(h.root, 'Spixi/Resources/Raw/html', f), 'utf8');
     const css = (f) => (file(f).match(/<style[^>]*>[\s\S]*?<\/style>|<link[^>]*rel="stylesheet"[^>]*>/g) || []).map((x) => (/^<link/.test(x) ? '<style>' + file(/href="([\w.-]+)"/.exec(x)[1]) + '</style>' : x)).join('');
-    const RULES = { 'index.html': ['div.c-contacts-add__group', 'div.c-contacts__group', 'div.c-contacts__list', 'button.c-contacts-addsheet__item', 'div.c-wallet-send__list', 'div.c-wallet-receive__addrcard', 'div.c-wallet-receive__contacts', 'div.c-txsheet__card', 'div.c-app-item', 'button.c-apps-add__method', 'div.c-apps-add__field'],
+    const RULES = { 'index.html': ['div.c-contacts-add__group', 'div.c-contacts__group', 'div.c-contacts__list', 'button.c-contacts-addsheet__item', 'div.c-wallet-send__list', 'div.c-wallet-receive__addrcard', 'div.c-wallet-receive__contacts', 'div.c-app-item', 'button.c-apps-add__method', 'div.c-apps-add__field'],
       'app_details.html': ['div.c-app-details__url'], 'settings.html': ['div.c-settings__group', 'div.c-encpass__card'], 'contact_details.html': ['div.c-chat-info__card', 'button.c-chat-info__qa'] };
     const MARK = { '--nt-half-a': '#010203', '--nt-half-b': '#040506', '--nt-surface': '#070809', '--nt-top': '#0a0b0c', '--nt-shadow': '0 0 1px #0d0e0f' };
     const G4 = { tokens: true, near: true, edge: true, shadow: true, apart: true, onSheet: true }, G5 = { glass: true, info: true, noImport: true }, off = [], m4 = { rules: 0, near: 0, edge: 0, apart: {} };
@@ -200,13 +200,13 @@ export default async function (h) {
           const far = Math.max(...X.lights.flatMap((l) => [0, 1, 2].map((i) => Math.abs(l[i] - X.c[i])))); m4.near = Math.max(m4.near, far); if (!(far <= (th === 'dark' ? 6 : 3))) bad(G4, 'near', n + ' ' + th);
           const edge = Math.max(...sh.filter((x) => x.inset).map((x) => cr(over(x.c, X.c), X.c))); m4.edge = Math.max(m4.edge, r2(edge)); if (!(edge <= 1.12)) bad(G4, 'edge', n + ' ' + th);
           const out = sh.filter((x) => !x.inset); if (!out.length || Math.max(...out.map((x) => x.c[3])) > (th === 'dark' ? 0.5 : 0.2)) bad(G4, 'shadow', n + ' ' + th);
-          for (const g of ['--surface-settings-ground', '--surface-screen', ...(/addsheet__item|txsheet__card/.test(n) ? ['--surface-sheet'] : [])]) { const G = rgba(P.res(d.body, 'var(' + g + ')'));
+          for (const g of ['--surface-settings-ground', '--surface-screen', ...(/addsheet__item/.test(n) ? ['--surface-sheet'] : [])]) { const G = rgba(P.res(d.body, 'var(' + g + ')'));
             const v = Math.max(cr(X.c, G), cr(out.filter((x) => (x.px[2] || 0) <= 4).reduce((q, x) => over(x.c, q), G), G)); const k = th + g.slice(9); m4.apart[k] = Math.min(m4.apart[k] ?? 99, r2(v)); if (!(v >= 1.1)) bad(G4, g === '--surface-sheet' ? 'onSheet' : 'apart', n + ' ' + k); }
           for (const st of [{}, { hover: true }, { hover: true, active: true }]) for (const pseudo of ['', 'before', 'after']) for (const p of [['background-image', 'background'], ['box-shadow'], ['mask-image', 'mask'], ['border-image-source', 'border-image'], ['content']])
             if (/url\(|image-set\(/i.test(P.res(el, P.win(el, p, { ...st, pseudo }), st))) bad(G5, 'glass', n); } }
       dom.window.close(); }
-    G4.sixteen = m4.rules === 16;
-    ok(all(G4), '★ artbatch3 (G4): every rule with the container glass (the eleven others on 14 containers, and Chat info) reads the five tokens and holds no colour of its own; the corner lights are near the surface, the light edge and the shadow are quiet, and the card is told from the ground' + rep(G4, m4) + (all(G4) ? '' : ' ' + [...new Set(off)].slice(0, 8).join(' · ')));
+    G4.fifteen = m4.rules === 15;
+    ok(all(G4), '★ artbatch3 (G4): every rule with the container glass (the ten others on 13 containers, and Chat info) reads the five tokens and holds no colour of its own; the corner lights are near the surface, the light edge and the shadow are quiet, and the card is told from the ground' + rep(G4, m4) + (all(G4) ? '' : ' ' + [...new Set(off)].slice(0, 8).join(' · ')));
     ok(all(G5), '★ artbatch3 (G5): nothing in these rules, and no rule of Chat info, loads anything' + rep(G5));
   } catch (e) { ok(false, '★ artbatch3 (G) threw: ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' ')); }
   finally { for (const s of pages) s.close(); }

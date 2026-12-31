@@ -3,7 +3,7 @@
  *   · cap `moments,ixihelp` + setMoments {"seen":[]} → the FIRST Wallet tab open sends exactly ONE `ixian:moment:ixihelp`
  *   · it is asked only on a CLEAR screen: with an overlay open the Wallet open asks nothing; the overlay's close asks
  *   · momentAnswer "1" → the sheet: the title "What is IXI?", the coin art (svg.il), exactly two buttons
- *     (fill "Show my address" · text "Got it"); "Show my address" → the Wallet's address sheet (.c-addr-sheet) opens
+ *     (fill "Show my address" · text "Got it"); "Show my address" → the Wallet's address sheet (.c-addr) opens
  *   · a second Wallet open → no second ask; a refused ask ("0") is never asked again in the document (once per document)
  *   · WITHOUT the `ixihelp` cap (flag V1IxiHelp off) → no ask verb, no sheet (the Wallet open path of today)
  *   · dev.html: setFlagsDevV1 "<0|1>,<0|1>" (exactly) → the two switch rows after S20G; a tap = ixian:devflash:v1ixihelp|v1hints:<0|1>
@@ -17,7 +17,7 @@
  * which hid a break of either one). The `moments` cap guard is the client's on() (pins-s17/f-moments K.noCap).
  * Deliberate breaks (V1A-M HOME report):
  *   home.html showView: `ixiHelpWanted = isWallet` (THE cap guard dropped)           → the flag-OFF clause fails (an ask is sent)
- *   home.html pumpMoment onClose: drop the `v === 'address'` → openWalletAddressSheet line → the sheet clause fails (no .c-addr-sheet)
+ *   home.html pumpMoment onClose: drop the `v === 'address'` → openWalletAddressSheet line → the sheet clause fails (no .c-addr)
  *   home.html tryIxiHelpMoment: drop `ixiHelpAsked = true`                              → the once-per-document clause fails ("0" → asked again)
  *   dev.html setFlagsDevV1: the regex without `$` (accepts "1,0,1")                      → the dev-surface clause fails (junk not ignored)
  *   ★ #46 r1 (one per fix):
@@ -73,7 +73,7 @@ export default async function (h) {
     R.twoButtons = btns.join('|') === 'fill:Show my address:address|text:Got it:dismiss';
     if (sh) sh.querySelector('.c-button[data-value="address"]').click();
     await sleep(700);
-    R.addressSheet = !!d.querySelector('.c-addr-sheet') && !d.querySelector('.c-moment__sheet[data-moment="ixihelp"]');
+    R.addressSheet = !!d.querySelector('.c-addr') && !d.querySelector('.c-moment__sheet[data-moment="ixihelp"]');
     esc(W, d);
     await sleep(500);
     n0 = sent.length;
@@ -186,7 +186,7 @@ export default async function (h) {
     const gi = ih && ih.querySelector('.c-button[data-value="dismiss"]');
     if (gi) gi.click();
     await sleep(700);
-    R.gotItNothing = !!ih && !d.querySelector('.c-addr-sheet') && !d.querySelector('.c-moment__sheet');
+    R.gotItNothing = !!ih && !d.querySelector('.c-addr') && !d.querySelector('.c-moment__sheet');
     close();
 
     /* —— r2 MINOR-1, the REAL timing: an immediate "1" for ixihelp (C# answers without I/O) and the Wallet's txs 50 ms later

@@ -5,7 +5,7 @@
  * per break: ONE replacement in ONE source file (`find` must stand exactly once), build-shells, the pin module, and the file is put back
  * (the next build writes every page again). PASS = the red rows are exactly the keys of `red`, and the clauses that each row prints as
  * not true are exactly the ones named there. Prints `BREAKS: k/n red for exactly their reason`; exit 1 otherwise.
- * LIMITS: the set is the one written here. The guards that only say "the page was found" (found, enough, sixteen) have no break. The
+ * LIMITS: the set is the one written here. The guards that only say "the page was found" (found, enough, fifteen) have no break. The
  * dictionaries are changed as they are read by the pin (src/strings/<code>.json), the generators of the strings do not run. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';

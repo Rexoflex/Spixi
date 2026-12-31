@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/join15` = `work/train14` @ `d5c203f9` (pull request 65) + four `--no-ff` merges: `feefix` @ `300349c2`, `lean3` @ `2f968f9f`, `lean1` @ `c19b7d8f`, `lastpolish` @ `5d1d46ba` (#3631). Between and behind them the small commits of #3632. No feature. Not walked: one walk comes after `lean4`.
-- Numbers: smoke @@SMOKE@@ · CSH `pass=1629 fail=0` · app C# code lines 68,381 · switches 78 · verbs 202 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff MISSING 0 · MSBuild harness `--fake` 127 and `--real` 118 runs, every scenario held.
+- Numbers: smoke `CLEAN`, 8884 pass (one full run to its end, alone, on the last code and tests; behind it only the records changed. An earlier start was stopped by a restart of the machine; its three red rows read the place of a comment that this join had moved, and are mended) · CSH `pass=1629 fail=0` · app C# code lines 68,381 · switches 78 · verbs 202 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff MISSING 0 · MSBuild harness `--fake` 127 and `--real` 118 runs, every scenario held.
 - C#: only the files of `feefix` and `lean3`, each compiled alone on five targets; the two share no file. The join changes no C#.
 
 ## 1 · Rows and tests of each batch in the joined tree
@@ -34,6 +34,7 @@
 - `lean4` starts here. `docs/walk-train15.md` is a draft: add the cards, write the lines of the script, make the one page.
 - `wallet-receive.css` is still linked in `contact_details.html` and `settings.html`, because the gate of the stylesheets asks for the family of `openAddressSheet`; none of its 17 rules is used there any more.
 - `pins-on1/ring-geometry.json` is taken again: the numbers are the same, two hashes are new.
+- Seen, not changed: the sheet of a payment to a group shows the initials of the group, the row its photo (`enrichTx` brings the photo of people only, on purpose).
 - The handoffs of the four batches hold, but for their numbers and their walk sheets.
 
 ## 6 · Owed

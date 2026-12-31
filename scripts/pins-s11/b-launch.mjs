@@ -36,7 +36,7 @@ export default async function (h) {
     const pin = (x) => { const t = x && x.closest('[data-theme]'); return t ? t.dataset.theme : null; };
     const tok = stripCssComments(readFileSync(join(root, 'Spixi/Resources/Raw/html/spixi.tokens.css'), 'utf8'));
     const darkBlocks = [...tok.matchAll(/(?:^|\})\s*\[data-theme="dark"\]\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n');
-    ok([...arts, hero].every((x) => pin(x) === 'dark') && /--il-glow:\s*#6c63ff;/.test(darkBlocks) && /--il-screen:\s*#15171c;/.test(darkBlocks),
+    ok([...arts, hero].every((x) => pin(x) === 'dark') && /--il-glow:\s*#6c63ff;/.test(darkBlocks) && /--il-card:\s*#262a36;/.test(darkBlocks),
       '★ S11 B: the launch art lives under the launch DARK pin and the built dark token block carries the dark --il-* set — the pinned subtree draws the dark set in both app themes');
 
     ok(s.errs.length === 0, '★ S11 B: the launch shell raised no page error — ' + JSON.stringify(s.errs.slice(0, 3)));

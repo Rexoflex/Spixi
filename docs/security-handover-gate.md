@@ -3407,3 +3407,14 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `scripts/pins-perflean/b-css.mjs` | none: a pin | **ours, safe:** it asks for the size of the package; its break is in the row |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session lean3 (`lean3`, #3591–#3592) — double blocks outside the chat became one (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `downloadNameFromUrl` stands in the base class of the pages (`SpixiContentPage.Downloads.cs`), for `ixian:openDownload:`, `showDownloadInChat:`, `deleteDownload:`, `open:`, `delete:` | none: the same tokens, one decode of the raw address; `TransferManager.resolveDownloadPath` still checks the result at each of the five places; no other page calls it | **ours, safe:** pins `pins-s16/a-sec` F8, `pins-clean8/a-chain` |
+| `receivedMediaPathOf` is internal; `DownloadsIndex.sourceOf` asks `sourceIn` | none: the same rule for a path inside the Downloads folder; the map is taken under the lock, the file is tested against its message after it | **ours, safe:** smoke #1106, #1107; `pins-s10/b-wiring` |
+| One push of the header picture for a contact and a private group | one log text less (`group avatar re-push failed` is `avatar re-push failed` now); behind the same owner test (`GroupAvatarRule.accept`) | **ours, safe:** truth table of the review brief; `pins-s6/live` |
+| `rowLive`, `pushInset`, `dropPending` | none | **ours, safe:** equal tokens, or old against new over a list |
+| `MemberNameRule.shown`, `realNick`: digits in two places, one lower limit | none: a text with signs around an address of another person still shows the contact's own address; of real addresses 4 in 10,000 or fewer have their digits in one place, and such a one with signs around it would stand as a name | **ours, safe:** csh `sf_a_text_with_signs`, `mn_the_lengths`; pin `pins-scanfix/a-names` N1 on the same list |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **−1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

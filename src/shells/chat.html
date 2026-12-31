@@ -633,11 +633,11 @@
     setReplyQuoteTile,                    // ★ 7b (#1215): a quote's tile patched in place (message-bubble.js)
     setScrollLatestCount,           // N53: unread badge on the scroll-to-latest chevron (shipped #74, wired here)
     attachPressFeedback,
-    setMessageStatus, replayStatusChange, removeMessage,
+    setMessageStatus, replayStatusChange,
     createFileBubble, setFileProgress,
     createFileGoneBubble,           // ★ #1190
     createImageFileBubble, isPhotoFileName, setImageFileThumb, resetPhotoQuiet,   // ★ A5 #1124 (#1133): an image file on the media tile
-    createMediaBubble, setMediaSrc, setTileHead, createPhotoView,
+    createMediaBubble, setTileHead, createPhotoView,
     findOpenViewer,                 // ★ #1166 V-3: the viewer a viewerImage push answers (media-viewer.js)
     openMediaStrip, MEDIA_CAPTION_MAX,   // ★ S10 P1 (#1254): the paste / attach strip (media-strip.js — the S9 sheet is gone)
     setComposerMedia,               // ★ S10 P1: the composer's strip state — Send with photos, the caption cap (composer.js)
@@ -672,7 +672,6 @@
     realNick,                       // the ONE rule for the shown name of a contact or a member
     clampTextScale,
     fiatLine,                       // ★ #1040: the fiat sub-line takes the one fiat rule (money.js)
-    formatIxiAmount,                // ★ C6 (Session AD): the tip total ("Tipped 5 IXI"), the #77 amount rule
     createNativeBridge, installExecuteUiCommand,
     /* ★ N81 (#422) — MISSED IN THE FIRST CUT, caught by the #46 audit executing the
      * BUILT artifact. readPatternPrefs() runs at module top level, so an unimported

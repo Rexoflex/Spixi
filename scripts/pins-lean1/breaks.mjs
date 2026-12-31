@@ -41,6 +41,7 @@ const BREAKS = [
   f('above-the-first-day', FD, "if (!lo) { show('off'); return; }", "if (!lo) { show('on'); return; }", 'F3', 'F4'),
   f('the-next-day', FD, 'seps[lo - 1].textContent', '(seps[lo] || seps[lo - 1]).textContent', 'F1', 'F3', 'F4'),
   f('deaf-to-older', FD, 'changed.observe(target, { childList: true });', '', 'F4'),
+  f('old-list', FD, 'new MutationObserver(() => { seps = null; lookSoon(); })', 'new MutationObserver(() => { lookSoon(); })', 'F4'),
   f('each-event', FD, 'const lookSoon = () => { if (!frame) frame', 'const lookSoon = () => { frame', 'F5'),
   f('all-pills', FD, 'if (topOf(mid) <', 'for (let i = 0; i < seps.length; i++) topOf(i);\n      if (topOf(mid) <', 'F5'),
   f('looks-at-rest', FD, 'changed.disconnect();', '', 'F5'),

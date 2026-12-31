@@ -10980,7 +10980,7 @@ function createFloatDate({ target }) {
   pill.className = 'c-datesep__pill';
   el.append(pill);
 
-  const seps = target.getElementsByClassName('c-datesep');   // a live list: older, deleted and new messages need no word from the page
+  let seps = null;                                           // the date pills in order; read again after rows came or went
   let inputAt = -Infinity, held = false;                     // the user's hand on the log
   let run = false, eventAt = 0;                              // the scroll that goes on is the user's, its run-out too
   let live = false, lastAt = 0, frame = 0, timer = 0;
@@ -10991,6 +10991,7 @@ function createFloatDate({ target }) {
   function look() {
     frame = 0;
     if (!live) return;
+    if (!seps) seps = [...target.querySelectorAll('.c-datesep')];
     const at = target.scrollTop;
     const topOf = (i) => seps[i].firstElementChild.offsetTop - at;
     const high = seps.length ? seps[0].firstElementChild.offsetHeight : 0;
@@ -11006,7 +11007,7 @@ function createFloatDate({ target }) {
     show('on');
   }
   const lookSoon = () => { if (!frame) frame = requestAnimationFrame(look); };
-  const changed = new MutationObserver(lookSoon);
+  const changed = new MutationObserver(() => { seps = null; lookSoon(); });
 
   function rest() {
     const left = lastAt + FLOAT_QUIET_MS - performance.now();
@@ -11014,6 +11015,7 @@ function createFloatDate({ target }) {
     timer = 0;
     live = false;
     changed.disconnect();
+    seps = null;                                             // holds no row that is gone
     show('off');
   }
   target.addEventListener('scroll', () => {
@@ -11023,6 +11025,7 @@ function createFloatDate({ target }) {
     if (!run) { if (live) lookSoon(); return; }
     if (!live) {
       live = true;
+      seps = null;
       changed.observe(target, { childList: true });
     }
     lastAt = now;

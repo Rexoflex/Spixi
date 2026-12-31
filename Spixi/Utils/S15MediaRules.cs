@@ -99,16 +99,7 @@ namespace SPIXI
 
         /** A pending tile's ✕ (mediaDrop for a key with no prepared photo yet): its placeholder goes → true; the photo,
          *  when it is ready later, finds no placeholder (applyReady → false) and is discarded. */
-        public static bool dropPending(IList<PhotoRules.PickedItem> shown, int k)
-        {
-            int at = pendingIndex(shown, k);
-            if (at < 0)
-            {
-                return false;
-            }
-            shown.RemoveAt(at);
-            return true;
-        }
+        public static bool dropPending(IList<PhotoRules.PickedItem> shown, int k) => applyReady(shown, k, null);
 
         /** How many placeholders the list still holds. */
         public static int pendingCount(IEnumerable<PhotoRules.PickedItem> shown)

@@ -55,13 +55,13 @@ Result: Pass / Fail / N/A · note:
 
 ### CHATLOOK — Dunes as the background, and the date while you scroll  (lean1 CHATLOOK · about 4 minutes)
 
-You need: A52s, Windows. A chat with messages of many days.
+You need: A52s, Windows. Their chat has messages of many days.
 
 1. **A52s:** Tap **Account** › **Chat appearance** and go to **Background**.
    You should see: Three tiles in this order: **None**, **Dunes**, **Contours**. Waves is gone. If you never chose one, or had Waves, **Dunes** has the mark. If you had None or Contours, that one has the mark.
 2. **A52s:** Tap **Contours**, open a chat, go back. Then the same with **None**, and at last with **Dunes**.
    You should see: Each time the chat has the background that you chose, from its first moment. Dunes stays.
-3. **A52s:** Open the chat with many days. Draw the messages down with your finger to older days, slowly, then fast.
+3. **A52s:** Open the chat with Windows; it has messages of many days. Draw the messages down with your finger to older days, slowly, then fast.
    You should see: At the top a small date over the messages. It says the day of the messages under it and changes when the next day comes. It is never beside the date that stands between the messages. The scroll is as smooth as before.
    If it is different: The scroll is less smooth than before: write it in the note.
 4. **A52s:** Stop. Wait 2 seconds. Then tap the place where the date was.
@@ -123,7 +123,7 @@ You need: Windows, A52s.
 
 1. **Windows:** Go to **Account** and click **My address**.
    You should see: A small window: your photo on a soft field of colour, your name, **Your Ixian address**, the code on a white plate, a short address, a short text, the line **Safe to share. It can’t open your wallet.**, and one button **Copy**. No button is cut, and nothing has to be scrolled when the window of Spixi is large.
-2. **A52s:** Go to **Account** › **Contacts** › **Add contact** › **Scan QR code**. Point the phone at the code on the screen of the PC.
+2. **A52s:** Go back to **Chats**. Then go to **Account** › **Contacts** › **Add contact** › **Scan QR code**. Point the phone at the code on the screen of the PC.
    You should see: The phone reads the code at once. The page **Add contact** has an address in the field; its first and last characters are those of the short address on Windows. The page says that this contact is there already. Do NOT tap **Add again**. Go back.
    If it is different: The camera finds no code after 10 seconds: come nearer, then farther away. Still nothing: mark Fail.
 3. **Windows:** Click the short address in the window. Then click **Copy**.
@@ -152,13 +152,13 @@ Result: Pass / Fail / N/A · note:
 3. **Windows:** Click **Wallet** at the left (in a narrow window: at the bottom). Look at the first row. Click it.
    You should see: The row says −0.01 and the name of the A52s. The payment opens at the right (in a narrow window: as a page of its own): the photo with a small arrow, **Sent to**, the name of the A52s, −0.01 IXI. Under it one card with all rows at once, no **See details**: **Status**, **Date**, **Fee** with the fee of your note, **Address**, **Transaction ID**, **View on ixiscope**.
    If it is different: The fee is another one than in your note: one relay node more or less was connected when you confirmed. Write both numbers, it is no Fail. No row Fee, or no row Address: mark Fail.
-4. **A52s:** Tap **Wallet** at the bottom. Tap the first row.
+4. **A52s:** Go back to **Chats**, then tap **Wallet** at the bottom. Tap the first row.
    You should see: The row says +0.01 and the name of the Windows account. The sheet has the photo with a small arrow, **Received from**, the name, +0.01 IXI, and one card with **Status**, **Date** and **See details**.
 5. **A52s:** Tap **See details**. Then tap **Address**, then **Transaction ID**.
-   You should see: The rows open. The row under your finger does not jump, it says **Hide details** now. There is no row **Fee**: the other side paid it. Each row that you copy says **Copied** for a moment.
-6. **A52s:** Close the sheet. If the list has a payment that you sent from the A52s, tap it, then **See details**.
+   You should see: The rows open, with **View on ixiscope** as the last one. The row under your finger does not jump, it says **Hide details** now. There is no row **Fee**: the other side paid it. Each row that you copy says **Copied** for a moment.
+6. **A52s:** Close the sheet. If the list has a payment that you sent from the A52s to a contact, tap it, then **See details**.
    You should see: The minus sign, **Sent to**, the name, and a row **Fee** between the other rows.
-   If it is different: No row **Fee** there: the phone does not know the fee of this payment; write its date in the note. No payment that you sent: write "none sent" in the note.
+   If it is different: No row **Fee** there: the phone does not know the fee of this payment; write its date in the note. No payment that you sent: write "none sent" in the note. Only **Sent**, an arrow and no name: that address is no contact, it is right too.
 7. **Windows:** Go back to the chat with the A52s. Click the name at the top, then **Payments**.
    You should see: The newest row says 0.01.
 8. **Windows:** Click **Wallet**. Click the eye beside the balance. Click the first row.
@@ -198,7 +198,8 @@ You need: Windows, A52s with the second copy of Spixi.
 
 1. **Windows:** Go to **Account** and click **Declined requests** (in **Security & privacy**).
    You should see: A drawing (a small figure with closed eyes beside an envelope with a green tick), **No declined requests** and a text. A list with addresses is right too, when you declined a request before: write it in the note.
-2. **Windows:** Run the line `probe-install`, then the line `probe-open`.
+2. **A52s:** Connect it by USB, and take the Motorola off.
+   **Windows:** Run the line `probe-install`, then the line `probe-open`.
    **A52s:** In the second copy tap **Create new account**, name Walk Three, a password. Tap **Create my account**. The phone can ask for the camera and for the notifications: allow both.
    **Windows:** Go to **Account** and click **My address**.
    **A52s:** In the second copy: **Account** › **Contacts** › **Add contact** › **Scan QR code**, scan the code, tap **Send request**.
@@ -232,4 +233,4 @@ Result: Pass / Fail / N/A · note:
 **Changed words:** "Recipient's address" and "Sender's address" of `docs/walk-feefix.md` are **Address** in the new details of a payment, and the whole address is copied by a tap. No check of a payment is folded away.
 
 ## Not on a card, and why
-The lists of `docs/walk-feefix.md`, `docs/walk-lean1.md` and `docs/walk-lastpolish.md` hold: two contacts with one name, the number of relay nodes, several receivers, the other languages, a pending and a failed payment, very small windows are held by tests.
+The lists of `docs/walk-feefix.md`, `docs/walk-lean1.md` and `docs/walk-lastpolish.md` hold, but for the day of the start block: the card FEE looks at it now (step 9). Two contacts with one name, the number of relay nodes, several receivers, the other languages, a pending and a failed payment, very small windows are held by tests.

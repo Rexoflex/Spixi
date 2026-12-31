@@ -59,6 +59,7 @@ export default async function (h) {
       for (const x of SECRET) if (txt.includes(x)) bad.push([what, x]);
       /* the page itself hands over neither: the sheet has a mask of its own, so what it shows does not tell */
       if (W.__txs.length !== 2 || W.__txs.some((t) => t.fee || t.address || t.fiat)) bad.push([what, 'given to the list']);
+      W.__txs = null;
     };
     push('setHideBalance', 'True'); await sleep(150); await look('hidden');
     await pay(SENT('t1', 'Sam', A), SENT('t2', 'Sam', B)); await look('pushed while hidden');
@@ -67,6 +68,7 @@ export default async function (h) {
     push('clearPaymentActivity', 'all'); push('addPaymentActivity', ...SENT('t1', 'Sam', A)); push('setHideBalance', 'True'); push('addPaymentActivity', ...SENT('t2', 'Sam', B)); push('clearPaymentActivityDone'); await sleep(200);
     await look('a flip in the middle of a push');
     push('setHideBalance', 'False'); await sleep(150);
+    if (W.__txs.length !== 2 || !W.__txs.every((t) => t.fee && t.address)) bad.push('shown again, given to the list');
     is(bad, 'shown again', await sheet('t2'), { who: 'Sam', address: B, fee: '0.03 IXI', amount: '\u22124,321.25', photo: P2 });
     row('W2', 'with hidden amounts no name, address, fee, amount or photo is on the page', bad);
 

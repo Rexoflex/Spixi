@@ -3448,6 +3448,17 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 |---|---|---|
 | The address sheet, the details of a payment, "Missing a payment?", "Declined requests" (`wallet-receive.js`, `wallet-shell.js`, `settings-ignored.js`, `soft-sheet.js`) | none: each text, name, address and id goes in as text; the actions are the ones of before (`ixian:share`, `ixian:viewexplorer`, `ixian:unignore:`, the copy in the app). A contact's sheet still has no Share. The code holds the address and no amount | **ours, safe:** pins `pins-lastpolish` A1 to A6, B1 to B8, C1 to C7 |
 | Hidden amounts | the caller gives a mask and no address; the sheet then shows no unit, no fee and no name. Before, the fee of a payment stood there under hidden amounts | **ours, safe, less is shown:** pin B6 |
-| `scripts/lib/inline.mjs`, `scripts/lib/page-styles.mjs` (new) | none: the build links two stylesheets of this repo into four pages, from a fixed table; the pages could not be opened in this batch | **ours, safe:** no script, no address from outside; pin D3; `build-shells --check` |
+| `scripts/lib/inline.mjs`, `scripts/lib/page-styles.mjs` (new; gone again with join 15) | none: the build links two stylesheets of this repo into four pages, from a fixed table; the pages could not be opened in this batch | **ours, safe:** no script, no address from outside; pin D3; `build-shells --check` |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Join 15 (`join15`, #3631–#3632) — the join of four batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch has its own section above; no app source file had a conflict | **ours, safe:** the pin modules of all four batches on the joined tree |
+| The details of a payment with the fee and the address that C# sends | none: `openTxSheet` writes text only; the page gives a mask, no address and no fee while the amounts are hidden | **ours, safe:** `pins-feefix/a-wallet` W1 to W6, `pins-lastpolish/b-payment` B6 to B8 |
+| `flashWalletTx` (`wallet-shell.js`) | none: the row is found by a comparison of its value; no selector is made from a value any more | **ours, safe:** 18 values, old against new |
+| `scripts/lib/inline.mjs` as on the base, `scripts/lib/page-styles.mjs` gone | none: four pages link two stylesheets of this repo themselves | **ours, safe:** the built pages are byte for byte the same |
+| `float-date.js` | none: one more look in the frame after a skipped one, for at most 200 ms | **ours, safe:** `pins-lean1/c-float` F4, F5 |
+
+Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

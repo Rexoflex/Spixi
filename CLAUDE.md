@@ -72,11 +72,11 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- `work/train14` (#3561) = train 13 (merged: 64) + `walkfix13`, `revfix15`, `scanfix`, `lean2`, `lean5`, three `clean`. Walk owed: `docs/walk-train14.md`. On it: `feefix`.
-- Smoke: 8880 · CSH 1628 · C# code lines 68,465 · switches 78.
-- Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+- `work/join15` (#3631) = `work/train14` (#3561, pull request 65) + `feefix`, `lean3`, `lean1`, `lastpolish`. `lean4` starts from it; one walk after it, draft: `docs/walk-train15.md`.
+- Smoke: 8884 · CSH 1629 · C# code lines 68,381 · switches 78.
+- Merged: art train (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: log.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.
-- Last (`docs/handoff-2026-12-…`): `31-feefix` · `31-train14` · `30-scanfix`.
+- Last (`docs/handoff-2026-12-…`): `31-join15` · `31-lastpolish` · `31-lean1`.
 - The main chat's rows up to 2766 are in `DECISIONS.md`, nine held out (#2846).

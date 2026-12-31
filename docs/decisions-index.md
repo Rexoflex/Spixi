@@ -1637,4 +1637,12 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3601 | One look for three sheets: `openSoftSheet`, class `c-sheet--soft`; no other sheet changes. |
 | #3602 | What each sheet says; hidden amounts show no unit, no fee, no name; a failed copy shows the whole value. |
 | #3603 | Declined requests: the shared empty state, "Allow again", no native question. |
-| #3604 | `scripts/lib/page-styles.mjs` links the stylesheet into four pages, until the join moves the lines into the shells. |
+| #3604 | `scripts/lib/page-styles.mjs` links the stylesheet into four pages, until the join moves the lines into the shells. **Done by #3632.** |
+
+### Join 15 (`join15`, 2026-12-31, #3631–#3634, L503, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3631 | `feefix`, `lean3`, `lean1`, `lastpolish` in `work/join15`; `lean4` starts from it, one walk after it. |
+| #3632 | The pages link the stylesheet of the soft sheets themselves (#3604 ends); style rules without a user are out; the floating date looks once more behind the last event. |
+| #3633 | The walk is a draft: 10 cards, about 40 minutes. |
+| #3634 | The review. |

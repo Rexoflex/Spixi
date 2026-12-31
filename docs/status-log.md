@@ -1255,3 +1255,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - C# UNCOMPILED: none.
   - NEXT SESSION: by Mission Control. Owed: the walk `docs/walk-lastpolish.md` (3 cards, about 11 minutes), with the next join; the points "For the join" of the handoff.
   - `CLAUDE.md` is not changed: the join writes its lines and the number of the smoke.
+- **2026-12-31 · join 15** (MC `join15`; `work/join15` on `work/train14` @ `d5c203f9`; #3631–#3634, L503, no packet). `feefix`, `lean3`, `lean1` and `lastpolish` in one branch, from which `lean4` starts. The pages link the stylesheet of the soft sheets themselves, 75 style rules without a user are gone, the floating date looks once more behind the last event of a scroll, two notes of the code scanning are mended.
+  - Baselines on the branch: smoke @@SMOKE@@ · CSH `pass=1629 fail=0` · app C# code lines 68,381 · switches 78 · verbs 202.
+  - NEXT SESSION: `lean4`, from this branch. Owed: the compile of the joined tree, then one walk (`docs/walk-train15.md` is a draft).
+  - Out of `CLAUDE.md`: `work/train14` (#3561) = train 13 (merged: 64) + `walkfix13`, `revfix15`, `scanfix`, `lean2`, `lean5`, three `clean`. Walk owed: `docs/walk-train14.md`. Smoke 8880 · CSH 1628 · C# code lines 68,465. Last: `31-feefix` · `31-train14` · `30-scanfix`.

@@ -92,7 +92,7 @@ namespace SPIXI
             {
                 if (!fm.localSender)
                 {
-                    string? full = SContacts.receivedMediaPathOfPublic(fm);
+                    string? full = SContacts.receivedMediaPathOf(fm);
                     return full != null && File.Exists(full) && fileMatches(fm, full) ? full : null;   // not the later file of another sender under the same name
                 }
                 // our own sent file: the absolute path the picker gave C# (a bare name is the legacy rebuild of a
@@ -135,7 +135,7 @@ namespace SPIXI
                     pathCase = FileRowRules.CasePending;
                     return "";
                 }
-                /* The remaining cost, COMPLETE rows only: localPathOf = one File.Exists (sent) or SContacts.receivedMediaPathOfPublic
+                /* The remaining cost, COMPLETE rows only: localPathOf = one File.Exists (sent) or SContacts.receivedMediaPathOf
                  * + File.Exists + fileMatches (received; a stat, and a size read) — a few stats per complete file row, the
                  * same check the chat-info scan already makes per item. */
                 pathCase = FileRowRules.localPathCase(fm.filePath, localPathOf(fm) != null, cacheDirOnce.Value);

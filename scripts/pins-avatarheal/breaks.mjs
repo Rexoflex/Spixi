@@ -18,7 +18,7 @@ const h = (...n) => n.map((x) => 'AvatarHealTests.ah_' + x), m = (...n) => n.map
 const WHO = 'who_is_asked', PACE = 'one_contact_in_a_pass_and_not_too_soon', NET = 'not_before_the_connection', AGAIN = 'goes_on_after_a_new_start', WIPE = 'a_wipe_in_the_middle_has_the_last_word', EMPTY = 'an_empty_list_does_not_end_the_round',
   OWN = 'no_own_picture', ANSWER = 'the_own_picture_only_after_an_answer', THERE = 'a_picture_that_is_there_is_asked_for_again_only_by_the_round', DAY = 'one_question_a_day', BOTH = 'the_round_and_the_chat_ask_together_one_time', GONE = 'a_contact_who_is_gone', LONG = 'a_round_that_takes_longer_than_a_day_asks_each_contact_one_time', OTHER = 'another_account_begins', TWO = 'two_at_one_time_ask_one_time', SWITCH = 'the_switch_and_its_row', ORD = 'no_restore_no_message';
 const csh = (id, file, why, find, replace, red) => ({ id, kind: 'csh', file, why, find, replace, red });
-const SHOWN = ['a_name_stays_an_address_is_no_name', 'a_notice_names_the_contact_by_his_own_address', 'a_question_and_the_line_of_a_group'].map((x) => 'ScanfixTests.sf_' + x);   // the same rule, with its callers
+const SHOWN = ['a_name_stays_an_address_is_no_name', 'a_notice_names_the_contact_by_his_own_address', 'a_question_and_the_line_of_a_group', 'a_text_with_signs'].map((x) => 'ScanfixTests.sf_' + x);   // the same rule, with its callers
 const pin = (id, file, why, find, replace, red) => ({ id, kind: 'pins', file, why, find, replace, red });
 
 const BREAKS = [
@@ -61,8 +61,8 @@ const BREAKS = [
   /* the name */
   csh('m1', NR, 'an address is a name', 'return address ? "" : name;', 'return name;', [...m('an_address_is_no_name', 'the_lengths', 'only_in_a_private_group'), ...SHOWN]),
   csh('m2', NR, 'a long word of other signs is an address', ' && word.All(Base58.Contains)', '', [...m('a_name_stays'), SHOWN[0]]),
-  csh('m3', NR, 'a short word is an address', 'Shortest = 45', 'Shortest = 20', [...m('a_name_stays', 'the_lengths'), ...SHOWN.slice(0, 2)]),
-  csh('m4', NR, 'an address of 48 characters is a name', 'Shortest = 45', 'Shortest = 49', m('the_lengths')),
+  csh('m3', NR, 'a short word is an address', 'Shortest = 40', 'Shortest = 20', [...m('a_name_stays', 'the_lengths'), ...SHOWN.slice(0, 2), SHOWN[3]]),
+  csh('m4', NR, 'an address of 48 characters is a name', 'Shortest = 40', 'Shortest = 49', [...m('the_lengths'), SHOWN[3]]),
   csh('m5', NR, 'a bot room loses names', 'privateGroup ? shown(name) : name ?? ""', 'shown(name)', m('only_in_a_private_group')),
   /* the places in the app */
   pin('p1', LP, 'a restore leaves no mark', '                SAvatarHeal.restored();\n', '', { h1: ['mark', 'others'] }),

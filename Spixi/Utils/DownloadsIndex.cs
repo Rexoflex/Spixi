@@ -111,7 +111,7 @@ namespace SPIXI
                         {
                             continue;
                         }
-                        string? full = SContacts.receivedMediaPathOfPublic(fm);
+                        string? full = SContacts.receivedMediaPathOf(fm);
                         if (full == null)
                         {
                             continue;
@@ -145,19 +145,12 @@ namespace SPIXI
         /** The sender of the file at `full` (C#-resolved path), from the last build; null = none. */
         public static DownloadSource? sourceOf(string full)
         {
-            if (string.IsNullOrEmpty(full))
-            {
-                return null;
-            }
-            string n;
-            try { n = norm(full); } catch (Exception) { return null; }
-            DownloadSource? hit;
+            Dictionary<string, DownloadSource> snap;
             lock (indexLock)
             {
-                hit = byPath.TryGetValue(n, out DownloadSource? s) ? s : null;
+                snap = byPath;
             }
-            // The file there must STILL be the one that the message wrote: a delete and a new download of the same name use the path again.
-            return hit != null && FileMatch.matches(hit.message, full) ? hit : null;
+            return sourceIn(snap, full);
         }
 
         /** The two pushes with the senders, from ONE state of the index, so that names and pictures cannot come from two builds. Off the UI thread
@@ -220,6 +213,7 @@ namespace SPIXI
             string n;
             try { n = norm(full); } catch (Exception) { return null; }
             DownloadSource? hit = snap.TryGetValue(n, out DownloadSource? s) ? s : null;
+            // The file there must STILL be the one that the message wrote: a delete and a new download of the same name use the path again.
             return hit != null && FileMatch.matches(hit.message, full) ? hit : null;
         }
     }

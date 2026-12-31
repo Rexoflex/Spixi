@@ -1615,3 +1615,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3573 | 🟡 `Node.startBlockTime` belongs to one start height and is 0 for another one; its day stands on our own note. |
 | #3574 | `selectTab` of the home page refuses a tab without a view. |
 | #3575 | The review. |
+
+### Double blocks outside the chat became one (`lean3`, 2026-12-31, #3591–#3593, no lesson, no packet) — in force after the merge
+| # | Rule |
+|---|---|
+| #3591 | One function each for: the file name of a download word, Back of the Downloads page, the sender and the path of a received file, a dropped photo tile, the header picture of an open chat, one row of the chats list, the Android insets. The behaviour is the same. |
+| #3592 | A text with signs counts as an address only with digits in two places (and a small and a capital letter); the lower limit is 40 in the pages and in C#. |
+| #3593 | The review. |

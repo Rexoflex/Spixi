@@ -136,12 +136,6 @@ namespace SPIXI
         // The same value as a hex string (the value of the last applyPageSurfaceColor pass).
         private string pageSurfaceColorString = ThemeManager.getSurfaceColorString();
 
-        // The surface colour of a shell, by the name of its file.
-        private static Color surfaceColorFor(string html_file_name)
-        {
-            return Color.FromArgb(surfaceColorStringFor(html_file_name));
-        }
-
         /* The page's surface colour for the theme of NOW. pageSurfaceColorString holds the value of the last
          * applyPageSurfaceColor pass and can be one theme behind; a painter of the system bars reads this instead. */
         protected string liveSurfaceColorString()

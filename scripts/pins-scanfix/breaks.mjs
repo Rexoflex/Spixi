@@ -10,11 +10,14 @@ import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const AV = 'src/components/avatar.js', C = 'src/components/', CHAT = 'src/shells/chat.html', HOME = 'src/shells/home.html', RULE = 'Spixi/Utils/MemberNameRule.cs';
 const b = (pin) => (id, file, find, to, ...red) => ({ id, pin, file, find, to, red }), n = b('a-names'), s = b('b-small'), c = b('c-cs'), r = b('csh');
-const A = 'sf_a_name_stays_an_address_is_no_name', NOTICE = 'sf_a_notice_names_the_contact_by_his_own_address', ASK = 'sf_a_question_and_the_line_of_a_group', READ = 'sf_a_picked_file_is_read_whole';
+const A = 'sf_a_name_stays_an_address_is_no_name', SIGNS = 'sf_a_text_with_signs', NOTICE = 'sf_a_notice_names_the_contact_by_his_own_address', ASK = 'sf_a_question_and_the_line_of_a_group', READ = 'sf_a_picked_file_is_read_whole';
 const BREAKS = [
   n('no-shape', AV, "seen === address || shaped ? '' : n;", "seen === address ? '' : n;", 'N1', 'N2', 'N4', 'N5'),
   n('no-mark-in-front', AV, '(isAddressShaped(word) || isPseudoAddressNick(word))', 'isAddressShaped(word)', 'N1'),
   n('a-mail-address-is-a-name', AV, '(word === seen || ', '(true || ', 'N1'),
+  n('one-number-is-enough', AV, '/\\d\\D+\\d/.test(word)', '/\\d/.test(word)', 'N1'),
+  n('no-small-letter', AV, '/[a-z]/.test(word) && ', '', 'N1'),
+  n('no-capital-letter', AV, ' && /[A-Z]/.test(word)', '', 'N1'),
   n('unseen-characters', AV, "seen.replace(SIGNS_RE, '').trim();", 'seen;', 'N1', 'N5'),
   n('nothing-to-see', AV, "const seen = n.replace(UNSEEN_RE, '').trim(),", 'const seen = n.trim(),', 'N1', 'N5'),
   n('words-after-a-request', C + 'wallet-receive.js', ".join(contactDisplayName(targets[0]))", '.join(targets[0].name || targets[0].address)', 'N4'),
@@ -51,9 +54,14 @@ const BREAKS = [
   c('payment-question', 'Spixi/Utils/SPayments.cs', 'displayName(MemberNameRule.shown(f.nickname))', 'displayName(f.nickname)', 'C1'),
   c('mini-app-payment', 'Spixi/Pages/MiniApps/MiniAppPage.xaml.cs', 'MemberNameRule.shown(friend?.nickname)', '(friend?.nickname ?? "")', 'C1'),
   c('downloads', 'Spixi/Utils/DownloadsIndex.cs', 'nick == "" || MemberNameRule.shown(nick) != "" ? nick : ', 'nick != "" ? nick : ', 'C1'),
-  r('cs-signs', RULE, '.Where(r => Rune.IsLetterOrDigit(r) || Rune.IsNumber(r) || isPlainBlank(r))).Trim();', ').Trim();', A, NOTICE, ASK),
-  r('cs-a-mail-address', RULE, '(word == seen || ', '(true || ', A),
-  r('cs-nothing-to-see', RULE, 'if (name == null || name.EnumerateRunes().All(isUnseen)) return "";', 'if (name == null) return "";', A),
+  r('cs-signs', RULE, '.Where(r => Rune.IsLetterOrDigit(r) || Rune.IsNumber(r) || isPlainBlank(r))).Trim();', ').Trim();', A, SIGNS, NOTICE, ASK),
+  r('cs-a-mail-address', RULE, '(word == seen || ', '(true || ', A, SIGNS),
+  r('cs-one-number-is-enough', RULE, 'Regex.IsMatch(word, "[0-9][^0-9]+[0-9]")', 'word.Any(char.IsAsciiDigit)', SIGNS),
+  r('cs-no-small-letter', RULE, ' && word.Any(char.IsAsciiLetterLower)', '', SIGNS),
+  r('cs-no-capital-letter', RULE, ' && word.Any(char.IsAsciiLetterUpper)', '', SIGNS),
+  r('cs-another-limit', RULE, 'Shortest = 40;', 'Shortest = 45;', SIGNS, 'mn_the_lengths'),
+  r('cs-nothing-to-see', RULE, 'if (seen == "") return "";', '', A),
+  r('cs-a-narrow-blank-is-nothing', RULE, 'isUnseen(Rune r) => ', 'isUnseen(Rune r) => Rune.IsWhiteSpace(r) && !isPlainBlank(r) || ', SIGNS),
   r('cs-fillers', RULE, ' or 0x3164', '', A, NOTICE, ASK),
   r('cs-notice', 'Spixi/Meta/SNotificationPrefs.cs', 'if (name == address || MemberNameRule.shown(name) == "")', 'if (name == address)', NOTICE),
   r('cs-notice-other-address', 'Spixi/Meta/SNotificationPrefs.cs', 'return truncateMiddle(address);', 'return truncateMiddle(name);', NOTICE),

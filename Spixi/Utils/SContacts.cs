@@ -300,14 +300,9 @@ namespace SPIXI
             }
         }
 
-        /// <summary>receivedMediaPathOf for SharedItems (chat info) and for the sender match of Downloads: one rule, one home.</summary>
-        internal static string? receivedMediaPathOfPublic(FriendMessage fm)
-        {
-            return receivedMediaPathOf(fm);
-        }
-
-        /// <summary>The Downloads-root path a received file transfer row resolves to, or null.</summary>
-        private static string? receivedMediaPathOf(FriendMessage fm)
+        /// <summary>The Downloads-root path a received file transfer row resolves to, or null. SharedItems (chat info) and the sender match of
+        /// Downloads ask it too: one rule, one home.</summary>
+        internal static string? receivedMediaPathOf(FriendMessage fm)
         {
             if (fm == null || fm.type != FriendMessageType.fileHeader || fm.localSender || !fm.completed || string.IsNullOrEmpty(fm.filePath))
             {

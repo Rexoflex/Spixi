@@ -595,9 +595,9 @@ namespace SPIXI
                             byte[] resized_avatar = SFilePicker.ResizeImage(spixi_message.data, 128, 128, 100);
                             FriendList.setAvatar(sender_address, spixi_message.data, resized_avatar, group_sender_address);
                             UIHelpers.shouldRefreshContacts = true;
-                            // An open chat shows the picture in its header: push it again. This is the 1:1 chat; the group is below. The
-                            // picture of a member is not the header.
-                            if (group_sender_address == null && friend != null)
+                            // An open chat shows the picture in its header: push it again, for a 1:1 chat and for a private group (its
+                            // picture is from the owner: see above). The picture of a member of a bot room is not the header.
+                            if (friend != null && (group_sender_address == null || friend.type == FriendType.Group))
                             {
                                 Friend changed = friend;
                                 MainThread.BeginInvokeOnMainThread(() =>
@@ -609,22 +609,6 @@ namespace SPIXI
                                     catch (Exception e)
                                     {
                                         Logging.warn("avatar re-push failed: " + e.GetType().Name);
-                                    }
-                                });
-                            }
-                            else if (friend != null && friend.type == FriendType.Group)
-                            {
-                                // the same for the picture of a private group (it is from the owner: see above)
-                                Friend changedGroup = friend;
-                                MainThread.BeginInvokeOnMainThread(() =>
-                                {
-                                    try
-                                    {
-                                        Utils.getChatPage(changedGroup)?.pushHeaderAvatar();
-                                    }
-                                    catch (Exception e)
-                                    {
-                                        Logging.warn("group avatar re-push failed: " + e.GetType().Name);
                                     }
                                 });
                             }

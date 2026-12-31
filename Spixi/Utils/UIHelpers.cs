@@ -218,13 +218,13 @@ namespace SPIXI
          * when its document was made and would keep the old one. Called by the insets listener on the UI thread, only for a new value. The document
          * of each page in the list has `setInsetTop`, `setInsetBottom` and `setInsetSides` in its head; a mini app is not in the list. The parked
          * Account page is in no list, so it is dropped: it would come back with the old inset, and the next open makes a new one. */
-        public static void pushTopInsetToAllPages(string dip)
+        private static void pushInset(string cmd, params string[] args)
         {
             try
             {
                 foreach (SpixiContentPage page in getLiveShellPages(true))
                 {
-                    try { Utils.sendUiCommand(page, "setInsetTop", dip); }
+                    try { Utils.sendUiCommand(page, cmd, args); }
                     catch (Exception) { }
                 }
             }
@@ -233,43 +233,21 @@ namespace SPIXI
             {
                 SpixiContentPage.disposeParkedOverlay();   // always: the caller has noted the new value and does not push it again
             }
+        }
+
+        public static void pushTopInsetToAllPages(string dip)
+        {
+            pushInset("setInsetTop", dip);
             /* The small call card gets its place from TopInsetDip, and the call page moves with this push: set the place here too, so that the two
              * agree after a rotation. */
             CallPage.relayoutStageForInsets();
         }
 
-        public static void pushBottomInsetToAllPages(string dip)
-        {
-            try
-            {
-                foreach (SpixiContentPage page in getLiveShellPages(true))
-                {
-                    try { Utils.sendUiCommand(page, "setInsetBottom", dip); }
-                    catch (Exception) { }
-                }
-            }
-            catch (Exception) { }
-            finally
-            {
-                SpixiContentPage.disposeParkedOverlay();   // always: the caller has noted the new value and does not push it again
-            }
-        }
+        public static void pushBottomInsetToAllPages(string dip) => pushInset("setInsetBottom", dip);
 
         public static void pushSideInsetsToAllPages(string leftDip, string rightDip)
         {
-            try
-            {
-                foreach (SpixiContentPage page in getLiveShellPages(true))
-                {
-                    try { Utils.sendUiCommand(page, "setInsetSides", leftDip, rightDip); }
-                    catch (Exception) { }
-                }
-            }
-            catch (Exception) { }
-            finally
-            {
-                SpixiContentPage.disposeParkedOverlay();   // always: the caller has noted the new value and does not push it again
-            }
+            pushInset("setInsetSides", leftDip, rightDip);
             CallPage.relayoutStageForInsets();   // the small call card stands beside the side insets
         }
 #endif
@@ -368,41 +346,26 @@ namespace SPIXI
         /** Re-push ONE chats row (typing start / end): a lone addChat when HomePage is the live root, else the flag. */
         /** ⚠ NEVER THROWS: the typing END edge runs on a System.Threading.Timer callback, where an exception is unhandled
          *  and ends the process. Any failure degrades to the flag (the old behaviour); the log line carries the TYPE only. */
-        public static void refreshChatRowLive(Friend friend)
-        {
-            try
-            {
-                HomePage? home = liveHome();
-                if (home != null)
-                {
-                    home.updateChat(friend, true);   // true = a start or an end of "typing…"
-                    return;
-                }
-            }
-            catch (Exception ex)
-            {
-                Logging.warn("refreshChatRowLive: " + ex.GetType().Name);
-            }
-            shouldRefreshContacts = true;
-        }
+        public static void refreshChatRowLive(Friend friend) => rowLive(friend, true, "refreshChatRowLive");   // true = a start or an end of "typing…"
 
         /** Pushes ONE row of the chats list again for a change that is not "typing…" (the unread count at the open of a chat): with the home page on
-         *  top that is the whole change, else the flag is set. refreshChatRow sets the flag in both cases.
-         *  ⚠ NEVER THROWS: any failure sets the flag; the log line has the type only. */
-        public static void pushChatRowLive(Friend friend)
+         *  top that is the whole change, else the flag is set. refreshChatRow sets the flag in both cases. It never throws, as refreshChatRowLive. */
+        public static void pushChatRowLive(Friend friend) => rowLive(friend, false, "pushChatRowLive");
+
+        private static void rowLive(Friend friend, bool typingEdge, string caller)
         {
             try
             {
                 HomePage? home = liveHome();
                 if (home != null)
                 {
-                    home.updateChat(friend, false);   // not a "typing…" change
+                    home.updateChat(friend, typingEdge);
                     return;
                 }
             }
             catch (Exception ex)
             {
-                Logging.warn("pushChatRowLive: " + ex.GetType().Name);
+                Logging.warn(caller + ": " + ex.GetType().Name);
             }
             shouldRefreshContacts = true;
         }

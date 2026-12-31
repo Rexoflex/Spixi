@@ -25312,6 +25312,7 @@ console.log('#713–#721: the walk fixes');
      && /is SpixiContentPage topShell && topShell\.routeShellBack\(\)\)\s*\{\s*return true;\s*\}/.test(hp)
      && hp.indexOf('topShell.routeShellBack()') < hp.indexOf('SpixiContentPage.closeTopOverlay(true)')
      && /public override bool routeShellBack\(\)[\s\S]{0,300}?Utils\.sendUiCommand\(this, "downloadsBack"\);/.test(nc(rdF('Spixi/Pages/Downloads/DownloadsPage.xaml.cs')))
+     && /protected override bool OnBackButtonPressed\(\)\s*\{\s*if \(routeShellBack\(\)\)\s*\{\s*return true;\s*\}\s*onBack\(\);/.test(nc(rdF('Spixi/Pages/Downloads/DownloadsPage.xaml.cs')))
      && /public override bool routeShellBack\(\)[\s\S]{0,300}?Utils\.sendUiCommand\(this, "appDetailsBack"\);/.test(nc(rdF('Spixi/Pages/MiniApps/AppDetailsPage.xaml.cs'))),
     '★★ #715: HomePage asks the top overlay to route its own shell back BEFORE closeTopOverlay — Downloads and App details answer through ONE virtual, so a confirm dialog closes instead of the page (Session F\'s routes lived in OnBackButtonPressed, which an overlay never receives on mobile)');
   /* #716 — the GIF keyboard finds the chat OVERLAY */
@@ -35824,8 +35825,9 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
      && /Utils\.sendUiCommand\(this, "setInsetBottom",\s*MainActivity\.BottomInsetDip\.ToString/.test(scp),
     '★ AND-45: a mini-app page keeps NATIVE bottom padding — and since #926 native SIDE padding (third-party content is told nothing); a generated page gets setInsetBottom on every chrome pass beside setInsetTop');
   const uih = rdCs('Spixi/Utils/UIHelpers.cs');
-  ok(/public static void pushBottomInsetToAllPages\(string dip\)/.test(uih) && /getLiveShellPages\(true\)/.test(uih.slice(uih.indexOf('pushBottomInsetToAllPages'), uih.indexOf('pushBottomInsetToAllPages') + 900))
-     && /sendUiCommand\(page, "setInsetBottom", dip\)/.test(uih),
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  ok(/public static void pushBottomInsetToAllPages\(string dip\) => pushInset\("setInsetBottom", dip\);/.test(uih) && /getLiveShellPages\(true\)/.test(pushInset)
+     && /sendUiCommand\(page, cmd, args\)/.test(pushInset),
     '★ AND-45: the live push walks the ONE enumerator (#421 getLiveShellPages(true)) — no second list of surfaces to drift');
   const mapp = rdCs('Spixi/Platforms/Android/MainApplication.cs');
   ok(/GetIdentifier\("config_navBarInteractionMode", "integer", "android"\)/.test(mapp)
@@ -36767,7 +36769,8 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
      over every shell, no list, and a comment cannot satisfy it (#771) */
   const uih = stripCode(rdR('Spixi/Utils/UIHelpers.cs'));
   const pushFn = (/public static void pushSideInsetsToAllPages\(string leftDip, string rightDip\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
-  const pushName = (/Utils\.sendUiCommand\(page, "([A-Za-z]+)", leftDip, rightDip\);/.exec(pushFn) || [])[1];
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';   // the one loop of the three pushes
+  const pushName = /Utils\.sendUiCommand\(page, cmd, args\);/.test(pushInset) ? (/pushInset\("([A-Za-z]+)", leftDip, rightDip\);/.exec(pushFn) || [])[1] : undefined;
   const headFails = [];
   for (const f of shells) {
     const raw = rdR('src/shells/' + f);
@@ -36787,9 +36790,9 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
       if (!(carried && pushed && refused)) headFails.push(f + ': carried=' + carried + ' pushed=' + pushed + ' refused=' + refused);
     } catch (e) { headFails.push(f + ': ' + e.message); }
   }
-  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('pushSideInsetsToAllPages')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushSideInsetsToAllPages'));
+  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('private static void pushInset(')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushSideInsetsToAllPages'));
   const insideFence = fenceOpen >= 0 && fenceClose > 0 && uih.slice(fenceOpen, fenceClose).includes('pushSideInsetsToAllPages') && !/#endif|#else|#elif/.test(uih.slice(fenceOpen, fenceClose));   // #926 NIT-12: an #else branch is outside the fence too
-  ok(pushName === 'setInsetSides' && /getLiveShellPages\(true\)/.test(pushFn) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushFn) && insideFence && shells.length >= 18 && headFails.length === 0,
+  ok(pushName === 'setInsetSides' && /getLiveShellPages\(true\)/.test(pushInset) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushInset) && insideFence && shells.length >= 18 && headFails.length === 0,
     '★★ #922 ② EXECUTED: C# pushes `' + pushName + '` (read from UIHelpers, inside ONE #if ANDROID fence with no #endif between, over getLiveShellPages, and drops the PARKED Account so it cannot re-present with a stale inset — r-review MAJOR-2) and EVERY shell head (' + (shells.length - headFails.length) + '/' + shells.length + ') run in jsdom with substituted carriers writes 48/0 into --android-inset-left/right, accepts a live push of 12.5/7 and refuses x/1e9 (fails: ' + (headFails.join(' · ') || 'none') + ')');
   /* ③ the C# publish: seeded carriers + the listener publishes sysInsets.Left/Right ÷ density
      live; the latch keeps a keyboard frame from re-pushing an unchanged pair (r-review NIT-9) */
@@ -36799,7 +36802,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const ma = stripCode(rdR('Spixi/Platforms/Android/MainActivity.cs'));
   const listener = (/public WindowInsetsCompat\? OnApplyWindowInsets\(View\? v, WindowInsetsCompat\? insets\)\s*\{([\s\S]*?)\n        \}/.exec(ma) || [])[1] || '';
   const pubBody = (/internal static void publishSideInsets\(double leftDip, double rightDip, bool pushLive\)\s*\{([\s\S]*?)\n    \}/.exec(ma) || [])[1] || '';
-  const bottomPush = (/public static void pushBottomInsetToAllPages\(string dip\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  const bottomPush = /public static void pushBottomInsetToAllPages\(string dip\) => pushInset\("setInsetBottom", dip\);/.test(uih) ? pushInset : '';
   ok(seedL && seedRt && seedP && platNames.includes('android') && platNames.includes('ios') && platNames.includes('windows') && platNames.includes('maccatalyst')
      && /publishSideInsets\(Math\.Max\(sysInsets\.Left, cutLeft\) \/ density, Math\.Max\(sysInsets\.Right, cutRight\) \/ density, true\);/.test(listener)   // #926 ⑤: max(bar, cutout)
      && /SpixiLocalization\.addCustomString\("AndroidInsetLeft", l\);/.test(pubBody) && /SpixiLocalization\.addCustomString\("AndroidInsetRight", r\);/.test(pubBody) && /UIHelpers\.pushSideInsetsToAllPages\(l, r\);/.test(pubBody)
@@ -36920,8 +36923,9 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const listener = (/public WindowInsetsCompat\? OnApplyWindowInsets\(View\? v, WindowInsetsCompat\? insets\)\s*\{([\s\S]*?)\n        \}/.exec(ma) || [])[1] || '';
   const pubTop = (/internal static void publishTopInset\(double dip, bool pushLive\)\s*\{([\s\S]*?)\n    \}/.exec(ma) || [])[1] || '';
   const pushTop = (/public static void pushTopInsetToAllPages\(string dip\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
-  const pushName = (/Utils\.sendUiCommand\(page, "([A-Za-z]+)", dip\);/.exec(pushTop) || [])[1];
-  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('pushTopInsetToAllPages')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushTopInsetToAllPages'));
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  const pushName = /Utils\.sendUiCommand\(page, cmd, args\);/.test(pushInset) ? (/pushInset\("([A-Za-z]+)", dip\);/.exec(pushTop) || [])[1] : undefined;
+  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('private static void pushInset(')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushTopInsetToAllPages'));
   const insideFence = fenceOpen >= 0 && fenceClose > 0 && !uih.slice(fenceOpen, fenceClose).includes('#endif');
   /* every publishTopInset call site says whether it is live: the listener YES, the boot estimate NO */
   const callSites = [...(ma + '\n' + mapp).matchAll(/publishTopInset\(([^;]*)\);/g)].map((m) => m[1]);
@@ -36929,7 +36933,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
      && /SpixiLocalization\.addCustomString\("AndroidInsetTop", v\);/.test(pubTop) && pubTop.indexOf('addCustomString("AndroidInsetTop"') < pubTop.indexOf('pushTopInsetToAllPages')
      && /if \(pushLive && v != lastTopPublished\)\s*\{\s*lastTopPublished = v;\s*UIHelpers\.pushTopInsetToAllPages\(v\);/.test(pubTop) && /else if \(!pushLive\)\s*\{\s*lastTopPublished = v;/.test(pubTop)
      && /if \(dip < 0 \|\| double\.IsNaN\(dip\) \|\| double\.IsInfinity\(dip\)\)/.test(pubTop)
-     && pushName === 'setInsetTop' && /getLiveShellPages\(true\)/.test(pushTop) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushTop) && insideFence
+     && pushName === 'setInsetTop' && /getLiveShellPages\(true\)/.test(pushInset) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushInset) && insideFence
      && callSites.length === 2 && callSites.some((c) => /, true$/.test(c)) && callSites.some((c) => /, false/.test(c)),
     '★ #924 ①: the insets listener publishes sysInsets.Top ÷ density LIVE, the carrier is written BEFORE the push, the push fires only on a CHANGED value (latched both ways), refuses negative/NaN, goes through getLiveShellPages inside the ANDROID fence under the name `' + pushName + '` and drops the parked Account; the two call sites are the listener (live) and the boot estimate (carrier only): ' + callSites.map((c) => c.replace(/\s+/g, ' ')).join(' · '));
   /* ② the handler EVERY shell head defines is executed: the pushed value lands in --android-inset-top,
@@ -36977,10 +36981,13 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
     '★ #926 ② (MINOR-3): the LIVE LOCK joins the push-only (includeModal) list beside the staging slot and the call surface — a rotation with the lock up left lock.html on the portrait top inset and a 0 bottom');
   /* ③ NIT-9 + MINOR-4: every inset push enumerates inside try and disposes the parked Account in
      finally; the top push re-asserts the call stage, whose native height carries TopInsetDip */
-  const pushes = ['pushTopInsetToAllPages', 'pushBottomInsetToAllPages', 'pushSideInsetsToAllPages'].map((n) => ({ n, body: (new RegExp('public static void ' + n + '\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n        \\}')).exec(uih)?.[1] || '' }));
-  const shaped = pushes.filter((p) => /try\s*\{\s*foreach \(SpixiContentPage page in getLiveShellPages\(true\)\)/.test(p.body) && /finally\s*\{\s*SpixiContentPage\.disposeParkedOverlay\(\);/.test(p.body));
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  const oneLoop = /try\s*\{\s*foreach \(SpixiContentPage page in getLiveShellPages\(true\)\)/.test(pushInset) && /finally\s*\{\s*SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushInset);
+  const pushes = [['pushTopInsetToAllPages', 'setInsetTop'], ['pushBottomInsetToAllPages', 'setInsetBottom'], ['pushSideInsetsToAllPages', 'setInsetSides']].map(([n, cmd]) => ({ n, cmd, body: (new RegExp('public static void ' + n + '\\([^)]*\\)(?:\\s*\\{([\\s\\S]*?)\\n        \\}| => ([^;]*;))')).exec(uih)?.slice(1).join('') || '' }));
+  const shaped = pushes.filter((p) => oneLoop && p.body.includes('pushInset("' + p.cmd + '", ') && !/getLiveShellPages/.test(p.body));
   const topBody = pushes[0].body;
-  ok(shaped.length === 3 && /CallPage\.relayoutStageForInsets\(\);/.test(topBody) && topBody.indexOf('CallPage.relayoutStageForInsets') > topBody.indexOf('finally')
+  ok(shaped.length === 3 && /CallPage\.relayoutStageForInsets\(\);/.test(topBody) && topBody.indexOf('CallPage.relayoutStageForInsets') > topBody.indexOf('pushInset(')
+     && /pushInset\([^;]*\);\s*CallPage\.relayoutStageForInsets\(\);/.test(pushes[2].body)   // the sides too
      && /public static void relayoutStageForInsets\(\)\s*\{\s*applyStageLayout\(\);\s*\}/.test(cp) && /topInset = Spixi\.MainActivity\.TopInsetDip;/.test(cp),
     '★ #926 ③ (NIT-9 · MINOR-4): all three inset pushes (' + shaped.map((p) => p.n).join(', ') + ') enumerate inside try and drop the parked Account in FINALLY (the latch already holds the value — a throw must not strand a stale inset), and the top push re-asserts the in-call stage (the #1074 card, placed below TopInsetDip) after the documents got theirs');
   /* ④ MINOR-5 · MINOR-6: the chrome pass pushes the sides; a mini-app is natively padded on all four edges */
@@ -37428,7 +37435,7 @@ for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./p
   const purge = methodAD(scAD, 'public static int purgeFiles(List<string> paths, Address? owner)');
   {
     const rawRead = methodAD(scAD, 'private static List<FriendMessage> readMessagesRaw(string path, ReadStatus? status)');   /* ★ S9 #46 r2 m2 re-base: the reader body moved to the overload that records an incomplete read (the 1-arg form only forwards) */
-    const pathOf = methodAD(scAD, 'private static string? receivedMediaPathOf(FriendMessage fm)');
+    const pathOf = methodAD(scAD, 'internal static string? receivedMediaPathOf(FriendMessage fm)');
     ok(collect.length > 0 && rawRead.length > 0 && pathOf.length > 0
        && /fm\.type != FriendMessageType\.fileHeader \|\| fm\.localSender \|\| !fm\.completed/.test(pathOf)
        && /TransferManager\.isInsideDownloadsRoot\(fm\.filePath\)/.test(pathOf) && /TransferManager\.isInsideDownloadsRoot\(rerooted\)/.test(pathOf)
@@ -41433,12 +41440,12 @@ console.log('#1101–#1107 — session 1');
         && /jpeg\.Length <= ThumbMaxBytes/.test(si)
         && (si.match(/File\.ReadAllBytes\(/g) || []).length === 1 && /if \(mime != null && fi\.Length <= ThumbMaxBytes\)\s*\{\s*return "data:" \+ mime \+ ";base64," \+ Convert\.ToBase64String\(File\.ReadAllBytes\(path\)\);/.test(si)   /* (#46 r1 M8) the whole-file read only ≤ 64 KB */   /* G-6b re-base: as-is ≤ 64 KB, else a bounded thumbnail ≤ 64 KB, a 40 MB source cap */
         && /if \(thumbs >= ThumbMaxCount \|\| tries >= ThumbMaxCount \|\| thumbBytes >= ThumbTotalMax\)/.test(si),   /* G-6b re-base (#46 r1 A5): + the try count */
-      pathRule: /if \(!fm\.localSender\)\s*\{\s*string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(si),
+      pathRule: /if \(!fm\.localSender\)\s*\{\s*string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(si),
       linkIndex: /x\.id\.Equals\(id, StringComparison\.OrdinalIgnoreCase\) && x\.n == n/.test(resolveFn),
       neverSerialized: /\[JsonIgnore\] public string\? path = null;/.test(si) && /\[JsonIgnore\] public string\? url = null;/.test(si)
         && /new object\?\[\] \{ x\.id, x\.n, x\.kind, x\.label, x\.size, x\.ts, x\.local \? 1 : 0, x\.thumb, x\.received \? 1 : 0 \}/.test(si),   /* ★ #1166 V-3 re-base: + field 9 `received` (1/0), APPENDED — a bool, never a path (#1154) */
       resolveOwnScan: /if \(id\.Length == 0 \|\| !id\.All\(Uri\.IsHexDigit\)\)/.test(si) && /lastScan\.TryGetValue\(friend\.walletAddress\.ToString\(\), out List<SharedItem>\? items\)/.test(si),
-      vettedPath: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(si) && /if \(Path\.IsPathRooted\(fm\.filePath\) && File\.Exists\(fm\.filePath\)\)\s*\{\s*return fm\.filePath;\s*\}/.test(si) && /string\? rerooted = SPIXI\.PhotoRules\.rerootSent\(fm\.filePath, Path\.Combine\(SPIXI\.Meta\.Config\.spixiUserFolder, SPIXI\.PhotoRules\.SentFolderName\)\);\s*return rerooted != null && File\.Exists\(rerooted\) \? rerooted : null;/.test(si),   /* ★ S9 #46 r3 re-base: a sent path that no longer exists re-roots ONLY into today's Sent folder (rerootSent: a sent-copy leaf in a folder named Sent) — still a C#-resolved existing path */
+      vettedPath: /string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(si) && /if \(Path\.IsPathRooted\(fm\.filePath\) && File\.Exists\(fm\.filePath\)\)\s*\{\s*return fm\.filePath;\s*\}/.test(si) && /string\? rerooted = SPIXI\.PhotoRules\.rerootSent\(fm\.filePath, Path\.Combine\(SPIXI\.Meta\.Config\.spixiUserFolder, SPIXI\.PhotoRules\.SentFolderName\)\);\s*return rerooted != null && File\.Exists\(rerooted\) \? rerooted : null;/.test(si),   /* ★ S9 #46 r3 re-base: a sent path that no longer exists re-roots ONLY into today's Sent folder (rerootSent: a sent-copy leaf in a folder named Sent) — still a C#-resolved existing path */
       noCoreCacheReplace: /IxianHandler\.localStorage\.readLastMessages\(friend, channel, 0, ScanCap\)/.test(si) && !/getMessages\(channel, /.test(si),
       thumbsSmallLocal: /public const long ThumbMaxBytes = 64 \* 1024;/.test(si) && /byte\[\]\? jpeg = Spixi\.SThumbnail\.makeJpeg\(fi\.FullName, ThumbPx\);/.test(si)   /* G-6b re-base: small files as is, bigger ones a bounded-decode thumbnail */ && !/http|WebClient|HttpClient|Download/i.test(si.slice(thumbAt, chansAt)) && !/HttpClient|WebClient|WebRequest/.test(si),
       logsCountsOnly: logs.length > 0 && logs.every((l) => !/label|url|path|name|walletAddress|address/i.test(l.replace(/"[^"]*"/g, ''))),
@@ -41579,7 +41586,7 @@ console.log('#1101–#1107 — session 1');
       sizeArg: /Utils\.sendUiCommand\(this, "addFile", Path\.GetFileName\(f\.path\), f\.ctime\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\), f\.size\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\)\);/.test(load),
       phase2Off: /System\.Threading\.Tasks\.Task\.Run\(\(\) =>\s*\{\s*try\s*\{\s*if \(DownloadsIndex\.build\(\) == null\)\s*\{\s*return;/.test(load),   /* (#46 r2 R2-10) a superseded build pushes nothing */
       anchors: load.length > 100 && show.length > 100,
-      neverByName: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
+      neverByName: /string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
         && /if \(fm == null \|\| fm\.id == null \|\| fm\.localSender \|\| fm\.type != FriendMessageType\.fileHeader \|\| string\.IsNullOrEmpty\(fm\.message\)\)\s*\{\s*continue;/.test(di),   /* (#46 r1 C5) RECEIVED file messages only */
       noAddress: /new string\[\] \{ Path\.GetFileName\(p\), s\.label, s\.key \}/.test(di) && /string key = "s" \+/.test(di)
         && /label = nick == "" \|\| MemberNameRule\.shown\(nick\) != "" \? nick : AddAgainRules\.shortAddress\(f\.walletAddress\.ToString\(\)\);/.test(di),   /* a name, else the short form of the address, never the whole one */
@@ -42212,7 +42219,7 @@ console.log('#1101–#1107 — session 1');
     const r = {
       helper: /public void pushHeaderAvatar\(\)\s*\{[\s\S]*?Utils\.sendUiCommand\(this, "setAvatar", Utils\.imageToDataUri\(chat_avatar\)\);\s*\}/.test(sc),
       load: /Utils\.sendUiCommand\(this, "onChatScreenReady", friend\.walletAddress\.ToString\(\)\);\s*pushHeaderAvatar\(\);/.test(onLoad) && (sc.match(/"setAvatar"/g) || []).length === 1,
-      repush: /if \(group_sender_address == null && friend != null\)\s*\{\s*Friend changed = friend;\s*MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*try\s*\{\s*Utils\.getChatPage\(changed\)\?\.pushHeaderAvatar\(\);/.test(av)
+      repush: /if \(friend != null && \(group_sender_address == null \|\| friend\.type == FriendType\.Group\)\)\s*\{\s*Friend changed = friend;\s*MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*try\s*\{\s*Utils\.getChatPage\(changed\)\?\.pushHeaderAvatar\(\);/.test(av)
         && av.indexOf('FriendList.setAvatar(') < av.indexOf('pushHeaderAvatar'),
       noPathLog: !/Logging\.\w+\([^;]*avatar_path|Logging\.\w+\([^;]*e\.Message/.test(av),
     };

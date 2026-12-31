@@ -207,28 +207,6 @@ namespace SPIXI
             // Deprecated due to WPF, use onLoad
         }
 
-        // The name of a download comes from a PEER, and Open / Delete must act on exactly the file that the
-        // page showed. The page encodes the name with encodeURIComponent, and it is decoded here ONE time,
-        // from the RAW url, with Uri.UnescapeDataString (%xx only). The decoded url of onNavigating is only
-        // the fallback, for a platform that gives no raw prefix (HttpUtility.UrlDecode is FORM decoding: a
-        // '+' becomes a space). resolveDownloadPath still tests the result.
-        // SettingsPage.downloadNameFromUrl is the same.
-        private static string downloadNameFromUrl(string raw_url, string decoded_url, string prefix)
-        {
-            if (raw_url != null && raw_url.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                try
-                {
-                    return Uri.UnescapeDataString(raw_url.Substring(prefix.Length));
-                }
-                catch (Exception ex)
-                {
-                    Logging.warn("Could not unescape a download file name: " + ex.GetType().Name);   // the type only: the message can carry the name
-                }
-            }
-            return decoded_url.Substring(prefix.Length);
-        }
-
         private void loadFiles()
         {
             Utils.sendUiCommand(this, "clearFiles");
@@ -287,7 +265,7 @@ namespace SPIXI
         }
 
         /* HomePage asks this BEFORE closeTopOverlay: on a phone this page is an overlay of HomePage and never
-         * gets OnBackButtonPressed itself. The same test as in OnBackButtonPressed. */
+         * gets OnBackButtonPressed itself. A document that is not loaded yet must not take Back. */
         public override bool routeShellBack()
         {
             if (shellOverlayOpen && pageLoaded)
@@ -300,11 +278,9 @@ namespace SPIXI
 
         protected override bool OnBackButtonPressed()
         {
-            // An open dialog of the page takes Back before the page pops (the test of routeShellBack). A
-            // document that is not loaded yet must not take Back.
-            if (shellOverlayOpen && pageLoaded)
+            // an open dialog of the page takes Back before the page pops
+            if (routeShellBack())
             {
-                Utils.sendUiCommand(this, "downloadsBack");
                 return true;
             }
             onBack();

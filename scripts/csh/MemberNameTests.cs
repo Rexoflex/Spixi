@@ -28,7 +28,7 @@ public class MemberNameTests
     [TestMethod]
     public void mn_the_lengths()
     {
-        foreach (var (n, is_) in new[] { (44, false), (45, true), (48, true), (66, true), (200, true) }) Assert.AreEqual(is_, MemberNameRule.shown(new string('4', n)) == "", n + " characters");
+        foreach (var (n, is_) in new[] { (39, false), (40, true), (48, true), (66, true), (200, true) }) Assert.AreEqual(is_, MemberNameRule.shown(new string('4', n)) == "", n + " characters");
     }
 
     [TestMethod]

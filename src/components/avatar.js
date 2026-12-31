@@ -142,12 +142,13 @@ const SIGNS_RE = /[^\p{L}\p{N} \u00A0\u3000]/gu;
 /** THE rule for the shown name of a contact: the name as it is, or '' when it may not stand as one. No name: nothing to see, the
  *  contact's own address, or a text in the shape of an address (it would show another person's address as this contact's). Unseen
  *  characters, blanks at the ends and signs do not hide the shape; a word beside it does ("Mia" and an address), and a plain blank
- *  inside. A text with signs needs a digit, a small and a capital letter too: a mail address or a name with hyphens stays a name.
- *  With '' the caller shows the contact's own address, cut in the middle. MemberNameRule.shown is the same rule in C#. */
+ *  inside. A text with signs needs a small and a capital letter too, and digits in two places (letters between them): a mail address
+ *  or a name with hyphens that has no digit, or one number, stays a name.
+ *  With '' the caller shows the contact's own address, cut in the middle. MemberNameRule.shown is the same rule in C#, with the same limit. */
 export function realNick(name, address = '') {
   const n = String(name == null ? '' : name);
   const seen = n.replace(UNSEEN_RE, '').trim(), word = seen.replace(SIGNS_RE, '').trim();
-  const shaped = (isAddressShaped(word) || isPseudoAddressNick(word)) && (word === seen || /\d/.test(word) && /[a-z]/.test(word) && /[A-Z]/.test(word));
+  const shaped = (isAddressShaped(word) || isPseudoAddressNick(word)) && (word === seen || /\d\D+\d/.test(word) && /[a-z]/.test(word) && /[A-Z]/.test(word));
   return !seen || seen === address || shaped ? '' : n;
 }
 

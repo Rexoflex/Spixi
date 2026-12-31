@@ -4,7 +4,7 @@
 export const PAGE_STYLES = {
   'home.html': ['soft-sheet'],
   'contact_details.html': ['soft-sheet'],
-  'settings.html': ['soft-sheet'],
+  'settings.html': ['empty-state', 'soft-sheet'],
   'wallet_sent.html': ['soft-sheet'],
 };
 

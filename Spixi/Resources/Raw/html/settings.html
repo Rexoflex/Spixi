@@ -7168,6 +7168,91 @@ button.c-round:active { filter: brightness(0.88); }
 .c-addr-sheet .c-addr-sheet__explain--safe .c-addr-sheet__info { color: var(--text-neutral-02); font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm); text-align: center; }
 
 </style><!-- ★ Batch E (d) (#557): openAddressSheet (.c-addr-sheet / __qrcard) — unstyled here without it (the toast.css lesson) -->
+<style data-src="../styles/components/empty-state.css">
+/* c-empty-state: a drawing, a headline, a line and a button, for every empty list. The drawing has a size
+   between two limits, so that it neither fills a small phone nor gets lost in a wide pane. Desktop has its own
+   sizes by :root[data-desktop], never by a viewport query. */
+
+.c-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--spacing-8);
+  padding: var(--spacing-32) var(--spacing-24) var(--spacing-48);
+  margin-inline: auto;
+  /* The block stands at the top of its page, and it decides that itself: the auto margin takes the free space
+     before the justify-content of the page can share it out. So the drawing is at the same place on every page,
+     also in a list that centres its content. In a page that is not a flex column the margin is 0. */
+  margin-block-end: auto;
+  max-width: 360px;                 /* measure: the supporting line stays 2–3 lines */
+}
+
+/* in-list variant (rendered inside a scroller that already has its own padding) */
+.c-empty-state[data-compact] { padding-block: var(--spacing-16) var(--spacing-24); }
+
+/* —— illustration —————————————————————————————————————————————————————— */
+.c-empty-state__illo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(140px, 46vw, 220px);
+  aspect-ratio: 1 / 1;
+  margin-block-end: var(--spacing-8);
+  color: var(--icon-neutral-02);
+}
+.c-empty-state[data-compact] .c-empty-state__illo { width: clamp(120px, 38vw, 180px); }
+
+.c-empty-state__illo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* asset missing / blocked → the token-styled glyph tile (never an empty hole) */
+.c-empty-state__illo[data-placeholder] {
+  width: 96px;
+  height: 96px;
+  aspect-ratio: auto;
+  border-radius: var(--radius-24);
+  background: var(--surface-neutral-02);
+}
+
+/* —— copy ——————————————————————————————————————————————————————————————— */
+.c-empty-state__title {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-heading-xs);
+  line-height: var(--line-height-heading-xs);
+  letter-spacing: var(--tracking-heading-xs);
+  color: var(--text-neutral-01);
+  text-wrap: balance;
+}
+
+.c-empty-state__body {
+  margin: 0;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  letter-spacing: var(--tracking-body-md);
+  color: var(--text-neutral-02);
+}
+
+/* —— CTAs ——————————————————————————————————————————————————————————————— */
+.c-empty-state__action { margin-block-start: var(--spacing-16); }
+/* The second, quieter button stands close below the first, because both answer the same question. A text button
+   has its own padding, so the gap is small. */
+.c-empty-state__action--secondary { margin-block-start: var(--spacing-4); }
+
+/* A desktop pane is lower and wider, so there is less air and the block does not scroll. */
+:root[data-desktop] .c-empty-state { padding-block: var(--spacing-24) var(--spacing-32); }
+:root[data-desktop] .c-empty-state__illo { width: clamp(132px, 22vw, 200px); }
+
+</style>
 <style data-src="../styles/components/soft-sheet.css">
 /* The look of the address sheet, the details of a payment and "Missing a payment?" (soft-sheet.js), and the page of the
    declined requests. All of it hangs on `c-sheet--soft`: how a sheet moves, closes, rises for the keyboard and becomes a
@@ -7320,6 +7405,16 @@ button.c-round:active { filter: brightness(0.88); }
   color: var(--text-neutral-02);
 }
 .c-addr__safe svg { flex: none; color: var(--text-success); }
+
+/* —— the page "Declined requests" —— */
+.c-settings__ignored { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-20); overflow: hidden; }
+.c-settings__ignored-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; padding: var(--spacing-12) var(--spacing-16); }
+.c-settings__ignored-row + .c-settings__ignored-row { border-block-start: var(--outline-width-1) solid var(--outline-neutral-01); }
+.c-settings__ignored-addr { flex: 1 1 9ch; white-space: normal; font-family: var(--font-mono); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); direction: ltr; text-align: start; }
+@media (max-width: 360px) { .c-settings__ignored-addr { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); } }   /* two lines, broken at the dots */
+/* the button looks 32px; its touch area is 44px */
+.c-settings__ignored-row .c-button { position: relative; }
+.c-settings__ignored-row .c-button::after { content: ''; position: absolute; inset: -7px -4px; }
 
 </style>
 <style>

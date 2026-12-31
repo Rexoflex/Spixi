@@ -5018,6 +5018,16 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 .c-addr__safe svg { flex: none; color: var(--text-success); }
 
+/* —— the page "Declined requests" —— */
+.c-settings__ignored { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-20); overflow: hidden; }
+.c-settings__ignored-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; padding: var(--spacing-12) var(--spacing-16); }
+.c-settings__ignored-row + .c-settings__ignored-row { border-block-start: var(--outline-width-1) solid var(--outline-neutral-01); }
+.c-settings__ignored-addr { flex: 1 1 9ch; white-space: normal; font-family: var(--font-mono); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); direction: ltr; text-align: start; }
+@media (max-width: 360px) { .c-settings__ignored-addr { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); } }   /* two lines, broken at the dots */
+/* the button looks 32px; its touch area is 44px */
+.c-settings__ignored-row .c-button { position: relative; }
+.c-settings__ignored-row .c-button::after { content: ''; position: absolute; inset: -7px -4px; }
+
 </style>
 
 <style>

@@ -31,6 +31,7 @@ import { createFlag } from './flags.js';
 import { createAvatar, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading } from './button.js';
 import { createTopbar } from './topbar.js';
+import { createEmptyState } from './empty-state.js';
 import { createBadge } from './badge.js';
 // ★ Batch E (d) (#557): createQrSvg + overlayId left with the inline QR reveal —
 // the hub renders no code of its own now; openAddressSheet owns the surface
@@ -38,6 +39,7 @@ import { createModal, openModal } from './modal.js';
 import { setOverlayOpts, dismissOverlay } from './overlay.js';
 import { openAddressSheet } from './wallet-receive.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
+import { cutAtDots } from './soft-sheet.js';
 
 export const THEME_OPTIONS = [           // legacy enum ThemeAppearance (ThemeManager.cs:9)
   { value: 0, key: 'themeSystem', label: 'System' },
@@ -1251,12 +1253,10 @@ export function settingsConfirm({ title, bodyText, confirmLabel, host, strings =
 }
 
 /**
- * ★ #978 (#970) — the DECLINED REQUESTS sublevel: one row per address the user declined, each
- * with an Unblock button. The addresses come from SettingsPage's own `setIgnoredRequests` push
- * (C# SRequestIgnore), never from a peer, and are rendered as TEXT (textContent) in the #211
- * truncation canon — the full address rides the row's accessible name only. Unblock is
- * fire-and-forget intent (`onUnblock(address)` → `ixian:unignore:`); C# re-pushes the list,
- * which is the authority, so the row leaves when the list says so, not optimistically.
+ * The page "Declined requests": the people whose contact requests the user declined, each with "Allow again", or the shared
+ * empty state. The addresses come from C# (setIgnoredRequests), never from a contact, and stand as text, cut in the middle;
+ * the whole address is in the name of the button. The tap is an intent (`onUnblock(address)`); the row goes when C# pushes
+ * the new list.
  */
 export function createSettingsIgnored({
   addresses = [], onUnblock, onBack, strings = getStrings(),
@@ -1268,40 +1268,31 @@ export function createSettingsIgnored({
   body.className = 'c-settings__body u-scroll';
   el.append(body);
 
-  const note = document.createElement('p');
-  note.className = 'c-settings__ignored-note';
-  note.textContent = strings.declinedRequestsNote
-    || 'A request from these addresses is ignored when it is sent again. They are not told. Unblock to receive their requests again.';
-  body.append(note);
-
   const list = (addresses || []).filter((a) => typeof a === 'string' && a.trim());
   if (!list.length) {
-    const empty = document.createElement('p');
-    empty.className = 'c-settings__ignored-empty';
-    empty.textContent = strings.declinedRequestsEmpty || 'You have not declined any requests.';
-    body.append(empty);
+    body.append(createEmptyState({
+      illustration: 'declinedEmpty',
+      title: strings.declinedEmptyTitle || 'No declined requests',
+      body: strings.declinedEmptyBody || 'When you decline a contact request, it appears here. You can allow that person again at any time.',
+    }));
     return el;
   }
 
-  const wrap = document.createElement('div');
-  wrap.className = 'c-settings__groupwrap';
-  const card = document.createElement('div');
-  card.className = 'c-settings__group';
-  wrap.append(card);
-  list.forEach((address) => {
-    const section = document.createElement('div');
-    section.className = 'c-settings__section';
-    const row = document.createElement('div');
-    row.className = 'c-settings__row c-settings__row--static c-settings__ignored-row';
+  const note = document.createElement('p');
+  note.className = 'c-settings__ignored-note';
+  note.textContent = strings.declinedNote || 'New requests from these people are ignored. They are not told.';
+  const card = document.createElement('ul');
+  card.className = 'c-settings__group c-settings__ignored';
+  const again = strings.allowAgain || 'Allow again';
+  for (const address of list) {
+    const row = document.createElement('li');
+    row.className = 'c-settings__ignored-row';
     row.dataset.address = address;
-    const who = document.createElement('span');
-    who.className = 'c-settings__row-label';
     const name = document.createElement('span');
     name.className = 'c-settings__ignored-addr';
-    name.textContent = truncateAddressMiddle(address, 9, 6);
-    who.append(createAvatar({ name: address, address, size: 32 }), name);
-    const btn = createButton({ label: strings.unblock || 'Unblock', size: 32, type: 'outline' });
-    btn.setAttribute('aria-label', (strings.unblock || 'Unblock') + ' ' + address);
+    name.append(...cutAtDots(truncateAddressMiddle(address, 9, 6)));
+    const btn = createButton({ label: again, size: 32, type: 'outline' });
+    btn.setAttribute('aria-label', again + ' ' + address);
     let sent = false;
     btn.addEventListener('click', () => {
       if (sent || !onUnblock) return;
@@ -1309,11 +1300,10 @@ export function createSettingsIgnored({
       setLoading(btn, true);
       try { onUnblock(address); } catch { sent = false; setLoading(btn, false); }
     });
-    row.append(who, btn);
-    section.append(row);
-    card.append(section);
-  });
-  body.append(wrap);
+    row.append(createAvatar({ name: address, address, size: 40 }), name, btn);
+    card.append(row);
+  }
+  body.append(note, card);
   return el;
 }
 

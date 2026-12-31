@@ -37802,8 +37802,7 @@ console.log('Office fix round (#974–#981)');
     'outline-card-sent': ['rgba(33, 96, 194, 0.18)', 'rgba(118, 157, 255, 0.22)'],
     'surface-medallion': ['var(--surface-action-tonal-default)', 'rgba(118, 157, 255, 0.14)'],
     'icon-medallion': ['var(--icon-action-default)', '#9DB8FF'],
-    /* ★ #993 (the adversarial review of #989): M1 the Details divider, m1 the selected sent card's edge */
-    'outline-card-divider': ['var(--outline-neutral-01)', 'var(--outline-on-card)'],
+    /* ★ #993 (the adversarial review of #989): the selected sent card's edge */
     'outline-card-sent-selected': ['rgba(33, 96, 194, 0.45)', 'rgba(118, 157, 255, 0.55)'],   // ★ #1003: light's edge rises on the selection wash too
   };
   /* ★ #993 review (pin hole, mutation-proven): "later in source order" alone passed a dark value moved into the
@@ -37819,7 +37818,7 @@ console.log('Office fix round (#974–#981)');
     && /\[data-theme="dark"\]$/.test(blockSel(d[1].at)) && blockSel(d[0].at) === ':root'
     && extra.every((x) => /\[data-chat-(ground|sent)=/.test(blockSel(x.at)))); });
   ok(bad.length === 0,
-    '★★ #989 (+ #993 review): nine semantic tokens, each declared exactly TWICE — light in a plain :root block, dark in the [data-theme="dark"] block — the LIGHT value first (= today\'s look: transparent edges, the white sent card with #265\'s 2px outgoing border, the action-tonal medallion) and the DARK value LATER in source order, so it actually wins on [data-theme="dark"]. Failing: ' + JSON.stringify(bad.map((b) => b[0])));
+    '★★ #989 (+ #993 review): eight semantic tokens, each declared exactly TWICE — light in a plain :root block, dark in the [data-theme="dark"] block — the LIGHT value first (= today\'s look: transparent edges, the white sent card with #265\'s 2px outgoing border, the action-tonal medallion) and the DARK value LATER in source order, so it actually wins on [data-theme="dark"]. Failing: ' + JSON.stringify(bad.map((b) => b[0])));
   /* ★ S19 F10 (#1371) RE-BASE: every DARK canvas now carries its OWN received bubble (a literal per canvas rule, like its sent
      colour), so the LAST declaration is a canvas's. The rule this pins still holds where it applies: the dark BLOCK's own value is the
      ramp (ink-750, no literal) and every later declaration sits in a [data-chat-ground=…] block (7: Mist root+tiles, Iris, Meadow,
@@ -39456,7 +39455,6 @@ console.log('★★ #1028+ — the overnight finalization');
       '--surface-notice-card': 'the secure-notice card on the chat canvas — never inside a sheet (re-based by S20 R, #1379 G: ink-800 now, under the pill + the Mist bubble on the darker grounds)',
       '--text-neutral-inverse-02': 'ink on an INVERSE (light) chip — no fill on the sheet',
       '--icon-neutral-inverse-02': 'ink on an INVERSE (light) chip — no fill on the sheet',
-      '--disc-neutral-bg': 'no component consumer (tokens only)',
     };
     const equal = Object.keys(themeVars.dark).filter((k) => !/^--(neutral|ink|grey|primary|red|green|orange|blue|accent|error|success|warning|info)-\d+$/.test(k) && resolveTok('dark', k) === sheetDark);
     const unhandled = equal.filter((k) => !remapped.has(k) && !ALLOW[k]);

@@ -1,4 +1,9 @@
 /* The names and the addresses of the pins. NOT a pin module. The addresses are made up: the shape of an address, no account. */
+import { readFileSync } from 'node:fs';
+/* the texts with signs stand one time, in the test of the C# rule: both rules run on the same ones */
+const CS = readFileSync(new URL('../csh/ScanfixTests.cs', import.meta.url), 'utf8');
+const listOf = (name) => [...new RegExp(name + ' =\\s*\\{([\\s\\S]*?)\\n    \\};').exec(CS)[1].matchAll(/^\s*("(?:[^"\\]|\\u[0-9A-F]{4})*"),$/gm)].map((m) => JSON.parse(m[1]));
+export const SIGNED_NAMES = listOf('SIGNED_NAMES'), SIGNED_ADDRESSES = listOf('SIGNED_ADDRESSES');
 export const A48 = '1BvNvvJTfDNhx8pDJfTZFjSVLnwFsWtWCH4bDZLRoMFtxSJR', A49 = '16LUmwUnU9M4Wn92nrvCStj83LDCRwvAaSio6Xtb3yvqqqCCz', A65 = '4rNvvJTfDNhx8pDJfTZFjSVLnwFsWtWCH4bDZLRoMFtxSJRfnKZqfg5Q8V5YqWzLm';
 export const OWN = '3MWWFvdqDrTDwBFYzpaVCbVuQvQStCM7tRNkpdkZFFNP5UEtQBqV7ydVctCSXvWzS';
 /* a name that a person can have: nothing about it changes, in no place */

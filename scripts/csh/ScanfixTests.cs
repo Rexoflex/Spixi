@@ -17,6 +17,41 @@ public class ScanfixTests
     private static readonly string[] ADDRESSES = { V0, V2, "x" + V2, " " + V0 + " ", V2.Substring(0, 20) + "\u200B" + V2.Substring(20), "\u202E" + V0 + "\u202C", V2 + "\uFE0F", V0.Substring(0, 9) + "\u00AD" + V0.Substring(9), "\U000E0041" + V2, "\u3164" + V2, V2 + ".", "\"" + V0 + "\"", "🦊" + V2, V2.Substring(0, 30) + "\uE000" + V2.Substring(30), V2.Substring(0, 6) + "\u0301" + V2.Substring(6), V2.Substring(0, 30) + "\u200A" + V2.Substring(30), V2 + "abcdefg", OWN };
     private static readonly string[] NAMES = { "Mia", "Žiga Čuček", "Дмитрий", "王小明", "محمد علي", "\u200Fשרה", "🦊", "👨‍👩‍👧", "❤️", "4711", "DJ 4711", "SuperNiceNickname2fromMeAgain5", "Anna Maria Johanna van der Westhuizen 123", "a_name_with_forty_eight_signs_and_no_blank_in_it_", "Mia " + V0, " Bob ", "johannes.sebastian.baumgartner@universitaet-frankfurt.de", "Anna-Katharina-Johanna-Sophie-Margarethe-Brandt-Baumgartner" };
 
+    // the texts of BOTH rules: scripts/pins-scanfix/names.mjs reads these two lists from here (one text in double quotes on each line; the only escape is \uXXXX), so realNick of the pages runs on the same ones
+    private static readonly string[] SIGNED_NAMES =
+    {
+        "Johannes.Sebastian.Baumgartner7@universitaet-frankfurt.test",
+        "Anna-Katharina-Johanna-Sophie-Margarethe-Brandt-1987",
+        "Margarethe-Johanna-Brandt-Baumgartner-1987-Bern",
+        "1FC-Bayern-Muenchen-Fan-aus-Rosenheim-und-Traunstein",
+        "Anna.Katharina.Margarethe.Brandt.Baumgartner.24-12-1987",
+        "ANNA-MARTHA-BRANDT-4-BAUMGARTNER-7-MARGARETHE-SCHUBERT",
+        "anna.katharina.brandt4@baumgartner7.margarethe-schubert.test",
+        "Kn1ghtPfTheEastAndTheWestAndTheSouth9ab",
+        "Kn1ghtPfTheEastAndTheWestAndTheSouth9ab.",
+        "Anna\u2009Katharina\u2009Johanna\u2009Brandt\u2009Baumgartner\u2009Schubert\u20097",
+        "Anna\u202FKatharina\u202FJohanna\u202FBrandt\u202FBaumgartner\u202FBern",
+    };
+    // the shape of an address; the last three are what a person can write too: with signs and digits in two places the rule cannot tell them apart
+    private static readonly string[] SIGNED_ADDRESSES =
+    {
+        "4rNvvJTfDNhx8pDJfTZFjSVLnwFsWtWCH4bDZLRoMFtxSJRfnKZqfg5Q8V5YqWzLm.",
+        "(16LUmwUnU9M4Wn92nrvCStj83LDCRwvAaSio6Xtb3yvqqqCCz)",
+        "16LUmwUnU-9M4Wn92nrv-CStj83LDCR-wvAaSio6Xtb-3yvqqqCCz",
+        "16LUmwUnU\u20099M4Wn92nrvCStj83LDCR\u202FwvAaSio6Xtb3yvqqqCCz\u2003",
+        "16LUmwUnU\u20289M4Wn92nrvCStj83LDCRwvAaSio6Xtb3yvqqqCCz",
+        "Kn1ghtPfTheEastAndTheWestAndTheSouth9abc",
+        "Kn1ghtPfTheEastAndTheWestAndTheSouth9abc.",
+        "Johannes4.Sebastian.Baumgartner7@universitaet-frankfurt.test",
+    };
+
+    [TestMethod]
+    public void sf_a_text_with_signs()
+    {
+        foreach (string n in SIGNED_NAMES) Assert.AreEqual(n, MemberNameRule.shown(n), n);
+        foreach (string a in SIGNED_ADDRESSES) Assert.AreEqual("", MemberNameRule.shown(a), a);
+    }
+
     [TestMethod]
     public void sf_a_name_stays_an_address_is_no_name()
     {

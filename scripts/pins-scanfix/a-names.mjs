@@ -1,17 +1,17 @@
 /* The shown name of a contact: one rule, realNick (src/components/avatar.js), at each place. The BUILT pages in jsdom. Breaks: breaks.mjs.
  *   N1 the rule: a name that a person can have comes back as it is (letters of many scripts, long, digits, emoji, 39 and 40 characters); no name is an address of 48, 49 or 65 characters, with a mark in front, behind blanks and
- *      unseen characters, the contact's own address, and a text with nothing to see · N2 a contact that calls himself by the address of somebody else: each place shows the short form of HIS address, or a word that names
+ *      unseen characters, the contact's own address, and a text with nothing to see; the texts with signs are the two lists of the C# test (names.mjs) · N2 a contact that calls himself by the address of somebody else: each place shows the short form of HIS address, or a word that names
  *      nobody, and no place holds a part of the other address · N3 the name "Mia Novak" stands at each place · N4 the address of somebody else, typed in a search of contacts, finds him alone; the words after a request that was sent name him
  *   N5 the payment of a contact with no name, or with a text that may not stand as one, keeps his address; two contacts with that text: neither; the payment of a stranger keeps the stranger's
  * LIMITS: the places are the list of places.mjs: a new place is not seen until it stands there; N6 looks in the source for the old test by hand (`x.name !== x.address`) and sees that form only. A name with one part that looks like an
  * address ("Mia 4rNv…") is a name. The same markup for each normal name as in another tree: compare.mjs, by hand. */
 import { openPlaces } from './places.mjs';
-import { NORMAL, NO_NAME, OWN, A48, A65 } from './names.mjs';
+import { NORMAL, NO_NAME, SIGNED_NAMES, SIGNED_ADDRESSES, OWN, A48, A65 } from './names.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, readdirSync, join, sleep } = h, J = JSON.stringify;
   const row = (id, words, bad) => ok(!bad.length, 'scanfix (' + id + '): ' + words + (bad.length ? ' — ' + J(bad).slice(0, 900) : ''));
   const p = await openPlaces(h), S = p.home.W.Spixi, d = p.home.d;
-  row('N1', 'a name stays as it is, an address is no name', [...NORMAL.filter((n) => S.realNick(n, OWN) !== n), ...NO_NAME.filter((n) => S.realNick(n, OWN) !== ''), ...(S.realNick('room7', 'room7') === '' ? [] : ['the own id']), ...(NORMAL.some((n) => n.length === 39) && NORMAL.some((n) => n.length === 40) ? [] : ['the table'])]);
+  row('N1', 'a name stays as it is, an address is no name', [...[...NORMAL, ...SIGNED_NAMES].filter((n) => S.realNick(n, OWN) !== n), ...[...NO_NAME, ...SIGNED_ADDRESSES].filter((n) => S.realNick(n, OWN) !== ''), ...(SIGNED_NAMES.length === 11 && SIGNED_ADDRESSES.length === 8 ? [] : ['the lists of the C# test']), ...(S.realNick('room7', 'room7') === '' ? [] : ['the own id']), ...(NORMAL.some((n) => n.length === 39) && NORMAL.some((n) => n.length === 40) ? [] : ['the table'])]);
   {
     const bad = [], NOBODY = { 'send, review name': 'Address', 'known contact': 'This address is already in your contacts.View contact', 'chats list, a room': 'Trip', 'chats list, a reaction': 'Reacted', 'wallet row': 'Address', 'wallet sheet, head': 'Received' };
     for (const [name, from, to] of [[A65, A65.slice(0, 6), A65.slice(-6)], [A48.slice(0, 7) + '\u200B' + A48.slice(7), A48.slice(0, 6), A48.slice(-6)]]) {

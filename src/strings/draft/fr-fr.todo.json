@@ -7,8 +7,6 @@
   "handshakeReady": "",
   "notifications": "Notifications",
   "ok": "OK",
-  "receivedFromLabel": "Received from",
-  "sentToLabel": "Sent to",
   "source": "Source: ",
   "version": "Version"
 }

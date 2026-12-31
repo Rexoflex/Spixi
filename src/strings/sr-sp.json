@@ -38,10 +38,11 @@
   "addMiniApp": "Nova aplikacija",
   "addPhoto": "Dodaj fotografiju",
   "addPhotos": "Dodaj fotografije",
+  "addrLine": "Neka neko skenira kod ili podelite svoju adresu. Tada može da vas doda ili da vam pošalje IXI.",
+  "addrLinePeer": "Skenirajte kod ili kopirajte adresu da biste poslali IXI.",
+  "addrSafe": "Bezbedno je podeliti je. Ne otvara vaš novčanik.",
   "address": "Adresa",
   "addressAnyAmount": "QR za bilo koji iznos",
-  "addressInfoBody": "Ovo je vaša adresa na Ixian mreži. Podelite je ili pustite nekoga da skenira kod, pa vas može dodati kao kontakt ili vam poslati IXI.",
-  "addressInfoSafety": "Deljenje je bezbedno: nikome ne daje pristup vašem novčaniku.",
   "addressInfoTitle": "Vaša Ixian adresa",
   "addressNoteDevice": "Vaša Spixi adresa se pravi na ovom uređaju.",
   "addressNotePhone": "Vaša Spixi adresa se pravi na ovom telefonu.",
@@ -762,7 +763,6 @@
   "paymentFailed": "Uplata neuspešna",
   "payments": "Uplate",
   "paymentsCannotUndo": "Uplate se ne mogu poništiti.",
-  "peerAddressBody": "Ovo je adresa ovog kontakta na Ixian mreži. Skenirajte kod ili kopirajte adresu da biste poslali IXI.",
   "peerAddressTitle": "Ixian adresa",
   "peerQrLabel": "QR kod: Ixian adresa ovog kontakta",
   "pending": "NA ČEKANJU",
@@ -965,7 +965,6 @@
   "settingsEmptyHint": "Izaberite podešavanje sa leve strane",
   "settingsSaved": "Podešavanja sačuvana",
   "share": "Podeli",
-  "shareAddress": "Podeli adresu",
   "shareHint": "Podelite ovaj link sa bilo kim. Mogu dodati aplikaciju u Spixi pomoću njega.",
   "sharedCopyFailed": "Kopiranje nije uspelo",
   "sharedDeleteLocal": "Izbriši sa ovog uređaja",
@@ -1158,6 +1157,5 @@
   "youAreOwner": "Vi ste vlasnik",
   "youDeclinedCall": "Odbili ste",
   "youJoinedApp": "Pridružili ste se ovoj aplikaciji",
-  "youRequested": "Zatražili ste",
-  "yourAddress": "Vaša adresa"
+  "youRequested": "Zatražili ste"
 }

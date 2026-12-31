@@ -59,6 +59,7 @@ const FILES = [
   'src/components/txlist-item.js',
   'src/components/overlay.js',
   'src/components/sheet.js',
+  'src/components/soft-sheet.js',   // the look of the address sheet and the payment sheets: after sheet.js, before wallet-shell and wallet-receive
   'src/components/modal.js',
   'src/components/unfold.js',       // a part that opens in its place (no imports): before every component that has one
   'src/components/desktop-anchors.js', // Batch C (#256 M6): desktop overlay anchoring (no imports — pure DOM)

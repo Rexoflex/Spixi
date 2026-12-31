@@ -1,7 +1,5 @@
 {
   "backupInsideAvatar": "Avatar",
   "handshakeReady": "",
-  "ok": "OK",
-  "receivedFromLabel": "Received from",
-  "sentToLabel": "Sent to"
+  "ok": "OK"
 }

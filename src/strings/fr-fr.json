@@ -38,10 +38,11 @@
   "addMiniApp": "Nouvelle application",
   "addPhoto": "Ajouter une photo",
   "addPhotos": "Ajouter des photos",
+  "addrLine": "Laissez quelqu’un scanner le code ou partagez votre adresse. On pourra alors vous ajouter ou vous envoyer des IXI.",
+  "addrLinePeer": "Scannez le code ou copiez l’adresse pour envoyer des IXI.",
+  "addrSafe": "Vous pouvez la partager sans risque. Elle n’ouvre pas votre portefeuille.",
   "address": "Adresse",
   "addressAnyAmount": "QR pour tout montant",
-  "addressInfoBody": "Il s’agit de votre adresse sur le réseau Ixian. Partagez-la, ou laissez quelqu’un scanner le code, et il pourra vous ajouter comme contact ou vous envoyer des IXI.",
-  "addressInfoSafety": "La partager est sans risque : cela ne donne jamais accès à votre portefeuille.",
   "addressInfoTitle": "Votre adresse Ixian",
   "addressNoteDevice": "Votre adresse Spixi est créée sur cet appareil.",
   "addressNotePhone": "Votre adresse Spixi est créée sur ce téléphone.",
@@ -762,7 +763,6 @@
   "paymentFailed": "Échec du paiement",
   "payments": "Paiements",
   "paymentsCannotUndo": "Les paiements sont irréversibles.",
-  "peerAddressBody": "Voici l’adresse de ce contact sur le réseau Ixian. Scannez le code ou copiez l’adresse pour envoyer des IXI.",
   "peerAddressTitle": "Adresse Ixian",
   "peerQrLabel": "Code QR : adresse Ixian de ce contact",
   "pending": "EN ATTENTE",
@@ -965,7 +965,6 @@
   "settingsEmptyHint": "Choisissez un réglage à gauche",
   "settingsSaved": "Réglages enregistrés",
   "share": "Partager",
-  "shareAddress": "Partager l'adresse",
   "shareHint": "Partagez ce lien avec n'importe qui. Il pourra ajouter l'app dans Spixi à partir de ce lien.",
   "sharedCopyFailed": "Copie impossible",
   "sharedDeleteLocal": "Supprimer de cet appareil",
@@ -1158,6 +1157,5 @@
   "youAreOwner": "Vous êtes le propriétaire",
   "youDeclinedCall": "Vous avez refusé",
   "youJoinedApp": "Vous avez rejoint cette app",
-  "youRequested": "Vous avez demandé",
-  "yourAddress": "Votre adresse"
+  "youRequested": "Vous avez demandé"
 }

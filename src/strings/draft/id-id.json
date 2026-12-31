@@ -14,8 +14,6 @@
   "addLead": "Tambahkan mini app dari tautan, kode QR, atau file.",
   "addMethods": "Cara menambahkan mini app",
   "addPhoto": "Tambahkan foto",
-  "addressInfoBody": "Ini adalah alamat Anda di jaringan Ixian. Bagikan, atau biarkan orang lain memindai kodenya, lalu mereka bisa menambahkan Anda sebagai kontak atau mengirim IXI.",
-  "addressInfoSafety": "Membagikannya aman: ini tidak pernah memberi siapa pun akses ke dompet Anda.",
   "addressInfoTitle": "Alamat Ixian Anda",
   "addressOnly": "Kontak alamat saja",
   "admin": "Admin",
@@ -569,7 +567,6 @@
   "setGroupPhoto": "Atur foto grup",
   "settingsEmptyHint": "Pilih pengaturan di sebelah kiri",
   "settingsSaved": "Pengaturan disimpan",
-  "shareAddress": "Bagikan alamat",
   "shareHint": "Bagikan tautan ini kepada siapa saja. Mereka dapat menambahkan aplikasinya di Spixi dari tautan itu.",
   "sharedMedia": "Media bersama",
   "sheet": "Menu",
@@ -673,7 +670,6 @@
   "you": "Anda",
   "youAreOwner": "Anda pemiliknya",
   "youRequested": "Anda meminta",
-  "yourAddress": "Alamat Anda",
   "chatGround": "Kanvas",
   "groundFlat": "Kabut",
   "groundGradient": "Gradien",
@@ -681,7 +677,6 @@
   "loadMediaSub": "Memuat memberi tahu host pengirim bahwa Anda membuka obrolan",
   "spixiAddressSub": "Ini alamat Anda. Ketuk untuk melihat.",
   "peerAddressTitle": "Alamat Ixian",
-  "peerAddressBody": "Ini alamat kontak ini di jaringan Ixian. Pindai kode atau salin alamat untuk mengirim IXI.",
   "peerQrLabel": "Kode QR: alamat Ixian kontak ini",
   "removeContactOpt": "Hapus kontak",
   "removeFailedToast": "Kontak tidak dapat dihapus. Silakan coba lagi.",
@@ -1132,5 +1127,8 @@
   "threadFirst": "Apa selanjutnya?",
   "threadsWhyTitle": "Pisahkan topik",
   "threadsWhyText": "Buat utas tersendiri untuk perjalanan, proyek, atau ide. Obrolan utama Anda tetap rapi.",
-  "chatsEmptyAgents": "Belum ada obrolan agen"
+  "chatsEmptyAgents": "Belum ada obrolan agen",
+  "addrLine": "Biarkan orang lain memindai kodenya, atau bagikan alamat Anda. Lalu mereka bisa menambahkan Anda atau mengirim IXI.",
+  "addrLinePeer": "Pindai kode atau salin alamat untuk mengirim IXI.",
+  "addrSafe": "Aman untuk dibagikan. Alamat ini tidak bisa membuka dompet Anda."
 }

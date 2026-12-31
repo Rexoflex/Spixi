@@ -17,8 +17,7 @@
  * onRequestsSent({ amount, contacts, text }) only on an all-clear run. The shell's verb
  * stays `ixian:sendrequest:<addr>:<amount>`.
  *
- * ★ #527 SUPERSEDES the QR-first default: the QR/address/copy/Share live in
- * `openAddressSheet` (see the block after the component).
+ * The code, the address, Copy and Share are in `openAddressSheet` (after the component).
  *
  * ★ W9 (Damir, Windows F5 2026-08-13): "when I sent a request to someone I still
  * remain in the same screen with input active and I can add more … perhaps we can
@@ -55,7 +54,8 @@ import { getStrings } from './strings-runtime.js';
 import { createButton } from './button.js';
 import { createSearchField } from './search-field.js';
 import { createQrSvg } from './qr.js';                     // #303: setQrValue import dropped — the QR never re-encodes
-import { createSheet, openSheet, closeSheet } from './sheet.js';   // #527: the address moved into a bottom sheet · r2: closeAddressSheet
+import { closeSheet } from './sheet.js';
+import { openSoftSheet, createSheetStatus, sheetPart } from './soft-sheet.js';   // the look of the address sheet
 import { canonicalAmount, groupAmountDisplay, toUnits, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
 import { icon } from './icons.js';
 import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
@@ -481,269 +481,123 @@ function requestUnitsToDecimal(u) {
   return i + (d ? '.' + d : '');
 }
 
-/** ★ #527 — the ONE address surface: QR + full address + honest copy + Share +
- *  the "What is this address?" explainer, in a bottom sheet. The wallet Receive
- *  screen opens it from "Show my address"; the Account screen folds into it at
- *  its batch. Share always carries the BARE address (F3, #301) — the sheet knows
- *  no amount, so the old hide-while-amount rule is structural now. */
-let addrSheetLive = null;                                  // loop fix: a double tap must not stack two sheets
+/* ————————————————————————— the address sheet ————————————————————————— */
 
-/* ★ #591 (Damir 2026-08-26): the CONTACT surface opens this same sheet for someone
- * ELSE's address — "the address can show as sheet, same rules as elsewhere".
- * `subject: 'peer'` is the whole difference, and it is not cosmetic: every line of copy
- * here says "YOUR address", and the safety line — "sharing it is safe, it never gives
- * anyone access to your wallet" — is a claim about the READER's wallet. Pointed at a
- * contact it would be reassurance about the wrong person's money on a surface next to a
- * Pay button. So the peer variant re-words the explainer and DROPS the safety line
- * rather than re-wording it into something true but pointless.
- * `title` lets the caller name whose address it is; everything else is identical, which
- * is the point — one address surface, one set of rules (#527). */
-/* ★★ #1358 (Damir 2026-10-12 14:54, Direction A of the render "Spixi Address Sheet", docs/renders/address-sheet/):
- * the four boxes become ONE identity CARD — a soft band, the avatar + name when the caller knows them (Account), the one-line
- * explainer under it (no box), the QR on its white plate, and the address as ONE start…end group (Damir: "grouped in 1, not
- * many groups like credit cards") with a labelled Copy; Share is the one full-width filled action under the card; the safety
- * line is one quiet line at the foot. Tapping the short address shows it in full (the copy-failure copy says "select the
- * address text instead", which needs the full text on screen). No new string, no new verb; the peer fences are unchanged
- * (no Share, no safety line). `name` / `avatar` are optional: Wallet › Receive and the contact page pass none. */
+let addrSheetLive = null;   // one address sheet at a time
+
+/**
+ * The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
+ *
+ *   subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the app's
+ *             share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
+ *   title   — in place of "Your Ixian address" / "Ixian address"
+ *   name, avatar — whose address it is. Without a name the title is the headline.
+ *   onShare({ address, amount, value }) — none on a computer; Copy then has the whole width
+ * No address: no sheet, and never a code that nobody can use. The code holds no amount.
+ */
 export function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
-  const peer = subject === 'peer';
-  // audit m2 holds for the EXPORT too: no address, no confidently scannable garbage QR
-  if (!String(address).trim()) return null;
-  // loop r1 m9: a sheet torn down WITHOUT dismissOverlay (its screen closed under
-  // it) left the latch set and the button dead for the document's life.
-  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;
+  const full = String(address);
+  if (!full.trim()) return null;
+  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;   // its screen went away with it
   if (addrSheetLive) return addrSheetLive;
-  /* ★ W-c (Damir F5 2026-08-23): the sheet SCROLLS INTERNALLY (max-height in
-     wallet-receive.css — the desktop dialog cut the chip + explainer, and a short
-     phone viewport had no scroll at all), the QR card scales with min(), and the
-     surface got the PREMIUM pass — this is the one address surface (Account reuses
-     it, #527), so it is polished once: QR card → caption → the address chip →
-     Share → the explainer block with its info disc. */
-  const content = document.createElement('div');
-  content.className = 'c-addr-sheet u-scroll';
-  // loop r1 A-8: a capped scroll region must be keyboard-reachable — focusable, named
-  content.tabIndex = 0;
-  content.setAttribute('role', 'group');
-  const sheetTitle = title
-    || (peer ? (strings.peerAddressTitle || 'Ixian address')
-             : (strings.addressInfoTitle || 'Your Ixian address'));
-  content.setAttribute('aria-label', sheetTitle);
-  const qrValue = address + ':ixi';                        // legacy receive format (wallet_request parity)
-  /* ★ #1358: the identity card holds the explainer, the QR and the address; Share and the safety line sit under it */
-  const idCard = document.createElement('div');
-  idCard.className = 'c-addr-sheet__card';
-  const band = document.createElement('div');
-  band.className = 'c-addr-sheet__band';
-  band.setAttribute('aria-hidden', 'true');
-  idCard.append(band);
+
+  const peer = subject === 'peer';
+  const heading = title || (peer ? (strings.peerAddressTitle || 'Ixian address') : (strings.addressInfoTitle || 'Your Ixian address'));
   const who = String(name || '').trim();
+  const qrValue = full + ':ixi';
+
+  const content = sheetPart('div', 'c-addr');
   if (who || avatar) {
-    idCard.dataset.who = '';
-    const av = createAvatar({ src: avatar, name: who, address, size: 64 });
-    av.classList.add('c-addr-sheet__avatar');
-    av.setAttribute('aria-hidden', 'true');
-    const nm = document.createElement('p');
-    nm.className = 'c-addr-sheet__name';
-    nm.textContent = who;
-    idCard.append(av);
-    if (who) idCard.append(nm);
+    const photo = createAvatar({ src: avatar, name: who, address: full, size: 72 });
+    photo.classList.add('c-soft-sheet__photo');
+    photo.setAttribute('aria-hidden', 'true');
+    content.append(photo);
   }
-  content.append(idCard);
+  content.append(sheetPart('h2', 'c-soft-sheet__name', who || heading));
+  if (who) content.append(sheetPart('p', 'c-soft-sheet__sub', heading));
 
-  /* ★★ #589 (Damir F5 2026-08-26) — HIS ORDER, not a re-interview:
-   *   the info block ABOVE the QR · the address row · the safety line BELOW it.
-   * The explainer used to be ONE two-column grid at the foot, so the sentence that
-   * says what the thing on screen IS arrived after the thing itself, and the safety
-   * reassurance sat two blocks away from the address it reassures about. Split into
-   * two blocks that each sit beside what they explain. Both keep the #575
-   * glyph-gutter grammar — one left edge for every line of copy — so the split
-   * costs nothing that round bought. */
-  /* ⚠ `variant` stamps THREE modifier classes, and only two of them carry paint
-     (`__explainicon--safe` = the success tint, `__info--safe` = the stronger ink).
-     `__explain--safe` is deliberately paint-free: it is the semantic hook that says
-     WHICH block this is, and the order pin reads it. Naming all three from one
-     `variant` is what keeps them from drifting apart. */
-  const explainRow = ({ glyph, size, text, variant = '' }) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'c-addr-sheet__explain' + (variant ? ' c-addr-sheet__explain--' + variant : '');
-    const g = document.createElement('span');
-    g.className = 'c-addr-sheet__explainicon' + (variant ? ' c-addr-sheet__explainicon--' + variant : '');
-    g.setAttribute('aria-hidden', 'true');
-    g.append(icon(glyph, { size }));
-    const line = document.createElement('p');
-    line.className = 'c-addr-sheet__info' + (variant ? ' c-addr-sheet__info--' + variant : '');
-    line.textContent = text;
-    wrap.append(g, line);
-    return wrap;
-  };
-
-  idCard.append(explainRow({
-    glyph: 'info-circle', size: 20,
-    text: peer
-      ? (strings.peerAddressBody
-        || 'This is their address on the Ixian network. Scan the code or copy the address to send IXI.')
-      : (strings.addressInfoBody
-        || 'This is your address on the Ixian network. Share it, or let someone scan the code, and they can add you as a contact or send you IXI.'),
-  }));
-
-  const qrWrap = document.createElement('div');
-  qrWrap.className = 'c-addr-sheet__qrwrap';
-  const card = document.createElement('div');
-  card.className = 'c-wallet-receive__qrcard c-addr-sheet__qrcard';   // N86 sizing rules ride along
-  /* ⚠ the LAST "your" in this sheet, and the audit found it: the QR's accessible label
-     is not behind the peer branch by default, so a screen-reader user opening a
-     CONTACT's address heard "QR code: your Ixian address" over someone else's wallet,
-     on a surface reached from a screen with a Pay button. */
-  card.append(createQrSvg(qrValue, {
+  const code = sheetPart('div', 'c-addr__code');
+  code.append(createQrSvg(qrValue, {
     label: peer
       ? (strings.peerQrLabel || 'QR code: this contact’s Ixian address')
       : (strings.qrReceiveLabel || 'QR code: your Ixian address'),
   }));
-  qrWrap.append(card);
-  idCard.append(qrWrap);
-  /* ★ #1358: the caption under the QR is gone — the explainer line under the name already says what the code does */
+  content.append(code);
 
-  /* full address + honest copy morph (#99 chip pattern; audit m1/m6 rules kept) */
-  /* ⚠ review MINOR-6: the retired hub chip announced copy success and failure through
-   * the Account hub's polite live region. Swapping an already-focused button's
-   * aria-label is not a reliable announcement on TalkBack/NVDA/VoiceOver — and the
-   * failure copy tells the user to "select the address text instead", which they can
-   * only act on if they heard it. The sheet carries its own region. */
-  const live = document.createElement('p');
-  live.className = 'c-addr-sheet__live';
-  live.setAttribute('role', 'status');
-  live.setAttribute('aria-live', 'polite');
-  content.append(live);
-
-  const addrRow = document.createElement('div');
-  addrRow.className = 'c-wallet-receive__addr c-addr-sheet__addr';
-  const addrValue = document.createElement('span');
-  addrValue.className = 'c-wallet-receive__addrvalue';
-  addrValue.textContent = address;
-  /* ★ #1358: ONE start…end group (8 + 8). The full value stays in the DOM (screen readers read it; it is what a pin and a
-     selection see); a tap on the short form shows it in full, a second tap folds it again. */
-  const addrS = String(address);
-  const shortBtn = document.createElement('button');
-  shortBtn.type = 'button';
-  shortBtn.className = 'c-addr-sheet__short u-hover';
-  shortBtn.setAttribute('aria-expanded', 'false');
-  shortBtn.setAttribute('aria-label', addrS);
-  shortBtn.textContent = addrS.length > 20 ? addrS.slice(0, 8) + ' … ' + addrS.slice(-8) : addrS;
-  shortBtn.addEventListener('click', () => {
-    const full = !addrRow.hasAttribute('data-full');
-    addrRow.toggleAttribute('data-full', full);
-    shortBtn.setAttribute('aria-expanded', String(full));
-  });
-  addrValue.addEventListener('click', () => {   // the full value folds back on a tap (a selection drag is not a click)
-    if (!addrRow.hasAttribute('data-full') || String(window.getSelection && window.getSelection()).length) return;
-    addrRow.removeAttribute('data-full');
-    shortBtn.setAttribute('aria-expanded', 'false');
-    shortBtn.focus();
-  });
-  const copy = document.createElement('button');
-  copy.type = 'button';
-  copy.className = 'c-wallet-receive__copy';
-  const copyIdle = peer
-    ? (strings.copyAddress || 'Copy address')
-    : (strings.copy || 'Copy') + ', ' + (strings.yourAddress || 'Your address');
-  copy.setAttribute('aria-label', copyIdle);
-  /* ★ #1358: a LABELLED pill ("Copy" → "Copied"), the morph keeps the glyph + the live region */
-  const copyText1 = (t) => { const x = document.createElement('span'); x.className = 'c-addr-sheet__copytext'; x.textContent = t; return x; };
-  copy.classList.add('c-addr-sheet__copy', 'u-hover');
-  copy.append(icon('copy', { size: 18 }), copyText1(strings.copy || 'Copy'));
-  let copyTimer = null;
-  const copyMorph = (glyph, label) => {
-    copy.textContent = '';
-    copy.append(icon(glyph, { size: 18 }), copyText1(glyph === 'check' ? label : (strings.copy || 'Copy')));
-    copy.setAttribute('aria-label', label);
-    live.textContent = label;                            // review MINOR-6: announce it
-    copy.dataset.state = glyph === 'check' ? 'ok' : 'fail';
-    if (copyTimer) clearTimeout(copyTimer);                // overlapping clicks: latest wins (audit m6)
-    copyTimer = setTimeout(() => {
-      copy.textContent = '';
-      copy.append(icon('copy', { size: 18 }), copyText1(strings.copy || 'Copy'));
-      copy.setAttribute('aria-label', copyIdle);
-      delete copy.dataset.state;
-      copyTimer = null;
-    }, 1400);
+  /* The short form is a button that opens the whole address. The whole address is text, not a button, so that it can be
+     selected; a tap on it, without a selection, folds it again. */
+  const short = sheetPart('button', 'c-addr__short', full.length > 20 ? full.slice(0, 8) + ' … ' + full.slice(-8) : full);
+  short.type = 'button';
+  short.setAttribute('aria-label', full);
+  const whole = sheetPart('p', 'c-addr__whole', full);
+  whole.tabIndex = -1;
+  const setWhole = (on) => {
+    const had = document.activeElement === short;
+    short.hidden = on;
+    whole.hidden = !on;
+    if (on && had) whole.focus({ preventScroll: true });   // the button that had the focus is gone
   };
-  copy.addEventListener('click', () => {
-    // ✓ only when the write actually resolved — this is a payment address, a false
-    // "Copied" is a money-adjacent lie (audit m1)
-    copyText(address).then((copied) => copied   // ★ #993: + the file:// fallback (was "Couldn't copy" on every iPhone/Mac)
-      ? copyMorph('check', strings.txCopied || 'Copied')
-      : copyMorph('x', strings.copyFailed || 'Couldn’t copy. Select the address text instead'));
+  setWhole(false);
+  short.addEventListener('click', () => setWhole(true));
+  whole.addEventListener('click', () => {
+    if (String(window.getSelection && window.getSelection()).length) return;
+    setWhole(false);
+    short.focus({ preventScroll: true });
   });
-  /* ★ #575 (Damir, D13/F23): SHARE IS AN ICON BESIDE COPY. It used to be a
-   * full-width outline row under the chip, which "reads as a too-short bar" — a
-   * button the width of the sheet for a secondary action. Copy and Share are the
-   * same kind of act on the same value, so they sit together on the chip.
-   * ⚠ Its own <button>, not createButton: the chip's controls are 40px icon
-   * squares (wallet-receive.css), and a 44px c-button would break that row. */
-  addrRow.append(shortBtn, addrValue, copy);
-  /* ⚠ `!peer` is a COMPONENT-LEVEL fence, not a caller's discipline (round-2 review).
-     `ixian:share` shares the USER'S OWN primary address (HomePage:908-913), so a Share
-     control on someone else's address would send the wrong one. The shell already
-     declines to pass a handler; this makes a future caller unable to reintroduce it. */
-  idCard.append(addrRow);
-  /* ★ #1358 (Direction A, Damir 14:54 "build A"): Share is the ONE filled, full-width action, under the card. This reverses
-     #575's "Share is an icon beside Copy" (that row was a full-width OUTLINE bar for a secondary action; here Share is the
-     primary act of the sheet, and Copy keeps its labelled pill beside the value it copies). */
-  if (onShare && !peer) {
-    const share = createButton({
-      label: strings.shareAddress || 'Share address', type: 'fill', size: 56, width: 'full',
-      icon: icon('share-3', { size: 20 }),
-      onClick: () => onShare({ address, amount: null, value: qrValue }),
-    });
-    share.classList.add('c-addr-sheet__sharebtn');
-    content.append(share);
+  const lineText = peer
+    ? (strings.addrLinePeer || 'Scan the code or copy the address to send IXI.')
+    : (strings.addrLine || 'Let someone scan the code, or share your address. Then they can add you or send you IXI.');
+  const line = sheetPart('p', 'c-addr__line', lineText);
+  const status = createSheetStatus();
+  content.append(short, whole, line, status);
+  if (!peer) {
+    const safe = sheetPart('p', 'c-addr__safe');
+    safe.append(icon('shield-lock', { size: 18 }), sheetPart('span', '', strings.addrSafe || 'Safe to share. It can’t open your wallet.'));
+    content.append(safe);
   }
 
-  /* the safety line, DIRECTLY under the address block it is about (#589). Same
-     glyph-gutter grammar as the info block above the QR; the shield keeps its
-     success tint, which is the one place the pair differ. EXACT existing keys —
-     extract-strings conflict-gates on drifted fallbacks. */
-  // ⚠ the safety line is SELF-ONLY. It reassures the reader about the reader's own
-  // wallet; beside a contact's address it would be a true sentence about the wrong
-  // person, on a surface that sits next to a Pay button.
-  if (!peer) content.append(explainRow({
-    glyph: 'shield-lock', size: 16, variant: 'safe',
-    text: strings.addressInfoSafety
-      || 'Sharing it is safe: it never gives anyone access to your wallet.',
+  const copy = createButton({
+    label: peer ? (strings.copyAddress || 'Copy address') : (strings.copy || 'Copy'),
+    type: 'tonal', size: 56, width: 'full', icon: icon('copy', { size: 20 }),
+  });
+  const copyLabel = copy.querySelector('.c-button__label'), copyIdle = copyLabel.textContent;
+  const showCopy = (glyph, text) => {
+    const g = icon(glyph, { size: 20 });
+    g.classList.add('c-button__icon');
+    copy.querySelector('.c-button__icon').replaceWith(g);
+    copyLabel.textContent = text;
+  };
+  let copyTimer = null;
+  copy.addEventListener('click', () => copyText(full).then((copied) => {
+    clearTimeout(copyTimer);
+    if (!copied) {   // the whole address is on the screen then, and the line says what to do
+      showCopy('copy', copyIdle);
+      setWhole(true);
+      line.textContent = status.textContent = strings.copyFailed || 'Couldn’t copy. Select the address text instead';
+      line.dataset.state = 'fail';
+      return;
+    }
+    line.textContent = lineText;
+    delete line.dataset.state;
+    showCopy('check', strings.txCopied || 'Copied');
+    status.textContent = strings.txCopied || 'Copied';
+    copyTimer = setTimeout(() => { showCopy('copy', copyIdle); status.textContent = ''; }, 1400);
+  }));
+  const actions = [copy];
+  if (onShare && !peer) actions.push(createButton({
+    label: strings.share || 'Share', type: 'fill', size: 56, width: 'full', icon: icon('share-3', { size: 20 }),
+    onClick: () => onShare({ address, amount: null, value: qrValue }),
   }));
 
-  const sheet = createSheet({ content, host, strings, title: sheetTitle,
-    onDismiss: () => { addrSheetLive = null; } });
-  sheet.classList.add('c-sheet--addr');                   // W-c: desktop dialog width cap lives on the sheet
-  /* ★ #575 (Damir): an explicit way OUT. The sheet is near-full height on mobile
-   * now, so the scrim is a thin strip at the top — "scrim-tap only" stopped being a
-   * usable exit the moment the sheet grew. Esc and light dismiss are unchanged;
-   * this is an additional control, never the only one.
-   * ⚠ dismissOverlay through closeSheet, so the sheet leaves by the ONE route every
-   * other exit uses — the latch is cleared by onDismiss above, not here. */
-  const dismiss = document.createElement('button');
-  dismiss.type = 'button';
-  dismiss.className = 'c-addr-sheet__dismiss';
-  dismiss.setAttribute('aria-label', strings.close || 'Close');
-  dismiss.append(icon('x', { size: 20 }));
-  dismiss.addEventListener('click', () => { try { closeSheet(sheet); } catch (e) {} });
-  /* ⚠ review MINOR-5: FIRST in the DOM, not appended. The focus trap walks
-   * querySelectorAll order, so an appended button is the LAST stop — after the scroll
-   * region, the address and both explainer paragraphs — while every sighted user sees
-   * it top-right and every keyboard user expects it there. */
-  sheet.insertBefore(dismiss, sheet.firstChild);
-  addrSheetLive = sheet;
-  openSheet(sheet);
-  return sheet;
+  addrSheetLive = openSoftSheet({ label: heading, content, actions, look: 'tall', host, strings, onDismiss: () => { addrSheetLive = null; } });
+  return addrSheetLive;
 }
 
-/** Loop r2 n5: the screen that opened the address sheet closes it on its way out —
- *  a sheet must not outlive its screen (the takeover's Back left it + its scrim on top
- *  of the wallet home). Safe when nothing is open. */
+/** The screen that opened the address sheet closes it on its way out. Safe when none is open. */
 export function closeAddressSheet() {
   const live = addrSheetLive;
   addrSheetLive = null;
-  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* already dismissing */ } }
+  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* already closing */ } }
 }
 
 /** Free fn (#44): set the request amount programmatically (tests / bridge deep-link).

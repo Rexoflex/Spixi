@@ -14,8 +14,6 @@
   "addLead": "リンク、QR コード、ファイルからミニアプリを追加できます。",
   "addMethods": "ミニアプリの追加方法",
   "addPhoto": "写真を追加",
-  "addressInfoBody": "これは Ixian ネットワーク上のあなたのアドレスです。共有するか、コードを読み取ってもらうと、相手はあなたを連絡先に追加したり IXI を送ったりできます。",
-  "addressInfoSafety": "共有しても安全です。ウォレットへのアクセスを許すことはありません。",
   "addressInfoTitle": "あなたの Ixian アドレス",
   "addressOnly": "アドレスのみの連絡先",
   "admin": "管理者",
@@ -570,7 +568,6 @@
   "setGroupPhoto": "グループ写真を設定",
   "settingsEmptyHint": "左側から設定を選択してください",
   "settingsSaved": "設定を保存しました",
-  "shareAddress": "アドレスを共有",
   "shareHint": "このリンクは誰とでも共有できます。受け取った人はリンクから Spixi にアプリを追加できます。",
   "sharedMedia": "共有メディア",
   "sheet": "メニュー",
@@ -673,7 +670,6 @@
   "you": "あなた",
   "youAreOwner": "あなたがオーナーです",
   "youRequested": "あなたのリクエスト",
-  "yourAddress": "あなたのアドレス",
   "chatGround": "キャンバス",
   "groundFlat": "ミスト",
   "groundGradient": "グラデーション",
@@ -681,7 +677,6 @@
   "loadMediaSub": "読み込むと、送信者のサーバーにチャットを開いたことが伝わります",
   "spixiAddressSub": "これはあなたのアドレスです。タップして表示します。",
   "peerAddressTitle": "Ixian アドレス",
-  "peerAddressBody": "これはこの連絡先の Ixian ネットワーク上のアドレスです。コードをスキャンするか、アドレスをコピーして IXI を送信します。",
   "peerQrLabel": "QR コード：この連絡先の Ixian アドレス",
   "removeContactOpt": "連絡先を削除",
   "removeFailedToast": "連絡先を削除できませんでした。もう一度お試しください。",
@@ -1132,5 +1127,8 @@
   "threadFirst": "次は何をしますか？",
   "threadsWhyTitle": "話題を分ける",
   "threadsWhyText": "旅行、プロジェクト、アイデアごとにスレッドを分けましょう。メインチャットはすっきりしたままです。",
-  "chatsEmptyAgents": "エージェントチャットはまだありません"
+  "chatsEmptyAgents": "エージェントチャットはまだありません",
+  "addrLine": "コードを読み取ってもらうか、アドレスを共有しましょう。相手はあなたを追加したり IXI を送ったりできます。",
+  "addrLinePeer": "コードをスキャンするか、アドレスをコピーして IXI を送信します。",
+  "addrSafe": "共有しても安全です。ウォレットを開くことはできません。"
 }

@@ -15,8 +15,6 @@
   "addMethods": "Načini dodajanja mini aplikacije",
   "addMiniApp": "Dodaj mini aplikacijo",
   "addPhoto": "Dodaj fotografijo",
-  "addressInfoBody": "To je vaš naslov v omrežju Ixian. Delite ga ali pustite, da nekdo skenira kodo, in vas lahko doda med stike ali vam pošlje IXI.",
-  "addressInfoSafety": "Deljenje je varno: nikomur ne omogoči dostopa do vaše denarnice.",
   "addressInfoTitle": "Vaš naslov Ixian",
   "addressOnly": "Stik samo z naslovom",
   "admin": "Skrbnik",
@@ -620,7 +618,6 @@
   "setGroupPhoto": "Nastavi fotografijo skupine",
   "settingsEmptyHint": "Izberite nastavitev na levi",
   "settingsSaved": "Nastavitve shranjene",
-  "shareAddress": "Deli naslov",
   "shareHint": "To povezavo delite s komer koli. Iz nje lahko dodajo aplikacijo v Spixi.",
   "sharedGroupsBlock": "Stika, ki je v eni od tvojih skupin, ni mogoče odstraniti. Označi skupine, da jih najprej zapustiš, ali obdrži stik.",
   "sharedGroupsLoading": "Preverjam tvoje skupine…",
@@ -735,7 +732,6 @@
   "you": "Vi",
   "youAreOwner": "Ste lastnik",
   "youRequested": "Zahtevali ste",
-  "yourAddress": "Vaš naslov",
   "chatGround": "Podlaga",
   "groundFlat": "Megla",
   "groundGradient": "Preliv",
@@ -745,7 +741,6 @@
   "messagesLog": "Sporočila",
   "spixiAddressSub": "To je vaš naslov. Dotaknite se za ogled.",
   "peerAddressTitle": "Naslov Ixian",
-  "peerAddressBody": "To je naslov tega stika v omrežju Ixian. Skenirajte kodo ali kopirajte naslov za pošiljanje IXI.",
   "peerQrLabel": "Koda QR: naslov Ixian tega stika",
   "removeContactOpt": "Odstrani stik",
   "removeFailedToast": "Stika ni bilo mogoče odstraniti. Poskusite znova.",
@@ -1164,5 +1159,8 @@
   "threadFirst": "Kaj sledi?",
   "threadsWhyTitle": "Ločite teme",
   "threadsWhyText": "Potovanju, projektu ali ideji namenite lastno temo. Vaš glavni klepet ostane pregleden.",
-  "chatsEmptyAgents": "Ni še klepetov z agenti"
+  "chatsEmptyAgents": "Ni še klepetov z agenti",
+  "addrLine": "Naj nekdo skenira kodo ali pa delite svoj naslov. Potem vas lahko doda ali vam pošlje IXI.",
+  "addrLinePeer": "Skenirajte kodo ali kopirajte naslov za pošiljanje IXI.",
+  "addrSafe": "Naslov lahko varno delite. Vaše denarnice ne odpre."
 }

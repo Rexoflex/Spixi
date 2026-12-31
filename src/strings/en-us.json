@@ -38,10 +38,11 @@
   "addMiniApp": "Add mini app",
   "addPhoto": "Add a photo",
   "addPhotos": "Add photos",
+  "addrLine": "Let someone scan the code, or share your address. Then they can add you or send you IXI.",
+  "addrLinePeer": "Scan the code or copy the address to send IXI.",
+  "addrSafe": "Safe to share. It can’t open your wallet.",
   "address": "Address",
   "addressAnyAmount": "QR for any amount",
-  "addressInfoBody": "This is your address on the Ixian network. Share it, or let someone scan the code, and they can add you as a contact or send you IXI.",
-  "addressInfoSafety": "Sharing it is safe: it never gives anyone access to your wallet.",
   "addressInfoTitle": "Your Ixian address",
   "addressNoteDevice": "Your Spixi address is made on this device.",
   "addressNotePhone": "Your Spixi address is made on this phone.",
@@ -762,7 +763,6 @@
   "paymentFailed": "Payment failed",
   "payments": "Payments",
   "paymentsCannotUndo": "Payments cannot be undone.",
-  "peerAddressBody": "This is their address on the Ixian network. Scan the code or copy the address to send IXI.",
   "peerAddressTitle": "Ixian address",
   "peerQrLabel": "QR code: this contact’s Ixian address",
   "pending": "Pending",
@@ -965,7 +965,6 @@
   "settingsEmptyHint": "Choose a setting on the left",
   "settingsSaved": "Settings saved",
   "share": "Share",
-  "shareAddress": "Share address",
   "shareHint": "Share this link with anyone. They can add the app in Spixi from it.",
   "sharedCopyFailed": "Couldn’t copy",
   "sharedDeleteLocal": "Delete from this device",
@@ -1158,6 +1157,5 @@
   "youAreOwner": "You are the owner",
   "youDeclinedCall": "You declined",
   "youJoinedApp": "You joined this app",
-  "youRequested": "You requested",
-  "yourAddress": "Your address"
+  "youRequested": "You requested"
 }

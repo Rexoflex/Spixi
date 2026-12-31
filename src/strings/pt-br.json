@@ -38,10 +38,11 @@
   "addMiniApp": "Novo Aplicativo",
   "addPhoto": "Adicionar foto",
   "addPhotos": "Adicionar fotos",
+  "addrLine": "Deixe alguém escanear o código ou compartilhe seu endereço. Assim a pessoa pode adicionar você ou enviar IXI.",
+  "addrLinePeer": "Escaneie o código ou copie o endereço para enviar IXI.",
+  "addrSafe": "Pode compartilhar com segurança. Ele não abre sua carteira.",
   "address": "Endereço",
   "addressAnyAmount": "QR para qualquer valor",
-  "addressInfoBody": "Este é o seu endereço na rede Ixian. Compartilhe-o, ou deixe alguém escanear o código, e a pessoa poderá adicionar você como contato ou enviar IXI.",
-  "addressInfoSafety": "Compartilhar é seguro: isso nunca dá acesso à sua carteira.",
   "addressInfoTitle": "Seu endereço Ixian",
   "addressNoteDevice": "Seu endereço Spixi é criado neste dispositivo.",
   "addressNotePhone": "Seu endereço Spixi é criado neste celular.",
@@ -762,7 +763,6 @@
   "paymentFailed": "Pagamento falhou",
   "payments": "Pagamentos",
   "paymentsCannotUndo": "Pagamentos não podem ser desfeitos.",
-  "peerAddressBody": "Este é o endereço deste contato na rede Ixian. Escaneie o código ou copie o endereço para enviar IXI.",
   "peerAddressTitle": "Endereço Ixian",
   "peerQrLabel": "Código QR: endereço Ixian deste contato",
   "pending": "PENDENTE",
@@ -965,7 +965,6 @@
   "settingsEmptyHint": "Escolha uma configuração à esquerda",
   "settingsSaved": "Configurações salvas",
   "share": "Compartilhar",
-  "shareAddress": "Compartilhar endereço",
   "shareHint": "Compartilhe este link com qualquer pessoa. Ela poderá adicionar o app no Spixi a partir dele.",
   "sharedCopyFailed": "Não foi possível copiar",
   "sharedDeleteLocal": "Apagar deste dispositivo",
@@ -1158,6 +1157,5 @@
   "youAreOwner": "Você é o dono",
   "youDeclinedCall": "Você recusou",
   "youJoinedApp": "Você entrou neste app",
-  "youRequested": "Você solicitou",
-  "yourAddress": "Seu endereço"
+  "youRequested": "Você solicitou"
 }

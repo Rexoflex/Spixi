@@ -15,8 +15,6 @@
   "addMethods": "Formas de agregar una mini app",
   "addMiniApp": "Agregar mini app",
   "addPhoto": "Agregar foto",
-  "addressInfoBody": "Esta es tu dirección en la red Ixian. Compártela, o deja que alguien escanee el código, y podrá agregarte como contacto o enviarte IXI.",
-  "addressInfoSafety": "Compartirla es seguro: nunca le da a nadie acceso a tu billetera.",
   "addressInfoTitle": "Tu dirección de Ixian",
   "addressOnly": "Contacto solo con dirección",
   "admin": "Administrador",
@@ -620,7 +618,6 @@
   "setGroupPhoto": "Establecer foto del grupo",
   "settingsEmptyHint": "Elige una opción a la izquierda",
   "settingsSaved": "Ajustes guardados",
-  "shareAddress": "Compartir dirección",
   "shareHint": "Comparte este enlace con cualquiera: podrán agregar la app en Spixi desde él.",
   "sharedGroupsBlock": "Un contacto que está en uno de tus grupos no se puede eliminar. Marca los grupos para salir primero, o conserva el contacto.",
   "sharedGroupsLoading": "Comprobando tus grupos…",
@@ -734,7 +731,6 @@
   "you": "Tú",
   "youAreOwner": "Eres el propietario",
   "youRequested": "Solicitaste",
-  "yourAddress": "Tu dirección",
   "chatGround": "Lienzo",
   "groundFlat": "Niebla",
   "groundGradient": "Degradado",
@@ -744,7 +740,6 @@
   "messagesLog": "Mensajes",
   "spixiAddressSub": "Esta es tu dirección. Toca para verla.",
   "peerAddressTitle": "Dirección Ixian",
-  "peerAddressBody": "Esta es la dirección de este contacto en la red Ixian. Escanea el código o copia la dirección para enviar IXI.",
   "peerQrLabel": "Código QR: dirección Ixian de este contacto",
   "removeContactOpt": "Eliminar contacto",
   "removeFailedToast": "No se pudo eliminar el contacto. Inténtalo de nuevo.",
@@ -1163,5 +1158,8 @@
   "threadFirst": "¿Qué sigue?",
   "threadsWhyTitle": "Mantén los temas separados",
   "threadsWhyText": "Dale su propio hilo a un viaje, un proyecto o una idea. Tu chat principal se mantiene ordenado.",
-  "chatsEmptyAgents": "Aún no hay chats de agente"
+  "chatsEmptyAgents": "Aún no hay chats de agente",
+  "addrLine": "Deja que alguien escanee el código o comparte tu dirección. Así podrá agregarte o enviarte IXI.",
+  "addrLinePeer": "Escanea el código o copia la dirección para enviar IXI.",
+  "addrSafe": "Puedes compartirla sin riesgo. No abre tu billetera."
 }

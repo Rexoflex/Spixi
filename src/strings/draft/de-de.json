@@ -15,8 +15,6 @@
   "addMethods": "Wege, eine Mini-App hinzuzufügen",
   "addMiniApp": "Mini-App hinzufügen",
   "addPhoto": "Foto hinzufügen",
-  "addressInfoBody": "Das ist deine Adresse im Ixian-Netzwerk. Teile sie oder lass jemanden den Code scannen, dann kann er dich als Kontakt hinzufügen oder dir IXI senden.",
-  "addressInfoSafety": "Das Teilen ist sicher: Niemand erhält dadurch Zugriff auf deine Wallet.",
   "addressInfoTitle": "Deine Ixian-Adresse",
   "addressOnly": "Nur-Adresse-Kontakt",
   "admin": "Admin",
@@ -620,7 +618,6 @@
   "setGroupPhoto": "Gruppenfoto festlegen",
   "settingsEmptyHint": "Wähle links eine Einstellung",
   "settingsSaved": "Einstellungen gespeichert",
-  "shareAddress": "Adresse teilen",
   "shareHint": "Teile diesen Link mit anderen. Sie können die App damit in Spixi hinzufügen.",
   "sharedGroupsBlock": "Ein Kontakt, der in einer deiner Gruppen ist, kann nicht entfernt werden. Markiere die Gruppen, um sie zuerst zu verlassen, oder behalte den Kontakt.",
   "sharedGroupsLoading": "Gruppen werden geprüft…",
@@ -734,7 +731,6 @@
   "you": "Du",
   "youAreOwner": "Du bist der Besitzer",
   "youRequested": "Du hast angefordert",
-  "yourAddress": "Deine Adresse",
   "chatGround": "Untergrund",
   "groundFlat": "Nebel",
   "groundGradient": "Verlauf",
@@ -744,7 +740,6 @@
   "messagesLog": "Nachrichten",
   "spixiAddressSub": "Das ist deine Adresse. Zum Ansehen tippen.",
   "peerAddressTitle": "Ixian-Adresse",
-  "peerAddressBody": "Das ist die Adresse dieses Kontakts im Ixian-Netzwerk. Scanne den Code oder kopiere die Adresse, um IXI zu senden.",
   "peerQrLabel": "QR-Code: Ixian-Adresse dieses Kontakts",
   "removeContactOpt": "Kontakt entfernen",
   "removeFailedToast": "Der Kontakt konnte nicht entfernt werden. Bitte versuche es erneut.",
@@ -1163,5 +1158,8 @@
   "threadFirst": "Was kommt als Nächstes?",
   "threadsWhyTitle": "Themen getrennt halten",
   "threadsWhyText": "Gib einer Reise, einem Projekt oder einer Idee ein eigenes Thema. Dein Hauptchat bleibt übersichtlich.",
-  "chatsEmptyAgents": "Noch keine Agenten-Chats"
+  "chatsEmptyAgents": "Noch keine Agenten-Chats",
+  "addrLine": "Lass jemanden den Code scannen oder teile deine Adresse. Dann kann man dich hinzufügen oder dir IXI senden.",
+  "addrLinePeer": "Scanne den Code oder kopiere die Adresse, um IXI zu senden.",
+  "addrSafe": "Du kannst sie sicher teilen. Sie öffnet deine Wallet nicht."
 }

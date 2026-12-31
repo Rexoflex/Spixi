@@ -7168,6 +7168,160 @@ button.c-round:active { filter: brightness(0.88); }
 .c-addr-sheet .c-addr-sheet__explain--safe .c-addr-sheet__info { color: var(--text-neutral-02); font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm); text-align: center; }
 
 </style><!-- ★ Batch E (d) (#557): openAddressSheet (.c-addr-sheet / __qrcard) — unstyled here without it (the toast.css lesson) -->
+<style data-src="../styles/components/soft-sheet.css">
+/* The look of the address sheet, the details of a payment and "Missing a payment?" (soft-sheet.js), and the page of the
+   declined requests. All of it hangs on `c-sheet--soft`: how a sheet moves, closes, rises for the keyboard and becomes a
+   dialog on a computer stays in overlay.css. */
+
+:root {
+  --soft-field-strength: 0.72;                              /* the identity band is strong for so large a field */
+  --soft-field-line: rgba(255, 255, 255, 0.75);             /* the thin rings in the field */
+  --soft-photo-ring: rgba(255, 255, 255, 0.55);
+  --soft-close-surface: rgba(255, 255, 255, 0.6);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.85);
+  --soft-code-shadow: 0 18px 40px -16px rgba(30, 20, 90, 0.45), 0 2px 6px rgba(20, 20, 50, 0.08);
+}
+[data-theme="dark"] {
+  --soft-field-strength: 1;
+  --soft-field-line: rgba(255, 255, 255, 0.13);
+  --soft-close-surface: rgba(255, 255, 255, 0.16);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.26);
+}
+
+/* —— the sheet: one scroll region, the buttons under it —— */
+/* .c-sheet twice: the weight of the phone rules and of the desktop rules in overlay.css */
+:root .c-sheet.c-sheet--soft {
+  --soft-foot: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  padding: 0;
+  overflow: hidden;
+}
+:root .c-sheet--soft > .c-sheet__handle { flex: none; margin: var(--spacing-8) auto 0; background: currentColor; color: var(--text-neutral-01); opacity: 0.35; }
+.c-sheet--soft > .c-sheet__content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.c-soft-sheet__scroll {
+  flex: 1 1 auto; min-height: 0;
+  padding: var(--spacing-20) var(--spacing-20) var(--soft-foot);
+  overscroll-behavior: contain;
+  /* what scrolls fades out at both edges; at rest there is only padding there */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+}
+.c-soft-sheet__scroll:not(:last-child) { padding-block-end: var(--spacing-12); }
+.c-soft-sheet__scroll:focus-visible { outline-offset: -2px; border-radius: var(--radius-24); }
+.c-soft-sheet__actions { flex: none; display: flex; gap: var(--spacing-12); padding: var(--spacing-12) var(--spacing-20) var(--soft-foot); }
+.c-soft-sheet__actions > .c-button { flex: 1 1 0; min-width: 0; }
+.c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1.35; }
+.c-soft-sheet__close {
+  position: absolute; z-index: 2;
+  inset-block-start: var(--spacing-12); inset-inline-end: var(--spacing-12);
+  width: var(--size-target-min); height: var(--size-target-min);
+  display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-full);
+  background: var(--soft-close-surface);
+  color: var(--icon-neutral-01);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) { .c-soft-sheet__close:hover { background: var(--soft-close-surface-hover); } }
+.c-soft-sheet__status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* nearly the whole phone, so that the buttons stand at the bottom; on a very tall screen it stops growing */
+:root:not([data-desktop]) .c-sheet--soft[data-look="tall"] { height: min(100% - var(--safe-top, 0px) - var(--spacing-20), 820px); }
+/* a phone on its side: too low for a fixed bar, so the buttons scroll with the content */
+@media (max-height: 420px) {
+  :root:not([data-desktop]) .c-sheet--soft > .c-sheet__content { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  :root:not([data-desktop]) .c-soft-sheet__scroll { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+}
+/* a computer: a dialog that may use the whole height of a low window */
+:root[data-desktop] .c-sheet.c-sheet--soft { --soft-foot: var(--spacing-24); width: min(440px, 92%); max-height: calc(100% - 2 * var(--spacing-16)); }
+/* The thumb stays visible on a computer while there is more to see. .u-scroll keeps 6px for it; here on both sides, so that the
+   content stays on the axis of the sheet and as wide as the buttons. */
+:root[data-desktop] .c-soft-sheet__scroll { scrollbar-color: var(--outline-neutral-02) transparent; scrollbar-gutter: stable both-edges; padding-inline: calc(var(--spacing-20) - 6px); }
+:root[data-desktop] .c-soft-sheet__scroll::-webkit-scrollbar-thumb { background: var(--outline-neutral-02); }
+
+/* —— the field of colour —— under everything else, and it fades out before its lower edge */
+.c-soft-sheet__field {
+  position: absolute; inset: 0 0 auto; z-index: -1;
+  height: 190px;
+  background: var(--identity-band);
+  opacity: var(--soft-field-strength);
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
+}
+.c-sheet--soft[data-look="tall"] > .c-soft-sheet__field { height: min(330px, 46%); }
+.c-soft-sheet__field::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-radial-gradient(circle at 50% 100%, transparent 0 69px, var(--soft-field-line) 70px 71px);
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+  mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+}
+
+/* —— who —— */
+.c-soft-sheet__photo { box-shadow: 0 0 0 3px var(--soft-photo-ring), var(--identity-avatar-lift); }
+.c-soft-sheet__name {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-primary);
+  font-size: 22px;   /* sanctioned: between heading-sm and heading-md */
+  line-height: 28px;
+  font-weight: var(--font-weight-bold);
+  color: var(--text-neutral-01);
+}
+.c-soft-sheet__sub { margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-01); }
+
+/* —— the address —— */
+.c-addr { display: flex; flex-direction: column; align-items: center; min-height: 100%; text-align: center; }
+.c-addr > * { flex: none; }
+.c-addr > .c-soft-sheet__name { padding-inline: 44px; box-sizing: border-box; white-space: normal; }   /* the title alone: clear of the close button, whole in any language */
+.c-addr > .c-soft-sheet__photo + .c-soft-sheet__name { margin-block-start: var(--spacing-12); padding-inline: 0; white-space: nowrap; }
+.c-addr > .c-soft-sheet__sub { margin-block-start: var(--spacing-2); }
+/* The code is black on white in both themes. The svg brings the quiet zone of 4 modules that a scanner needs; the plate
+   adds 8px. It shrinks with the window so that what stands under it is in view, but the code itself never gets narrower
+   than 185px, which a scanner still reads: 185 + 16 = 201. --addr-rest is the height of everything else in the sheet, less without photo and name. */
+.c-addr { --addr-rest: 364px; }
+.c-addr > .c-soft-sheet__photo ~ .c-addr__code { --addr-rest: 470px; }
+.c-addr__code {
+  width: min(264px, 100%, max(201px, 100vh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  width: min(264px, 100%, max(201px, 100dvh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  box-sizing: border-box;
+  margin-block-start: var(--spacing-20);
+  padding: var(--spacing-8);
+  border-radius: 28px;   /* sanctioned: the corner cuts at most 11.6px, inside the plate and the quiet zone */
+  background: var(--surface-qr);
+  box-shadow: var(--soft-code-shadow);
+}
+.c-addr__code .c-qr { display: block; width: 100%; height: auto; }
+.c-addr__short, .c-addr__whole {
+  max-width: 100%;
+  margin: var(--spacing-12) 0 0;
+  padding: var(--spacing-8) var(--spacing-12);
+  border: 0; border-radius: var(--radius-12);
+  background: none;
+  color: var(--text-neutral-01);
+  font-family: var(--font-mono);
+  direction: ltr; unicode-bidi: isolate;   /* an address reads from left to right in any language */
+  cursor: pointer;
+}
+.c-addr__short { min-height: var(--size-target-min); font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) { .c-addr__short:hover { background: var(--surface-interactive-hover); } }
+.c-addr__whole { max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; outline: none; }
+.c-addr__short[hidden], .c-addr__whole[hidden] { display: none; }
+.c-addr__line { margin: var(--spacing-4) 0 0; max-width: 34ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); text-wrap: balance; }
+.c-addr__line[data-state="fail"] { color: var(--text-error); }
+.c-addr__safe {
+  display: flex; align-items: center; justify-content: center; gap: var(--spacing-8);
+  margin: auto 0 0;                        /* just above the buttons */
+  padding-block-start: var(--spacing-16);
+  font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm);
+  color: var(--text-neutral-02);
+}
+.c-addr__safe svg { flex: none; color: var(--text-success); }
+
+</style>
 <style>
   /* Production shell: fill the WebView. Internal views (hub = root · danger /
      about / how-to = takeovers) swap client-side inside #settings-root.

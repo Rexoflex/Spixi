@@ -38,10 +38,11 @@
   "addMiniApp": "新しいアプリ",
   "addPhoto": "写真を追加",
   "addPhotos": "写真を追加",
+  "addrLine": "コードを読み取ってもらうか、アドレスを共有しましょう。相手はあなたを追加したり IXI を送ったりできます。",
+  "addrLinePeer": "コードをスキャンするか、アドレスをコピーして IXI を送信します。",
+  "addrSafe": "共有しても安全です。ウォレットを開くことはできません。",
   "address": "アドレス",
   "addressAnyAmount": "金額指定なしの QR",
-  "addressInfoBody": "これは Ixian ネットワーク上のあなたのアドレスです。共有するか、コードを読み取ってもらうと、相手はあなたを連絡先に追加したり IXI を送ったりできます。",
-  "addressInfoSafety": "共有しても安全です。ウォレットへのアクセスを許すことはありません。",
   "addressInfoTitle": "あなたの Ixian アドレス",
   "addressNoteDevice": "Spixi アドレスはこのデバイスで作成されます。",
   "addressNotePhone": "Spixi アドレスはこのスマートフォンで作成されます。",
@@ -762,7 +763,6 @@
   "paymentFailed": "支払いに失敗しました",
   "payments": "支払い",
   "paymentsCannotUndo": "支払いは取り消しできません。",
-  "peerAddressBody": "これはこの連絡先の Ixian ネットワーク上のアドレスです。コードをスキャンするか、アドレスをコピーして IXI を送信します。",
   "peerAddressTitle": "Ixian アドレス",
   "peerQrLabel": "QR コード：この連絡先の Ixian アドレス",
   "pending": "保留中",
@@ -965,7 +965,6 @@
   "settingsEmptyHint": "左側から設定を選択してください",
   "settingsSaved": "設定を保存しました",
   "share": "共有",
-  "shareAddress": "アドレスを共有",
   "shareHint": "このリンクは誰とでも共有できます。受け取った人はリンクから Spixi にアプリを追加できます。",
   "sharedCopyFailed": "コピーできませんでした",
   "sharedDeleteLocal": "このデバイスから削除",
@@ -1158,6 +1157,5 @@
   "youAreOwner": "あなたがオーナーです",
   "youDeclinedCall": "拒否しました",
   "youJoinedApp": "このアプリに参加しました",
-  "youRequested": "あなたのリクエスト",
-  "yourAddress": "あなたのアドレス"
+  "youRequested": "あなたのリクエスト"
 }

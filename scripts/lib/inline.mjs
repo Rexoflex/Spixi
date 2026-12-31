@@ -5,7 +5,8 @@
  * WebView. Used by build-shells.mjs (production shells) and build-test-shells.mjs.
  */
 import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { resolve, dirname, basename } from 'node:path';
+import { linkPageStyles } from './page-styles.mjs';
 
 const FONT_MIME = { woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf' };
 
@@ -91,6 +92,7 @@ export function inlineHtml(inPath, opts = {}) {
   const htmlDir = dirname(inPath);
   let html = readFileSync(inPath, 'utf8');
   if (onSource) onSource(inPath, 'entry');
+  if (basename(htmlDir) === 'shells') html = linkPageStyles(html, basename(inPath));
 
   // 1. drop <link rel="preload" ... as="font" ...> (fonts get inlined into CSS)
   html = html.replace(/^[ \t]*<link\s+rel=["']preload["'][^>]*as=["']font["'][^>]*>\s*$/gim, '');

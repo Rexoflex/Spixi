@@ -42,7 +42,7 @@ import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createSearchField } from './search-field.js';
 import { createScanRing, setScanRing } from './scan-progress.js';   // #452: the sheet card's ring
 import { setWalletHeroCompact } from './wallet-hero.js';
-import { createSheet, openSheet, closeSheet } from './sheet.js';
+import { closeSheet } from './sheet.js';
 import { openSoftSheet, createSheetStatus, sheetPart, cutAtDots } from './soft-sheet.js';   // the look of the two sheets
 import { unfold, keepInPlace } from './unfold.js';
 import { formatTxTimestamp, docLocale } from './timestamp.js';
@@ -997,88 +997,58 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
   return sheet;
 }
 
-/* ————————————————————— missing-tx explainer sheet (#98) ————————————————————— */
+/* ————————————————————————— "Missing a payment?" ————————————————————————— */
 
+/**
+ * openMissingTxSheet({ host, strings, onExplorer, scan }): from which day on Spixi has checked, and the way to the older
+ * payments. It does not say that each payment is in the list.
+ *   scan — { state: 'unknown' | 'scanning' | 'done', percent, since }. `since`: the time, in seconds, of the block at which
+ *          the check begins; 0 or none = no day in the text. No scan yet: no card, because nothing was checked.
+ */
 export function openMissingTxSheet({ host, strings = getStrings(), onExplorer, scan = null } = {}) {
-  /* ★★ #1072 (Damir picked A of three renders, `docs/sheets/1071/misstx-*.png`: "this block of text
-   * seems quite heavy — premiumize this sheet"). Was: a 3-line paragraph, a card with a 3-line note,
-   * a second paragraph and a FILL button — four blocks of prose for one question. Now ONE status card
-   * (a glyph + one line + one short line) and ONE sentence, then the tonal ixiscope button (#1051's
-   * grammar on the tx sheet).
-   *
-   * The card answers "is it still arriving?" in all three states the wallet row knows
-   * (`scanProgressState`): unknown = "Starting the check" (the #2026-08-22 copy, kept — never
-   * "Connecting"), scanning = the percent, done = a check. ★ done is the row being HIDDEN, which is the
-   * row's own "caught up" reading (#440) — the card claims only that the latest blocks were checked;
-   * no report yet (`null`) = no card at all.
-   * The sentence is the standing truth (#443): nothing older than Spixi's fixed starting block is ever
-   * listed, so ixiscope is the real resolution. */
-  const content = document.createElement('div');
-  content.className = 'c-misstx';
+  const title = strings.missingPayTitle || 'Missing a payment?';
+  const content = sheetPart('div', 'c-misstx');
+  content.append(sheetPart('h2', 'c-misstx__title', title));
 
-  /* #1072 r1 (MAJOR): no scan report yet (`null` until the first push, or an older exe) = NO card —
-     the sheet never claims "up to date" for blocks nobody has checked. */
   const st = !scan ? null : (scan.state === 'scanning' || scan.state === 'unknown') ? scan.state : 'done';
   if (st) {
-  const card = document.createElement('div');
-  card.className = 'c-misstx__status';
-  card.dataset.state = st;
-  let glyph;
-  if (st === 'done') {
-    glyph = document.createElement('span');
-    glyph.className = 'c-misstx__check';
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.append(icon('check', { size: 22 }));
-  } else {
-    glyph = createScanRing({ size: 28, stroke: 3 });
-    if (st === 'unknown') setScanRing(glyph, { indeterminate: true });
-    else setScanRing(glyph, { percent: Number(scan.percent) || 0 });
+    const card = sheetPart('div', 'c-misstx__card');
+    card.dataset.state = st;
+    let headText, subText;
+    if (st === 'done') {
+      const since = Number(scan.since) > 0 ? new Date(Number(scan.since) * 1000).toLocaleDateString(docLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const line = sheetPart('div', 'c-misstx__line'), now = sheetPart('span', 'c-misstx__now');
+      line.setAttribute('aria-hidden', 'true');
+      now.append(icon('check', { size: 14 }));
+      line.append(sheetPart('span', 'c-misstx__before'), sheetPart('span', 'c-misstx__start'), sheetPart('span', 'c-misstx__checked'), now);
+      const marks = sheetPart('div', 'c-misstx__marks');
+      marks.setAttribute('aria-hidden', 'true');
+      marks.append(sheetPart('span', '', strings.missingPayOlder || 'Older'), sheetPart('span', '', since), sheetPart('span', '', strings.missingPayNow || 'Now'));
+      card.append(line, marks);
+      headText = since ? (strings.missingPayCheckedFrom || 'Checked from {date} until now').split('{date}').join(since)
+        : (strings.missingPayChecked || 'Checked until now');
+      subText = strings.missingPayNew || 'A new payment can take a few minutes to show.';
+    } else {
+      const ring = createScanRing({ size: 28, stroke: 3 });
+      const pct = Math.max(0, Math.min(100, Math.round(Number(scan.percent) || 0)));
+      setScanRing(ring, st === 'unknown' ? { indeterminate: true } : { percent: pct });
+      card.append(ring);
+      headText = st === 'unknown' ? (strings.chainScanStarting || 'Starting the check') : (strings.missingTxCheckingHead || 'Checking the blockchain');
+      subText = st === 'unknown' ? (strings.missingTxStartingSub || 'This usually takes a few moments.')
+        : (strings.missingTxScanSub || '{0}% of new blocks checked').split('{0}').join(String(pct));
+    }
+    const text = sheetPart('div', 'c-misstx__text');
+    text.append(sheetPart('p', 'c-misstx__head', headText), sheetPart('p', 'c-misstx__sub', subText));
+    card.append(text);
+    content.append(card);
   }
-  const col = document.createElement('div');
-  col.className = 'c-misstx__statuscol';
-  const h = document.createElement('p');
-  h.className = 'c-misstx__statushead';
-  const sub = document.createElement('p');
-  sub.className = 'c-misstx__statussub';
-  if (st === 'scanning') {
-    h.textContent = strings.missingTxCheckingHead || 'Checking the blockchain';   // one line in the card (the row keeps chainScanTitle)
-    const pct = String(Math.max(0, Math.min(100, Math.round(Number(scan.percent) || 0))));
-    sub.textContent = (strings.missingTxScanSub || '{0}% of new blocks checked').split('{0}').join(pct);
-  } else if (st === 'unknown') {
-    h.textContent = strings.chainScanStarting || 'Starting the check';
-    sub.textContent = strings.missingTxStartingSub || 'This usually takes a few moments.';
-  } else {
-    h.textContent = strings.missingTxUpToDate || 'Up to date';
-    sub.textContent = strings.missingTxUpToDateSub || 'Spixi has checked the latest blocks.';
-  }
-  col.append(h, sub);
-  card.append(glyph, col);
-  content.append(card);
-  }
+  content.append(sheetPart('p', 'c-misstx__body', strings.missingPayBody || 'Older payments are not in the list, but they count in your balance. ixiscope shows all of them.'));
 
-  const body = document.createElement('p');
-  body.className = 'c-misstx__body';
-  body.textContent = strings.missingTxOlder
-    || "Transactions from before Spixi's starting block are not listed here. ixiscope shows your full history.";
-  content.append(body);
-
-  const actions = document.createElement('div');
-  actions.className = 'c-misstx__actions';
-  // single action — no refresh command exists in the bridge (Damir #135)
-  if (onExplorer) {
-    // legacy parity: `ixian:explorer` opens THIS address on the explorer; #1072: tonal + named (#1051)
-    actions.append(createButton({
-      label: strings.viewOnIxiScope || 'View on ixiscope', type: 'tonal', size: 44, width: 'full',
-      icon: icon('external-link', { size: 18 }), iconPosition: 'trailing',   // #710: opens outside the app
-      onClick: latched(() => sheet, () => onExplorer(null)),
-    }));
-  }
-  content.append(actions);
-
-  const sheet = createSheet({
-    content, host, strings,
-    title: strings.missingTx || 'Missing a transaction?',   // sheet title = accessible name
-  });
-  openSheet(sheet);
+  const actions = onExplorer ? [createButton({
+    label: strings.missingPayAll || 'See all on ixiscope', type: 'tonal', size: 56, width: 'full',
+    icon: icon('external-link', { size: 20 }), iconPosition: 'trailing',
+    onClick: latched(() => sheet, () => onExplorer(null)),
+  })] : [];
+  const sheet = openSoftSheet({ label: title, content, actions, look: 'plain', host, strings });
   return sheet;
 }

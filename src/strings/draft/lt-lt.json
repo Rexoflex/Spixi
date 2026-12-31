@@ -702,11 +702,8 @@
   "patternStyleContours": "Bangos",
   "viewOnIxiScope": "Peržiūrėti per ixiscope",
   "missingTxCheckingHead": "Tikrinama blokų grandinė",
-  "missingTxOlder": "Operacijos iki Spixi pradinio bloko čia nerodomos. ixiscope rodo visą istoriją.",
   "missingTxScanSub": "Patikrinta {0}% naujų blokų",
   "missingTxStartingSub": "Paprastai tai užtrunka kelias akimirkas.",
-  "missingTxUpToDate": "Atnaujinta",
-  "missingTxUpToDateSub": "Spixi patikrino naujausius blokus.",
   "callCalling": "Skambinama…",
   "callConnected": "Prisijungta",
   "callE2e": "Šifruota nuo galo iki galo",
@@ -1126,5 +1123,13 @@
   "chatsEmptyAgents": "Pokalbių su agentais dar nėra",
   "addrLine": "Leiskite nuskaityti kodą arba pasidalykite savo adresu. Tada jus galės pridėti arba atsiųsti jums IXI.",
   "addrLinePeer": "Nuskaitykite kodą arba nukopijuokite adresą, kad išsiųstumėte IXI.",
-  "addrSafe": "Dalytis saugu. Jis neatveria jūsų piniginės."
+  "addrSafe": "Dalytis saugu. Jis neatveria jūsų piniginės.",
+  "missingPayAll": "Žiūrėti visus per ixiscope",
+  "missingPayBody": "Senesnių mokėjimų sąraše nėra, bet jie įskaičiuoti į jūsų balansą. ixiscope rodo juos visus.",
+  "missingPayChecked": "Patikrinta iki dabar",
+  "missingPayCheckedFrom": "Patikrinta: {date} – dabar",
+  "missingPayNew": "Naujas mokėjimas gali pasirodyti po kelių minučių.",
+  "missingPayNow": "Dabar",
+  "missingPayOlder": "Anksčiau",
+  "missingPayTitle": "Trūksta mokėjimo?"
 }

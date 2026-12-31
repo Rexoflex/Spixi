@@ -766,11 +766,8 @@
   "patternStyleContours": "Valovi",
   "viewOnIxiScope": "Ogled v ixiscope",
   "missingTxCheckingHead": "Preverjanje verige blokov",
-  "missingTxOlder": "Transakcije pred začetnim blokom Spixija tukaj niso prikazane. ixiscope prikaže celotno zgodovino.",
   "missingTxScanSub": "Preverjenih {0}% novih blokov",
   "missingTxStartingSub": "To običajno traja nekaj trenutkov.",
-  "missingTxUpToDate": "Posodobljeno",
-  "missingTxUpToDateSub": "Spixi je preveril najnovejše bloke.",
   "callCalling": "Kličem…",
   "callConnected": "Povezano",
   "callE2e": "Šifrirano od konca do konca",
@@ -1159,5 +1156,13 @@
   "chatsEmptyAgents": "Ni še klepetov z agenti",
   "addrLine": "Naj nekdo skenira kodo ali pa delite svoj naslov. Potem vas lahko doda ali vam pošlje IXI.",
   "addrLinePeer": "Skenirajte kodo ali kopirajte naslov za pošiljanje IXI.",
-  "addrSafe": "Naslov lahko varno delite. Vaše denarnice ne odpre."
+  "addrSafe": "Naslov lahko varno delite. Vaše denarnice ne odpre.",
+  "missingPayAll": "Ogled vseh v ixiscope",
+  "missingPayBody": "Starejših plačil ni na seznamu, štejejo pa v vaše stanje. ixiscope prikaže vsa.",
+  "missingPayChecked": "Preverjeno do zdaj",
+  "missingPayCheckedFrom": "Preverjeno: {date} – zdaj",
+  "missingPayNew": "Novo plačilo se lahko prikaže šele čez nekaj minut.",
+  "missingPayNow": "Zdaj",
+  "missingPayOlder": "Starejše",
+  "missingPayTitle": "Manjka plačilo?"
 }

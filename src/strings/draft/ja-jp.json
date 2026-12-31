@@ -703,11 +703,8 @@
   "patternStyleContours": "ウェーブ",
   "viewOnIxiScope": "ixiscope で表示",
   "missingTxCheckingHead": "ブロックチェーンを確認中",
-  "missingTxOlder": "Spixiの開始ブロックより前の取引はここに表示されません。ixiscopeで全履歴を確認できます。",
   "missingTxScanSub": "新しいブロックの{0}%を確認済み",
   "missingTxStartingSub": "通常は数秒で終わります。",
-  "missingTxUpToDate": "最新です",
-  "missingTxUpToDateSub": "Spixiは最新のブロックを確認しました。",
   "callCalling": "発信中…",
   "callConnected": "接続済み",
   "callE2e": "エンドツーエンド暗号化",
@@ -1127,5 +1124,13 @@
   "chatsEmptyAgents": "エージェントチャットはまだありません",
   "addrLine": "コードを読み取ってもらうか、アドレスを共有しましょう。相手はあなたを追加したり IXI を送ったりできます。",
   "addrLinePeer": "コードをスキャンするか、アドレスをコピーして IXI を送信します。",
-  "addrSafe": "共有しても安全です。ウォレットを開くことはできません。"
+  "addrSafe": "共有しても安全です。ウォレットを開くことはできません。",
+  "missingPayAll": "ixiscope ですべて表示",
+  "missingPayBody": "それより前の支払いは一覧にありませんが、残高には含まれています。ixiscope ですべて確認できます。",
+  "missingPayChecked": "現在まで確認済み",
+  "missingPayCheckedFrom": "{date}から現在まで確認済み",
+  "missingPayNew": "新しい支払いは表示まで数分かかることがあります。",
+  "missingPayNow": "現在",
+  "missingPayOlder": "以前",
+  "missingPayTitle": "支払いが見つかりませんか？"
 }

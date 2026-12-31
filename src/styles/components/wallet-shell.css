@@ -263,70 +263,40 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-txsheet__disclose svg { transition: transform var(--duration-200) var(--easing-standard); }
 .c-txsheet__disclose[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-/* The sheet "Missing a transaction?". */
-.c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }
-.c-misstx__body {
+/* —— "Missing a payment?" —— */
+.c-misstx { display: flex; flex-direction: column; }
+.c-misstx__title {
   margin: 0;
-  font-size: var(--font-size-body-md);
-  line-height: var(--line-height-body-md);
+  padding-inline-end: 52px;   /* the close button */
+  font-family: var(--font-primary);
+  font-size: var(--font-size-heading-sm);
+  line-height: var(--line-height-heading-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-neutral-01);
+}
+.c-misstx__card { margin-block-start: var(--spacing-20); padding: var(--spacing-16); border-radius: var(--radius-20); background: var(--surface-sheet-card); }
+/* starting and checking: the ring beside the two lines */
+.c-misstx__card:not([data-state="done"]) { display: flex; align-items: center; gap: var(--spacing-12); }
+/* The time line: a dotted part that was not checked, the day of the first block, the checked part, now. The day stands
+   under its point, which is at 37 % of the line. */
+.c-misstx__line { display: flex; align-items: center; padding-block-start: var(--spacing-4); }
+.c-misstx__before { flex: 37; height: 4px; background: repeating-linear-gradient(90deg, var(--outline-neutral-03) 0 5px, transparent 5px 11px); }
+.c-misstx__checked { flex: 63; height: 4px; margin-inline: -1px; background: var(--text-success); }
+.c-misstx__start { flex: none; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--text-success); }
+.c-misstx__now { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--text-success); color: var(--surface-sheet-card); }
+.c-misstx__marks {
+  display: grid;
+  grid-template-columns: minmax(0, 20fr) minmax(0, 34fr) minmax(0, 46fr);
+  margin-block-start: var(--spacing-8);
+  font-size: var(--font-size-body-xs);
+  line-height: var(--line-height-body-xs);
   color: var(--text-neutral-02);
 }
-.c-misstx__actions { display: flex; flex-direction: column; gap: var(--spacing-8); }
-
-/* "See details": the address, the date, the fee and the id stand behind it; the amount, the person and the
-   state are always visible. wallet-shell.js animates the height (at once under reduced motion), and the button
-   stays where it is. */
-.c-txsheet__disclose {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-4);
-  width: 100%;
-  min-height: 44px;
-  margin-block-start: var(--spacing-12);   /* space above the button */
-  padding: var(--spacing-8) var(--spacing-12);
-  border: 0;
-  /* The type of the Close button below it, so that neither looks more important. */
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-action-default);
-  font-family: var(--font-secondary);
-  font-size: var(--font-size-label-sm);
-  line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-@media (hover: hover) and (pointer: fine) {
-  .c-txsheet__disclose:hover { background: var(--surface-interactive-hover); }
-}
-/* No fill while pressed: on a text button it only flashes, and the chevron already answers. */
-.c-txsheet__chev { transition: transform var(--duration-200) var(--easing-standard); }
-.c-txsheet__disclose[data-open] .c-txsheet__chev { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .c-txsheet__chev { transition: none; } }
-/* The gap must stay 12: the label of the address has a margin of -8 to stand close to its field, and with a gap
-   of 8 it would touch it. */
-.c-txsheet__details { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* The details are one raised card with no boxes inside: the address loses its own ground, and the lines take
-   the hairline for cards. */
-.c-txsheet__card {
-  display: flex; flex-direction: column; gap: var(--spacing-12);
-  padding: var(--spacing-16);
-  border-radius: var(--radius-16);
-  background: var(--surface-sheet-card);
-}
-.c-txsheet__card .c-txsheet__addr { background: transparent; padding: 0; }
-.c-txsheet__card .c-txsheet__row { border-block-end-color: var(--outline-on-card); }
-.c-txsheet__card .c-txsheet__row:last-child { padding-block-end: 0; }
-
-/* The scan card and the line about the starting point of the "Missing a transaction?" sheet are in
-   scan-progress.css. */
-
-/* ART PACK: begin */
-/* ── the glass of the Account groups, half strength ── */
-.c-txsheet__card {
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
-  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
-}
-/* ART PACK: end */
-[data-theme="dark"] .c-txsheet__card { --nt-surface: var(--surface-sheet-card); --nt-half-a: var(--nt-surface); --nt-half-b: var(--nt-surface); }
+.c-misstx__marks > :nth-child(2) { text-align: center; }
+.c-misstx__marks > :nth-child(3) { text-align: end; }
+.c-misstx__text { min-width: 0; }
+.c-misstx__marks + .c-misstx__text { margin-block-start: var(--spacing-16); }
+.c-misstx__head, .c-misstx__sub, .c-misstx__body { margin: 0; }
+.c-misstx__head { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }
+.c-misstx__sub { margin-block-start: var(--spacing-2); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
+.c-misstx__body { margin-block-start: var(--spacing-16); text-wrap: balance; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); color: var(--text-neutral-02); }

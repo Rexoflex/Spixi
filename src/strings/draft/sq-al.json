@@ -568,11 +568,8 @@
   "missedCall": "Telefonatë zanore e humbur",
   "missingTx": "Ju mungon një transaksion?",
   "missingTxCheckingHead": "Po kontrollohet blockchain-i",
-  "missingTxOlder": "Transaksionet para bllokut fillestar të Spixi-t nuk shfaqen këtu. ixiscope tregon gjithë historikun tuaj.",
   "missingTxScanSub": "U kontrollua {0}% e blloqeve të reja",
   "missingTxStartingSub": "Zakonisht zgjat pak çaste.",
-  "missingTxUpToDate": "I përditësuar",
-  "missingTxUpToDateSub": "Spixi ka kontrolluar blloqet më të fundit.",
   "modal": "Dialog",
   "momentAiTitle": "Përkthyer me AI",
   "momentAppBody": "Funksionon brenda Spixi-t. Hapni aplikacione vetëm nga njerëz që u besoni.",
@@ -1181,5 +1178,13 @@
   "chatsEmptyAgents": "Ende asnjë bisedë me agjent",
   "addrLine": "Lëreni dikë të skanojë kodin ose ndani adresën tuaj. Pastaj mund t'ju shtojë ose t'ju dërgojë IXI.",
   "addrLinePeer": "Skanoni kodin ose kopjoni adresën për të dërguar IXI.",
-  "addrSafe": "Mund ta ndani pa rrezik. Nuk e hap portofolin tuaj."
+  "addrSafe": "Mund ta ndani pa rrezik. Nuk e hap portofolin tuaj.",
+  "missingPayAll": "Shiko të gjitha në ixiscope",
+  "missingPayBody": "Pagesat më të vjetra nuk janë në listë, por numërohen në gjendjen tuaj. ixiscope i tregon të gjitha.",
+  "missingPayChecked": "Kontrolluar deri tani",
+  "missingPayCheckedFrom": "Kontrolluar: {date} – tani",
+  "missingPayNew": "Një pagesë e re mund të shfaqet pas disa minutash.",
+  "missingPayNow": "Tani",
+  "missingPayOlder": "Më herët",
+  "missingPayTitle": "Ju mungon një pagesë?"
 }

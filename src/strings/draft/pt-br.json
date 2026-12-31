@@ -765,11 +765,8 @@
   "patternStyleContours": "Ondas",
   "viewOnIxiScope": "Ver no ixiscope",
   "missingTxCheckingHead": "Verificando a blockchain",
-  "missingTxOlder": "Transações anteriores ao bloco inicial do Spixi não aparecem aqui. O ixiscope mostra todo o seu histórico.",
   "missingTxScanSub": "{0}% dos novos blocos verificados",
   "missingTxStartingSub": "Isso costuma levar alguns instantes.",
-  "missingTxUpToDate": "Atualizado",
-  "missingTxUpToDateSub": "O Spixi verificou os blocos mais recentes.",
   "callCalling": "Chamando…",
   "callConnected": "Conectado",
   "callE2e": "Criptografado de ponta a ponta",
@@ -1158,5 +1155,13 @@
   "chatsEmptyAgents": "Nenhum chat de agente ainda",
   "addrLine": "Deixe alguém escanear o código ou compartilhe seu endereço. Assim a pessoa pode adicionar você ou enviar IXI.",
   "addrLinePeer": "Escaneie o código ou copie o endereço para enviar IXI.",
-  "addrSafe": "Pode compartilhar com segurança. Ele não abre sua carteira."
+  "addrSafe": "Pode compartilhar com segurança. Ele não abre sua carteira.",
+  "missingPayAll": "Ver todos no ixiscope",
+  "missingPayBody": "Pagamentos mais antigos não estão na lista, mas contam no seu saldo. O ixiscope mostra todos eles.",
+  "missingPayChecked": "Verificado até agora",
+  "missingPayCheckedFrom": "Verificado de {date} até agora",
+  "missingPayNew": "Um pagamento novo pode levar alguns minutos para aparecer.",
+  "missingPayNow": "Agora",
+  "missingPayOlder": "Antes",
+  "missingPayTitle": "Falta um pagamento?"
 }

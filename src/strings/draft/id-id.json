@@ -703,11 +703,8 @@
   "patternStyleContours": "Gelombang",
   "viewOnIxiScope": "Lihat di ixiscope",
   "missingTxCheckingHead": "Memeriksa blockchain",
-  "missingTxOlder": "Transaksi sebelum blok awal Spixi tidak ditampilkan di sini. ixiscope menampilkan seluruh riwayat Anda.",
   "missingTxScanSub": "{0}% blok baru diperiksa",
   "missingTxStartingSub": "Biasanya ini hanya butuh beberapa saat.",
-  "missingTxUpToDate": "Terbaru",
-  "missingTxUpToDateSub": "Spixi telah memeriksa blok terbaru.",
   "callCalling": "Memanggil…",
   "callConnected": "Terhubung",
   "callE2e": "Terenkripsi end-to-end",
@@ -1127,5 +1124,13 @@
   "chatsEmptyAgents": "Belum ada obrolan agen",
   "addrLine": "Biarkan orang lain memindai kodenya, atau bagikan alamat Anda. Lalu mereka bisa menambahkan Anda atau mengirim IXI.",
   "addrLinePeer": "Pindai kode atau salin alamat untuk mengirim IXI.",
-  "addrSafe": "Aman untuk dibagikan. Alamat ini tidak bisa membuka dompet Anda."
+  "addrSafe": "Aman untuk dibagikan. Alamat ini tidak bisa membuka dompet Anda.",
+  "missingPayAll": "Lihat semua di ixiscope",
+  "missingPayBody": "Pembayaran lama tidak ada dalam daftar, tetapi dihitung dalam saldo Anda. ixiscope menampilkan semuanya.",
+  "missingPayChecked": "Diperiksa hingga sekarang",
+  "missingPayCheckedFrom": "Diperiksa dari {date} hingga sekarang",
+  "missingPayNew": "Pembayaran baru mungkin perlu beberapa menit untuk muncul.",
+  "missingPayNow": "Sekarang",
+  "missingPayOlder": "Lama",
+  "missingPayTitle": "Ada pembayaran yang hilang?"
 }

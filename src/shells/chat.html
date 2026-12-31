@@ -1710,12 +1710,6 @@
     }
     return out();
   }
-  // msg-ids I've liked THIS session. The bridge's addReactions sends only
-  // key:count (no per-user flag — C5), so a fresh reaction can't tell the shell
-  // that *I* reacted; tracking my own likes locally lets the pill show the
-  // selected "you reacted" state immediately (Damir F5). Historical own-state
-  // (a like from a previous session, re-pushed on load) still needs the C5 flag.
-  const myLikes = new Set();
   let loadedMedia = new Set();   // remote-media URLs the user opened — SESSION ONLY (security sweep C-1; never persisted)
   // installed multi-user apps pushed by C# loadApps (addApp) — feed the attach
   // → "App invite" picker (legacy parity: legacy showed an app option in the
@@ -3643,9 +3637,9 @@
    * `like` contextAction (xaml.cs:1045). Tips carry a txid, not a display amount
    * (xaml.cs:979/1607), so we can't show the value — but we DO render a tip pill
    * (heart-handshake glyph + "Tipped", Damir F5) so a tip is visible on the
-   * bubble. C5: the bridge's trailing own arg (";"-joined keys I reacted with) is
-   * authoritative; myLikes stays as the optimistic/old-exe fallback. */
-  function parseReactions(str, id, ownStr, tipTotal) {
+   * bubble. The bridge's trailing own arg (";"-joined keys I reacted with) is
+   * authoritative. */
+  function parseReactions(str, ownStr, tipTotal) {
     const reactions = [];
     let tipCount = 0;
     /* ★★ L2 (#641): the SAME push carries the receipt counts. C# emits every reaction
@@ -3660,20 +3654,15 @@
     let seenCount = 0;
     let downloadedCount = 0;
     const ownKeys = new Set(String(ownStr || '').split(';').filter(Boolean));
-    // C5: when the bridge supplies the own-keys arg (new exe) it is AUTHORITATIVE —
-    // honor it exclusively so a stale local myLikes can't override an authoritative
-    // negative (e.g. a reaction removed on another device). myLikes is used ONLY on
-    // old exes that don't send the arg (ownStr === undefined).
+    // C#'s own arg alone says which reaction is mine; with none in it, none is mine.
     /* ★ S8 (#1232): emoji reactions. C# pushes one `like:<emoji>:<count>;` per emoji and marks mine in the own arg
        as `like:<emoji>`; the legacy forms (`like:<n>` / own `like`) still mean ❤️. ONE reaction per person, so
-       `ownEmoji` is a single value. An old exe without the own arg → myLikes (a heart only). */
+       `ownEmoji` is a single value. */
     let ownEmoji = '';
-    if (ownStr !== undefined) {
-      for (const k of ownKeys) {
-        if (k === 'like') { ownEmoji = '❤️'; break; }
-        if (k.startsWith('like:')) { ownEmoji = reactionEmoji(k.slice(5)); break; }
-      }
-    } else if (myLikes.has(String(id))) ownEmoji = '❤️';
+    for (const k of ownKeys) {
+      if (k === 'like') { ownEmoji = '❤️'; break; }
+      if (k.startsWith('like:')) { ownEmoji = reactionEmoji(k.slice(5)); break; }
+    }
     const byEmoji = new Map();   // emoji → pill (two entries that fold to ❤️ add up)
     for (const tok of String(str || '').split(';')) {
       if (!tok) continue;
@@ -3744,7 +3733,6 @@
     if (ownReaction(rec)) return;                      // ★ S8: one reaction per person — no second send
     const index = QUICK_REACTIONS.indexOf(emoji == null ? '❤️' : String(emoji));
     if (index < 0) return;
-    if (emoji === '❤️' || emoji == null) { myLikes.add(id); saveLikes(); }   // the old-exe own-state fallback knows hearts only (C5 interim)
     bridge.send('ixian:contextAction:react:' + id + ':' + index);
     if (!rec) return;
     const em = QUICK_REACTIONS[index];
@@ -6968,10 +6956,6 @@
       model.clear();
       rows.clear();
       fileIndex.clear();
-      // NOTE: do NOT clear myLikes here — a C# re-flush (clearMessages→re-add)
-      // must keep my own-reaction state, else the pill reverts to un-selected
-      // while the heart+count survive (Damir 2026-07-07). myLikes is (re)loaded
-      // per-peer from storage in onChatScreenReady; peer-switch resets it there.
       // Q1 review (#267 loop): a re-flush drops the pane; a STILL-pending peer
       // re-arms it via its own showContactRequest push (accept no longer relies
       // on this path — C# doesn't re-flush on accept; see markRequestResolved).
@@ -7311,7 +7295,6 @@
       disarmSendEnter();                   // ★ S15 E (#1301): a send to peer A never animates peer B's row
       if (!identity.name) renderTopbar();
       maybeRestoreDraft();                 // address known → bring back any saved draft (CH7)
-      loadLikes();                         // address known → restore my own-reaction state (per-peer)
       resetLoadedMedia();                  // per-peer reset, and drop any set an older build persisted
       fileThumbs.clear(); fileThumbChars = 0;   // ★ A5 #1124: per-peer reset (C# starts its once-per-document set again at this push)
       syncMediaKeep();                          // per-peer reset
@@ -8166,12 +8149,11 @@
     // REACTIONS (chat.js addReactions:549) — ;-joined "key:count". Store on the
     // record (so re-renders keep them) + apply to the live row with a pop. The
     // bridge re-emits the FULL list each time, so parse-replace is correct.
-    // C5: trailing `own` arg = ;-joined keys the local user reacted with
-    // (undefined on an old exe → myLikes fallback inside parseReactions).
+    // The trailing `own` arg = ;-joined keys the local user reacted with.
     addReactions(id, reactions, own, tipTotal) {
       const rec = model.get(String(id));
       if (!rec) { dbg('addReactions: unknown', id); return; }
-      const parsed = parseReactions(reactions, id, own, tipTotal);
+      const parsed = parseReactions(reactions, own, tipTotal);
       rec.reactions = parsed.reactions;
       rec.tip = parsed.tip;
       rec.tipN = parsed.tipN;   // ★ S9 #46 M2: a photo group sums its members' tips
@@ -8587,7 +8569,7 @@
    * usually the nearest scroll), pulsing it; each subsequent tap steps to the next-older
    * unseen (Damir: jumping to the earliest first felt backwards). A mention becomes
    * "seen" once it scrolls into view (or is jumped to). The seen set is PERSISTED per
-   * peer (localStorage, same pattern as myLikes) so a caught-up mention does
+   * peer (localStorage, same pattern as drafts) so a caught-up mention does
    * not resurface on the next open — mirrors Telegram's durable unread-mention marker.
    * No baseline seed: on first open, all not-yet-seen mentions (anywhere in the log)
    * surface, which IS the desired catch-up. */
@@ -8671,9 +8653,9 @@
    * markers, and the address inside spixi.pins all survived a removal. C# now answers both
    * with the result commands HomePage already pushes, and these handlers do the sweep.
    * ⚠ Prefix-driven, not a list: every `spixi.*` key whose name ENDS with `.<address>`
-   * goes, which is the shape every per-peer family in this shell shares (draft · likes ·
-   * mentions.seen · app.declined · app.canceled · hidereq · hsstage — and any legacy
-   * exdel key a pre-Session-AD build left behind), so a family
+   * goes, which is the shape every per-peer family in this shell shares (draft ·
+   * mentions.seen · app.declined · app.canceled · hidereq · hsstage — and any likes or
+   * exdel key that an older build left behind), so a family
    * added later is covered by construction. THIS BODY IS A TWIN of the one in
    * contact_details.html — keep the two in step.
    * ⚠ The length guard is load-bearing: an empty address makes the suffix "." and matches
@@ -8885,32 +8867,6 @@
    * (UIHelpers.refreshChatRow), so the list is authoritative again. No key of that
    * family is written any more; home.html sweeps the legacy ones once at boot. */
 
-  /* —— own-reaction persistence (C5 interim). The bridge's addReactions re-emit
-   * carries NO per-user flag, so "I reacted" is FE-remembered in myLikes. A C#
-   * re-flush (clearMessages→re-add) or reopening the chat must NOT drop it, else
-   * the pill loses its selected state while the heart+count survive (Damir F5,
-   * 2026-07-07). Persisted keyed by peer address — same origin/pattern as drafts;
-   * a like is the user's own action metadata, SECURITY.md-OK to cache. */
-  const LIKE_PREFIX = 'spixi.likes.';
-  function likeKey() { return identity.address ? LIKE_PREFIX + identity.address : ''; }
-  function saveLikes() {
-    const k = likeKey();
-    if (!k) return;
-    try {
-      if (myLikes.size) localStorage.setItem(k, JSON.stringify([...myLikes]));
-      else localStorage.removeItem(k);
-    } catch (_) {}
-  }
-  function loadLikes() {
-    myLikes.clear();                            // reset for THIS peer (desktop peer-switch safe)
-    const k = likeKey();
-    if (!k) return;
-    try {
-      const arr = JSON.parse(localStorage.getItem(k) || '[]');
-      if (Array.isArray(arr)) arr.forEach((id) => myLikes.add(String(id)));
-    } catch (_) {}
-  }
-
   /* Remote media (GIF/image) load policy: from an allow-listed host only (ALLOWED_MEDIA_URL,
      above), and only while "Load pictures and GIFs" is on. Two sources say so, and the
      stricter one wins: C#'s word in the setCaps list (mediaWord) and this page's key
@@ -8950,7 +8906,7 @@
    * the card (feels like it vanished), the invite stays and flips to a terminal
    * "Declined" state. Remembered per peer so it survives a C# re-flush (loadMessages
    * re-pushes the invite as 'invite'/'missing') and re-opening the chat. Same
-   * origin/pattern as myLikes — the user's own action metadata, SECURITY.md-OK. */
+   * origin/pattern as drafts — the user's own action metadata, SECURITY.md-OK. */
   /* ★ B2: the CANCELED set — my own invites I withdrew — same origin/pattern as the
      declined set (the user's own action metadata, SECURITY.md-OK). Loaded beside it. */
   let canceledApps = new Set();
@@ -8994,7 +8950,7 @@
   /* —— @ jump-to-mention seen-state persistence (Telegram-style catch-up, Damir
    * 2026-07-09). Which of MY mentions the user has already caught up on, keyed by
    * peer address — so a mention doesn't resurface on re-open. Same origin/pattern
-   * as myLikes; it's the user's own read-progress metadata, SECURITY.md-OK to cache. */
+   * as drafts; it's the user's own read-progress metadata, SECURITY.md-OK to cache. */
   const MENTION_SEEN_PREFIX = 'spixi.mentions.seen.';
   function mentionSeenKey() { return identity.address ? MENTION_SEEN_PREFIX + identity.address : ''; }
   function saveMentionSeen() {

@@ -1606,3 +1606,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3563 | The lean package has a size limit of its own (3,600,000 bytes); the CI gives the smoke 150 minutes. |
 | #3564 | One walk: 12 cards in five parts, about 65 minutes. |
 | #3565 | The review. |
+
+### Address, payment details, Missing a payment, Declined requests (`lastpolish`, 2026-12-31, #3601–#3604, L502, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3601 | One look for three sheets: `openSoftSheet`, class `c-sheet--soft`; no other sheet changes. |
+| #3602 | What each sheet says; hidden amounts show no unit, no fee, no name; a failed copy shows the whole value. |
+| #3603 | Declined requests: the shared empty state, "Allow again", no native question. |
+| #3604 | `scripts/lib/page-styles.mjs` links the stylesheet into four pages, until the join moves the lines into the shells. |

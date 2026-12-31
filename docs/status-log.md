@@ -1240,3 +1240,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - ⚠ C# UNCOMPILED: the files with code are named in the handoff § 0.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-train14.md` (12 cards).
   - Out of `CLAUDE.md`: the lines of the single batches on train 13 (`walkfix13`, `revfix15`, `lean2`, `scanfix`), with their numbers. Last: … `29-bub2`.
+- **2026-12-31 · lastpolish, the look of four screens** (MC `lastpolish`; `work/lastpolish` on `work/train14` @ `d5c203f9`; #3601–#3604, L502, no packet). The address sheet, the details of a payment, "Missing a payment?" and "Declined requests" have the form of the drawing; the old form of each is gone. No C#, no verb, no switch. @@SMOKE@@ · CSH 1617, C# code lines 68,479, switches 78, verbs 202 (no C# changed). Review: two rounds, MAJOR 6 / 1, no fault in the code after round 1 (`docs/review-brief-lastpolish.md` § 4).
+  - C# UNCOMPILED: none.
+  - NEXT SESSION: by Mission Control. Owed: the walk `docs/walk-lastpolish.md` (3 cards, about 11 minutes), with the next join; the points "For the join" of the handoff.
+  - `CLAUDE.md` is not changed: the join writes its lines and the number of the smoke.

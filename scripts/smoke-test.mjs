@@ -8,7 +8,7 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os'; import { linkPageStyles } from './lib/page-styles.mjs';
+import { tmpdir } from 'node:os';
 import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { macUsesPhoneFile } from './lib/mac-uses-phone-file.mjs'; import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
@@ -17765,7 +17765,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const problems = [], skipped = [];
     let checkedShells = 0, checkedFamilies = 0;
     for (const sh of readdirSync(sd).filter((f) => f.endsWith('.html'))) {
-      const html = linkPageStyles(readFileSync(join(sd, sh), 'utf8'), sh);   // with the stylesheets that the build links
+      const html = readFileSync(join(sd, sh), 'utf8');
       const names = new Set();
       for (const m of html.matchAll(/const \{([\s\S]*?)\}\s*=\s*window\.Spixi\b/g)) {
         const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');

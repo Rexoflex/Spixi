@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RE = 'src/components/wallet-receive.js', WS = 'src/components/wallet-shell.js', SO = 'src/components/soft-sheet.js', SE = 'src/components/settings-ignored.js', CSS = 'src/styles/components/soft-sheet.css', PS = 'scripts/lib/page-styles.mjs';
+const RE = 'src/components/wallet-receive.js', WS = 'src/components/wallet-shell.js', SO = 'src/components/soft-sheet.js', SE = 'src/components/settings-ignored.js', CSS = 'src/styles/components/soft-sheet.css';
 const br = (pin) => (id, file, find, to, ...red) => ({ id, pin, file, find, to, red }), a = br('a-address'), b = br('b-payment'), c = br('c-missing-declined'), d = br('d-look');
 const BREAKS = [
   a('a-share-for-a-contact', RE, 'if (onShare && !peer)', 'if (onShare)', 'A6'),
@@ -54,7 +54,7 @@ const BREAKS = [
   d('a-dark-plate', CSS, 'background: var(--surface-qr);', 'background: var(--surface-sheet);', 'D4'),
   d('an-address-that-cannot-be-selected', CSS, '-webkit-user-select: text; user-select: text; }', '}', 'D4'),
   d('a-token-of-the-app', CSS, '  --soft-field-strength: 0.72;', '  --surface-sheet: 0.72;', 'D1'),
-  d('a-page-without-the-style', PS, "  'contact_details.html': ['soft-sheet'],\n", '', 'D3'),
+  d('a-page-without-the-style', 'src/shells/contact_details.html', '<link rel="stylesheet" href="../styles/components/soft-sheet.css">', '', 'D3'),
 ];
 const wanted = process.argv.slice(2), list = wanted.length ? BREAKS.filter((b) => wanted.includes(b.id)) : BREAKS;
 if (wanted.length && list.length !== wanted.length) { console.error('breaks: an unknown id'); process.exit(2); }

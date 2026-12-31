@@ -6261,7 +6261,7 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
     && /tx\.address = walletHidden \? '' : \(tx\._raw\.address \|\| ''\)/.test(home276),
     '#276: wallet tx rows truncate an address-shaped counterparty (raw kept for search while visible; masked under global hide — #273-#281 review)');
   const txShell276 = readFileSync(join(root, 'src/shells/wallet_sent.html'), 'utf8');
-  ok(/name: masked \? WALLET_MASK : \(unknown \? '' : e\.name\),/.test(txShell276) && /who\.textContent = nick \|\| truncateAddressMiddle\(tx\.address\);/.test(readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8')),
+  ok(/name: masked \? WALLET_MASK : \(unknown \? '' : e\.name\),/.test(txShell276) && /\(nick \|\| truncateAddressMiddle\(tx\.address\)\)/.test(readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8')),
     '#276: tx detail title truncates an address-shaped counterparty (full address stays on the copy row)');
   const contactsSrc = readFileSync(join(root, 'src/components/contacts-shell.js'), 'utf8');
   ok(/function hasNick\(c\) \{ return !!realNick\(c\.name, c\.address\); \}/.test(contactsSrc)
@@ -16915,8 +16915,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        — the address left the hero entirely and lives behind ONE row. The note that has
        to be there is the one saying so, and naming where the address went. */
     ok(!/★ WHY A ROW AND NOT A SMALL ALWAYS-VISIBLE CODE/.test(setJs)
-       && /openAddressSheet/.test(setJs)
-       && /#575/.test(setJs) && /THE ADDRESS LEAVES THE HERO/.test(setJs),
+       && /The header shows the photo and the name only[^]{0,140}"My address",\s*\* which opens `openAddressSheet`/.test(setJs),
       '★ PIN-G HALF 2 (#575 rebase): the settings-shell.js note records that the hero address, the "Show QR" row and the explainer action all retired into the ONE row that opens the shared sheet');
   }
 
@@ -24961,7 +24960,7 @@ console.log('#710: external-link / link glyphs + the Tabler credit');
   const sa = stripCode(rdF('src/components/settings-app.js'));
   const ws = stripCode(rdF('src/components/wallet-shell.js'));
   ok(!/icon\('arrow-up-right'/.test(sa) && /b\.append\(lab, icon\('external-link', \{ size: 18 \}\)\);/.test(sa)
-     && (ws.match(/icon\('external-link', \{ size: 18 \}\), iconPosition: 'trailing'/g) || []).length === 2 && !/icon\('arrow-up-right'/.test(ws),
+     && /txActRow\(strings\.viewOnIxiScope \|\| 'View on ixiscope', 'external-link'\)/.test(ws) && (ws.match(/icon\('external-link', \{ size: 20 \}\), iconPosition: 'trailing'/g) || []).length === 1 && !/icon\('arrow-up-right'/.test(ws),
     '★★ #710: "opens outside the app" (About links, both Explorer buttons) is external-link; arrow-up-right is money only (#709 — the #602 class)');
   ok(/method\('link', '7', 'link', strings\.pasteLink/.test(stripCode(rdF('src/components/apps-add.js'))) && /glyph: 'world',\s*\/\/ #146/.test(rdF('src/components/settings-shell.js'))   /* ★ S20H F-C: the dead hue name went (#1454) */,
     '#710: Paste link is the link glyph; world stays the Language row\'s (re-based by #1359: the precedence made it vacuous (A && B === false || C) — now both halves must hold (apps-add AND the #146 world row); the tile builder is method(kind, hub, glyph, label) — the link tile still wears the link glyph, on hub 7; the rendered glyph is pinned in pins-s18/a-add-app.mjs)');

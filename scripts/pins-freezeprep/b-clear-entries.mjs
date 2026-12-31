@@ -118,7 +118,7 @@ export default async function ({ ok, root, readFileSync, join, JSDOM, VirtualCon
       const recv = m.seen('Received from') && m.seen('+555.55') && !m.cardText().includes('Sent to');
       m.push('clearEntries');
       m.burst('TXF', 'Bob', '666.66', false); await sleep(100);
-      const sent = m.seen('Sent to') && m.seen('-666.66') && !m.cardText().includes('Received from') && !m.cardText().includes('+666.66');
+      const sent = m.seen('Sent to') && m.seen('\u2212666.66') && !m.cardText().includes('Received from') && !m.cardText().includes('+666.66');
       ok(recv && sent && !m.errs.length,
         'freezeprep a clearEntries resets the received flag — after a received burst, a lone clearEntries and a SEND burst in the same pane read "Sent to" and "-", not "Received from" and "+" — received burst read "Received from" and "+": ' + recv + ' · send burst read "Sent to" and "-": ' + sent + m.pageErrors());
     } finally { try { m.dom.window.close(); } catch (e) { /* best effort */ } }

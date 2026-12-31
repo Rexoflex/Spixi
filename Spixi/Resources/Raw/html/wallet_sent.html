@@ -1117,7 +1117,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-02);
 }
 .c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
-.c-txsheet__amount[data-type="received"] .c-txsheet__unit { color: inherit; }
+.c-txsheet__amount[data-type="received"] .c-txsheet__unit { color: var(--text-amount-positive); }
 .c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* as in the list */
 .c-txsheet__amount[data-type="failed"], .c-txsheet__amount[data-type="failed"] .c-txsheet__unit { color: var(--text-neutral-disabled); }
 .c-txsheet__amount[data-type="failed"] .c-txsheet__amountvalue { text-decoration: line-through; }
@@ -1223,6 +1223,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
    declined requests. All of it hangs on `c-sheet--soft`: how a sheet moves, closes, rises for the keyboard and becomes a
    dialog on a computer stays in overlay.css. */
 
+/* sanctioned-block: light on the colours of the identity band, which has no scale of its own; the shadow of the plate is a cool one */
 :root {
   --soft-field-strength: 0.72;                              /* the identity band is strong for so large a field */
   --soft-field-line: rgba(255, 255, 255, 0.75);             /* the thin rings in the field */
@@ -1254,7 +1255,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
   flex: 1 1 auto; min-height: 0;
   padding: var(--spacing-20) var(--spacing-20) var(--soft-foot);
   overscroll-behavior: contain;
-  /* what scrolls fades out at both edges; at rest there is only padding there */
+  /* sanctioned-block: a mask reads only the alpha. What scrolls fades out at both edges; at rest there is only padding there */
   -webkit-mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
   mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
 }
@@ -1300,6 +1301,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
   height: 190px;
   background: var(--identity-band);
   opacity: var(--soft-field-strength);
+  /* sanctioned-block: a mask reads only the alpha */
   -webkit-mask-image: linear-gradient(#000 45%, transparent);
   mask-image: linear-gradient(#000 45%, transparent);
   pointer-events: none;
@@ -1308,6 +1310,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-soft-sheet__field::after {
   content: ''; position: absolute; inset: 0;
   background: repeating-radial-gradient(circle at 50% 100%, transparent 0 69px, var(--soft-field-line) 70px 71px);
+  /* sanctioned-block: a mask reads only the alpha */
   -webkit-mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
   mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
 }

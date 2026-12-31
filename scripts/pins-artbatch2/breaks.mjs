@@ -33,7 +33,7 @@ const BREAKS = [
   /* the patterns */
   { id: 'p1-head', pin: B, file: CH, find: "if(s!=='rings')s='dunes'", to: "s='dunes'", red: ['(P2)'], key: 'head' },
   { id: 'p2-live', pin: B, file: CH, find: "if (s !== 'rings') s = 'dunes'", to: "if (s !== 'rings' && s !== 'contours') s = 'dunes'", red: ['(P2)'], key: 'live' },
-  { id: 'p3-settings', pin: B, file: ST, find: "if (st === 'rings') patternStyle", to: "if (st === 'rings' || st === 'contours') patternStyle", red: ['(P2)'], also: ['(P1)'], key: 'settings' },
+  { id: 'p3-settings', pin: B, file: ST, find: "if (st === 'rings') patternStyle", to: "if (st === 'dunes') patternStyle", red: ['(P2)'], also: ['(P1)'], key: 'settings' },
   { id: 'p4-default-head', pin: B, file: CH, find: "if(s!=='rings')s='dunes'", to: "if(s!=='rings')s='rings'", red: ['(P2)'], key: 'head' },
   { id: 'p5-default-settings', pin: B, file: ST, find: "let patternStyle = 'dunes';", to: "let patternStyle = 'rings';", red: ['(P2)'], also: ['(P1)'], key: 'settings' },
   { id: 'p6-desktop-size', pin: B, file: GEN, find: ':root[data-desktop] { --chat-pattern-size-dunes: max(1320px, 100vw) max(1980px, 150vw); }', to: '', red: ['(P3)'], key: 'desktop' },

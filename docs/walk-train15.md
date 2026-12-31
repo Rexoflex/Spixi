@@ -130,6 +130,7 @@ You need: Windows, A52s.
    You should see: The whole address stands there. The button says **Copied** for a moment with a tick. Close the window with the round button at the top.
 4. **A52s:** Go to **Account** and tap **My address**.
    You should see: The sheet goes nearly to the top of the screen, with a sharp code and the address of the A52s. **Copy** and **Share** stand side by side at the bottom, over the bar of the phone. Above them: **Safe to share. It can’t open your wallet.**
+   Then: Close the sheet.
 5. **Windows:** Go to **Account** › **Contacts** and click the A52s, then click the short address under its name.
    You should see: The same window with the photo and the name of the A52s, **Ixian address**, the button **Copy address**, no **Share**, and no line about your wallet.
    Then: Close the window with the round button.

@@ -34,6 +34,7 @@
 - `lean4` starts here. `docs/walk-train15.md` is a draft: add the cards, write the lines of the script, make the one page.
 - `wallet-receive.css` is still linked in `contact_details.html` and `settings.html`, because the gate of the stylesheets asks for the family of `openAddressSheet`; none of its 17 rules is used there any more.
 - `pins-on1/ring-geometry.json` is taken again: the numbers are the same, two hashes are new.
+- Two small points about tests: `scripts/pins-feefix/a-wallet.mjs` W2 stops with an error, not with a red row, when the list is never drawn (`W.__txs || []` mends it); the smoke row "#443 … the Account address" reads a handler of `settings.html` that no row calls, and the live row is in `settings-shell.js` (`pins-lastpolish/a-address` A1 opens that one).
 - Seen, not changed: the sheet of a payment to a group shows the initials of the group, the row its photo (`enrichTx` brings the photo of people only, on purpose).
 - The handoffs of the four batches hold, but for their numbers and their walk sheets.
 

@@ -652,7 +652,6 @@
   block-size: auto;
   aspect-ratio: 2 / 1;
 }
-.c-settings-about__mark { color: var(--ab-mark); }
 .c-settings-about__appicon {
   position: relative;
   z-index: 1;

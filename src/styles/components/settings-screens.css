@@ -152,7 +152,6 @@
   pointer-events: none;
 }
 .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: var(--text-action-default); }
-.c-settings-appearance__custom { margin: 0; }   /* the gap of the section is the space */
 .c-settings-swatch:active { border-color: var(--outline-action-pressed); }
 .c-settings-swatch[aria-checked='true'] {
   border-color: var(--outline-action-default);

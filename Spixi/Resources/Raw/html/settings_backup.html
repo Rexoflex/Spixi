@@ -194,7 +194,7 @@
 </style>
 <style data-src="../styles/components/topbar.css">
 /* c-topbar: the top bar. Variants: root (mark or title at the start), view (back and title), chat. Its colours
-   are the region tokens; a page with .screen--hero sets them again. */
+   are the region tokens; a screen with another ground sets them again in its own scope. */
 
 .c-topbar {
   display: flex;
@@ -240,7 +240,6 @@
 /* Only the logotype has a colour of its own, --text-logotype; topbar.js sets the mark data-logotype. A plain
    root title inherits --text-topbar, which follows the page. Do not set a fixed text colour here. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-logotype] { color: var(--text-logotype); }
-.screen--hero .c-topbar[data-variant="root"] .c-topbar__title { color: var(--text-topbar); }
 
 .c-topbar__logo { display: block; flex: none; } /* inline SVG, currentColor from title */
 
@@ -415,12 +414,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* the root-variant bar pads to spacing-16; pull the pill back to the optical edge so
    it lines up with the 44px glyph buttons every other root bar uses */
 .c-topbar[data-variant="root"] .c-topbar__actions { margin-inline-end: calc(-1 * var(--spacing-4)); }
-/* hero bars: the tonal wash is near-white on the gradient — fall back to on-hero ink */
-.screen--hero .c-topbar .c-button.c-topbar__action--text {
-  background: var(--surface-wash-on-hero);
-  color: var(--text-topbar);
-}
-
 /* The ink goes only through the private variables of the button: a plain `color` here comes later than
    button.css and would freeze the hover colour. At rest the ink of the bar, then the action ink. */
 .c-topbar .c-button[data-type="text"] {
@@ -428,17 +421,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   --_ink-hover: var(--icon-action-hover);
   --_ink-pressed: var(--icon-action-pressed);
 }
-/* On a hero the ink and the washes are fixed: the action blue would clash with the gradient, and the usual
-   washes are nearly white there. */
-.screen--hero .c-topbar .c-button[data-type="text"] {
-  --_ink-hover: var(--icon-topbar);
-  --_ink-pressed: var(--icon-topbar);
-}
-@media (hover: hover) and (pointer: fine) {
-  .screen--hero .c-topbar .c-button[data-type="text"]:hover { background: var(--surface-wash-on-hero); }
-}
-.screen--hero .c-topbar .c-button[data-type="text"]:active { background: var(--surface-wash-on-hero-pressed); }
-
 /* While the connecting line runs it is the lower border; the hairline of the bar would look like a second line.
    This rule must stand after the variants above, which set the border with the same weight, and it needs the
    dark twin, because the dark rules above weigh more. */
@@ -845,69 +827,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-error);
   text-align: center;
 }
-
-/* This page draws no QR code of its own: the "Show QR" row opens the shared address sheet, whose card and
-   geometry stand in wallet-receive.css. The chevron does not turn, because the row opens a dialog and nothing
-   folds out. */
-.c-settings__qr-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  min-height: 44px;
-  padding: 0 var(--spacing-4);
-  border: 0;
-  background: transparent;
-  color: var(--text-action-default);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  border-radius: var(--radius-8);
-}
-.c-settings__qr-chevron {
-  margin-inline-start: auto;
-}
-
-.c-settings__address-row {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  max-width: 100%;
-  min-width: 0;
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-input);
-}
-.c-settings__address-value {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;            /* the full address: it is what the user compares */
-  text-align: start;
-}
-.c-settings__copy {                 /* looks 32px; the hit area is larger, see below */
-  flex: none;
-  position: relative;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-action-default);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard);
-}
-.c-settings__copy::after { content: ''; position: absolute; inset: -6px; }   /* hit area */
-@media (hover: hover) and (pointer: fine) {
-  .c-settings__copy:hover { background: var(--surface-interactive-hover); }
-}
-.c-settings__copy:active { background: var(--surface-interactive-pressed); }
 
 /* The groups are cards. */
 .c-settings__groupwrap { display: flex; flex-direction: column; }
@@ -1488,9 +1407,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   .c-settings__switch, .c-settings__switch-knob { transition: none; }
 }
 
-/* "What is this address?" is a text button under the address, not a third icon in it. */
-.c-settings__addrinfo { align-self: center; }
-
 /* The note about the push service is a footnote of its card: 8px below the card and 16px from its side. */
 .c-settings-notifs__push-note {
   margin-block-start: var(--spacing-8);
@@ -1588,13 +1504,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressed="row"]::before,
 html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: var(--surface-account-row-pressed);
 }
-/* The two large discs (the logo of About, the heart of Contributors) keep their size and take the same shape in
-   proportion; without this the row rule above would shrink them. */
-.c-account .c-disc.c-settings-about__logo,
-.c-account .c-disc.c-settings-contrib__art-disc { width: 64px; height: 64px; border-radius: 19px; }
-.c-account .c-disc.c-settings-about__logo > svg,
-.c-account .c-disc.c-settings-contrib__art-disc > svg { width: 32px; height: 32px; }
-
 /* The tiles of "Delete data": the disc takes the gradient of its kind of data, with the shared shade and a
    white glyph. */
 .c-disc[data-dd-tile='history'] { --disc-grad: var(--dd-tile-history); }
@@ -1771,41 +1680,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-02);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-}
-
-/* —— password modal content —— */
-.c-settings-backup__pw {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-8);
-  margin-top: var(--spacing-8);
-}
-.c-settings-backup__pw-label {
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-semibold);
-}
-.c-settings-backup__pw-input {
-  font: inherit;
-  color: var(--text-neutral-01);
-  background: var(--surface-input);
-  border: var(--outline-width-1) solid var(--outline-neutral-02);
-  border-radius: var(--radius-8);
-  padding: var(--spacing-8) var(--spacing-12);
-  min-height: 44px;
-  width: 100%;
-}
-.c-settings-backup__pw-input:focus-visible {
-  outline: none;
-  border-color: var(--outline-action-default);
-}
-/* The eye that shows the password is the WebView's own on Windows. It cannot take a token, so its black glyph
-   is turned light in dark. Phones do not draw it. */
-[data-theme="dark"] .c-settings-backup__pw-input::-ms-reveal { filter: invert(0.8); }
-.c-settings-backup__pw-error {
-  margin: 0;
-  color: var(--text-error);
-  font-size: var(--font-size-body-sm);
 }
 
 /* —— "Advanced", which opens —— */

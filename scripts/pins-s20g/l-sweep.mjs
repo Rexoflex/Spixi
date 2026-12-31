@@ -45,7 +45,7 @@ const miss = (m) => { fails.push(m); console.log('  ✗ ' + m); };
 const browser = await chromium.launch();
 const CLIP = () => {
   const sels = ['.c-launch__slide[aria-hidden="false"] .c-launch__slide-title', '.c-launch__slide[aria-hidden="false"] .c-launch__slide-copy',
-    '.c-launch__dots', '.c-launch__version', '.c-launch__ctas', '.c-launch__legal', '.c-launch__lang', '.c-launch__logo'];
+    '.c-launch__dots', '.c-launch__version', '.c-launch__ctas', '.c-launch__legal', '.c-launch__lang'];
   const issues = [];
   const vis = (e) => { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return false; for (let x = e; x; x = x.parentElement) if (x.hidden) return false; return e.getClientRects().length > 0; };
   for (const sel of sels) for (const e of document.querySelectorAll(sel)) {

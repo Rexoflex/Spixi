@@ -34576,7 +34576,7 @@ function createSettingsAbout({
     'c-settings-about', strings.about || 'About', onBack);
   /* ★ S17 B (#1332, kit-render.html "About · full-bleed header", art = Glass, LOCKED): the band grew into a FULL-BLEED
      header under the status bar and the top bar. The top bar floats over it with white ink (the region tokens are
-     re-assigned in scope, the .screen--hero precedent, #20) and turns SOLID again once the header has scrolled under
+     re-assigned in scope) and turns SOLID again once the header has scrolled under
      it, so the title never sits white-on-white over the cards. */
   el.classList.add('c-settings-about--hdr');
   const bar = el.querySelector('.c-topbar');

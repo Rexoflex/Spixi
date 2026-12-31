@@ -152,41 +152,6 @@
   line-height: var(--line-height-body-sm);
 }
 
-/* —— password modal content —— */
-.c-settings-backup__pw {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-8);
-  margin-top: var(--spacing-8);
-}
-.c-settings-backup__pw-label {
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-semibold);
-}
-.c-settings-backup__pw-input {
-  font: inherit;
-  color: var(--text-neutral-01);
-  background: var(--surface-input);
-  border: var(--outline-width-1) solid var(--outline-neutral-02);
-  border-radius: var(--radius-8);
-  padding: var(--spacing-8) var(--spacing-12);
-  min-height: 44px;
-  width: 100%;
-}
-.c-settings-backup__pw-input:focus-visible {
-  outline: none;
-  border-color: var(--outline-action-default);
-}
-/* The eye that shows the password is the WebView's own on Windows. It cannot take a token, so its black glyph
-   is turned light in dark. Phones do not draw it. */
-[data-theme="dark"] .c-settings-backup__pw-input::-ms-reveal { filter: invert(0.8); }
-.c-settings-backup__pw-error {
-  margin: 0;
-  color: var(--text-error);
-  font-size: var(--font-size-body-sm);
-}
-
 /* —— "Advanced", which opens —— */
 .c-settings-backup__advanced { display: flex; flex-direction: column; gap: var(--spacing-4); }
 .c-settings-backup__adv-toggle {

@@ -19,13 +19,6 @@
   box-shadow: var(--elevation-1);
 }
 .c-wallet-receive__qrcard .c-qr { display: block; width: 100%; height: auto; }   /* scoped here, because qr.js has no stylesheet of its own */
-.c-wallet-receive__caption {
-  margin: 0;
-  text-align: center;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
 /* The hidden live region: it says the changes of the page and "request sent". */
 .c-wallet-receive__live {
   position: absolute;
@@ -252,12 +245,6 @@
   box-shadow: var(--elevation-1);
 }
 @supports not (height: 1dvh) { .c-addr-sheet__qrcard { width: min(216px, 40vh, 62vw, 100%); } }
-.c-addr-sheet__caption {
-  font-size: var(--font-size-label-md);
-  line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-}
 /* The address as a chip with a hairline. In the address sheet the rules at the end of this file replace this
    look. */
 .c-addr-sheet__addr {

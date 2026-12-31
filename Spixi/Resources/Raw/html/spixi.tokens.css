@@ -1275,14 +1275,6 @@
 /* a button on a photo (the ground is --surface-scrim-strong), under the mouse and pressed; the same in both themes */
 :root { --surface-scrim-pressed: rgba(17, 18, 19, 0.86); }
 
-/* Hero screens repaint the top bar by assigning the region tokens again in their own scope; the components
-   inside do not change. */
-.screen--hero {
-  --surface-topbar: var(--surface-hero);
-  --text-topbar: var(--text-on-hero);
-  --icon-topbar: var(--icon-on-hero);
-}
-
 :root {
 
   /* The scrim that carries ink: the media tiles, the media strip and the media viewer paint --text-on-scrim or

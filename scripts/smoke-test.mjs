@@ -2565,9 +2565,6 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const setCss = readFileSync(join(root, 'src/styles/components/settings-shell.css'), 'utf8');
   ok(/\.c-settings__name \{[^}]*min-width: 0/.test(setCss),
     'settings hero name has min-width:0 — long names/RTL ellipsize (#140③/#144① class)');
-  ok(/\.c-settings__address-row \{[^}]*background: var\(--surface-input\)/.test(setCss)
-    && /\.c-settings__copy \{[^}]*width: 32px/.test(setCss),
-    'own-address chip: --surface-input + 32px copy button (#145④ parity)');
   /* ★ #1007 (D-08a) RE-BASE: the hub groups sit on their OWN pair — white cards on a grey
      ground in light (the card reads RAISED), today's card-over-screen in dark. */
   ok(/\.c-settings__group \{[^}]*background: var\(--surface-settings-card\)/.test(setCss)
@@ -2729,8 +2726,6 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     'dev log pane is the sanctioned flex child of the scroll body (beats the #148③ flex:none guard)');
 
   /* —— 2026-07-05 post-batch fixes (Damir screenshots/asks) —— */
-  ok(/\[data-theme="dark"\] \.c-settings-backup__pw-input::-ms-reveal \{ filter: invert/.test(bkCss),
-    'native show-password eye (WebView2 ::-ms-reveal) tinted readable in dark mode');
   const wsJs = readFileSync(join(root, 'src/components/wallet-send.js'), 'utf8');
   const wsCss = readFileSync(join(root, 'src/styles/components/wallet-send.css'), 'utf8');
   ok(/c-wallet-send__max-warn/.test(wsJs) && /Payments cannot be undone/.test(wsJs)
@@ -9539,8 +9534,6 @@ console.log('#348b — F5 follow-up fixes');
     '★ I-5 (#348b): the logotype ink is scoped to the LOGOTYPE, not to the root variant. Root is what every tab screen uses, so Apps, Wallet and Account all inherited a brand colour meant for the wordmark alone');
   ok(/titleEl\.dataset\.logotype = '';/.test(tbJs),
     '★ I-5 (#348b): the flag is set by the branch that BUILDS the logotype. CSS cannot select a parent by its child without :has(), and the WebView baseline is conservative CSS');
-  ok(/\.screen--hero \.c-topbar\[data-variant="root"\] \.c-topbar__title \{ color: var\(--text-topbar\); \}/.test(tbCss),
-    '★ I-5 (#348b): the HERO rule survives. The fix removes a colour rather than adding one, so a plain root title inherits --text-topbar — the same primitives as --text-neutral-01 outside the hero, and correctly --text-on-hero inside it. Hard-setting neutral-01 would have fixed four screens and broken the fifth');
 }
 
 console.log('I2 (#347) — desktop add-contact pane grammar');
@@ -26432,9 +26425,8 @@ console.log('Session J: the seven walk fixes · Damir\'s evening rulings · the 
     '★ Damir (de-de "App star…"): typed-card action labels are never ellipsised — no min-width:0, the actions row WRAPS, a button that cannot fit beside its neighbour takes its own full-width row (harness: de/ru labels all scrollWidth ≤ clientWidth)');
   /* the welcome / lock logo is white */
   ok(val('icon-brand-logo') === '#ffffff'
-     && /\.c-launch__logo \{[^}]*color: var\(--icon-brand-logo, #ffffff\);/.test(stripCssComments(rdF('src/styles/components/launch-shell.css')))
      && /\.c-lock__logo \{[^}]*color: var\(--icon-brand-logo, #ffffff\);/.test(stripCssComments(rdF('src/styles/components/lock-shell.css'))),
-    '★ Damir ("make the logo in welcome and lock screens white rather than this blueish"): both bare glyphs read --icon-brand-logo (#ffffff); reversal = var(--icon-accent) in the token comment');
+    '★ Damir ("make the logo in welcome and lock screens white rather than this blueish"): the bare glyph of the lock reads --icon-brand-logo (#ffffff); reversal = var(--icon-accent) in the token comment');
   /* ★ Session J (Damir, Android, after the first build: "the sheet is not the same height as the
      keyboard, and again flickers when switching") — the tray IS the keyboard's slot */
   {
@@ -40116,7 +40108,6 @@ console.log('#1080 — walk #1074–#1078 fix round');
     const discRules = rulesFor('.c-disc').filter((r) => /\.c-account\b/.test(r.selector) && r.file.endsWith('settings-shell.css'));
     const rowDisc = discRules.find((r) => /^\.c-account \.c-disc$/.test(r.selector.trim()));
     const hubLeft = cssRulesWhere((s) => /\.c-settings--hub\s/.test(s)).length;
-    const art = discRules.filter((r) => /c-settings-about__logo|c-settings-contrib__art-disc/.test(r.selector) && /width:\s*64px/.test(r.body));
     /* no OTHER shell carries the scope: the Contacts takeover, chat-info and contact details keep their own discs */
     const others = readdirSync(join(root, 'src/shells')).filter((f) => f.endsWith('.html')
       && !['settings.html', 'downloads.html', 'settings_backup.html'].includes(f)
@@ -40131,8 +40122,8 @@ console.log('#1080 — walk #1074–#1078 fix round');
     const discAll = cssRulesWhere((sel) => /^\.c-account \.c-disc\[data-(hue|grad)=/.test(sel.trim()));
     const errLast = discAll.length > 0 && /error/.test(discAll[discAll.length - 1].selector);
     ok(shellsOk && hubRoot && !!rowDisc && /border-radius:\s*9px/.test(rowDisc.body) && /width:\s*30px/.test(rowDisc.body)
-       && hubLeft === 0 && art.length === 2 && others.length === 0 && linked && compOthers.length === 0 && errLast,
-      '★★ #1080 F2 (walk A.7): the Account disc + row rules are scoped `.c-account` (no `.c-settings--hub` rule left), carried by the hub root AND the <body> of settings/downloads/settings_backup — every sublevel and sheet — each of those shells LINKS settings-shell.css, the error disc rule comes last, the two 64px art discs keep their size and NO other shell or component carries the scope — ' + JSON.stringify({ shellsOk, hubRoot, rowDisc: !!rowDisc, hubLeft, art: art.length, others, linked, compOthers, errLast, discRules: discAll.length }));
+       && hubLeft === 0 && others.length === 0 && linked && compOthers.length === 0 && errLast,
+      '★★ #1080 F2 (walk A.7): the Account disc + row rules are scoped `.c-account` (no `.c-settings--hub` rule left), carried by the hub root AND the <body> of settings/downloads/settings_backup — every sublevel and sheet — each of those shells LINKS settings-shell.css, the error disc rule comes last and NO other shell or component carries the scope — ' + JSON.stringify({ shellsOk, hubRoot, rowDisc: !!rowDisc, hubLeft, others, linked, compOthers, errLast, discRules: discAll.length }));
   }
 
   /* —— F3: the hub squircles are MORE saturated (≥ 1.15× the #1076 chroma, or at the gamut edge) —— */

@@ -25317,6 +25317,7 @@ console.log('#713–#721: the walk fixes');
      && /is SpixiContentPage topShell && topShell\.routeShellBack\(\)\)\s*\{\s*return true;\s*\}/.test(hp)
      && hp.indexOf('topShell.routeShellBack()') < hp.indexOf('SpixiContentPage.closeTopOverlay(true)')
      && /public override bool routeShellBack\(\)[\s\S]{0,300}?Utils\.sendUiCommand\(this, "downloadsBack"\);/.test(nc(rdF('Spixi/Pages/Downloads/DownloadsPage.xaml.cs')))
+     && /protected override bool OnBackButtonPressed\(\)\s*\{\s*if \(routeShellBack\(\)\)\s*\{\s*return true;\s*\}\s*onBack\(\);/.test(nc(rdF('Spixi/Pages/Downloads/DownloadsPage.xaml.cs')))
      && /public override bool routeShellBack\(\)[\s\S]{0,300}?Utils\.sendUiCommand\(this, "appDetailsBack"\);/.test(nc(rdF('Spixi/Pages/MiniApps/AppDetailsPage.xaml.cs'))),
     '★★ #715: HomePage asks the top overlay to route its own shell back BEFORE closeTopOverlay — Downloads and App details answer through ONE virtual, so a confirm dialog closes instead of the page (Session F\'s routes lived in OnBackButtonPressed, which an overlay never receives on mobile)');
   /* #716 — the GIF keyboard finds the chat OVERLAY */
@@ -37433,7 +37434,7 @@ for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./p
   const purge = methodAD(scAD, 'public static int purgeFiles(List<string> paths, Address? owner)');
   {
     const rawRead = methodAD(scAD, 'private static List<FriendMessage> readMessagesRaw(string path, ReadStatus? status)');   /* ★ S9 #46 r2 m2 re-base: the reader body moved to the overload that records an incomplete read (the 1-arg form only forwards) */
-    const pathOf = methodAD(scAD, 'private static string? receivedMediaPathOf(FriendMessage fm)');
+    const pathOf = methodAD(scAD, 'internal static string? receivedMediaPathOf(FriendMessage fm)');
     ok(collect.length > 0 && rawRead.length > 0 && pathOf.length > 0
        && /fm\.type != FriendMessageType\.fileHeader \|\| fm\.localSender \|\| !fm\.completed/.test(pathOf)
        && /TransferManager\.isInsideDownloadsRoot\(fm\.filePath\)/.test(pathOf) && /TransferManager\.isInsideDownloadsRoot\(rerooted\)/.test(pathOf)
@@ -41438,12 +41439,12 @@ console.log('#1101–#1107 — session 1');
         && /jpeg\.Length <= ThumbMaxBytes/.test(si)
         && (si.match(/File\.ReadAllBytes\(/g) || []).length === 1 && /if \(mime != null && fi\.Length <= ThumbMaxBytes\)\s*\{\s*return "data:" \+ mime \+ ";base64," \+ Convert\.ToBase64String\(File\.ReadAllBytes\(path\)\);/.test(si)   /* (#46 r1 M8) the whole-file read only ≤ 64 KB */   /* G-6b re-base: as-is ≤ 64 KB, else a bounded thumbnail ≤ 64 KB, a 40 MB source cap */
         && /if \(thumbs >= ThumbMaxCount \|\| tries >= ThumbMaxCount \|\| thumbBytes >= ThumbTotalMax\)/.test(si),   /* G-6b re-base (#46 r1 A5): + the try count */
-      pathRule: /if \(!fm\.localSender\)\s*\{\s*string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(si),
+      pathRule: /if \(!fm\.localSender\)\s*\{\s*string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(si),
       linkIndex: /x\.id\.Equals\(id, StringComparison\.OrdinalIgnoreCase\) && x\.n == n/.test(resolveFn),
       neverSerialized: /\[JsonIgnore\] public string\? path = null;/.test(si) && /\[JsonIgnore\] public string\? url = null;/.test(si)
         && /new object\?\[\] \{ x\.id, x\.n, x\.kind, x\.label, x\.size, x\.ts, x\.local \? 1 : 0, x\.thumb, x\.received \? 1 : 0 \}/.test(si),   /* ★ #1166 V-3 re-base: + field 9 `received` (1/0), APPENDED — a bool, never a path (#1154) */
       resolveOwnScan: /if \(id\.Length == 0 \|\| !id\.All\(Uri\.IsHexDigit\)\)/.test(si) && /lastScan\.TryGetValue\(friend\.walletAddress\.ToString\(\), out List<SharedItem>\? items\)/.test(si),
-      vettedPath: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(si) && /if \(Path\.IsPathRooted\(fm\.filePath\) && File\.Exists\(fm\.filePath\)\)\s*\{\s*return fm\.filePath;\s*\}/.test(si) && /string\? rerooted = SPIXI\.PhotoRules\.rerootSent\(fm\.filePath, Path\.Combine\(SPIXI\.Meta\.Config\.spixiUserFolder, SPIXI\.PhotoRules\.SentFolderName\)\);\s*return rerooted != null && File\.Exists\(rerooted\) \? rerooted : null;/.test(si),   /* ★ S9 #46 r3 re-base: a sent path that no longer exists re-roots ONLY into today's Sent folder (rerootSent: a sent-copy leaf in a folder named Sent) — still a C#-resolved existing path */
+      vettedPath: /string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(si) && /if \(Path\.IsPathRooted\(fm\.filePath\) && File\.Exists\(fm\.filePath\)\)\s*\{\s*return fm\.filePath;\s*\}/.test(si) && /string\? rerooted = SPIXI\.PhotoRules\.rerootSent\(fm\.filePath, Path\.Combine\(SPIXI\.Meta\.Config\.spixiUserFolder, SPIXI\.PhotoRules\.SentFolderName\)\);\s*return rerooted != null && File\.Exists\(rerooted\) \? rerooted : null;/.test(si),   /* ★ S9 #46 r3 re-base: a sent path that no longer exists re-roots ONLY into today's Sent folder (rerootSent: a sent-copy leaf in a folder named Sent) — still a C#-resolved existing path */
       noCoreCacheReplace: /IxianHandler\.localStorage\.readLastMessages\(friend, channel, 0, ScanCap\)/.test(si) && !/getMessages\(channel, /.test(si),
       thumbsSmallLocal: /public const long ThumbMaxBytes = 64 \* 1024;/.test(si) && /byte\[\]\? jpeg = Spixi\.SThumbnail\.makeJpeg\(fi\.FullName, ThumbPx\);/.test(si)   /* G-6b re-base: small files as is, bigger ones a bounded-decode thumbnail */ && !/http|WebClient|HttpClient|Download/i.test(si.slice(thumbAt, chansAt)) && !/HttpClient|WebClient|WebRequest/.test(si),
       logsCountsOnly: logs.length > 0 && logs.every((l) => !/label|url|path|name|walletAddress|address/i.test(l.replace(/"[^"]*"/g, ''))),
@@ -41584,7 +41585,7 @@ console.log('#1101–#1107 — session 1');
       sizeArg: /Utils\.sendUiCommand\(this, "addFile", Path\.GetFileName\(f\.path\), f\.ctime\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\), f\.size\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\)\);/.test(load),
       phase2Off: /System\.Threading\.Tasks\.Task\.Run\(\(\) =>\s*\{\s*try\s*\{\s*if \(DownloadsIndex\.build\(\) == null\)\s*\{\s*return;/.test(load),   /* (#46 r2 R2-10) a superseded build pushes nothing */
       anchors: load.length > 100 && show.length > 100,
-      neverByName: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
+      neverByName: /string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
         && /if \(fm == null \|\| fm\.id == null \|\| fm\.localSender \|\| fm\.type != FriendMessageType\.fileHeader \|\| string\.IsNullOrEmpty\(fm\.message\)\)\s*\{\s*continue;/.test(di),   /* (#46 r1 C5) RECEIVED file messages only */
       noAddress: /new string\[\] \{ Path\.GetFileName\(p\), s\.label, s\.key \}/.test(di) && /string key = "s" \+/.test(di)
         && /label = nick == "" \|\| MemberNameRule\.shown\(nick\) != "" \? nick : AddAgainRules\.shortAddress\(f\.walletAddress\.ToString\(\)\);/.test(di),   /* a name, else the short form of the address, never the whole one */

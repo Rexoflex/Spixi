@@ -265,7 +265,7 @@ namespace SPIXI
         }
 
         /* HomePage asks this BEFORE closeTopOverlay: on a phone this page is an overlay of HomePage and never
-         * gets OnBackButtonPressed itself. The same test as in OnBackButtonPressed. */
+         * gets OnBackButtonPressed itself. A document that is not loaded yet must not take Back. */
         public override bool routeShellBack()
         {
             if (shellOverlayOpen && pageLoaded)
@@ -278,11 +278,9 @@ namespace SPIXI
 
         protected override bool OnBackButtonPressed()
         {
-            // An open dialog of the page takes Back before the page pops (the test of routeShellBack). A
-            // document that is not loaded yet must not take Back.
-            if (shellOverlayOpen && pageLoaded)
+            // an open dialog of the page takes Back before the page pops
+            if (routeShellBack())
             {
-                Utils.sendUiCommand(this, "downloadsBack");
                 return true;
             }
             onBack();

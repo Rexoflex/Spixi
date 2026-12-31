@@ -33,10 +33,7 @@
 .c-chat-info__card {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
-  border-radius: var(--radius-12);
   overflow: hidden;
-  --surface-input: var(--surface-input-on-card);
   /* the hairline between rows starts at the LABEL edge: card pad 12 + glyph 22 + gap 12.
      Lists with a 40 avatar override it (member/shared: 12 + 40 + 12); tx rows 12 + 48 + 12. */
   --ci-hairline-inset: calc(var(--spacing-12) + 22px + var(--spacing-12));
@@ -306,8 +303,6 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   min-height: 64px;
   padding: var(--spacing-8) var(--spacing-4);
   border: 0;
-  border-radius: var(--radius-12);
-  background: var(--surface-card);
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-xs);
@@ -328,13 +323,6 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   overflow-wrap: anywhere;
   text-align: center;
 }
-/* Hover and pressed are one visible step from the tile. Not --surface-card-raised, which can hardly be told
-   from the card. */
-@media (hover: hover) and (pointer: fine) {
-  .c-chat-info__qa:hover { background: var(--surface-card-hover); }
-}
-.c-chat-info__qa:active { background: var(--surface-card-pressed); }
-
 /* A row inside a card: full width, with its own padding of 12px; the card clips its wash. */
 .c-chat-info__row {
   display: flex;
@@ -646,7 +634,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 .c-chat-info__card { --surface-input: var(--surface-input-on-settings-card); }
 /* with a mouse a pressed payment row adds a wash to its hover; a touch press (also with reduced motion) keeps the full wash */
 @media (hover: hover) and (pointer: fine) { .c-chat-info__card { --surface-press-row-hover: var(--nt-press-row-hover); } }
-/* a tile is small: the lights get its size (as on the app tile) */
+/* A tile is small: the lights get its size (as on the app tile). Hover and pressed are one visible step from it. */
 .c-chat-info__qa { background-image: radial-gradient(150px 80px at 0 0, var(--nt-half-a), transparent), radial-gradient(150px 80px at 100% 100%, var(--nt-half-b), transparent); }
 @media (hover: hover) and (pointer: fine) { .c-chat-info__qa:hover { background: var(--surface-card-hover); } }
 .c-chat-info__qa:active { background: var(--surface-card-pressed); }

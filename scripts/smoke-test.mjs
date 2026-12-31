@@ -2621,10 +2621,10 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   ok(!/\.c-chat-info__switch/.test(infoCss2S) && !/--switch-track-off|--switch-knob/.test(infoCss2S),
     '★ Session Y: chat-info.css declares NO switch — the notifications switch row is retired for the Mute tile (#875); dead CSS does not ship inlined');
   ok(!/\.c-chat-info__body > :not\(/.test(infoCss2S)
-    && /\.c-chat-info__card \{[^}]*background: var\(--surface-card\);[^}]*border-radius: var\(--radius-12\);/.test(infoCss2S)
+    && /\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);[^}]*background: radial-gradient\(/.test(infoCss2S)
     && !/\.c-chat-info__card \{[^}]*box-shadow/.test(infoCss2S)
     && !/var\(--elevation-1\)/.test(infoCss2S),
-    '★ Session Y (#875 P2/P3): chat-info sections are inset-grouped CARDS — one `__card` per group on --surface-card, radius 12, NO elevation anywhere in the sheet; the one-card-per-row `__body > :not(…)` rule is gone');
+    '★ Session Y (#875 P2/P3): chat-info sections are inset-grouped CARDS — one `__card` per group, radius 16, NO elevation anywhere in the sheet; the one-card-per-row `__body > :not(…)` rule is gone');
   const infoJs2 = readFileSync(join(root, 'src/components/chat-info.js'), 'utf8');
   const infoJs2S = stripCode(infoJs2);
   ok(!/infoDisc|discGrad|c-disc/.test(infoJs2S)
@@ -2683,7 +2683,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   }
   ok((tok.match(/--surface-input-on-card:/g) || []).length === 2,
     'input-on-card pair defined in BOTH modes (#150③ — input === card made fields invisible)');
-  ok(/--surface-input: var\(--surface-input-on-card\)/.test(infoCss2)
+  ok(/\.c-chat-info__card \{ --surface-input: var\(--surface-input-on-settings-card\); \}/.test(infoCss2)
     && /--surface-input: var\(--surface-input-on-settings-card\)/.test(setCss),
     'carded containers reassign --surface-input (the #20 contextual-override precedent, #150③; the hub card has its own on-card input since #1007 — the white card would swallow a white field)');
   const infoJs3 = readFileSync(join(root, 'src/components/chat-info.js'), 'utf8');
@@ -8287,13 +8287,11 @@ console.log('contact details — premium pass');
   ok(/\.c-chat-info__hero \{[^}]*flex-direction: column/.test(css)
     && /\.c-chat-info__hero \{[^}]*align-items: center/.test(css),
     'premium ③: the hero is a centered column, not a list-row');
-  // ★ Session Y (#876) REBASE, both halves: the tile is the button — --surface-card ground,
-  //    radius 12 (the grouped cards' radius: one system), glyph on the one accent.
-  ok(/\.c-chat-info__qa \{[^}]*background: var\(--surface-card\)/.test(css)
-    && /\.c-chat-info__qa \{[^}]*border-radius: var\(--radius-12\)/.test(css)
+  // The tile is the button: the ground and the radius of the grouped cards (one rule for both), the glyph on the one accent.
+  ok(/\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);[^}]*background: radial-gradient\(/.test(css)
     && /\.c-chat-info__qa-glyph \{[^}]*color: var\(--icon-action-default\)/.test(css)
     && !/\.c-chat-info__qa-circle/.test(stripCssComments(css)),
-    'premium ① (Session Y): quick-action TILES ride semantic tokens — --surface-card ground, --radius-12, glyph on --icon-action-default; no circle rule survives');
+    'premium ① (Session Y): quick-action TILES ride semantic tokens — the ground and the radius of the cards, glyph on --icon-action-default; no circle rule survives');
   ok(/@media \(hover: hover\)[^{]*\{\s*\.c-chat-info__qa:hover/.test(css),
     '#43: the quick action has a hover state, guarded by the hover media query');
   ok(!/@media[^{]*min-width:\s*(7|8|9|1\d)\d\d/.test(css),
@@ -35673,10 +35671,10 @@ console.log('★ Session Y — contact details, the premium pass (#873/#875/#876
   ok(/\.c-chat-info__label \{[^}]*font-size: var\(--font-size-label-sm\);[^}]*letter-spacing: var\(--tracking-label-sm\);[^}]*font-weight: var\(--font-weight-medium\);[^}]*color: var\(--text-neutral-02\);/.test(css)
      && !/text-transform/.test(css) && !/letter-spacing: 0\.4px/.test(css),
     '★ #875 P5 → #884 ④ (css): section labels are SENTENCE CASE — label-sm, Medium, --text-neutral-02, the token tracking; no text-transform and no hand-set tracking anywhere in the sheet');
-  ok(/\.c-chat-info__qa \{[^}]*min-height: 64px;[^}]*border-radius: var\(--radius-12\);[^}]*background: var\(--surface-card\);/.test(css)
+  ok(/\.c-chat-info__qa \{[^}]*min-height: 64px;/.test(css)
      && /\.c-chat-info__qa:hover \{ background: var\(--surface-card-hover\); \}/.test(css)
      && /\.c-chat-info__qa:active \{ background: var\(--surface-card-pressed\); \}/.test(css),
-    '★ #876 (css): a tile is ≥ 64 tall, radius 12 on --surface-card, and hover/pressed read the NEW card pair (one visible step, the #870 property on the screen ramp)');
+    '★ #876 (css): a tile is ≥ 64 tall, and hover/pressed read the NEW card pair (one visible step, the #870 property on the screen ramp)');
   ok(!/--elevation-1/.test(css) && (css.match(/--radius-16/g) || []).length === 1 && /\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);/.test(css),
     '★ #875 P3/P8 (css): no --elevation-1; ONE radius for the cards and the tiles: 16, the Account group (artbatch3, was 12)');
   /* ★ Session Z (#884 ⑤): re-based in BOTH halves — the hairline reads the ROLE

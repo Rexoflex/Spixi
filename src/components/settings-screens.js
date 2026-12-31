@@ -256,36 +256,6 @@ function screensCtrl(onDone, onFail) {
   };
 }
 
-/* segmented pill group — inline picker (no sheet): FE-only instant settings */
-function segGroup({ options, current, ariaLabel, onPick }) {
-  const g = document.createElement('div');
-  g.className = 'c-settings-seg';
-  g.setAttribute('role', 'radiogroup');
-  g.setAttribute('aria-label', ariaLabel);
-  const paint = () => {
-    for (const b of g.children) {
-      b.setAttribute('aria-checked', String(Number(b.dataset.value) === current));
-    }
-  };
-  for (const o of options) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'c-settings-seg__pill';
-    b.setAttribute('role', 'radio');
-    b.dataset.value = String(o.value);
-    b.textContent = o.label;
-    b.addEventListener('click', () => {
-      if (o.value === current) return;
-      current = o.value;
-      paint();
-      onPick(o.value);
-    });
-    g.append(b);
-  }
-  paint();
-  return g;
-}
-
 /* ★★ Session M (#774): `swatchGroup` — the INTENSITY row's builder — is DELETED here.
    It lost its only caller when Background absorbed Opacity, and an unreachable builder for
    a retired control is the same hazard as the retired card itself: it reads as live code,

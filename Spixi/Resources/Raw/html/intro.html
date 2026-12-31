@@ -2234,41 +2234,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   border-start-end-radius: var(--bubble-radius-origin);   /* as in the chat */
 }
 
-/* —— segmented pills (FE-only instant picks) —— */
-.c-settings-seg {
-  display: flex;
-  gap: var(--spacing-4);
-  padding: var(--spacing-4);
-  border-radius: var(--radius-full);
-  background: var(--surface-input);
-}
-.c-settings-seg__pill {
-  flex: 1;
-  min-width: 0;
-  min-height: 36px;                 /* sanctioned: seg-pill height (44 target via group padding) */
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-  /* A long word in some language takes dots inside its segment and does not widen the row. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard),
-              color var(--duration-100) var(--easing-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .c-settings-seg__pill:hover { background: var(--surface-interactive-hover); }
-}
-.c-settings-seg__pill[aria-checked='true'] {
-  background: var(--surface-action-tonal-default);
-  color: var(--text-action-default);
-}
-
 /* The tiles of the background picker: each one is the real chat canvas; its name is in the label. */
 .c-settings-swatches {
   display: flex;

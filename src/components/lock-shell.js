@@ -146,7 +146,7 @@ export function createLockScreen({
   form.append(unlockBtn);
 
   let bio = null;
-  if (biometrics && onBiometricRetry) {          // not on Windows
+  if (biometrics && onBiometricRetry) {          // only when the page says so (SPIXI_ENV.biometrics)
     bio = createButton({
       label: strings.bioRetry || 'Try fingerprint again',
       type: 'outline', size: 56, width: 'full',

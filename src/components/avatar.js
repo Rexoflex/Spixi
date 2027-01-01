@@ -85,7 +85,7 @@ export function realNick(name, address = '') {
 
 function initials(name) {
   const trimmed = name.trim();
-  // a name of letters only; anything else gets the glyph
+  // the name must start with a letter, of any script; anything else gets the glyph
   if (!/^\p{L}/u.test(trimmed)) return null;
   // a whole character, never half of one
   return trimmed.split(/\s+/).slice(0, 2).map(p => [...p][0].toLocaleUpperCase()).join('');

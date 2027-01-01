@@ -79,8 +79,8 @@ export function pickHint(state, { now, blocked = false } = {}) {
 }
 
 const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,31}$/;
-/** The version in a notice of C#, found with the texts of all languages; null when it is another notice. Only a text
- * in the form of a version counts. */
+/** The version in a notice of C#, found with the given texts (the language of the app, and English); null when it is
+ * another notice. Only a text in the form of a version counts. */
 export function updateVersionOf(text, templates = []) {
   const t = String(text == null ? '' : text).trim();
   if (!t || t.length > 600) return null;

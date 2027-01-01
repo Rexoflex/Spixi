@@ -108,7 +108,7 @@ export function openMessageMenu({
   /* A line above the actions that is only read, for example who has the message. Empty = no line. */
   detail = '',   // a text, or a function that is called when the menu opens
   capabilities = {},
-  reactions = QUICK_REACTIONS,   // C# sends each as like:<emoji>
+  reactions = QUICK_REACTIONS,   // C# sends each as like:<emoji>, the heart as "like:" alone
   /* My reaction, '' = none (createReactRow). A text, or a function that is called when the menu opens. */
   reacted = '',
   onAction,

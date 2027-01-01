@@ -1542,8 +1542,8 @@ export function createLaunchShell(opts = {}) {
     } catch { /* decoration only */ }
   }
 
-  // One listener on pagehide empties every password field (the app goes to the background). It removes itself when the
-  // shell is out of the document.
+  // One listener empties every password field when the page is left (pagehide). It removes itself when the shell is out
+  // of the document.
   const onPageHide = () => {
     if (!el.isConnected) { window.removeEventListener('pagehide', onPageHide); return; }
     st.scrubs.forEach((s) => s());
@@ -1562,9 +1562,9 @@ export function setLaunchView(el, view) {
   if (!st || !LAUNCH_VIEWS.includes(view) || st.view === view) return;
   // the hardware back on step 2 of create goes to step 1
   if (view === 'welcome' && createStepBack(st)) return;
-  /* C# drives this switch (hardware back, a failed retry). It must empty the passwords like the Back arrow does: the
-   * page stays alive, and a typed password would stay in a hidden field. Each scrub clears and masks its own field
-   * only, so all of them run. */
+  /* C# drives this switch (hardware back, too many wrong passwords). It must empty the passwords like the Back arrow
+   * does: the page stays alive, and a typed password would stay in a hidden field. Each scrub clears and masks its
+   * own field only, so all of them run. */
   st.scrubs.forEach((s) => { try { s(); } catch { /* a dead field must not block the switch */ } });
   show(st, view, true);      // silent: C# asked for it
 }

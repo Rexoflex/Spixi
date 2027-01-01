@@ -599,7 +599,7 @@ export function createDateSeparator(ts, strings = getStrings(), now = Date.now()
 /* —— A VOICE MESSAGE ——
  * Play or pause, 40 bars, the time (its length, or the position while it plays). No sound runs in this page: the
  * button asks C# (ixian:voiceplay:<id>), and each state comes back (voiceState); the bars come from C# too
- * (voiceInfo). A short message comes inside the chat message, a longer one as a file.
+ * (voiceInfo). A short one to a person whose app knows voice comes inside the chat message, any other as a file.
  * The bars are decoration, the name is on the button. setVoiceBubble changes the row in place, so the button keeps
  * the focus. */
 export const VOICE_BARS = 40;          // = VoiceCodec.PeakCount

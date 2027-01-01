@@ -1,8 +1,8 @@
 /** The settings screens Chat appearance, Privacy, Notifications and Security level. This file writes no storage: the
  * host keeps what a callback gives it (src/shells/settings.html), inside try/catch, because a WebView can have
  * localStorage switched off.
- * Chat appearance needs no C#. A row of Privacy or Notifications shows only when the host passes its handler and,
- * for some rows, its capability.
+ * Chat appearance needs no C#, but for its theme (ixian:appearance). A row of Privacy or Notifications shows only
+ * when the host passes its handler and, for some rows, its capability.
  * An async callback gets (payload, ctrl) with a one-shot ctrl. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
@@ -69,7 +69,8 @@ function swatchBoost(id) {
 
 /** The stored strength → a level. Older versions stored the alpha itself (0, 0.3, 0.5, 0.7); only 0 is in both sets,
  * and it means off in both.
- * `fallback` is for a value that is missing or no number. */
+ * `fallback` is for a value that is missing or no number. The head of chat.html runs before this file and has the
+ * same rule: change both, or the pattern flashes in another strength. */
 export function readPatternLevel(raw, fallback = 1) {
   const n = parseFloat(raw);
   if (!isFinite(n)) return fallback;
@@ -709,7 +710,7 @@ export function createPrivacy({
   typingIndicators = true,
   mediaAutoload = true,          // spixi.media.autoload
   photoPreviews = true,          // held by C# (SChatPrefs.photoPreviews)
-  hideOnline = false,            // held by C# (SChatPrefs.hideOnline)
+  hideOnline = false,            // held by C# (SPrivacyPrefs.hideOnline)
   capabilities = {},             // { readReceipts, typing, hideOnline }
   onBack,
   onReadReceipts,                // (next, ctrl) → ixian:readReceipts:on|off; the answer of C# resolves it

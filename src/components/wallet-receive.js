@@ -402,11 +402,11 @@ export function createWalletReceive({
 let addrSheetLive = null;   // one at a time
 
 /** The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
- * subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the
- * app's share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
- * title — in place of "Your Ixian address" / "Ixian address" name, avatar — whose address it is. Without a name the
- * title is the headline. onShare({ address, amount, value }) — none on a computer; Copy then has the whole width No
- * address: no sheet, and never a code that nobody can use. The code holds no amount. / */
+ * subject: 'self' (my address) or 'peer' (of a contact). A contact's sheet has no Share, because the share of the app
+ * sends the user's own address, and no safety line, because that one is about the reader's own wallet.
+ * title: in place of the usual headline. name, avatar: whose address it is; without a name the title is the headline.
+ * onShare({ address, amount, value }): none on a computer, and Copy then has the whole width.
+ * No address: no sheet, and never a code that nobody can use. The code holds no amount. */
 export function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
   const full = String(address);
   if (!full.trim()) return null;

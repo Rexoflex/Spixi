@@ -1379,7 +1379,7 @@ function realNick(name, address = '') {
 
 function initials(name) {
   const trimmed = name.trim();
-  // a name of letters only; anything else gets the glyph
+  // the name must start with a letter, of any script; anything else gets the glyph
   if (!/^\p{L}/u.test(trimmed)) return null;
   // a whole character, never half of one
   return trimmed.split(/\s+/).slice(0, 2).map(p => [...p][0].toLocaleUpperCase()).join('');
@@ -2741,7 +2741,7 @@ function createEmptyState({
   const slot = document.createElement('div');
   slot.className = 'c-empty-state__illo';
   slot.setAttribute('aria-hidden', 'true');
-  /* In the page before the lines below: drawGlyph() takes it out again when there is nothing to draw. */
+  /* Added before the code below runs: drawGlyph() can only take out what is in already. */
   el.append(slot);
   const drawGlyph = () => {
     /* Without a drawing and without a glyph the whole place goes, else a grey square would stay. */
@@ -2881,8 +2881,8 @@ function createTopbar({ variant = 'view', title = '', logo = false, identity = n
       titleEl.dataset.logotype = '';
       titleEl.append(mark, word);
     } else if (variant === 'root') {
-      // A plain title has a span too: the page writes its state into it, and it is cut with dots. Without the class for
-      // the font of the app.
+      // A plain title has a span too: the page writes its state into it, and it is cut with dots. Not the
+      // class c-topbar__word: its font is for the name of the app only.
       const word = document.createElement('span');
       word.textContent = title;
       titleEl.append(word);
@@ -2924,11 +2924,11 @@ function setTopbarSub(el, text) {
 
 /* ---- src/components/seasonal.js ---- */
 /** The sign of the app dressed for a season: a pumpkin from 24 October to the early morning of 1 November, a hat in
- * December and on New Year's Day. By the clock of the device; nothing is loaded or stored.
- * seasonFor(date) → 'halloween' | 'christmas' | null; applySeason(titleEl, season) dresses a title or undresses it;
- * attachSeasonal(topbarEl, { now, scroller }) → detach() looks at the start, when the page shows again, and each
- * minute. The light moves for about 20 s and then stands still.
- * The drawings are constants of this file. Each has ids of its own, because a shared gradient would paint both. */
+ * December and on New Year's Day, by the clock of the device. seasonFor(date) → 'halloween' | 'christmas' | null;
+ * applySeason(titleEl, season) dresses a title or undresses it; attachSeasonal(topbarEl, { now, scroller }) → detach()
+ * looks at the start, when the page shows again, and each minute.
+ * The drawings are constants, each with ids of its own: a shared gradient would paint both. A colour of the theme
+ * comes from a class (seasonal.css), because var() does nothing in an attribute of an SVG. */
 
 
 /** The season of a date, or null. */
@@ -4711,8 +4711,8 @@ function pickHint(state, { now, blocked = false } = {}) {
 }
 
 const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,31}$/;
-/** The version in a notice of C#, found with the texts of all languages; null when it is another notice. Only a text
- * in the form of a version counts. */
+/** The version in a notice of C#, found with the given texts (the language of the app, and English); null when it is
+ * another notice. Only a text in the form of a version counts. */
 function updateVersionOf(text, templates = []) {
   const t = String(text == null ? '' : text).trim();
   if (!t || t.length > 600) return null;
@@ -6117,7 +6117,7 @@ function createDateSeparator(ts, strings = getStrings(), now = Date.now()) {
 /* —— A VOICE MESSAGE ——
  * Play or pause, 40 bars, the time (its length, or the position while it plays). No sound runs in this page: the
  * button asks C# (ixian:voiceplay:<id>), and each state comes back (voiceState); the bars come from C# too
- * (voiceInfo). A short message comes inside the chat message, a longer one as a file.
+ * (voiceInfo). A short one to a person whose app knows voice comes inside the chat message, any other as a file.
  * The bars are decoration, the name is on the button. setVoiceBubble changes the row in place, so the button keeps
  * the focus. */
 const VOICE_BARS = 40;          // = VoiceCodec.PeakCount
@@ -9068,7 +9068,7 @@ function openMessageMenu({
   /* A line above the actions that is only read, for example who has the message. Empty = no line. */
   detail = '',   // a text, or a function that is called when the menu opens
   capabilities = {},
-  reactions = QUICK_REACTIONS,   // C# sends each as like:<emoji>
+  reactions = QUICK_REACTIONS,   // C# sends each as like:<emoji>, the heart as "like:" alone
   /* My reaction, '' = none (createReactRow). A text, or a function that is called when the menu opens. */
   reacted = '',
   onAction,
@@ -11635,8 +11635,8 @@ function isAttachTrayOpen(composerEl) {
  * attachEdgeBack({ onBack, target }) → detach(); onBack runs one time, when the finger has gone far enough; what
  * "back" means is up to the page.
  * One finger that starts within EDGE_PX of the edge and goes more to the side than up or down. Not while a text is
- * selected: that drag moves the handle of the selection. Not on a desktop. On Android with gestures the system takes
- * the edge, and the page never sees the touch. */
+ * selected: that drag moves the handle of the selection. Not on a desktop, and never on the lock screen or in a
+ * call: a swipe must not leave them. On Android with gestures the system takes the edge. */
 const EDGE_PX = 24;
 const TRAVEL_PX = 70;
 const DRIFT_PX = 50;
@@ -13469,8 +13469,8 @@ function openDeclineSheet(ringEl, { host, name, strings, onSend }) {
  * address, avatar, timestamp, strings, host, onAccept(row), onDecline }); setRequestAccepting(row) shows
  * "Accepting…" until C# is ready.
  * Either button switches BOTH off before its callback runs: the card can stay a moment, and the other button would
- * then act on a contact that is added or gone. Decline does not ask, because the other person can send the request
- * again. */
+ * then act on a contact that is added or gone. Decline does not ask, because it can be undone in Account → Declined
+ * requests; until then C# drops a new request of that person. */
 
 
 
@@ -13652,7 +13652,7 @@ function liftedRowAddress() {
 
 /** The menu of a chat row: pin, mute, favourite, chat info, delete. A long press of 500 ms (stopped by a move of more
  * than 10 px) or a right click opens it. Each entry with a capability shows only when C# has the command; Chat info
- * is always there. A row that still shakes hands has no menu.
+ * is always there. A chat whose connection is being set up has no menu.
  * openChatRowMenu({ chat, row, host, onAction, strings, capabilities }) → sheet. With `row` the menu stands at it on
  * a phone, without it is a bottom sheet. onAction gets 'pin' | 'mute' | 'favorite' | 'info' | 'delete' |
  * 'revokeRequest'. attachChatRowMenu(row, opts) wires a row. */
@@ -14352,8 +14352,8 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
 /** The chats list: the model and how it is drawn. Filter and search work on the model, never on the DOM.
  * chat: { name, address, online, pinned, muted, favorite, type, timestamp, status, unread, mention, handshaking,
  * request, agent, agentOffline, excerpt: { type, text, sender } }; state: { chats, requests, filter, query, fold }.
- * `request` = a request of ours without an answer; `handshaking` = an accepted one that cannot be opened until C#
- * says that it is ready (completeHandshake). An action that needs C# shows only with its capability. */
+ * `request` = a request of ours without an answer; `handshaking` = an accepted one that cannot be opened until the
+ * page calls completeHandshake. An action that needs C# shows only with its capability. */
 
 
 
@@ -14539,7 +14539,7 @@ function buildChatRequestNode(r, opts, strings) {
 /** One chat row, with its swipe wrapper when it has one. `ctx` = { strings, caps, avCache, avatarSeen, liftedRow }. */
 function buildChatRowNode(listEl, state, c, opts, ctx) {
   const { strings, caps, avCache, avatarSeen, liftedRow } = ctx;
-  // A chat that still shakes hands cannot be opened: the tap goes to onHandshakeBlocked.
+  // A chat whose connection is still being set up cannot be opened: the tap goes to onHandshakeBlocked.
   const onClick = c.handshaking
     ? (opts.onHandshakeBlocked ? () => opts.onHandshakeBlocked(c) : undefined)
     : (opts.onOpen ? () => opts.onOpen(c) : undefined);
@@ -14635,7 +14635,7 @@ function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, ba
     bar.append(b);
   };
   const act = (action) => applyChatRowAction(listEl, state, c, action, opts);
-  if (bare) {                                           // still shakes hands: the wrapper alone
+  if (bare) {                                           // its connection is being set up: the wrapper alone
     wrap.dataset.acts = '0';
     wrap.append(node, bar);
     return wrap;
@@ -14819,7 +14819,7 @@ function applyChatRowAction(listEl, state, chat, action, opts = {}, detail = {})
 
 /* ————————————————————— a request that was accepted ————————————————————— */
 
-/** Accepts a request: it leaves the list, and a chat that shakes hands comes in ("Setting up a secure connection…").
+/** Accepts a request: it leaves the list, and a chat with `handshaking` comes in ("Setting up a secure connection…").
  * Returns that chat for completeHandshake, or null when the request is gone already (a double tap). */
 function acceptContactRequest(listEl, state, req, opts = {}) {
   if (!req || (state.requests || []).indexOf(req) === -1) return null;
@@ -14836,8 +14836,8 @@ function acceptContactRequest(listEl, state, req, opts = {}) {
   return chat;
 }
 
-/** C# says that the connection is ready: the chat can be opened and goes to the top. Nothing happens for a chat that
- * was deleted in the meantime. */
+/** Ends "Setting up a secure connection…": the chat can be opened and goes to the top. The home page calls it after
+ * 3 seconds; C# sends no sign for it. Nothing happens for a chat that was deleted in the meantime. */
 function completeHandshake(listEl, state, chat, opts = {}) {
   if (!chat || (state.chats || []).indexOf(chat) === -1 || !chat.handshaking) return;
   const strings = opts.strings || getStrings();
@@ -15286,9 +15286,9 @@ function openAppMenu({ app = {}, host, onAction, allowInvite = false, strings = 
 /** The list of the installed mini apps, as rows or as cards: the model ({ apps, query, layout }) and how it is drawn.
  * The search works on the model. Options: onLaunch(app), onOpen(app) (details), onUninstall(app), onAddApp,
  * emptyIllustration, appRun (a tap opens the details and a button starts the app; no menu), zeroReady.
- * A row is used again as long as nothing that shows has changed: C# sends the whole list each time the tab opens,
- * and a new <img> would decode its large picture again. The rows outlive the empty moment between clearApps and the
- * first addApp. */
+ * A row is used again as long as nothing that shows has changed: each letter of a search draws the list, and C#
+ * sends the whole list after a change; a new <img> would decode its large picture again. The rows outlive the empty
+ * moment between clearApps and the first addApp. */
 
 
 
@@ -17113,8 +17113,8 @@ function walletLedgerEmpty(state) {
 
 /** Two kinds of empty. A chip or a search that finds nothing gets one line: "get your first IXI" would be wrong
  * there. No payment at all gets the drawing and the button.
- * "No activity yet" says something about the account, and C# gives no sign when its list is complete. With
- * `zeroReady: false` nothing shows (null); the host opens it when data came or the wait is over. */
+ * "No activity yet" says something about the account, so it must not show while the list still comes. With
+ * `zeroReady: false` nothing shows (null); the host opens it at clearPaymentActivityDone, or after a quiet time. */
 function walletEmpty(state, strings, opts = {}) {
   const q = (state.query || '').trim();
   const f = state.filter || 'all';
@@ -17746,10 +17746,11 @@ function txActRow(label, glyph) {
 
 let txSheetSeq = 0;   // a new id for each block of details
 
-/** openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet disclose — false: the details stand
- * open, without "See details" (the page of a payment, which takes the .c-txsheet out of the sheet and shows it as
- * its own card) A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of
- * the amount and no address; then the sheet shows no unit, no fee and nobody's name. / */
+/** openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet.
+ * disclose: false = the details stand open, without "See details" (the page of a payment, which takes the .c-txsheet
+ * out of the sheet and shows it as its own card).
+ * A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of the amount
+ * and no address; then the sheet shows no unit, no fee and nobody's name. */
 function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true } = {}) {
   const status = STATUS_META[tx.status] ? tx.status : 'unknown';
   const meta = STATUS_META[status];
@@ -20561,11 +20562,11 @@ function createWalletReceive({
 let addrSheetLive = null;   // one at a time
 
 /** The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
- * subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the
- * app's share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
- * title — in place of "Your Ixian address" / "Ixian address" name, avatar — whose address it is. Without a name the
- * title is the headline. onShare({ address, amount, value }) — none on a computer; Copy then has the whole width No
- * address: no sheet, and never a code that nobody can use. The code holds no amount. / */
+ * subject: 'self' (my address) or 'peer' (of a contact). A contact's sheet has no Share, because the share of the app
+ * sends the user's own address, and no safety line, because that one is about the reader's own wallet.
+ * title: in place of the usual headline. name, avatar: whose address it is; without a name the title is the headline.
+ * onShare({ address, amount, value }): none on a computer, and Copy then has the whole width.
+ * No address: no sheet, and never a code that nobody can use. The code holds no amount. */
 function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
   const full = String(address);
   if (!full.trim()) return null;
@@ -21689,8 +21690,8 @@ function createSharedList({ items = [], tab = 'media', strings = getStrings(), o
 /** The info page of a contact, a group or a bot room, in order: hero (photo, name, nickname, address), quick actions,
  * settings and sections, members, groups in common, payments, the destructive card, shared items.
  * `context`: 'chat' = opened over a conversation · 'contact' = opened from the contacts or from a member; there
- * Message leads and Request can show. A room shows Message only when the host gives onMessage: chat.html does not,
- * because the user is in that chat already. A section shows when its data and its capability are there. An async
+ * Message leads and Request can show. A room shows Message only when the host gives onMessage: contact_details.html
+ * does not when it was opened from that chat. A section shows when its data and its capability are there. An async
  * callback gets (payload, ctrl) with a one-shot ctrl: done() or fail(text), once for each try. */
 
 
@@ -22782,9 +22783,9 @@ function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, online = fal
 /** Contacts: the picker, Add contact, the setup of a group, the profile of a pending contact. `purpose` of the
  * picker: 'start' (a tap opens the chat, and a group can be made), 'directory' (a tap opens the details), 'app' (who
  * gets the invite of a mini app: exactly ONE, and Back leaves the picker).
- * A group goes out as ixian:select:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused here.
- * ixian:checkAddress answers only when the address is good or known: there is no "invalid" to show. Each ctrl takes
- * one answer, and a throw of the host counts as its fail. */
+ * A group goes out as ixian:creategroup:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused
+ * here. ixian:checkAddress answers only when the address is good or known: there is no "invalid" to show. Each ctrl
+ * takes one answer, and a throw of the host counts as its fail. */
 
 
 
@@ -23435,7 +23436,7 @@ function createAddContact({
 
   let inFlight = false;
   let checkTimer = 0;
-  let latched = false;   // true after a request went out: Send does nothing until there is a new address
+  let latched = false;   // true after a request went out: Send waits for another setAddContactAddress
 
   let knownAddress = '';   // the known address, while it stands in the field
   let lastChecked = '';    // the text that C# was asked about last
@@ -23550,8 +23551,8 @@ function createAddContact({
     try { onAddAgain(a, ctrl); } catch { ctrl.fail(''); }
   });
 
-  // A new address after a request that went out makes the screen usable again. setSuccess() owns the button: only this
-  // flag may change here.
+  // setAddContactAddress calls this for another address (a scan); typing does not. setSuccess() owns the button: only
+  // this flag may change here.
   const unlatch = () => {
     latched = false;
   };
@@ -24293,7 +24294,7 @@ function mountContacts({
     /* The answers of C# for the form. Without an open form they do nothing, so an answer that comes late does no
      * harm. */
     /* C# sends the address back that it looked at: an answer for another one does not count. An older app sends
-     * none, which counts for now. */
+     * none: then the answer counts for the open question. */
     addValidAddress(checked) {
       if (!addValidCtrl) return;
       if (checked != null && String(checked) !== '' && String(checked) !== addValidFor) return;
@@ -24688,7 +24689,7 @@ function createLockScreen({
   form.append(unlockBtn);
 
   let bio = null;
-  if (biometrics && onBiometricRetry) {          // not on Windows
+  if (biometrics && onBiometricRetry) {          // only when the page says so (SPIXI_ENV.biometrics)
     bio = createButton({
       label: strings.bioRetry || 'Try fingerprint again',
       type: 'outline', size: 56, width: 'full',
@@ -25414,7 +25415,7 @@ function createSettingsHub({
   hasCustomAvatar = false,       // whether there is one to remove
   theme = 0,                     // a value of THEME_OPTIONS
   languages = [],                // [{ code, label, flag }]
-  language = '',                 // the code of now
+  language = '',                 // the code of the language in use
   lockEnabled = false,
   paymentAuth = false,           // "Confirm payments"; only with its capability
   backup = {},                   // { last, dirtyCount } — see backupStatusParts
@@ -25438,7 +25439,7 @@ function createSettingsHub({
   onChangePassword,              // opens the page for the password
   onChatAppearance,              // opens Chat appearance
   onNotifications,               // opens Notifications
-  onSecurity,                    // opens Security level; no row uses it today
+  onSecurity,                    // opens Security level; its row needs the cap securityTiers, which nothing sets
   onPrivacy,                     // opens Privacy
   onIgnored,                     // opens Declined requests, where a user can allow a person again
   onBackup,                      // opens Backup
@@ -25447,7 +25448,7 @@ function createSettingsHub({
   onHowTo,                       // opens How to use
   onDanger,                      // opens Delete data
   onSave,                        // optional: a check in the top bar that saves all and leaves
-                                 // (ixian:save). Without it each row saves by itself,
+                                 // (ixian:save). Without it each row saves by itself.
   onBack,                        // optional: the way back. As a tab the page has none; as a page
                                  // of its own it needs one, above all on a desktop, which has no back button. Without a
                                  // handler there is no button.
@@ -25977,7 +25978,7 @@ function createSettingsHub({
     sub: strings.aboutSub || 'Links and legal',
     onClick: () => onAbout(),
   }).section);
-  /* Downloads and Contributors: each with its capability, which the page sets for Contributors itself. */
+  /* Downloads and Contributors: each with its capability. The page sets both itself, C# sends none for them. */
   if (capabilities.downloads && onDownloads) app.card.append(settingRow({
     glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* colour set by hand */
     onClick: () => onDownloads(),
@@ -26484,8 +26485,8 @@ function setBackupScreenStatus(el, status = {}) {
 /** The settings screens Chat appearance, Privacy, Notifications and Security level. This file writes no storage: the
  * host keeps what a callback gives it (src/shells/settings.html), inside try/catch, because a WebView can have
  * localStorage switched off.
- * Chat appearance needs no C#. A row of Privacy or Notifications shows only when the host passes its handler and,
- * for some rows, its capability.
+ * Chat appearance needs no C#, but for its theme (ixian:appearance). A row of Privacy or Notifications shows only
+ * when the host passes its handler and, for some rows, its capability.
  * An async callback gets (payload, ctrl) with a one-shot ctrl. */
 
 
@@ -26552,7 +26553,8 @@ function swatchBoost(id) {
 
 /** The stored strength → a level. Older versions stored the alpha itself (0, 0.3, 0.5, 0.7); only 0 is in both sets,
  * and it means off in both.
- * `fallback` is for a value that is missing or no number. */
+ * `fallback` is for a value that is missing or no number. The head of chat.html runs before this file and has the
+ * same rule: change both, or the pattern flashes in another strength. */
 function readPatternLevel(raw, fallback = 1) {
   const n = parseFloat(raw);
   if (!isFinite(n)) return fallback;
@@ -27192,7 +27194,7 @@ function createPrivacy({
   typingIndicators = true,
   mediaAutoload = true,          // spixi.media.autoload
   photoPreviews = true,          // held by C# (SChatPrefs.photoPreviews)
-  hideOnline = false,            // held by C# (SChatPrefs.hideOnline)
+  hideOnline = false,            // held by C# (SPrivacyPrefs.hideOnline)
   capabilities = {},             // { readReceipts, typing, hideOnline }
   onBack,
   onReadReceipts,                // (next, ctrl) → ixian:readReceipts:on|off; the answer of C# resolves it
@@ -30531,8 +30533,8 @@ function createLaunchShell(opts = {}) {
     } catch { /* decoration only */ }
   }
 
-  // One listener on pagehide empties every password field (the app goes to the background). It removes itself when the
-  // shell is out of the document.
+  // One listener empties every password field when the page is left (pagehide). It removes itself when the shell is out
+  // of the document.
   const onPageHide = () => {
     if (!el.isConnected) { window.removeEventListener('pagehide', onPageHide); return; }
     st.scrubs.forEach((s) => s());
@@ -30551,9 +30553,9 @@ function setLaunchView(el, view) {
   if (!st || !LAUNCH_VIEWS.includes(view) || st.view === view) return;
   // the hardware back on step 2 of create goes to step 1
   if (view === 'welcome' && createStepBack(st)) return;
-  /* C# drives this switch (hardware back, a failed retry). It must empty the passwords like the Back arrow does: the
-   * page stays alive, and a typed password would stay in a hidden field. Each scrub clears and masks its own field
-   * only, so all of them run. */
+  /* C# drives this switch (hardware back, too many wrong passwords). It must empty the passwords like the Back arrow
+   * does: the page stays alive, and a typed password would stay in a hidden field. Each scrub clears and masks its
+   * own field only, so all of them run. */
   st.scrubs.forEach((s) => { try { s(); } catch { /* a dead field must not block the switch */ } });
   show(st, view, true);      // silent: C# asked for it
 }
@@ -31291,7 +31293,7 @@ function createMomentClient({ bridge, onSessionEnd = null } = {}) {
     get state() { return state; },
     /** Is a question for this one on its way? Then a second tap waits for it. */
     pending(id, arg = '') { return waits.has(key(id, arg)) && !waits.get(key(id, arg)).timedOut; },
-    /** True while another one cannot come; the home page then holds its cards back. */
+    /** True when a sheet or a card was shown in this session; the home page then holds its cards back. */
     sessionTaken() { checkSession(); return !!state && state.session; },
     on,
     seen,

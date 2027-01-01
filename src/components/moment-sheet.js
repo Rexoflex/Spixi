@@ -265,7 +265,7 @@ export function createMomentClient({ bridge, onSessionEnd = null } = {}) {
     get state() { return state; },
     /** Is a question for this one on its way? Then a second tap waits for it. */
     pending(id, arg = '') { return waits.has(key(id, arg)) && !waits.get(key(id, arg)).timedOut; },
-    /** True while another one cannot come; the home page then holds its cards back. */
+    /** True when a sheet or a card was shown in this session; the home page then holds its cards back. */
     sessionTaken() { checkSession(); return !!state && state.session; },
     on,
     seen,

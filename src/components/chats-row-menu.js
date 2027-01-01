@@ -98,7 +98,7 @@ export function liftedRowAddress() {
 
 /** The menu of a chat row: pin, mute, favourite, chat info, delete. A long press of 500 ms (stopped by a move of more
  * than 10 px) or a right click opens it. Each entry with a capability shows only when C# has the command; Chat info
- * is always there. A row that still shakes hands has no menu.
+ * is always there. A chat whose connection is being set up has no menu.
  * openChatRowMenu({ chat, row, host, onAction, strings, capabilities }) → sheet. With `row` the menu stands at it on
  * a phone, without it is a bottom sheet. onAction gets 'pin' | 'mute' | 'favorite' | 'info' | 'delete' |
  * 'revokeRequest'. attachChatRowMenu(row, opts) wires a row. */

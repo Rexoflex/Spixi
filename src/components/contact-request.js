@@ -2,8 +2,8 @@
  * address, avatar, timestamp, strings, host, onAccept(row), onDecline }); setRequestAccepting(row) shows
  * "Accepting…" until C# is ready.
  * Either button switches BOTH off before its callback runs: the card can stay a moment, and the other button would
- * then act on a contact that is added or gone. Decline does not ask, because the other person can send the request
- * again. */
+ * then act on a contact that is added or gone. Decline does not ask, because it can be undone in Account → Declined
+ * requests; until then C# drops a new request of that person. */
 import { getStrings } from './strings-runtime.js';
 import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading } from './button.js';

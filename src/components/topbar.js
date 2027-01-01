@@ -63,8 +63,8 @@ export function createTopbar({ variant = 'view', title = '', logo = false, ident
       titleEl.dataset.logotype = '';
       titleEl.append(mark, word);
     } else if (variant === 'root') {
-      // A plain title has a span too: the page writes its state into it, and it is cut with dots. Without the class for
-      // the font of the app.
+      // A plain title has a span too: the page writes its state into it, and it is cut with dots. Not the
+      // class c-topbar__word: its font is for the name of the app only.
       const word = document.createElement('span');
       word.textContent = title;
       titleEl.append(word);

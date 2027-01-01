@@ -1,9 +1,9 @@
 /** The sign of the app dressed for a season: a pumpkin from 24 October to the early morning of 1 November, a hat in
- * December and on New Year's Day. By the clock of the device; nothing is loaded or stored.
- * seasonFor(date) → 'halloween' | 'christmas' | null; applySeason(titleEl, season) dresses a title or undresses it;
- * attachSeasonal(topbarEl, { now, scroller }) → detach() looks at the start, when the page shows again, and each
- * minute. The light moves for about 20 s and then stands still.
- * The drawings are constants of this file. Each has ids of its own, because a shared gradient would paint both. */
+ * December and on New Year's Day, by the clock of the device. seasonFor(date) → 'halloween' | 'christmas' | null;
+ * applySeason(titleEl, season) dresses a title or undresses it; attachSeasonal(topbarEl, { now, scroller }) → detach()
+ * looks at the start, when the page shows again, and each minute.
+ * The drawings are constants, each with ids of its own: a shared gradient would paint both. A colour of the theme
+ * comes from a class (seasonal.css), because var() does nothing in an attribute of an SVG. */
 import { ICONS } from './icons.js';
 
 /** The season of a date, or null. */

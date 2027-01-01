@@ -1,8 +1,8 @@
 /** The chats list: the model and how it is drawn. Filter and search work on the model, never on the DOM.
  * chat: { name, address, online, pinned, muted, favorite, type, timestamp, status, unread, mention, handshaking,
  * request, agent, agentOffline, excerpt: { type, text, sender } }; state: { chats, requests, filter, query, fold }.
- * `request` = a request of ours without an answer; `handshaking` = an accepted one that cannot be opened until C#
- * says that it is ready (completeHandshake). An action that needs C# shows only with its capability. */
+ * `request` = a request of ours without an answer; `handshaking` = an accepted one that cannot be opened until the
+ * page calls completeHandshake. An action that needs C# shows only with its capability. */
 import { getStrings } from './strings-runtime.js';
 import { createChatItem, trackRowHover, snapRowHover, carryRowHover, restoreRowFocus, clearRowHover } from './chatlist-item.js';   // the hover and the focus stay on their row when it is replaced
 import { realNick, setAvatarBadge } from './avatar.js';
@@ -188,7 +188,7 @@ function buildChatRequestNode(r, opts, strings) {
 /** One chat row, with its swipe wrapper when it has one. `ctx` = { strings, caps, avCache, avatarSeen, liftedRow }. */
 function buildChatRowNode(listEl, state, c, opts, ctx) {
   const { strings, caps, avCache, avatarSeen, liftedRow } = ctx;
-  // A chat that still shakes hands cannot be opened: the tap goes to onHandshakeBlocked.
+  // A chat whose connection is still being set up cannot be opened: the tap goes to onHandshakeBlocked.
   const onClick = c.handshaking
     ? (opts.onHandshakeBlocked ? () => opts.onHandshakeBlocked(c) : undefined)
     : (opts.onOpen ? () => opts.onOpen(c) : undefined);
@@ -284,7 +284,7 @@ function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, ba
     bar.append(b);
   };
   const act = (action) => applyChatRowAction(listEl, state, c, action, opts);
-  if (bare) {                                           // still shakes hands: the wrapper alone
+  if (bare) {                                           // its connection is being set up: the wrapper alone
     wrap.dataset.acts = '0';
     wrap.append(node, bar);
     return wrap;
@@ -468,7 +468,7 @@ export function applyChatRowAction(listEl, state, chat, action, opts = {}, detai
 
 /* ————————————————————— a request that was accepted ————————————————————— */
 
-/** Accepts a request: it leaves the list, and a chat that shakes hands comes in ("Setting up a secure connection…").
+/** Accepts a request: it leaves the list, and a chat with `handshaking` comes in ("Setting up a secure connection…").
  * Returns that chat for completeHandshake, or null when the request is gone already (a double tap). */
 export function acceptContactRequest(listEl, state, req, opts = {}) {
   if (!req || (state.requests || []).indexOf(req) === -1) return null;
@@ -485,8 +485,8 @@ export function acceptContactRequest(listEl, state, req, opts = {}) {
   return chat;
 }
 
-/** C# says that the connection is ready: the chat can be opened and goes to the top. Nothing happens for a chat that
- * was deleted in the meantime. */
+/** Ends "Setting up a secure connection…": the chat can be opened and goes to the top. The home page calls it after
+ * 3 seconds; C# sends no sign for it. Nothing happens for a chat that was deleted in the meantime. */
 export function completeHandshake(listEl, state, chat, opts = {}) {
   if (!chat || (state.chats || []).indexOf(chat) === -1 || !chat.handshaking) return;
   const strings = opts.strings || getStrings();

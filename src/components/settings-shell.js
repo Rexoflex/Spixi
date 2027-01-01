@@ -438,7 +438,7 @@ export function createSettingsHub({
   hasCustomAvatar = false,       // whether there is one to remove
   theme = 0,                     // a value of THEME_OPTIONS
   languages = [],                // [{ code, label, flag }]
-  language = '',                 // the code of now
+  language = '',                 // the code of the language in use
   lockEnabled = false,
   paymentAuth = false,           // "Confirm payments"; only with its capability
   backup = {},                   // { last, dirtyCount } — see backupStatusParts
@@ -462,7 +462,7 @@ export function createSettingsHub({
   onChangePassword,              // opens the page for the password
   onChatAppearance,              // opens Chat appearance
   onNotifications,               // opens Notifications
-  onSecurity,                    // opens Security level; no row uses it today
+  onSecurity,                    // opens Security level; its row needs the cap securityTiers, which nothing sets
   onPrivacy,                     // opens Privacy
   onIgnored,                     // opens Declined requests, where a user can allow a person again
   onBackup,                      // opens Backup
@@ -471,7 +471,7 @@ export function createSettingsHub({
   onHowTo,                       // opens How to use
   onDanger,                      // opens Delete data
   onSave,                        // optional: a check in the top bar that saves all and leaves
-                                 // (ixian:save). Without it each row saves by itself,
+                                 // (ixian:save). Without it each row saves by itself.
   onBack,                        // optional: the way back. As a tab the page has none; as a page
                                  // of its own it needs one, above all on a desktop, which has no back button. Without a
                                  // handler there is no button.
@@ -1001,7 +1001,7 @@ export function createSettingsHub({
     sub: strings.aboutSub || 'Links and legal',
     onClick: () => onAbout(),
   }).section);
-  /* Downloads and Contributors: each with its capability, which the page sets for Contributors itself. */
+  /* Downloads and Contributors: each with its capability. The page sets both itself, C# sends none for them. */
   if (capabilities.downloads && onDownloads) app.card.append(settingRow({
     glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* colour set by hand */
     onClick: () => onDownloads(),

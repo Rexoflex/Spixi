@@ -1,8 +1,8 @@
 /** The info page of a contact, a group or a bot room, in order: hero (photo, name, nickname, address), quick actions,
  * settings and sections, members, groups in common, payments, the destructive card, shared items.
  * `context`: 'chat' = opened over a conversation · 'contact' = opened from the contacts or from a member; there
- * Message leads and Request can show. A room shows Message only when the host gives onMessage: chat.html does not,
- * because the user is in that chat already. A section shows when its data and its capability are there. An async
+ * Message leads and Request can show. A room shows Message only when the host gives onMessage: contact_details.html
+ * does not when it was opened from that chat. A section shows when its data and its capability are there. An async
  * callback gets (payload, ctrl) with a one-shot ctrl: done() or fail(text), once for each try. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';

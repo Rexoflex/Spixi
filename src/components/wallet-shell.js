@@ -61,8 +61,8 @@ export function walletLedgerEmpty(state) {
 
 /** Two kinds of empty. A chip or a search that finds nothing gets one line: "get your first IXI" would be wrong
  * there. No payment at all gets the drawing and the button.
- * "No activity yet" says something about the account, and C# gives no sign when its list is complete. With
- * `zeroReady: false` nothing shows (null); the host opens it when data came or the wait is over. */
+ * "No activity yet" says something about the account, so it must not show while the list still comes. With
+ * `zeroReady: false` nothing shows (null); the host opens it at clearPaymentActivityDone, or after a quiet time. */
 function walletEmpty(state, strings, opts = {}) {
   const q = (state.query || '').trim();
   const f = state.filter || 'all';
@@ -694,10 +694,11 @@ function txActRow(label, glyph) {
 
 let txSheetSeq = 0;   // a new id for each block of details
 
-/** openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet disclose — false: the details stand
- * open, without "See details" (the page of a payment, which takes the .c-txsheet out of the sheet and shows it as
- * its own card) A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of
- * the amount and no address; then the sheet shows no unit, no fee and nobody's name. / */
+/** openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet.
+ * disclose: false = the details stand open, without "See details" (the page of a payment, which takes the .c-txsheet
+ * out of the sheet and shows it as its own card).
+ * A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of the amount
+ * and no address; then the sheet shows no unit, no fee and nobody's name. */
 export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true } = {}) {
   const status = STATUS_META[tx.status] ? tx.status : 'unknown';
   const meta = STATUS_META[status];

@@ -214,7 +214,7 @@ export function mountContacts({
     /* The answers of C# for the form. Without an open form they do nothing, so an answer that comes late does no
      * harm. */
     /* C# sends the address back that it looked at: an answer for another one does not count. An older app sends
-     * none, which counts for now. */
+     * none: then the answer counts for the open question. */
     addValidAddress(checked) {
       if (!addValidCtrl) return;
       if (checked != null && String(checked) !== '' && String(checked) !== addValidFor) return;

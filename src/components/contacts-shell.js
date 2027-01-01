@@ -1,9 +1,9 @@
 /** Contacts: the picker, Add contact, the setup of a group, the profile of a pending contact. `purpose` of the
  * picker: 'start' (a tap opens the chat, and a group can be made), 'directory' (a tap opens the details), 'app' (who
  * gets the invite of a mini app: exactly ONE, and Back leaves the picker).
- * A group goes out as ixian:select:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused here.
- * ixian:checkAddress answers only when the address is good or known: there is no "invalid" to show. Each ctrl takes
- * one answer, and a throw of the host counts as its fail. */
+ * A group goes out as ixian:creategroup:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused
+ * here. ixian:checkAddress answers only when the address is good or known: there is no "invalid" to show. Each ctrl
+ * takes one answer, and a throw of the host counts as its fail. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad } from './disc.js';
@@ -654,7 +654,7 @@ export function createAddContact({
 
   let inFlight = false;
   let checkTimer = 0;
-  let latched = false;   // true after a request went out: Send does nothing until there is a new address
+  let latched = false;   // true after a request went out: Send waits for another setAddContactAddress
 
   let knownAddress = '';   // the known address, while it stands in the field
   let lastChecked = '';    // the text that C# was asked about last
@@ -769,8 +769,8 @@ export function createAddContact({
     try { onAddAgain(a, ctrl); } catch { ctrl.fail(''); }
   });
 
-  // A new address after a request that went out makes the screen usable again. setSuccess() owns the button: only this
-  // flag may change here.
+  // setAddContactAddress calls this for another address (a scan); typing does not. setSuccess() owns the button: only
+  // this flag may change here.
   const unlatch = () => {
     latched = false;
   };

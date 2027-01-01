@@ -55,7 +55,7 @@ export function createEmptyState({
   const slot = document.createElement('div');
   slot.className = 'c-empty-state__illo';
   slot.setAttribute('aria-hidden', 'true');
-  /* In the page before the lines below: drawGlyph() takes it out again when there is nothing to draw. */
+  /* Added before the code below runs: drawGlyph() can only take out what is in already. */
   el.append(slot);
   const drawGlyph = () => {
     /* Without a drawing and without a glyph the whole place goes, else a grey square would stay. */

@@ -2,8 +2,8 @@
  * settings and sections, members, groups in common, payments, the destructive card, shared items.
  * `context`: 'chat' = opened over a conversation · 'contact' = opened from the contacts or from a member; there
  * Message leads and Request can show. A room shows Message only when the host gives onMessage: contact_details.html
- * does not when it was opened from that chat. A section shows when its data and its capability are there. An async
- * callback gets (payload, ctrl) with a one-shot ctrl: done() or fail(text), once for each try. */
+ * gives none for 'chat' (from the chat, or the row menu of the list). A section needs its data and its capability. An
+ * async callback gets (payload, ctrl) with a one-shot ctrl: done() or fail(text), once for each try. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, realNick, setAvatarBadge, truncateAddressMiddle, safeImageSrc } from './avatar.js';

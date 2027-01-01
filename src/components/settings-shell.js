@@ -462,7 +462,7 @@ export function createSettingsHub({
   onChangePassword,              // opens the page for the password
   onChatAppearance,              // opens Chat appearance
   onNotifications,               // opens Notifications
-  onSecurity,                    // opens Security level; its row needs the cap securityTiers, which nothing sets
+  onSecurity,                    // opens Security level; its row needs the cap securityTiers, set by the demo only
   onPrivacy,                     // opens Privacy
   onIgnored,                     // opens Declined requests, where a user can allow a person again
   onBackup,                      // opens Backup
@@ -1001,7 +1001,8 @@ export function createSettingsHub({
     sub: strings.aboutSub || 'Links and legal',
     onClick: () => onAbout(),
   }).section);
-  /* Downloads and Contributors: each with its capability. The page sets both itself, C# sends none for them. */
+  /* Downloads and Contributors: each with its capability, which the page sets itself. C# sends only downloadsInline,
+   * which says where Downloads opens. */
   if (capabilities.downloads && onDownloads) app.card.append(settingRow({
     glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* colour set by hand */
     onClick: () => onDownloads(),

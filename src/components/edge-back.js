@@ -2,8 +2,8 @@
  * attachEdgeBack({ onBack, target }) → detach(); onBack runs one time, when the finger has gone far enough; what
  * "back" means is up to the page.
  * One finger that starts within EDGE_PX of the edge and goes more to the side than up or down. Not while a text is
- * selected: that drag moves the handle of the selection. Not on a desktop, and never on the lock screen or in a
- * call: a swipe must not leave them. On Android with gestures the system takes the edge. */
+ * selected: that drag moves the handle of the selection. Not on a desktop. lock.html and call.html must not attach
+ * it: a swipe must not leave them. On Android with gestures the system takes the edge. */
 const EDGE_PX = 24;
 const TRAVEL_PX = 70;
 const DRIFT_PX = 50;

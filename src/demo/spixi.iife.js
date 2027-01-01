@@ -11635,8 +11635,8 @@ function isAttachTrayOpen(composerEl) {
  * attachEdgeBack({ onBack, target }) → detach(); onBack runs one time, when the finger has gone far enough; what
  * "back" means is up to the page.
  * One finger that starts within EDGE_PX of the edge and goes more to the side than up or down. Not while a text is
- * selected: that drag moves the handle of the selection. Not on a desktop, and never on the lock screen or in a
- * call: a swipe must not leave them. On Android with gestures the system takes the edge. */
+ * selected: that drag moves the handle of the selection. Not on a desktop. lock.html and call.html must not attach
+ * it: a swipe must not leave them. On Android with gestures the system takes the edge. */
 const EDGE_PX = 24;
 const TRAVEL_PX = 70;
 const DRIFT_PX = 50;
@@ -13469,8 +13469,8 @@ function openDeclineSheet(ringEl, { host, name, strings, onSend }) {
  * address, avatar, timestamp, strings, host, onAccept(row), onDecline }); setRequestAccepting(row) shows
  * "Accepting…" until C# is ready.
  * Either button switches BOTH off before its callback runs: the card can stay a moment, and the other button would
- * then act on a contact that is added or gone. Decline does not ask, because it can be undone in Account → Declined
- * requests; until then C# drops a new request of that person. */
+ * then act on a contact that is added or gone. Decline does not ask: in Account → Declined requests the user
+ * can allow the person again, who must then send a new request. Until then C# drops each request of that person. */
 
 
 
@@ -21691,8 +21691,8 @@ function createSharedList({ items = [], tab = 'media', strings = getStrings(), o
  * settings and sections, members, groups in common, payments, the destructive card, shared items.
  * `context`: 'chat' = opened over a conversation · 'contact' = opened from the contacts or from a member; there
  * Message leads and Request can show. A room shows Message only when the host gives onMessage: contact_details.html
- * does not when it was opened from that chat. A section shows when its data and its capability are there. An async
- * callback gets (payload, ctrl) with a one-shot ctrl: done() or fail(text), once for each try. */
+ * gives none for 'chat' (from the chat, or the row menu of the list). A section needs its data and its capability. An
+ * async callback gets (payload, ctrl) with a one-shot ctrl: done() or fail(text), once for each try. */
 
 
 
@@ -25439,7 +25439,7 @@ function createSettingsHub({
   onChangePassword,              // opens the page for the password
   onChatAppearance,              // opens Chat appearance
   onNotifications,               // opens Notifications
-  onSecurity,                    // opens Security level; its row needs the cap securityTiers, which nothing sets
+  onSecurity,                    // opens Security level; its row needs the cap securityTiers, set by the demo only
   onPrivacy,                     // opens Privacy
   onIgnored,                     // opens Declined requests, where a user can allow a person again
   onBackup,                      // opens Backup
@@ -25978,7 +25978,8 @@ function createSettingsHub({
     sub: strings.aboutSub || 'Links and legal',
     onClick: () => onAbout(),
   }).section);
-  /* Downloads and Contributors: each with its capability. The page sets both itself, C# sends none for them. */
+  /* Downloads and Contributors: each with its capability, which the page sets itself. C# sends only downloadsInline,
+   * which says where Downloads opens. */
   if (capabilities.downloads && onDownloads) app.card.append(settingRow({
     glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* colour set by hand */
     onClick: () => onDownloads(),
@@ -31293,7 +31294,8 @@ function createMomentClient({ bridge, onSessionEnd = null } = {}) {
     get state() { return state; },
     /** Is a question for this one on its way? Then a second tap waits for it. */
     pending(id, arg = '') { return waits.has(key(id, arg)) && !waits.get(key(id, arg)).timedOut; },
-    /** True when a sheet or a card was shown in this session; the home page then holds its cards back. */
+    /** True when a sheet was shown in this session, but not for the four in answer() and not for a card. The home page
+     * then holds its cards back. */
     sessionTaken() { checkSession(); return !!state && state.session; },
     on,
     seen,

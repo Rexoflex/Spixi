@@ -32,7 +32,7 @@ namespace SPIXI.Meta
         public static readonly string guideUrl = "https://www.spixi.io/help-center.html";
         public static readonly string aboutNetworkUrl = "https://www.ixian.io";   // About › Ixian network (ixian:aboutLink:network)
         public static readonly string sourceCodeUrl = "https://github.com/ixian-platform/Spixi";   // About › Source code (ixian:aboutLink:source)
-        public static readonly string updateHelpUrl = "https://www.spixi.io/download.html";   // The update card's "How to update" (ixian:updateHelp) — one page for the stores, the APK and desktop
+        public static readonly string updateHelpUrl = AppEdition.UpdateHelpPage;   // The update card's "How to update" (ixian:updateHelp)
         public static readonly string networkHelpUrl = "https://www.ixian.io";   // Hint tip 1's "Learn more" (ixian:hintHelp:network → S11HintRules.helpUrlFor)
         public static readonly string explorerUrl = "https://explorer.ixian.io/";
         public static readonly string spixiAppsUrl = "https://apps.spixi.io/";
@@ -51,7 +51,7 @@ namespace SPIXI.Meta
         public static readonly int checkVersionSeconds = 1 * 60 * 60; // 1 hour
 
         public static readonly string supportEmailUrl = "mailto:support@spixi.io?subject=Spixi%20Feedback&body=Please%20tell%20us%20why%20Spixi%20didn't%20meet%20your%20expectations%20or%20describe%20any%20problems%20you%20experienced.%0A%0AWhat%20did%20you%20like%3F%0AWhat%20didn't%20you%20like%3F%0ADid%20you%20encounter%20any%20bugs%20or%20issues%3F%0AWhat%20could%20we%20do%20better%3F%0A%0AThank%20you%20for%20helping%20us%20improve%20Spixi.";
-        public static readonly string ratingAndroidUrl = "https://play.google.com/store/apps/details?id=com.ixilabs.spixi&reviewId=0";
+        public static readonly string ratingAndroidUrl = AppEdition.AndroidStorePage;
         public static readonly string ratingiOSUrl = "https://apps.apple.com/app/id6667121792?action=write-review";
 
 

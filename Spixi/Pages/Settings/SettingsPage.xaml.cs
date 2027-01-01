@@ -269,7 +269,7 @@ namespace SPIXI
             Utils.sendUiCommand(this, "setLockEnabled", lockEnabled.ToString());
 
             // the app version, for the About row
-            Utils.sendUiCommand(this, "setVersion", Config.version);
+            Utils.sendUiCommand(this, "setVersion", AppEdition.aboutVersion(Config.version));
 #if SPIXI_DEV_COEXIST
             // Developer builds only: the About screen shows the seed card when this push arrives (Utils/SDevSeed.cs).
             Utils.sendUiCommand(this, "setDevSeed", SDevSeedGuard.Shared.watch(s => Utils.sendUiCommand(this, "setDevSeed", s)) ?? SDevSeed.status());

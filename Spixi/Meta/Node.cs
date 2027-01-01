@@ -204,7 +204,7 @@ namespace SPIXI.Meta
                 running = true;
                 IxianHandler.status = NodeStatus.warmUp;
 
-                UpdateVerify.start();
+                if (AppEdition.IsStoreSpixi) UpdateVerify.start();   // the file that it reads holds the version of Spixi
 
                 if (!storage.prepareStorage(false))
                 {

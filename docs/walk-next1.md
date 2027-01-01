@@ -31,7 +31,7 @@ You need: Windows. Your Windows Spixi can stay open.
    Hint: It takes some minutes and shows no text while it works.
    You should see: `RESULT=PASS Spixi-Next-` … `-Win.zip`. A NOTE about Ixian-Core can stand behind it: that is right on your PC.
    If it is different: Red text: stop. The main chat reads `spixi-next-windows.txt` and `spixi-next-windows-build.txt`.
-3. **Windows:** Start your Windows Spixi with the start line that you use now (`-Step start` of the newest walk script) and unlock it. Leave it open. Then run this line.
+3. **Windows:** Is your Windows Spixi open: leave it open. Is it closed: start it with the start line that you use now (`-Step start` of the newest walk script) and unlock it. Then run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\spixi-next.ps1" -Step windows-start
    ```

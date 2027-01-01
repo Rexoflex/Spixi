@@ -94,7 +94,7 @@ Result: Pass / Fail / N/A · note:
 
 You need: Windows. Spixi is light at the start: look at **Account** › **Theme**. Is it dark: remember what is set there, and choose **Light** first.
 
-1. **Windows:** Look at **Chats**, open a chat that has no number, then look at **Wallet** and **Account**.
+1. **Windows:** Look at **Chats**, open a chat with a person, one that has no number, then look at **Wallet** and **Account**.
    You should see: Nothing is bold, but a word that somebody wrote in bold. The font of Windows has no middle step, so titles and names are as light as the text: you know a title by its size and its colour.
    If it is different: A screen where you cannot find the title or the name at once: write which one.
 2. **Windows:** In **Account** click **Theme**, then **Dark**. Look at the same places.
@@ -109,7 +109,7 @@ Result: Pass / Fail / N/A · note:
 
 ### ROW — One message, one row, and the calm look  (onerow1 ROW · calm1 CALM-A52S · about 5 minutes)
 
-You need: Windows, A52s. Windows and the A52s are contacts of each other, and one group has both. Each of them has 8 chats or more. The window on Windows is wide, so that the list and the chat stand side by side. On the A52s one chat is pinned, but not the chat with Windows and not the group. The theme is light. Every chat is closed on both: you see the list **Chats**.
+You need: Windows, A52s. Windows and the A52s are contacts of each other, and one group has both. Each of them has 8 chats or more. The window on Windows is wide, so that the list and the chat stand side by side. On the A52s one chat is pinned, but not the chat with Windows and not the group. Spixi on the A52s is light: look at **Account** › **Theme**. Is it something else: remember what is set there, and choose **Light**. The card INFO puts it back. Every chat is closed on both: you see the list **Chats**.
 
 1. **A52s:** Open the group that has both, send **zero**, go back to **Chats**.
    **Windows:** Open the chat with the A52s. Type this line and send it.
@@ -117,7 +117,7 @@ You need: Windows, A52s. Windows and the A52s are contacts of each other, and on
    this is *important* today
    ```
    Look at the message, then click another chat that has no number.
-   You should see: Windows: **important** is bold in the message, the rest is not. A52s: the chat with Windows goes up, directly under the pinned chat, above the group. The other rows do not blink. Its row says **this is important today** in the full dark colour, its time is blue, and it has the number 1. No part of the row is bold. The rows without a number have a grey message. A file, a reaction, an app invite, a request or a new contact stays blue, a missed call and the word **Draft:** stay red: that is right.
+   You should see: Windows: **important** is bold in the message, the rest is not. A52s: the chat with Windows goes up, directly under the pinned chat, above the group. The other rows do not blink. Its row says **this is important today** in the full dark colour, its time is blue, and it has the number 1. No part of the row is bold. The rows without a number have a grey message. In a group the name or **You:** in front of it is dark. A file, a reaction, an app invite, a request or a new contact stays blue, a missed call and the word **Draft:** stay red: that is right.
    If it is different: On the A52s the chat with Windows had a number before: then the number is one more.
 2. **Windows:** Open the chat with the A52s again. Send a photo (plus sign › **Photos**), then a voice message of 3 seconds. Click another chat.
    You should see: On the A52s the row stays at its place. It says **Photo**, then **Voice message (0:03)** with a small microphone in front, both in the full dark colour. 0:02 or 0:04 is right too. The number goes up to 3.
@@ -158,7 +158,7 @@ Result: Pass / Fail / N/A · note:
 
 ### INFO — Chat info while something changes  (onerow1 INFO · about 6 minutes, 4 of them a wait)
 
-You need: Windows, A52s. Spixi on the A52s follows the phone: **Account** › **Theme** › **System**. Remember what was set before. **Account** › **Privacy** › **Hide my online status** is off on both.
+You need: Windows, A52s. Spixi on the A52s follows the phone: **Account** › **Theme** › **System**. **Account** › **Privacy** › **Hide my online status** is off on both. Was it on: switch it on again after this card.
 
 1. **A52s:** Open the chat with Windows and tap the name at the top. Leave **Chat info** open.
    **Windows:** **Account** › the pencil beside your name: type another name and press the Enter key.
@@ -178,7 +178,7 @@ You need: Windows, A52s. Spixi on the A52s follows the phone: **Account** › **
 6. **Windows:** Open the chat with the A52s and click the name at the top. Leave **Chat info** open.
    **A52s:** Go back to **Chats**. **Account** › the pencil beside your name: another name, tap the check key of the keyboard, or an empty place of the page.
    You should see: On Windows the new name comes within a few seconds, in **Chat info** and in the list.
-   Then: Both: give back your old names, and your photo on Windows (you had none: your photo › **Remove photo**). A52s: put **Theme** back as it was before this card.
+   Then: Both: give back your old names, and your photo on Windows (you had none: your photo › **Remove photo**). A52s: put **Theme** back as it was before the card ROW.
 
 Result: Pass / Fail / N/A · note:
 
@@ -202,7 +202,7 @@ You need: Windows, Motorola. Spixi is light at the start: look at **Account** �
 2. **Motorola:** Look at **Chats**, at a chat with a number that you have not opened, and at one without. Take two whose last thing is a text, and that are not muted.
    You should see: Only the word **Spixi** on top is bold. The new chat shows its message in the full dark colour, with the blue time and the blue number. A read chat shows its message in grey. The names look the same in both.
    If it is different: No chat is new: leave this, the card ROW showed it. A file, a reaction or a request stays blue, a missed call stays red, a draft has a red word, and a muted chat has a grey time and number: that is right.
-3. **Motorola:** Open a chat with a person, one that has no number. Look at the name on top, the date between the messages and a reply with a quote. Go back.
+3. **Motorola:** Open a chat with a person, one that has no number. Look at the name on top, the date between the messages and, when there is one, a reply with a quote. Go back.
    You should see: Nothing is bold, but a word that somebody wrote in bold.
 4. **Motorola:** Tap **Wallet**, then **Account**.
    You should see: The balance, the amounts, the days, the titles and the small words under the pictures at the bottom are not bold. You still find the title and the chosen place at the bottom at once.

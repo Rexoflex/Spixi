@@ -1,24 +1,9 @@
-/**
- * The chat page of an agent chat. C# says what the chat is (setAgentChat); this file does the rest: the mark on <html>
- * that the look hangs on (agent.css), the one question, the line after "yes", the sub-line. The shell lends the log, the
- * name, the strings and the bridge. Both the name and the words reach the page as text nodes only.
- *
- * createAgentChat({ root, getLog, getName, getAddress, getStrings, getComposer, send, paint, onChange }) → {
- *   on                       the chat is shown as an agent chat
- *   setAgentChat(state, off, fmt, fld)  "1" agent chat · "ask" show the question · any other value neither; off "1" = known to
- *                            be offline; fmt "1" = the answers are formatted (agent-format.js); fld "1" = the message field has
- *                            the form of an agent chat (agent-field.js)
- *   textOf(rec)              the renderer for the text of this message, or null = the one of every chat
- *   grow(row, text)          a newer text in a row that stands in the log; false = the shell renders as in every chat
- *   subText(text, seen, online)  the sub-line: `text` as it is, or "Offline, {seen}"
- *   row(el)                  a message row that the shell built, marked while the chat is an agent chat; returns it
- *   keep()                   puts the question (or the line) back after a render
- *   rename()                 the contact's name changed
- *   beforeSelect(row)        select mode is about to start on this row: the reader keeps the place until it has ended
- * }
- * paint(fn) runs fn, then lets the shell place the node (keep) and hold the end of the log. onChange(look): look = every row
- * takes its other form. atEnd() = the reader follows the end; pin() puts the log to it. copyFailed() says that a copy did not work.
- */
+/** A chat with an agent. C# says what the chat is (setAgentChat); this file does the rest: the mark on <html> for the
+ * look (agent.css), the question, the line after "yes", the small line at the top. The page lends the log, the name,
+ * the strings and the bridge. Name and words are text nodes only.
+ * createAgentChat({ … }) → { on, setAgentChat(state, off, fmt, fld), textOf(rec), grow(row, text), subText(text,
+ * seen, online), row(el), keep(), rename(), beforeSelect(row) }. state: "1" = an agent, "ask" = show the question;
+ * off "1" = offline; fmt "1" = its answers are formatted; fld "1" = the message field of such a chat. */
 import { truncateAddressMiddle } from './avatar.js';
 import { setAgentField } from './agent-field.js';
 import { growAgentText, renderAgentText } from './agent-format.js';
@@ -26,8 +11,8 @@ import { createButton } from './button.js';
 import { capGraphemes } from './chatlist-item.js';
 import { cleanName } from './typed-bubbles.js';
 
-/* "{name}" → a <bdi>: a name of the other direction does not re-order the sentence, as long as the name is clean (shortContactName below):
-   a <bdi> alone ends at a PDI inside the name. dir="auto" reads the words, not the name. */
+/* The name goes into a <bdi>, so that one in the other direction does not change the order of the sentence. Only
+ * with a clean name (shortContactName): a sign inside it could end the <bdi>. */
 function agentSay(el, tpl, name) {
   el.dir = 'auto';
   String(tpl).split('{name}').forEach((part, i) => {
@@ -36,8 +21,8 @@ function agentSay(el, tpl, name) {
   });
   return el;
 }
-/* A contact's name inside our own sentence. The contact chooses it, so it is cleaned, at most 60 characters as a reader counts them and
-   240 code points (one character can carry marks without end), else the short address */
+/* The name of a contact inside our own sentence. The contact chooses it: so it is cleaned, and cut at 60 characters
+ * and 240 code points, because one character can carry marks without end. Without a name the short address. */
 export function shortContactName(name, address) {
   const n = cleanName(name);
   if (!n) return truncateAddressMiddle(address || '');
@@ -48,28 +33,28 @@ const agentEl = (tag, cls, ...kids) => { const n = document.createElement(tag); 
 
 export function createAgentChat({ root, getLog, getName, getAddress, getStrings, getComposer, send, paint, onChange, atEnd, pin, copyFailed }) {
   let on = false, offline = false, format = false;
-  let node = null;        // the question or the line: one of them at most
-  let asking = false;     // node is the question
-  let saidYes = false;    // "yes" is sent; the line comes with C#'s "1"
-  let after = '';         // the message that the line stands under; '' = the log was empty, so it stands over the first one
-  let focused = null;     // the control in node that had the focus: a render takes the node out and puts it back
+  let node = null;        // the question or the line, only one
+  let asking = false;     // `node` is the question
+  let saidYes = false;    // "yes" is sent; the line comes with the answer of C#
+  let after = '';         // the message above the line; '' = the log was empty
+  let focused = null;     // the control that had the focus: a new drawing takes it out and puts it back
 
   const rowsOf = () => [...getLog().children].filter((n) => n.dataset.msgid !== undefined);
-  /* a received text row; a card, a tile, a voice message and a lone emoji keep their own look */
+  /* Only a text that was received. A card, a picture, a voice message and a single emoji keep their look. */
   const mark = (row) => {
     const b = on && row.dataset.direction === 'received' && row.querySelector(':scope > .c-bubble');
     row.toggleAttribute('data-agent-text', !!b && b.dataset.voice === undefined && b.dataset.emojiOnly === undefined);
   };
 
-  /* Select mode puts a check circle into the row, and a bubble that fills the row has no room for it: the text wraps anew and the
-     log gets longer. So what the reader sees is noted before the change and put back after it, at the start and at the end. */
-  let place = null;       // { end: at the end of the log, seen: [[id, y, part] …] the rows in view, the best one to hold first }
+  /* Select mode puts a circle into the row, so the text breaks anew and the log gets longer. So what the reader sees
+   * is noted before, and put back after, at the start and at the end. */
+  let place = null;       // { end, seen: [[id, y, part] …] }: the rows on screen, the best one to hold first
   function notePlace(pressed) {
     const log = getLog(), box = log.getBoundingClientRect();
     const seen = rowsOf().map((r) => [r.dataset.msgid, r.getBoundingClientRect()]).filter(([, r]) => r.bottom > box.top && r.top < box.bottom);
-    const rank = ([id, r]) => (r.top < box.top ? 2 : id === pressed ? 0 : 1);   // a row cut at the top is the last choice
+    const rank = ([id, r]) => (r.top < box.top ? 2 : id === pressed ? 0 : 1);   // a row that is cut at the top comes last
     seen.sort((x, y) => rank(x) - rank(y));
-    /* the third value of a row: how much of a cut row lies above the view */
+    /* the third value: how much of such a row is above */
     place = { pressed, end: log.scrollHeight - log.scrollTop - log.clientHeight < 2, seen: seen.map(([id, r]) => { const y = Math.max(r.top, box.top); return [id, y, (y - r.top) / r.height]; }) };
   }
   function putBack() {
@@ -83,7 +68,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
   function beforeSelect(row) {
     if (!on || place) return;
     const log = getLog(), note = () => notePlace(place.pressed);
-    /* each way out starts with one of these, or comes from C# after the last scroll */
+    /* every way out begins with one of these, or comes from C# later */
     const ways = [[log, 'scroll'], [window, 'resize'], [window, 'click'], [window, 'keydown']];
     notePlace(row ? row.dataset.msgid : '');
     const watch = new MutationObserver(() => {
@@ -113,7 +98,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
       const had = node.contains(document.activeElement);
       saidYes = yes;
       paint(() => mount(null, false));
-      if (had) getLog().focus({ preventScroll: true });   // the focus was in the card: the reader stays in the log
+      if (had) getLog().focus({ preventScroll: true });   // the focus was in the card
       send(yes ? 'ixian:agentchat:on' : 'ixian:agentchat:off');
     };
     const title = agentSay(agentEl('h2', 'c-agent-ask__title'), strings.agentAskTitle || '{name} says it is an agent', name);
@@ -129,7 +114,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
   }
   function line() {
     const strings = getStrings() || {};
-    const now = strings.agentNow || 'Agent chat is on.', gap = /[\u3002\uFF0E]$/.test(now) ? '' : ' ';   // a full-width stop brings its own space
+    const now = strings.agentNow || 'Agent chat is on.', gap = /[\u3002\uFF0E]$/.test(now) ? '' : ' ';   // a full-width stop has its own space
     const b = agentEl('button', 'c-agent-asked__pill', agentEl('span', '', now + gap, agentEl('span', 'c-agent-asked__go', strings.agentNowLink || 'Change in chat info')));
     b.type = 'button';
     b.addEventListener('click', () => send('ixian:details'));
@@ -146,7 +131,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
       const ask = state === 'ask';
       if (on !== was || ask !== asking || (node && !on && !ask)) paint(() => {
         root.toggleAttribute('data-agent-chat', on);
-        const log = getLog();   // the space that the log keeps free for its scroll bar, the same on both edges: agent.css takes it off the space beside an answer
+        const log = getLog();   // the space for the scroll bar, the same on both sides; agent.css takes it off
         root.style.setProperty('--log-gutter', (log.offsetWidth - log.clientWidth) / 2 + 'px');
         if (on !== was) rowsOf().forEach(mark);
         if (ask) { if (!asking) mount(question(), true); }
@@ -164,14 +149,14 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
     textOf(rec) {
       return format && rec.direction !== 'sent' ? (text, o) => renderAgentText(text, { ...o, onCopyFail: copyFailed }) : null;
     },
-    /* The reader who is at the end stays there; every other reader keeps the place, also one who is only a little way up. A text
-       with no letter can be a lone emoji, which has another form. */
+    /* Who reads at the end stays there; anybody else keeps his place. A text without a letter can be a single emoji,
+     * which looks different: then false. */
     grow(row, text) {
       const md = format && row.dataset.agentText !== undefined && /[^\P{L}\u2139]/u.test(text) && row.querySelector(':scope > .c-bubble > .c-bubble__text > .c-agent-md');
       if (!md) return false;
       const end = atEnd(), at = document.activeElement, inRow = row.contains(at);
       if (!growAgentText(md, text)) return false;
-      if (inRow && !at.isConnected) row.focus({ preventScroll: true });   // the focused link went with its old paragraph
+      if (inRow && !at.isConnected) row.focus({ preventScroll: true });   // the link with the focus went with its old paragraph
       if (end) pin();
       return true;
     },
@@ -188,7 +173,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
       if (at) { if (after) at.after(node); else at.before(node); }
       else if (asking || !after) log.append(node);
       else { mount(null, false); return; }   // its message is gone, so the line goes
-      if (node.dataset.placed !== undefined) delete node.dataset.enter;   // it comes in once, not at every render
+      if (node.dataset.placed !== undefined) delete node.dataset.enter;   // it comes in one time, not at each drawing
       node.dataset.placed = '';
       if (focused && document.hasFocus() && document.activeElement === document.body) focused.focus({ preventScroll: true });
     },

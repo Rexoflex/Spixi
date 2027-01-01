@@ -1,34 +1,20 @@
-/**
- * The list that opens from the title of a chat: the threads of a 1:1 chat (chat-threads.js) and the channels of a bot room
- * (chat-channels.js) are two users of this one part. On a phone the top bar grows down over the messages; on a computer a card
- * stands under the name. The look is title-panel.css.
- *
- * createTitlePanel({ getBar, getStrings, onChange }) → {
- *   isOpen                            also false from the first step of a close on
- *   keysOnTitle                       the last tap on a row or on the title came from the keyboard, and the focus is on the title
- *   open({ label, note, byKeys, onClosed }) → the element that takes the rows. note = one text over them, plain text only.
- *                                     byKeys: the focus goes to the open row as soon as the rows are there
- *   rowsCame(wait)                    the rows were changed; the first call shows the panel, `wait` ms after the last one
- *   foot(node | null)                 what stands under the rows and does not scroll
- *   close() → true when it was open   the focus goes to the title, when it was in the panel
- *   dress(bar, { words, count, dot, waits })  the title says that it opens something: the arrow, and what waits (a number or a point)
- * }
- * getBar() = the element that holds the top bar; the bar in it can be made anew at any time. onChange() runs at each open and close.
- *
- * titlePanelRow({ sign, name, line, time, count, dot, waits, onPick }) → a row; markTitlePanelRow(row, here) says if it is the open one.
- * A name and a line come from other people: text nodes only.
- */
+/** The list that opens from the title of a chat: threads (chat-threads.js) and channels (chat-channels.js). On a
+ * phone the bar grows down over the messages, on a computer a card stands under the name.
+ * createTitlePanel({ getBar, getStrings, onChange }) → { isOpen, keysOnTitle, open({ label, note, byKeys, onClosed
+ * }) → the element for the rows, rowsCame(wait), foot(node | null), close(), dress(bar, { words, count, dot, waits
+ * }) }. getBar() is asked each time, because the bar can be built anew. titlePanelRow({ sign, name, line, time,
+ * count, dot, waits, onPick }) → a row. Names and lines come from other people: text nodes only. */
 import { icon } from './icons.js';
 import { formatCount } from './chatlist-item.js';
 
 const panelEl = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
-/* a text of any direction: it is read, and cut at its end, in its own one */
+/* a text in its own direction */
 const panelText = (tag, cls, text) => { const n = panelEl(tag, cls, text); n.dir = 'auto'; return n; };
-const PANEL_SHOW_MS = 250;     // no rows until then: the panel shows that it loads
+const PANEL_SHOW_MS = 250;     // no rows until then: it says that it loads
 const PANEL_GONE_MS = 320;     // longer than the way back in title-panel.css
-const PANEL_ROWS_IN = 8;       // the rows that move in; the ones under them are not in view
+const PANEL_ROWS_IN = 8;       // so many rows move in; the others are out of sight
 
-/* what waits: a number, or a point; said is its name for a screen reader */
+/* What waits: a number or a dot; `said` is its name for a screen reader. */
 function waitsSign(count, said) {
   const n = panelEl('span', count ? 'c-titlepanel__count' : 'c-titlepanel__point', count ? formatCount(count) : '');
   n.setAttribute('role', 'img');
@@ -58,22 +44,22 @@ export function markTitlePanelRow(row, here) {
 
 export function createTitlePanel({ getBar, getStrings, onChange }) {
   const root = document.documentElement;
-  let keys = false;    // the last click in the panel or on the title was a key
-  let now = null;      // the open panel: { over, box, scroll, list, byKeys, onClosed, shown, placed, height, timer }
+  let keys = false;    // the last click came from a key
+  let now = null;      // the open list: { over, box, scroll, list, byKeys, onClosed, shown, placed, height, timer }
 
   const title = () => getBar().querySelector('.c-topbar__identity-wrap');
   const stops = () => [...now.box.querySelectorAll('button')];
   const focus = (n) => n.focus({ preventScroll: true });
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sayOpen = () => { const t = title(); if (t && t.hasAttribute('aria-expanded')) t.setAttribute('aria-expanded', String(!!now)); };
-  /* the fade at the lower edge says that there is more: it never lies over the last row */
+  /* The fade at the foot says that there is more; it never covers the last row. */
   const more = () => { const s = now.scroll; now.box.toggleAttribute('data-more', s.scrollHeight - s.scrollTop - s.clientHeight > 4); };
   const onSize = () => { if (now) more(); };
 
   function show() {
     clearTimeout(now.timer);
     const { box, scroll, list, height } = now, here = list.querySelector('[aria-current]'), first = !now.shown;
-    /* what reads the layout comes before what changes it: one layout for the whole list */
+    /* first read the layout, then change it */
     now.height = box.offsetHeight;
     if (here && !now.placed) {
       const r = here.getBoundingClientRect(), s = scroll.getBoundingClientRect();
@@ -106,7 +92,7 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
     e.preventDefault();
     if (all[to]) all[to].focus(); else focus(now.box);
   }
-  /* what gets the focus outside of the open panel gives it back */
+  /* a focus outside comes back in */
   function onFocus(e) { if (now && !now.over.contains(e.target)) focus(stops()[0] || now.box); }
 
   function open({ label, note = '', byKeys = false, onClosed = () => {} }) {
@@ -130,7 +116,7 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
     keys = byKeys;
     box.addEventListener('click', (e) => { keys = e.detail === 0; }, true);
     const mine = now;
-    requestAnimationFrame(() => { if (now === mine) over.dataset.open = ''; });   // the start of the move is painted first
+    requestAnimationFrame(() => { if (now === mine) over.dataset.open = ''; });   // the start must be painted first
     sayOpen();
     focus(box);
     onChange();
@@ -145,7 +131,7 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('focusin', onFocus);
     window.removeEventListener('resize', onSize);
-    root.dataset.titlePanel = 'closing';       // the message field stays under the dim until it is gone
+    root.dataset.titlePanel = 'closing';       // the message field stays dark until it is gone
     delete over.dataset.open;
     setTimeout(() => { over.remove(); if (!now && !document.querySelector('.c-titlepanel')) delete root.dataset.titlePanel; }, PANEL_GONE_MS);
     sayOpen();
@@ -156,7 +142,7 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
     return true;
   }
 
-  /* a click in another pane of a computer is a click in another page: this window loses the focus */
+  /* a click in another pane of a desktop takes the focus from this window */
   window.addEventListener('blur', () => { if (root.hasAttribute('data-desktop')) close(); });
 
   return {
@@ -166,8 +152,8 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
     rowsCame(wait = 0) {
       if (!now) return;
       clearTimeout(now.timer);
-      if (now.shown) { show(); return; }   // before the next frame is painted: the box still has its old height on the screen
-      const mine = now;                    // in a frame of its own: the rows and their first layout are not one long task
+      if (now.shown) { show(); return; }   // before the next frame: the box still has its old height
+      const mine = now;                    // in a frame of its own, so that it is not one long task
       now.timer = setTimeout(() => requestAnimationFrame(() => { if (now === mine) show(); }), wait);
     },
     foot(node) {

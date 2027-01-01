@@ -58,7 +58,7 @@ const BREAKS = [
     { d9: ['aPrompt'] }),
   P('b14', SP, 'every visit counts as allowed before (no key read)', 'wasGranted = !!cam && !!localStorage.getItem(SCAN_GRANT_KEY);', 'wasGranted = !!cam;',
     { d8: ['card', 'idle', 'noTimerTapped', 'prompt', 'title'], d9: ['bCard', 'bNoStart', 'bNoTimer', 'bPrompt'] }),
-  P('b15', SP, 'a storage that throws is read as "allowed before"', 'catch (e) { /* private mode → card, as before */ }', 'catch (e) { wasGranted = !!cam; }',
+  P('b15', SP, 'a storage that throws is read as "allowed before"', 'catch (e) { /* no storage: the card */ }', 'catch (e) { wasGranted = !!cam; }',
     { d9: ['bCard', 'bNoStart', 'bNoTimer', 'bPrompt'] }),
 ];
 

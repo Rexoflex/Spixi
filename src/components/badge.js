@@ -1,11 +1,5 @@
-/**
- * c-badge — status badge, mirrors Figma badge type×weight (docs/tx-row-spec.md,
- * DECISIONS #54). Static display component — no interaction states.
- *
- * createBadge({ label, type = 'warning', weight = 'tonal', icon = null,
- *               trailingIcon = null })
- * type: warning | error | info | success | accent
- */
+/** A small label for a state. createBadge({ label, type: 'warning' | 'error' | 'info' | 'success' | 'accent', weight,
+ * icon, trailingIcon }). */
 import { icon } from './icons.js';
 
 export function createBadge({

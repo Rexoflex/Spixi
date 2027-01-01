@@ -1,41 +1,9 @@
-/**
- * scan-shell — Scan takeover (Phase 1 #3, docs/scan-spec.md). Bridge grammar
- * (bridge-audit-B.md §5): legacy scan.html decodes IN the WebView and emits
- * ixian:qrresult:<text>; C# is allowScanning ONE-SHOT, pops the page, then
- * raises scanSucceeded to the parent page. Cancel/back → ixian:back.
- *
- * createScanView({ state = 'prompt', onRequestPermission, onDecode, onTorch,
- *                  onCancel, strings })
- *   onRequestPermission(ctrl) — ctrl.done() → scanning · ctrl.fail() → denied
- *     (honest recovery copy + Try again; NO OS-settings deep link — no bridge
- *     verb exists, Damir pick). Latched while in flight, #141-m4 guarded.
- *   onDecode(text) — fires ONCE per view (allowScanning mirror,
- *     bridge-audit-B.md:170) ~350ms after the success flash; the host forwards
- *     to ixian:qrresult:<text> and closes (auto-fill + return, Damir pick).
- *   onTorch(on, ctrl) — OPTIONAL; absent = no torch affordance. Optimistic
- *     aria-pressed flip; ctrl.fail()/sync throw reverts (#141-m4). Camera-flip
- *     deferred to device testing (Damir pick).
- *   onCancel() — topbar back → ixian:back (C# pops + GC.Collect()).
- *
- * state 'starting' = the host knows the camera was allowed before: NO card, no frame,
- *   no hint, no torch (a neutral dark bed) while startScanRequest runs the request.
- *   Success → scanning · failure → denied · no answer within START_WAIT_MS → the
- *   'prompt' card (never 'scanning'; the request stays latched, a late answer still
- *   lands through the same ctrl).
- *
- * Free fns (#44): setScanState(el, 'starting'|'prompt'|'denied'|'scanning')
- *                 deliverScanResult(el, text) — decode entry point (html5-qrcode
- *                 callback at Phase 3 integration; mock button in the demo).
- *
- * deliverScanResult gates (never emitted): not in 'scanning' · already
- * delivered · empty/whitespace payload · payload containing the literal
- * 'ixian:qrresult:'. ★ #46 r2 NIT-1: C# no longer Splits on that literal — ScanPage
- * (and HomePage's second copy) now match it with StartsWith + Ordinal and take ONE
- * Substring after the first prefix, so a self-prefixed QR can no longer truncate
- * itself into a different payload. THIS GATE STAYS: only the reason changed. A
- * payload that carries the verb text is hostile whatever the parser does, and the
- * shell is not the only thing that can put a URL on that WebView.
- */
+/** The view of the scanner: the card that asks for the camera, the frame, the light. The camera itself is in
+ * src/bridge/scan-page.js. createScanView({ state, onRequestPermission(ctrl), onDecode(text), onTorch(on, ctrl),
+ * onCancel, strings }); setScanState(el, state) with 'starting' | 'prompt' | 'denied' | 'scanning';
+ * deliverScanResult(el, text) brings a code. 'starting' = the camera was allowed before: no card, a dark view, and
+ * after START_WAIT_MS without an answer the card. One code for each view. An empty text is not sent, and neither is
+ * one that holds 'ixian:qrresult:': a code is a text of a stranger and must not look like a command. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createTopbar } from './topbar.js';
@@ -45,7 +13,7 @@ import { onceCtrl } from './once-ctrl.js';
 const scanState = new WeakMap(); // el → { state, delivered, requesting, opts, els }
 
 const STATES = ['starting', 'prompt', 'denied', 'scanning'];
-const START_WAIT_MS = 2000;                      // a granted camera opens well inside this; past it, ask
+const START_WAIT_MS = 2000;                      // a camera that is allowed opens well within this time
 
 function sync(st) {
   const { root, frame, hint, torch, card, disc, cardTitle, cardCopy, cta } = st.els;
@@ -67,7 +35,7 @@ function sync(st) {
   const denied = st.state === 'denied';
   disc.dataset.hue = denied ? 'warning' : 'primary';
   disc.textContent = '';
-  // eye-off = "camera blocked" stand-in on the denied disc (spec §5①)
+  // the sign for "no camera"
   disc.append(icon(denied ? 'eye-off' : 'scan', { size: 20 }));
   cardTitle.textContent = denied
     ? (strings.scanDeniedTitle || 'Camera access is off')
@@ -93,14 +61,14 @@ export function createScanView({
   el.append(createTopbar({
     variant: 'view',
     title: strings.scanTitle || 'Scan QR code',
-    onBack: onCancel,                            // → ixian:back (C# pops + GC.Collect)
+    onBack: onCancel,                            // ixian:back
     backLabel: strings.back || 'Back',
   }));
 
   const cam = document.createElement('div');
   cam.className = 'c-scan__camera';
 
-  // feed slot — html5-qrcode mounts its <video> here at Phase 3; demo leaves it dark
+  // html5-qrcode puts its <video> here
   const feed = document.createElement('div');
   feed.className = 'c-scan__feed';
   feed.setAttribute('aria-hidden', 'true');
@@ -123,29 +91,29 @@ export function createScanView({
   cam.append(hint);
 
   let torch = null;
-  if (onTorch) {                                 // capability-gated affordance (spec §2)
+  if (onTorch) {                                 // only with a light
     torch = document.createElement('button');
     torch.type = 'button';
     torch.className = 'c-scan__torch';
     torch.setAttribute('aria-pressed', 'false');
     torch.setAttribute('aria-label', strings.torch || 'Torch');
-    torch.append(icon('torch', { size: 24 }));   // its last path is the light: only a torch that is on has it (scan-shell.css)
+    torch.append(icon('torch', { size: 24 }));   // its last path is the light: seen only when it is on (scan-shell.css)
     let torchBusy = false;
     torch.addEventListener('click', () => {
       if (torchBusy) return;
       const on = torch.getAttribute('aria-pressed') !== 'true';
-      torch.setAttribute('aria-pressed', String(on));   // optimistic
+      torch.setAttribute('aria-pressed', String(on));   // shown at once, taken back when it fails
       torchBusy = true;
       const ctrl = onceCtrl(
         () => { torchBusy = false; },
         () => { torchBusy = false; torch.setAttribute('aria-pressed', String(!on)); },
       );
-      try { onTorch(on, ctrl); } catch { ctrl.fail(); } // #141-m4
+      try { onTorch(on, ctrl); } catch { ctrl.fail(); } // a throw counts as a failure
     });
     cam.append(torch);
   }
 
-  // prompt / denied card
+  // the card
   const card = document.createElement('div');
   card.className = 'c-scan__card';
   const disc = document.createElement('span');
@@ -158,7 +126,7 @@ export function createScanView({
   card.append(disc, cardTitle, cardCopy, cta);
   cam.append(card);
 
-  // decode success flash (visual; the role=status hint carries the SR announcement)
+  // The flash after a code; a screen reader hears the line below it.
   const success = document.createElement('div');
   success.className = 'c-scan__success';
   success.hidden = true;
@@ -181,7 +149,7 @@ export function createScanView({
   };
   scanState.set(el, st);
 
-  function beginRequest() {                      // Allow camera / Try again — same request
+  function beginRequest() {                      // "Allow camera" and "Try again" do the same
     if (st.requesting) return;
     st.requesting = true;
     setLoading(cta, true);
@@ -191,32 +159,27 @@ export function createScanView({
     );
     try {
       if (onRequestPermission) onRequestPermission(ctrl); else ctrl.done();
-    } catch { ctrl.fail(); }                     // #141-m4
+    } catch { ctrl.fail(); }                     // a throw counts as a failure
   }
-  st.beginRequest = beginRequest;                // #305: startScanRequest() entry point
+  st.beginRequest = beginRequest;                // for startScanRequest()
   cta.addEventListener('click', beginRequest);
 
   sync(st);
   return el;
 }
 
-/**
- * #305 (Damir F5: "allow camera doesn't persist"): programmatic entry into the SAME
- * permission path the CTA drives — the host calls this when a previous session already
- * granted the camera, so the consent card doesn't gate every single visit. Only fires
- * from the 'prompt' or 'starting' state and rides the CTA's own latch; a failure lands on 'denied'
- * with the Try-again card exactly as a tapped request would.
- */
+/** The same as a tap on the card, for a camera that was allowed before. Only from 'prompt' or 'starting'; a failure
+ * shows the card "no permission". */
 export function startScanRequest(el) {
   const st = scanState.get(el);
   if (!st || (st.state !== 'prompt' && st.state !== 'starting') || !st.beginRequest) return;
   st.beginRequest();
-  if (st.state === 'starting') {                 // no answer in time → the honest card that asks
+  if (st.state === 'starting') {                 // no answer in time: the card asks
     setTimeout(() => { if (st.state === 'starting') setScanState(el, 'prompt'); }, START_WAIT_MS);
   }
 }
 
-/** The camera has a light, or not: the torch button is there only where it can do something. */
+/** Whether the camera has a light: the button is there only then. */
 export function setScanTorch(el, has) {
   const st = scanState.get(el);
   if (!st) return;
@@ -224,7 +187,7 @@ export function setScanTorch(el, has) {
   sync(st);
 }
 
-/** Move between permission states; 'scanning' shows frame + hint + torch. */
+/** Changes the state; 'scanning' shows the frame, the line and the light. */
 export function setScanState(el, state) {
   const st = scanState.get(el);
   if (!st || !STATES.includes(state) || st.state === state) return;
@@ -232,20 +195,17 @@ export function setScanState(el, state) {
   sync(st);
 }
 
-/**
- * Decode entry point (html5-qrcode callback in the app; mock in the demo).
- * One-shot per view (allowScanning mirror); success flash → onDecode(text).
- */
+/** A code was read. Only the first one counts; after the flash it goes to onDecode. */
 export function deliverScanResult(el, text) {
   const st = scanState.get(el);
   if (!st || st.state !== 'scanning' || st.delivered) return;
   const payload = String(text == null ? '' : text).trim();
   if (!payload) return;
-  if (payload.includes('ixian:qrresult:')) return;   // hostile self-prefixed QR (spec §1)
+  if (payload.includes('ixian:qrresult:')) return;   // a code that looks like a command: not sent
   st.delivered = true;
   st.els.success.hidden = false;
   st.els.hint.textContent = st.opts.strings.scanned || 'Code scanned';
-  setTimeout(() => {                             // let the flash land (spec §5④)
+  setTimeout(() => {                             // after the flash
     if (st.opts.onDecode) st.opts.onDecode(payload);
   }, 350);
 }

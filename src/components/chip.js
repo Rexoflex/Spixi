@@ -1,20 +1,11 @@
-/**
- * c-chip — filter/input chip (docs/chip-search-spec.md, DECISIONS #50).
- * Mirrors Figma chip/{small,large}; selected + disabled states are code-first
- * additions (🟡 #50). Dismissible chips: the WHOLE chip is the dismiss trigger
- * (no nested button); the X glyph is decorative.
- *
- * createChip({ label, size = 'large', selected = false, icon = null,
- *              dismissible = false, disabled = false, readonly = false, onClick, strings })
- *   readonly — a non-interactive DISPLAY chip (e.g. capability/permission tags): a
- *   <span>, no toggle/pressed/hover, no hit-area expansion. Variant of the same chip.
- * Updates via free function (#44): setChipSelected(el, selected)
- */
+/** A chip: to filter (on or off), to take away (`dismissible`, the whole chip is the button), or only to show
+ * something (`readonly`). createChip({ label, size: 'large' | 'small', selected, icon, dismissible, disabled,
+ * readonly, onClick, strings }); setChipSelected(el, selected). */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 
-const CHIP_ICON_SIZE = { large: 18, small: 14 };   // leading (Figma)
-const CHIP_DISMISS_SIZE = { large: 16, small: 14 }; // trailing (Figma)
+const CHIP_ICON_SIZE = { large: 18, small: 14 };   // in front
+const CHIP_DISMISS_SIZE = { large: 16, small: 14 }; // at the end
 
 export function createChip({
   label = '', size = 'large', selected = false, icon: leading = null,
@@ -38,17 +29,17 @@ export function createChip({
   text.textContent = label;
   el.append(text);
 
-  if (readonly) return el;                          // display-only: no toggle/dismiss/click wiring
+  if (readonly) return el;                          // it only shows something
 
   if (dismissible) {
-    // whole-chip trigger; glyph is decorative (aria-hidden via icon factory)
+    // the whole chip is the button, the x is decoration
     el.dataset.dismissible = '';
     el.setAttribute('aria-label', label + ', ' + (strings.remove || 'remove'));
     const x = icon('x', { size: CHIP_DISMISS_SIZE[size] || 16 });
     x.classList.add('c-chip__dismiss');
     el.append(x);
   } else {
-    // toggle (filter) semantics
+    // on or off
     el.setAttribute('aria-pressed', String(!!selected));
   }
 
@@ -56,7 +47,7 @@ export function createChip({
   return el;
 }
 
-/** Set a toggle chip's selected state (no-op on dismissible chips). */
+/** Nothing happens for one that is taken away by a tap. */
 export function setChipSelected(el, selected) {
   if (!el.hasAttribute('aria-pressed')) return;
   el.setAttribute('aria-pressed', String(!!selected));

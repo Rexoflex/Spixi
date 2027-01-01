@@ -1,16 +1,16 @@
-/* ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set.
- * Dev-only felt-speed stamps (DoD P-1). Every export is a no-op unless the head carrier set
- * `<html data-p1>` (*SL{SpixiP1} === '1', dev builds only); with it absent NOTHING is installed.
- * Lines go out as console.warn('[P1] …') (Android release drops chromium INFO, #751). The grammar is enforced HERE (p1Log);
- * on Android the existing console route forwards with logSafe only, on Windows the dev hook re-checks it (P1Perf.acceptShellConsole): tokens `^[a-z0-9_.=-]{1,40}$`, ≤ 16, fixed words + integers. */
+/* Log lines about the speed, in a developer build only; temporary, to go out as a whole. Without `<html data-p1>`
+ * (*SL{SpixiP1} === '1') nothing is installed and every function does nothing. A line goes out with console.warn and
+ * holds only fixed words and numbers, never a text, an id or a name: p1Log tests that, and drops a line that does
+ * not fit.
+ * The logs name that console.warn by its line, spixi.bundle.js:47, and a pin reads the number: keep it there. */
 
 const P1_TOKEN = /^[a-z0-9_.=-]{1,40}$/;
-const P1_TAP_WINDOW = 2000;   // a tap older than this is not the cause → -1
-const P1_FRAMES_MS = 600;     // frame window after a view change
-const P1_SCROLL_IDLE = 150;   // scroll is over this long after its last event
-const P1_JANK = 24;           // a frame gap above this counts as a drop
+const P1_TAP_WINDOW = 2000;   // a tap longer ago than this is not the reason
+const P1_FRAMES_MS = 600;     // how long the frames are counted after a change
+const P1_SCROLL_IDLE = 150;   // a scroll is over after this time
+const P1_JANK = 24;           // a gap above this is a lost frame
 
-let p1On = null;              // decided once, at the first call
+let p1On = null;              // decided one time
 let p1Installed = false;
 let p1Tap = -1;
 let p1ShellName = 'shell';
@@ -24,14 +24,14 @@ function p1Enabled() {
 
 function p1Now() { return performance.now(); }
 
-/** Integer ms since the last pointerdown, or -1 when there was none in the last 2000 ms. */
+/** ms since the last tap, or -1. */
 function p1SinceTap() {
   if (p1Tap < 0) return -1;
   const d = p1Now() - p1Tap;
   return d >= 0 && d <= P1_TAP_WINDOW ? Math.round(d) : -1;
 }
 
-/** Validate + emit one line. An invalid line is dropped whole. */
+/** Tests a line and sends it. */
 export function p1Log(body) {
   if (!p1Enabled() || typeof body !== 'string') return;
   const toks = body.split(' ');
@@ -39,7 +39,7 @@ export function p1Log(body) {
   console.warn('[P1] ' + body);
 }
 
-/** rAF frame counter for `ms` (or until `stop()` says so); calls done(n, drop, max). */
+/** Counts frames for `ms` or until stop(); then done(n, drop, max). */
 function p1Frames(ms, stop, done) {
   const t0 = p1Now();
   let last = t0, n = 0, drop = 0, max = 0;
@@ -56,12 +56,12 @@ function p1Frames(ms, stop, done) {
   requestAnimationFrame(tick);
 }
 
-/** Idempotent; installs the tap / longtask / scroll / load probes only when enabled. */
+/** Starts the measures, one time. */
 export function p1Install() {
   if (p1Installed || !p1Enabled()) return;
   p1Installed = true;
   try {
-    const base = String(location.pathname || '').split('/').pop().replace(/\.html?$/i, '').toLowerCase().replace(/^ll_/, '');   // (#46 r1 B-N1) C# loads ll_<name>.html
+    const base = String(location.pathname || '').split('/').pop().replace(/\.html?$/i, '').toLowerCase().replace(/^ll_/, '');   // C# loads ll_<name>.html
     if (/^[a-z_]{1,40}$/.test(base)) p1ShellName = base;
   } catch (e) {}
   document.addEventListener('pointerdown', () => { p1Tap = p1Now(); }, true);
@@ -95,7 +95,7 @@ export function p1Install() {
   }
 }
 
-/** Call RIGHT AFTER a view change is applied. `what` is a fixed word (never an id or a name). */
+/** Right after a change on screen. `what` is a fixed word. */
 export function p1Shown(what) {
   if (!p1Enabled() || !P1_TOKEN.test(what)) return;
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -106,10 +106,10 @@ export function p1Shown(what) {
   }));
 }
 
-/** native.js send(): `shell send <verb> dt=<ms since tap | -1>`; the verb is the [A-Za-z]+ after `ixian:`, lowercased. */
+/** For each command to C#: its name and the time since the tap. */
 export function p1Sent(command) {
   if (!p1Enabled()) return;
-  const m = /^ixian:([A-Za-z]+)/.exec(command);   // (#46 r1 B-3) the whole camelCase verb, lowercased — never the payload after ':'
+  const m = /^ixian:([A-Za-z]+)/.exec(command);   // only the name, never what follows it
   if (m) p1Log('shell send ' + m[1].toLowerCase() + ' dt=' + p1SinceTap());
 }
 

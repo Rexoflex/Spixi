@@ -1,18 +1,9 @@
-/**
- * photo-view: a photo of a chat in full screen (media-viewer.js): who sent it and when, its caption, and what can be done with it. The page of the
- * chat owns the messages; it gives this module its own functions, so Reply, React and Delete are the ones of the message menu, with their guards.
- *
- * createPhotoView(chat) → { open(rec, all), openRemote(rec, media), gone(id), keep(still), changed(id), done(what, ok, bad) }
- *   chat = { host, strings(), cap(name), send(verb), toast(text, tone), recOf(id), thumbOf(rec), whoOf(rec) → { name, address, src }, captionOf(rec),
- *            canReply(rec), reply(rec), canReact(rec), mine(rec), react(rec, emoji), canDelete(rec), askDelete(id, host), focus(id), onUrlFailed }
- *   open       — a photo that is on this device; `all` = the photos of its album that can be shown, in their order (one or none = this photo alone)
- *   openRemote — a picture from the net that the user loaded (a GIF): no file is here, so no Save, no Share and no Details
- *   gone       — a message was deleted, here or by the other side: its photo leaves the view
- *   keep       — the log was made anew: a photo whose message is not in it leaves the view (`still(id)` → is it there)
- *   changed    — a reaction came: the sign of React follows
- *   done       — C#'s one answer for a request ("save" | "share", how many worked, how many did not)
- * Each action names ONE message: the photo on the screen at the tap. "Save all" and "Share all" name the photos that are in the view at the tap.
- */
+/** A photo of a chat in full screen (media-viewer.js): who sent it and when, its caption, and what can be done with
+ * it. The page of the chat owns the messages and gives its own functions, so Reply, React and Delete are the ones of
+ * the message menu.
+ * createPhotoView(chat) → { open(rec, all), openRemote(rec, media), gone(id), keep(still), changed(id), done(what,
+ * ok, bad) }. openRemote: a GIF from the net, so no file is here and nothing to save. keep: the log was made anew,
+ * and a photo without its message leaves the view. An action names the photo that is on the screen at the tap. */
 import { openMediaViewer, eachOpenViewer } from './media-viewer.js';
 import { createReactRow } from './message-menu.js';
 import { createAvatar } from './avatar.js';

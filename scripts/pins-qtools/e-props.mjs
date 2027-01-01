@@ -519,7 +519,7 @@ export default async function (h) {
           const base = sig({ role: v.role, status: v.status, insufficient: v.insufficient, amount: '12.5', name: 'Ann', fiat: '$5.00' });
           for (const s of sig(v)) must(base.has(s), 'peer data made the element ' + s);
         },
-        breaks: [{ id: 'P1-html', note: 'the amount is written with innerHTML', edits: [['components/typed-bubbles.js', '  n.textContent = text;   // textContent: names and titles are peer data', '  n.innerHTML = text;']] }] },
+        breaks: [{ id: 'P1-html', note: 'the amount is written with innerHTML', edits: [['components/typed-bubbles.js', '  n.textContent = text;   // names and titles come from the other person: text only', '  n.innerHTML = text;']] }] },
       { id: 'N1', name: 'file names: fillFileName keeps the whole name (text and title), fileKind never throws and labels ≤ 4 chars', mods: ['typed'], runs: 400,
         arb: () => fc.oneof(anyStr, fc.tuple(fc.string({ unit: 'grapheme', maxLength: 30 }), fc.constantFrom('.pdf', '.tar.gz', '.', '.é́', '.😀', '.abcdefghi', '', '.ß', '.comß')).map(([a, b]) => a + b)),
         pred: (M, n) => {

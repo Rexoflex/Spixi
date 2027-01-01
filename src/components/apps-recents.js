@@ -1,12 +1,5 @@
-/**
- * c-apps-recents — a horizontal "Recently used" strip above the installed list.
- * Reuses c-app-icon; each tile taps to LAUNCH (opts.onLaunch). Hidden when there are
- * no recents. Model lives in apps-shell (recordRecent / orderedRecents), in-memory
- * for now (persistence deferred, §7).
- *
- * createAppsRecents(state, opts) → section
- * renderAppsRecents(el, state, opts) — free-fn updater (#44): rebuilds the strip.
- */
+/** The apps that were used last, in a row above the list; hidden when there are none. A tap starts the app.
+ * createAppsRecents(state, opts) → section; renderAppsRecents(el, state, opts) draws it again. */
 import { getStrings } from './strings-runtime.js';
 import { createAppIcon } from './apps-icon.js';
 import { orderedRecents } from './apps-shell.js';
@@ -15,7 +8,7 @@ export function renderAppsRecents(el, state, opts = {}) {
   const strings = opts.strings || getStrings();
   el.textContent = '';
   const recents = orderedRecents(state, 8);
-  if (!recents.length) { el.hidden = true; return el; }   // graceful — nothing launched yet
+  if (!recents.length) { el.hidden = true; return el; }   // none yet
   el.hidden = false;
 
   const title = document.createElement('h2');
@@ -26,7 +19,7 @@ export function renderAppsRecents(el, state, opts = {}) {
   const strip = document.createElement('div');
   strip.className = 'c-apps-recents__strip';
   for (const app of recents) {
-    // plain buttons — role="listitem" would override button semantics for SRs (#106③ precedent)
+    // plain buttons: another role would hide that they can be pressed
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'c-apps-recents__item';

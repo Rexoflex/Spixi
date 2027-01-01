@@ -1,22 +1,9 @@
-/**
- * The threads of a 1:1 chat on the chat page: what the title says and the rows of the list under it (title-panel.js). C# says which
- * thread is on the page (setThreads) and gives the rows when the list asks (addThreads). A name and a line are text nodes only.
- *
- * createChatThreads({ getStrings, send, panel, getName, getAddress, onTitle, onSwitch, onNew, kindLabel }) → {
- *   on                       the chat has threads, so the title opens the list
- *   waiting                  unread messages in the other threads
- *   title                    the name of the thread on the page; '' = the main chat (the title stays the contact)
- *   shown                    the number of the thread on the page, as C# said it last; 0 = the main chat
- *   words                    where the user's new words go: that thread, or the main chat when the contact does not know threads (ThreadRules.wordsTo);
- *                            null = not known: another thread was tapped and C# has not opened it yet ("New thread" on a new thread stays there)
- *   setThreads(kind, n, name, waiting, own)   "0" no threads · "1" the list · "2" the list with "New thread"
- *   addThreads(json, from, more)              the rows [{ n, name, unread, own, ts, kind, text }], the main chat first
- *   open(e)                  the title was tapped: the list, with the rows asked for anew; again = it closes
- *   firstPage(face)          what a thread with no message shows: the picture of the contact and one question
- * }
- * onSwitch() runs when another thread comes on the page, onNew() when the user asked for a new one.
- * kindLabel(kind) = the page's word for a message without text.
- */
+/** The threads of a chat: what the title says, and the list under it (title-panel.js). C# says which thread is on the
+ * page (setThreads) and sends the rows when the list asks (addThreads). Names and lines are text nodes only.
+ * createChatThreads({ … }) → { on, waiting, title, shown, words, setThreads(kind, n, name, waiting, own),
+ * addThreads(json, from, more), open(e), firstPage(face) }. kind "0" = none, "1" = the list, "2" = with "New
+ * thread". shown = the thread on the page, 0 = the main chat. words = where a new message goes; null = not known
+ * yet, another thread was tapped and C# has not opened it. */
 import { shortContactName } from './agent-chat.js';
 import { icon } from './icons.js';
 import { createButton } from './button.js';
@@ -27,11 +14,11 @@ const threadEl = (tag, cls, ...kids) => { const n = document.createElement(tag);
 
 export function createChatThreads({ getStrings, send, panel, getName, getAddress, onTitle, onSwitch, onNew, kindLabel }) {
   let kind = '0', shown = 0, name = '', waiting = 0, own = false, going = false;
-  let list = null;        // the list in the open panel
-  let loaded = 0, older = false;   // how many rows C# gave for it, and if it has more
-  /* the name comes from the other side: made short and clean, so that it cannot end the isolate (FSI … PDI) around it */
+  let list = null;        // the open list
+  let loaded = 0, older = false;   // how many rows C# sent, and whether there are more
+  /* A name of the other person, made short and clean, so that it cannot end the isolate (FSI … PDI) around it. */
   const theirs = () => '\u2068' + shortContactName(getName(), getAddress()) + '\u2069';
-  /* a thread without a name: the user's own is still "New thread", one that the contact began says so */
+  /* a thread without a name: my own is "New thread", one of the contact says so */
   function label(n, nm, mine) {
     const strings = getStrings() || {};
     if (nm) return nm;
@@ -70,7 +57,7 @@ export function createChatThreads({ getStrings, send, panel, getName, getAddress
     b.dataset.act = 'new';
     panel.foot(b);
   }
-  /* only the main chat: what threads are for, in place of a list with one row */
+  /* only the main chat is there: say what threads are for */
   function why() {
     const strings = getStrings() || {};
     const n = threadEl('div', 'c-titlepanel__why', threadEl('p', 'c-titlepanel__why-title', strings.threadsWhyTitle || 'Keep topics apart'),
@@ -99,7 +86,8 @@ export function createChatThreads({ getStrings, send, panel, getName, getAddress
       foot();
       send('ixian:threads:list:0');   // the open list follows
     },
-    /* A row takes the place of the one with its number. The first page goes to the top and keeps the older ones that the user asked for. */
+    /* A row takes the place of the one with its number. The first page goes on top and keeps the older rows that the
+     * user asked for. */
     addThreads(json, from, more) {
       const at = Number(from);
       if (!list || (at && at !== loaded)) return;

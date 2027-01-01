@@ -95,7 +95,7 @@ export default async function (h) {
   const HELD = {
     'Spixi/Utils/S17MomentRules.cs': '5099105f1b3032ec0ab7f1ac0e3bd5fcb1e321e4579ba78632b3ee69848254c7',   // re-based by clean6: comments only (token-equal says EQUAL)
     'Spixi/Meta/SMoments.cs': '812be07d32b207bb049caa0573e1172aa5b0b41d55a3de6e361836dc13c99145',   // re-based by clean6: comments only (token-equal says EQUAL)
-    'src/components/moment-sheet.js': '91816bc76379ca11ad67dec00b56b2f76cc9f29a6048c01a57f4a0159624bed8',   /* re-based by revfix8: one text, "Account › Privacy" */
+    'src/components/moment-sheet.js': '5035262d0aff71d94ed446b74ef5ee0e94f441c6f32aca3994bc2ec04a83d669',   /* re-based by clean14: comments only */
     'src/styles/components/moment-sheet.css': '1212647676555c99626d5d56d484d6864f1fe27842104348c570f7f0fadc55bb'   /* re-based by cleancss: comments only (css-equal says EQUAL) */,
   };
   const bad = Object.keys(HELD).filter((f) => sha(f) !== HELD[f]);

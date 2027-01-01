@@ -1,23 +1,9 @@
-/**
- * c-app-details — mini-app details / installer (spec §2.3; premiumised per Damir 2026-07-04).
- * Hero cover + header (icon overlaps the cover; name/publisher/verified sit BELOW it —
- * installed apps get a compact **Open pill** in the header, App-Store style), screenshots
- * strip (Store order: artwork before words), description (clamped + Read more),
- * capability CHIPS (tap-to-explain), meta rows, trust line, related tiles, an Advanced
- * disclosure for the dev install-URL. Actions: NOT installed → sticky full-width Install
- * bar (conversion CTA); installed → NO sticky bar — Open is the header pill, Uninstall is
- * a quiet destructive text-row at the page bottom (confirm modal). Install confirm =
- * c-modal (chips tap-to-explain + source); on confirm the Install button morphs inline
- * (loading → success check → re-render as installed).
- *
- * createAppDetails({ app, strings, host, onInstall(app,ctrl), onUninstall, onLaunch,
- *                    onReport, onInstalled, onCopyUrl }) → view
- *   onInstall(app, { done, fail }) — the caller runs the real install and calls done()/fail().
- *   beforeInstall(app, { install, confirm, settle }) — optional (★ #46 S19 M4): the Install tap goes here first; the host
- *     calls install() (straight to the install morph, no modal) or confirm() (the install-confirm modal). Absent = the modal.
- *     ★ S20 G (#1379): until the host calls one of them the button shows its loading morph; settle() ends that wait with
- *     no action (the moment sheet showed, or it was closed).
- */
+/** The page of one mini app, before and after it is installed: picture, name, screenshots, description, what it may
+ * do, details, and the button at the foot. An installed app has its Open button at the top and Uninstall at the end.
+ * createAppDetails({ app, strings, host, onInstall, onUninstall, onLaunch, onReport, onInstalled, onCopyUrl,
+ * beforeInstall }). onInstall(app, { done, fail }) runs the install and then calls one of the two.
+ * beforeInstall(app, { install, confirm, settle }) comes first when it is given: install() goes on, confirm() asks
+ * the user, settle() ends the wait without either. Names, texts and pictures come from the maker of the app. */
 import { getStrings } from './strings-runtime.js';
 import { createAppIcon } from './apps-icon.js';
 import { hashHue, safeImageSrc } from './avatar.js';
@@ -54,21 +40,12 @@ function normalizeCaps(caps) {
 function capLabel(c, strings) { return strings['cap_' + c] || APP_CAP_LABELS[c] || c; }
 function capExplain(c, strings) { return strings['capx_' + c] || APP_CAP_EXPLAIN[c] || ''; }
 
-/** Hero cover (App-Store style). app.cover → the artwork; otherwise the app's own
- *  icon blurred behind its deterministic hue gradient (reuses the c-app-icon hue
- *  recipe so an app's hero always matches its tile). A bottom scrim keeps the
- *  overlapping icon + name legible over bright covers. */
+/** The large picture at the top; without one the icon of the app, blurred, on its own colour. */
 function appHero(app) {
   const hero = document.createElement('div');
   hero.className = 'c-app-hero';
-  /* ★ Gate row O-13 (#46 loop B, MINOR-5) — `cover` is a Discover-feed field. The feed is
-   * parked, so no shipped shell sets it and this sink is DORMANT. The test lives here, in
-   * the component, so a wiring pass cannot light the sink up without the rule (row O-13:
-   * "Put the host test in the COMPONENT, not in a future shell"). A cover IS a remote https
-   * URL by design, so the caller opts in; the test's job is to refuse 'javascript:',
-   * 'blob:', a protocol-relative '//host/x' and a value the URL parser rejects. A refused
-   * cover falls through to the deterministic gradient below, which is what an app with no
-   * cover already shows. */
+  /* The address of the picture comes from a list of apps. safeImageSrc lets a web address through and nothing else
+   * that is odd; a refused one shows the colour. */
   const coverSrc = safeImageSrc(app.cover, { allowRemote: true });
   if (coverSrc) {
     const art = document.createElement('img');
@@ -80,7 +57,7 @@ function appHero(app) {
     hero.dataset.placeholder = '';
     hero.style.setProperty('--ai-h1', hue);
     hero.style.setProperty('--ai-h2', (hue + 40) % 360);
-    if (app.icon) {                              // blurred copy of the icon adds depth over the gradient
+    if (app.icon) {                              // the icon over the colour
       const art = document.createElement('img');
       art.className = 'c-app-hero__art';
       art.dataset.blur = '';
@@ -94,7 +71,7 @@ function appHero(app) {
   return hero;
 }
 
-/** Titled section wrapper (reused by permissions / screenshots / related). */
+/** A part with its title. */
 function detailsSection(title) {
   const sec = document.createElement('section');
   sec.className = 'c-app-details__section';
@@ -107,15 +84,9 @@ function detailsSection(title) {
   return sec;
 }
 
-/** Screenshot gallery — horizontal scroll-snap strip (rendered only when the app
- *  ships screenshots; graceful omit otherwise, pending the BE preview payload).
- *  Returns null when nothing survives the source test below — the caller omits the
- *  whole section then, exactly as it does for an app with no screenshots. */
+/** The screenshots, to scroll sideways. Null when none is left after the test of their addresses. */
 function screenshotStrip(shots, strings) {
-  /* ★ Gate row O-13 (#46 loop B, MINOR-5) — the same dormant class as the hero cover above:
-   * a Discover-feed field that no shipped shell sets. Refuse first, then count, so the
-   * "Screenshot 2 / 3" label never counts a shot that was not rendered. The caller drops
-   * the whole section when nothing survives. */
+  /* First refuse, then count, so that "Screenshot 2 / 3" is right. */
   const ok = (Array.isArray(shots) ? shots : [])
     .map((src) => safeImageSrc(src, { allowRemote: true }))
     .filter(Boolean);
@@ -123,29 +94,28 @@ function screenshotStrip(shots, strings) {
   const sec = detailsSection(strings.preview || 'Preview');
   const strip = document.createElement('div');
   strip.className = 'c-app-shots';
-  strip.setAttribute('role', 'region');                  // labelled scroll region (a11y scroll-container pattern)
-  strip.tabIndex = 0;                                    // focusable so the strip scrolls with arrow keys
+  strip.setAttribute('role', 'region');                  // a name for a screen reader
+  strip.tabIndex = 0;                                    // so that the arrow keys scroll it
   strip.setAttribute('aria-label', strings.preview || 'Preview');
   ok.forEach((src, i) => {
     const img = document.createElement('img');
     img.className = 'c-app-shots__item';
     img.loading = 'lazy';
     img.src = src;
-    img.alt = (strings.screenshot || 'Screenshot') + ' ' + (i + 1) + ' / ' + ok.length;   // region has readable content
+    img.alt = (strings.screenshot || 'Screenshot') + ' ' + (i + 1) + ' / ' + ok.length;
     strip.append(img);
   });
   sec.append(strip);
   return sec;
 }
 
-/** "More mini apps" — compact tappable tiles (reuse c-app-icon). Each opens that
- *  app's details via onOpen. Rendered only when the app carries related entries. */
+/** "More mini apps": small tiles that open the page of another app. */
 function relatedStrip(related, strings, onOpen) {
   const sec = detailsSection(strings.moreApps || 'More mini apps');
   const strip = document.createElement('div');
   strip.className = 'c-app-related';
   for (const rel of related) {
-    // plain buttons — role="listitem" would override button semantics for SRs (#106③ precedent)
+    // plain buttons: another role would hide that they can be pressed
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'c-app-related__item';
@@ -161,21 +131,18 @@ function relatedStrip(related, strings, onOpen) {
   return sec;
 }
 
-/** Capability chips (reuse c-chip readonly). explain:true → tappable chips that reveal
- *  a plain-language line beneath (the install-confirm "tap to explain"). */
+/** What the app may do, as chips. With `explain` a tap shows a line that says it in plain words. */
 function capChips(caps, strings, { explain = false, reserve = false } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'c-app-caps';
   const row = document.createElement('div');
   row.className = 'c-app-caps__row';
   let line;
-  // explain → tappable chips that fill a plain-language line. reserve (modal only) pins
-  // the line's height so revealing text doesn't resize the dialog (flicker). In the details
-  // page there's no modal to flicker, so the line just grows.
+  // In a dialog the line has its place from the start (`reserve`), so that the dialog does not change its size.
   if (explain) {
     line = document.createElement('p');
     line.className = 'c-app-caps__explain';
-    line.setAttribute('role', 'status');                 // announce chip-tap explanations to SRs (polite)
+    line.setAttribute('role', 'status');                 // a screen reader hears the line
     if (reserve) line.dataset.reserve = '';
   }
   for (const c of caps) {
@@ -198,7 +165,7 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   el.className = 'c-app-details';
   const caps = normalizeCaps(app.capabilities);
 
-  /* hero cover + overlapping header */
+  /* the picture and the name over its edge */
   el.append(appHero(app));
   const header = document.createElement('div');
   header.className = 'c-app-details__header';
@@ -211,7 +178,7 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   htext.append(name);
   const pubrow = document.createElement('div');
   pubrow.className = 'c-app-details__pubrow';
-  const publisher = app.publisher || app.creator;   // list row calls it "creator"; bridge init calls it "publisher"
+  const publisher = app.publisher || app.creator;   // a list calls it `creator`, the page of an installed app `publisher`
   if (publisher) {
     const pub = document.createElement('span');
     pub.className = 'c-app-details__publisher';
@@ -222,23 +189,15 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   htext.append(pubrow);
   header.append(htext);
   if (app.installed) {
-    // installed → compact Open pill in the header (App-Store pattern); no sticky bar
+    // installed: Open at the top, no bar at the foot
     const openPill = createButton({ label: strings.openApp || 'Open', type: 'fill', size: 44,
       icon: icon('player-play', { size: 18 }), onClick: () => { if (onLaunch) onLaunch(app); } });
     openPill.classList.add('c-app-details__openpill');
     header.append(openPill);
-    /* A9 (#302): a DUAL-capability app (declares both singleUser and multiUser) can
-       also be started WITH someone. Details is a deliberate context, so two labelled
-       buttons beat a modal here — and unlike the list this surface has room for the
-       second one. The apps-list equivalent is the ⋮ "Invite a contact" row.
-       Single-only and multi-only apps are untouched: their one Open pill already
-       maps to their one verb. */
+    /* An app for one and for several users has a second button: start it with a contact. */
     if (app.hasMultiUser && app.hasSingleUser && onLaunchMulti) {
-      /* ICON-ONLY, deliberately. .c-app-details__header is a no-wrap flex row and both
-         pills are flex:none, so a second LABELLED pill (~184px, more in de/ru) blew the
-         328px inner width on a 360px phone, squeezed the app name to zero and gave the
-         page horizontal pan (audit MAJOR). Icon-only keeps it at 44px; the label lives
-         in aria-label + title so it is neither lost to SRs nor to a hover. */
+      /* Only an icon: a second button with a text would leave no room for the name on a phone. Its label has the
+       * words. */
       const invitePill = createButton({ type: 'outline', size: 44,
         icon: icon('user-plus', { size: 18 }),
         ariaLabel: strings.launchInvite || 'Invite a contact',
@@ -250,14 +209,14 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   }
   el.append(header);
 
-  /* screenshots first — artwork sells before words (Store order; graceful omit without previews) */
+  /* screenshots */
   if (Array.isArray(app.screenshots) && app.screenshots.length) {
-    // screenshotStrip returns null when every entry is refused — never append that.
+    // null when every address was refused
     const shotSec = screenshotStrip(app.screenshots, strings);
     if (shotSec) el.append(shotSec);
   }
 
-  /* description (clamped + Read more) */
+  /* the description, cut to some lines */
   if (app.description) {
     const desc = document.createElement('p');
     desc.className = 'c-app-details__desc';
@@ -274,13 +233,11 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
       more.textContent = open ? (strings.readLess || 'Read less') : (strings.readMore || 'Read more');
       more.setAttribute('aria-expanded', String(open));
     });
-    // only show "Read more" when the text actually clamps (overflows the line-clamp).
-    // measured after layout — the view isn't in the DOM at build time.
+    // "Read more" only when something is cut; that is known after the layout.
     more.hidden = true;
     const revealIfClamped = () => { more.hidden = !(desc.scrollHeight > desc.clientHeight + 1); };
     if (typeof ResizeObserver !== 'undefined') {
-      // stays observing (rotation/resize can change the clamp); syncs only while STILL
-      // clamped so it never fights an expanded state. GC'd with the view (self-referential).
+      // Goes on watching, because a turn of the phone changes it; but not while the text is open.
       const ro = new ResizeObserver(() => {
         if (desc.clientHeight > 0 && desc.dataset.clamped !== undefined) revealIfClamped();
       });
@@ -291,18 +248,18 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
     el.append(desc, more);
   }
 
-  /* capability chips (display) */
+  /* what it may do */
   if (caps.length) {
     const sec = document.createElement('section');
     sec.className = 'c-app-details__section';
     const h = document.createElement('h2');
     h.className = 'c-app-details__sectiontitle';
     h.textContent = strings.permissions || 'Permissions';
-    sec.append(h, capChips(caps, strings, { explain: true }));   // tap a chip → plain-language line (grows; no modal to flicker)
+    sec.append(h, capChips(caps, strings, { explain: true }));
     el.append(sec);
   }
 
-  /* meta rows */
+  /* details */
   const meta = document.createElement('div');
   meta.className = 'c-app-details__meta';
   const metaRow = (label, value) => {
@@ -323,7 +280,7 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   metaRow(strings.size || 'Size', app.size);
   if (meta.childNodes.length) el.append(meta);
 
-  /* trust line */
+  /* a line about trust */
   const trust = document.createElement('p');
   trust.className = 'c-app-details__trust';
   trust.append(icon('shield-lock', { size: 16 }));
@@ -332,20 +289,19 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   trust.append(tt);
   el.append(trust);
 
-  /* more mini apps (graceful — only when related entries are provided) */
+  /* more mini apps */
   if (Array.isArray(app.related) && app.related.length) {
     el.append(relatedStrip(app.related, strings, onOpen));
   }
 
-  /* Advanced disclosure — dev install URL + copy + app id */
+  /* For developers: the address and the id. */
   if (app.url || app.id) {
     const adv = document.createElement('details');
     adv.className = 'c-app-details__advanced';
     const sum = document.createElement('summary');
     sum.className = 'u-hover';
     sum.textContent = strings.advanced || 'Advanced';
-    /* what opens is one box. The element keeps its own keys and its name for the screen reader; only its jump is replaced:
-       `open` goes off after the box is shut */
+    /* One box that opens. The <details> keeps its keys and its name; `open` goes off after the box has closed. */
     const box = document.createElement('div');
     box.className = 'c-app-details__advbox';
     box.hidden = true;
@@ -390,9 +346,7 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
     el.append(adv);
   }
 
-  /* actions — installed: quiet destructive Uninstall row at the very bottom (scrolled-to,
-     not sticky; Open lives as the header pill + list tap-to-launch). Not-installed: the
-     sticky Install bar stays — it's a conversion CTA and the page's single action. */
+  /* Installed: Uninstall at the end of the page. Not installed: the button Install in a bar at the foot. */
   if (app.installed) {
     const danger = document.createElement('div');
     danger.className = 'c-app-details__danger';
@@ -405,14 +359,11 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
     const installBtn = createButton({ label: strings.install || 'Install', type: 'fill', size: 56, width: 'full',
       icon: icon('download', { size: 20 }),
       onClick: () => {
-        /* ★ #46 S19 M4: a host may put ONE step before the install (App details: the app moment) — it calls install() (no
-           confirm: its own sheet was the confirm) or confirm() (today's modal); no hook = the modal, as before */
+        /* The page can put a step of its own before the install. Without one the question comes. */
         const confirm = () => openInstallConfirm({ app, caps, host, strings, onInstall, installBtn, onInstalled });
         if (typeof beforeInstall === 'function') {
-          /* ★ S20 G (#1379): the host's step may WAIT (the app moment asks C#, ≤ ASK_WAIT_MS 1.5 s) — the button shows the
-             loading morph for that wait (setLoading: spinner + aria-busy + disabled, so a second tap cannot ask twice).
-             Every way out settles it first: settle() (a sheet showed / it was closed), confirm() (the modal), install()
-             (runInstall keeps the same spinner running into the install morph). An answer inside the tap = no morph. */
+          /* While that step waits for C# the button shows a ring and is off, so that a second tap does not ask
+           * twice. Each way out ends the wait first. An answer that comes at once shows no ring. */
           let settled = false, waiting = false;
           const settle = () => { if (settled) return; settled = true; if (waiting) { waiting = false; setLoading(installBtn, false); } };
           beforeInstall(app, {
@@ -429,12 +380,11 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   return el;
 }
 
-/* —— install confirm = c-modal (rich content slot) → inline button morph —— */
+/* ——— the question before an install ——— */
 function openInstallConfirm({ app, caps, host, strings, onInstall, installBtn, onInstalled }) {
   const content = document.createElement('div');
   content.className = 'c-app-install';
-  // identity anchor — the app's icon (same deterministic hue as its tile/hero) so the
-  // dialog visually reads as THIS app, Store-install style. Reuses c-app-icon, no new assets.
+  // The icon of the app, so that the question is clearly about this one.
   const idrow = document.createElement('div');
   idrow.className = 'c-app-install__icon';
   idrow.append(createAppIcon({ src: app.icon, name: app.name, size: 48 }));
@@ -448,10 +398,9 @@ function openInstallConfirm({ app, caps, host, strings, onInstall, installBtn, o
   if (app.url) {
     const src = document.createElement('p');
     src.className = 'c-app-install__src';
-    // domain, not the full URL — the dialog is a decision moment, the domain is the trust
-    // signal; the full URL stays one tap away (details → Advanced). Unparseable → full string.
+    // Only the host of the address: it tells where the app comes from. The whole address stands under "Advanced".
     let from = app.url;
-    try { from = new URL(app.url).hostname || app.url; } catch { /* keep full string */ }
+    try { from = new URL(app.url).hostname || app.url; } catch { /* the whole text when it cannot be read */ }
     src.textContent = (strings.source || 'Source: ') + from;
     src.title = app.url;
     content.append(src);
@@ -466,14 +415,14 @@ function openInstallConfirm({ app, caps, host, strings, onInstall, installBtn, o
   }));
 }
 
-/** Inline install morph: button → loading → success check → onInstalled (re-render installed). */
+/** The button during the install: a ring, then a tick, then the page of an installed app. */
 function runInstall({ app, host, strings, onInstall, installBtn, onInstalled }) {
   if (!installBtn) { if (onInstall) onInstall(app, { done: () => {}, fail: () => {} }); return; }
   setLoading(installBtn, true);
   const done = () => {
     setLoading(installBtn, false);
     setSuccess(installBtn, { label: strings.installed || 'Installed' });
-    if (onInstalled) setTimeout(() => onInstalled(app), 1200);   // re-render as installed after the check
+    if (onInstalled) setTimeout(() => onInstalled(app), 1200);   // after the tick
   };
   const fail = () => { setLoading(installBtn, false); showAppInstallFailed({ host, strings }); };
   if (onInstall) onInstall(app, { done, fail }); else done();
@@ -491,7 +440,7 @@ function openUninstallConfirm({ app, host, strings, onUninstall }) {
   }));
 }
 
-/* —— bridge-driven progress states (kept for the C# showInstalling/…Failed hooks) —— */
+/* ——— for C#: showInstalling and its failures ——— */
 export function showAppInstalling({ host, strings = getStrings(), name = '' } = {}) {
   const m = createModal({
     title: strings.installing || 'Installing…',

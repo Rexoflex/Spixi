@@ -1480,6 +1480,7 @@ namespace SPIXI
                 bool wasTakeover = homeShellTakeoverOpen;
                 homeShellOverlayOpen = overlayLevel != "0";
                 homeShellTakeoverOpen = overlayLevel == "2";
+                if (!wasTakeover && homeShellTakeoverOpen) { UIHelpers.shouldRefreshContacts = true; }   // the directory shows who is online, and a push of one chat row does not tell it
                 if (wasTakeover != homeShellTakeoverOpen)
                 {
                     // The surface under the status bar changed, and nothing navigates when a takeover inside the
@@ -3168,21 +3169,17 @@ namespace SPIXI
 
         /* typingEdge: this push is the START or the END of typing (UIHelpers.refreshChatRowLive), not a message event.
          * It is the 14th argument of addChat ("1" / ""). The shell does not let a typing edge bring back a row that
-         * was deleted or hidden; the END edge carries the common last message, so the kind alone cannot say it. */
-        public void updateChat(Friend friend, bool typingEdge = false)
+         * was deleted or hidden; the END edge carries the common last message, so the kind alone cannot say it.
+         * The answer: the row of this chat is right on the page now. False = one row cannot say the change (a chat with
+         * no message has no row, a request is a card): the caller asks for the whole list (ChatRowRule). */
+        public bool updateChat(Friend friend, bool typingEdge = false)
         {
             lock (refreshLock)
             {
                 // a group or a bot that we are leaving is no chat row (loadChats skips it too)
-                if (friend.pendingDeletion)
-                {
-                    return;
-                }
+                if (friend.pendingDeletion) { return true; }
                 var fmh = getFriendMessageHelper(friend, out string excerptKind, out string excerptSender);
-                if (fmh == null)
-                {
-                    return;
-                }
+                if (fmh == null) { return false; }
 
                 // An incoming contact request goes to the REQUESTS feed, not to a chat row, as in loadChats. A lone
                 // updateChat (the requestAdd that arrives) must not show the request for a moment as a common chat
@@ -3191,13 +3188,14 @@ namespace SPIXI
                 if (!friend.approved && lm != null && lm.type == FriendMessageType.requestAdd && !lm.localSender)
                 {
                     Utils.sendUiCommand(this, "addRequest", fmh.walletAddress, fmh.nickname, avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.timestamp.ToString());
-                    return;
+                    return false;
                 }
 
                 // After the unread count: the chat kind (group / bot / 1:1), the unread @-mention flag, the excerpt
                 // kind, the excerpt sender, the reaction flag, the typing edge. New arguments go LAST: never change
                 // the order. The fourth argument is "" for a photo (setAvatarFor went before it); the position stays.
-                SAgentChat.noteRow(friend, fmh.walletAddress); SAgentChat.sendUiCommand(this, "addChat", fmh.walletAddress, fmh.nickname, fmh.timestamp.ToString(), avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.onlineString, fmh.excerpt, fmh.type, fmh.unreadCount.ToString(), SContacts.rowKind(friend), hasUnreadMention(friend).ToString(), excerptKind, excerptSender, SReactionFlags.has(fmh.walletAddress).ToString(), typingEdge ? "1" : "");   // ★ #1148 (4): 13th arg, the reaction heart (🟡; an older shell ignores it) · ★ #1166 r1: 14th, the typing-edge marker
+                SAgentChat.noteRow(friend, fmh.walletAddress); SAgentChat.sendUiCommand(this, "addChat", fmh.walletAddress, fmh.nickname, fmh.timestamp.ToString(), avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.onlineString, fmh.excerpt, fmh.type, fmh.unreadCount.ToString(), SContacts.rowKind(friend), hasUnreadMention(friend).ToString(), excerptKind, excerptSender, SReactionFlags.has(fmh.walletAddress).ToString(), typingEdge ? "1" : "");   // the 13th: the reaction heart · the 14th: the typing edge
+                return true;
             }
         }
 
@@ -4237,9 +4235,9 @@ namespace SPIXI
 
                 if (UIHelpers.shouldRefreshContacts)
                 {
-                    loadChats();
-                    loadContacts();
-                    UIHelpers.shouldRefreshContacts = false;
+                    UIHelpers.shouldRefreshContacts = false;   // before the lists are read: a change that comes meanwhile asks for the next one
+                    try { loadChats(); loadContacts(); }
+                    catch (Exception) { UIHelpers.shouldRefreshContacts = true; throw; }   // not sent: the next tick tries again
                 }
 
                 SAgentChat.tickRows(); SAgentWork.tickRows(); updateContactStatus();
@@ -4984,22 +4982,24 @@ namespace SPIXI
                     contactStatusCache.Add(cacheItem);
                 }
             }
-
+            if (homeShellTakeoverOpen) { UIHelpers.shouldRefreshContacts = true; }   // the open directory gets its dots from the list only
         }
-        // Updates the status for all entries in the contact status cache
-        // Called from a UI thread
+        // Updates the status for all entries in the contact status cache. Called from a UI thread
         public void updateContactStatus()
         {
-            lock (contactStatusCache)
+            List<contactStatusCacheItem> items;
+            lock (contactStatusCache) { items = new List<contactStatusCacheItem>(contactStatusCache); contactStatusCache.Clear(); }
+            foreach (contactStatusCacheItem item in items)
             {
-                // Go through each cache item and perform the status update
-                foreach (contactStatusCacheItem cacheItem in contactStatusCache)
+                Friend? friend;
+                lock (FriendList.friends) { friend = FriendList.getFriend(item.address); }
+                // The unread count of NOW: a message can have come since the entry was written, and its row (updateChat, the same lock) has it.
+                lock (refreshLock)
                 {
-                    Utils.sendUiCommand(this, "setContactStatus", cacheItem.address.ToString(),
-                        cacheItem.online.ToString(), cacheItem.unread.ToString(), cacheItem.excerpt, cacheItem.timestamp.ToString());
+                    int unread = friend?.metaData.unreadMessageCount ?? item.unread;
+                    Utils.sendUiCommand(this, "setContactStatus", item.address.ToString(),
+                        item.online.ToString(), unread.ToString(), item.excerpt, item.timestamp.ToString());
                 }
-                // Clear the contact status cache
-                contactStatusCache.Clear();
             }
         }
 

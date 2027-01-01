@@ -1,16 +1,9 @@
-/**
- * bubble-parts: the row, the time, the tick, the round button and its ring. One of each, for the file, the photo, the GIF, the voice
- * message, the call and the mini app (the face with the small circle is markFace, avatar.js: the transaction list has it too).
- *
- * createBubbleRow(direction, gutter) → the row of one message; gutter = a received row of a group keeps the place of the face free, so that the columns align
- * createClock(timestamp, cls) → the time of a message as <time>, or null for no date or a broken one
- * createTick(status, strings) → the delivery state of my message (createStatusIcon) at 14 px, with its name for a screen reader; null for an unknown state
- * createRound({ glyph, tone, label, onClick })
- *   onClick → a <button> with a name (and a 44 px target); without it a <span>: the bubble around it is the button
- *   tone    → 'fill' (an action) · 'tonal' (runs, or a second action) · 'error' · 'paper' (on the strong sent bubble) · 'scrim' (on a picture)
- * createCodeCopy(textOf, onFail) → [button, status]: "Copy" on the head of a code block, in every chat. It copies the code alone.
- * paintRing(host, mode, pct) → '' no ring · 'pct' the share that is done · 'turn' it runs, no share known · 'still' a full ring that stands (the send is overdue: nothing claims progress)
- */
+/** The parts that every kind of message uses: createBubbleRow(direction, gutter) the row (gutter = a place for the
+ * photo in a group), createClock(timestamp, cls) the time or null, createTick(status, strings) the state of my
+ * message or null, createRound({ glyph, tone, label, onClick }) the round button, createCodeCopy(textOf, onFail)
+ * "Copy" on a block of code, paintRing(host, mode, pct) the ring.
+ * createRound without onClick is a <span>: the bubble around it is the button then. Ring: '' none, 'pct' a part is
+ * done, 'turn' it runs, 'still' it stands, which claims no progress. */
 import { icon } from './icons.js';
 import { getStrings } from './strings-runtime.js';
 import { copyText } from './clipboard.js';
@@ -36,7 +29,7 @@ export function createClock(timestamp, cls = '') {
   const t = document.createElement('time');
   if (cls) t.className = cls;
   t.setAttribute('datetime', d.toISOString());
-  t.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // the 12/24-hour setting of the device
+  t.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // by the clock of the device
   return t;
 }
 
@@ -61,7 +54,7 @@ export function createCodeCopy(textOf, onFail = null) {
   };
   copy.type = 'button';
   copy.className = 'c-code-copy';
-  copy.setAttribute('aria-live', 'off');   // "Copied" is said once, by the status
+  copy.setAttribute('aria-live', 'off');   // "Copied" is said one time, by the line beside it
   said.className = 'c-code-copy__said';
   said.setAttribute('role', 'status');
   copy.addEventListener('click', () => copyText(textOf()).then((ok) => {
@@ -87,12 +80,12 @@ export function createRound({ glyph = '', tone = 'fill', label = '', onClick = n
   return el;
 }
 
-/** The call to action of everything that waits for a tap (a file, a voice message, a GIF): a mouse clicks, a finger taps (#1147 (3)). */
+/** The words for what waits for a tap: a mouse clicks, a finger taps. */
 export function loadCta(strings) {
   return document.documentElement.hasAttribute('data-desktop') ? (strings.clickToLoad || 'Click to load') : (strings.tapToLoad || 'Tap to load');
 }
 
-/* SVG circles, no conic-gradient and no mask (the WebView baseline); pathLength 100 makes the dash a plain percentage */
+/* SVG circles, because an old WebView knows no conic-gradient. pathLength 100 makes the dash a percent. */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 export function paintRing(host, mode, pct = 0) {
   let ring = host.querySelector(':scope > .c-ring');

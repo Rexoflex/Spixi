@@ -1,91 +1,41 @@
-/**
- * c-wallet-receive — Receive/Request (spec §4, #133; shape per Damir 2026-07-05: ONE
- * surface, matching the send screen's grammar).
- *
- * ★ #1263 (Damir's pick A, 2026-10-08) — the SAME TWO STEPS as Send, over today's
- * request flow:
- *   STEP 1 — who: "Show my address" (the #527 sheet, unchanged: the any-amount QR, no
- *     amount in it, #303) on top, then the W9 multi-select (search, the shared rows, the
- *     rule/count line) and ONE "Continue (n)".
- *   STEP 2 — how much: a "From" chip (stacked avatars + names; tap = back to step 1),
- *     the big amount + the keypad (amount-pad.js — the SAME module Send uses), a one-line
- *     note ("A request is a message…"), and the W9 CTA "Request {a} IXI ({n})". No fee,
- *     no Max, no balance gate: a request is a message, not a spend.
- * UNCHANGED BY #1263 (pins-s11/h-receive.mjs): the send loop — onSendRequest({ contact,
- * amount }) ONCE PER PICK, in roster order, with the CANONICAL amount; partial failure
- * never navigates (the failures stay ticked, the CTA retries exactly the remainder);
- * onRequestsSent({ amount, contacts, text }) only on an all-clear run. The shell's verb
- * stays `ixian:sendrequest:<addr>:<amount>`.
- *
- * The code, the address, Copy and Share are in `openAddressSheet` (after the component).
- *
- * ★ W9 (Damir, Windows F5 2026-08-13): "when I sent a request to someone I still
- * remain in the same screen with input active and I can add more … perhaps we can
- * have a multiselect as for group creation and then 1 SEND REQUEST button that then
- * confirms it was sent, and we return to wallet screen."
- *   · The rows are the GROUP-CREATION grammar, verbatim (contacts-shell pickerRow):
- *     role=checkbox + aria-checked + the trailing check circle; the rule/count line
- *     under the heading is the c-contacts__minhint pattern (SAME element, same
- *     height, text swapped — it must never reflow the list under a finger).
- *   · Double-fire protection on the CTA (#72④): `state.sending` latches for the
- *     length of the loop and the CTA is disabled with it.
- *   · The bridge verb stays PER CONTACT (`ixian:sendrequest:<addr>:<amount>`, one
- *     at a time) — this loops the existing verb, it does not invent a batch one.
- *     onSendRequest is called once per selected contact; returning `false` (or
- *     throwing) marks THAT recipient as not sent.
- *   · onRequestsSent({ amount, contacts, text }) fires only on an ALL-CLEAR run;
- *     the shell toasts `text` and closes the takeover ("we return to wallet
- *     screen"). Without it the component keeps its own inline success line (and
- *     returns to step 1), so a standalone mount still confirms.
- * Amount is CANONICALIZED before it leaves ('12.'→'12'; audit M1 — what leaves this
- * surface is what a legacy parser must read).
- *
- * No FE money math here beyond the keypad rules — a request is a message, not a spend;
- * the bridge re-validates when the payer acts on it.
- *
- * createWalletReceive({ address, contacts, strings, host, fiatPrice, onShare,
- *                       onSendRequest, onRequestsSent }) → view
- *   view._stepBack() — ★ #1263: the host's Back on step 2 returns to step 1.
- * Free fn (#44): setRequestAmount(el, amount) — programmatic amount (tests/bridge);
- *   Numbers are expanded to plain decimals first (audit C1: String(1e-7) → '1e-7'
- *   would sanitize into '17' — a silent magnitude change).
- */
+/** Ask for IXI, in two steps like Send: who, several at once, and how much. There is no fee and no test of the
+ * balance: a request is a message. The address itself stands in the sheet openAddressSheet, further down.
+ * onSendRequest({ contact, amount }) runs ONE TIME FOR EACH contact, with the plain amount; false or a throw means
+ * that this one did not go: it stays ticked, and the button tries it again. Only when all went out comes
+ * onRequestsSent({ amount, contacts, text }), and the page closes this view. */
 import { getStrings } from './strings-runtime.js';
 import { createButton } from './button.js';
 import { createSearchField } from './search-field.js';
-import { createQrSvg } from './qr.js';                     // #303: setQrValue import dropped — the QR never re-encodes
+import { createQrSvg } from './qr.js';
 import { closeSheet } from './sheet.js';
 import { openSoftSheet, createSheetStatus, sheetPart } from './soft-sheet.js';   // the look of the address sheet
-import { canonicalAmount, groupAmountDisplay, toUnits, fromUnits, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
+import { canonicalAmount, groupAmountDisplay, toUnits, fromUnits, fiatLine } from './money.js';
 import { icon } from './icons.js';
-import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
+import { copyText } from './clipboard.js';
 import { createAvatar, realNick } from './avatar.js';
-import { createContactRow, setContactRowChecked, createGlyphRow, contactDisplayName } from './contact-row.js';   // ★ W-j: the shared directory row
-import { createAmountPad, createAmountDisplay } from './amount-pad.js';   // ★ #1263: the keypad Send uses
-// F5-5 ③ (#556): the discGrad import is gone with the explainer disc — one glyph level now
+import { createContactRow, setContactRowChecked, createGlyphRow, contactDisplayName } from './contact-row.js';   // the shared row of a contact
+import { createAmountPad, createAmountDisplay } from './amount-pad.js';   // the keypad of Send
 
-/** '0', '0.', '' → not a requestable amount. */
+/** '', '0' and '0.' cannot be asked for */
 function requestable(amount) {
   return !!amount && /[1-9]/.test(amount);
 }
 
 export function createWalletReceive({
   address = '', contacts = [], strings = getStrings(), host,
-  fiatPrice = null,          // ★ #1263: IXI → fiat, RAW decimal from C#; absent/zero → no line (#1041)
+  fiatPrice = null,          // the price from C#, as a plain decimal; without it no fiat line
   onShare, onSendRequest, onRequestsSent,
 } = {}) {
   const el = document.createElement('div');
   el.className = 'c-wallet-receive';
-  /* ★ #46 r3 NIT-4: the last input modality inside this view (toStep1's focus rule) */
+  /* what was used last in this view: it decides where the focus goes in toStep1 */
   let modality = null;
   el.addEventListener('pointerdown', (e) => { modality = e.pointerType || 'mouse'; }, true);
   el.addEventListener('keydown', () => { modality = 'keyboard'; }, true);
-  /* W9: `selected` = the addresses ticked in the multi-select; `sending` = the
-     one-at-a-time latch (#72④ double-fire guard). ★ #1263: `step` 1 = who, 2 = how much. */
+  /* selected = the addresses that are ticked; sending = one run at a time; step 1 = who, 2 = how much */
   const state = { amount: '', contactQuery: '', selected: new Set(), sending: false, step: 1, done: false };
 
-  /* guard (audit m2): a receive surface without an address must not present a
-     confidently scannable garbage QR */
+  /* Without an address there is no code: one that looks right and holds nothing would be worse. */
   if (!String(address).trim()) {
     const none = document.createElement('p');
     none.className = 'c-wallet-receive__none';
@@ -95,18 +45,16 @@ export function createWalletReceive({
     return el;
   }
 
-  /* hidden live region (audit m3/M3): announces the request-sent confirmation —
-     not every keystroke (the caption used to be aria-live and spammed) */
+  /* For a screen reader: the result of a request, not each key. */
   const live = document.createElement('p');
   live.className = 'c-wallet-receive__live';
   live.setAttribute('aria-live', 'polite');
   el.append(live);
 
-  /* ——— STEP 1 ——— */
+  /* ——— step 1 ——— */
   const step1 = document.createElement('section');
   step1.className = 'c-wallet-receive__step c-wallet-receive__step--who';
-  /* "Show my address" (#527, behaviour unchanged: the address sheet, the any-amount QR).
-     ★ #1263 render A: a directory row on top of the list, "QR for any amount" under it. */
+  /* Opens the sheet with the address. Its code holds no amount. */
   const addrCard = document.createElement('div');
   addrCard.className = 'c-wallet-receive__addrcard';
   const addrBtn = createGlyphRow({
@@ -123,10 +71,8 @@ export function createWalletReceive({
   step1.append(addrCard);
   el.append(step1);
 
-  /* contact strip — request-as-message (legacy ixian:sendrequest → chat payment
-   * bubble). ONLY rendered when onSendRequest is wired — omitting the callback HIDES
-   * the strip (and step 2) rather than showing a dead action that would falsely
-   * confirm "sent" (audit MAJOR, Batch 6). */
+  /* The contacts to ask. Without onSendRequest they are not there at all: a button that does nothing would claim
+   * that a request went out. */
   let rows = null;
   let hint = null;
   let result = null;
@@ -143,37 +89,32 @@ export function createWalletReceive({
   if (onSendRequest) {
     const askBox = document.createElement('div');
     askBox.className = 'c-wallet-receive__ask';
-    // W6/W9: the list is never gated as a whole and its rows are never disabled —
-    // ticking a name is not a send. The rule/count line states what is still missing.
+    // The list is never off: a tick sends nothing. The line above it says what is missing.
     const askLabel = document.createElement('h2');
     askLabel.className = 'c-wallet-receive__asklabel';
     askLabel.textContent = strings.requestFromWho || 'Who to request from';
-    askLabel.tabIndex = -1;                                // ★ #46 r3 NIT-4: step 1's focus target after a touch
+    askLabel.tabIndex = -1;                                // takes the focus after a tap, so that no keyboard opens
     hint = document.createElement('p');
     hint.className = 'c-wallet-receive__hint';
-    // role=status (not note): the line SWAPS between the rule and the live count in
-    // place, and that swap is the only feedback a SR user gets for a tick.
+    // The line changes between the rule and the count, which is all that a screen reader hears of a tick.
     hint.setAttribute('role', 'status');
     askBox.append(askLabel, hint);
     const search = createSearchField({
       placeholder: strings.searchContacts || 'Search contacts',
       onInput: (v) => renderContacts(v),
-      /* NO onSubmit. Enter in a search box is a filter/dismiss gesture; wiring it to
-         "send to whoever is currently first" fires real money-request messages at an
-         arbitrary contact with no confirm step. (#46 audit) */
+      /* No onSubmit: Enter in a search must not send a request to whoever stands first. */
       strings,
     });
     askBox.append(search);
     rows = document.createElement('div');
     rows.className = 'c-wallet-receive__contacts';
-    /* W9: an independent multi-select roster — the container role group creation's
-       checkbox list carries. */
+    /* a group of checkboxes */
     rows.setAttribute('role', 'group');
     rows.setAttribute('aria-label', strings.requestFromWho || 'Who to request from');
     askBox.append(rows);
     step1.append(askBox);
 
-    /* ——— STEP 2 ——— */
+    /* ——— step 2 ——— */
     step2 = document.createElement('section');
     step2.className = 'c-wallet-receive__step c-wallet-receive__step--amount';
     step2.hidden = true;
@@ -197,17 +138,15 @@ export function createWalletReceive({
     step2.append(note);
     el.append(step2);
 
-    /* W9 result line — the VISIBLE half of the send outcome (success or partial
-       failure). aria-hidden: the hidden live region above is the single announcer.
-       At the root, above the bar: a partial failure shows it on step 2, a standalone
-       all-clear on step 1. */
+    /* The result, to be seen: all went, or some did not. Hidden for a screen reader, which hears it from the region
+     * above. */
     result = document.createElement('p');
     result.className = 'c-wallet-receive__result';
     result.setAttribute('aria-hidden', 'true');
     result.hidden = true;
     el.append(result);
 
-    /* step 1's ONE action: Continue (n) — disabled until someone is ticked */
+    /* the one button of step 1, off until someone is ticked */
     next = createButton({
       label: strings.requestContinue || 'Continue ({n})',
       type: 'fill', size: 56, width: 'full', disabled: true,
@@ -215,9 +154,7 @@ export function createWalletReceive({
     });
     next.classList.add('c-wallet-receive__next');
     nextLabel = next.querySelector('.c-button__label');
-    /* W9 CTA — ONE primary action carrying BOTH levers it commits: the amount and how
-       many people it goes to. "(3)" keeps it one short line in every locale; the full
-       sentence lives in aria-label. ★ size 56 = Send's Review (one money control). */
+    /* The button says how much and to how many; its label has the whole sentence. */
     cta = createButton({
       label: strings.sendRequest || 'Send request',
       type: 'fill', size: 56, width: 'full',
@@ -230,13 +167,12 @@ export function createWalletReceive({
       display, strings, decimals: 8,
       onChange: (raw) => {
         state.amount = raw;
-        // W9: a new amount invalidates a stale outcome line; the SELECTION survives
-        // (who you are asking is a different axis from how much).
+        // another amount: the old result goes, the ticks stay
         if (result && !result.hidden) showResult('', 'ok');
         sync();
       },
     });
-    /* the shared sticky money bar (base.css), the one Send uses */
+    /* the bar at the foot, as in Send */
     ctaWrap = document.createElement('div');
     ctaWrap.className = 'c-money-cta c-wallet-receive__bar';
     ctaWrap.append(next, pad, cta);
@@ -244,8 +180,7 @@ export function createWalletReceive({
   }
 
   function selectedContacts() {
-    // filtered from the FULL roster, not the rendered rows: a selection made
-    // before a search must not be silently dropped by the search that follows.
+    // From ALL contacts, not from the rows on screen: a search must not lose what was ticked before it.
     return contacts.filter((c) => c && c.address && state.selected.has(c.address));
   }
 
@@ -258,7 +193,7 @@ export function createWalletReceive({
     next.hidden = n !== 1;
     pad.hidden = n !== 2;
     cta.hidden = n !== 2;
-    if (n === 2) pad._keysOn(() => state.step === 2, { primary: () => cta });   // Enter = Send request when armed (★ #46 r3 MAJOR-1)
+    if (n === 2) pad._keysOn(() => state.step === 2, { primary: () => cta });   // Enter = send, when it is on
     else pad._keysOff();
   }
   function renderChip() {
@@ -290,16 +225,15 @@ export function createWalletReceive({
     if (state.step !== 2 || state.sending) return false;
     showStep(1);
     syncCta();
-    // ★ #46 r3 NIT-4: the search (OS keyboard) only for a keyboard user / desktop;
-    // after a touch tap or the Android Back the heading takes focus instead.
+    // The search takes the focus only from a keyboard or on a desktop: on a phone the keyboard would open. Else the
+    // heading takes it.
     const si = step1.querySelector('.c-wallet-receive__ask input');
     const kb = modality === 'keyboard' || document.documentElement.hasAttribute('data-desktop');
     if (si && kb) si.focus();
     else { const hd = step1.querySelector('.c-wallet-receive__asklabel'); if (hd) { try { hd.focus(); } catch (e) { /* jsdom */ } } }
     return true;
   }
-  /* the host's Back: step 2 → step 1. After an all-clear handed to the host
-     (onRequestsSent) the screen is leaving — Back is the host's own close then. */
+  /* Back of the host: step 2 → step 1. After all went out the view closes, so Back is for the host. */
   el._stepBack = () => (state.done ? false : toStep1());
 
   function syncCta() {
@@ -307,8 +241,7 @@ export function createWalletReceive({
     const amount = requestable(state.amount) ? canonicalAmount(state.amount) : '';
     const ready = !!amount && n > 0;
     if (hint) {
-      // Damir F5 2026-07-29 (contacts-shell precedent): the line STAYS and only
-      // changes what it says — hiding it collapses its box and jumps the list.
+      // The line stays and only changes its words: without it the list would jump.
       hint.textContent = n ? (strings.selectedCount || '{n} selected').split('{n}').join(String(n))
         : (strings.requestPickContacts || 'Pick at least one contact.');
     }
@@ -330,7 +263,7 @@ export function createWalletReceive({
       : (strings.sendRequest || 'Send request'));
   }
 
-  /** W9: outcome line + the single SR announcement. tone 'ok' | 'error'. */
+  /** The result on screen and for a screen reader; tone 'ok' | 'error'. */
   function showResult(text, tone) {
     live.textContent = text || '';
     if (!result) return;
@@ -339,13 +272,11 @@ export function createWalletReceive({
     result.hidden = !text;
   }
 
-  /* W9 — the ONE send path. Loops the per-contact legacy verb; never navigates on
-   * a partial failure (see docblock). #72④: `state.sending` latches for the loop so
-   * a double-tap (or a synthetic click) cannot re-enter it. */
+  /* The one way to send. It sends one after the other and does not leave the page when one failed. `state.sending`
+   * keeps a double tap out. */
   function sendRequests() {
-    if (state.sending) return;                             // #72④: a request is a message — no double fire
-    // Explicit guard, not just the disabled attribute: a programmatic/synthetic
-    // click must never get a request for "" (or for nobody) off this surface.
+    if (state.sending) return;                             // one run at a time
+    // Tested here too: a click made by code must not ask for nothing, or nobody.
     if (!requestable(state.amount)) return;
     const targets = selectedContacts();
     if (!targets.length) return;
@@ -356,18 +287,16 @@ export function createWalletReceive({
     const failed = [];
     for (const c of targets) {
       let sent = true;
-      // One send per contact. A throw (or an explicit `false`) means THIS
-      // recipient did not go — the rest of the loop still runs.
+      // One that fails does not stop the others.
       try { sent = onSendRequest({ contact: c, amount }) !== false; }
       catch (e) { sent = false; }
       if (sent) state.selected.delete(c.address); else failed.push(c);
     }
     state.sending = false;
     const sentCount = targets.length - failed.length;
-    renderContacts(state.contactQuery);                    // repaint the ticks (the sent ones cleared)
+    renderContacts(state.contactQuery);                    // those that went lose their tick
     if (failed.length) {
-      // Stay put (step 2). The failures are still ticked, so the CTA now retries
-      // exactly the remainder — and the chip and the count say who that is.
+      // Stay here: the ones that failed are still ticked, and the button tries exactly them again.
       renderChip();
       showResult(sentCount
         ? (strings.requestSentPartly || 'Sent to {n}. The rest are still selected. Try again.')
@@ -382,52 +311,46 @@ export function createWalletReceive({
         .split('{a}').join(groupAmountDisplay(amount)).split('{name}').join(contactDisplayName(targets[0]))
       : (strings.requestSentToMany || 'Request for {a} IXI sent to {n} contacts')
         .split('{a}').join(groupAmountDisplay(amount)).split('{n}').join(String(sentCount));
-    // All clear → the request is spent: clear the amount too, so a surface that
-    // stays mounted can never re-fire the same request against a stale number.
+    // All went out: the amount goes too, so that nothing can be sent twice.
     if (pad) pad._set('', { silent: true });
     state.amount = '';
     if (onRequestsSent) {
-      // "and we return to wallet screen" — the shell confirms (toast) and closes the
-      // takeover; this surface is leaving, so its Back is the host's close now.
+      // the page shows a message and closes this view, so Back is for the host now
       state.done = true;
       sync();
       showResult(text, 'ok');
       onRequestsSent({ amount, contacts: targets, text });
       return;
     }
-    // standalone mount: the inline line IS the confirmation; back to a fresh step 1
+    // without that callback the line here is the answer, and step 1 starts anew
     showStep(1);
     sync();
     showResult(text, 'ok');
   }
 
   function renderContacts(q) {
-    if (!rows) return;                                   // contact strip omitted (no onSendRequest)
+    if (!rows) return;                                   // no onSendRequest, no contacts
     state.contactQuery = q || '';
     const needle = state.contactQuery.trim().toLocaleLowerCase();
     rows.textContent = '';
     const list = contacts.filter((c) => !needle
       || realNick(c.name, c.address).toLocaleLowerCase().includes(needle)
       || (c.address || '').toLocaleLowerCase().includes(needle));
-    // Damir F5 2026-07-29: the cap is purely a DOM-size guard for very large rosters —
-    // high enough that scrolling reaches everyone in practice, with the "keep typing"
-    // note below still covering the tail.
+    // Only 50 rows at once, for a very long list; a line below says to type more.
     const cap = 50;
     for (const c of list.slice(0, cap)) {
-      /* ★ W-j: the shared c-contact-row in its W9 CHECKBOX form — role=checkbox +
-         aria-checked + the trailing circle (contacts-shell pickerRow grammar). */
+      /* The shared row as a checkbox. */
       const b = createContactRow({
         contact: c, strings, select: 'checkbox', checked: state.selected.has(c.address),
         className: 'c-wallet-receive__contact',
       });
-      if (b.disabled) { rows.append(b); continue; }        // loop r1 m4/m10: blocked rows never tick
+      if (b.disabled) { rows.append(b); continue; }        // a row that is off cannot be ticked
       b.addEventListener('click', () => {
-        // A tick is not a send — no gate here, and no latch. Patched in place so the
-        // tapped row keeps keyboard focus (contacts-shell rule).
+        // A tick sends nothing. It changes in place, so the row keeps the focus.
         const on = !state.selected.has(c.address);
         if (on) state.selected.add(c.address); else state.selected.delete(c.address);
         setContactRowChecked(b, on);
-        if (result && !result.hidden) showResult('', 'ok');   // a new pick retires a stale outcome line
+        if (result && !result.hidden) showResult('', 'ok');   // another tick: the old result goes
         syncCta();
       });
       rows.append(b);
@@ -447,10 +370,10 @@ export function createWalletReceive({
       none.textContent = (strings.noContactMatchRequest || 'No one in this list matches “{q}”.').split('{q}').join(q);
       rows.append(none);
     }
-    syncCta();                                             // freshly built rows inherit the current rule/count line
+    syncCta();                                             // the line above the list is right again
   }
 
-  /* ★ #1263: the read-only fiat line — only with a price C# gave (none today). */
+  /* The fiat line, only with a price from C#. */
   const priceU = (() => {
     const t = String(fiatPrice == null ? '' : fiatPrice).trim();
     if (!/^\d+(\.\d+)?$/.test(t)) return null;
@@ -466,7 +389,7 @@ export function createWalletReceive({
     }
     syncCta();
   }
-  el._setAmount = (v) => { if (pad) pad._set(v); };      // setRequestAmount's seam
+  el._setAmount = (v) => { if (pad) pad._set(v); };      // for setRequestAmount
 
   showStep(1);
   sync();
@@ -476,22 +399,18 @@ export function createWalletReceive({
 
 /* ————————————————————————— the address sheet ————————————————————————— */
 
-let addrSheetLive = null;   // one address sheet at a time
+let addrSheetLive = null;   // one at a time
 
-/**
- * The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
- *
- *   subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the app's
- *             share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
- *   title   — in place of "Your Ixian address" / "Ixian address"
- *   name, avatar — whose address it is. Without a name the title is the headline.
- *   onShare({ address, amount, value }) — none on a computer; Copy then has the whole width
- * No address: no sheet, and never a code that nobody can use. The code holds no amount.
- */
+/** The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
+ * subject: 'self' (my address) or 'peer' (of a contact). A contact's sheet has no Share, because the share of the app
+ * sends the user's own address, and no safety line, because that one is about the reader's own wallet.
+ * title: in place of the usual headline. name, avatar: whose address it is; without a name the title is the headline.
+ * onShare({ address, amount, value }): none on a computer, and Copy then has the whole width.
+ * No address: no sheet, and never a code that nobody can use. The code holds no amount. */
 export function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
   const full = String(address);
   if (!full.trim()) return null;
-  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;   // its screen went away with it
+  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;   // it went together with its page
   if (addrSheetLive) return addrSheetLive;
 
   const peer = subject === 'peer';
@@ -561,12 +480,12 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
   let copyTimer = null;
   copy.addEventListener('click', () => copyText(full).then((copied) => {
     clearTimeout(copyTimer);
-    if (!copied) {   // the whole address is on the screen then, and the line says what to do
+    if (!copied) {   // the whole address is on screen then, and the line says what to do
       showCopy('copy', copyIdle);
       setWhole(true);
       line.textContent = status.textContent = strings.copyFailed || 'Couldn’t copy. Select the address text instead';
       line.dataset.state = 'fail';
-      if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });   // on a small phone it is under the buttons
+      if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });   // on a small phone it stands under the buttons
       return;
     }
     line.textContent = lineText;
@@ -585,24 +504,21 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
   return addrSheetLive;
 }
 
-/** The screen that opened the address sheet closes it on its way out. Safe when none is open. */
+/** The page that opened the address sheet closes it when it goes. Without one, nothing happens. */
 export function closeAddressSheet() {
   const live = addrSheetLive;
   addrSheetLive = null;
-  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* already closing */ } }
+  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* it closes already */ } }
 }
 
-/** Free fn (#44): set the request amount programmatically (tests / bridge deep-link).
- *  Numbers are expanded to plain decimal first — String(1e-7) is '1e-7', which the
- *  shared sanitizer would strip into '17': a silent magnitude change (audit C1).
- *  ★ #1263: it lands on the keypad (step 2 shows it; step 1 keeps it for later). */
+/** Sets the amount from outside. A Number is written out first: String(1e-7) is '1e-7', and the signs taken out would
+ * make 17 of it. */
 export function setRequestAmount(el, amount) {
   if (!el || typeof el._setAmount !== 'function') return el;
   const plain = typeof amount === 'number'
     ? amount.toFixed(8).replace(/\.?0+$/, '')              // 1e-7 → '0.0000001', 17 → '17'
     : String(amount == null ? '' : amount);
-  // ★ #1263: the KEYPAD takes it — its state is the canonical '.'-decimal string, so
-  // there is no display form to round-trip and no locale to misread.
+  // It goes to the keypad, which holds the plain form with a '.'.
   el._setAmount(plain);
   return el;
 }

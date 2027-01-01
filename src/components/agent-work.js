@@ -1,26 +1,16 @@
-/**
- * "Working" and Stop on the page of an agent chat. C# says what the thread on the page does (setAgentWork); this file shows it: the
- * line at the end of the log, the round button of the message field (composer.js), and the line that a stop leaves. The label is the
- * agent's word and reaches the page as a text node only.
- *
- * createAgentWork({ getLog, getRow, getComposer, getStrings, send, say, paint, onLine }) → {
- *   on                       the line "Working" stands in the log: it takes the place of the typing pill
- *   setAgentWork(on, thread, line, label, stop, note, after)
- *       on "1" = there is a state, else nothing is shown · line "1" = the line · stop "1" = the button is Stop, "2" = it stops now ·
- *       note = how the last stop ended ("stopped", "silent" = no answer to it, "" = none), after = the id of the row that it stands behind
- *   keep()                   puts the lines back after a render
- * }
- * getRow(id) = the row that holds this message (the photos and the caption of an album are one row).
- * paint(fn) runs fn, then lets the shell place the lines (keep) and hold the end of the log. onLine() runs when the line comes.
- * say(text) = the live region of the page: "working" is said once for each turn, not at every sign of the agent.
- */
+/** "Working" and Stop in a chat with an agent: the line at the end of the log, the round button of the message field,
+ * and the line after a stop. The label is a word of the agent: a text node only. createAgentWork({ getLog, getRow,
+ * getComposer, getStrings, send, say, paint, onLine }) → { on, setAgentWork(on, thread, line, label, stop, note,
+ * after), keep() }. C# calls setAgentWork: on "1" = something shows; stop "1" = the button stops it, "2" = it is
+ * stopping; note = how the last stop ended ("stopped" | "silent" | ""); after = the row above the line. keep() puts
+ * the lines back after a drawing. say(text) goes to a screen reader, one time for each turn. */
 import { icon } from './icons.js';
 import { setComposerStop } from './composer.js';
 
 const workEl = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
 
 export function createAgentWork({ getLog, getRow, getComposer, getStrings, send, say, paint, onLine }) {
-  let line = null, note = null;          // the two nodes
+  let line = null, note = null;          // the two lines
   let after = '', now = '0', said = false;
   let thread = '';
 

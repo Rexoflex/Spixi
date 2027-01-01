@@ -1,46 +1,19 @@
-/**
- * c-moment — ★ S17 F (#1340, Damir 17:12 / 17:36 / 20:37) — THE MOMENT SHEETS. Seven one-time sheets; a user action
- * starts each one (docs/renders/whats-new/MOMENTS.md + moments-render.html = the spec). One component on today's c-sheet
- * + the c-backup-nudge stack. ★ 20:37 (Damir): the art is FULL-BLEED at the TOP of the sheet (the sheet's own corners
- * clip it; the grab handle sits white on the art) — not a card inside the sheet as the render drew it. The art ground =
- * the What's new panel (--wn-ground-a → -b), the drawings = illustrations.js illoMoment (the About glass grammar).
- * ★ 20:42 (Damir): a secondary choice in a sheet is a TEXT button, never an outline.
- *
- * showMomentSheet({ id, host, strings, ctx, onClose }) → the sheet element (opened), or null for an unknown id.
- *   id   — one of MOMENT_IDS.
- *   ctx  — { name } (offline: the sender) · { app, invitedBy, caps:[MiniAppCapabilities names] } (app) · {} otherwise.
- *          Every value lands through textContent — never markup.
- *   onClose(choice) — ONCE, after the sheet is gone: the button's value ('backup' · 'continue' ·
- *          'open' · 'ok' · 'settings' · ★ V1A-M 'address'), or 'dismiss' for every quiet path (the text button, back, Esc, the scrim, a swipe). The flag
- *          was already stored by C# when it answered yes (every close path counts as seen, MOMENTS.md).
- *
- * THE CLIENT (one per shell): createMomentClient({ bridge }) → { setState(json), answer(id, arg, ok, caps),
- *   seen(id, arg), ask(id, arg, onYes, onNo, opts) }. The protocol (P28, flag SpixiFlags.S17Moments, cap `moments`):
- *   · C# → setMoments {"seen":[ids],"apps":[app ids],"lang":"<code>"|"" ,"session":true|false} on load (and to the
- *     home page when a moment is granted elsewhere — home then holds its own cards back for the session).
- *   · shell → `ixian:moment:<id>` · `ixian:moment:lang:<code>` · `ixian:moment:app:<app id>` (the ASK).
- *   · C# → momentAnswer(id, arg, "1"|"0", "<caps csv>") — C# decides (seen, one per session, never with a card,
- *     the id's own condition) and stores seen BEFORE it answers "1".
- *   · shell (home only) → `ixian:moment:card` when a hint / update / backup / rating card goes on screen.
- *   · shell (chat only) → `ixian:openPrivacy` from the auto-download offer's "Open Settings" (C# opens Settings › Privacy;
- *     the chat never writes the setting — #46 security r1 MAJOR-1).
- *   The after-the-result moments are ASKED only when the host's screen is clear, so a yes shows at once (C# stores seen at
- *   the yes; #46 r1 MINOR-1).
- *   No cap, no state, a refused or a late answer → onNo(): the user's action is never held up (ASK_WAIT_MS).
- */
+/** The sheets that explain something when it first matters, each one time: showMomentSheet({ id, host, strings, ctx,
+ * onClose }) → the sheet, or null for an unknown id. The names in `ctx` come from other people: textContent only.
+ * C# decides whether one shows: the page asks with ixian:moment:<id>[:<arg>], C# answers momentAnswer(id, arg,
+ * "1"|"0", caps) and has stored "seen" BEFORE it says "1". No answer within ASK_WAIT_MS, or no state at all
+ * (setMoments): the action of the user simply goes on. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { illoMoment } from './illustrations.js';
 import { createButton } from './button.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 
-/* ★ V1A-M (M1, Damir's dial 2026-10-15 title A + the coin art): + `ixihelp` — "What is IXI?", asked on the first Wallet open
-   (home only; cap `ixihelp` = C# flag V1IxiHelp). The art is the `pay` moment's coin drawing. */
-/* ★ S20I (Damir 2026-10-15 23:25): + `addrhelp` — "How people find you", asked on the Account hub's first open (settings only;
-   cap `addrhelp` = C# flag S20AddrHelp; every account once, Damir 23:38). The art = moAddr. */
+/* `ixihelp` = "What is IXI?", at the first look at the Wallet. */
+/* `addrhelp` = "How people find you", at the first look at the Account page. */
 export const MOMENT_IDS = ['lang', 'autodl', 'offline', 'firstixi', 'mic', 'app', 'pay', 'ixihelp', 'addrhelp'];
 const MO_ART_OF = { lang: 'ai', autodl: 'autodl', offline: 'offline', firstixi: 'firstixi', mic: 'mic', app: 'app', pay: 'pay', ixihelp: 'pay', addrhelp: 'addr' };
-/* the capability rows of the app moment: the apps-details vocabulary (cap_* / capx_*), the same fallbacks */
+/* What an app may do, with the words of the page of an app. */
 const MO_CAP_ORDER = ['Storage', 'MultiUser', 'Authentication', 'TransactionSigning', 'RegisteredNamesManagement'];
 const MO_CAP_GLYPH = { Storage: 'database', MultiUser: 'users', Authentication: 'user-circle', TransactionSigning: 'key', RegisteredNamesManagement: 'at' };
 
@@ -68,7 +41,7 @@ function moCapExplain(c, strings) {
   }
 }
 
-/** The copy of one moment: { title, body, buttons:[[type, label, value]] } (English = the render's copy, MOMENTS.md). */
+/** The texts of one sheet: { title, body, buttons: [[type, label, value]] }. */
 export function momentCopy(id, ctx = {}, strings = getStrings()) {
   const name = String(ctx.name || '');
   switch (id) {
@@ -80,8 +53,7 @@ export function momentCopy(id, ctx = {}, strings = getStrings()) {
     case 'autodl': return {
       title: strings.momentAutoDlTitle || 'Download photos automatically?',
       body: strings.momentAutoDlBody || 'Then photos from your contacts download when they arrive, up to 10 MB each. You turn it on in Account › Privacy.',
-      /* ★ #46 security r1 (MAJOR-1, Damir 22:2x "Open Settings"): the chat WebView is UNTRUSTED, so the offer never writes the
-         setting from here — the fill button opens Account › Privacy (ixian:openPrivacy) where the user picks Wi-Fi only / Always */
+      /* The chat never changes a setting. The button opens the settings, where the user decides. */
       buttons: [['fill', strings.momentOpenSettings || 'Open Settings', 'settings'], ['text', strings.backupNudgeSkip || 'Not now', 'dismiss']],
     };
     case 'offline': return {
@@ -112,13 +84,13 @@ export function momentCopy(id, ctx = {}, strings = getStrings()) {
       body: strings.momentPayBody || 'Payments cannot be undone. Check the contact and the amount on the next screen. The small network fee goes to the Ixian network, not to Spixi.',
       buttons: [['fill', strings.continue || 'Continue', 'continue']],
     };
-    /* ★ V1A-M (M1): "Show my address" = 'address' (home opens the Wallet's address sheet); "Got it" reuses whatsNewGotIt */
+    /* "Show my address" opens the sheet with the address, on the home page */
     case 'ixihelp': return {
       title: strings.momentIxiHelpTitle || 'What is IXI?',
       body: strings.momentIxiHelpBody || 'IXI is the Ixian network’s token. Friends can send you IXI: share your address with them. Payments cannot be undone.',
       buttons: [['fill', strings.momentShowAddress || 'Show my address', 'address'], ['text', strings.whatsNewGotIt || 'Got it', 'dismiss']],
     };
-    /* ★ S20I: "Show my address" = 'address' (settings opens the hub's own address sheet, the My address row) */
+    /* the same on the Account page */
     case 'addrhelp': return {
       title: strings.momentAddrHelpTitle || 'How people find you',
       body: strings.momentAddrHelpBody || 'Spixi uses no phone numbers. People add you with your Ixian address. Share it, or let them scan your QR code. You find it in My address.',
@@ -128,7 +100,7 @@ export function momentCopy(id, ctx = {}, strings = getStrings()) {
   }
 }
 
-/** The capability rows (known names only, the details page's order; SingleUser and unknown names never show). */
+/** What an app may do, as rows: known names only. */
 export function momentCaps(caps) {
   const list = Array.isArray(caps) ? caps : String(caps || '').split(',');
   const have = list.map((c) => String(c).trim());
@@ -194,7 +166,7 @@ export function showMomentSheet({ id, host, strings = getStrings(), ctx = {}, on
     const b = createButton({ label, type, size: 56, width: 'full' });
     b.dataset.value = value;
     b.addEventListener('click', () => {
-      if (choice) return;                         // one latch across every button
+      if (choice) return;                         // one choice, whatever is tapped
       choice = value;
       closeSheet(sheet);
     });
@@ -208,12 +180,12 @@ export function showMomentSheet({ id, host, strings = getStrings(), ctx = {}, on
     onDismiss: () => {
       if (closed) return;
       closed = true;
-      try { if (onClose) onClose(choice || 'dismiss'); } catch (e) { /* the host's continuation */ }
+      try { if (onClose) onClose(choice || 'dismiss'); } catch (e) { /* a throw of the page must not stop the end */ }
     },
   });
   sheet.classList.add('c-moment__sheet');
   sheet.dataset.moment = id;
-  /* #46 r1 NIT: the title names the dialog, the body describes it (both read out) */
+  /* the title names the sheet, the text describes it */
   sheet.removeAttribute('aria-label');
   sheet.setAttribute('aria-labelledby', title.id);
   sheet.setAttribute('aria-describedby', body.id);
@@ -221,9 +193,9 @@ export function showMomentSheet({ id, host, strings = getStrings(), ctx = {}, on
   return sheet;
 }
 
-/* ———————————————————————————— the client ———————————————————————————— */
+/* ——— the side of the page ——— */
 
-export const ASK_WAIT_MS = 1500;   // no answer by then = no sheet (an old exe, a busy bridge): the action goes on
+export const ASK_WAIT_MS = 1500;   // no answer by then: no sheet, and the action goes on
 const MO_LANG_RE = /^[a-z]{2}-[a-z]{2}$/;
 const MO_APP_RE = /^[A-Za-z0-9._-]{1,128}$/;
 
@@ -233,22 +205,21 @@ function moValidArg(id, arg) {
   return arg === '';
 }
 
-export const MO_SESSION_MS = 6 * 60 * 60 * 1000;   // = SMoments.SessionMs: a session ends 6 h after its first moment / card
+export const MO_SESSION_MS = 6 * 60 * 60 * 1000;   // the same as SMoments.SessionMs in C#
 export function createMomentClient({ bridge, onSessionEnd = null } = {}) {
-  let state = null;                               // the validated setMoments push; null = no moments (an older exe, none yet)
+  let state = null;                               // what setMoments brought; null = no sheets
   const waits = new Map();                        // 'id:arg' → { onYes, onNo, timer, late }
-  /* #46 r2 (MINOR-A / MINOR-3): the session ENDS here too — C# sends the time left (sessionMs); a yes in this document starts
-     a fresh one — so a host that holds cards back (home) lets them go again */
+  /* The time in which no second one comes. Its end is known here too (sessionMs from C#), so that the home page can
+   * show its own cards again. */
   let sessionTimer = 0;
-  let sessionDeadline = 0;   // #46 r3 MINOR-2: a WALL-clock deadline (a timer stops while the phone sleeps; C# uses the wall clock)
+  let sessionDeadline = 0;   // by the clock of the day: a timer stands still while the phone sleeps
   const endSession = () => {
     clearTimeout(sessionTimer);
     sessionTimer = 0;
     sessionDeadline = 0;
     if (state && state.session) {
       state.session = false;
-      /* #46 r4 (MINOR-1): LATER, never inside the caller — sessionTaken() runs in home's hintBlocked(), and a nested
-         pumpHint there put two hint cards on screen */
+      /* later and not inside the caller, which may be drawing a card at this moment */
       setTimeout(() => { try { if (onSessionEnd) onSessionEnd(); } catch (e) {} }, 0);
     }
   };
@@ -270,12 +241,12 @@ export function createMomentClient({ bridge, onSessionEnd = null } = {}) {
   function seen(id, arg = '') {
     if (!state) return true;
     if (id === 'app') return state.apps.indexOf(arg) >= 0;
-    if (id === 'lang') return state.lang !== arg;            // only the pending language may ask
+    if (id === 'lang') return state.lang !== arg;            // only the language that waits can ask
     return state.seen.indexOf(id) >= 0;
   }
 
   return {
-    /** setMoments(json) — anything malformed leaves the client OFF. */
+    /** setMoments(json); a broken one switches the sheets off. */
     setState(json) {
       let o = null;
       try { o = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { o = null; }
@@ -287,29 +258,30 @@ export function createMomentClient({ bridge, onSessionEnd = null } = {}) {
         session: o.session === true,
       };
       const left = Number(o.sessionMs);
-      /* sessionMs: the time left (C#); 0 with session true = it ends now (#46 r3 NIT-8); absent (an older exe) = the full 6 h */
+      /* sessionMs = the time left; 0 = it ends now; missing (an older app) = the full time */
       if (state.session && o.sessionMs !== undefined && Number.isFinite(left) && left <= 0) { state.session = false; armSession(0); }
       else armSession(state.session && Number.isFinite(left) && left > 0 && left <= MO_SESSION_MS ? Math.round(left) : (state.session ? MO_SESSION_MS : 0));
     },
     get state() { return state; },
-    /** an ask for this moment is on its way (a second tap waits for it, it does not run the action twice) */
+    /** Is a question for this one on its way? Then a second tap waits for it. */
     pending(id, arg = '') { return waits.has(key(id, arg)) && !waits.get(key(id, arg)).timedOut; },
-    /** true while this session already had a moment (home holds its cards back) */
+    /** True when a sheet was shown in this session, but not for the four in answer(), not for the app sheet of App
+     * details (C# does not count it) and not for a card. The home page then holds its cards back. */
     sessionTaken() { checkSession(); return !!state && state.session; },
     on,
     seen,
-    /** ask(id, arg, onYes(caps), onNo(), { late }) — `late: true` = a yes after ASK_WAIT_MS still shows (an after-the-result
-     *  moment); a confirm-step moment (mic · app · pay) passes nothing, so a late yes is dropped (the action went on). */
+    /** Asks C#. `late: true` = a yes after ASK_WAIT_MS still shows the sheet, for one that comes after an action.
+     * Without it a late yes is dropped, because the action has gone on. */
     ask(id, arg = '', onYes, onNo, opts = {}) {
       const no = () => { try { if (onNo) onNo(); } catch (e) {} };
       if (MOMENT_IDS.indexOf(id) < 0 || !moValidArg(id, arg) || !on() || seen(id, arg)) { no(); return false; }
       const k = key(id, arg);
-      if (waits.has(k)) { no(); return false; }             // one ask per moment at a time
+      if (waits.has(k)) { no(); return false; }             // one question at a time
       const w = { onYes, onNo, late: !!opts.late, timedOut: false, timer: 0 };
       w.timer = setTimeout(() => {
         w.timedOut = true;
         if (!w.late) waits.delete(k);
-        else setTimeout(() => { if (waits.get(k) === w) waits.delete(k); }, 30000);   // #46 r2 NIT-12: a late wait that never hears back goes
+        else setTimeout(() => { if (waits.get(k) === w) waits.delete(k); }, 30000);   // one that never gets an answer goes away
         no();
       }, ASK_WAIT_MS);
       waits.set(k, w);
@@ -322,20 +294,17 @@ export function createMomentClient({ bridge, onSessionEnd = null } = {}) {
       const k = key(String(id), a);
       const w = waits.get(k);
       const yes = String(ok) === '1';
-      if (yes && state) {                                     // C# stored it: never ask again in this document
+      if (yes && state) {                                     // C# has stored it: this page does not ask again
         if (id === 'app') { if (state.apps.indexOf(a) < 0) state.apps.push(a); }
         else if (id === 'lang') state.lang = '';
         else if (state.seen.indexOf(id) < 0) state.seen.push(id);
-        /* ★ #46 S19 N2: firstixi and lang never take the session (C#: S17MomentRules.takesSession, S19 F4)
-           ★ V1A-M #46 r1 (A-MINOR-1 / B-MINOR-1): nor does ixihelp — it RESPECTS the session (C# refuses it after a moment or a
-           card) but never TAKES it, so "What is IXI?" holds back no pay / mic / app sheet and no hint or rating card
-           ★ S20I: addrhelp follows the same rule (C#: S17MomentRules.respectsButNeverTakes) */
+        /* These four do not hold another one back, in C# neither (S17MomentRules). */
         if (id !== 'firstixi' && id !== 'lang' && id !== 'ixihelp' && id !== 'addrhelp' && !state.session) { state.session = true; armSession(MO_SESSION_MS); }
       }
       if (!w) return;
       waits.delete(k);
       clearTimeout(w.timer);
-      if (w.timedOut) {                                       // the action already went on
+      if (w.timedOut) {                                       // the action has gone on already
         if (yes && w.late) { try { if (w.onYes) w.onYes(String(caps || '').split(',').filter(Boolean)); } catch (e) {} }
         return;
       }
@@ -345,12 +314,10 @@ export function createMomentClient({ bridge, onSessionEnd = null } = {}) {
   };
 }
 
-/** The CONFIRM-step moments (mic · app · pay): ask; a yes shows the sheet — its fill button = go(), every quiet close =
- *  stop(); a no, no cap or no answer within ASK_WAIT_MS = go() at once. A tap while the ask is on its way is ignored.
- *  ★ #46 S19 M4: `otherwise` (optional) replaces go() whenever NO sheet showed (seen, refused, no cap, no answer) — App
- *  details' Install: the moment REPLACES the install confirm when it shows, the confirm runs when it does not. */
+/** For a sheet BEFORE an action (mic, app, pay). Yes: the sheet shows, its main button runs go(), every quiet way out
+ * stop(). No, or no answer: go() at once, or `otherwise` instead of it when it is given. */
 export function momentBeforeAction(client, { id, arg = '', ctx = {}, ctxFor = null, host, strings = getStrings(), go, stop, otherwise = null } = {}) {
-  /* #46 r1 (MINOR-5): a second tap while the ask is on its way STOPS (the host's latch is released), it never strands it */
+  /* a second tap while the question is on its way stops, so that the page is not left waiting */
   if (client && client.pending(id, arg)) { try { if (stop) stop(); } catch (e) {} return; }
   let done = false;
   const g = () => { if (done) return; done = true; try { if (go) go(); } catch (e) {} };
@@ -364,8 +331,8 @@ export function momentBeforeAction(client, { id, arg = '', ctx = {}, ctxFor = nu
   }, o);
 }
 
-/** The AFTER-the-result moments (lang · autodl · offline · firstixi): ask; a yes calls show(caps) — the host shows the
- *  sheet when its screen is clear. A late yes still shows (the user's action is long done). */
+/** For a sheet AFTER an action (lang, autodl, offline, firstixi): a yes, also a late one, calls show(caps), and the
+ * page shows it when nothing else is on screen. */
 export function momentAfterResult(client, id, arg, show) {
   if (!client) return false;
   return client.ask(id, arg || '', (caps) => { try { show(caps); } catch (e) {} }, null, { late: true });

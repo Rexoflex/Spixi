@@ -3473,6 +3473,16 @@ Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** 
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
 
+## Session clean14 (`clean14`, #3651–#3653) — comments of the components and of the bridge; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `scripts/quality/js-equal.mjs` (new) | none in the app: it runs `git show` and `git diff` on the given range and compares tokens and syntax trees; writes nothing | **ours, safe:** read only |
+| `src/components`, `src/bridge` and the built scripts | none: comments only (`quality/js-equal.mjs`) | **ours, safe** |
+| `src/components/illustrations.js` `buildIllo` | no new sink: the same line as before, only the comment behind it changed; it takes constants of this file | **ours, safe** |
+| `scripts/pins-qtools/e-props.mjs` (the mutant P1-html) | a check changed: only the comment in the text that the mutant looks for | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
 ## Session next1 (`next1`, #3681–#3684) — Spixi Next, a second app beside Spixi, behind a build property (P188)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
@@ -3482,5 +3492,15 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | "Rate Spixi" and "How to update" | two addresses are constants of `AppEdition`; for Spixi Next the Play page of its own id | **ours, safe:** no address comes from a page |
 | `scripts/device/spixi-next.ps1` | asks for the password of the signing key at the prompt; it goes to the build in a variable of the process; the path of the key is taken out of the build text | **ours, safe:** pin n8. No key, password or path of a key is in the repo |
 | `scripts/lib/app-edition.mjs` (new, shared by the checks) | reads one C# file; no part of the app | **tooling** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session onerow1 (`onerow1`, #3691–#3693) — fewer pushes to the home page and to Chat info; nothing new (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `UIHelpers.rowLive`, `ChatRowRule`, `HomePage.updateChat`, `updateContactStatus` | none: the same push `addChat` with the same arguments, for its own home page; the whole list goes out less often. The log line names the type of an exception, as before | **ours, safe:** `pins-onerow1/b-cs` b1 to b3, CSH `ChatRowRuleTests` |
+| `patchChatRows` (`chats-shell.js`) | no new sink: the row comes from the same builder; an element of the list moves | **ours, safe:** `pins-onerow1/a-page` |
+| `ContactDetails.updateScreen`, `SentValues` | none: the same pushes to the same page, each only on a change. The memory holds the name, the path of the photo and the rows of the payments of this contact, in memory only, as long as the page lives | **ours, safe:** b4, b5, CSH `SentValuesTests` |
+| The photo cache of `Utils.imageToDataUri` | none: the same files; more entries, a limit in size | **ours, safe:** `pins-onerow1/cache-run.mjs` |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

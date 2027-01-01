@@ -1,20 +1,13 @@
-/**
- * A part that opens in its place: what stands under it moves with it, nothing jumps.
- *
- * unfold(part, open, { shut, done, swap })
- *   shut(on) — how the closed part looks; by default it is `hidden`. A part that keeps some lines (a cut text) gives its own.
- *   done()   — after the last frame; at once when there is no motion
- *   swap     — this part closes while another one opens: both take the same time, so what stands under them goes one way only
- * keepInPlace(row, change) — runs `change`, and while parts move `row` stays where it is on the screen: the scroller around
- *   it takes up what opens or closes above the row, as far as there is something to scroll.
- *
- * A call in the middle of a motion goes on from the height on the screen. A closing part takes no tap and no focus. The end
- * is the part's own height (auto). Reduced motion, or an engine without element.animate: at once.
- */
+/** A part that opens in its place, and what stands below moves with it. unfold(part, open, { shut, done, swap }):
+ * shut(on) says how the closed part looks (`hidden` by default), done() runs at the end, `swap` is for one that
+ * closes while another opens, so that both take the same time. keepInPlace(row, change): `row` stays where it is on
+ * screen while `change` opens or closes something above it.
+ * A call in the middle of a motion goes on from there. With reduced motion, or without element.animate, it is done
+ * at once. */
 const UNFOLD_MS = { open: 220, shut: 180 };
 const UNFOLD_EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 const UNFOLD_STYLES = ['overflow', 'boxSizing', 'height', 'opacity', 'marginTop', 'paddingTop', 'paddingBottom'];
-const unfolding = new Map();   // part → its running animation
+const unfolding = new Map();   // part → its motion
 
 const unfoldPx = (v) => parseFloat(v) || 0;
 const unfoldMoves = (part) => typeof part.animate === 'function'
@@ -26,7 +19,7 @@ function unfoldScroller(node) {
   return n;
 }
 
-/* the part as it is on the screen now, a running motion included */
+/* The part as it is on screen now. */
 function unfoldFrame(part) {
   const cs = getComputedStyle(part), opacity = parseFloat(cs.opacity);
   return {
@@ -35,8 +28,8 @@ function unfoldFrame(part) {
   };
 }
 
-/* the closed end of a part that is open now. One that goes away takes the gap of its flex parent with it: a last frame with
-   the gap would jump. */
+/* The closed end of an open part. One that goes away takes the gap of its parent along, else the last frame would
+ * jump. */
 function unfoldShutFrame(part, shut) {
   const none = { height: '0px', opacity: 0, marginTop: '-' + unfoldPx(getComputedStyle(part.parentElement || part).rowGap) + 'px', paddingTop: '0px', paddingBottom: '0px' };
   if (!shut) return none;
@@ -66,11 +59,11 @@ export function unfold(part, open, { shut, done, swap } = {}) {
   part.style.overflow = 'hidden';
   part.style.boxSizing = 'border-box';
   part.inert = !open;
-  if (!open) Object.assign(part.style, low);   // the frame after the last one still shows the closed part
+  if (!open) Object.assign(part.style, low);   // the frame after the last one still shows it closed
   const a = part.animate([start, end], { duration: Math.max(60, Math.round((open || swap ? UNFOLD_MS.open : UNFOLD_MS.shut) * left)), easing: UNFOLD_EASE, fill: 'backwards' });
   unfolding.set(part, a);
   a.onfinish = () => {
-    if (unfolding.get(part) !== a) return;   // a later call owns the part
+    if (unfolding.get(part) !== a) return;   // a later call has the part now
     unfolding.delete(part);
     settle();
     look(!open);
@@ -78,7 +71,7 @@ export function unfold(part, open, { shut, done, swap } = {}) {
   };
 }
 
-let unfoldKept = null;   // the last tap; it alone holds the scroller
+let unfoldKept = null;   // the last tap; only it holds the scroller
 export function keepInPlace(row, change) {
   const top = row.getBoundingClientRect().top, box = unfoldScroller(row);
   change();

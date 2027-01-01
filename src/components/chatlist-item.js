@@ -1,29 +1,24 @@
-/**
- * Chat list row family (docs/chat-list-spec.md): c-indicator, c-status-icon,
- * c-excerpt, c-chatlist-item. Bridge contract: addChat(...) — ARCHITECTURE.md §4.
- * All factories accept an optional `strings` dict (per-shell window.SL,
- * ARCHITECTURE.md §7); English defaults inline.
- */
+/** The row of a chat in the list and its parts: the tick of a sent message (createStatusIcon), the numbers and signs
+ * at its end (createIndicators), the line with the last message (createExcerpt) and the row (createChatItem). Here
+ * too: how the hover and the focus stay on a row that is replaced (further down).
+ * Names and texts come from other people: they go in with textContent only. */
 import { getStrings } from './strings-runtime.js';
 import { icon, ICONS } from './icons.js';
 import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { formatChatTimestamp } from './timestamp.js';
 
-/** Cap counts for compact badges/indicators (shared with c-bottomnav). */
+/** 99+ above 99; the navigation uses it too. */
 export function formatCount(n) {
   return n > 99 ? '99+' : String(n);
 }
 
-/* —— status icon (§2): sending/sent neutral · delivered muted (bubble: green) · read accent · failed error —— */
+/* ——— the tick: on its way, sent, delivered, read, failed ——— */
 const STATUS = {
   sending: { glyph: 'clock-hour-10', tone: 'neutral' },
   sent: { glyph: 'check', tone: 'neutral' },
   delivered: { glyph: 'checks', tone: 'delivered' },
   read: { glyph: 'checks', tone: 'read' },
-  /* ★ #1044 (Damir 2026-09-29: "the not-delivered icon looks invisible, in the bubble and in the chat row"):
-     alert-small is a bare "!" — a 2px stroke with nothing around it, lost at 16px on the blue bubble and on a
-     dark row. alert-square-rounded is the app's ONE failure glyph already (the failed tx badge, the error
-     toast, the banner — #602 one glyph, one meaning), so a failed message now wears the same mark. */
+  /* the one sign of a failure in the app */
   failed: { glyph: 'alert-square-rounded', tone: 'failed' },
 };
 export function createStatusIcon(status) {
@@ -35,14 +30,11 @@ export function createStatusIcon(status) {
   return el;
 }
 
-/* —— indicator (§4, #108): count · count-muted · muted (bell-off) · mention
-   (plain `at` GLYPH, action ink, NO circle — a distinct shape from numeric
-   count circles, Damir 2026-07-03; can coexist with a count) —— */
+/* ——— the number of unread messages, the bell of a muted chat, the @ of a mention, the heart of a reaction ——— */
 export function createIndicator({ count = 0, mention = false, muted = false, reaction = false, strings = getStrings() } = {}) {
   const el = document.createElement('span');
   el.className = 'c-indicator';
-  /* ★★ #1148 (4) (Damir: "not a number but a heart"): someone reacted to MY message since I opened the chat (C#
-     SReactionFlags, addChat's 13th arg) — never a number, never in the Unread chip or the nav badge */
+  /* Somebody reacted to MY message since the chat was open. Never a number, and it does not count as unread. */
   if (reaction) {
     el.dataset.variant = 'reaction';
     el.append(icon('heart-filled', { size: 12 }));
@@ -66,13 +58,9 @@ export function createIndicator({ count = 0, mention = false, muted = false, rea
   return el;
 }
 
-/** Indicator set for row2: muted chats show BOTH the (muted) count/@ AND the
- *  bell-off glyph (Damir review 2026-07-02). #108: mention and count COEXIST
- *  (distinct shapes — @ glyph + count circle). [] when nothing to show. */
-/* ★ #1148 (4): the heart = someone reacted to MY message (C# SReactionFlags) — the rule is unchanged.
-   ★★ #1192 (#1173 (6), Damir's pick c in #1188): the heart sits BESIDE the count, to its LEFT — it no longer
-   disappears when the row has unread messages (the count used to win). Still never a number: the Unread chip and
-   the nav badge read the unread count, never this indicator. Alone (no count) it sits where the count would. */
+/** All that a row shows at its end. A muted chat has its number and the bell; a mention stands beside the number. []
+ * = nothing. */
+/* The heart stands to the left of the number. */
 export function createIndicators({ count = 0, mention = false, muted = false, reaction = false, strings = getStrings() } = {}) {
   const out = [];
   if (mention) out.push(createIndicator({ mention: true, strings }));
@@ -82,35 +70,21 @@ export function createIndicators({ count = 0, mention = false, muted = false, re
   return out;
 }
 
-/* —— excerpt (§5): type → optional 16px glyph + toned text parts —— */
+/* ——— the line with the last message: a sign for its kind, then the text ——— */
 const EXCERPT_GLYPHS = {
   file: 'file-isr', gif: 'gif', call: 'phone',
-  photo: 'photo',   // ★ S9: a photo / photo group (C# excerptKind "photo") — the picture glyph where a file shows the paperclip
-  /* ★ #602 (row 16): a call you TURNED DOWN is not a call you missed — it gets its own
-     glyph, and both are already in the registry.
-     ★★ #621 (Damir on the device, 2026-08-28): THE TWO ARE SWAPPED from #602's first
-     cut. He read the actual shapes on a phone, which I could not.
-     ★★ CORRECTED by the #46 loop (2026-08-29). The MAP below is right — Damir confirmed
-     the excerpt again on the device — and the sentence that used to sit here was wrong:
-     it described the PRE-swap cut. The rule is: the phone with the small x (`phone-x`)
-     belongs to the call NOBODY ANSWERED, and the crossed phone (`phone-off`) belongs to
-     the one that was TURNED DOWN.
-     ⚠ THE CALL CARD MUST AGREE. `createCallBubble` shipped the pre-swap pair until the
-     loop found it, so one declined call showed two different glyphs on two surfaces.
-     One event, one glyph. A pin reads both maps now.
-     ⚠ `call-missed` is the shared kind for BOTH "Missed call" (incoming, unanswered)
-     and "No answer" (outgoing, unanswered) — the canon maps both to it — so this moves
-     the missed-call glyph too. That is consistent (neither was answered) but it was not
-     what he asked for by name; if the two want to differ they need separate kinds. */
+  photo: 'photo',
+  /* A call that nobody answered has the phone with the x, one that was turned down the crossed phone. The card of a
+   * call in the chat must use the same two (createCallBubble). 'call-missed' covers both directions: a missed call
+   * and one without an answer. */
   'call-missed': 'phone-x',
   'call-declined': 'phone-off',
   payment: 'wallet', 'app-invite': 'apps', draft: 'pencil', reaction: 'heart-plus',
-  request: 'user-plus',   // M5 outgoing contact request — `user-plus` SHIPS today (icons.js:81)
-  reply: 'arrow-back-up',   // ★ S8 (#1236): the last message is a reply (C# stripped the quote); the glyph is aria-hidden, a hidden "Reply:" speaks it
-  'request-done': 'user-plus',   // #273 settled contact event ("Contact Accepted") — same glyph, but NOT a pending request (Requests filter/chip key on type 'request' and must exclude it)
+  request: 'user-plus',   // a request of ours
+  reply: 'arrow-back-up',   // the last message is a reply; a hidden word says it to a screen reader
+  'request-done': 'user-plus',   // a request that is settled: the same sign, but another type, so that the chip Requests does not count it
 };
-/* ★ S10 #46 r1 (R3-3): the 2-line excerpt's sender cap — 24 user-perceived characters (Intl.Segmenter graphemes when
-   the engine has it, else code points, so a surrogate pair or an emoji is never cut in half), then "…". null = fits. */
+/* The name of the sender in the line of two rows: 24 characters at most, never half a character. null = it fits. */
 const SENDER_FLOW_MAX = 24;
 export function capGraphemes(text, max) {
   let parts;
@@ -123,8 +97,8 @@ export function capGraphemes(text, max) {
   return parts.slice(0, max).join('').replace(/\s+$/, '') + '…';
 }
 export function createExcerpt({ type = 'text', text = '', sender = null, dots = false, strings = getStrings() } = {}) {
-  text = text == null ? '' : String(text);         // harden: a non-string from the bridge must not throw (.includes) and abort the whole list render
-  /* an agent works: "Working: {its label}", or the word alone */
+  text = text == null ? '' : String(text);         // no text from C#: one broken value must not stop the whole list
+  /* An agent at work: "Working: …", or the word alone. */
   if (type === 'working') {
     const word = strings.agentWorking || 'Working';
     if (text) sender = word; else text = word;
@@ -132,37 +106,27 @@ export function createExcerpt({ type = 'text', text = '', sender = null, dots = 
   const el = document.createElement('span');
   el.className = 'c-excerpt';
   el.dataset.type = type;
-  // Registry membership is a SAFETY NET, not a degrade path: every glyph mapped
-  // above ships in icons.js today. If a future type is added before its icon is
-  // exported, the row degrades to clean text — no empty 16px box, no per-render
-  // console.warn from icon() — and lights up automatically once it's registered.
-  /* #944: the sender LEADS — "George: 📎 File", the order every messenger reads in
-     (the glyph describes the message, the name says whose it is). The name is its own
-     shrinkable span so a long nick ellipsizes and the colon still shows; both are
-     textContent (a nick is peer-controlled). */
+  // A sign that is not in icons.js is left out without an empty place.
+  /* The name comes first: "George: 📎 File". It has an element of its own, so that only the name is cut when there
+   * is no room. */
   if (sender) {
     const s = document.createElement('span');
     s.className = 'c-excerpt__sender';
     const n = document.createElement('span');
     n.className = 'c-excerpt__sender-name';
     n.textContent = String(sender);
-    /* ★ S10 #46 r1 (R3-3): the 2-line flow (chatlist-item.css) has no 40% cap — a name over SENDER_FLOW_MAX grapheme
-       clusters carries its capped form in data-short (the CSS shows it in that mode only) and the full name as the
-       title; the text node keeps the FULL name (the accessible name, and the 1-line row's CSS ellipsis). */
+    /* The line of two rows shows the short name (data-short, in the stylesheet); the text keeps the whole one, for a
+     * screen reader. */
     const short = capGraphemes(String(sender), SENDER_FLOW_MAX);
     if (short !== null) { s.dataset.short = short; s.title = String(sender); }
     s.append(n, document.createTextNode(':'));
-    /* ★ S10 P4 (#1254): a real space after "Name:" — the 2-line flow (chatlist-item.css) is inline, where the flex
-       gap does not exist; in the 1-line flex row a whitespace-only node renders nothing. Outside the sender span, so
-       its text stays "Name:". */
+    /* A real blank after "Name:", for the line of two rows; in the line of one row it takes no room. */
     el.append(s, document.createTextNode(' '));
   }
   const glyph = EXCERPT_GLYPHS[type];
   if (glyph && ICONS[glyph]) el.append(icon(glyph, { size: 16 }));
-  /* ★ #1082 (Damir 2026-09-30: "the animated typing dots from the top bar in the chat row too"): a PEER
-     typing excerpt (the shell sets `dots`; the #109 handshake line shares the typing tone but is not a
-     person typing, so it gets none) leads with the same three-dot wave (typing-indicator.css), aria-hidden —
-     the words say it — and the dots ARE the ellipsis, so a trailing "…" / "..." is dropped. */
+  /* Somebody types: the three moving dots in front, so the dots at the end of the text go. The words say it to a
+   * screen reader. */
   const typingDots = type === 'typing' && dots;
   if (typingDots) {
     const d = document.createElement('span');
@@ -178,8 +142,7 @@ export function createExcerpt({ type = 'text', text = '', sender = null, dots = 
   }
   const t = document.createElement('span');
   t.className = 'c-excerpt__text';
-  /* ★ S8 (#1236): the glyph is aria-hidden (icons.js) and, unlike File / Reacted, the text is the message itself —
-     so a visually-hidden prefix says what the arrow means to a screen reader. */
+  /* The arrow is not read out, so a hidden word says that it is a reply. */
   if (type === 'reply') {
     const sr = document.createElement('span');
     sr.className = 'c-excerpt__sr';
@@ -193,7 +156,7 @@ export function createExcerpt({ type = 'text', text = '', sender = null, dots = 
     t.append(prefix);
     t.append(document.createTextNode(text));
   } else if (type === 'mention' && text.includes('@')) {
-    // highlight the first @token
+    // the first @name gets a colour
     const i = text.indexOf('@');
     const end = text.indexOf(' ', i);
     const stop = end === -1 ? text.length : end;
@@ -203,42 +166,37 @@ export function createExcerpt({ type = 'text', text = '', sender = null, dots = 
     m.textContent = text.slice(i, stop);
     t.append(m, document.createTextNode(text.slice(stop)));
   } else {
-    t.append(document.createTextNode(text));   // ★ S8 (#1236): append, not textContent — keeps the reply prefix
+    t.append(document.createTextNode(text));   // added and not replaced: the hidden word stays
   }
   el.append(t);
   return el;
 }
 
-/* —— chat list row (§1, §6) —— */
+/* ——— the row ——— */
 export function createChatItem({
   name, address = '', avatar = null, online = false,
   timestamp, status = null, pinned = false,
   unread = 0, mention = false, muted = false,
-  reaction = false,   // ★ #1148 (4): the reaction heart (home.html addChat 13th arg)
+  reaction = false,   // the heart
   excerpt = { type: 'text', text: '' },
-  // N1 (#364): rows carry `type` ('group' | '1to1'; home.html CH1 kind) — it was
-  // silently dropped before. Groups/bots now wear the group-glyph avatar.
+  // 'group' | '1to1': a group has the glyph of a group.
   type = '',
-  agent = false, agentOffline = false,   // an agent chat: the mark in the place of the dot; the label "Offline" while it is not online
+  agent = false, agentOffline = false,   // the mark of an agent in place of the dot, and the word "Offline" while it is away
   selected = false, onClick, strings = getStrings(),
 } = {}) {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = 'c-chatlist-item';
-  /* ★ #587: the row carries its address. renderChatsList rebuilds every row on every
-     flush, so anything that captured a row element before an await — the long-press
-     timer is the case that bit us — needs a way to find the REPLACEMENT. */
+  /* The address on the row: the list is built again at any time, and whoever held a row finds the new one by it. */
   if (address) el.dataset.address = String(address);
   if (unread > 0 || mention) el.dataset.unread = '';
-  if (muted) el.dataset.muted = '';   // ★ #1088: the unread time stays grey on a muted row (like its grey badge)
-  // N56 (#376 loop C-4): the wash hook rides the COMPONENT, so direct consumers
-  // (desktop.html demo — the surface the wash dial is judged on) render it too;
-  // renderChatsList's shell marker stays as a harmless duplicate.
+  if (muted) el.dataset.muted = '';   // the time of a muted chat stays grey
+  // for the colour of a pinned row
   if (pinned) el.dataset.pinned = '';
-  // 'true' = selected list row (vs 'page' on bottomnav — a nav destination)
+  // 'true' for a chosen row; 'page' is for the navigation
   if (selected) el.setAttribute('aria-current', 'true');
 
-  // a name wins (realNick); without one the row shows its address cut in the middle, never in full
+  // A name, else the address with its middle left out.
   const nick = realNick(name, address);
   const displayName = nick || (address ? truncateAddressMiddle(address) : (name || ''));
 
@@ -250,13 +208,13 @@ export function createChatItem({
   nameEl.className = 'c-chatlist-item__name';
   nameEl.textContent = displayName;
   const line = createExcerpt({ ...excerpt, strings });
-  const typing = !!excerpt && (excerpt.type === 'typing' || excerpt.type === 'working');   // a contact that types or works is not offline
+  const typing = !!excerpt && (excerpt.type === 'typing' || excerpt.type === 'working');   // who types is not offline
   if (agent && agentOffline && !online && !typing) {
     const off = document.createElement('span');
     off.className = 'c-agent-offline';
     off.textContent = strings.agentOffline || 'Offline';
     line.classList.add('c-agent-line');
-    line.prepend(off, document.createTextNode(' '));   // the space parts the words in the two-line flow and in the spoken name
+    line.prepend(off, document.createTextNode(' '));   // a blank between the two words, also for a screen reader
   }
   content.append(nameEl, line);
   el.append(content);
@@ -268,7 +226,7 @@ export function createChatItem({
   const statusEl = createStatusIcon(status);
   if (statusEl) row1.append(statusEl);
   if (pinned) row1.append(icon('pin', { size: 16 }));
-  if (timestamp) {                                   // 0 / NaN / undefined → no time (0 is an "unset" sentinel, not 1970)
+  if (timestamp) {                                   // 0 or no number: no time
     const time = document.createElement('span');
     time.className = 'c-chatlist-item__time';
     time.textContent = formatChatTimestamp(timestamp, strings);
@@ -289,32 +247,24 @@ export function createChatItem({
   return el;
 }
 
-/** Refresh all rendered timestamps (call from startTimestampTicker);
- *  pass the same `strings` the rows were built with. */
+/** Writes all times of the rows anew, with the `strings` of the rows. */
 export function refreshTimestamps(rootEl, strings = getStrings()) {
   for (const t of rootEl.querySelectorAll('.c-chatlist-item__time[data-ts], .c-contact-request__time[data-ts]')) {
     t.textContent = formatChatTimestamp(Number(t.dataset.ts), strings);
   }
 }
 
-/* ★ #1171 — HOVER ACROSS A LIVE ROW REPLACE (Damir, Windows video 2026-10-04: a hovered chats row FLASHED,
- * ~230 ms, cursor still). A live update (presence / reaction / typing / receipt) REPLACES the row node
- * (patchChatRows, and the full render's `textContent = ''`), the hover is pure CSS `:hover`, and a NEW node is
- * not `:hover` until WebView2 re-hit-tests (the next mouse move, or its own delayed re-check). So the list
- * remembers which row the mouse is on (pointerover/pointerout, delegated, mouse/pen only — jsdom's
- * matches(':hover') is always false, the pin drives these events), and a row rebuilt under that key is born
- * with `data-hover`, which the row CSS paints exactly like `:hover` (same @media (hover: hover) guard). The
- * mark leaves on the row's pointerleave, on any pointermove/pointerover off that row, and when the pointer
- * leaves the list. Keyboard focus on a replaced row moves to its replacement (it fell to <body> before).
- * Shared by the chats list, the contacts picker and the wallet tx list (each passes its row selector + key).
- * Row-local state only: no storage, no bridge, no peer data in the DOM beyond the key the row already wears. */
-const rowHoverLists = new WeakMap();   // listEl → { sel, keyOf, key }
+/* The hover of a row that is replaced. A new element has no :hover until the mouse moves, so the row would flash at
+ * each change. The list remembers which row the mouse is on (trackRowHover), and a new row with the same key starts
+ * with `data-hover`, which the stylesheet paints like :hover. The mark goes when the mouse is somewhere else. The
+ * focus goes over to the new row as well. For the chats, the contacts and the transactions. */
+const rowHoverLists = new WeakMap();   // list → { sel, keyOf, key }
 
 function rowHoverClear(listEl, keep) {
   for (const r of listEl.querySelectorAll('[data-hover]')) if (r !== keep) r.removeAttribute('data-hover');
 }
 
-/** Install the (idempotent) hover tracker on a list. `sel` = the hoverable row element, `keyOf(row)` = its key. */
+/** Starts it for a list; `sel` = the row, `keyOf(row)` = its key. It can be called more than once. */
 export function trackRowHover(listEl, sel, keyOf) {
   const had = rowHoverLists.get(listEl);
   if (had) { had.sel = sel; had.keyOf = keyOf; return had; }
@@ -325,17 +275,17 @@ export function trackRowHover(listEl, sel, keyOf) {
     return r && listEl.contains(r) ? r : null;
   };
   const onOver = (e) => {
-    if (e.pointerType === 'touch') return;             // a tap is not a hover (and leaves no pointerout on some engines)
+    if (e.pointerType === 'touch') return;             // a tap is no hover
     const r = rowOf(e.target);
     st.key = r ? (st.keyOf(r) || null) : null;
-    rowHoverClear(listEl, r);                          // the pointer is on ANOTHER row (or none): a carried mark is stale
+    rowHoverClear(listEl, r);                          // the mouse is on another row: an old mark goes
   };
   listEl.addEventListener('pointerover', onOver);
   listEl.addEventListener('pointermove', onOver);
   listEl.addEventListener('pointerout', (e) => {
     if (e.pointerType === 'touch') return;
     const to = e.relatedTarget;
-    if (to && listEl.contains(to)) return;             // row → row is settled by the next pointerover
+    if (to && listEl.contains(to)) return;             // from row to row: the next event tells
     st.key = null;
     rowHoverClear(listEl, null);
   });
@@ -343,15 +293,14 @@ export function trackRowHover(listEl, sel, keyOf) {
   return st;
 }
 
-/** ★ DT-1 A (#46 r2 m-2): forget the hovered row — an action that MOVES the row the pointer is on (the bar's pin re-sorts the
- *  list) must not carry the hover to the row's new slot (the pointer is not there; WebView2 re-hit-tests the slot it is on). */
+/** Forgets the hover: for an action that moves the row away from the mouse. */
 export function clearRowHover(listEl) {
   const st = rowHoverLists.get(listEl);
   if (st) st.key = null;
   rowHoverClear(listEl, null);
 }
 
-/** Before a row is replaced (or the list cleared): which row keys are hovered / focused now. */
+/** Before rows are replaced: which ones have the hover and the focus. */
 export function snapRowHover(listEl, oldRows) {
   const st = rowHoverLists.get(listEl);
   if (!st) return null;
@@ -364,15 +313,15 @@ export function snapRowHover(listEl, oldRows) {
     const k = st.keyOf(row);
     if (!k) continue;
     let on = false;
-    try { on = row.matches(':hover'); } catch (e) { /* engine without :hover matching */ }
+    try { on = row.matches(':hover'); } catch (e) { /* no :hover in this engine */ }
     if (!hover && (on || row.hasAttribute('data-hover'))) hover = k;
-    /* ★ DT-1 A: a WRAPPER row (the desktop .c-chatlist-row, not focusable itself) holds the focus when a child has it */
+    /* a row with buttons around it has the focus when a part of it has it */
     if (ae && (ae === row || (row.tabIndex < 0 && row.contains(ae)))) focus = k;
   }
   return { hover, focus };
 }
 
-/** Mark a freshly built row (call BEFORE it is attached, so its first style is already the hover paint). */
+/** For a new row, BEFORE it goes into the page, so that its first picture has the hover. */
 export function carryRowHover(listEl, node, snap) {
   const st = rowHoverLists.get(listEl);
   if (!st || !snap || !snap.hover || !node) return;
@@ -382,19 +331,19 @@ export function carryRowHover(listEl, node, snap) {
   row.addEventListener('pointerleave', () => row.removeAttribute('data-hover'), { once: true });
 }
 
-/** After the replace: hand keyboard focus to the replacement of the row that had it (focus fell to <body>). */
+/** After the replacement: the focus goes to the new row. */
 export function restoreRowFocus(listEl, snap) {
   const st = rowHoverLists.get(listEl);
   if (!st || !snap || !snap.focus) return;
-  /* #46 r1 m1: a document WITHOUT focus (desktop: the user types in the chat pane's own WebView2) never takes it back */
+  /* A page without the focus never takes it: on a desktop the user types in the chat pane. */
   try { if (typeof document.hasFocus === 'function' && !document.hasFocus()) return; } catch (e) { return; }
   const ae = document.activeElement;
-  if (ae && ae !== document.body && ae.isConnected) return;   // focus already went somewhere on purpose
+  if (ae && ae !== document.body && ae.isConnected) return;   // the focus went somewhere else
   for (const row of listEl.querySelectorAll(st.sel)) {
     if (st.keyOf(row) === snap.focus) {
-      /* ★ DT-1 A: a wrapper row hands the focus to its own focusable row button (the action buttons are tabIndex -1) */
+      /* the row's own button, not one of the actions */
       const target = row.tabIndex >= 0 ? row : (row.querySelector('button:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])') || row);
-      try { target.focus({ preventScroll: true }); } catch (e) { /* detached */ }
+      try { target.focus({ preventScroll: true }); } catch (e) { /* not in the page */ }
       return;
     }
   }

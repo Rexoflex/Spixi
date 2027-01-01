@@ -9383,6 +9383,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     });
   }
 
+  /* a payment that completes while the chat is open draws its check once; history never does */
+  function noteCompleted(rec, before) {
+    if (before !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;
+  }
   /* ★ #1009 (10a): the live-completion flag is ONE-SHOT — the first render after the flip
    * draws the check; any later re-render (a reaction, a scroll re-flush) shows it static. */
   function takeCelebrate(rec) {
@@ -12461,6 +12465,15 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     return true;
   }
 
+  /* a new or changed row goes to the log: a row of an older page leaves the typing pill alone; an arrival is counted before the log is drawn */
+  function landRow(existing, rec) {
+    model.set(rec.id, rec);
+    orderInsert(rec.id);
+    if (!prependBatch) hideTyping();
+    noteArrival(existing, rec);
+    renderLog();
+  }
+
   /* CREATE a file transfer row (legacy addFile). Keyed by message id like text
    * rows; fileIndex maps the transfer's fileid → this id so updateFile finds it. */
   function upsertFile(id, ts, dir, fileid, name, fstate, progress, extra) {
@@ -12507,11 +12520,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (!existing) claimHeldThumb(rec);   // ★ #1166 R3-N2: a preview that landed before this row
     noteLiveVoice(existing, rec);   // ★ #46 r1 (S8 picks M-2): a voice FILE that arrived live
     if (!existing && !rec.fromLoad && !prependBatch) { noteAlbum(rec); if (rec.group) { rec.cameAt = Date.now(); setTimeout(() => paintAlbum(id), ACCEPT_GUARD_MS + 50); } }
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* CREATE an app invite/session row (legacy addAppRequest). Static once added
@@ -12532,11 +12541,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (extra.senderNick !== undefined) rec.senderNick = extra.senderNick || '';
       if (extra.senderAddress !== undefined) rec.senderAddress = extra.senderAddress || '';
     }
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* CREATE/UPSERT a payment card (legacy addPaymentRequest). extra carries the
@@ -12560,11 +12565,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (extra.senderNick !== undefined) rec.senderNick = extra.senderNick || '';
       if (extra.senderAddress !== undefined) rec.senderAddress = extra.senderAddress || '';
     }
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* CREATE a call event row (legacy addCall). missed = the bridge `declined`
@@ -12586,11 +12587,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (declinedLocal !== undefined) rec.declinedLocal = !!declinedLocal;
     rec.active = !!active;   // ★ C4: re-pushed false when the call ends (endVoIPSession → insertMessage)
     rec.declinedRemote = !!declinedRemote;   // ★ #1080 F11: the peer declined (the caller's card)
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* Q4-③ (#270): the Batch-A call-ui glue is GONE — calls (ring + bar) present
@@ -13646,7 +13643,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         const v = txView(cardsOf(txid));   // C# says "pending" with each answer: the state of the payment that this card hides stays
         if (rec.pstatus === 'pending' && v.told.includes(rec) && v.hidden.some((p) => p.pstatus === 'completed')) rec.pstatus = 'completed';
       }
-      if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009: a LIVE completion draws its check once
+      noteCompleted(rec, prevStatus);
       rec.enableView = asBool(enableView);
       renderLog();
     },
@@ -13659,7 +13656,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       for (const rec of cards) {
         const prevStatus = rec.pstatus;
         rec.pstatus = paymentStatusFrom(statusEnum, statusIcon);
-        if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009
+        noteCompleted(rec, prevStatus);
       }
       renderLog();
     },

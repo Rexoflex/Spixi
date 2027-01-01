@@ -13203,7 +13203,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
   ok(/setScrollLatestCount,/.test(chatSrc),
     'N53: setScrollLatestCount joins the chat destructure (shipped in #74, never fed until now)');
   for (const [label, txt] of [['source', chatNc], ['built', nc(chatBuilt)]]) {
-    ok((txt.match(/noteArrival\(existing, rec\);/g) || []).length === 5,
+    ok((txt.match(/noteArrival\(existing, rec\);/g) || []).length === 2 && (txt.match(/landRow\(existing, rec\);/g) || []).length === 4,
       '★ N53 (' + label + '): ALL FIVE upserts (text/file/app/payment/call) count an arrival — a partial wiring would badge texts but not the payment that scrolled past you');
   }
   ok(/function noteArrival\(existing, rec\) \{\s*if \(existing \|\| bursting\) return;\s*if \(performance\.now\(\) >= enterQuietUntil\) sayArrival\(rec\);\s*if \(Date\.now\(\) < stlFlushQuietUntil\) return;\s*if \(rec && rec\.direction === 'sent'\) return;\s*if \(rec && rec\.kind === 'call' && !rec\.direction\) return;\s*if \(nearBottom\(\) && !heldReplyRow\(\)\) return;\s*setStlUnread\(stlUnread \+ 1\);\s*\}/.test(chatNc),
@@ -37982,7 +37982,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
        && /setMessageStatus\(row, rec\.status, window\.SL \|\| \{\}, \{ animate: !bursting && !loadPhase \}\)/.test(stripCode(rdP('src/shells/chat.html'))),
       '★★ #1010 → B10: a LIVE tick change fades in (300ms from the motion token, symmetric curve); an unchanged or history status never animates; the shell asks only outside the load burst; reduced motion = none');
     const ch = stripCode(rdP('src/shells/chat.html'));
-    const flips = (ch.match(/if \(prevStatus !== 'completed' && rec\.pstatus === 'completed' && !bursting && !loadPhase\) rec\.celebrate = true;/g) || []).length;
+    const flips = /if \(before !== 'completed' && rec\.pstatus === 'completed' && !bursting && !loadPhase\) rec\.celebrate = true;/.test(ch) ? (ch.match(/noteCompleted\(rec, prevStatus\);/g) || []).length : 0;
     ok(flips === 2 && /function takeCelebrate\(rec\) \{\s*if \(!rec\.celebrate\) return false;\s*rec\.celebrate = false;\s*return true;\s*\}/.test(ch)
        && /celebrate: takeCelebrate\(rec\),/.test(ch),
       '★★ #1009: BOTH live status updaters flag a completion only outside the load burst, and the flag is ONE-SHOT (the next render shows the check static)');

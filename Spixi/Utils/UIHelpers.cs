@@ -3,6 +3,7 @@ using IXICore.Meta;
 using IXICore.Streaming;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
+using Spixi;
 using SPIXI.Meta;
 using System;
 using System.Collections.Generic;

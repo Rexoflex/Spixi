@@ -213,9 +213,7 @@ namespace SPIXI
                     return (PickAppOutcome.Cancelled, null);   // the picker was dismissed
                 }
 
-                var stream = fileData.stream;
-                _data = new byte[stream.Length];
-                stream.Read(_data, 0, (int)stream.Length);
+                _data = AuditRules.readAll(fileData.stream);
                 name = fileData.name;
             }
             catch (Exception ex)

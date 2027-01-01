@@ -244,7 +244,7 @@ export default async function (h) {
   const askWin = span(win, 'public static async Task<bool> askAsync(').text;
   const DIALOG_NON = /Task<bool>\? dialog = [^;]*;/;
   /* today's SConfirm.cs (efcde241), comment-stripped and whitespace-normalised */
-  const TODAY_SHA = 'b2dcbdaf146862071da9e41cc7b02dc6260fbcfba393c3b0065bd25ae85ee16f';   // re-based by revfix8: the owner parameter of the leave text
+  const TODAY_SHA = 'efc24afe83cf3e227067b6bc38e17c6b560cf504b339c5b90ad60cb1574b9475';   /* re-based after its diff: textsFor asks MemberNameRule.shown for the name */   // re-based by revfix8: the owner parameter of the leave text
   const names = ['ConfirmSafeDefault', 'showSafeDefaultConfirm', 'winXamlRoot', 'winDialogStyle', 'ContentDialog', 'FixB1Rules.confirmIsOk'];
   const walk = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) =>
     e.name === 'obj' || e.name === 'bin' ? [] : e.isDirectory() ? walk(d + '/' + e.name) : (e.name.endsWith('.cs') ? [d + '/' + e.name] : []));
@@ -294,7 +294,7 @@ export default async function (h) {
     + (wh.same ? '' : ' ' + JSON.stringify({ diffAt, win: winAsBase.slice(Math.max(0, diffAt - 60), diffAt + 100), non: nonN.slice(Math.max(0, diffAt - 60), diffAt + 100) })));
 
   /* ── FILE (★ #46 r2, R2-1): the WHOLE file, by SHA-256 ── */
-  const FILE_FROZEN = '81ad30d783d088e3e61fbf1a8516f8279e3b44035a1eebdef22a3f5845566480';   // re-based by revfix8 after its diff: the owner parameter of the leave text   // ★ re-based by fixb2 #46 r1 (comment path; was 63bd4339fc2c…) · before it: re-based by fixb2 item 3 (Q-1 scroll; was 3bff64ba18a6…, fixb2 item 4 before it: was 5afccab598ef…; fixb2 item 3 before it: was b9b4d3b127a8…)   // re-based by clean6: comments only (token-equal says EQUAL)
+  const FILE_FROZEN = 'e98515ae1622e2bb6223e6e21f12dae5fe5b4bef8a61f26206fd4afe643d4ae7';   /* re-based after its diff: textsFor asks MemberNameRule.shown for the name */   // re-based by revfix8 after its diff: the owner parameter of the leave text   // ★ re-based by fixb2 #46 r1 (comment path; was 63bd4339fc2c…) · before it: re-based by fixb2 item 3 (Q-1 scroll; was 3bff64ba18a6…, fixb2 item 4 before it: was 5afccab598ef…; fixb2 item 3 before it: was b9b4d3b127a8…)   // re-based by clean6: comments only (token-equal says EQUAL)
   const hashFile = (f) => createHash('sha256').update(readBytes(join(root, f))).digest('hex');   // ★ #46 r4: the EXACT bytes (no CRLF read as LF; a BOM or any line end counts)
   const fileGot = hashFile(SC_F);
   ok(fileGot === FILE_FROZEN,

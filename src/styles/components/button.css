@@ -1,6 +1,5 @@
-/* c-button — mirrors Figma button/{32,44,56}/{default,destructive}, type=fill|tonal|outline|text.
-   Taxonomy: data-attributes mirror Figma names (DECISIONS.md #16).
-   Semantic tokens only — no primitives/keys. Width: hug by default, data-width="full" fills. */
+/* c-button: the sizes 32, 44 and 56, the types fill, tonal, outline and text, the intents default and
+   destructive, all as data attributes. As wide as its label; data-width="full" fills the row. */
 
 .c-button {
   /* intent-switched private palette (default = action) */
@@ -10,10 +9,9 @@
   --_tonal: var(--surface-action-tonal-default);
   --_tonal-hover: var(--surface-action-tonal-hover);
   --_tonal-pressed: var(--surface-action-tonal-pressed);
-  /* ★ #1052: the TONAL BUTTON's own palette (its surface + ink), AA in every state for the DEFAULT intent.
-     --_tonal above stays the shared tonal surface, which the outline/text :active states also paint.
-     ⚠ The destructive intent maps --_tb* to its existing tonal pair, which is NOT AA on hover/pressed
-     (no destructive tonal button exists today) — give it its own pair before using one. */
+  /* The tonal button has a fill and an ink of its own; --_tonal above is also what outline and text buttons
+     show while pressed. The destructive intent maps these to a pair that is not readable enough on hover and
+     press: give it its own pair before the first destructive tonal button. */
   --_tb: var(--surface-button-tonal-default);
   --_tb-hover: var(--surface-button-tonal-hover);
   --_tb-pressed: var(--surface-button-tonal-pressed);
@@ -22,12 +20,8 @@
   --_ink-hover: var(--text-action-hover);
   --_ink-pressed: var(--text-action-pressed);
   --_outline: var(--outline-action-default);
-  /* ★ #46 r2 C1: the ink that rides ON --_fill, intent-switched like every other member of
-     this private palette. It used to be --text-neutral-on-action hard-coded at the
-     [data-type="fill"] rule, which was right for the default intent and wrong for
-     destructive: in dark --surface-destructive-default WAS --error-300 #f49c92 (before #1018 made
-     it --error-600, white ink 6.36:1) and the white label measured 2.01:1 — the worst reading anywhere in the #46 audit, and the one row
-     the census missed. Default intent is unchanged at 6.68:1 on #3050bd (Damir, Session K). */
+  /* The ink on --_fill. It changes with the intent, because the white of the action blue does not fit every
+     fill. */
   --_on-fill: var(--text-neutral-on-action);
 
   display: inline-flex;
@@ -44,10 +38,8 @@
   -webkit-tap-highlight-color: transparent;
   text-decoration: none;
   white-space: nowrap;
-  /* `transform` is the #343 press release (base.css sets data-pressed="control" →
-     scale(0.97); this animates the way back). It lives HERE, not in base.css: a
-     base.css rule strong enough to win would REPLACE this whole shorthand — that is
-     the #346 clobber that killed the morph width below. */
+  /* `transform` is the end of a press (base.css). It stands here, because a rule in base.css that wins would
+     replace this whole shorthand. */
   transition: background-color var(--duration-200) var(--easing-standard),
               color var(--duration-200) var(--easing-standard),
               border-color var(--duration-200) var(--easing-standard),
@@ -65,11 +57,7 @@
 }
 
 .c-button[data-intent="destructive"] {
-  /* ★ #46 r2 C1: dark #131415 on --error-300 #f49c92 = 8.80:1 (was #f9fafb at 2.01:1);
-     light #f9fafb on --error-600 #b12525 = 6.36:1, unchanged. State steps hold on the same
-     ink: dark hover #f1786e 6.72:1 / pressed #e34540 4.56:1.
-     Reversal: delete the --_on-fill declaration below and the destructive fill falls back
-     to the base palette (--text-neutral-on-action), i.e. back to 2.01:1 in dark. */
+  /* White on red: 6.36:1 in light, 7.26:1 in dark. */
   --_on-fill: var(--text-neutral-on-destructive);
   --_fill: var(--surface-destructive-default);
   --_fill-hover: var(--surface-destructive-hover);
@@ -92,7 +80,7 @@
 .c-button[data-size="44"] { height: 44px; padding-inline: var(--spacing-20); font-size: var(--font-size-label-sm); }
 .c-button[data-size="32"] { height: 32px; padding-inline: var(--spacing-12); font-size: var(--font-size-label-sm); }
 
-/* width behavior (instance-level, not a variant — DECISIONS.md #12) */
+/* The width is a choice of the place and not a variant. */
 .c-button[data-width="full"] { display: flex; width: 100%; }
 
 /* types */
@@ -108,7 +96,7 @@
 
 .c-button[data-type="text"] { background: transparent; color: var(--_ink); }
 
-/* hover guarded per DECISIONS #43 (no sticky hover on touch WebViews) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-button[data-type="fill"]:hover { background: var(--_fill-hover); }
   .c-button[data-type="tonal"]:hover { background: var(--_tb-hover); }
@@ -122,8 +110,7 @@
 .c-button[data-type="outline"]:active { color: var(--_ink-pressed); border-color: var(--_ink-pressed); background: var(--_tonal); }
 .c-button[data-type="text"]:active { color: var(--_ink-pressed); background: var(--_tonal); }
 
-/* disabled — loading buttons are ALSO disabled now (audit r2: keyboard could
-   re-fire a processing Pay) but must keep their type surface, not the grey */
+/* A loading button is disabled too, so that a key cannot send twice, but it keeps its colours. */
 .c-button:disabled { cursor: not-allowed; }
 .c-button:disabled:not([data-loading])[data-type="fill"],
 .c-button:disabled:not([data-loading])[data-type="tonal"] { background: var(--surface-action-disabled); color: var(--text-neutral-on-disabled); }
@@ -146,12 +133,11 @@
   .c-button__spinner { animation-duration: 1600ms; } /* keep visible motion, slower */
 }
 
-/* success morph (DECISIONS.md #29) — overrides any type while active */
+/* The change to "done" covers every type while it is shown. */
 .c-button[data-success] {
   background: var(--surface-success) !important;
-  /* ★ #46 r2 C1: the morph fill is GREEN, never the action blue — in dark --success-300
-     #91c69b took the on-action white at 1.87:1. --text-neutral-on-success = 9.45:1 dark /
-     5.98:1 light. The !important is the morph overriding any intent, and stays. */
+  /* The ink for the green: 5.98:1 in light, 9.45:1 in dark; the white of the action fill is not readable on the
+     pale green of the dark theme. */
   color: var(--text-neutral-on-success) !important;
   border-color: transparent !important;
   pointer-events: none;

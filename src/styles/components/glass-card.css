@@ -1,5 +1,6 @@
-/* c-glass-card — the update notice + the hints (★ S11 A, #1262; glass-card.js). No outline: a blue / violet tint,
-   a top highlight, a soft low shadow (tokens.css region A). One entrance, then it holds; reduced motion = static. */
+/* c-glass-card: the hints and the notice of an update (glass-card.js). No outline: a tint from blue to violet,
+   a light at the top and a soft shadow. It comes in once and then stands still; under reduced motion it does
+   not move. */
 
 .c-glass-card {
   position: relative;
@@ -22,7 +23,7 @@
   from { opacity: 0; transform: translateY(var(--spacing-8)); }
   to { opacity: 1; transform: none; }
 }
-/* ★ S11 A2 (#1263, R2-m2): one entrance per card lifetime (glass-card.js holdEntrance) */
+/* One entrance in the life of a card (holdEntrance in glass-card.js). */
 .c-glass-card[data-held] { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .c-glass-card { animation: none; }
@@ -38,7 +39,7 @@
   height: 44px;
   border-radius: var(--radius-12);
   background: linear-gradient(160deg, var(--glass-card-icon-from) 0%, var(--glass-card-icon-to) 100%);
-  color: var(--glass-card-icon-ink);   /* ★ S11 A2 (#1263): its own ink (not the action fill) */
+  color: var(--glass-card-icon-ink);   /* an ink of its own, not the action fill */
   box-shadow: 0 6px 14px -6px var(--glass-card-art-glow);
 }
 /* the hint's small art: the tip's glyph on a blue → violet tile, with a soft glow under it */
@@ -51,7 +52,7 @@
   margin-top: var(--spacing-4);
   border-radius: var(--radius-16);
   background: linear-gradient(150deg, var(--glass-card-art-from) 0%, var(--glass-card-art-to) 100%);
-  color: var(--glass-card-art-ink);    /* ★ S11 A2 (#1263): its own ink (not the action fill) */
+  color: var(--glass-card-art-ink);    /* an ink of its own, not the action fill */
   box-shadow: 0 8px 18px -8px var(--glass-card-art-glow);
 }
 
@@ -119,7 +120,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .c-glass-card[data-variant="update"] .c-glass-card__close { align-self: flex-start; }
-/* hover guarded per #43 (AND-18 pointer: fine) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-glass-card__link:hover { color: var(--text-link-hover); }
   .c-glass-card__close:hover { background: var(--surface-interactive-hover); }
@@ -127,7 +128,7 @@
 .c-glass-card__close:active { background: var(--surface-interactive-pressed); }
 
 /* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* sanctioned-block: the fixed colours of the card's art */
 /* ── the hint cards: the same glass, the family tile, three lines ── */
 .c-glass-card:not([data-variant="update"]) {
   padding: 14px var(--spacing-4) 14px 14px;
@@ -254,7 +255,7 @@
 .c-glass-card[data-variant="update"] .c-glass-card__close svg { width: 18px; height: 18px; }
 .c-glass-card[data-variant="update"] .c-glass-card__close:focus-visible,
 .c-glass-card[data-variant="update"] .c-glass-card__link:focus-visible { outline-color: var(--glass-card-on); }
-/* hover guarded per #43 (AND-18 pointer: fine) */
+/* Only a real pointer hovers; on touch the hover would stick. */
 @media (hover: hover) and (pointer: fine) {
   .c-glass-card[data-variant="update"] .c-glass-card__link:hover svg { transform: translateX(2px); }
   .c-glass-card[data-variant="update"] .c-glass-card__close:hover { background: var(--glass-card-press); color: var(--glass-card-on); }

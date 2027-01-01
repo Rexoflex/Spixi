@@ -1,16 +1,8 @@
-/* c-launch — welcome carousel · create · restore · retry (★ N76 removed the
-   onboarding tail: the backup nudge moved to the first-asset trigger and the
-   join-community CTA to the chat-list empty state)
-   (docs/launch-spec.md, Phase 1 #5). Token surfaces throughout; ONLY the
-   welcome view is the #160 brand moment (fixed-dark pin + --gradient-lock —
-   interview #0②). Password fields reuse the c-lock__field grammar, so
-   lock-shell.css must be linked wherever this shell mounts. */
+/* c-launch: the welcome slides, create, restore and retry (docs/launch-spec.md). The password fields use the
+   c-lock__field rules, so lock-shell.css must be linked wherever this shell is used. */
 
-/* premium round 2 (Damir 2026-07-06): the WHOLE launch is ONE continuous
-   fixed-dark brand surface — the shell rides --gradient-launch and the JS pins
-   data-theme="dark" on the section (welcome→create→restore→retry feel like
-   one experience). The lock screen is the precedent: forms live on the gradient
-   with GLASS fields. Sheets mount on the host OUTSIDE the pin (themed pickers). */
+/* The whole launch is one dark surface: the gradient is on this element, and the script pins data-theme="dark"
+   on it, so the pages feel like one. Sheets are mounted outside of it and follow the theme. */
 .c-launch {
   display: flex;
   flex-direction: column;
@@ -18,9 +10,8 @@
   min-height: 0;
   background: var(--gradient-launch);
 }
-/* ★ Session H: a form view sliding over welcome (subscreen-slide.css) must carry the
-   launch ground itself — the gradient lives on .c-launch, and a transparent view would
-   show welcome through it for the length of the slide. */
+/* A page that slides over the welcome page must carry the ground itself: the gradient is on .c-launch, and
+   through a transparent page the welcome page would show during the slide. */
 .c-launch > .c-subslide { --subslide-ground: var(--gradient-launch); }
 /* form chrome dissolves into the gradient: transparent topbar, no hairline */
 .c-launch .c-topbar[data-variant="view"] {
@@ -36,12 +27,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* gradient inherited from .c-launch now (one continuous surface) */
+  /* the gradient comes from .c-launch */
   padding: var(--spacing-16) var(--spacing-24) var(--spacing-16);
-  /* #160b⑧ precedent: the gradient bleeds under the OS statusbar (LaunchPage
-     owns the whole screen) — content stays clear of the inset, paint doesn't.
-     Bottom: same for the home indicator (pinned CTAs + fine print stay clear). */
-  padding-top: max(var(--spacing-16), var(--safe-top, 0px));   /* ★ AND-7: the launch GRADIENT bleeds to y=0 */
+  /* The gradient goes under the status bar and the home bar; the padding keeps the content, the buttons and the
+     small print clear of them. */
+  padding-top: max(var(--spacing-16), var(--safe-top, 0px));   /* the gradient goes up under the status bar */
   padding-bottom: calc(var(--spacing-16) + var(--safe-bottom, 0px));
 }
 /* floating top controls: language pill + appearance (glass on the gradient) */
@@ -80,13 +70,10 @@
   padding: 0;
   color: var(--text-neutral-02);
 }
-/* ★ L15: an emoji glyph OR a PNG (flags.js decides per device), so the slot centres
-   whatever it is given rather than assuming a text baseline. */
+/* An emoji or a picture (flags.js decides), so it is centred and not put on a baseline. */
 .c-launch__pill-flag { display: flex; align-items: center; line-height: 1; }
 
-/* ★ ON-1 Part C (#1422, pill P2 — the SAME change on phone and desktop): 44 px tall with a
-   48 px hit area (the ::before reaches 2 px past every edge), a larger flag + label, and a
-   caption under it — a globe + the existing `language` key (8.84 : 1). */
+/* The language pill: 44px high with a hit area of 48px (::before), and a caption with a globe below it. */
 .c-launch__lang { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; max-width: 100%; }
 .c-launch__lang .c-launch__pill {
   position: relative;
@@ -98,7 +85,7 @@
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
-.c-launch__lang .c-launch__pill::before { content: ''; position: absolute; inset: -3px; border-radius: inherit; }   /* the hit area: ★ #46 r1 — inset is from the PADDING box (inside the 1 px border): 42 + 2 × 3 = 48 */
+.c-launch__lang .c-launch__pill::before { content: ''; position: absolute; inset: -3px; border-radius: inherit; }   /* the hit area: inset counts from inside the 1px border, so 42 + 2 × 3 = 48 */
 .c-launch__lang .c-launch__pill-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .c-launch__lang .c-launch__pill-flag { font-size: 20px; }
 .c-launch__lang .c-launch__pill-flag img,
@@ -116,15 +103,14 @@
 }
 .c-launch__lang-caption svg { flex: none; opacity: 0.9; }
 
-/* #160: bare glowing glyph, no disc chrome — the gradient's crown halo
-   (--gradient-launch layer 1) backs it, the drop-shadow tightens it */
+/* A bare mark with a glow, for a mark on the gradient. */
 .c-launch__logo {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--spacing-8) 0 0;
-  color: var(--icon-brand-logo, #ffffff);   /* sanctioned: the var() fallback = the token's own value on the fixed-dark artwork. ★ Session J: WHITE (Damir) — was var(--icon-accent), accent-300 on the dark-pinned subtree; tokens.css holds the reversal */
+  color: var(--icon-brand-logo, #ffffff);   /* sanctioned: the fallback equals the value of the token; white on art that is always dark */
   filter: drop-shadow(0 0 24px rgba(124, 88, 255, 0.55)); /* sanctioned: glow on the fixed gradient */
 }
 
@@ -157,20 +143,15 @@
   max-width: 280px;
 }
 .c-launch__illo svg { display: block; width: 100%; height: auto; }
-/* tour art — ★ S11 B (#1262): the inline illustration set (226-slot design; the svg keeps
-   its viewBox ratio under height:auto) — capped so title+copy+CTAs always fit */
+/* A drawing inside a slide. The welcome page does not use one: its scenes are one layer behind the text
+   (launch-shell.js). */
 .c-launch__illo-img {
   display: block;
-  /* ★ #46 r2 (M2, Damir 22:4x): THE ART IS THE FLEXIBLE PART. The legal line under the buttons
-     took 44–76 px from the carousel and the slide copy ran past its clip in 10 of 14 locales.
-     The art is square (viewBox 240 × 240): its HEIGHT is the measure and the width follows
-     (aspect-ratio), so flex-shrink scales it down whole on a short screen; the title and the
-     copy are flex: none and never give way. Under a floor the slide drops the art
-     (data-art-off, launch-shell.js fitArt). */
+  /* It is square, its height is the measure and the width follows, so flex-shrink makes it smaller as one. */
   flex: 0 1 auto;
   min-height: 0;
   height: min(58vw, 232px);         /* sanctioned: art measure on the 419px frame */
-  max-height: min(40vh, var(--launch-art-room, 40vh));   /* ★ #46 r3: ONE size per carousel — the smallest slide's room (fitArt) */
+  max-height: min(40vh, var(--launch-art-room, 40vh));   /* one size for all slides, when --launch-art-room is set (no page sets it now) */
   width: auto;
   max-width: 100%;
   aspect-ratio: 1 / 1;
@@ -180,27 +161,26 @@
 }
 .c-launch__slide[data-art-off] .c-launch__illo-img { display: none; }
 
-/* ★ S11 B (#1262): a slide that is not on screen HOLDS its entrance at frame 0 — so each
-   slide plays its one entrance when it first comes into view (go() clears aria-hidden),
-   not all four at boot behind the track. Reduced motion: illo.css drops the animation. */
+/* A drawing in a slide that is not on the screen holds its first frame, so that it plays when the slide comes
+   into view. */
 .c-launch__slide[aria-hidden="true"] .il * { animation-play-state: paused; }
 .c-launch__slide-title {
-  flex: none;                       /* ★ #46 r2: the text never gives way — the art does */
+  flex: none;                       /* the text never gives way, the drawing does */
   margin: 0;
   min-width: 0;
   color: var(--text-neutral-01);
-  font-family: var(--font-display);         /* #231 brand opt-in: launch is a brand moment (B1/#226 exception) */
-  font-size: var(--font-size-heading-sm);   /* #58: all titles heading-sm */
+  font-family: var(--font-display);         /* the launch is a brand moment, so the title has the display face */
+  font-size: var(--font-size-heading-sm);
   font-weight: var(--font-weight-semibold);
 }
 .c-launch__slide-copy {
-  flex: none;                       /* ★ #46 r2: the text never gives way — the art does */
+  flex: none;                       /* the text never gives way, the drawing does */
   margin: 0;
   min-width: 0;
   color: var(--text-neutral-02);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);   /* ★ S20G Q-2: 20 px (desktop token 18 px) — was the inherited body line height */
+  line-height: var(--line-height-body-sm);   /* 20px on phones, 18px on desktop */
 }
 
 .c-launch__dots {
@@ -243,8 +223,7 @@
   font-weight: var(--font-weight-semibold);
 }
 .c-launch__terms-h:first-child { margin-top: 0; }
-/* ★ #733: the full documents carry sub-sections (4.1 … 4.11) — one step down from the
-   section heading, same face; the section keeps body-md. */
+/* The headings of the sub-sections (4.1 …) are one step smaller than those of the sections. */
 .c-launch__terms-h--sub {
   margin-top: var(--spacing-12);
   font-size: var(--font-size-body-sm);
@@ -305,9 +284,8 @@
   flex-direction: column;
   gap: var(--spacing-12);
 }
-/* ★ S20G Q-3: a two-line safety net for the launch CTAs (button.css keeps every other button on one line): a label
-   too long for the 270 px box wraps, balanced, and the button GROWS (min-height) — the text never runs past the
-   outline. One line looks exactly as before (8 + 24 + 8 < 56 / 44). */
+/* A label that is too long for a launch button wraps to two lines and the button grows; it never runs over the
+   edge. With one line nothing changes. */
 .c-launch__ctas .c-button,
 .c-launch__footer .c-button[data-width="full"] {
   height: auto;
@@ -319,7 +297,7 @@
 }
 .c-launch__ctas .c-button__label,
 .c-launch__footer .c-button[data-width="full"] .c-button__label { min-width: 0; text-wrap: balance; overflow-wrap: break-word; }
-/* ★ #46 r1: the legal line under the welcome buttons — the tap above records consent */
+/* The legal line under the buttons: the tap above records the consent. */
 .c-launch__legal {
   flex: none;
   width: 100%;
@@ -340,13 +318,12 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-xs);
   line-height: var(--line-height-body-xs);
-  min-height: calc(var(--spacing-8) + var(--line-height-body-xs));   /* ★ #46 r3: the room is reserved before setVersion fills it */
+  min-height: calc(var(--spacing-8) + var(--line-height-body-xs));   /* keeps the room free until setVersion fills it */
   box-sizing: border-box;
   white-space: nowrap;
 }
 
-/* —— themed form views (create / restore / retry) — scroll-column rules
-   (#136①): body flexes+scrolls, chrome stays put —— */
+/* The form pages (create, restore, retry): the body scrolls, the bars stay. */
 .c-launch__view {
   flex: 1;
   min-height: 0;
@@ -360,8 +337,7 @@
   flex-direction: column;
   gap: var(--spacing-16);
   padding: var(--spacing-16) var(--spacing-24);
-  /* ★ #615: with the footer lifted, the body is what shrinks — so it must be able to
-     scroll to the field the keyboard still covers rather than clip it. */
+  /* When the footer is lifted, the body shrinks, so it must scroll to a field that the keyboard would cover. */
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -373,30 +349,19 @@
   padding: var(--spacing-16) var(--spacing-24) var(--spacing-24);
   /* commit CTA clears the iOS home indicator (edge-to-edge; env = 0 elsewhere) */
   padding-bottom: calc(var(--spacing-24) + var(--safe-bottom, 0px));
-  /* ★★ #615 (verdict §2 — SEVERITY 1): THE CTA RISES ABOVE THE KEYBOARD.
-     Create and Restore put their commit button in this footer, OUTSIDE the scroller,
-     and `html, body { height: 100%; overflow: hidden }` plus a WKWebView that does not
-     shrink for the keyboard meant the button sat underneath it and could not be
-     scrolled to. On the first screen a new user ever sees.
-     Same lever as the chat composer: the keyboard's overlap is published as
-     `--kb-inset` and the footer's own margin lifts it inside the fixed-height column;
-     `.c-launch__body` (flex 1, min-height 0) gives up the room and scrolls. The
-     document never resizes — the resize lever was falsified on device (#294).
-     The home-indicator pad is handed back while the keyboard covers that strip, so the
-     button does not float twice, and every term is inert at `--kb-inset: 0`.
-     ★ ON-1: the same footer / body pair on BOTH create steps and on restore. */
+  /* The footer with the button rises above the keyboard. It is outside the scroller, and on iOS the page does
+     not shrink, so the button would stand behind the keyboard and could not be reached. The margin lifts it by
+     --kb-inset, and the body gives up the room. The inset of the home bar goes, because the keyboard covers it.
+     With --kb-inset at 0 nothing changes. */
   margin-bottom: var(--kb-inset, 0px);
   padding-bottom: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
 }
-/* ★ ON-1 (#1420–#1422): the create / restore form look, the rings layer and the motion live in
-   launch-form.css — linked by the launch shell ALONE (settings.html links this file for the
-   legal sheet only and must not carry ~19 KB of launch form rules). */
+/* The look of the forms, the rings and the motion are in launch-form.css, which only the launch shell links.
+   settings.html links this file for the legal sheet and does not need them. */
 
-/* ★ #46 r2 → r5: a SHORT welcome (any platform — a short desktop window, a landscape phone,
-   the 320 × 568 class). Decided by MEASURE in launch-shell.js fitArt (the monotonic ladder
-   there), not by a height query: data-compact="1" = the logo gives way so the ART can stay;
-   "2" = the tightest welcome, no art, when even the text does not fit with the logo. LAST in
-   this file on purpose — it overrides the base rules above. Nothing is reworded. */
+/* A short welcome page. fitWelcome (launch-shell.js) measures it and sets data-compact; no height query. "1":
+   less air, so that the scene behind the text can stay. "2": the tightest page, without a scene, because even
+   the text would not fit. Must stay last in this file, because it changes the rules above. */
 .c-launch__welcome[data-compact] .c-launch__logo { display: none; }
 .c-launch__welcome[data-compact] .c-launch__dots { padding: 6px 0; }
 .c-launch__welcome[data-compact] .c-launch__top { padding-top: 0; }
@@ -411,5 +376,5 @@
 .c-launch__welcome[data-compact="2"] .c-launch__dots { padding: 2px 0; }
 .c-launch__welcome[data-compact="2"] .c-launch__slide { gap: var(--spacing-4); }
 .c-launch__welcome[data-compact="2"] .c-launch__carousel { max-width: 560px; }   /* a wide, short window (landscape phone) wraps the copy into fewer lines */
-.c-launch__welcome[data-compact="2"] .c-launch__ctas .c-button { min-height: 44px; }   /* ★ S20G Q-3: a floor, not a fixed height (the two-line net) */
+.c-launch__welcome[data-compact="2"] .c-launch__ctas .c-button { min-height: 44px; }   /* a minimum and not a fixed height, so that two lines fit */
 .c-launch__welcome[data-compact="2"] .c-launch__version { padding-top: var(--spacing-4); min-height: calc(var(--spacing-4) + var(--line-height-body-xs)); }

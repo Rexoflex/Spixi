@@ -101,8 +101,8 @@ namespace SPIXI.VoIP
             decoder = OpusCodecFactory.CreateDecoder(samples, channels);
         }
 
-        /** Runs before each factory call (decoder and encoder, every platform): with the switch on, the factory skips its
-         *  native opus probe and makes the managed codec, so no peer packet reaches a native library. */
+        /** Runs before each factory call (decoder and encoder, every platform): with the switch on, the factory does not look for a native opus
+         *  library and makes the managed codec. */
         internal static void useManagedOnly()
         {
             if (SmallFixFlags.OpusManagedOnly) OpusCodecFactory.AttemptToUseNativeLibrary = false;

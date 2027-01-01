@@ -1786,7 +1786,7 @@ outside the 100-message cache (`0e85a4b8` `TransferManager.cs:582`, today `:~707
 | appRequestAccept on Join (NEW wire, #1233) | Core's `sendAppRequestAccept` (pending, no server copy, no push) when the newest row of that app is an INCOMING invite, once per peer + session per run; in a GROUP it reaches every member (Core's group send), not only the inviter | ours, safe — tells the inviter (in a group: the members) I joined (the feature) |
 | `app_state = "Declined"` (NEW push value, #1233) | a fixed word in addAppRequest's existing state arg | ours, safe |
 | Peer `appRequestReject` RECEIVE (#1233, `StreamProcessor.markDeclinedByPeer`) | UNTRUSTED (any peer can send one): a 1:1 only (`friend.type == Normal`; a group reject is ignored); it can mark only MY OWN newest invite row of that session (`AppInviteRules.isMyInviteForSession`, csh) as "Declined" — one stored entry + a card re-push; no text, no id from the peer is shown | ours, safe — the worst case is a peer marking its own invite to it as declined |
-| `app_declines` (NEW app preference, #1233) | ONE C# preference string of `<peer address>\|<message id hex>` (cap 256), never a `spixi.*` WebView key; wiped with the account, all history, and per contact on remove / delete-history / re-add (`SAppDeclines.clear(peer)` beside every per-contact `SReactionFlags.clear`, #46 r4 MINOR-3, csh + cs-wiring A4); replaces the shell's localStorage `spixi.app.declined.<peer>` | ours, safe — same class as `reaction_flags` |
+| `app_declines` (NEW app preference, #1233; since #3494 in the local-only file, P187) | ONE C# preference string of `<peer address>\|<message id hex>` (cap 256), never a `spixi.*` WebView key; wiped with the account, all history, and per contact on remove / delete-history / re-add (`SAppDeclines.clear(peer)` beside every per-contact `SReactionFlags.clear`, #46 r4 MINOR-3, csh + cs-wiring A4); replaces the shell's localStorage `spixi.app.declined.<peer>` | ours, safe — same class as `reaction_flags` |
 | `ixian:readReceipts:on\|off` · `ixian:typingIndicators:on\|off` · `ixian:hideOnline:on\|off` (NEW 🟡 verbs, #1234) + caps `readReceipts,typing,hideOnline` + echoes `setReadReceipts` / `setTypingIndicators` / `setHideOnline` | exact prefixes; "on" or not-"on"; stored then the STORED value echoed (the photoPreviews grammar) | ours, safe |
 | `privacyReadReceipts` · `privacyTypingIndicators` · `privacyHideOnline` (NEW app preferences, #1234) | three fixed keys, plain bools, no address, no content | ours, safe |
 | Read receipts / typing OFF (#1234) | LESS leaves the device (no msgRead, no typing); reciprocal: nothing read / typing is shown | ours, safe — reduces exposure |
@@ -3332,5 +3332,78 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The joined tree | each batch with code has its own section above; the join adds no line of C# code, and five page files lost one CSS class or rule | **ours, safe:** `gate-diff` over the whole branch: 9 items, each has its row |
 | The photo in full screen (`bub2`) beside "read only when seen" (`revfix6`) and the app lock | the view stands in the page of the chat; no new page, no new push for it | **ours, safe:** read; the rule of the chat page holds for it as before |
 | The stores that go with the account | the marks of `avatarheal` are in the local store that Delete account empties; the two new switches are preferences; of `bub2` the copies for the share window stand in the cache folder that Delete account empties, and the photos in the gallery or in a folder are the user's own copies | **ours, safe:** each one is emptied by Delete account |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session clean11 (`clean11`, #3481–#3482) — comments of `Platforms/`, `Spixi-PushService/` and twelve shared files; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| 57 C# files: comments only | none: no code token changed (`quality/token-equal.mjs`: `RESULT EQUAL`; the two files of the iPhone extension by their token lists) | **ours, safe** |
+| `RestoreMoves.cs`: the lines with `Directory.Delete` (`apply`) and `Directory.CreateDirectory` (`keepPrevious`) | none: only the comment at the end of the two lines is new; the calls, their paths and their order are those of before | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session revfix15 (`revfix15`, #3491–#3494) — the keys under the lock, Delete account, the notices, three small rules (P187)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The keys under a lock on Windows | none. Two events of the MAUI window are heard (`Activated`, `ModalPopped`), for the keys only | **ours, safe:** no unlock, no lock and no read state hangs on them (pin k2) |
+| Delete account empties three folders more | file operations: deletes (`WipeRest.empty`: `FileSystemInfo.Delete`) of the entries of `Chats`, `Voice`, `AppsStorage` below `Config.spixiUserFolder`; the names are constants, no name from a page or a peer; one log line with the type of an exception | **ours, safe:** csh `the_three_folders_are_emptied_and_nothing_beside_them`; no link is followed |
+| Delete account pauses the two client managers | no new network use; two log lines with the type of an exception | **ours, safe:** `pins-revfix15/wipe-net-run.mjs`, pin w3 |
+| The rows of the iPhone's notification centre | reads `custom.a.fa` of a delivered row: the address of the writer, never logged, never sent on | **ours, safe:** it only decides if a row goes; pins n1, n2 |
+| The names in a group that hides its members | none; a name with the shape of an address is not shown | **ours, safe:** less is shown |
+| `app_declines` | moves from the app preferences into `localonly.json`, which no system backup takes | **ours, safe:** wiped as before (`SAppDeclines.clearAll`), and the older preference goes too |
+| The message that declines a call | none new: `SAgentWork.hold` as for a typed text (P178) | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **−1** · values in `localonly.json` **+1** · log lines **+3** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (deletes in three folders) · switches **+0**
+
+## Session walkfix13 (`walkfix13`, #3501–#3502) — the automatic download of photos asks its own setting; the menu of a long message (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `S11ChatRules.shouldAutoDownload` does not ask the copy of "Load pictures and GIFs" | the verb `ixian:photoAutoDl:<off\|wifi\|always>:<0\|1>`, its two prefs and the push as before. No web request: the photo comes on the path of the tap (`acceptFile`), only by the choice of the user, from an approved contact, up to 10 MB, within the limits of before | **ours, safe:** csh `S11ChatTests.auto_download_works_alone`, `auto_download_decision`; pin `pins-s11/c-wiring` |
+| Pictures from the web: a GIF, a picture from a link, the icon of a mini app | none changed: `mediaAutoloadOn()` gates them and the small preview of an offer | **ours, safe:** pin `pins-walkfix13/b-photos` F2 |
+| `LaunchPage.pushNewAccountPageDefaults` writes the automatic download Off | one EXISTING native pref gets the fixed "off" at create and restore, beside the pictures switch | **ours, safe:** only toward less; pin `pins-fixb4/b-defaults` b3, b5. Accepted: an account that an earlier build made over the preferences of another one can still hold that one's "always"; Settings shows it |
+| `desktop-anchors.js`: where the menu stands | none: inline position only | **ours, safe:** pin `pins-walkfix13/a-menu` |
+
+## Session cleancss (`cleancss`, #3511–#3513) — comments of the styles; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `scripts/quality/css-equal.mjs` (new) | none in the app: it runs `git show` and `git diff` on the given range and compares CSS tokens; writes nothing | **ours, safe:** read only |
+| All CSS files of `src/styles` and the built pages | none: comments only (`quality/css-equal.mjs`) | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session scanfix (`scanfix`, #3521–#3523) — one rule for the shown name of a contact; the text size, the chips, the read of a picked file (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `realNick` in the components and pages | none: the name goes to `textContent` and `aria-label` as before; the address that is paid, sent or copied is not touched | **ours, safe:** only toward less; pins `pins-scanfix/a-names` N1 to N6 |
+| `MemberNameRule.shown` in the native questions, the payment question, a notice | none: what remains of a nickname goes through the cleaners of before (`SafetyRules.dialogName`, `SPayments.displayName`, `FileRowRules.sanitizeMemberName`); the address line of a payment question stays | **ours, safe:** csh `ScanfixTests`; pin `pins-scanfix/c-cs` |
+| `clampTextScale`, `isUnreadChat` | the EXISTING key `spixi.chat.textscale`, its range as in the chat | **ours, safe:** pin `pins-scanfix/b-small` T1, T2, U1 |
+| `AuditRules.readAll` | the same file that the user picked, the same temp file | **ours, safe:** csh `sf_a_picked_file_is_read_whole` |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session lean2 (`lean2`, #3531–#3532) — double blocks of the chat page became one (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `withdrawTransfer` for the file, the voice and the photo route | one log line more on the photo route: a fixed word and the type of the exception, never a name or a path. The files that go are the ones that C# made, as before | **ours, safe:** `equal-run.mjs` table `withdraw`; pins `pins-s7/cs`, `pins-s9/a1-wiring` |
+| `rowOfHex` for Decline, Pay and "view the payment" | none: the same lookup in the open channel, behind the same refusal of a group and a bot; the native confirm of Pay is not touched | **ours, safe:** table `row`; smoke "DECISION 3", which reads the method of Decline alone |
+| `ReactionSet.isHexId` for `ixian:viewImage:` and `ixian:voiceplay:` | the same grammar: hex digits, even, not empty, at most 128 (a voice id: 32) | **ours, safe:** table `hex`; pins `pins-s5/media`, `pins-s7/cs` |
+| `ixian:undorequest` does not test `friend` for null a second time | none: the branch of the blank page stands before it and takes every verb of a page with no friend | **ours, safe:** smoke row of #978 holds the order |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** (the photo route) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session lean5 (`lean5`, #3541–#3542) — the Mac compiles three files of `Platforms/iOS`; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `SAudioPlayer.cs`, `SClipboardImage.cs`, `SThumbnail.cs`: the files of `Platforms/MacCatalyst` are gone, the target in `Spixi.csproj` names those of `Platforms/iOS` | none: the C# tokens of each pair were the same, so the decode of a picture, its limit from the header, the read of the clipboard with its cap, and the sound session are those of before on the Mac | **ours, safe** |
+| `scripts/lib/mac-uses-phone-file.mjs` (new, test code) and the checks that use it | none: it reads the project file and looks for the two paths; the row that guards the readers of the clipboard still walks each C# file of the app | **ours, safe** |
+
+## Merge train 14 (`train14`, #3561–#3563) — the join of eight batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch with code has its own section above; the join itself changes three calls in C# (`HomePage.xaml.cs`, `SMemberName.cs`, `MemberNameRule.cs`): the wider name rule at the places that asked the narrower one | **ours, safe:** less is shown as a name, never more; csh `MemberNameTests`, `ScanfixTests`, pins `pins-avatarheal/a-cs` n1 to n3 |
+| A new or restored account | `walkfix13` writes the automatic download off, `scanfix` reads the whole backup file, `revfix15` empties three folders more at Delete account: the wipe is over before the welcome screen comes, and a restore puts its files into the emptied folders | **ours, safe:** read; `pins-revfix3/flow-run` runs the ways with the real pages |
+| `.github/workflows/redesign-ci.yml` | none: two time limits (the smoke 150 minutes, its job 175) | **ours, safe:** no step, no permission and no action changed; `pins-leanfollow/d-ci` row 17 holds the rest of the file |
+| `scripts/pins-perflean/b-css.mjs` | none: a pin | **ours, safe:** it asks for the size of the package; its break is in the row |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

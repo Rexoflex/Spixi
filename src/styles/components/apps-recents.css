@@ -37,8 +37,7 @@
   padding: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  /* 5c-ii (2026-08-24): the press fill MOVED to the compositor ::before layer in
-     base.css — see chatlist-item.css. State rules set background-COLOR only. */
+  /* The press fill is on the ::before layer (base.css); a state rule here sets only the background colour. */
 }
 
 .c-apps-recents__name {

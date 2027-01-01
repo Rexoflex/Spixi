@@ -11,30 +11,20 @@ using UserNotifications;
 namespace OneSignalNotificationServiceExtension
 {
     /// <summary>
-    /// ★ #919/#915 (Session AC) — THE iOS PUSH GATE, the extension's half of Android's
-    /// <c>SPushService.decidePush</c> (#510).
+    /// THE PUSH GATE OF THE iPHONE, in the extension: the counterpart of Android's <c>SPushService.decidePush</c>.
     ///
-    /// This runs in the NotificationServiceExtension PROCESS: no node, no
-    /// <c>FriendList</c>, no <c>Preferences</c>. Everything it may know arrives through ONE
-    /// file the app writes into the shared App Group container
-    /// (<c>Spixi/Platforms/iOS/SPushPrefsShare.cs</c>): the global master, the sender-name
-    /// opt-in, the muted 1:1 addresses and the display names. The file is the whole
-    /// contract; <see cref="Store"/> is its shape, and the app-side writer emits exactly it.
+    /// It runs in the PROCESS of the extension: no node, no <c>FriendList</c>, no <c>Preferences</c>. All that it may know comes from ONE file that
+    /// the app writes into the App Group (<c>Spixi/Platforms/iOS/SPushPrefsShare.cs</c>): the switch for all notifications, the one for the sender's
+    /// name, the muted senders and the names. <see cref="Store"/> is its shape.
     ///
-    /// What the gate can do, and what it cannot (docs/ios-nse-spec.md §2): an iOS extension
-    /// may MUTATE a notification, never cancel it. So a muted push is rewritten to EMPTY
-    /// content — no title, no body, no subtitle, no sound, no badge change — and whether iOS
-    /// then shows nothing or a blank row is settled by the office test, not assumed here.
-    /// Every other push keeps OneSignal's own text; it gains a thread per SENDER (the payload
-    /// carries the sender address only, so a group post threads under its author, not the
-    /// group — the app's own local rows thread per chat, SPushService.cs; the difference is the
-    /// #919 dial, iO.11c) and, ONLY when the user opted in, the sender's name as the title.
+    /// An extension may CHANGE a notification but not cancel it (docs/ios-nse-spec.md). So a muted push gets EMPTY content: no title, no text, no
+    /// subtitle, no sound, no change of the number. Every other push with a sender keeps the text of OneSignal. It gets a thread for each SENDER (the
+    /// push names the sender only, so a message in a group stands under its author) and, ONLY when the switch is on, the name of the sender as the
+    /// title.
     ///
-    /// Fail-open, like every reader of the mute on Android: a store that is missing, stale,
-    /// unparsable or written by a newer app shows the push as OneSignal sent it (text and
-    /// sound untouched; only the per-sender thread id is still applied) — and there is
-    /// NO store at all until the app's first mute/master/name toggle or its first OnSleep. A
-    /// lost message is worse than an unwanted buzz. Nothing here logs an address.
+    /// An error SHOWS the push: when the store is missing, cannot be read or is from a newer app, the push comes as OneSignal sent it, with the
+    /// thread id. There is NO store before the app has written the first one. A lost message is worse than one notification too many. Nothing here
+    /// logs an address.
     /// </summary>
     [JsonSerializable(typeof(SpixiPushGate.Store))]
     internal partial class SpixiPushStoreContext : JsonSerializerContext { }
@@ -55,7 +45,7 @@ namespace OneSignalNotificationServiceExtension
             Suppress,
             /// No readable sender: our own neutral text, delivered without OneSignal.
             Neutral,
-            /// Deliver through OneSignal, with the thread id and (opt-in) the name applied first.
+            /// Deliver through OneSignal, with the thread id and (when the switch is on) the name set first.
             Show,
         }
 
@@ -72,8 +62,7 @@ namespace OneSignalNotificationServiceExtension
             }
         }
 
-        /// The shared store, as the app writes it. Unknown fields are ignored; missing fields
-        /// take the same defaults the app's own preferences take (master ON, name OFF).
+        /// The shared store, as the app writes it. Unknown fields are ignored; a missing field has the value that stands here.
         public sealed class Store
         {
             public int v { get; set; } = 0;
@@ -81,21 +70,17 @@ namespace OneSignalNotificationServiceExtension
             public bool senderName { get; set; } = false;
             public List<string> muted { get; set; } = new List<string>();
             public Dictionary<string, string> nicks { get; set; } = new Dictionary<string, string>();
-            /// ★ #974 (office fix round): when the app wrote this store, unix seconds (0 = a store
-            /// from before this field). The trace prints the store's AGE, so a stale store reads as
-            /// stale on the device instead of being guessed at (iO.11).
+            /// When the app wrote this store, in Unix seconds (0 = the store has no such field). The log line gives the AGE of the store.
             public long written { get; set; } = 0;
-            /// ★ #974: a per-install random salt the app generates once. The trace prints a SALTED
-            /// TAG of the push's address (see <see cref="tagOf"/>), never the address; the app's
-            /// log prints the same tags for its muted set, so the two can be compared on the device.
+            /// The random salt of this phone, made one time by the app. The log line has a SALTED TAG of the address of a push (see
+            /// <see cref="tagOf"/>), never the address; the log of the app has the same tags for the muted contacts, so the two can be compared.
             public string tagSalt { get; set; } = "";
             /// The app deleted the account of this phone (SPushPrefsShare.setAccountDeleted): no push is shown. Missing = false.
             public bool deleted { get; set; } = false;
         }
 
-        /// <summary>The path of the shared file, or null when the container is not available
-        /// (no App Group entitlement on this binary — the pre-#919 state — or a sandbox that
-        /// refused it). Never throws.</summary>
+        /// <summary>The path of the store, or null when this binary may not open the App Group (no entitlement, or the sandbox refuses it). Never
+        /// throws.</summary>
         public static string? storePath()
         {
             try
@@ -111,8 +96,8 @@ namespace OneSignalNotificationServiceExtension
             }
         }
 
-        /// <summary>Loads the store. Null when it is absent, unreadable, unparsable, or newer
-        /// than this reader — every one of those is the fail-open case. Never throws.</summary>
+        /// <summary>Reads the store. Null when it is not there, cannot be read, or is newer than this reader: the push is shown then. Never
+        /// throws.</summary>
         public static Store? load()
         {
             try
@@ -148,19 +133,16 @@ namespace OneSignalNotificationServiceExtension
         }
 
         /// <summary>
-        /// The sender address OneSignal carried as additional data. The iOS payload nests it
-        /// as <c>custom → a → fa</c>; a flat top-level <c>fa</c> is accepted too. Empty when
-        /// absent or unreadable — an unattributable push is SHOWN (see <see cref="decide"/>).
-        /// Never throws.
+        /// The address of the sender, which OneSignal carries as additional data. On the iPhone it stands at <c>custom → a → fa</c>; a <c>fa</c> at
+        /// the top is taken too. Null when it is missing or cannot be read (see <see cref="decide"/>). Never throws.
         /// </summary>
         public static string? readFa(NSDictionary? userInfo)
         {
             try
             {
                 if (userInfo == null) return null;
-                /* `out var`: the binding declares the out parameter `NSObject?` on current workloads and
-                   `NSObject` on older ones — a spelled type is CS8600 on one of them, and this project
-                   treats warnings as errors (#46 reviewer MAJOR-1) */
+                /* `out var`: the type of this parameter is `NSObject?` in some versions of the binding and `NSObject` in others, and a written type
+                 *   gives a warning in one of them; warnings are errors in this project. */
                 if (userInfo.TryGetValue(new NSString("custom"), out var custom) && custom is NSDictionary customDict
                     && customDict.TryGetValue(new NSString("a"), out var a) && a is NSDictionary aDict
                     && aDict.TryGetValue(new NSString("fa"), out var faNested))
@@ -182,19 +164,13 @@ namespace OneSignalNotificationServiceExtension
         }
 
         /// <summary>
-        /// The decision, mirroring <c>SNotificationPrefs.shouldDisplayRawPush</c> as far as a
-        /// separate process can: a deleted account and the global master first; no readable
-        /// address → shown with our own neutral text; a muted 1:1 →
-        /// suppress; everything else → show. The app writes ONLY genuine 1:1 contacts into
-        /// <c>muted</c>, so the extension needs no notion of "group" at all.
-        /// ⚠ THE KNOWN LIMIT, stated so nobody reads more into the filter (#46 reviewers B-3/C-3):
-        /// a GROUP push carries the SENDER's address in <c>fa</c>, and the payload carries no
-        /// chat address. So a muted 1:1 contact's messages in a GROUP are silenced too, and a
-        /// muted GROUP is not silenced at all — the extension cannot tell the two apart. That is
-        /// the same answer Android's cold lane gives (<c>decideFromAddress</c> → the sender's 1:1
-        /// record), now on every iOS background push; the honest fix is a chat address in the
-        /// payload (BE row). Damir's dial: this, or the master switch only. Pure and never
-        /// throws: a test can call it with any store.
+        /// The decision, as <c>SNotificationPrefs.shouldDisplayRawPush</c> makes it, as far as another process can: first a deleted account and the
+        /// switch for all notifications; no address that we can read → our own neutral text; a sender in <c>muted</c> → empty; everything else →
+        /// shown.
+        /// <c>muted</c> has the genuine 1:1 contacts that are muted, and the senders whose request the user has declined; never a group or a bot.
+        /// <c>fa</c> is the SENDER, also in a push for a message in a group, and the push does not name the group. So a muted contact is silent in
+        /// groups too, and the mute of a group is not known here. Android decides the same when it has no contact list. Never throws; no state, so a
+        /// test can call it with any store.
         /// </summary>
         public static Verdict decide(Store? store, string? fa)
         {
@@ -218,13 +194,10 @@ namespace OneSignalNotificationServiceExtension
         }
 
         /// <summary>
-        /// The mute rewrite: ALL of title, subtitle, body and sound emptied, the badge left
-        /// unchanged (a null badge is "do not touch the app badge"), and the interruption
-        /// level dropped to passive with zero relevance — if iOS shows the emptied row at all,
-        /// it must not break through Focus or sort above real rows (#46 reviewer MINOR-9).
-        /// ⚠ Pinned: the pin requires every one of the named fields, because a rewrite that
-        /// forgets one shows that one. ⚠ <c>Passive2</c>, not <c>Passive</c>: the binding's
-        /// original members carried wrong raw values and are [Obsolete] — CS0618 is an error here.
+        /// A muted push: title, subtitle, text and sound are emptied, the number stays as it is (null = do not touch it), and the level is passive
+        /// with no relevance: when iOS shows the empty row, it must not break through a Focus or stand above real rows.
+        /// ⚠ Each field of the content that a user can see or hear must be emptied here: one that is left out is shown. ⚠ <c>Passive2</c>, not
+        /// <c>Passive</c>: the first one has a wrong number in the binding and is obsolete.
         /// </summary>
         public static void empty(UNMutableNotificationContent content)
         {
@@ -260,22 +233,14 @@ namespace OneSignalNotificationServiceExtension
         }
 
         /// <summary>
-        /// ★ #974 (office fix round, iO.5/iO.11) — THE EXTENSION'S LOG SINK. The walk found that
-        /// <c>Console.WriteLine</c> from the extension process does NOT reach the device's unified
-        /// log (Console.app, streaming, filter "spush": zero lines), so the trace below was blind.
-        /// It now writes through <c>os_log</c> (the <c>CoreFoundation.OSLog</c> binding, which
-        /// formats the message as <c>%{public}s</c> — a private format would print "&lt;private&gt;")
-        /// under ONE subsystem and category, so Console.app can filter on either. The vocabulary
-        /// is FIXED: the callers pass only words and numbers from this file — never an address,
-        /// never a name, never the thread id (the thread id IS an address). Never throws.
+        /// The log of the extension. <c>Console.WriteLine</c> from this process does not reach the log of the phone: so <c>os_log</c>
+        /// (<c>CoreFoundation.OSLog</c>, which writes the text as public), under ONE subsystem and category for the filter of Console.app. The words
+        /// are FIXED: a caller gives only words and numbers of this file, never an address, a name or the thread id (it IS an address). Never throws.
         /// </summary>
         public const string LOG_SUBSYSTEM = "com.ixilabs.spixi.push";
         public const string LOG_CATEGORY = "spush";
-        /* ★ #983 (Opus review r1, MAJOR-1): FULLY QUALIFIED, and it has to be. Microsoft.iOS binds
-         * Apple's OSLog FRAMEWORK as the global namespace `OSLog`, and C# looks at the global
-         * namespace's members before the `using` directives — a bare `OSLog` here is CS0118 (a
-         * namespace used as a type), which would break every iOS build (the extension is a live
-         * ProjectReference). An alias named OSLog would lose the same lookup. */
+        /* The FULL name is needed: Microsoft.iOS has a global namespace `OSLog` too, and C# looks there before it looks at the `using` lines. A bare
+         * `OSLog` does not compile. */
         private static global::CoreFoundation.OSLog? log;
         public static void write(string line)
         {
@@ -291,11 +256,9 @@ namespace OneSignalNotificationServiceExtension
         }
 
         /// <summary>
-        /// ★ #974 (iO.11) — a SALTED TAG of an address: the first 6 hex characters of
-        /// HMAC-SHA256(salt, address). Without the per-install salt (which lives only in the
-        /// App Group store and in the app's preferences, never in a log) the tag cannot be mapped
-        /// back to an address; with it, the extension's line and the app's store line name the
-        /// same contact with the same tag. "-" when either input is missing. Never throws.
+        /// A SALTED TAG of an address: the first 6 hex characters of HMAC-SHA256(salt, address). The salt stands only in the App Group store and in a
+        /// file of the app, never in a log. SPushPrefsShare.tagOf makes the same tag, so the log of the app and the one of the extension name a
+        /// contact alike. ⚠ Keep the two equal. "-" when one of the two values is missing. Never throws.
         /// </summary>
         public static string tagOf(string? salt, string? address)
         {
@@ -313,11 +276,9 @@ namespace OneSignalNotificationServiceExtension
         }
 
         /// <summary>
-        /// ONE fixed-vocabulary line per push: whether a store was read, its AGE and muted count,
-        /// whether the push carried an address, which set of the store that address hit
-        /// (<c>muted</c> / <c>nick</c> — it has a name but is not muted — / <c>none</c>), its
-        /// salted tag, and the verdict. So the device can tell fail-open from Show-by-design,
-        /// a stale store from a key mismatch (iO.11). Never the address, never a name, never throws.
+        /// ONE line with fixed words for each push: was there a store, its AGE and its number of muted contacts, did the push have an address, where
+        /// the store has that address (<c>muted</c> / <c>nick</c> = it has a name and no mute / <c>none</c>), its salted tag, and the decision. Never
+        /// the address, never a name. Never throws.
         /// </summary>
         public static void trace(Store? store, string? fa, Verdict verdict)
         {
@@ -349,10 +310,9 @@ namespace OneSignalNotificationServiceExtension
         }
 
         /// <summary>
-        /// ★ #974 (iO.5) — what the content handed to the FINAL content handler carried, against
-        /// the thread the gate applied: <c>kept</c> (the same), <c>lost</c> (empty — re-applied),
-        /// <c>changed</c> (another value — re-applied), <c>none</c> (the gate applied no thread).
-        /// Pure, so the suite can execute the words; the thread values are compared, never printed.
+        /// The thread id of the content that goes to the FINAL handler, against the one that the gate has set: <c>kept</c> (the same), <c>lost</c>
+        /// (empty, set again), <c>changed</c> (another one, set again), <c>none</c> (the gate has set none). The ids are compared and never printed.
+        /// A test runs it.
         /// </summary>
         public static string threadState(string? want, string? had)
         {

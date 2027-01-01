@@ -26,7 +26,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { attachAmountKeyboardDismiss } from './amount-keyboard.js';   // ★ #609: the amount field's only way out on iOS
-import { createAvatar, truncateAddressMiddle, isPseudoAddressNick } from './avatar.js';   // ★ #569: the #211 truncation canon, enforced HERE
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';   // ★ #569: the #211 truncation canon, enforced HERE
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createChip, setChipSelected } from './chip.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
@@ -37,12 +37,8 @@ import { sanitizeAmount, toUnits, canonicalAmount, ungroupAmountInput, amountInp
  *  in the #211 truncated form. Never the raw base58, and never an empty name when
  *  an address exists ("Request from " with nothing after it was the other half). */
 function payeeDisplayName({ name = '', address = '' } = {}) {
-  const n = String(name == null ? '' : name).trim();
   const a = String(address == null ? '' : address).trim();
-  // isPseudoAddressNick catches C#'s address-echo in every shape it arrives in;
-  // the equality test is the belt for an echo the predicate has not seen.
-  if (n && n !== a && !isPseudoAddressNick(n)) return n;
-  return a ? truncateAddressMiddle(a) : n;
+  return realNick(name, a).trim() || (a ? truncateAddressMiddle(a) : String(name == null ? '' : name).trim());
 }
 
 function amountSheetCopy(kind, strings) {
@@ -84,7 +80,7 @@ function openAmountSheet({
    * letter, so C#'s address echo produced a one-letter disc instead of the person
    * glyph. The resolver decides the name once, for both the disc and the title. */
   const payeeName = payeeDisplayName(recipient);
-  head.append(createAvatar({ name: isPseudoAddressNick(payeeName) ? '' : payeeName, address: recipient.address, src: recipient.avatar || null, size: 40 }));
+  head.append(createAvatar({ name: recipient.name, address: recipient.address, src: recipient.avatar || null, size: 40 }));
   const htext = document.createElement('div');
   htext.className = 'c-tipsheet__headtext';
   /* ★ #569 (Damir screenshot, desktop): the header rendered the RAW 65-character

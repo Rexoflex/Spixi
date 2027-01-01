@@ -1,5 +1,4 @@
-/* c-member — group member identity sheet (#99). Centered identity column;
-   the address is the hero: full, copyable. */
+/* c-member: the sheet of a group member. The address is the main thing: complete, and it can be copied. */
 
 .c-member {
   display: flex;
@@ -43,7 +42,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 }
 .c-member__name-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .c-member__chevron { color: var(--icon-neutral-02); flex: none; }
-[dir="rtl"] .c-member__chevron { transform: scaleX(-1); } /* points inline-end (freeze audit) */
+[dir="rtl"] .c-member__chevron { transform: scaleX(-1); } /* points to the end of the line */
 .c-member__payrow {
   display: flex;
   gap: var(--spacing-8);
@@ -65,7 +64,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   align-items: center;
   gap: var(--spacing-8);
   max-width: 100%;
-  /* logical padding (freeze audit RTL): wide inset on the ADDRESS side */
+  /* logical padding: the wide side is always the one of the address */
   padding-block: var(--spacing-8);
   padding-inline: var(--spacing-12) var(--spacing-8);
   border-radius: var(--radius-12);
@@ -101,13 +100,8 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-member__copy:active { background: var(--surface-interactive-pressed); }
 
 .c-member__request { margin-top: var(--spacing-8); align-self: stretch; }
-/* capability-injected admin actions (#141: Remove / Ban from group).
-   ★ Session AF (#948): moved here from chat-info.css — chat.html never loaded that file, so
-   the in-chat sheet had no rule (hugging, no gap). STACKED, full width, --spacing-8 apart:
-   the #150② two-up split clips "Ban from group" at phone width (rendered,
-   docs/sheets/session-af/member-actions-sheet.png); stacked reads the same at every width
-   and matches the sheet's other full-width actions. The sheet centres its children, so the
-   row must claim the width itself. */
+/* What an admin can do (Remove, Ban). One below the other and as wide as the sheet, because two side by side
+   would cut the longer label on a phone. The sheet centres its children, so the row must take the width itself. */
 .c-member__actions {
   display: flex;
   flex-direction: column;

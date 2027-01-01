@@ -600,9 +600,7 @@ namespace SPIXI
 
                 pickedName = fileData.name;
 
-                var stream = fileData.stream;
-                _data = new byte[stream.Length];
-                stream.Read(_data, 0, (int)stream.Length);
+                _data = AuditRules.readAll(fileData.stream);
             }
             catch (Exception ex)
             {
@@ -660,8 +658,9 @@ namespace SPIXI
          * on the desktop only. Called from the three new-account sites only (the create; both restore paths after applyRestorePrefs,
          * so after the verify), never from proceed, onLoad or a start path. Two fixed digits from two switches and the platform; both
          * "0" = no push. The push goes out on THIS page before the caller posts its navigation to Home, so it runs first. When it
-         * turns the pictures off, C#'s own copy (SAutoDownload.loadPictures) is written off too. Never throws: a throw is logged by
-         * its exception TYPE only, and the create or restore goes on. */
+         * turns the pictures off, C#'s own copy (SAutoDownload.loadPictures) is written off too, and so is "Download photos
+         * automatically" (SAutoDownload.setting). Never throws: a throw is logged by its exception TYPE only, and the create or
+         * restore goes on. */
         private void pushNewAccountPageDefaults()
         {
             try
@@ -675,7 +674,8 @@ namespace SPIXI
                     Utils.sendUiCommand(this, PageDefaultsRules.PushName, args[0], args[1]);
                     if (PageDefaultsRules.mirrorLoadPicturesOff(args))
                     {
-                        SAutoDownload.loadPictures = false;   // C#'s own copy of the setting (the auto-download decision reads it); the setter logs a failure by its type
+                        SAutoDownload.loadPictures = false;   // C#'s own copy of the setting (the offer preview and the word for the pages read it); the setter logs a failure by its type
+                        SAutoDownload.setting = S11ChatRules.AutoOff;   // a choice of an account that was on this device before does not go over to this one
                     }
                 }
             }

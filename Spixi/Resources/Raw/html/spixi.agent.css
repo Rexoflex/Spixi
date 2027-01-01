@@ -161,9 +161,10 @@
 [dir="rtl"] .c-agent-look .c-contacts-group__switch[aria-checked="true"] .c-contacts-group__switch-knob { transform: translateX(-20px); }
 
 /* ═══ D · Calm: the colours of an agent chat on the default colours ═══ */
-/* Only with the default canvas and no picked bubble colour; every other pick keeps its colours. The canvas is near white (or near
-   black) and the own bubble pale, so its ink turns with it. The canvas value stands on the canvas, the bubble values on the message
-   log: the composer reads the same names and stays in the app's blue. */
+/* Only with the default canvas and no bubble colour that the user has chosen; every other choice keeps its
+   colours. The canvas is near white (or near black) and the own bubble pale, so its ink turns with it. The
+   canvas value stands on the canvas, the bubble values on the message log: the composer reads the same names
+   and stays in the app's blue. */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .c-chat-canvas { --gradient-chat: #FBFCFD; }
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent])[data-theme="dark"] .c-chat-canvas { --gradient-chat: var(--neutral-900); }
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .messages {

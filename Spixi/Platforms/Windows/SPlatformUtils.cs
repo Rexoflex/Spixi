@@ -60,11 +60,10 @@ namespace Spixi
             }
         }
 
-        /* ★ #1074 (call premium): the call-control CAPS this platform can back. CallPage
-         * pushes them to the call shell (setCallCaps) — a control renders only when its
-         * verb does something here (no dead buttons, #256/#264).
-         *   callRings        — a local ring sound exists, so "Silence" means something.
-         *   callSpeakerRoute — setSpeakerphone below really switches the output. */
+        /* What this platform can do for the buttons of a call. CallPage gives it to the call page (setCallCaps): a button shows only when it does
+         * something here.
+         *   callRings        — there is a local ringtone, so "Silence" has a meaning.
+         *   callSpeakerRoute — setSpeakerphone below really changes the output. */
         public const bool callRings = true;
         public const bool callSpeakerRoute = false;   // a desktop has no ear speaker — the button is hidden
 
@@ -141,21 +140,9 @@ namespace Spixi
             }
         }
 
-        /* ★ SND-3 (2026-08-21) — the DESKTOP sound. Unlike the call tones above, an
-         * effect has no stop() caller, so it disposes itself: NAudio raises
-         * PlaybackStopped at the end of the stream, and both the player and its
-         * Mp3FileReader are released there. Without that every effect would leak a
-         * WaveOutEvent and its file handle.
-         *
-         * A MISSING ASSET IS THE EXPECTED STATE TODAY (no effect files ship yet).
-         * playSoundFromAssets above does NOT guard — `new Mp3FileReader(fullPath)` on an
-         * absent file throws straight out — so this probes first and stays silent.
-         *
-         * SND-3's "desktop-specific off switch" is the shared `inAppSounds` preference,
-         * which is already per-device: MAUI Preferences are per-install, so turning
-         * sounds off on the desktop does not touch the phone. */
-        /* ⚠ AUDIT MINOR-5: no effect assets ship yet, so the miss is the EXPECTED state and
-         * must stay cheap and silent — see the Android note. */
+        /* The effects that are not in the app: a missing file is reported one time, then each later call returns at once. playEffect plays ONE short
+         * sound. Nobody stops it, so it releases its own player and reader at the end (PlaybackStopped). `new Mp3FileReader` throws for a missing
+         * file: so the file is looked for first. */
         private static readonly System.Collections.Generic.HashSet<string> missingEffects = new();
         private static bool isMissing(string filePath)
         {
@@ -172,17 +159,12 @@ namespace Spixi
             {
                 if (isMissing(filePath))
                 {
-                    return;   // ⚠ AUDIT MINOR-5: memoised, so a missing asset costs one stat, once
+                    return;   // see missingEffects
                 }
                 string fullPath = Path.Combine(getAssetsPath(), filePath);
                 if (!File.Exists(fullPath))
                 {
-                    /* ⚠ AUDIT MINOR: warn HERE, not only in the catch. On Android the expected
-                     * failure is OpenFd throwing, so the catch reports it; on Windows the
-                     * expected failure is File.Exists returning false, which returned silently —
-                     * so the two platforms disagreed about whether a missing asset is
-                     * observable, which is precisely the blindness 4.3 was about. Once per
-                     * asset, because the miss is memoised. */
+                    /* One line for each file. */
                     if (!isMissing(filePath))
                     {
                         Logging.warn("playEffect(" + filePath + ") skipped: asset not found");
@@ -190,10 +172,8 @@ namespace Spixi
                     markMissing(filePath);
                     return;
                 }
-                /* ⚠ AUDIT MINOR: PlaybackStopped only fires if Play() actually STARTED. If
-                 * Init or Play throws — an unsupported mp3, or waveOut device exhaustion
-                 * under a burst — the old catch disposed neither, so the file handle stayed
-                 * open and the file stayed locked, once per received message. */
+                /* PlaybackStopped comes only after Play() has really STARTED. When Init or Play throws, the catch below releases both: else the file
+                 * would stay open and locked after each message. */
                 Mp3FileReader? reader = null;
                 WaveOutEvent? player = null;
                 try
@@ -221,12 +201,7 @@ namespace Spixi
             {
                 bool firstMiss = !isMissing(filePath);
                 markMissing(filePath);
-                /* ⚠ 2026-08-22: `Logging.trace` is DROPPED by the shipped app — Config.logVerbosity is
-                 * info|warn|error = 14, trace = 1, and `14 & 1 == 0` (Ixian-Core Logging.cs:191).
-                 * So the original trace line here could never appear in a log, which made the
-                 * whole sound path unobservable: if it threw on every message, nothing would say
-                 * so. Reported at WARN, and only ONCE per asset (the miss is memoised), so it
-                 * stays a single honest line rather than a flood. */
+                /* warn, not trace: the log level of the app drops trace. One line for each file, because the miss is noted. */
                 if (firstMiss)
                 {
                     Logging.warn("playEffect(" + filePath + ") skipped: " + e.GetType().Name);
@@ -254,9 +229,8 @@ namespace Spixi
             return player;
         }
 
-        // ★ N73 (#391): the parameter exists for signature parity with Android, which is
-        // the only platform that paints a system-bar strip of its own. No-op here.
-        public static void setEdgeToEdge(string surfaceColor = null, string topColor = null)   // ★ AND-7d (#409): signature parity; still a no-op here
+        // Only Android paints behind the system bars: nothing to do here. The parameters are there so that the shared code compiles.
+        public static void setEdgeToEdge(string surfaceColor = null, string topColor = null)
         {
 
         }

@@ -1,41 +1,29 @@
-// ★ S15 (#1297) — THE ACCOUNT RESTORE'S FILE MOVES, ALL OR NOTHING.
-// The S14 walk (android-s14.txt 13:09:42): a restore with the CORRECT password threw
-// `IO_FileExists … avatar.jpg` AFTER it had already replaced `Acc` and moved `account.ixi` → a half restore; every
-// later try then threw `IO_FileExists … account.ixi` and showed the "check the free space" alert (the wrong reason).
-// This class owns the moves so a restore can only end in two states: everything moved, or nothing changed.
-//   1. plan()  — the four targets (Acc tree, account.ixi, the own avatar, wallet.ixi) from the extraction folder.
-//   2. apply() — preflight first: an existing wallet target is a CONFLICT (never cleared, nothing touched — the
-//      caller says "an account already exists", not "free space"). Every other stale target (a leftover
-//      account.ixi / avatar / Acc from a half restore or an old wipe) is PARKED in a stash folder, not deleted,
-//      so a failure can put it back. Then the moves run in order; any throw rolls back what moved (reverse
-//      order) and un-parks what was parked. On success the stash is deleted.
-// ★ S15 #46 r1 (MINOR-1): the own avatar comes ONLY from the entry `own_avatar.jpg` (BackupPage packs the real avatar
-//   under it). A legacy backup's `avatar.jpg` is the root file only a restore ever wrote (stale, a removed avatar, another
-//   account's); it is IGNORED, as before S15 (it was never shown) — Core serves the own avatar to peers.
-// ★ S15 #46 r1 (NIT-1): an optional item ABSENT from the backup still parks its stale dst — the restored account must not
-//   inherit another account's Acc / account.ixi / avatar.
-// ★ S15 #46 r1 (NIT-2): preflight checks the KIND too — a file item needs a file src, a dir item a dir src ("BadEntry").
-// ★ S15 #46 r1 (MINOR-2): the rollback tracks every undo; the stash is deleted only when all of them succeeded, else it
-//   is KEPT and the result is Failed / "RollbackIncomplete" (a later restore or the account wipe clears it).
-// ★ S15 #46 r1 (NIT-5): Done means "the files are in place" — nothing more. The caller's applyRestorePrefs / loadWallet
-//   run AFTER this boundary and are not rolled back by it (LaunchPage.restoreAccountFile, restoreCommitted).
-// Pure System.IO — no MAUI, no Core — so the C# harness runs it against a real temp folder (scripts/csh/S15RestoreTests.cs).
-// Logging: the caller logs the exception TYPE only (paths carry the address).
-// ★ S20G P0 (flag SpixiFlags.S20G, OFF = all of the above unchanged): a restore NEVER destroys the contact list it
-//   replaces. Damir's PC (2026-10-14): wallet.ixi renamed away → the welcome screen → a restore parked the live Acc tree
-//   (25 contacts) + account.ixi in the stash and Done deleted it — 20 contacts gone for good. With keepStash, apply()
-//   deletes only an EMPTY stash; the caller renames a non-empty one to `restore-previous/<yyyyMMdd-HHmmss>` in the user
-//   folder (keepPrevious, AFTER Done — the all-or-nothing boundary is unchanged), and the account wipe deletes those
-//   folders (S20GRules.keptFolders). The parked entries keep their own names there (Acc, account.ixi, avatar.jpg), so a
-//   kept list can be put back by hand.
-// ★ S20G #46 r1 (A-2): ONE fixed parent `restore-previous/` — one Android backup / device-transfer exclusion and one iOS /
-//   Mac backup flag cover every kept list (the Android rules have no wildcards). (A-1) a leftover stash that cannot be
-//   kept (a held handle, an unreadable Acc) no longer blocks the restore: it parks into a fresh `restore-previous/stash-
-//   <stamp>` instead (S20GRules.chooseStash), kept on Done like the normal one.
-// P168: a caller that ASKED the user may replace a wallet file (plan replaceWallet); for every other caller it stays a conflict.
-//   The old file is COPIED whole into the stash before anything moves, and the new one takes its
-//   place LAST, by one rename: at every moment wallet.ixi is the old file or the new one, and until the rename nothing is final.
-//   A run that was killed before that rename is undone at the next launch page (undoInterrupted). Nothing here deletes the old wallet.
+// THE FILE MOVES OF AN ACCOUNT RESTORE, ALL OR NOTHING. A restore ends with everything moved or with nothing changed; when a step back fails too, it
+// ends with Failed / "RollbackIncomplete", and the stash is kept.
+//   1. plan()  — the targets (Acc tree, account.ixi, the own avatar, wallet.ixi) from the folder of the unpacked backup.
+//   2. apply() — first it checks everything. A wallet file that is there is a CONFLICT: nothing is touched, and the caller says that an account
+//      exists already. Every other old target is PARKED in a stash folder, not deleted, so that a failure can put it back. Then the moves run in
+//      order; an error moves everything back in reverse order.
+// The own avatar comes ONLY from the entry `own_avatar.jpg`, where BackupPage packs it. The `avatar.jpg` of an older backup can be of another account
+// and is never read: Core gives the own avatar to other people.
+// An entry that is NOT in the backup still parks its old target: the restored account must not inherit the Acc, the account.ixi or the avatar of
+// another one. The check asks for the KIND too: a file for a file, a folder for a folder ("BadEntry").
+// THE STASH. After a failure it is deleted only when every step back worked. The wipe of the account deletes a kept one; a later restore deletes it
+// only without keepStash.
+// Done means "the files are in place" and nothing more: what the caller does after it is not taken back by this class
+// (LaunchPage.restoreAccountFile). With keepStash (the switch S20G) a restore NEVER deletes the contact list that it replaces: apply() deletes only
+// an EMPTY stash, and after Done the caller renames a full one to `restore-previous/<yyyyMMdd-HHmmss>` in the user folder (keepPrevious). The parked
+// entries keep their own names there, so that the list can be put back by hand. The wipe of the account deletes these folders
+// (S20GRules.keptFolders).
+// All kept lists have ONE fixed parent, `restore-previous/`: the backup rules of Android, iOS and Mac leave out that one folder (Android's rules know
+// no wildcards). A stash from before that cannot be kept (a file in use, a folder that cannot be read) does not stop the restore:
+// S20GRules.chooseStash gives a new one in that folder.
+// THE WALLET FILE is replaced only when the caller has ASKED the user (plan replaceWallet); for every other caller it is a conflict. The old file is
+// COPIED whole into the stash before anything moves, and the new one takes its place LAST, by one rename: at every moment wallet.ixi is the old file
+// or the new one, and until the rename nothing is final. A run that ended before that rename is taken back at the next start page (undoInterrupted).
+// Nothing here deletes the old wallet.
+// System.IO only, no MAUI and no Core: the tests run it on a real folder (scripts/csh/S15RestoreTests.cs).
+// The caller logs the TYPE of an exception only: a path holds the address.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -47,7 +35,7 @@ namespace SPIXI
     public static class RestoreMoves
     {
         public enum Result { Done, WalletConflict, Failed }
-        /** ★ S15 #46 r1/r2: the failType prefix of a rollback that could not undo everything (then "/" + the cause type). */
+        /** The start of failType for a move back that could not finish (then "/" and the type of the cause). */
         public const string RollbackIncomplete = "RollbackIncomplete";
 
         public sealed class Item
@@ -60,20 +48,19 @@ namespace SPIXI
             public bool swap;         // the user agreed to replace it (wallet.ixi): copied into the stash first, replaced last. The last item of the plan
         }
 
-        /** The backup entry that carries the REAL own avatar (★ S15 #46 r1 MINOR-1). The legacy root `avatar.jpg` entry is
-         *  never read. */
+        /** The entry of the backup with the REAL own avatar. The entry `avatar.jpg` of an older backup is never read. */
         public const string OwnAvatarEntry = "own_avatar.jpg";
 
-        /** The moves for one extracted account backup. `ownAvatarDest` is where the app READS the own avatar
-         *  (Core `LocalStorage.getOwnAvatarPath(false)` = <user>/html/Avatars/avatar.jpg) — NOT the user-folder root,
-         *  which only a restore ever wrote (legacy, baseline 0e85a4b8) and nothing ever read or deleted. */
+        /** The moves for one unpacked account backup. `ownAvatarDest` is where the app READS the own avatar (Core:
+         * LocalStorage.getOwnAvatarPath(false) =
+         *  <user>/html/Avatars/avatar.jpg), NOT the root of the user folder: nothing reads an avatar there. */
         public static List<Item> plan(string tmpDir, string userFolder, string ownAvatarDest, string walletFileName, bool replaceWallet = false)
         {
             var items = new List<Item>
             {
                 new Item { src = Path.Combine(tmpDir, "Acc"), dst = Path.Combine(userFolder, "Acc"), dir = true },
                 new Item { src = Path.Combine(tmpDir, "account.ixi"), dst = Path.Combine(userFolder, "account.ixi") },
-                new Item { src = Path.Combine(tmpDir, OwnAvatarEntry), dst = ownAvatarDest },   // ★ S15 #46 r1 (MINOR-1): never the legacy "avatar.jpg" entry
+                new Item { src = Path.Combine(tmpDir, OwnAvatarEntry), dst = ownAvatarDest },   // never the entry "avatar.jpg"
                 new Item { src = Path.Combine(tmpDir, walletFileName), dst = Path.Combine(userFolder, walletFileName), required = true, neverClear = true },
             };
             if (replaceWallet)
@@ -145,13 +132,13 @@ namespace SPIXI
         public static Result apply(IReadOnlyList<Item> items, string stashDir, out string? failType)
             => apply(items, stashDir, false, out failType);
 
-        /** ★ S20G P0: the failType when keepStash finds a NON-EMPTY stash before it starts (a killed run or a failed
-         *  keepPrevious left it): nothing is touched — that stash may be the only copy of an earlier contact list. */
+        /** The failType when keepStash finds a stash that is NOT EMPTY before it starts (left by a run that ended early, or by a keepPrevious that
+         *  failed). Nothing is touched: that stash can be the only copy of an earlier contact list. */
         public const string StashBusy = "StashBusy";
 
-        /** ★ S20G P0: `keepStash` = never delete what was parked. On Done the stash is deleted only when EMPTY (the caller
-         *  renames a non-empty one, keepPrevious); a non-empty stash found at the start is never deleted (StashBusy); the
-         *  parked entries keep their own file names. false = the S15 behaviour exactly. */
+        /** `keepStash` = what was parked is never deleted: on Done the stash is deleted only when it is EMPTY (the caller renames a full one,
+         *  keepPrevious), a full stash at the start is not touched (StashBusy), and the parked entries keep their own file names. false = the stash
+         *  is deleted on Done. */
         public static Result apply(IReadOnlyList<Item> items, string stashDir, bool keepStash, out string? failType)
         {
             failType = null;
@@ -160,7 +147,7 @@ namespace SPIXI
             foreach (var it in items)
             {
                 if (it.required && !present(it.src)) { failType = "MissingEntry"; return Result.Failed; }
-                // ★ S15 #46 r1 (NIT-2): the src KIND must match the slot — a folder never moves into a file slot (nor back)
+                // a folder never goes into the place of a file, nor a file into the place of a folder
                 if (present(it.src) && (it.dir ? !Directory.Exists(it.src) : !File.Exists(it.src))) { failType = "BadEntry"; return Result.Failed; }
                 if (it.neverClear && present(it.dst)) return Result.WalletConflict;
             }
@@ -177,7 +164,7 @@ namespace SPIXI
             byte[]? old = null;   // what it holds; null = the copy itself failed
             try
             {
-                if (Directory.Exists(stashDir)) Directory.Delete(stashDir, !keepStash);   // a killed earlier run (flag off: stale leftovers). ★ S20G r2 N-1: with keepStash only an EMPTY stash reaches here (preflight) — never recursive
+                if (Directory.Exists(stashDir)) Directory.Delete(stashDir, !keepStash);   // left by a run that ended early. With keepStash only an EMPTY one can be here (the check above): never recursive
                 Directory.CreateDirectory(stashDir);
                 int last = items.Count - 1;
                 if (last >= 0 && items[last].swap) flushFile(items[last].src);
@@ -196,7 +183,7 @@ namespace SPIXI
                         settle(stashDir);
                         continue;
                     }
-                    if (present(it.dst))   // ★ S15 #46 r1 (NIT-1): parked even when this backup has no such entry
+                    if (present(it.dst))   // parked also when this backup has no such entry
                     {
                         string park = Path.Combine(stashDir, keepStash ? parkName(items, i) : i.ToString());
                         movePath(it.dst, park, Directory.Exists(it.dst));
@@ -215,7 +202,7 @@ namespace SPIXI
             catch (Exception e)
             {
                 failType = e.GetType().Name;
-                // roll back: the moved ones first (reverse), then un-park — ★ S15 #46 r1 (MINOR-2): every undo is counted
+                // Back: first what was moved, in reverse order, then what was parked. Each step back counts.
                 bool allUndone = true;
                 for (int i = moved.Count - 1; i >= 0; i--)
                 {
@@ -227,19 +214,19 @@ namespace SPIXI
                 }
                 if (!allUndone)
                 {
-                    failType = RollbackIncomplete + "/" + e.GetType().Name;   // the stash KEEPS what could not go back; "rolled back" would be false · #46 r2: the cause type is kept
+                    failType = RollbackIncomplete + "/" + e.GetType().Name;   // the stash KEEPS what could not go back, so this is not "rolled back"; the type of the cause stays in the word
                     return Result.Failed;
                 }
                 // the wallet file was never touched (its rename is the last step): its copy goes when the file still holds the same bytes
                 foreach (string mark in absent) { try { File.Delete(mark); } catch (Exception) { } }
                 try { if (copy != null && (old == null || holds(items[items.Count - 1].dst, old))) File.Delete(copy); } catch (Exception) { }
-                // every undo ran, so the stash is empty; ★ S20G: with keepStash only an EMPTY one is ever deleted
+                // Every step back worked, so the stash is empty. With keepStash only an EMPTY one is deleted.
                 try { if (Directory.Exists(stashDir)) Directory.Delete(stashDir, !keepStash); } catch (Exception) { }
                 return Result.Failed;
             }
             if (keepStash)
             {
-                // ★ S20G P0: what was parked is the previous contact list — the caller keeps it (keepPrevious)
+                // What was parked is the contact list of before: the caller keeps it (keepPrevious).
                 try { if (isEmptyDir(stashDir)) Directory.Delete(stashDir, false); } catch (Exception) { }
                 return Result.Done;
             }
@@ -311,8 +298,8 @@ namespace SPIXI
             using (var e = Directory.EnumerateFileSystemEntries(dir).GetEnumerator()) return !e.MoveNext();
         }
 
-        /** ★ S20G P0: a parked entry keeps its target's own name (Acc, account.ixi, avatar.jpg) so a kept list is readable
-         *  and can be put back by hand; the slot index when two targets share a name. */
+        /** A parked entry keeps the name of its target (Acc, account.ixi, avatar.jpg), so that a kept list can be read and put back by hand; the
+         *  number of the slot when two targets have the same name. */
         static string parkName(IReadOnlyList<Item> items, int i)
         {
             string name = Path.GetFileName(items[i].dst);
@@ -324,11 +311,10 @@ namespace SPIXI
             return name;
         }
 
-        /** ★ S20G P0 (1): keep the previous contact list. A missing stash → null; an EMPTY stash is deleted → null; else
-         *  the stash is RENAMED to S20GRules.keptFolderPath (restore-previous/<stamp>) and its path returned, with
-         *  `contacts` = the contact folders in its Acc. Throws on an IO failure (the caller logs the TYPE and the stash
-         *  stays where it is — never deleted). Run it AFTER apply's Done (and before an apply, for a stash a killed run or
-         *  a failed rename left). */
+        /** Keeps the contact list of before. No stash → null. An EMPTY stash is deleted → null. Else the stash is RENAMED to S20GRules.keptFolderPath
+         *  (restore-previous/<stamp>), and that path comes back, with `contacts` = the contact folders in its Acc. An error of the disk throws: the
+         *  caller logs the type, and the stash stays where it is. Run it AFTER Done of apply, and before an apply for a stash that is still there
+         *  from an earlier run. */
         public static string? keepPrevious(string stashDir, string userFolder, DateTime now, out int contacts)
         {
             contacts = 0;
@@ -338,30 +324,29 @@ namespace SPIXI
             if (kept == null) throw new IOException("no free name for the kept contact list");
             string acc = Path.Combine(stashDir, "Acc");
             if (Directory.Exists(acc)) contacts = Directory.GetDirectories(acc).Length;
-            Directory.CreateDirectory(Path.Combine(userFolder, S20GRules.KeptParent));   // ★ #46 r1 (A-2): the one fixed parent
+            Directory.CreateDirectory(Path.Combine(userFolder, S20GRules.KeptParent));   // the one fixed parent
             Directory.Move(stashDir, kept);
             return kept;
         }
     }
 
-    /** ★ S20G (2026-10-14): the pure rules of the S20G C# (flag SpixiFlags.S20G). In this file, beside the restore moves
-     *  they extend, so the C# harness compiles them with RestoreMoves (scripts/csh/S20GRestoreTests.cs). */
+    /** The rules for the kept contact lists (the switch S20G) and for an account that is on the device already. In this file, so that the tests
+     *  compile them together with RestoreMoves (scripts/csh/S20GRestoreTests.cs). */
     public static class S20GRules
     {
-        /** ★ #46 r1 (A-2): the ONE fixed parent of every kept contact list, in the user folder — excluded from the Android
-         *  cloud backup + device transfer (backup_rules.xml, data_extraction_rules.xml) and flagged excluded from the iOS /
-         *  Mac backup (LaunchPage.excludeKeptFromBackup); the account wipe takes what is in it. */
+        /** The ONE fixed parent of every kept contact list, in the user folder. It is left out of the cloud backup and the device transfer of Android
+         *  (backup_rules.xml, data_extraction_rules.xml) and of the iOS and Mac backup (LaunchPage.excludeKeptFromBackup). The wipe of the account
+         *  deletes what is in it. */
         public const string KeptParent = "restore-previous";
-        /** ★ #46 r1 (A-1): the name prefix of a fresh stash inside KeptParent (chooseStash). */
+        /** The start of the name of a new stash inside KeptParent (chooseStash). */
         public const string FreshStashPrefix = "stash-";
         const int MaxSuffix = 99;
 
         /** `[FLAGS] s20g=<0|1>` — fixed words, logged once per start (SpixiFlags.init). */
         public static string flagLine(bool on) => "[FLAGS] s20g=" + (on ? "1" : "0");
 
-        /** ★ F-1: opening Account closes the open conversation(s) first (HomePage.onSettings) — a chat covered by the
-         *  Account overlay must not count as displayed (Utils.getChatPage → UIHelpers.isChatScreenDisplayed: no unread
-         *  count, a read receipt for a message nobody saw). OFF = the old path (the chat stays under Account). */
+        /** The open of the Account page first closes the open chat (HomePage.onSettings): a chat that lies under the Account page must not count as
+         *  seen. Switch off = the chat stays under it. */
         public static bool closeChatOnAccount(bool flagOn) => flagOn;
 
         /** An account that is not opened is on this device: a wallet file (or a folder of that name), or the side file of a password
@@ -372,14 +357,12 @@ namespace SPIXI
             return File.Exists(wallet) || Directory.Exists(wallet) || File.Exists(WalletPassChange.sideFile(wallet));
         }
 
-        /** Test seam (C-m5): called first inside needsReplaceConfirm's try; a throw here is an unreadable folder. */
+        /** For the tests: called first inside the try of needsReplaceConfirm; an exception here stands for a folder that cannot be read. */
         internal static Action<string>? beforeProbe = null;
 
-        /** ★ P0 (2): ask before a restore replaces contacts — true when the user folder still holds an `Acc` tree with at
-         *  least one contact folder, or an `account.ixi` (the caller checks that no wallet is LOADED: the W14 guard).
-         *  ★ #46 r1 (A-3): false while a wallet FILE is still on disk (a lockout → the welcome screen): the restore then
-         *  ends in WalletConflict and replaces nothing, so the question would be false. A folder that cannot be read →
-         *  true (asking is the safe side). */
+        /** Ask the user before a restore replaces contacts? Yes when the user folder has an `Acc` with at least one contact folder, or an
+         *  `account.ixi`; the caller tests that no wallet is LOADED. No while a wallet FILE is on the disk: the question about the old account stands
+         *  for both then (oldAccountOnDevice). A folder that cannot be read = yes: to ask is the safe side. */
         public static bool needsReplaceConfirm(string userFolder, string walletFileName)
         {
             try
@@ -416,14 +399,13 @@ namespace SPIXI
         public static string? keptFolderPath(string userFolder, DateTime now)
             => freeName(Path.Combine(userFolder, KeptParent, stamp(now)));
 
-        /** ★ #46 r1 (A-1): `restore-previous/stash-<yyyyMMdd-HHmmss>[-n]` — a fresh, unique stash; null when all are taken. */
+        /** `restore-previous/stash-<yyyyMMdd-HHmmss>[-n]`: a new stash with a name of its own; null when all are taken. */
         public static string? freshStashPath(string userFolder, DateTime now)
             => freeName(Path.Combine(userFolder, KeptParent, FreshStashPrefix + stamp(now)));
 
-        /** ★ #46 r1 (A-1): the stash this restore parks into. The usual one when it is absent or EMPTY; a fresh unique one
-         *  when a leftover (a killed run, a failed keep — a held handle, an unreadable Acc) is still in it or cannot be
-         *  read, so RestoreMoves never answers StashBusy on the flag path and the leftover is never touched. Only when no
-         *  fresh name is free (99 in one second) the usual one comes back (apply then refuses it: StashBusy). */
+        /** The stash for this restore: the usual one when it is not there or EMPTY; a new one when something is still in it or it cannot be read, so
+         *  that what is in it is never touched and the restore can still run. Only when no new name is free the usual one comes back, and apply then
+         *  refuses it (StashBusy). */
         public static string chooseStash(string userFolder, string usualStash, DateTime now)
         {
             try
@@ -456,8 +438,7 @@ namespace SPIXI
         public static bool isFreshStashName(string? name)
             => name != null && name.StartsWith(FreshStashPrefix, StringComparison.Ordinal) && isStampName(name.Substring(FreshStashPrefix.Length));
 
-        /** ★ P0 (3): every kept contact list folder — and every fresh stash a failed keep left — in restore-previous/ (for
-         *  the account wipe). Exact names only. Never throws. */
+        /** Every kept contact list and every new stash in restore-previous/, for the wipe of the account. Exact names only. Never throws. */
         public static List<string> keptFolders(string userFolder)
         {
             var list = new List<string>();

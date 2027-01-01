@@ -1,13 +1,13 @@
-/* c-wallet-shell — filters row + tx list + tx/missing-tx sheets (spec §2/§5, #133/#134). */
+/* The wallet page: filters, the list of transactions, the sheet of a transaction and the sheet "Missing a
+   transaction?". */
 
-/* —— sticky tools: search + filters (scroll UX #134) —— */
+/* The sticky tools: search and filters. */
 .c-wallet-tools {
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  /* flex: none is LOAD-BEARING: inside the flex-column scroll container, overflow:hidden
-     gives this box a min-height of 0 and flex-shrink collapsed it to nothing between the
-     hero and a tall list (Damir screenshot #136 — jsdom smoke can't see layout) */
+  /* flex: none is needed: with overflow: hidden this box has no minimum height, and a long list would squeeze
+     it to nothing. */
   flex: none;
   display: flex;
   flex-direction: column;
@@ -15,39 +15,32 @@
   padding-block-start: var(--spacing-12);
   padding-inline: var(--spacing-16);
   background: var(--surface-screen);
-  /* > natural height; enables the tuck-away transition (#114 pattern).
-     #286: 160 → 220 — headroom for the data-wrap second filter line (ultra-narrow
-     pane); 160 clipped it at exactly the wrapped height. */
+  /* More than the natural height, so that the box can slide away. It leaves room for a second line of filters
+     in a very narrow pane. */
   max-height: 220px;
   overflow: hidden;
   transition: max-height var(--duration-300) var(--easing-standard),
               opacity var(--duration-300) var(--easing-standard),
               padding-block var(--duration-300) var(--easing-standard);
 }
-/* ★ S14 (#1289): no transactions at all → the tools are [hidden] (wallet-shell.js walletLedgerEmpty); the sync
-   row then takes over the tools' top gap so it does not butt against the hero. */
+/* Without transactions the tools are hidden, and the sync row takes over the space above. */
 .c-wallet-tools[hidden] + .c-scanprog { padding-block-start: var(--spacing-12); }
 .c-wallet-tools[data-hidden] {
   max-height: 0;
   opacity: 0;
   padding-block: 0;
-  pointer-events: none;                       /* fallback for pre-inert WebViews (#4/#113) */
+  pointer-events: none;                       /* for WebViews that do not know `inert` */
 }
 
-/* —— the collapse reserve (wallet scroll oscillator, handoff 2026-08-24 §1 →
-   #46 r1/r2) —— Sits LAST in the scroller. attachWalletScroll drives its inline
-   height: DEFICIT-SIZED (clamp(0, top − maxPre + delta) — only what the clamp
-   would consume; a long list reserves ZERO) and TRACKED to the hero's shrink via
-   a ResizeObserver, so the maximum scroll offset never drops below the user's
-   position in any painted frame (the drop is what clamped scrollTop and drove
-   the oscillation). ⚠ NO CSS transition here, ever: the tracking IS the timing,
-   and a competing transition would desynchronise it from the hero. */
+/* The last element of the scroller. attachWalletScroll sets its height so that the largest scroll offset never
+   falls below where the user is while the head of the page shrinks; without it the page jumps to and fro. No
+   CSS transition here: the script follows the head frame by frame, and a transition would run beside it. */
 .c-wallet-reserve {
   flex: none;
   height: 0;
 }
 
-/* —— filters row: chips + the #98 "Missing a transaction?" pill at the row end —— */
+/* The filter chips, and at the end of the row "Missing a transaction?". */
 .c-wallet-filters {
   display: flex;
   align-items: center;
@@ -55,12 +48,9 @@
   padding-block: var(--spacing-8) var(--spacing-12);
   flex: none;
 }
-/* ★ S9 U-01 (#1247, audit U-01): the chips KEEP their width. chip.css gives every chip
-   `min-width: 0` (#841, the wrapping-row default), so in this nowrap row the chips shrank
-   to "A" / "S." / "R…" at 361–450 px and the row never overflowed — which is the signal
-   fit() (wallet-shell.js, #278) needs to compact the pill. flex: none restores it: the row
-   overflows, fit() compacts / wraps the pill, the labels stay whole. Filter labels are our
-   own short strings (never network text), so the #841 guard is not needed here. */
+/* The chips keep their width. With the min-width: 0 of chip.css they would be squeezed and the row would never
+   overflow, and the overflow is what tells fit() (wallet-shell.js) to make the button smaller. Our own short
+   words, so no name can be too long. */
 .c-wallet-filters > .c-chip { flex: none; }
 .c-wallet-misstx {
   margin-inline-start: auto;
@@ -82,19 +72,16 @@
 }
 @media (hover: hover) and (pointer: fine) { .c-wallet-misstx:hover { background: var(--surface-action-tonal-hover); } }
 .c-wallet-misstx:active { background: var(--surface-action-tonal-pressed); }
-/* #98 ①: narrow phones — the pill collapses to the ⓘ glyph (aria-label carries the name).
-   NB viewport query only — kept as the no-ResizeObserver belt; #278 added the
-   width-aware collapse (data-compact, set by measurement in createWalletFilters)
-   which also covers a narrow PANE inside a wide desktop window. */
+/* On a narrow screen the button is only its glyph; its label stays for screen readers. The media query is the
+   fallback; the script measures the row and sets data-compact, which also covers a narrow pane in a wide
+   window. */
 @media (max-width: 360px) { .c-wallet-misstx__label { display: none; } }
 .c-wallet-filters[data-compact] .c-wallet-misstx__label { display: none; }
-/* #990 (Damir 2026-09-27): on a PHONE the pill is ONLY a "?" — a round tonal button, so the
-   filter chips read as the primary control. Desktop (:root[data-desktop]) keeps the ⓘ + label
-   and the #278/#286 measured collapse. The glyph is text (no question-mark icon in the registry). */
+/* On a phone the button is a round "?", so that the chips lead. Desktop keeps the glyph with the label. The "?"
+   is text, because the icon set has none. */
 .c-wallet-misstx__q { display: none; }
 :root:not([data-desktop]) .c-wallet-misstx { padding: var(--spacing-8); justify-content: center; position: relative; }
-/* ★ #993 (review of #990, m3): the 32px disc keeps its look but its HIT AREA grows to 44
-   (the reactions.css pattern) — the pill it replaced was 40×32. */
+/* looks 32px, with a hit area of 44px */
 :root:not([data-desktop]) .c-wallet-misstx::after { content: ''; position: absolute; inset: calc((var(--size-target-min) - 32px) / -2); }
 :root:not([data-desktop]) .c-wallet-misstx > svg,
 :root:not([data-desktop]) .c-wallet-misstx__label { display: none; }
@@ -107,23 +94,19 @@
   font-weight: var(--font-weight-bold);
   text-align: center;
 }
-/* #286 (Damir F5): in an ultra-narrow pane the three chips alone fill the row —
-   even the ⓘ-only chip overflowed past the row end and .c-wallet-tools'
-   overflow:hidden CLIPPED it (the "missing Missing-a-transaction" bug). Last
-   resort after data-compact: wrap the pill to its own line; margin-inline-start:
-   auto keeps it right-aligned. Set by measurement in createWalletFilters. */
+/* In a very narrow pane even the glyph would be cut off at the end of the row: the script measures it and sets
+   data-wrap, and the button gets a line of its own. */
 .c-wallet-filters[data-wrap] { flex-wrap: wrap; }
 
 /* —— tx list + empty —— */
 .c-wallet-txlist { display: flex; flex-direction: column; }
-/* ★ S14 (#1291): ONE inset for the wallet column — the row stays full-bleed (hover / selected wash),
-   its content (direction disc · amount) starts and ends on the same --spacing-16 as the search pill,
-   the chips row (.c-wallet-tools) and the sync row (.c-scanprog). Was spacing-12 (txlist-item.css):
-   4px off on both sides. Logical, so RTL mirrors it. */
-.c-wallet-txlist > .c-txlist-item { padding-inline: var(--spacing-16); contain: content; }   /* ★ W-10 */
-/* ★ S20F W-10: own layer (phone) — the flip moves the scroller; without it every row re-records (55 → 16 ms) */
+/* One inset for the whole wallet column: the rows go over the full width, but their content starts and ends in
+   line with the search field, the chips and the sync row. */
+.c-wallet-txlist > .c-txlist-item { padding-inline: var(--spacing-16); contain: content; }   /* each row is drawn on its own */
+/* On phones the list has a layer of its own: when the head opens, the scroller moves, and without it every row
+   would be drawn again. */
 :root:not([data-desktop]) .c-wallet-txlist { will-change: transform; }
-/* ★ S20 J2 (#1440): the day-group header (not sticky) */
+/* The head of a day; it does not stick. */
 .c-wallet-day {
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-4);
   font-family: var(--font-secondary);
@@ -133,9 +116,8 @@
   color: var(--text-neutral-02);
 }
 
-/* just-sent flash (#136): one ~2s wash pulse guiding the eye to the fresh row.
-   Raw 2s duration sanctioned like the #117 handshaking pulse (no token this long);
-   explicit reduced-motion escape per the same precedent. */
+/* A payment that was just sent flashes once, so that the eye finds its row. sanctioned: 2s, no token is this
+   long; no flash under reduced motion. */
 @keyframes c-wallet-txflash {
   0% { background-color: var(--surface-action-tonal-default); }
   100% { background-color: transparent; }
@@ -157,12 +139,10 @@
    not a breakpoint — desktop keeps riding :root[data-desktop] in empty-state.css. */
 .c-wallet-txlist > .c-empty-state[data-compact] { padding-block-start: var(--spacing-8); }
 .c-wallet-txlist > .c-empty-state[data-compact] .c-empty-state__illo {
-  width: clamp(160px, 48vw, 200px);   /* ★ S11 B (#1262): the art is back and WIDER (Damir) — was clamp(104px, 32vw, 148px) */
+  width: clamp(160px, 48vw, 200px);
 }
 
-/* ★ S14 (#1289 follow-up): the empty-ledger "Missing a transaction?" text link under the zero-state line
-   (the chips-row pill is hidden with the chips). A quiet text action: body-sm, action ink, no fill; the
-   ::after grows the hit area to 44 without moving the copy. */
+/* "Missing a transaction?" as a quiet link when the list is empty; ::after gives it a hit area of 44px. */
 .c-wallet-misstx-link {
   position: relative;
   margin: 0;
@@ -181,10 +161,8 @@
 @media (hover: hover) and (pointer: fine) { .c-wallet-misstx-link:hover { text-decoration: underline; } }
 
 /* —— tx detail sheet —— */
-/* ★★ #1040 (Damir 2026-09-29, "more premium or clear"): the RECEIPT layout. Identity,
-   amount and the status stamp sit on ONE centred axis — the grammar every payment app's
-   detail uses — and the forensic half (address, date, fee, id) stays left-aligned below
-   the disclosure, where scanning a column is the job. */
+/* Laid out like a receipt: the person, the amount and the state on one centred axis; the details below are
+   aligned to the start, because they are read as a column. */
 .c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-12); }
 .c-txsheet__head {
   display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8);
@@ -200,20 +178,19 @@
   border: var(--outline-width-1) solid var(--outline-neutral-04);
   color: var(--icon-neutral-01);
 }
-.c-txsheet__dir[data-type="received"] { border-color: var(--outline-amount-positive); color: var(--text-amount-positive); }   /* ★ #1048 */
+.c-txsheet__dir[data-type="received"] { border-color: var(--outline-amount-positive); color: var(--text-amount-positive); }
 .c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
 .c-txsheet__headtext { min-width: 0; max-width: 100%; }
 .c-txsheet__title {
   margin: 0;
   font-family: var(--font-secondary);
-  font-size: var(--font-size-label-lg);        /* heading-xs overpowered the sheet (Damir #135) */
+  font-size: var(--font-size-label-lg);        /* not larger, or it would outweigh the amount */
   line-height: var(--line-height-label-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
-/* ★ B2 (#453): the kicker over the counterparty — the chat-row grammar. One step down
-   from the name so the two read as one object rather than two labels. */
+/* the small line above the name */
 .c-txsheet__kicker {
   display: block;
   font-size: var(--font-size-body-sm);
@@ -221,8 +198,7 @@
   color: var(--text-neutral-02);
 }
 .c-txsheet__who { overflow-wrap: anywhere; }
-/* the amount: one size up from the old heading-md, with the unit one step smaller
-   beside it — the hero's value + unit pair, so the sheet and the hero read as one family */
+/* The amount with a smaller unit beside it, like the total of the wallet. */
 .c-txsheet__amount {
   display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap;
   gap: var(--spacing-4);
@@ -241,11 +217,10 @@
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
   font-weight: var(--font-weight-semibold);
-  color: inherit;   /* ★ #1041 (#46 r1, auditor B m1): NO opacity — at 0.75 the pending unit read 3.85:1 and the
-                       dark received one 4.50:1 (18px semibold is not large text). Size carries the hierarchy, as on the hero. */
+  color: inherit;   /* no opacity: at 0.75 the unit falls under 4.5:1. The size makes the difference */
 }
 .c-txsheet__stamp { display: flex; justify-content: center; }
-.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }   /* ★ #1048 */
+.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
 .c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* mirrors txlist pending muting */
 .c-txsheet__amount[data-type="failed"] { color: var(--text-neutral-disabled); text-decoration: line-through; }
 .c-txsheet__fiat {
@@ -255,7 +230,7 @@
   text-align: center;
 }
 
-/* address — member-sheet addr-chip pattern (#99): full address, wraps, copy morphs */
+/* The full address; it wraps and can be copied. */
 .c-txsheet__addrlabel {
   color: var(--text-neutral-02);
   font-size: var(--font-size-body-sm);
@@ -271,17 +246,15 @@
 }
 .c-txsheet__addrvalue {
   flex: 1; min-width: 0;
-  /* ★ #1041 (#46 r1, auditor B MAJOR-1): a BLOCK, not a flex row — a flex row made every child
-     its own line in a drag-select / innerText / a screen reader. ★ #1050: the child is ONE text
-     node now (no groups, no gaps — PR.7), so it selects, reads and copies as the one address.
-     LTR-isolated so an RTL document cannot reorder it. */
+  /* A block with one text node, so that the address is selected, read out and copied as one. Isolated from left
+     to right, so that a right-to-left page cannot reorder it. */
   display: block;
   direction: ltr; unicode-bidi: isolate; text-align: start;
   font-family: var(--font-mono);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-01);
-  word-break: break-all;                       /* ★ #1050: one continuous block, wraps at ANY character (the FULL address is the verification truth, #99) */
+  word-break: break-all;                       /* wraps at any character: the full address is what the user compares */
 }
 
 .c-txsheet__meta { display: flex; flex-direction: column; }
@@ -299,17 +272,14 @@
   font-size: var(--font-size-body-md);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* ★ #1041: the transaction id — the full id in the DOM, the head shrinks with an ellipsis,
-   the last 8 characters never do (the half a user checks against an explorer) */
-/* A FLEX row: the head shrinks with an ellipsis, the tail keeps its width. ⚠ Trade-off, rendered
-   both ways (#1041): inline-block boxes kept innerText on one line but clipped the head early and
-   left a gap before the tail; flex items are blockified, so a drag-select of the id gets a line
-   break between the two halves. The Copy button is the copy path (it copies the raw id), and a
-   reader still gets every character — the flex row wins on what the user sees. */
-.c-txsheet__rowvalue--id { display: flex; justify-content: flex-end; min-width: 0; direction: ltr; unicode-bidi: isolate; }   /* #1042: an id reads left-to-right in any document */
+/* The transaction id: the first part takes the dots, the last 8 characters never do, because a user compares
+   them with an explorer. */
+/* A flex row, so that the first part shrinks right up to the last one. A selection by hand gets a line break
+   between the two parts; the Copy button copies the whole id. */
+.c-txsheet__rowvalue--id { display: flex; justify-content: flex-end; min-width: 0; direction: ltr; unicode-bidi: isolate; }   /* an id reads from left to right in any language */
 .c-txsheet__idhead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-txsheet__idtail { flex: none; white-space: nowrap; }
-/* fee ⓘ + one-line explanation (Damir #135) */
+/* The fee has a small info button that shows one line of explanation. */
 .c-txsheet__row--fee { flex-wrap: wrap; }
 .c-txsheet__info {
   display: inline-flex; align-items: center; justify-content: center;
@@ -321,7 +291,7 @@
   color: var(--icon-action-default);
   cursor: pointer;
 }
-.c-txsheet__info::after { content: ''; position: absolute; inset: -8px; }   /* ≥44 hit area (#106 family) */
+.c-txsheet__info::after { content: ''; position: absolute; inset: -8px; }   /* a hit area of 44px */
 .c-txsheet__explain {
   flex-basis: 100%;
   margin: 0;
@@ -333,7 +303,7 @@
 
 .c-txsheet__copy {
   flex: none;
-  width: 32px; height: 32px;                   /* visual 32; hit area extended below to ≥44 (#106 family) */
+  width: 32px; height: 32px;                   /* looks 32px; the hit area is larger, see below */
   position: relative;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: var(--radius-full);
@@ -345,8 +315,8 @@
 @media (hover: hover) and (pointer: fine) { .c-txsheet__copy:hover { background: var(--surface-interactive-hover); } }
 .c-txsheet__copy:active { background: var(--surface-interactive-pressed); }
 
-/* —— missing-tx sheet (#98; title rendered by c-sheet) —— */
-.c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }   /* #1072: 16 — three blocks, not five */
+/* The sheet "Missing a transaction?". */
+.c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-misstx__body {
   margin: 0;
   font-size: var(--font-size-body-md);
@@ -355,11 +325,9 @@
 }
 .c-misstx__actions { display: flex; flex-direction: column; gap: var(--spacing-8); }
 
-/* ★ N25 (#443): the "See details" disclosure. Address / date / fee / transaction id
-   sit behind it; the amount, the counterparty and the status stay in the first
-   glance. ★ #1056 (Damir, option 1) REVERSES the old "no height animation" call: the drawer
-   now GROWS (wallet-shell.js, WAAPI, 220/180ms, reduced motion = instant) because the
-   instant jump was what read as "off"; the toggle itself never moves (#1051). */
+/* "See details": the address, the date, the fee and the id stand behind it; the amount, the person and the
+   state are always visible. wallet-shell.js animates the height (at once under reduced motion), and the button
+   stays where it is. */
 .c-txsheet__disclose {
   display: flex;
   align-items: center;
@@ -367,12 +335,10 @@
   gap: var(--spacing-4);
   width: 100%;
   min-height: 44px;
-  margin-block-start: var(--spacing-12);   /* ★ #1051 (Damir): air between the content and the toggle — 24 with the sheet's 12 gap */
+  margin-block-start: var(--spacing-12);   /* space above the button */
   padding: var(--spacing-8) var(--spacing-12);
   border: 0;
-  /* ★ #1050 (Damir, PR.7 screenshot): the SAME type as the Close button under it — a 44 text
-     button (button.css: --font-secondary, semibold, label-sm, pill radius). It was label-lg in
-     the body face, so the secondary action read LARGER than Close. One size role for both. */
+  /* The type of the Close button below it, so that neither looks more important. */
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--text-action-default);
@@ -386,21 +352,15 @@
 @media (hover: hover) and (pointer: fine) {
   .c-txsheet__disclose:hover { background: var(--surface-interactive-hover); }
 }
-/* ★ #1061 (Damir 2026-09-29): NO pressed fill on the toggle — the grey pill flashing under
-   the finger read as noise on a text action. The chevron turn is the feedback. Hover stays
-   (a pointer needs it). Superseded: .c-txsheet__disclose:active → --surface-interactive-pressed. */
+/* No fill while pressed: on a text button it only flashes, and the chevron already answers. */
 .c-txsheet__chev { transition: transform var(--duration-200) var(--easing-standard); }
 .c-txsheet__disclose[data-open] .c-txsheet__chev { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .c-txsheet__chev { transition: none; } }
-/* ★ Audit MINOR-9: gap 12, NOT 8 — the same gap `.c-txsheet` itself uses. The address
-   label carries margin-block-end: calc(-1 * spacing-8) to hug its chip, tuned against a
-   12 parent; in an 8 parent the negative margin cancels the gap exactly and the label
-   sits flush on the chip. */
+/* The gap must stay 12: the label of the address has a margin of -8 to stand close to its field, and with a gap
+   of 8 it would touch it. */
 .c-txsheet__details { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* ★ #1056 (Damir): the details are a RECEIPT CARD — one lifted surface (the sheet-card role:
-   lighter than the dark sheet, a quiet grey step on the light one), no inner boxes. The address
-   loses its own grey chip inside the card (a box in a box) and sits flush with the rows; the
-   row dividers take the on-card hairline. */
+/* The details are one raised card with no boxes inside: the address loses its own ground, and the lines take
+   the hairline for cards. */
 .c-txsheet__card {
   display: flex; flex-direction: column; gap: var(--spacing-12);
   padding: var(--spacing-16);
@@ -411,8 +371,8 @@
 .c-txsheet__card .c-txsheet__row { border-block-end-color: var(--outline-on-card); }
 .c-txsheet__card .c-txsheet__row:last-child { padding-block-end: 0; }
 
-/* #452: the scan CARD and the fixed-starting-point line inside the "Missing a
-   transaction?" sheet both live in scan-progress.css, beside the ring they share. */
+/* The scan card and the line about the starting point of the "Missing a transaction?" sheet are in
+   scan-progress.css. */
 
 /* ART PACK: begin */
 /* ── the glass of the Account groups, half strength ── */

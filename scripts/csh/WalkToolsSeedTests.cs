@@ -27,25 +27,13 @@ public class WalkToolsSeedTests
     private static readonly int[] Chats = { 53, 54, 55 };
     private static bool isVoice(SDevSeedPlan.FileMsg m) => m.kind == SDevSeedPlan.KindVoiceInline || m.kind == SDevSeedPlan.KindVoiceFile;
 
-    /** A COPY of SingleChatPage.isVoiceIdHex (Spixi/Pages/Chat/SingleChatPage.xaml.cs:8743) with CoreConfig.maxMessageIdSize = 16
-     *  (Ixian-Core Meta/CoreConfig.cs:240): an even number of hex digits, 2 .. 2 × 16. THIS COPY MUST FOLLOW THE RULE of the chat page —
-     *  when isVoiceIdHex or maxMessageIdSize changes, change this copy in the same commit. */
+    /** A COPY of SingleChatPage.isVoiceIdHex with CoreConfig.maxMessageIdSize = 16 (Ixian-Core Meta/CoreConfig.cs:240): an even
+     *  number of hex digits, 2 .. 2 × 16. THIS COPY MUST FOLLOW THE RULE of the chat page — when isVoiceIdHex or
+     *  maxMessageIdSize changes, change this copy in the same commit (pins-s7/cs holds the text of the page). */
     private static bool isVoiceIdHexCopy(string? s)
     {
         const int maxMessageIdSize = 16;
-        if (s == null || s.Length < 2 || s.Length % 2 != 0 || s.Length > 2 * maxMessageIdSize)
-        {
-            return false;
-        }
-        foreach (char c in s)
-        {
-            bool h = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-            if (!h)
-            {
-                return false;
-            }
-        }
-        return true;
+        return ReactionSet.isHexId(s) && s!.Length <= 2 * maxMessageIdSize;
     }
 
     [TestMethod]

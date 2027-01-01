@@ -1,8 +1,8 @@
-/* ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set (grep -rn "\[P1\]\|P1Perf\|SpixiP1").
+/* The [P1] timing lines, for developer builds. TEMPORARY: they go together (grep -rn "\[P1\]\|P1Perf\|SpixiP1").
  *
- * The felt-speed stamps for DoD P-1. Every line is `[P1] ` + tokens matching
+ * Every line is `[P1] ` + tokens matching
  * ^[a-z0-9_.=-]{1,40}$, at most 16 tokens: fixed words and integers only, never a name, an
- * address or message text (the handover-gate log rule). A line that fails the rule is DROPPED
+ * address or message text. A line that fails the rule is DROPPED
  * whole, never logged in part. The shells use the same rule (src/components/p1.js).
  *
  * DEV-ONLY: the bodies compile only under SPIXI_DEV_COEXIST. A store build keeps the same
@@ -12,7 +12,7 @@ using System;
 
 namespace SPIXI
 {
-    /** ★ coldstart1 (#1680): the cold-start marks, in start order. Declared on every target (the call sites compile
+    /** The cold-start marks, in start order. Declared on every target (the call sites compile
      *  everywhere); index = ColdStartRules.Names. Only an Android dev build writes a line. */
     internal enum ColdMark
     {
@@ -32,7 +32,7 @@ namespace SPIXI
         private const string Prefix = "[P1] ";
         private static int droppedWarned = 0;
 #if ANDROID
-        private static int coldDrawn = 0;   // ★ coldstart1 (#1680): 1 once coldDraw ran (one-shot per process)
+        private static int coldDrawn = 0;   // 1 once coldDraw ran (one-shot per process)
 #endif
 #endif
 
@@ -171,7 +171,7 @@ namespace SPIXI
 #endif
         }
 
-        /** ★ coldstart1 (#1680): one cold-start mark, `[P1] cold <token> t=<ms>` (ms since the process start). One-shot per
+        /** One cold-start mark, `[P1] cold <token> t=<ms>` (ms since the process start). One-shot per
          *  mark; before coldFlush it only stores a Stopwatch stamp (the logger is not up yet). Android dev builds only.
          *  [Conditional]: a build without SPIXI_DEV_COEXIST has no call at any site and evaluates no argument. Holds no
          *  value of the caller: only "this point was reached". Every call site is on the main thread; a cross-thread mark
@@ -195,7 +195,7 @@ namespace SPIXI
 #endif
         }
 
-        /** ★ coldstart1 (#1680): called ONCE, in App() right after the logger start. Reads the Android clocks (the managed
+        /** Called ONCE, in App() right after the logger start. Reads the Android clocks (the managed
          *  stamp at once after the Java clock), writes every stored mark in enum order, and LAST the anchor line
          *  `[P1] cold logger t=<ms> req=<ms>`, its stamp read right before its line() call (so its own log stamp is the
          *  phone clock at `t`); from then on a mark is written at once. Android dev builds only; [Conditional] as `cold`. */
@@ -236,7 +236,7 @@ namespace SPIXI
         }
 
 #if ANDROID
-        /** ★ coldstart1 (#1680): the Draw mark = the first draw of the activity window's view tree after this call. One
+        /** The Draw mark = the first draw of the activity window's view tree after this call. One
          *  draw listener on the decor view's ViewTreeObserver; OnDraw returns void (it cannot cancel a draw) and never asks
          *  for a frame, so it cannot hold one. One-shot per process: a second call adds no listener. A null activity,
          *  window or decor → nothing. The body exists only in a dev build; [Conditional] as `cold` (a store build has no
@@ -377,7 +377,7 @@ namespace SPIXI
 #endif
 
 #if SPIXI_DEV_COEXIST && ANDROID
-        /* ★ coldstart1 (#1680): the shape of SpixiContentPage.S11DrawL. The first OnDraw writes the Draw mark and posts ONE
+        /* The shape of SpixiContentPage.S11DrawL. The first OnDraw writes the Draw mark and posts ONE
          * removal (a listener cannot be removed inside OnDraw) from the decor's CURRENT observer when it is alive; every
          * later OnDraw returns at once. Main thread only (the view tree draws there). */
         private sealed class ColdDrawL : Java.Lang.Object, global::Android.Views.ViewTreeObserver.IOnDrawListener

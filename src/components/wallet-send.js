@@ -61,7 +61,7 @@
  * address, not the friendship); the tag is the honest signal.
  */
 import { getStrings } from './strings-runtime.js';
-import { createAvatar, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createSearchField } from './search-field.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
@@ -362,10 +362,10 @@ export function createWalletSend({
     // moment, on the review sheet (#99).
     const pn = document.createElement('span');
     pn.className = 'c-wallet-send__pickedname';
-    const hasName = !!recipient.name && recipient.name !== recipient.address;
-    pn.textContent = hasName ? recipient.name : truncateAddressMiddle(recipient.address, 9, 6);
+    const nick = realNick(recipient.name, recipient.address);
+    pn.textContent = nick || truncateAddressMiddle(recipient.address, 9, 6);
     picked.append(pn);
-    if (hasName) {
+    if (nick) {
       const pa = document.createElement('span');
       pa.className = 'c-wallet-send__pickedaddr';
       pa.textContent = truncateAddressMiddle(recipient.address, 9, 6);
@@ -650,10 +650,11 @@ export function createWalletSend({
   function renderContacts(q) {
     const needle = (q || '').trim().toLocaleLowerCase();
     rows.textContent = '';
+    const nameOf = (c) => realNick(c.name, c.address);      // found and sorted by the name that the row shows
     const list = contacts.filter((c) => !needle
-      || (c.name || '').toLocaleLowerCase().includes(needle)
+      || nameOf(c).toLocaleLowerCase().includes(needle)
       || (c.address || '').toLocaleLowerCase().includes(needle))
-      .sort((a, b) => (a.name || a.address || '').localeCompare(b.name || b.address || ''));
+      .sort((a, b) => (nameOf(a) || a.address || '').localeCompare(nameOf(b) || b.address || ''));
     // #142 (Damir 2026-07-05c): NO caps — the #136 window forced you to know
     // the name; the full A–Z list scrolls and search narrows. ★ #1263: a pick moves
     // to step 2, so the list never competes with the amount.
@@ -732,7 +733,7 @@ export function openPaymentReview({
   wt.className = 'c-sendreview__whotext';
   const wn = document.createElement('div');
   wn.className = 'c-sendreview__name';
-  wn.textContent = (r.name && r.name !== r.address) ? r.name : (strings.address || 'Address');
+  wn.textContent = realNick(r.name, r.address) || strings.address || 'Address';
   const wa = document.createElement('div');
   wa.className = 'c-sendreview__addr';
   wa.textContent = r.address || '';

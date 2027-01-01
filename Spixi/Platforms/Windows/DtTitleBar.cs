@@ -1,7 +1,5 @@
-/* ★ DT-1 B → #1392 → ★ #1395 (S20): the Windows title bar is the Windows look — this file only sets the caption "Spixi"
- * (App.CreateWindow, #if WINDOWS). The token-coloured ways (`maui`, `colors`) failed the DT-1 walk (#1391) and are deleted:
- * no MAUI TitleBar, no AppWindow colours, no content extension, no UISettings re-apply, no theme hook. Never paints the
- * window ROOT (#1276). Never throws: a failure logs its exception TYPE only. Windows only (net10.0-windows). */
+/* The title bar on Windows is the one of Windows: this file only sets the caption "Spixi" (App.CreateWindow). ⚠ Do not paint the root of the window
+ * or the title bar: in the light theme the white caption then stands on a light ground. Never throws; an error is logged by its type only. */
 using IXICore.Meta;
 using System;
 

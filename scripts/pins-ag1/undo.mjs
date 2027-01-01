@@ -14,7 +14,7 @@ const HEAL = [
   ['resolveNick(SMemberName.of(friend, contact.Value.getNick()), contactAddress)', 'resolveNick(contact.Value.getNick(), contactAddress)'], ['string nick = SMemberName.of(friend, contact.Value.getNick());', 'string nick = contact.Value.getNick();'],
   [/((?:return|nick =) )SMemberName\.of\(friend, (who|address|a)\);/g, '$1friend.users.getUser($2)?.getNick() ?? "";'], ['var tmp_nick = SMemberName.of(friend, senderAddress);', 'var tmp_nick = friend.users.getUser(senderAddress)?.getNick();'],
   ['var rosterNick = SMemberName.of(friend, addr);', 'var rosterNick = friend.users?.getUser(addr)?.getNick();'], [/if \(SMemberName\.of\(friend, (typist|reactor_address|who)\) != ""\)/g, 'if (friend.users.hasUser($1) && friend.users.getUser($1).getNick() != "")'],
-  ['(string?)MemberNameRule.orNone(FriendList.getFriend(x.RoutingAddress)?.nickname)', 'FriendList.getFriend(x.RoutingAddress)?.nickname'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
+  ['(string?)MemberNameRule.shown(FriendList.getFriend(x.RoutingAddress)?.nickname)', 'FriendList.getFriend(x.RoutingAddress)?.nickname'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
 ];
 const SEEN = [
   ['            SeenNowFlags.read();\n', ''], [',\n        ("seennow", SeenNowFlags.Key)', ''],
@@ -65,7 +65,7 @@ const THREADS = [
 const WORK = [
   ['            AgentWorkFlags.read();\n', ''], [',\n        ("agentwork", AgentWorkFlags.WorkKey)', ''], [lastClass('One switch; OFF = the app says nothing to an agent'), ''],
   [' workPushed = "0";', ''], ['if (onWorkVerb(current_url)) { } else ', ''], [' pushWork();', ''], ['SAgentWork.opened(friend); ', ''],
-  [/if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm)\.id\)\) /g, ''],
+  [/if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm|fm)\.id\)\) /g, ''],
   ['if (!SAgentWork.receive(friend, spixi_message.data, group_sender_address)) ', ''], ['if (!SAgentWork.speaks(friend)) ', ''],
   [' SAgentWork.sendLeft();', ''], ['SAgentWork.forget(friend.walletAddress.ToString()); ', ''], [' SAgentWork.answered(friend, channel, friend_message);', ''], ['SAgentWork.tickRows(); ', ''],
   ['if (SAgentWork.rowOf(friend) is string work) { excerpt = work; excerptSender = ""; excerptKind = "working"; } else ', ''],

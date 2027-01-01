@@ -23,17 +23,11 @@ namespace Spixi.WinUI;
 /// </summary>
 public partial class App : MauiWinUIApplication
 {
-    // Logical (DPI-independent) sizes — scaled by the window's actual DPI below.
-    // The old constants were PHYSICAL pixels (800*2 etc.), so the window opened
-    // larger than a 1366×768 laptop screen at 100% scale and tiny at 200%; the
-    // 840px physical min-height forbade legitimate short-wide desktop windows
-    // (docs/font-size-audit.md §3, DECISIONS #226).
+    // Sizes that do not depend on the DPI; they are scaled by the DPI of the window below. Sizes in real pixels would give a window that is too large
+    // on a small screen and too small on a dense one.
     const int DefaultWidthDip = 1000;
     const int DefaultHeightDip = 700;
-    // #231c (Damir F5): 480 min-width still read wider than Telegram Desktop —
-    // TG allows ~380 logical. 384 = the chat pane's comfortable floor with the
-    // #227 desktop type (list rows + composer stay usable; below the 700px split
-    // threshold this is single-pane anyway).
+    // The narrowest width at which the list rows and the message field still work. Below 700 the window has one pane in any case.
     const int MinWidthDip = 384;
     const int MinHeightDip = 360;
 
@@ -61,11 +55,8 @@ public partial class App : MauiWinUIApplication
 
         InitializeComponent();
 
-        /* ★ #1153 (session 5): a UI-thread exception on Windows surfaces at WinUI's Application.UnhandledException
-         * (App.g.i.cs:69 in the debugger) — NOT at AppDomain.UnhandledException, the only handler the app had
-         * (App.xaml.cs:238) — so the white-window break left no trace in ixian.log. Log it: the TYPE, the HRESULT and
-         * the first managed frame (type + method name) only — never the message, which can carry a path or an
-         * address (the gate rule). Handled stays false: the app still stops as before; this only names the cause. */
+        /* An exception on the UI thread comes to THIS event on Windows and not to AppDomain.UnhandledException. The log gets the type, the HRESULT
+         * and the first frame (type and method), never the message: it can hold a path or an address. Handled stays false: the app still ends. */
         UnhandledException += (sender, e) =>
         {
             try
@@ -97,8 +88,7 @@ public partial class App : MauiWinUIApplication
             WindowId windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(windowHandle);
             AppWindow appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
 
-            // Window sizing pass (#226, docs/font-size-audit.md §3):
-            // DPI-aware defaults + a REAL OS-enforced minimum + last-size restore.
+            // The size of the window: scaled by the DPI, with a minimum that Windows enforces, and the last size again.
             double scale = GetDpiForWindow(windowHandle) / 96.0;
             if (scale <= 0)
             {
@@ -121,9 +111,7 @@ public partial class App : MauiWinUIApplication
             {
                 // Preferences unavailable this early on some configs → default size.
             }
-            // #1073: a size below the OS minimum can only come from a bad save (an older build
-            // stored the ~160x28 caption rect of a MINIMIZED window) — treat it as no save, so a
-            // store poisoned before this fix heals on the next launch instead of opening tiny.
+            // A stored size below the minimum counts as none: a minimized window can have reported it.
             bool firstRun = width < minW || height < minH;
             bool wasMaximized = false;
             try
@@ -149,26 +137,20 @@ public partial class App : MauiWinUIApplication
                     workArea.Y + (workArea.Height - height) / 2));
             }
 
-            // The minimum is enforced by the OS DURING the drag — no resize-fighting,
-            // no snap-back jitter, and no teardown-time Resize() ArgumentException
-            // (the old Changed-handler approach caused both).
+            // Windows itself keeps the minimum DURING the drag: no code here has to set a size back.
             if (appWindow.Presenter is OverlappedPresenter presenter)
             {
                 presenter.PreferredMinimumWidth = minW;
                 presenter.PreferredMinimumHeight = minH;
                 if (wasMaximized)
                 {
-                    // #1073: the restored size above stays the un-maximize target.
+                    // The size above stays the one for "restore".
                     presenter.Maximize();
                 }
             }
 
-            // Persist the size so the next launch restores it (premium-app parity).
-            // #1073: save the size ONLY in the Restored state. A MINIMIZED window reports its
-            // caption rect (~160x28, not 0) and a MAXIMIZED one reports the work area, so the
-            // old "skip <= 0" guard let a close-while-minimized store a tiny size. Maximized is
-            // its own flag; Minimized changes nothing (a maximized window that is minimized and
-            // closed from the taskbar opens maximized again).
+            // Store the size for the next start, ONLY in the state Restored. A MINIMIZED window reports the size of its caption, and a MAXIMIZED one
+            // the work area. Maximized is a flag of its own; Minimized changes nothing.
             int lastSavedW = width, lastSavedH = height;
             bool lastSavedMax = wasMaximized;
             appWindow.Changed += (sender, args) =>
@@ -225,10 +207,6 @@ public partial class App : MauiWinUIApplication
 
         SpixiLocalization.addCustomString("Platform", "Xamarin-WPF");
     }
-
-    /* ★ S13 (#1275, Damir 09:59): the S12 window-root ground (applyWindowGround / paintWindowGround) is REMOVED. It did not
-     * change the resize band (#1272: the band is a WinUI 3 platform defect), and in LIGHT mode it painted the area under
-     * MAUI's title bar light, so the system (dark) title bar and its white "Spixi IM" caption went light-on-light. */
 
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 

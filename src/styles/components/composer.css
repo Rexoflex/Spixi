@@ -1,55 +1,35 @@
-/* c-composer — chat input bar (DECISIONS #64). Field pill mirrors Figma input;
-   trailing 44 action circle = send (v1) / mic⇄send (voice flag).
-   ★ #705 (Session G, Damir): the ⊕ is a leading 44 disc OUTSIDE the pill, the send
-   disc keeps the action colour while disabled, and the attach grid can open as a
-   TRAY under the bar (attach-sheet.css .c-attach-tray) instead of a sheet over it. */
+/* c-composer: the input bar of a chat. A pill with the text field and the attach button inside, and a round
+   button at the end: send, or the microphone. The attach grid opens as a tray under the bar (attach-sheet.css)
+   and turns the attach button into a cross. */
 
 .c-composer {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap; /* batch 3b: the reply/edit ctx strip takes the full first line */
-  gap: var(--spacing-4);  /* #711 (Damir): tighter between the ⊕ and the pill */
-  position: relative; /* anchor for the @-mention autocomplete popover (#210) */
+  gap: var(--spacing-4);
+  position: relative; /* the anchor of the list of people for a mention */
   min-height: var(--layout-composer-min);
-  /* logical props — RTL-correct (audit MAJOR). Block padding split: the composer is
-     the chat's bottom-most chrome, so it owns the iOS home-indicator inset
-     (edge-to-edge, iOS-1/3/4) — env() = 0 everywhere else. */
-  padding-block-start: var(--composer-pad-block);   /* ★ Session I (sheet 5 = B): 6, was spacing-8 */
+  /* Logical properties, so the bar is right in both text directions. It is the last thing on the screen, so it
+     also holds the inset of the home bar. */
+  padding-block-start: var(--composer-pad-block);
   padding-block-end: calc(var(--composer-pad-block) + var(--safe-bottom, 0px));
-  /* ★ Session I (#735, sheet 5): the ⊕ is INSIDE the pill again — #705's outside-disc is
-     reversed ("more premium", Damir on device), the tray/✕ behaviour is untouched, only the
-     housing moved. So the bar's leading edge is a chrome edge again: 12, like the trailing
-     one beside the send disc. The A2 `data-no-attach` compensation retires with it — the
-     pill's own start padding is what changes when the ⊕ is hidden (below). */
-  /* ★ Damir 2026-09-08, right after the row inset (#817): "the composer as well with the
-     button, roughly 8px margin to the screen sides". 12 → 8, both edges, so the pill, the
-     ⊕ and the send disc all sit 8 px off the screen — the same 8 px the bubble TAIL now
-     reaches. ⚠ THIS IS COUPLED: Session K set --bubble-avatar-inset to the composer's own
-     inset so a group avatar's left edge and the ⊕'s left edge are one line (walk J2 T1,
-     his words: "left aligned with the left edge of the composer"). Measured: at 12 both
-     were 12; moving only this one left the avatar 4 px inboard. The token moved with it.
-     Reversal: var(--spacing-12) here AND in --bubble-avatar-inset. */
+  /* 8px from the screen on both sides. --bubble-avatar-inset (tokens.css) has the same value, so that the
+     avatars of a group and the bar share one left edge: change both together. */
   padding-inline-start: var(--spacing-8);
   padding-inline-end: var(--spacing-8);
-  /* ★ #711 (Damir 2026-08-30): the bar FLOATS. No ground of its own and no hairline —
-     the canvas (gradient + pattern) runs on behind it and the pill, the ⊕ and the send
-     disc sit on it as three floating shapes (iMessage / Telegram grammar). The pill
-     carries a hairline and a soft lift so it has a findable edge on the pattern. */
+  /* The bar floats: it has no ground and no line, and the canvas goes on behind it. The pill has a hairline and
+     a soft shadow, so that its edge can be seen on the pattern. */
   background: transparent;
   border-top: 0;
   z-index: var(--z-20);
 }
-/* ★ Session Z (Damir, Windows screenshot after the AND-45 walk: "add normal padding below
-   the composer in chat, it's too low"): on desktop --safe-bottom is 0 — no home indicator, no
-   Android bar — so the 6 px block pad was the WHOLE foot and the pill sat on the window edge.
-   Desktop gets the screen-pad canon (12) under the bar; the top keeps 6 so the bubbles still
-   meet the bar tightly. Mobile is untouched (its foot is the bar/indicator inset). Placed AFTER
-   the base rule's closing brace on purpose — Session K's trap was a rule inserted INSIDE one. */
+/* Desktop has no home bar, so the small padding would put the pill on the edge of the window; it gets 12px
+   below. */
 :root[data-desktop] .c-composer {
   padding-block-end: calc(var(--spacing-12) + var(--safe-bottom, 0px));
 }
 
-/* —— bot-chat cost hint (#86): standing money fact above the field —— */
+/* A bot chat that costs money: the price stands above the field. */
 .c-composer__cost {
   flex-basis: 100%;
   display: flex;
@@ -63,22 +43,18 @@
 }
 .c-composer__cost svg { color: var(--icon-neutral-02); flex: none; }
 
-/* —— reply/edit context strip (batch 3b; ★ #1198 / #1199 live behind setCaps reply / edit) —— */
-/* ★ #1198: the strip arms in on --duration-200 decelerate (a short rise + fade, no blur); it leaves at once (removed) —
-   the close is faster than the open. Reduced motion: the token is 0 ms (tokens.css).
-   ★ S8 (#1238): SUPERSEDED where WAAPI runs — composer.js ctxStripMotion GROWS the strip 0 → full (--duration-200
-   standard) and collapses it (150 ms accelerate); this keyframe stays as the no-WAAPI fallback only. */
-/* ★ 7b (#1214, strip B — Damir's pick, the Telegram row INSIDE the pill): the strip is the field's FIRST line, full
-   pill width (negative inline margins cancel the field's padding — the ⊕ room at the start, spacing-12 at the end),
-   a hairline under it; the field wraps ONLY while it holds one ([data-ctx], set by setComposerContext — no :has()). */
+/* The strip above the text while the user replies or edits. */
+/* The strip comes in with composer.js (ctxStripMotion grows it); this keyframe is only the fallback for an
+   engine without the Web Animations API. Under reduced motion the duration is 0. */
+/* The strip is the first line inside the pill, over its full width (the negative margins cancel the padding of
+   the field), with a hairline below. The field wraps only while it holds a strip ([data-ctx], set by
+   setComposerContext). */
 @keyframes c-composer-ctx-in { from { opacity: 0; transform: translateY(var(--spacing-4)); } }
 .c-composer__field[data-ctx] { flex-wrap: wrap; row-gap: 0; }
 .c-composer__ctx {
   animation: c-composer-ctx-in var(--duration-200) var(--easing-decelerate);
-  /* bug 2026-07-05c ③: the strip is itself a flex container, so its
-     min-width:auto resolves to the NOWRAP excerpt's full width — the strip
-     blew past the phone edge and hid the cancel ✕. min-width:0 restores the
-     basis+shrink sizing (headless-Chrome verified: 642px → container width) */
+  /* min-width: 0, because the strip is a flex container whose minimum is the width of the unwrapped text: it
+     would leave the screen and take the cancel button with it. */
   min-width: 0;
   flex: 0 0 calc(100% + var(--composer-attach-size) + var(--spacing-8) + var(--spacing-12));
   margin-block: calc(-1 * var(--spacing-4)) var(--spacing-4);
@@ -86,19 +62,19 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: calc(var(--spacing-8) + var(--spacing-2));   /* 10 — the approved render (#1214) */
+  gap: calc(var(--spacing-8) + var(--spacing-2));
   padding-block: var(--spacing-8);
   padding-inline: var(--spacing-12) var(--spacing-8);
   border-bottom: var(--outline-width-1) solid var(--outline-neutral-01);
   background: transparent;
   color: var(--icon-action-default); /* leading glyph ink */
 }
-/* the ⊕ hidden (A2): the field's start pad is spacing-12, so the strip's start margin follows it */
+/* Without the attach button the field has a smaller padding at its start, and the strip follows. */
 .c-composer[data-no-attach] .c-composer__ctx {
   flex-basis: calc(100% + 2 * var(--spacing-12));
   margin-inline-start: calc(-1 * var(--spacing-12));
 }
-/* ★ S8 (#1238): a strip on its way out takes no tap even where `inert` is unsupported (it is also inert) */
+/* A strip that is going out takes no tap, also where `inert` is not supported. */
 .c-composer__ctx[data-closing] { pointer-events: none; }
 .c-composer__ctx > svg { flex: none; color: var(--icon-action-default); }
 [dir="rtl"] .c-composer__ctx[data-kind="reply"] > svg { transform: scaleX(-1); }
@@ -123,16 +99,15 @@
 .c-composer__ctx-text {
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);   /* ★ 7b (#1214): contrast — was neutral-02 */
+  color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* ★ 7b (#1214): the target's tile — a photo thumb (cover), a file's extension tile (the card's family ground,
-   typed-bubbles.css .c-fbubble__icon), a mic for a voice row */
+/* What the reply is about: the picture, the tile of a file type, or a microphone for a voice message. */
 .c-composer__ctx .c-composer__ctx-tile {
   flex: none;
-  width: 36px;    /* sanctioned: the strip tile (#1214) */
+  width: 36px;    /* sanctioned: the tile of the strip */
   height: 36px;
   border-radius: var(--radius-8);
   object-fit: cover;
@@ -150,12 +125,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--spacing-32);  /* ★ 7b (#1214): 32 visual, the target extended via ::after */
+  width: var(--spacing-32);  /* looks 32px; the hit area is larger through ::after */
   height: var(--spacing-32);
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--icon-neutral-01);   /* ★ 7b (#1214): was neutral-02 ("hard to see") */
+  color: var(--icon-neutral-01);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
@@ -172,35 +147,21 @@
   display: flex;
   align-items: flex-end;
   gap: var(--spacing-4);
-  background: var(--surface-composer-pill);                          /* ★ Session H: its own pair (tokens.css) — --surface-input + --outline-neutral-01 were the SAME colour in dark */
-  border: var(--outline-width-1) solid var(--outline-composer-pill); /* #711: the floating pill's edge, now findable in both themes */
-  box-shadow: var(--elevation-1);                                    /* #711: a soft lift off the pattern */
+  background: var(--surface-composer-pill);                          /* a pair of its own (tokens.css): the general input colours are one colour in dark */
+  border: var(--outline-width-1) solid var(--outline-composer-pill); /* the edge of the floating pill */
+  box-shadow: var(--elevation-1);                                    /* a soft lift off the pattern */
   border-radius: var(--radius-24);
   padding-block: var(--spacing-4);
   padding-inline: var(--spacing-12);
-  padding-inline-start: calc(var(--composer-attach-size) + var(--spacing-8));   /* ★ Session I: room for the ⊕ inside the pill */
+  padding-inline-start: calc(var(--composer-attach-size) + var(--spacing-8));   /* room for the attach button */
   position: relative;                                                          /* the ⊕ anchors to the pill */
   transition: box-shadow var(--duration-100) var(--easing-standard);
 }
-/* #265 (Damir ⑩, supersedes Q10b): NO focus ring on the composer at all, BOTH
-   platforms — the caret is the focus indicator (Telegram grammar); the filled
-   --surface-input pill still separates the field from the bar. WCAG 2.4.7
-   note (accepted dial): the caret + the OS text-cursor are the visible focus
-   for a text input; every non-text control in the bar keeps its ring. */
+/* No focus ring on the text field: the caret shows the focus. Every other control in the bar keeps its ring. */
 .c-composer__field:focus-within { box-shadow: none; }
 
-/* ★ A2 (Damir F5, 2026-08-28), RE-HOMED BY #705. The compensation used to live on the
-   FIELD: the ⊕ sat inside the pill, so hiding it left the placeholder against the pill
-   edge. The ⊕ is outside the pill now, so hiding it changes the BAR's leading edge
-   instead — the 8px start above assumed a disc beside it. Without the disc the bar
-   goes back to the 16 a chrome edge normally carries.
-   ⚠ ONE ATTRIBUTE, SET BY THE FUNCTION THAT HIDES THE BUTTON. The compensation and
-   the hiding must never be able to disagree, so this rule has no predicate of its
-   own — it renders whatever `syncAttachAffordance` decided. A host that always shows
-   the disc never sets the attribute and is byte-identical to before. */
-/* ★ Session I: with the ⊕ inside the pill, hiding it means the PILL's start padding goes
-   back to the symmetric 12 — the bar edge no longer moves. The attribute is still written
-   by syncAttachAffordance; only what it does changed. */
+/* Without the attach button the pill has the same padding on both sides. syncAttachAffordance hides the button
+   and sets the attribute, so the two cannot disagree. */
 .c-composer[data-no-attach] .c-composer__field { padding-inline-start: var(--spacing-12); }
 
 .c-composer__attach {
@@ -208,8 +169,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* ★ Session I (sheet 5): a 36 disc INSIDE the pill, bottom-left, with a 44 hit area from
-     the negative-margin padding trick (the visual stays 36, the target stays the floor). */
+  /* A 36px disc in the lower corner of the pill, with a hit area of 44px through padding and a negative margin. */
   position: absolute;
   inset-inline-start: var(--spacing-4);
   inset-block-end: calc(var(--spacing-4) + (var(--line-height-body-md) + 2 * var(--composer-input-pad) - var(--composer-attach-size)) / 2);
@@ -221,13 +181,8 @@
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  /* ★ Session J (walk A15, #747 "a big disc that doesn't fit the composer"): the clip
-     sat ABOVE the `background:` shorthand, and a shorthand resets every background
-     longhand it does not name — background-clip went back to border-box, so the pressed
-     and tray-open tints painted the 44 HIT box (and spilled past the pill's edge).
-     Rendered on the harness: getComputedStyle(...).backgroundClip read "border-box".
-     The clip is declared AFTER the shorthand now: the 36 disc paints, the 44 stays the
-     target. Move it back above the shorthand and the box returns — that is the reversal. */
+  /* Must stand after `background`: the shorthand resets background-clip, and then the pressed colour would fill
+     the 44px box and leave the pill. */
   background-clip: content-box;
   color: var(--icon-action-default);
   cursor: pointer;
@@ -235,11 +190,9 @@
   transition: background-color var(--duration-100) var(--easing-standard);
 }
 .c-composer__attach svg { transition: transform var(--duration-200) var(--easing-standard); }
-/* tray open: the ⊕ turns into a ✕ by rotation — the same control closes what it
-   opened (WhatsApp/Telegram grammar). aria-expanded is written by the tray. */
-/* ★ Session J (A15): every STATE rule below writes `background-color`, never the
-   shorthand — the shorthand would reset the clip above back to border-box and the
-   44 box would paint again (the exact defect, one rule at a time). */
+/* While the tray is open the + is turned into a ✕, so the same button closes what it opened. The tray writes
+   aria-expanded. */
+/* Every state rule below sets background-color and never the shorthand, for the same reason. */
 .c-composer__attach[aria-expanded="true"] { background-color: var(--surface-action-tonal-default); }
 .c-composer__attach[aria-expanded="true"] svg { transform: rotate(45deg); }
 @media (hover: hover) and (pointer: fine) {
@@ -256,21 +209,18 @@
   border: 0;
   background: transparent;
   resize: none;
-  padding: var(--composer-input-pad) 0;   /* ★ Session I (sheet 5 = B): 6, was spacing-8 — the pill goes 50 → 46 */
+  padding: var(--composer-input-pad) 0;
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
   line-height: var(--line-height-body-md);
   letter-spacing: var(--tracking-body-md);
   color: var(--text-neutral-01);
-  caret-color: var(--text-action-default, currentColor);   /* ★ Session J (A19 shape 2): an explicit caret — the action blue, WA/TG grammar — never `auto` on a transparent field */
+  caret-color: var(--text-action-default, currentColor);   /* a caret of its own colour, because the field is transparent */
   outline: none; /* focus is carried by the field, not the caret area */
   max-height: calc(5 * var(--line-height-body-md) + 2 * var(--composer-input-pad)); /* 5 lines + the block padding (border-box) — the JS cap derives the same numbers from computed style */
-  /* ★ Session H (Damir, Windows screenshot): past five lines the textarea scrolls, and
-     Chromium painted its CLASSIC scrollbar — arrows, track, a 17px column — inside the
-     pill. The .u-scroll grammar (#41) applies, minus the reserved gutter: a gutter would
-     shift the text 6px on every message, so the thin thumb overlays the padding instead.
-     Thumb visible whenever the field can scroll AND has focus (the caret is there, the
-     thumb says "more above"); on touch WebViews the OS overlay indicator is untouched. */
+  /* From the sixth line on the text scrolls. The thumb is thin and has no reserved gutter, because a gutter
+     would move the text of every message. It shows while the field is hovered or has the focus; touch keeps its
+     own indicator. */
   overflow-y: auto;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -309,20 +259,16 @@
   .c-composer__action:not(:disabled):hover { background: var(--surface-action-hover); }
 }
 .c-composer__action:not(:disabled):active { background: var(--surface-action-pressed); }
-/* ★ #705 (Damir, Session G): the send disc KEEPS the action colour while disabled —
-   "livelier than the current disabled grey". The state is still `disabled` (no
-   click, no hover, no pressed), only its paint changed; a11y reads the attribute,
-   not the colour. Mic mode is never disabled, so this rule never meets it. */
+/* The send button keeps its colour while it is disabled: the bar looks alive, and the attribute tells the
+   state. */
 .c-composer__action:disabled {
   background: var(--surface-action-default);
   color: var(--text-neutral-on-action);
   cursor: default;
 }
 
-/* —— @-mention autocomplete popover (#210) — anchored above the field ——————————
-   Q15: scrolling rides the shared .u-scroll grammar (#41, set in composer.js) —
-   thin themed thumb, invisible until hover, reserved gutter. The raw
-   overflow-y here is only the belt-and-braces base for a missing utility class. */
+/* The list of people for a mention, above the field. Scrolling and the thumb come from .u-scroll (set in
+   composer.js); overflow-y here is the fallback. */
 .c-composer__mentions {
   position: absolute;
   left: var(--spacing-12);
@@ -362,13 +308,8 @@
 }
 .c-composer__mention:active { background: var(--surface-interactive-pressed); }
 
-/* —— A7 (#302): over-length counter ————————————————————————————————————————
-   Shown only past 90% of maxLength, so it costs nothing in normal use. Sits at
-   the trailing edge of the field, baseline-aligned with the last line of text
-   (align-self:flex-end matches the field's align-items:flex-end). Never wraps —
-   the number is the whole point. aria-hidden: the blocked-send toast carries the
-   message for screen readers; a live counter would spam announcements per
-   keystroke. */
+/* The counter for a long text shows only near the limit (90 %). It never wraps and is hidden from screen
+   readers: it would speak at every key, and the message of a refused send says it. */
 .c-composer__counter {
   flex: none;
   align-self: flex-end;
@@ -379,10 +320,10 @@
 }
 .c-composer__counter[data-over] { color: var(--text-error); }
 
-/* —— ★★ #1208 (S7) the RECORDING BAR: replaces the pill in the pill's skin and height (no shift); ✕ · dot · "0:07 / 0:30",
-   the trailing disc = ➤. Fades in on --duration-200, leaves at once (close faster than open); reduced motion = still dot. */
+/* The recording bar takes the place of the pill, in the same height: cancel, a dot, the time and the wave; the
+   button at the end sends. It fades in and leaves at once. */
 .c-composer[data-rec] .c-composer__field { display: none; }
-/* #46 r1 B-m1: recording with a strip open — the pill keeps only the strip, a line above the bar */
+/* Recording with an open strip: the pill keeps only the strip, as a line above the bar. */
 .c-composer[data-rec] .c-composer__field[data-ctx] { display: flex; flex: 0 0 100%; padding-block: 0; }
 .c-composer[data-rec] .c-composer__field[data-ctx] > :not(.c-composer__ctx) { display: none; }
 .c-composer[data-rec] .c-composer__field[data-ctx] > .c-composer__ctx { margin-block: 0; border-bottom: 0; }
@@ -402,7 +343,7 @@
   border: var(--outline-width-1) solid var(--outline-composer-pill);
   box-shadow: var(--elevation-1);
   border-radius: var(--radius-24);
-  position: relative;   /* ★ #46 r1 NIT: the clip-hidden status line anchors here */
+  position: relative;   /* the anchor of the hidden status line */
 }
 /* ✕ — a 36 disc like the ⊕ it stands in for, 44 hit area (the same padding trick) */
 .c-composer__rec-cancel {
@@ -418,7 +359,7 @@
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  background-clip: content-box;   /* after the shorthand (the Session J A15 lesson): the 36 disc paints, the 44 stays the target */
+  background-clip: content-box;   /* after the shorthand, see the attach button */
   color: var(--icon-neutral-02);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -432,7 +373,7 @@
 /* the dot: red and breathing while C# records; grey and still once stopped (30 s or an interrupt — the clip is kept) */
 .c-composer__rec-dot {
   flex: none;
-  width: 10px;   /* sanctioned: a status dot glyph, no size token this small (the typing-dot precedent) */
+  width: 10px;   /* sanctioned: a small dot; no size token is this small */
   height: 10px;
   border-radius: var(--radius-full);
   background: var(--icon-error);
@@ -445,7 +386,7 @@
   .c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation: none; }
 }
 .c-composer__rec-time {
-  flex: none;   /* ★ S8 (#1239 R1): the live wave takes the rest of the line (was flex: 1) */
+  flex: none;   /* the wave takes the rest of the line */
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
   line-height: var(--line-height-body-md);
@@ -453,13 +394,10 @@
   white-space: nowrap;
 }
 .c-composer__rec[data-state="stopped"] .c-composer__rec-time { color: var(--text-neutral-02); }
-/* ★★ S8 (#1239 R1, Damir's pick) — THE LIVE WAVE: the real mic level (C# voiceRecLevel) scrolling in from the END, in
-   the voice bubble's grammar (2 px bars, 2 px apart, round, a quiet bar = a dot). NOT red: the action-blue family, the
-   NEWEST bars strongest and the older ones a token step quieter each (light: 600 → 500 → 300 on the white pill; dark:
-   300 → 400 → 600 on the ink pill — "strong" is lighter there). Colour by position, so a bar takes the next tier as it
-   moves; no opacity anywhere (the stacking gate). Stopped = the neutral ink, frozen. The dot stays RED: the universal
-   "recording" sign, the last 5 s too (#46 r1 NIT); the last 5 s turn the timer the warning colour and lay "{n} s left"
-   over the wave's leading end. */
+/* The live wave: the level of the microphone comes in at the end, as thin bars like those of a voice message.
+   The newest bars are the strongest, by their place in the row, and with colours only, because opacity would
+   make a stacking context. When the recording stops, the wave stands still and turns grey. In the last 5
+   seconds the time warns, and the seconds that are left stand over the start of the wave. */
 .c-composer__rec {
   --rec-wave-new: var(--primary-600);
   --rec-wave-mid: var(--primary-500);
@@ -470,8 +408,8 @@
   --rec-wave-mid: var(--primary-400);
   --rec-wave-old: var(--primary-600);
 }
-/* ★ #46 r1 (S8 picks m-3 / m-4): the wave's TRACK — the wave fills it, the near-limit hint is laid OVER its leading end on
-   the pill ground (absolute: no width taken, so the wave neither jumps at 0:25 nor twitches each second) */
+/* The track holds the wave; the hint about the last seconds lies over its start and takes no width, so that the
+   wave does not jump. */
 .c-composer__rec-track {
   flex: 1;
   min-width: 0;
@@ -503,7 +441,7 @@
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  max-width: calc(100% - 48px);   /* sanctioned (#46 picks r2 MINOR-1): ≥ 48 px of the newest bars always show; one line, never wrapped */
+  max-width: calc(100% - 48px);   /* sanctioned: at least 48px of the newest bars stay visible; one line */
   white-space: nowrap;
   overflow: hidden;
   box-sizing: border-box;
@@ -518,10 +456,10 @@
   color: var(--text-warning);
 }
 .c-composer__rec-hint:empty { display: none; }
-/* ★ #46 picks r2 (MINOR-1): a hint that does not fit in one line beside the 48 px of wave (it / fr / ru at 320 px) is not shown —
-   the timer already turns the warning colour; composer.js sets data-cramped from the hint's own overflow */
+/* A hint that does not fit beside the wave is not shown, because the time already warns. composer.js measures
+   it and sets data-cramped. */
 .c-composer__rec-hint[data-cramped] { visibility: hidden; }
-.c-composer__rec[data-near] .c-composer__rec-time { color: var(--text-warning); }   /* ★ #46 r1 NIT: the timer warns; the dot stays red */
+.c-composer__rec[data-near] .c-composer__rec-time { color: var(--text-warning); }   /* the time warns; the dot stays red */
 /* the polite status line (start / stop only) — clip-hidden, the chat-info __live pattern */
 .c-composer__rec-live {
   position: absolute;
@@ -532,22 +470,21 @@
   margin: 0;
 }
 
-/* ★★ #1355: the composer is the chat's own side — its action tokens read the canvas colour (tokens.css --chat-accent*):
-   the send / mic disc, the ⊕ / × glyph and its open disc, the reply / edit context glyph, the quote bar, the recording
-   wave (newest strongest). Inside the color-mix guard: without it, today's action blue. */
+/* The composer belongs to the user's own side of the chat, so its action colours follow the accent of the
+   canvas (--chat-accent* in tokens.css). Without color-mix() it keeps the action blue. */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-composer {
     --surface-action-default: var(--chat-accent);
     --surface-action-hover: color-mix(in srgb, var(--chat-accent), #000000 12%);   /* sanctioned: a pressed / hover step of the accent */
     --surface-action-pressed: color-mix(in srgb, var(--chat-accent), #000000 22%);   /* sanctioned: the pressed step of the accent */
     --icon-action-default: var(--chat-accent-ink);
-    --text-action-default: var(--chat-accent-ink);   /* #46 r1 m4: the reply / edit title + the caret follow the quote bar beside them */
+    --text-action-default: var(--chat-accent-ink);   /* the title of the strip and the caret follow the line of the quote */
     --icon-action-hover: var(--chat-accent-ink);
     --surface-action-tonal-default: var(--chat-accent-tonal);
   }
   :root .c-composer__rec, [data-theme] .c-composer__rec {
     --rec-wave-new: var(--chat-accent-ink);
-    --rec-wave-mid: color-mix(in srgb, var(--chat-accent-ink) 72%, var(--surface-composer-pill));   /* #46 r1 N3: opaque tiers over the pill (no opacity — the stacking gate) */
+    --rec-wave-mid: color-mix(in srgb, var(--chat-accent-ink) 72%, var(--surface-composer-pill));   /* opaque steps over the pill, no opacity */
     --rec-wave-old: color-mix(in srgb, var(--chat-accent-ink) 42%, var(--surface-composer-pill));
   }
 }

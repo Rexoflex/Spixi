@@ -1,12 +1,12 @@
-/* Chat list row family — token-exact per docs/chat-list-spec.md.
-   Unread: NO tint (DECISIONS.md #33) — weight steps up + indicator. */
+/* The rows of the chats list (docs/chat-list-spec.md). An unread row has no tint: its name gets heavier and a
+   badge stands at the end. */
 
 .c-chatlist-item {
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
   width: 100%;
-  padding: var(--row-pad-y) var(--spacing-12);   /* ★ #1063: 14 on mobile (was 11, Session I sheet 2); desktop 8 (the #226 override below) */
+  padding: var(--row-pad-y) var(--spacing-12);   /* 14px on phones; desktop has its own value below */
   border: 0;
   background: transparent;
   cursor: pointer;
@@ -15,48 +15,29 @@
   -webkit-tap-highlight-color: transparent;
   /* 100ms intentional: micro-interaction duration for row hover (token comment "100ms micro: hover") */
   transition: background-color var(--duration-100) var(--easing-standard);
-  /* 5c-ii (2026-08-24): the centre-out press fill MOVED to a compositor ::before
-     layer, defined centrally in base.css (the background-size image repainted on
-     the main thread and stalled mid-sweep on device). Nothing press-related lives
-     here any more; state rules below set background-COLOR only, as before. */
+  /* The press fill is on the ::before layer (base.css). The state rules below set only the background colour. */
 }
-/* dual-pane ACTIVE chat — the neutral interactive-selected (primary-900 in dark)
-   was barely visible on the near-black canvas; use the action-tonal surface so the
-   open conversation reads clearly (Damir 2026-07-07). */
-/* N56 (the #236 marker dial, given 2026-08-17): pinned rows carry a VERY light
-   brand-tinted wash so a pin reads at rest (the 16px glyph alone was easy to
-   miss). Ladder: selected > pinned > hover — the selected rule below wins by
-   source order + the :not() guards; the hover rule keeps its hands off pinned
-   rows entirely (the #353 selected-row grammar: a state-tinted row keeps its
-   own wash under the cursor). background-COLOR only — the press-sweep image
-   lives on the base rule and must survive (A5 #348). */
+/* The open chat in the two-pane view takes the action tone, because the neutral "selected" step can hardly be
+   seen on the dark ground. */
+/* A pinned row has a light wash. Order: selected, then pinned, then hover. The selected rule wins by the order
+   in this file and by the :not() guards; the hover rule leaves a pinned row alone. */
 .c-chatlist-item[data-pinned]:not([aria-current]) { background-color: var(--surface-pinned); }
 .c-chatlist-item[aria-current] {
   background-color: var(--surface-action-tonal-default);
-  /* 5c-ii: the selected row's tonal-pressed fill now rides the base.css ::before
-     layer ([data-pressed="row"][aria-current]::before) — no image swap here. */
+  /* the press fill of a selected row is in base.css ([data-pressed="row"][aria-current]::before) */
 }
 @media (hover: hover) and (pointer: fine) {
-  /* ★ #353 (Damir, F5 video 2026-08-16): a SELECTED row gets NO hover tint — it
-     stays on its own tonal-default under the cursor. The old tonal-hover paint
-     was primary-600 in dark = the filled BUTTON surface (D-16 cause B); this
-     removal supersedes fix B AND the fix-C token re-dial for rows.
-     :not([aria-current]) is LOAD-BEARING: without it this later rule would beat
-     the selected [aria-current] paint by source order at equal specificity and
-     hover the selected row GREY.
-     ⚠ This rule must stay TRANSITION-FREE: at (0,3,0) it out-specifies the
-     base.css reduced-motion kill at (0,2,1) — a transition added here silently
-     escapes reduced motion (the audit B-4 trap fix B fell into). */
+  /* A selected row has no hover. The guard :not([aria-current]) is needed: this later rule would otherwise beat
+     the selected paint and turn the row grey. Do not add a transition here: at (0,3,0) this rule beats the
+     reduced-motion rule of base.css, so the transition would escape it. */
   .c-chatlist-item:hover:not([aria-current]):not([data-pinned]) { background-color: var(--surface-interactive-hover); }
-  /* ★ #1171: [data-hover] = the row the mouse is ON, rebuilt by a live update (chatlist-item.js carryRowHover) —
-     the new node is not :hover until WebView2 re-hit-tests, and without this the row flashed off (~230 ms).
-     The SAME guards and paint as the :hover rule above (a separate rule: keep them in step). */
+  /* [data-hover] marks the row under the mouse when a live update has replaced it (carryRowHover in
+     chatlist-item.js): the new element is not :hover until the browser tests again, and the row would flash.
+     Same guards and paint as the rule above; keep them equal. */
   .c-chatlist-item[data-hover]:not([aria-current]):not([data-pinned]) { background-color: var(--surface-interactive-hover); }
 }
-/* 5c-i/ii: the :active fill mirrors are REMOVED (they were background-size flips).
-   pressable.js owns the whole press lifecycle, including the paint delay that stops
-   rows lighting up mid-scroll — a CSS mirror would bypass that delay on iOS, where
-   :active applies on touchstart and never cancels on scroll. */
+/* No :active rule here: pressable.js owns the press and waits a moment before it paints, so that a scroll does
+     not light up rows. On iOS :active starts at the touch and stays on during a scroll. */
 
 .c-chatlist-item__content {
   display: flex;
@@ -66,25 +47,20 @@
 }
 
 .c-chatlist-item__name {
-  font-size: var(--row-name-size);           /* ★ Session I (sheet 2): 17 mobile / 14 desktop — was body-lg */
+  font-size: var(--row-name-size);
   line-height: var(--row-name-line-height);
   letter-spacing: var(--tracking-body-lg);
-  font-weight: var(--row-name-weight);       /* ★ Session I: semibold at rest (#735⑤/⑦ "names +1–2 weights") · ★ Session J: Medium at rest, Damir (tokens.css) */
+  font-weight: var(--row-name-weight);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.c-chatlist-item[data-unread] .c-chatlist-item__name { font-weight: var(--row-name-weight-unread); }   /* ★ Session I: bold when unread (was semibold) · ★ Session J: semibold (Damir) */
+.c-chatlist-item[data-unread] .c-chatlist-item__name { font-weight: var(--row-name-weight-unread); }
 
-/* ★ Session X (Damir 2026-09-17: "the timestamp and status must align top with the name —
-   it's centered, so it moves depending on the unread indicator or muted"): the trailing
-   column was justify-content:center with a spacing-4 gap, so a row WITH indicators put the
-   time ~12 px higher than a row without. Now the column mirrors the content column's two
-   line boxes exactly — line 1 (time + status) is the name's line-height tall, line 2 (the
-   indicators) is the excerpt's — and it is ALWAYS both lines tall, indicators or not. Both
-   columns are then centred in the row by the same rule, so the time sits on the name's
-   line in every row, and the indicators on the excerpt's. */
+/* The column at the end has the two line boxes of the text column: the time and the ticks on the line of the
+   name, the badges on the line of the excerpt. It is always two lines high, so the time stands on the same line
+   in every row, with badges or without. */
 .c-chatlist-item__right {
   display: flex;
   flex-direction: column;
@@ -102,21 +78,18 @@
   color: var(--icon-neutral-03);
 }
 .c-chatlist-item__time {
-  font-size: var(--row-time-size, var(--font-size-body-sm));             /* ★ Session J (A7): 12 mobile, measured against TG — tokens.css */
+  font-size: var(--row-time-size, var(--font-size-body-sm));
   line-height: var(--row-time-line-height, var(--line-height-body-sm));
   letter-spacing: var(--tracking-body-sm);
   color: var(--text-neutral-02);
 }
-/* ★ #1088 (Damir 2026-10-01: "make the timestamp of an unread chat blue, like Telegram and WhatsApp"): the time
-   takes the unread badge's colour (--surface-accent → the same step as --text-accent: light brand-600 on the list
-   ground ≈ 6:1, dark brand-300 ≈ 9:1 — AA for 12px). A MUTED row keeps it grey, as its badge is grey. */
+/* The time of an unread chat has the colour of its badge (6.7:1 in light, 9.3:1 in dark). A muted row keeps it
+   grey, as its badge is grey. */
 .c-chatlist-item[data-unread]:not([data-muted]) .c-chatlist-item__time { color: var(--text-accent); }
 .c-chatlist-item__indicators { display: flex; align-items: center; height: var(--line-height-body-sm); gap: var(--spacing-4); }
-/* ★ #1090 (Damir 2026-10-01: "the status icons, the unread count, the muted and @ indicators in the chats row
-   slightly bigger; the timestamp stays"): +2 px on each, scoped to the CHATS ROW — the bubbles share
-   createStatusIcon and the channel sheet shares createIndicator, and they keep their size. The svg width/height
-   ATTRIBUTES stay at the shared default; these rules out-rank them. The line boxes do not move (the badge is
-   centred in the indicator line; on desktop's 18 px line it overflows 1 px each way, into the row padding). */
+/* The ticks and the badges are 2px larger in the chats list than elsewhere: createStatusIcon and
+   createIndicator are shared with bubbles and other lists, which keep their size. These rules beat the width
+   and height attributes of the svg. */
 .c-chatlist-item__meta .c-status-icon { width: 18px; height: 18px; }
 .c-chatlist-item__indicators .c-indicator { min-width: 20px; height: 20px; font-size: 13px; line-height: 18px; }
 .c-chatlist-item__indicators .c-indicator[data-variant="mention"] { min-width: auto; }
@@ -126,21 +99,14 @@
 /* —— status icon tones —— */
 .c-status-icon { flex: none; }
 .c-status-icon[data-tone="neutral"] { color: var(--icon-neutral-03); }
-.c-chatlist-item .c-status-icon[data-tone="neutral"] { opacity: var(--tick-delivered-opacity, 1); } /* ★ A11 (#1129, Damir dark screenshot: "sent and delivered are not the same"): SENT shares delivered's faded weight on the list — a full-weight single tick read STRONGER than delivered; READ alone pops (colour). Scoped to the LIST row — the global neutral rule above stays full weight */
-.c-status-icon[data-tone="delivered"] { color: var(--icon-neutral-03); opacity: var(--tick-delivered-opacity, 1); } /* list surface: delivered stays neutral and FADES (#1041); the sent bubble overrides colour and opacity (message-bubble.css E1) */
-.c-status-icon[data-tone="read"] { color: var(--icon-tick-read); }   /* ★ #1047: brand-500 (Damir picked C) — was the #1041 green */
-/* ★ #1042 (#46 r2): a SELECTED desktop row's tint drops the faded tick under 3:1 — it keeps full opacity */
+.c-chatlist-item .c-status-icon[data-tone="neutral"] { opacity: var(--tick-delivered-opacity, 1); } /* "sent" is as quiet as "delivered" in this list, so that only "read" stands out; elsewhere the neutral tick keeps its full strength */
+.c-status-icon[data-tone="delivered"] { color: var(--icon-neutral-03); opacity: var(--tick-delivered-opacity, 1); } /* in the list "delivered" is quiet; a sent bubble sets its own colour and opacity (message-bubble.css) */
+.c-status-icon[data-tone="read"] { color: var(--icon-tick-read); }
+/* On the tint of a selected row a quiet tick would fall under 3:1, so it keeps its full strength. */
 .c-chatlist-item[aria-current] .c-status-icon[data-tone="delivered"] { opacity: 1; }
-.c-chatlist-item[aria-current] .c-status-icon[data-tone="neutral"] { opacity: 1; }   /* ★ A11: the neutral tick takes the same selected-row exception */
-/* ★ #1041 (Damir 2026-09-29, screenshots: "read and delivered are hard to distinguish" on the chat
-   list): the read tick was --icon-accent, a dark blue sitting at nearly the same lightness as the
-   neutral-03 grey in light, and a pale blue beside a pale grey in dark. It takes the success GREEN
-   now — the colour a read tick already has inside a bubble (#68 "read = success-green checks"), so
-   read means one colour everywhere, and a hue step (green vs grey) instead of a near-lightness one.
-   ★ Session X (Damir 2026-09-17, second ruling the same day): the ticks keep ONE weight — COLOUR
-   is the only differentiator (delivered = neutral-03, read = green since #1041). A heavier read tick
-   (a CSS stroke around the filled glyph) shipped for one build and was REVERSED on his word;
-   #877. Nothing here may thicken, enlarge or restyle a tick by state. */
+.c-chatlist-item[aria-current] .c-status-icon[data-tone="neutral"] { opacity: 1; }
+/* The ticks have one weight and one size; colour alone tells "delivered" from "read". Do not make a tick
+   thicker or larger for a state. */
 .c-status-icon[data-tone="failed"] { color: var(--icon-error); }
 
 /* —— indicator —— */
@@ -160,9 +126,7 @@
   background: var(--surface-accent);
   color: var(--text-neutral-inverse-01);
 }
-/* #108 (Damir): mention = PLAIN at glyph, action ink, no circle — a distinct
-   shape from the numeric count circle, so the two scan differently and can
-   coexist on one row */
+/* A mention is a plain @ in the action ink, with no circle, so that it differs from the round count beside it. */
 .c-indicator[data-variant="mention"] {
   background: transparent;
   color: var(--icon-action-default);
@@ -174,8 +138,7 @@
   background: var(--surface-neutral-04);
   color: var(--text-neutral-02);
 }
-/* ★★ #1148 (4) the reaction heart (Damir: "a heart in a neutral or very light blue circle"): the selected-row tint
-   (--surface-select-row, mode-aware) + the action ink — never the count's saturated fill */
+/* A reaction is a heart in a pale blue circle, never in the full colour of the count. */
 .c-indicator[data-variant="reaction"] {
   background: var(--surface-select-row);
   color: var(--icon-action-default);
@@ -190,11 +153,7 @@
   align-items: center;
   gap: var(--spacing-4);
   min-width: 0;
-  /* #231b (Damir F5): excerpt rode body-md — after the #227 dial repurposed
-     body-md for BUBBLES (desktop 15px) the excerpt rendered BIGGER than the
-     body-lg row name (desktop 14px). Excerpts belong on body-sm (the #226/#227
-     dial's stated intent: "body-sm = excerpts") → desktop 13 < name 14,
-     mobile 14 < name 18. */
+  /* smaller than the name of the row, on phones and on desktop */
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   letter-spacing: var(--tracking-body-sm);
@@ -207,7 +166,7 @@
   white-space: nowrap;
 }
 .c-chatlist-item[data-unread] .c-excerpt__text { font-weight: var(--font-weight-semibold); }
-/* ★ S8 (#1236): the reply excerpt's spoken prefix ("Reply:") — read by screen readers, never painted */
+/* The spoken "Reply:" before an excerpt: for screen readers only. */
 .c-excerpt__sr {
   position: absolute;
   width: 1px;
@@ -216,11 +175,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* #944: the group/bot-room sender ("George:") — one step darker than the excerpt, the
-   name capped so the message itself always keeps room, the colon outside the ellipsis so
-   it never gets cut. ★ S9 U-05 (#1247, audit U-05: "Han … :"): the name NO LONGER SHRINKS
-   with a long message (flex-shrink 0 — a short name is always whole) and the cap is 40% of
-   the line (was 60% with shrink), so a long name stops at 40% and the message keeps ≥ 60%. */
+/* The sender in a group ("George:"), one step darker than the excerpt. A short name is always whole; a long one
+   stops at 40 % of the line, so that the message keeps the rest. The colon stands outside the part that is cut. */
 .c-excerpt__sender {
   display: flex;
   flex: 0 0 auto;
@@ -236,8 +192,8 @@
 }
 .c-excerpt__mention { color: var(--text-action-default); }
 .c-excerpt[data-type="typing"] .c-excerpt__text { color: var(--text-action-default); }
-/* ★ #1082: the peer-typing dots in the row — the topbar's three-dot wave (typing-indicator.css owns the
-   keyframes and the reduced-motion stop), 4px on the action ink, never shrinking under the ellipsis. */
+/* "is typing": the three dots of the top bar (typing-indicator.css has the keyframes and the stop under reduced
+   motion). */
 .c-excerpt__typing {
   display: inline-flex;
   flex: none;
@@ -250,20 +206,11 @@
   height: 4px;
   background: currentColor;
 }
-/* M5 outgoing contact request — "Request sent" reads as a status, typing tone.
-   #273: request-done ("Contact Accepted") keeps the SAME look — only the pending
-   semantics differ (filter/chip exclude it via the distinct excerpt kind). */
+/* Something that happened, and not a text, is written in the action colour: a request that was sent or
+   accepted, "you are now connected", a file, a reaction, an app invite. */
 .c-excerpt[data-type="request"] .c-excerpt__text,
 .c-excerpt[data-type="request-done"] .c-excerpt__text,
-/* ★★ AUG (Damir 2026-08-30): the "you are now connected with X" tail reads in the ACTION
-   colour so a brand-new contact stands out in the list. Same treatment the request rows
-   already carry — one grammar for "something happened with this contact", not a third. */
 .c-excerpt[data-type="connected"] .c-excerpt__text,
-/* ★ Session I (#731/#735 "blue event-excerpt canon" — Damir on device): the SPECIFIC
-   excerpts — file sent · reacted · app invite · connected — paint in the action colour
-   like the connected line, ONE list, one tint. Payments keep their own money tint,
-   calls their own (missed = error); plain text stays neutral. "X left the group" joins
-   this list only once #215 has verified on device that a leave emits a message at all. */
 .c-excerpt[data-type="file"] .c-excerpt__text,
 .c-excerpt[data-type="reaction"] .c-excerpt__text,
 .c-excerpt[data-type="app-invite"] .c-excerpt__text { color: var(--text-action-default); }
@@ -274,14 +221,11 @@
 .c-excerpt[data-type="app-invite"] svg { color: var(--icon-action-default); }
 .c-excerpt[data-type="call-missed"] { color: var(--text-error); }
 .c-excerpt[data-type="call-missed"] svg { color: var(--icon-error); }
-/* ★ #602 (row 16): DECLINED reads in the ordinary excerpt ink, not the missed-call red.
-   A missed call is something that happened to you; a declined call is something you
-   chose. Red would report your own decision back to you as a problem. */
+/* A declined call is not red: the user chose it. Red is for a missed call. */
 .c-excerpt[data-type="call-declined"] svg { color: var(--icon-neutral-02); }
 .c-excerpt__draft { color: var(--text-error); font-weight: var(--font-weight-semibold); }
 
-/* #109 staged handshake — row is un-openable until secured; the typing-style
-   excerpt reads "Establishing a quantum-secure handshake…" and gently pulses. */
+/* While the keys of a new contact are being exchanged the row cannot be opened, and its excerpt pulses. */
 .c-chatlist-item[data-handshaking] { cursor: default; }
 .c-chatlist-item[data-handshaking] .c-excerpt__text { animation: c-handshake-pulse 1.4s var(--easing-standard) infinite; }
 @keyframes c-handshake-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
@@ -290,37 +234,33 @@
 }
 
 
-/* B3/R3 — desktop row rhythm (#226): 48px avatar + 2×8px padding ≈ 64px rows
-   (Telegram-class density; font-size-audit §2). Mobile keeps spacing-12.
-   #228: trigger = platform flag (shell boot), not viewport — constant on resize. */
+/* Desktop rows are denser: a 48px avatar and 2 × 8px. The key is the platform flag, so the height does not
+   change while the window is resized. */
 :root[data-desktop] .c-chatlist-item { padding-block: var(--spacing-8); }
 
-/* ★ DT-1 A (Damir 2026-10-12, the "Spixi v1 Desktop Additions" render) — DESKTOP ROWS ARE INSET, ROUNDED SHAPES. The
-   selected, pinned, hovered and pressed paints (and the base.css press layer, border-radius: inherit) sit inside an
-   8 px gutter with the radius-12 corner the #268 menu-source row already uses. Avatars, sizes and weights do not move
-   (#227). The phone keeps full-bleed rows (no rule outside :root[data-desktop]). */
+/* Desktop rows are inset, rounded shapes: every state is painted inside an 8px gutter, and the press layer
+   follows the corners. Phones keep rows of full width. */
 :root[data-desktop] .c-chatlist-item {
   width: auto;
   margin-inline: var(--spacing-8);
-  margin-block: 1px;   /* ★ #1393 (WALK DT-1, Damir: "when pinned there's no space between"): a 2 px gap between two rounded rows */
+  margin-block: 1px;   /* 2px between two rounded rows, so that two pinned rows do not run together */
   border-radius: var(--radius-12);
 }
-/* #46 r1 (A-4): a request card in the same list takes the same gutter + corner, so its avatar and name stay in the rows'
-   column (they sat 8 px left of the inset rows) */
+/* A request card in the same list has the same gutter and corners, so that its avatar and name stand in the
+   column of the rows. */
 :root[data-desktop] .c-chats-list > .c-contact-request {
   margin-inline: var(--spacing-8);
-  margin-block: 1px;   /* ★ #1393: the rows' gap */
+  margin-block: 1px;   /* as the rows */
   border-radius: var(--radius-12);
 }
 
-/* ★ DT-1 A — THE DESKTOP HOVER ACTIONS (chats-shell.js wrapChatRowActions): a .c-chatlist-row wrapper holds the row
-   button and, as its sibling, the action bar (pin / mute / chat info / more). Shown ONLY for a fine pointer on desktop
-   (#43): never on touch, never by keyboard focus (the buttons are pointer accelerators; the keyboard path is the row
-   menu). A handshaking row is wrapped with NO action (data-acts="0": no bar, its time stays). While it shows, the time and the badges give way, and the text column stops short of the bar (data-acts =
-   the number of buttons, so the reserve fits the bar). The wrapper is the hover unit, so the row keeps its hover paint
-   while the pointer is on a button, and a live row replace carries it (#1171: [data-hover] on the wrapper). */
+/* The hover actions on desktop (wrapChatRowActions in chats-shell.js): a wrapper holds the row and, beside it,
+   the bar with pin, mute, chat info and more. Only for a mouse; the keyboard has the row menu. While the bar
+   shows, the time and the badges give way, and the text stops before the bar: data-acts is the number of
+   buttons (0: no bar). The wrapper is what is hovered, so the row keeps its hover while the pointer is on a
+   button. */
 .c-chatlist-row { position: relative; display: flex; flex-direction: column; }
-.c-chatlist-row__acts { display: none; pointer-events: none; }   /* #46 r1 (A-3): the bar's gaps fall through to the row (open / right click) */
+.c-chatlist-row__acts { display: none; pointer-events: none; }   /* a click between the buttons goes to the row */
 .c-chatlist-row__act {
   display: inline-flex;
   align-items: center;
@@ -345,8 +285,8 @@
     align-items: center;
     gap: var(--spacing-2);
   }
-  /* #46 r1 (A-6): VISUALLY hidden, not display:none — the time and the unread count stay in the row's accessible name
-     (a screen reader with mouse tracking still hears them); out of the flow, so the text column's reserve is the bar */
+  /* Hidden from the eye only: the time and the unread count stay in the name that a screen reader says. Out of
+     the flow, so that the text keeps only the space of the bar free. */
   :root[data-desktop] .c-chatlist-row:not([data-acts="0"]):hover > .c-chatlist-item .c-chatlist-item__right,
   :root[data-desktop] .c-chatlist-row:not([data-acts="0"])[data-hover] > .c-chatlist-item .c-chatlist-item__right {
     position: absolute;
@@ -369,47 +309,41 @@
      and paint as the .c-chatlist-item:hover rule above (keep them in step; transition-free, see that rule) */
   :root[data-desktop] .c-chatlist-row:hover > .c-chatlist-item:not([aria-current]):not([data-pinned]),
   :root[data-desktop] .c-chatlist-row[data-hover] > .c-chatlist-item:not([aria-current]):not([data-pinned]) { background-color: var(--surface-interactive-hover); }
-  /* ★ #1393 (WALK DT-1, Damir: "hover looks same as pinned"): on desktop a PINNED row shows the pointer too — the pinned wash,
-     stronger. Supersedes N56's "the hover keeps its hands off pinned rows" for the desktop wrapper only (the phone has no
-     hover); the selected row still keeps its own paint (#353). */
+  /* On desktop a pinned row shows the pointer too, with a stronger wash of its own; a selected row keeps its
+     paint. */
   :root[data-desktop] .c-chatlist-row:hover > .c-chatlist-item[data-pinned]:not([aria-current]),
   :root[data-desktop] .c-chatlist-row[data-hover] > .c-chatlist-item[data-pinned]:not([aria-current]) { background-color: var(--surface-pinned-hover); }
   .c-chatlist-row__act:hover { background: var(--surface-interactive-pressed); color: var(--icon-neutral-01); }
 }
 
-/* ★ #1390 (Damir 2026-10-13, the "Spixi Desktop Row Density" render, picked all three) — THE DESKTOP LIST DENSITY.
-   Settings › Chat appearance › List density writes spixi.chat.listdensity; home.html's head ladder sets
-   :root[data-row-density] = comfortable | compact | dense (absent / anything else = comfortable) and, under dense, holds
-   :root[data-preview-lines] at '1' (a dense row is ONE line, so the 2-line flow below never meets it). DESKTOP ONLY: every
-   rule is under :root[data-desktop]; the phone list never changes. Comfortable = today (48 avatar, 2 × 8 padding = 64).
-   Compact = a 40 avatar (56). Dense = a 32 avatar, 2 × 6 padding, the name, the preview, the badges and the time on ONE
-   line (44). Font sizes and weights do not move (#227); request cards and the section heads keep their size. */
+/* The density of the list on desktop (Chat appearance → List density): the head script of home.html sets
+   data-row-density. Comfortable: a 48px avatar, a row of 64px. Compact: 40 and 56. Dense: 32 and 44, with
+   everything on one line; the head script then also sets the preview to one line. Font sizes and weights do not
+   change. */
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] { width: var(--size-avatar-40); height: var(--size-avatar-40); }
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] .c-avatar__initials { font-size: 15px; }   /* the 40 step (avatar.css) */
-/* #46 r1 A-M3: the placeholder glyph (group / person, avatar.js: 0.55 × the size, set as svg attributes) follows the disc */
+/* The placeholder glyph follows the size of the disc (0.55 of it, as in avatar.js). */
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] > svg { width: 22px; height: 22px; }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] > svg { width: 18px; height: 18px; }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item { padding-block: 6px; }   /* sanctioned: 32 + 2 × 6 = the 44 row */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] { width: var(--size-avatar-32); height: var(--size-avatar-32); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] .c-avatar__initials { font-size: 12px; }   /* the 32 step (avatar.css) */
-/* #46 r2 MINOR-1: the 32 step's #1001 shadow — NOT on hue 2 (sunflower), which keeps its own stronger shadow at every size */
-:root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"]:not([data-hue="2"]) .c-avatar__initials { text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }   /* sanctioned: the 32 step's #1001 legibility shadow, as avatar.css */
+/* The shadow of the initials at the 32px step, but not on hue 2 (sunflower), which keeps its stronger one at
+   every size. */
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"]:not([data-hue="2"]) .c-avatar__initials { text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }   /* sanctioned: the shadow of avatar.css at the 32px step */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] .c-avatar__dot { width: 10px; height: 10px; }   /* sanctioned: the dot stays avatar-relative */
-:root[data-desktop][data-row-density="dense"] .c-chatlist-item__content { flex-direction: row; align-items: center; gap: var(--spacing-8); }   /* #46 r1 A-N1: centre (the 20 / 18 px line boxes share it) — a baseline put a glyph-led preview 2 px high */
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item__content { flex-direction: row; align-items: center; gap: var(--spacing-8); }   /* centred: on a baseline an excerpt with a glyph would stand too high */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__name { flex: 0 1 auto; max-width: 55%; }   /* a long name leaves room for the preview */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__content > .c-excerpt { flex: 1 1 0; min-width: 0; }
-/* #46 r1 A-M2 → r2 NIT-1: the #944 / U-05 sender cap is 40% of the EXCERPT, which is short on a dense row ("Ge…: hey all").
-   max(40%, 7ch): a short name (≈ 7 characters) stays whole, and a long one still stops at 40% so the message keeps the rest */
+/* On a dense row the excerpt is short, so 40 % of it would cut even a short name: a name of about 7 letters
+   stays whole. */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-excerpt__sender { max-width: max(40%, 7ch); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__right { flex-direction: row-reverse; align-items: center; gap: var(--spacing-8); min-height: var(--row-name-line-height); }   /* the time at the end, the badges before it */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__indicators { height: var(--row-name-line-height); }
 
-/* ★ S10 P4 (#1254, Damir pick 2B, default 2 lines): "Message preview: 2 lines" (Chat appearance → home.html sets
-   :root[data-preview-lines]). The excerpt becomes ONE inline flow — the sender ("Han Solo: "), the kind glyph and the
-   text wrap together, clamped at 2 lines; a word too long for the line breaks anywhere. Every row keeps the 2-line
-   height (a one-line excerpt leaves the second line empty — the list does not jump row to row), and the trailing
-   column grows with it so the time stays on the name's line and the indicators on the first excerpt line. '1' (or no
-   attribute) = the single ellipsized line above, unchanged. Swipe panels are inset-block 0 — they follow the row. */
+/* The preview of two lines (Chat appearance; home.html sets data-preview-lines): sender, glyph and text run as
+   one text and are cut after two lines. Every row is two lines high, also with a short excerpt, so that the
+   list keeps its rhythm. The column at the end grows with it. */
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -431,23 +365,21 @@
   overflow: visible;
   white-space: normal;
 }
-/* ★ S10 #46 r1 (R3-2, security lens): the flex row isolated each part (flex items are blockified); the inline flow
-   does not — so the peer-chosen name and the peer text are bidi-ISOLATED here, and an RLO / RTL run in one can never
-   reorder the other, the colon or the glyph. */
+/* The name and the text come from the other side and each is isolated here: in one run of text, right-to-left
+   marks in one of them could reorder the other. */
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender-name,
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__text {
   unicode-bidi: isolate;
 }
-/* ★ S10 #46 r1 (R3-3): the S9 U-05 promise (a long name never hides the message) in the inline flow — a name over 24
-   grapheme clusters (chatlist-item.js SENDER_FLOW_MAX) SHOWS the capped "…" form from data-short; the full name stays
-   in the DOM, visually hidden, so it is the row's accessible name (and the title). The generated text has an empty
-   alt ("/ ''") where the engine supports it, so a screen reader does not read the name twice. */
-/* ★ S10 #46 r2 MINOR-1: only where the engine has the empty-alt `content: … / ''` (WebKit < 17.4 does not — iOS / Mac 15–17.3
-   would read the capped name AND the hidden full name to VoiceOver). Elsewhere the full name flows (no cap). */
+/* A very long name shows a shortened form from data-short (SENDER_FLOW_MAX in chatlist-item.js), so that the
+   message is not pushed out. The full name stays for screen readers, and the shown text has an empty
+   alternative, so that it is not read twice. */
+/* Only where the engine knows the empty alternative text; elsewhere a screen reader would say both names, so
+   there the full name is shown. */
 @supports (content: "x" / "") {
   :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender[data-short]::before {
     content: attr(data-short) / '';
-    unicode-bidi: isolate;            /* R3-2: the capped name is isolated like the full one (its own rule — a pseudo-element in a selector list) */
+    unicode-bidi: isolate;            /* isolated like the full name; its own rule, because a pseudo element cannot join the list above */
   }
   :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender[data-short] > .c-excerpt__sender-name {
     position: absolute;

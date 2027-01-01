@@ -158,8 +158,13 @@ static class Run
         g = join(creator, "Named", "Mia from the group", mia, me, false);
         row("a name in the list of the group stays first", named(g, mia, true), "Mia from the group / Mia from the group");
         g = join(creator, "Hidden", "Mia", mia, me, true);
-        row("a group that hides its members keeps its list", SMemberName.of(g, address) == address ? "as it is" : "changed", "as it is");
-        g = join(creator, "Sent now", MemberNameRule.orNone(address), mia, me, false);
+        row("a group that hides its members: a name in its list", SMemberName.of(g, "Mia"), "Mia");
+        Address hiddenMia = GroupChat.DeriveGroupAddress(mia.walletAddress, g.metaData.botInfo.randomId);
+        g = join(creator, "Hidden too", address, mia, me, true); hiddenMia = GroupChat.DeriveGroupAddress(mia.walletAddress, g.metaData.botInfo.randomId);
+        var said = new FriendMessage(new byte[] { 9 }, "hi", 1, false, FriendMessageType.standard, hiddenMia);
+        row("…his address in its list, before", (new Before { friend = g }.resolveNick("", hiddenMia) + " / " + Before.resolveExcerptSender(g, said)).Replace(address, "<address>"), "<address> / <address>");
+        row("…now: only the address that the group made for him, which the page never shows, and no name in the chats list", (new Now { friend = g }.resolveNick("", hiddenMia) + " / " + Now.resolveExcerptSender(g, said)).Replace(address, "<address>").Replace(hiddenMia.ToString(), "<made>"), "<made> / ");
+        g = join(creator, "Sent now", MemberNameRule.shown(address), mia, me, false);
         row("what a creator sends now: no name in the list", "[" + g.users.getUser(mia.walletAddress).getNick() + "] " + named(g, mia, true), "[] Mia / Mia");
     }
 

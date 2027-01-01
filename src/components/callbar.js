@@ -75,7 +75,7 @@ export function showCallBar({
   caps = {}, audio = {}, onReturn, onHangUp, onMute, onSpeaker,
   host = document.body, strings = getStrings(),
 } = {}) {
-  const shownName = name || text || truncateAddressMiddle(address || '');
+  const shownName = name || truncateAddressMiddle(address || '') || text;   // the text of a call can hold the nickname as the contact wrote it
   const existing = callBars.get(host);
   if (existing) {
     existing.startedAt = startedAt;

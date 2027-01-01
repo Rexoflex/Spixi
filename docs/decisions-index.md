@@ -1542,3 +1542,67 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3472 | The leftovers of `u-tabular`, the recorded comment words, the test tools, the values; no limit raised. |
 | #3473 | One walk: 16 cards in five parts, about 85 minutes; it takes W-NEW and W-PASS of train 10 with it. |
 | #3474 | The review. |
+
+### Clean C# for the reviewer: the comments of `Platforms/`, `Spixi-PushService/` and twelve shared files (`clean11`, 2026-12-30, #3481–#3482, L490, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3481 | Comments only, proved by the token stream; the same function in several platform files has the same words, the one difference in its own sentence; two tails that a check reads keep their words. |
+| #3482 | The review: clean at round 3 (MAJOR 5, 1, 0); two NIT recorded. |
+
+### revfix15 (2026-12-30, #3491–#3494, L491, P187) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3491 | Windows: one function says who has the keys under a lock; the state is read again when the lock's page has loaded, a modal page went, the window became active. |
+| #3492 | Delete account empties `Chats`, `Voice`, `AppsStorage` and pauses the two client managers. |
+| #3493 | iPhone and Mac: one rule for a notice; a row of the push provider counts all chats that its writer can have written in. |
+| #3494 | The name rule in every private group; the declined invites are local only; the message that declines a call waits like a typed one. The review. |
+
+### Two mends after the walk of train 13 (`walkfix13`, 2026-12-30, #3501–#3503, L492, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3501 | The automatic download of photos asks its own setting only; "Load pictures and GIFs" is about pictures from the web; a new or restored account starts with both off. |
+| #3502 | Computer: the menu of a message taller than the window stands beside the three dots or the pointer; everything else as before. |
+| #3503 | The review. |
+
+### Clean styles for the reviewer: the comments of `src/styles` (`cleancss`, 2026-12-30, #3511–#3513, L493, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3511 | Comments only, all CSS files; the proof is `scripts/quality/css-equal.mjs`; dead rules stay; generated words change in the generator. |
+| #3512 | 🟡 The size claim of the lean package: 15 %, was 25 %. |
+| #3513 | The review: two rounds, 0 MAJOR; the last points mended in the words of the reader. |
+
+### One rule for the shown name, three small points (`scanfix`, 2026-12-30, #3521–#3524, L494, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3521 | `realNick` (pages) and `MemberNameRule.shown` (C#) say which text may stand as the name of a contact; without one: his own address, cut in the middle. |
+| #3522 | A room row has a sender only with a real name; a payment joins its contact by the address, or by the nickname of one person. |
+| #3523 | Text size 12 to 24 px everywhere; the chips "Unread", "Groups", "Agents" count what the list marks as unread, muted chats too; a picked file is read to its end. |
+| #3524 | The review. |
+
+### Double blocks of the chat page became one (`lean2`, 2026-12-30, #3531–#3533, L495, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3531 | One function each for: a failed send taken back, the message of a payment verb, the hex test of the two media verbs, the first bytes of a file, the same id, the rail pane. Members with no caller are gone. The behaviour is the same. |
+| #3532 | Stay: `kickUser` / `banUser` of the context action and `setOnlineStatus` (inherited lines); the request test in `HomePage`. |
+| #3533 | The review. |
+
+### One file for the iPhone and the Mac: player, clipboard image, thumbnail (`lean5`, 2026-12-30, #3541–#3542, L496, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3541 | The Mac compiles `SAudioPlayer.cs`, `SClipboardImage.cs` and `SThumbnail.cs` of `Platforms/iOS`; a change of one of them changes both; the checks ask that the Mac compiles the iPhone file. |
+| #3542 | The review. |
+
+### Clean C# for the reviewer: the comments of `Node`, `SpixiFlags` and `StreamProcessor` (`clean13`, 2026-12-30, #3551–#3552, L497, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3551 | The comments of the three files say what, why and the one warning; each switch says what ON and OFF do; no code token changed; the hook lines and the log words are not touched; two block anchors of the pins moved with their comments. |
+| #3552 | The review: the rounds and the verdict are in the brief § 5. |
+
+### Merge train 14 (`train14`, 2026-12-31, #3561–#3565, L498, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3561 | `walkfix13`, `revfix15`, `lean5`, `clean11`, `cleancss`, `lean2`, `clean13`, `scanfix` in one branch on train 13; the word batches are equal token for token. |
+| #3562 | One name rule in C#: `MemberNameRule.shown`, for members, contacts, notices and questions; `realNick` in the pages. |
+| #3563 | The lean package has a size limit of its own (3,600,000 bytes); the CI gives the smoke 150 minutes. |
+| #3564 | One walk: 12 cards in five parts, about 65 minutes. |
+| #3565 | The review. |

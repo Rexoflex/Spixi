@@ -123,11 +123,11 @@ export default async function (h) {
      shows it truncated in the middle (#211), never the full address; both the loaded row and the "\u0001peer" fallback */
   await guard('#1215 address header', async () => {
     const addr = '1ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopq';
-    push('onChatScreenReady', 'addrPeer2');
+    push('onChatScreenReady', addr);
     push('setChatMode', '0', '0', '', 'False');
     push('setNickname', addr);
     push('clearMessages', 'false');
-    push('addThem', 'hh01', 'addrPeer2', '', '', 'no nick here', t(40), 'True', 'True', 'True', 'False', 'False');
+    push('addThem', 'hh01', addr, '', '', 'no nick here', t(40), 'True', 'True', 'True', 'False', 'False');
     push('addMe', 'hh02', 'addrMe', 'Me', '', 'to it', t(41), 'True', 'True', 'True', 'False', 'False', '', 'hh01', '', '', '');
     push('addMe', 'hh03', 'addrMe', 'Me', '', 'to an old one', t(42), 'True', 'True', 'True', 'False', 'False', '', 'ff09', '', '\u0001peer', 'old words');
     push('messagesDone');

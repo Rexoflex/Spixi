@@ -17,7 +17,7 @@ export default async function (h) {
     s.push('clearPaymentActivityDone'); await sleep(250);
     const sheet = async (id) => { for (const x of s.d.querySelectorAll('.c-sheet')) x.remove(); s.d.querySelector('#wallet-scroll .c-txlist-item[data-txid="' + id + '"]').click(); await sleep(80); const e = s.d.querySelector('.c-sheet .c-txsheet__addr'), all = s.d.querySelector('.c-sheet'); return [e ? e.querySelector('.c-txsheet__addrvalue').textContent : 'none', all.textContent.includes(FAKE), all.textContent.includes(OWN)].join(); };
     const out = { fake: await sheet('fake'), fakeOut: await sheet('fakeOut'), true: await sheet('true'), bob: await sheet('bob') };
-    const row = s.d.querySelector('#wallet-scroll .c-txlist-item[data-txid="fake"]').textContent.includes('333333');
+    const row = s.d.querySelector('#wallet-scroll .c-txlist-item[data-txid="fake"] .c-txlist-item__name').textContent === 'Address';
     const box = s.d.querySelector('#tab2 .c-search__input, #wallet-scroll .c-search__input, .c-wallettools .c-search__input, [data-tab="tab2"] input[type="search"]') || [...s.d.querySelectorAll('input[type="search"], .c-search input')].find((i) => i.closest('#wallet-scroll, .c-wallettools, #view-wallet'));
     let found = 'no field'; if (box) { box.value = FAKE; box.dispatchEvent(new s.W.Event('input', { bubbles: true })); await sleep(400); found = [...s.d.querySelectorAll('#wallet-scroll .c-txlist-item')].map((n) => n.dataset.txid).sort().join(); }
     s.close();

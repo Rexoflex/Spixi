@@ -908,7 +908,8 @@ namespace SPIXI.VoIP
 
         /** Decline + one normal chat message to the caller. The text goes over the SAME
          *  path the composer uses (Node.addMessageWithType + sendChatMessage, channel 0):
-         *  stored, shown in the chat, delivered like any message. No new sink.
+         *  stored, shown in the chat, delivered like any message: it waits too while the agent
+         *  of this chat stops; the call is declined at once in each case.
          *  Refused when the call is not an unanswered INCOMING ring on this session. */
         public static bool rejectCallWithMessage(byte[] session_id, string text)
         {
@@ -939,7 +940,7 @@ namespace SPIXI.VoIP
                     Logging.error("Decline message could not be stored — not sending it.");
                     return false;
                 }
-                CoreStreamProcessor.sendChatMessage(friend, fm, 0);
+                if (!SAgentWork.hold(friend, spixi_message, fm.id)) CoreStreamProcessor.sendChatMessage(friend, fm, 0);
                 Logging.info("Call: declined with a message ({0} chars)", msg.Length);   // length only, never the text
                 return true;
             }

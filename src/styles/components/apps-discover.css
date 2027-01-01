@@ -1,4 +1,4 @@
-/* c-apps-discover — Discover view (spec §2.4), parked until the feed is wired. */
+/* c-apps-discover: the Discover page. */
 
 .c-apps-discover { display: flex; flex-direction: column; gap: var(--spacing-12); }
 
@@ -28,7 +28,7 @@
   max-width: 32ch;
 }
 
-/* —— LIVE feed sections (#131) —— */
+/* —— What the feed delivers —— */
 .c-apps-discover__live { display: flex; flex-direction: column; gap: var(--spacing-12); }
 .c-apps-discover__sectiontitle {
   margin: 0;
@@ -37,7 +37,7 @@
   color: var(--text-neutral-02);
 }
 
-/* featured — horizontal tile strip (same grammar as c-apps-recents) */
+/* The featured apps: a row of tiles that scrolls sideways, as in c-apps-recents. */
 .c-apps-discover__featured {
   display: flex;
   gap: var(--spacing-16);
@@ -115,11 +115,7 @@
   color: var(--text-neutral-02);
 }
 
-/* ★ #841 OPT-OUT — the opposite rule, and it is deliberate. chip.css caps every chip at
-   100% of its row so a long label ellipsizes instead of carrying its remove × off the
-   edge. That is right for a WRAPPING row and wrong here: this container SCROLLS, and a
-   cap would clamp each chip to the visible width instead of letting the row extend. A
-   later tidy-up that makes the two families agree is the regression GATE 58 exists to
-   catch. */
+/* The opposite of the limit in chip.css, on purpose: this row scrolls, and a limit would cut each chip to the
+   visible width instead of letting the row grow. */
 .c-apps-discover__cats > .c-chip { max-width: none; }
-.c-apps-discover__cats > .c-chip { flex: none; }   /* ★ S9 U-01 family: a scroller's chips keep their width (chip.css min-width:0 squeezed them; the row never scrolled) */
+.c-apps-discover__cats > .c-chip { flex: none; }   /* nor may a chip shrink: the row would squeeze the labels and never scroll */

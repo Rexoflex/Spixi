@@ -17,15 +17,11 @@ namespace Spixi
         {
             try
             {
-                /* ★ #573: the CHECK takes the application context. Damir's B4 log shows a
-                 * Java NPE here on a headless wake, because MainActivity.Instance was null
-                 * and the whole incoming-call path died with it (SPlatformUtils.appContext
-                 * carries the mechanism). PermissionChecker accepts any Context. */
+                /* The CHECK takes the context of the process: a call can come when there is no activity (SPlatformUtils.appContext). */
                 if (PermissionChecker.CheckSelfPermission(SPlatformUtils.appContext(), Manifest.Permission.RecordAudio) != PermissionChecker.PermissionGranted)
                 {
-                    // The REQUEST needs an Activity — only an Activity can show the OS
-                    // dialog. With no Activity there is nothing to ask on, so say so and
-                    // let the AND-11 accept gate (hasAudioRecordingPermissions) decide.
+                    // The QUESTION needs an activity: only an activity can show the dialog. Without one the test at the accept
+                    // (hasAudioRecordingPermissions) decides.
                     MainActivity? activity = MainActivity.Instance;
                     if (activity == null)
                     {
@@ -41,13 +37,12 @@ namespace Spixi
             }
         }
 
-        // #334 AND-11: synchronous check so VoIPManager can GATE the accept —
-        // the request above is ASYNC (returns with the OS dialog still up).
+        // The answer now, for the test at the accept of a call: the question above returns while the dialog of the system is still open.
         public static bool hasAudioRecordingPermissions()
         {
             try
             {
-                // #573: the accept gate must give a true answer on a headless wake too.
+                // With the context of the process, so that the answer is right with no activity too.
                 return PermissionChecker.CheckSelfPermission(SPlatformUtils.appContext(), Manifest.Permission.RecordAudio) == PermissionChecker.PermissionGranted;
             }
             catch (Exception)

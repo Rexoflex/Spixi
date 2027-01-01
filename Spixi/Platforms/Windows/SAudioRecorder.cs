@@ -15,21 +15,22 @@ namespace Spixi
         private IAudioEncoder audioEncoder = null;
 
         bool running = false;
-        volatile bool muted = false;   // ★ #1074: zero the PCM, keep the frames flowing
+        volatile bool muted = false;   // the microphone data is set to zero, the frames go on
 
-        /* ★★ #1208 (S7): this instance records a VOICE MESSAGE (startVoiceMessage) — Opus at voiceBitrate (VOIP). WaveIn
-         * has no focus / interruption on Windows, so onInterrupted is never raised here. false = a call (start). */
+        /* This instance records a VOICE MESSAGE (startVoiceMessage): Opus at voiceBitrate with the VOIP application. WaveIn knows no interruption, so
+         * onInterrupted is never called here.
+         * false = a call (start). */
         bool voiceMode = false;
-        volatile bool voiceFlushing = false;   // ★ #46 r1 A M6: true only inside a voice clip's stop()
+        volatile bool voiceFlushing = false;   // true only inside stop() of a voice message
         int voiceBitrate = 0;
-        volatile Action<int>? voiceLevel = null;   // ★ S8 picks (#1239): the live mic level — voice mode only (setOnVoiceLevel)
+        volatile Action<int>? voiceLevel = null;   // the live level of the microphone, for a voice message only
 
         public void setMuted(bool is_muted)
         {
             muted = is_muted;
         }
 
-        /* ★ S8 picks (#1239): the rec bar's live wave. Read on the capture thread only in the voice mode (tapVoiceLevel). */
+        /* The live wave of the recording bar. Read on the capture thread, for a voice message only (tapVoiceLevel). */
         public void setOnVoiceLevel(Action<int>? on_level)
         {
             voiceLevel = on_level;
@@ -65,7 +66,7 @@ namespace Spixi
                 return;
             }
             running = true;
-            voiceMode = false;   // ★ #1208: a call — initOpusEncoder keeps 24 000
+            voiceMode = false;   // a call
 
             lock (outputBuffers)
             {
@@ -84,8 +85,8 @@ namespace Spixi
             recordThread.Start();
         }
 
-        /* ★★ #1208 (S7) — record a VOICE MESSAGE. No input device → the recorder stops itself (isRunning() = false), as a
-         * call's start does; VoiceClips reads that as an error. */
+        /* Records a VOICE MESSAGE. With no microphone the recorder stops itself (isRunning() = false), as at the start of a call; VoiceClips reads
+         * that as an error. */
         public void startVoiceMessage(int bitrate, Action? onInterrupted)
         {
             if (running)
@@ -162,7 +163,7 @@ namespace Spixi
 
         private void initOpusEncoder()
         {
-            // ★ #1208: a voice message encodes at VoiceCodec.BitrateBps; a call keeps 24 000 (both VOIP)
+            // A voice message has VoiceCodec.BitrateBps, a call 24 000; both use the VOIP application.
             audioEncoder = new OpusEncoder(sampleRate, voiceMode ? voiceBitrate : 24000, channels, Concentus.Enums.OpusApplication.OPUS_APPLICATION_VOIP, this);
             audioEncoder.start();
         }
@@ -173,9 +174,9 @@ namespace Spixi
             {
                 return;
             }
-            voiceFlushing = voiceMode;   // ★ #46 r1 A M6: a voice clip keeps the frames still encoded during stop()
+            voiceFlushing = voiceMode;   // the frames that the encoder still has in work go into the voice message
             running = false;
-            voiceLevel = null;   // ★ S8 picks #46 r1 A NIT-3: the level callback goes with the session (like voiceInterrupted)
+            voiceLevel = null;   // the callback ends with the recording
 
             if (audioRecorder != null)
             {
@@ -200,7 +201,7 @@ namespace Spixi
 
             if (voiceMode)
             {
-                flushVoiceTail();   // ★ #46 r1 A M6: the last buffered packets reach the clip (a call drops them, as before)
+                flushVoiceTail();   // the last packets go into the voice message; a call drops them
             }
             voiceFlushing = false;
             lock (outputBuffers)
@@ -209,8 +210,8 @@ namespace Spixi
             }
         }
 
-        /** ★ #46 r1 A M6: a VOICE clip's stop() hands the packets still waiting in outputBuffers (below the 150-byte batch)
-         *  to the callback ONCE — VoiceClips' generation check puts them into the ending clip. A call never comes here. */
+        /** At stop() of a voice message the packets that still wait in outputBuffers (less than one batch of 150 bytes) go to the callback ONE time.
+         *  VoiceClips knows by its generation that they belong to the recording that ends. Not for a call. */
         private void flushVoiceTail()
         {
             byte[]? tail = null;
@@ -291,10 +292,10 @@ namespace Spixi
                 {
                     if (muted)
                     {
-                        Array.Clear(buffer, offset, size);   // ★ #1074: silence, not a gap
+                        Array.Clear(buffer, offset, size);   // silence, not a gap
                     }
                     audioEncoder.encode(buffer, offset, size);
-                    tapVoiceLevel(buffer, offset, size);   // ★ S8 picks (#1239): voice mode only
+                    tapVoiceLevel(buffer, offset, size);   // for a voice message only
                 }
                 catch (Exception e)
                 {
@@ -303,8 +304,8 @@ namespace Spixi
             }
         }
 
-        /** ★ S8 picks (#1239): a VOICE MESSAGE's buffer → its level (0–100) → VoiceClips. The PCM is only READ (after the
-         *  encoder got it); a call (voiceMode false) never comes past the first line. Nothing is logged. */
+        /** The level (0–100) of one buffer of a voice message, for VoiceClips. It only reads the data, after the encoder got it; a call returns at
+         *  the first test. Nothing is logged. */
         private void tapVoiceLevel(byte[] pcm, int offset, int size)
         {
             Action<int>? on_level = voiceLevel;
@@ -356,7 +357,7 @@ namespace Spixi
 
         public void onEncodedData(byte[] data)
         {
-            if (!running && !voiceFlushing)   // ★ #46 r1 A M6: during a voice clip's stop() the encoder's last frames still count
+            if (!running && !voiceFlushing)   // during stop() of a voice message the last frames of the encoder still count
             {
                 return;
             }

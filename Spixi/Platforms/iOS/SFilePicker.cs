@@ -56,11 +56,9 @@ namespace Spixi
             return spixi_img_data;
         }
 
-        /* ★ S9 (#1244, CONTRACT §1b `ixian:sendmedia`): the chat's PHOTO pick — PHPickerViewController with selectionLimit =
-         * max, images only (MAUI MediaPicker.PickPhotosAsync, Essentials MediaPicker.ios.cs PhotosAsync: PHPickerConfiguration
-         * { Filter = ImagesFilter, SelectionLimit }; PHPicker needs NO photo-library permission). Each result's stream is the
-         * item provider's data in its own format (HEIC / JPEG / PNG — no lossy AsJPEG(1) here; C# re-encodes once, to the
-         * #1158 rule). Cancel / swipe-down → an empty list. Must start on the main thread. */
+        /* The photo pick of a chat (`ixian:sendmedia`): the photo picker of the system with at most `max` photos (MAUI PickPhotosAsync; it needs NO
+         * permission for the photo library). Each stream has the photo in its own format: the app encodes it one time, with PhotoRules. Cancelled =
+         * an empty list. Must start on the main thread. */
         public static async Task<List<SpixiImageData>> PickImagesAsync(int max)
         {
             List<SpixiImageData> picked = new List<SpixiImageData>();
@@ -88,19 +86,17 @@ namespace Spixi
             return picked;
         }
 
-        /** ★ #46 r1 (shell auditor): the Camera tile only on a device that has a camera. */
+        /** The camera button shows only on a phone that has a camera. */
         public static bool CameraAvailable()
         {
             return UIImagePickerController.IsSourceTypeAvailable(UIImagePickerControllerSourceType.Camera);
         }
 
-        /* ★ S9 (#1244, `ixian:camera`) · #46 r1 M-1: one photo from the camera with a NATIVE UIImagePickerController (camera
-         * source). MAUI's CapturePhotoAsync asks Permissions.PhotosAddOnly (MediaPicker.ios.cs PhotoAsync, the !pickExisting
-         * branch) — Info.plist has no NSPhotoLibraryAddUsageDescription, so every capture was refused — and with no options
-         * it encodes the full-size image (quality 100) on the main thread. Here: ONLY the camera permission (Permissions.Camera
-         * = AVCaptureDevice), OriginalImage taken, and the image drawn at ≤ PhotoRules.MaxEdge (orientation applied by the
-         * draw) + JPEG-encoded OFF the UI thread (q95 — the #1158 encoder re-encodes once at q82). No photo-library access,
-         * nothing saved to the library. A refusal throws PermissionException (→ `cameraDenied`). Cancel → null. */
+        /* One photo from the camera (`ixian:camera`), with the native UIImagePickerController. ⚠ Not with MAUI's CapturePhotoAsync: that one also
+         * asks for the photo library, which a photo for a chat does not need, and it encodes the picture in full size on the main thread. ONLY the
+         * camera permission is asked, and nothing is stored in the photo library. The photo is drawn at ≤ PhotoRules.MaxEdge with its rotation
+         * applied and encoded off the UI thread (q95; the photo encoder makes the q82 of the sent photo). A refusal throws PermissionException (the
+         * page hears `cameraDenied`). Cancelled = null. */
         public static async Task<SpixiImageData?> CapturePhotoAsync(long cap)
         {
             if (!CameraAvailable())

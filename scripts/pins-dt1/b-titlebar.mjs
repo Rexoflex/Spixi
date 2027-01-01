@@ -25,7 +25,7 @@ export default async function (h) {
     const dt = stripCode(rd('Spixi/Platforms/Windows/DtTitleBar.cs'));
     const rules = stripCode(rd('Spixi/Utils/DtTitleBarRules.cs'));
     n.wire = {
-      create: /protected override Window CreateWindow[\s\S]*?#if WINDOWS\s*SPIXI\.DtTitleBar\.onCreateWindow\(window\);\s*#endif/.test(app),
+      create: /protected override Window CreateWindow[\s\S]*?#if WINDOWS\s*SPIXI\.DtTitleBar\.onCreateWindow\(window\);\s*window\.Activated \+= [^\n]*\n\s*window\.ModalPopped \+= [^\n]*\n\s*#endif/.test(app)   /* revfix15: the two moments of the key focus stand behind it (pins-revfix15 k2) */,
       title: /public const string Title = "Spixi";/.test(rules),
       onlyTitle: /public static void onCreateWindow\(Microsoft\.Maui\.Controls\.Window window\)\s*\{\s*try\s*\{\s*window\.Title = DtTitleBarRules\.Title;\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\("\[DT\] titlebar create failed: " \+ ex\.GetType\(\)\.Name\);\s*\}\s*\}/.test(dt)
         && (dt.match(/public static void/g) || []).length === 1,

@@ -28,8 +28,8 @@ namespace Spixi
             SpeedThreshold = 1.00
         };
 
-        /* ★★ #1208 (S7): this instance plays a VOICE MESSAGE (startVoiceMessage) — the default output device (Windows has no
-         * earpiece route), no catch-up (VoiceClips paces the writes). false = a call (start). */
+        /* This instance plays a VOICE MESSAGE (startVoiceMessage): the usual output of Windows (there is no ear speaker), and no catch-up. false = a
+         * call (start). */
         private bool voiceMode = false;
 
         public static SAudioPlayer Instance()
@@ -53,13 +53,13 @@ namespace Spixi
             }
 
             running = true;
-            voiceMode = false;   // ★ #1208: a call — onDecodedData keeps its catch-up
+            voiceMode = false;   // a call
 
             initPlayer();
             initDecoder(codec);
         }
 
-        /* ★★ #1208 (S7) — play a VOICE MESSAGE (see the field). WaveOut raises no interruption, so onInterrupted is unused. */
+        /* Plays a VOICE MESSAGE (see the field). WaveOut knows no interruption, so onInterrupted is not used. */
         public void startVoiceMessage(Action? onInterrupted)
         {
             if (running)
@@ -186,7 +186,7 @@ namespace Spixi
             {
                 if (voiceMode)
                 {
-                    provider.AddSamples(data, 0, data.Length);   // ★ #1208: no catch-up — real-time writes play at 1×
+                    provider.AddSamples(data, 0, data.Length);   // no catch-up: VoiceClips writes in real time
                     return;
                 }
 

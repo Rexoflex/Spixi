@@ -772,7 +772,7 @@ export const dede = {
   permissions: "Berechtigungen",
   photo: "Foto",
   photoAutoDlAlways: "Immer",
-  photoAutoDlHint: "Fotos bis 10 MB, nur solange „Bilder und GIFs laden“ aktiv ist.",
+  photoAutoDlHint: "Fotos bis 10 MB.",
   photoAutoDlOff: "Aus",
   photoAutoDlTitle: "Fotos automatisch herunterladen",
   photoAutoDlWifi: "Nur über WLAN",

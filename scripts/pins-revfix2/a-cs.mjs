@@ -14,7 +14,7 @@
  *   c7 bounded  — retryAppLock asks showAgain first, counts before it waits, tries only while locked, in the foreground and with no lock in reach;
  *                 it never clears the latch and never drops the cover.
  *   c8 belt     — the 8 s release asks holdLockCover() before hidePrivacyShield(); holdLockCover is false only when the latch is down.
- *   c9 relock   — OnResume: relockIfLost stands after the resume lock and before the guarded uncover, not on Windows; there the sweep ends with the key sync.
+ *   c9 relock   — OnResume: relockIfLost stands after the resume lock and before the guarded uncover, not on Windows; there the window that becomes active asks for the keys.
  *   c10 whole   — by SHA-256 over the code (comments and white space free): SpixiContentPage.KeyCover.cs is what keycover-run.mjs executed and the
  *                 review read, App.LockGuard.cs what the review read (it runs nowhere here). Any edit: run keycover-run.mjs and breaks.mjs again, look
  *                 at the diff, then re-base.
@@ -35,7 +35,7 @@ export default async function (h) {
   const page = rd('Spixi/Utils/SpixiContentPage.cs'), kc = rd('Spixi/Utils/SpixiContentPage.KeyCover.cs'), app = rd('Spixi/App.xaml.cs'), guard = rd('Spixi/App.LockGuard.cs');
   const S = 'syncKeyCover();';
 
-  const WHOLE = { keyCover: 'e9fa7447b7358c2b03815745390bd8421cb3c34b4f5c8fd6f64b9fe469fec482', lockGuard: '943bec8f2b7a369854ce5882072114ce54766ef0fee75754ef92c8eb65817dba' };
+  const WHOLE = { keyCover: 'be47bea330188d64ba8551137e22d027fdb9c279058491299d17e6ace5e13b02', lockGuard: '943bec8f2b7a369854ce5882072114ce54766ef0fee75754ef92c8eb65817dba' };
   row('c10', 'KeyCover.cs is the code that was run and read, LockGuard.cs the code that was read (else: run keycover-run.mjs and breaks.mjs, look at the diff, re-base) ' + sha(kc) + ' ' + sha(guard), { keyCover: sha(kc) === WHOLE.keyCover, lockGuard: sha(guard) === WHOLE.lockGuard });
 
   const push = cut(page, 'public void pushModalLoaded(', 'private void presentPlainModal(');
@@ -68,20 +68,20 @@ export default async function (h) {
     hide: count(hide, S) === 1 && hide.includes('putBack = true; } ' + S + ' if (!putBack)'),
   });
 
-  const body = cut(kc, 'internal static void syncKeyCover()', 'private static void holdKeys(');
+  const body = cut(kc, 'internal static void syncKeyCover(bool again = false)', 'private static void holdKeys(');
   const arm = (a, b) => cut(kc, a, b);
-  const win = arm('#if WINDOWS', '#else #if ANDROID'), droid = arm('#else #if ANDROID', '#else private'), apple = kc.slice(kc.indexOf('#else private'));
+  const win = arm('#if WINDOWS private static void coverKeysOf(', '#else #if ANDROID'), droid = arm('#else #if ANDROID', '#else private'), apple = kc.slice(kc.indexOf('#else private'));
   row('c5', 'syncKeyCover: one state, one way to cover and to give back, per platform', {
     state: body.includes('lock (preloadLock) { shown = modalOverlayOp; staging = activePreload?.modalMode == true ? activePreload : null; }')
-      && body.includes('bool covered = LockGuardRules.keysCovered(shown != null, staging != null, lockCoverWaits()), whole = true;')
+      && body.includes('bool covered = LockGuardRules.keysCovered(shown != null || modal != null, staging != null, lockCoverWaits()), whole = true;')
       && kc.includes('private static bool lockCoverWaits() => privacyShieldForeground && privacyShields.Count > 0;') && count(page, 'if (lockCoverWaits() || modalOverlayOp != null)') === 4,
-    leftOut: body.includes('View? top = (staging ?? shown)?.stage;') && body.includes('if (child == top || privacyShields.Exists(s => s.view == child)) continue; try { coverKeysOf(child, keep); }'),
-    focus: body.includes('moveFocus(Enumerable.Reverse(grids), staging == null ? shown?.target : null, keep); return;'),
-    giveBack: body.indexOf('keyCoverHeld[view]()') > 0 && body.indexOf('keyCoverHeld[view]()') < body.indexOf('if (covered) {') && body.includes('.ModalStack.LastOrDefault() is not LockPage) back?.Invoke();'),
+    leftOut: body.includes('View? top = staging?.stage ?? (modal == null ? shown?.stage : null);') && body.includes('if (child == top || privacyShields.Exists(s => s.view == child)) continue; try { coverKeysOf(child, keep); }'),
+    focus: body.includes('if (covered || owner != null) { moveFocus(Enumerable.Reverse(grids), owner, keep, again); return; }') && body.includes('SpixiContentPage? owner = keysBelongTo(shown, staging);'),
+    giveBack: body.indexOf('keyCoverHeld[view]()') > 0 && body.indexOf('keyCoverHeld[view]()') < body.indexOf('if (covered || owner != null) {') && body.includes('.ModalStack.LastOrDefault() is not LockPage) back?.Invoke();'),
     windows: win.includes('el.IsTabStop = false; return () => el.IsTabStop = true;') && win.includes('if (keyCoverBack == null && el.Equals(focused)) keyCoverBack = () => el.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);')
-      && win.includes('if ((shownLock?._webView?.Handler?.PlatformView as Microsoft.UI.Xaml.UIElement)?.Focus(Microsoft.UI.Xaml.FocusState.Programmatic) == true) return;') && win.includes('holdKeys(panel, keep, () => { panel.IsTabStop = true; return () => panel.IsTabStop = false; });'),
+      && win.includes('bool taken = web.Focus(Microsoft.UI.Xaml.FocusState.Programmatic); if (rest != null) rest.IsTabStop = false; if (taken) return;') && win.includes('holdKeys(panel, keep, () => { panel.IsTabStop = true; return () => panel.IsTabStop = false; });'),
     android: droid.includes('v.ImportantForAccessibility = Android.Views.ImportantForAccessibility.NoHideDescendants; v.Focusable = false;') && droid.includes('v.ImportantForAccessibility = reads; v.Focusable = focusable; v.FocusableInTouchMode = touch;'),
-    apple: apple.includes('root.AccessibilityElementsHidden = true; return () => root.AccessibilityElementsHidden = hidden;') && apple.includes('}); UIKit.UIView_UITextField.EndEditing(root, true);') && apple.includes('=> shownLock?._webView?.Focus();'),
+    apple: apple.includes('root.AccessibilityElementsHidden = true; return () => root.AccessibilityElementsHidden = hidden;') && apple.includes('}); UIKit.UIView_UITextField.EndEditing(root, true);') && apple.includes('=> owner?._webView?.Focus();'),
     nothingElse: kc.length > 0 && !/hidePrivacyShield\(|closeModalOverlay|onUnlock|isLockScreenActive|PopModalAsync|Opacity|IsVisible|sendUiCommand|EvaluateJavaScript/.test(kc),
   });
 
@@ -114,6 +114,6 @@ export default async function (h) {
   row('c9', 'a return to an app that counts as locked with no lock there shows one', {
     rule: guard.includes('if (!locksOnBackground || !LockGuardRules.lockLost(isLockScreenActive, lockInReach(), (DateTime.Now - lastLockPresentAt).TotalSeconds, LOCK_PRESENT_GRACE_SECONDS)) return false; showAppLock("resume-relock"); return true;'),
     place: at > resume.indexOf('showAppLock("resume-lock")') && at < resume.indexOf('if (!isLockScreenActive) { SpixiContentPage.hidePrivacyShield(); }') && count(resume, 'relockIfLost()') === 1,
-    windowsFocus: /Logging\.error\("sweepStrandedCover failed: " \+ e\); \} SpixiContentPage\.syncKeyCover\(\); \}/.test(app),
+    windowsFocus: app.includes('window.Activated += (s, e) => Dispatcher.Dispatch(() => SpixiContentPage.syncKeyCover(true));'),
   });
 }

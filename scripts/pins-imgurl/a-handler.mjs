@@ -72,6 +72,8 @@ const body = (code, sig) => {
 const NET_OR_FILE = /\b(?:File|FileStream|FileInfo|Directory|Path|HttpClient|WebRequest|WebClient|Socket|NSUrlSession|NSUrlConnection|FromFile|FromUrl|ReadAllBytes|OpenRead|LoadUrl|LoadRequest|Navigate)\b/;
 const LOG = /\b(?:Logging|Console|Debug|Trace|NSLog)\b/;
 
+import { phoneFilesOfMac } from '../lib/mac-uses-phone-file.mjs';
+
 export default async function ({ ok, root, stripCode, readFileSync, readdirSync, existsSync, join }) {
   const read = (rel) => { const p = join(root, rel); return existsSync(p) ? readFileSync(p, 'utf8').replace(/^﻿/, '') : ''; };
   const AND_F = 'Spixi/Platforms/Android/WebViewRenderer.cs', WIN_F = 'Spixi/Platforms/Windows/WindowsWebViewHandler.cs',
@@ -195,11 +197,8 @@ export default async function ({ ok, root, stripCode, readFileSync, readdirSync,
     'imgurl i8 ios serve-rule: the owner is the handler\'s own virtual view, GET only, the bytes come from MediaGrants.tryServe; a miss is a 404 with no body; stop is a no-op; one answer per task');
   ok(sch.length > 0 && !NET_OR_FILE.test(sch) && !/\b(?:Task|async|await|DispatchQueue|Thread)\b/.test(sch),
     'imgurl i9 ios never-network: the scheme handler has no network call, no file call and no second thread (the answer is given inside the start call)');
-  const proj = read('Spixi/Spixi.csproj');
-  const macTarget = /<Target Name="SpixiMacUsesAppleWebViewHandler" AfterTargets="_MauiRemovePlatformCompileItems" Condition="\$\(TargetFramework\.Contains\('-maccatalyst'\)\)">([\s\S]*?)<\/Target>/.exec(proj);
-  ok(!!macTarget && macTarget[1].includes('<Compile Include="Platforms\\iOS\\iOSWebViewHandler.cs" />') && macTarget[1].includes('<Compile Include="Platforms\\iOS\\MediaSchemeHandler.cs" />')
-      && count(macTarget[1], '<Compile Include=') === 2,
-    'imgurl c1 mac-csproj: the Mac target that re-adds iOSWebViewHandler.cs also re-adds the file it names, MediaSchemeHandler.cs (MAUI removes Platforms/iOS/** from the Mac build)');
+  ok(phoneFilesOfMac(root).join() === 'iOSWebViewHandler.cs,MediaSchemeHandler.cs,SAudioPlayer.cs,SClipboardImage.cs,SThumbnail.cs',
+    'imgurl c1 mac-csproj: the Mac target adds these five files of Platforms/iOS and no other: iOSWebViewHandler.cs with the file that it names, MediaSchemeHandler.cs, and the player, the clipboard and the thumbnail (MAUI removes Platforms/iOS/** from the Mac build)');
 
   /* ---------- shared ---------- */
   const iMediaMembers = iMedia + ' ' + iLost + ' ' + norm(body(ios, 'static string withMediaRule(string rules)'));

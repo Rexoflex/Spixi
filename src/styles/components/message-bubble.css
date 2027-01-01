@@ -1,10 +1,8 @@
-/* c-bubble — chat message bubble (Figma 11288:4442 · DECISIONS #63 grouping,
-   #14 width). Region tokens only. No tails — grouping = inner-corner
-   tightening (radius-16 outer / radius-8 group-adjacent), per design language. */
+/* c-bubble: a chat message. Only region tokens. A bubble has no tail; the corners that face a neighbour of the
+   same group are tighter. */
 
-/* —— chat canvas (Damir 2026-07-03): themed gradient + pattern layer (the data-matrix tile since #835).
-   Pattern sits on the canvas (::before), messages scroll in a child ⇒ pattern
-   stays fixed under the scroll, WhatsApp-style. */
+/* The chat canvas: a ground with a pattern on it. The pattern is on ::before and the messages scroll in a
+   child, so the pattern stays still under the scroll. */
 .c-chat-canvas {
   position: relative;
   display: flex;
@@ -18,20 +16,15 @@
   content: '';
   position: absolute;
   inset: 0;
-  /* PAINT lives in src/styles/chat-pattern.css (GENERATED — data-URI mask +
-     --chat-pattern-ink): a data-URI mask is CORS-clean even on file://, so
-     the pattern takes token ink per theme (premium treatment, Damir
-     2026-07-03 — external mask URLs fail silently on file:// and were
-     reverted earlier). This block owns only the LAYER: geometry + intensity.
-     FAIL-SOFT: without chat-pattern.css there's no background/mask here, so
-     the canvas degrades to gradient-only — never a solid ink rectangle.
-     Load order: tokens.css → this file → chat-pattern.css. */
+  /* This block sets only the layer: geometry and strength. The paint is in chat-pattern.css (generated): a
+     data-URI mask, because an external mask URL fails silently on file://. Without that file there is no mask
+     and no background here, so the canvas shows the ground alone and never a solid block of ink. Load order:
+     tokens.css, this file, chat-pattern.css. */
   opacity: var(--chat-pattern-opacity);
   pointer-events: none;
 }
 .c-chat-canvas > * { position: relative; } /* content above the pattern layer */
-/* scroll thumb over the TINTED canvas: the --chat-scroll-thumb token (tokens.css) — --outline-neutral-02 in BOTH
-   themes now (dark #1134, light #1202), the same thumb as chat info. (The audit r2 → r3 text-02 ink note is history.) */
+/* The scroll thumb over the canvas: --chat-scroll-thumb is the thumb that every other scroller has. */
 @media (hover: hover) and (pointer: fine) {
   .c-chat-canvas .u-scroll:hover,
   .c-chat-canvas .u-scroll:focus-within { scrollbar-color: var(--chat-scroll-thumb) transparent; }
@@ -42,77 +35,46 @@
 .c-bubble-row {
   display: flex;
   align-items: flex-end;
-  /* ★ Damir 2026-09-08: "reduce the side padding so that the tails would be closer to the
-     edge and the chat bubbles itself be on the edge where the tail is now". MEASURED at
-     411 CSS px before and after, which is what makes it a one-token change: the row used to
-     reserve the tail's width on top of the gutter, so the bubble BODY sat at 24 px and the
-     tail TIP at 16 px. Dropping the tail term moves the body to exactly 16 — where the tip
-     was — and the tip to 8. Nothing else moves: the tail is absolutely positioned at
-     -1 × --bubble-tail from the bubble, so it follows the body.
-     ⚠ chat-select.css reads this same token for the selection tick (Session J: ONE home),
-     so the tick follows — that is the design, but it is a second thing to eyeball.
-     ⚠ NOTE for the dial: the composer pill's own edge is 12 px (composer.css
-     padding-inline), so at 16 the tail TIP now sits 4 px OUTSIDE that line. WhatsApp does
-     the same; if it reads wrong, 20px puts the tip exactly on the composer edge instead.
-     ★ #904: the tail is 7 wide now, so the tip sits at 16 − 7 = 9 px (it was 8). The BODY
-     line is what this rule owns and it did not move; the tip follows the token.
-     ★ #993 (T1): the tail is GONE (both themes) and --bubble-tail with it; the body line at 16
-     is unchanged — the bubble edge is now the outermost ink.
-     Reversal (pre-#993 only): calc(var(--spacing-16) + var(--bubble-tail)). */
+  /* The body of a bubble stands on this inset. chat-select.css reads the same token for its tick, so the tick
+     follows a change here. */
   --bubble-row-inset: var(--spacing-16);
   padding-inline: var(--bubble-row-inset);   /* the bubble body sits on the 16px gutter */
-  margin-top: var(--bubble-gap-group);     /* gap between groups (Session I dial; was --spacing-12) */
-  /* N36b (#363 candidate, repro gate met 2026-08-17): in select mode the ROW is
-     the tap target (N36 made in-bubble controls pointer-dead), and every
-     `transparent` in this file sat on SUB-elements — Android painted its native
-     tap highlight over the whole row on every toggle. Applied to the row
-     generally (the house pattern, 86 prior uses): outside select mode the row
-     carries long-press/contextmenu handling, so the OS flash is unwanted there
-     too. ⚠ If the flash SURVIVES this, a SECOND layer hides beneath — report
-     it, do not stack fixes (#363 caveat). */
+  margin-top: var(--bubble-gap-group);     /* between groups */
+  /* The row handles the long press, and in selection mode the whole row is the tap target; without this line
+     Android paints its own flash over the row at every tap. */
   -webkit-tap-highlight-color: transparent;
 }
-/* ★ Session K (walk J2 T1, Damir: "the avatars in group chat are too far to the right, they
-   should be left aligned with the left edge of the composer, and maybe a bit bigger"):
-   a row that CARRIES a gutter (stamped `data-gutter` by message-bubble.js — never :has())
-   takes the composer's inset on its start side, so the avatar's left edge and the ⊕ pill's
-   left edge are one line. The token is the ONE home (chat-select's tick follows it too);
-   the end side keeps the plain inset. */
+/* A row with an avatar gutter (data-gutter, set by message-bubble.js) takes the inset of the composer on its
+   start side, so that the avatar and the composer pill share one left edge. The end side keeps the plain inset. */
 .c-bubble-row[data-gutter] {
   --bubble-row-inset: var(--bubble-avatar-inset);
   padding-inline-end: var(--spacing-16);   /* the same value as the plain row's inset — one number on that edge */
 }
 .c-bubble-row[data-position="middle"],
-.c-bubble-row[data-position="last"] { margin-top: var(--bubble-gap-inner); } /* in-group gap (Session I dial; was --spacing-2) */
+.c-bubble-row[data-position="last"] { margin-top: var(--bubble-gap-inner); } /* inside a group */
 
 .c-bubble-row[data-direction="sent"] { justify-content: flex-end; }
 
 .c-bubble-row__gutter {
-  width: var(--bubble-avatar-size);   /* ★ Session K: a token (was --size-avatar-24); the JS sizes the disc from the same token */
+  width: var(--bubble-avatar-size);   /* message-bubble.js sizes the disc from the same token */
   margin-inline-end: var(--spacing-8);
   flex: none;
-  align-self: flex-start;   /* ★ Session J (#756, pick D): the avatar sits at the TOP of the first bubble, beside the tail (was flex-end on the last) */
+  align-self: flex-start;   /* the avatar stands at the top, beside the first bubble of a group */
 }
 
 .c-bubble {
   position: relative;
-  display: flow-root; /* contains the floated __meta (audit: float dropped below the box) */
+  display: flow-root; /* contains the floated __meta, which would drop out of the box */
   max-width: min(var(--bubble-max-pct), var(--layout-bubble-max));
-  padding: var(--bubble-pad-y) var(--bubble-pad-x);   /* Session I dials (were --spacing-8 / --spacing-12) */
-  border-radius: var(--bubble-radius);                 /* Session I dial (was --radius-16) */
-  /* message TEXT scales with the chat-appearance pick (6e.2 closes the #147
-     flag): --chat-text-scale (tokens.css, default 1) multiplies the body-md
-     role — children that set their own font-size (meta, captions, quotes)
-     deliberately do NOT scale, Telegram-style. Line-height rides along so XL
-     text doesn't cram. */
+  padding: var(--bubble-pad-y) var(--bubble-pad-x);
+  border-radius: var(--bubble-radius);
+  /* The text follows the text size of the user (--chat-text-scale, default 1), and the line height with it.
+     Children with a font size of their own (time, captions, quotes) do not scale, on purpose. */
   font-size: calc(var(--font-size-body-md) * var(--chat-text-scale, 1));
-  line-height: calc(var(--bubble-line-height) * var(--chat-text-scale, 1));   /* Session I dial (was --line-height-body-md) */
-  letter-spacing: var(--bubble-tracking, var(--tracking-body-md));   /* Session I (sheet 1e a′): Roboto tuned, −0.2px on mobile */
-  /* ★ Session I: the faint lift the references carry (WA/TG ~1px). `none` today; a
-     token flip turns it on. This is a DIFFERENT lever than the #427 hairline (a shadow
-     below vs an outline around) — the hairline rule below stays as its own reversal.
-     The token is a no-op shadow (0 0 0 0 transparent), never `none`: the received rule
-     lists it beside the hairline hook and a list with `none` in it is invalid CSS. */
+  line-height: calc(var(--bubble-line-height) * var(--chat-text-scale, 1));
+  letter-spacing: var(--bubble-tracking, var(--tracking-body-md));   /* tuned for Roboto on phones */
+  /* A faint lift below the bubble. The token must never be `none`: the rule for received bubbles lists it
+     beside other shadows, and `none` in a list makes the whole list invalid. */
   box-shadow: var(--bubble-elevation);
   overflow-wrap: break-word;
   word-break: break-word;
@@ -122,24 +84,20 @@
 .c-bubble-row[data-direction="received"] .c-bubble {
   background: var(--surface-bubble-received);
   color: var(--text-bubble-received);
-  /* Edge (N81 #422 → N82(b) #427 → #989): the #427 hook (transparent in both themes, the
-     reversal) + the #989 dark hairline and top highlight (transparent in light — Damir 2026-09-27
-     reverses the dark half of #427's symmetric removal) + the Session I lift. `inset` keeps the
-     box size, so the #63 grouped radii still line up. */
+  /* In this order: the hairline of all received surfaces (transparent), the dark theme's hairline and top light
+     (transparent in light), the lift. `inset` keeps the size of the box, so the corners of a group still line
+     up. */
   box-shadow: inset 0 0 0 1px var(--border-bubble-received), inset 0 0 0 1px var(--outline-hairline), inset 0 1px 0 var(--highlight-top), var(--bubble-elevation);
 }
 .c-bubble-row[data-direction="sent"] .c-bubble {
-  /* premium saturated gradient (Damir 2026-07-07); solid --surface-bubble-sent is
-     the fallback if the gradient token is ever unset. */
+  /* --surface-bubble-sent is the fallback if the gradient token is not set. */
   background: var(--gradient-bubble-sent, var(--surface-bubble-sent));
   color: var(--text-bubble-sent);
 }
 
-/* grouped radii (#63 amended): tighten the corners facing group neighbors.
-   Logical corner props (Chrome 89+/Safari 15+, within baseline) — RTL-correct */
-/* ★ Damir 2026-09-08: the corners a same-sender run SHARES take their own token, not the
-   shared --radius-8 that chips and cards also read (#812b). Tightening a chat run must not
-   move anything else, and a future radius-scale dial must not move the chat. */
+/* Tighter corners toward a neighbour of the same group. Logical corner properties, so they follow the text
+   direction. */
+/* They have their own token: --radius-8 also shapes chips and cards, and neither may move the other. */
 .c-bubble-row[data-direction="received"][data-position="first"] .c-bubble { border-end-start-radius: var(--bubble-radius-group); }
 .c-bubble-row[data-direction="received"][data-position="middle"] .c-bubble { border-start-start-radius: var(--bubble-radius-group); border-end-start-radius: var(--bubble-radius-group); }
 .c-bubble-row[data-direction="received"][data-position="last"] .c-bubble { border-start-start-radius: var(--bubble-radius-group); }
@@ -147,26 +105,17 @@
 .c-bubble-row[data-direction="sent"][data-position="middle"] .c-bubble { border-start-end-radius: var(--bubble-radius-group); border-end-end-radius: var(--bubble-radius-group); }
 .c-bubble-row[data-direction="sent"][data-position="last"] .c-bubble { border-start-end-radius: var(--bubble-radius-group); }
 
-/* ★★ #993 (T1, Damir 2026-09-28, BOTH themes): THE TAIL IS GONE. The #989 dark hairline is an
-   inset box-shadow, so it followed the bubble and not the clip-path tail — the bubble had an edge
-   and its tail had none. Damir's call: no tail, and the corner where the tail was takes a SMALL
-   radius instead of the square junction, in light and dark (one bubble grammar). The group-start
-   ("first") and the lone ("single") bubble keep their direction cue through that one tighter
-   top-outer corner. Its own token (--bubble-radius-origin), not --bubble-radius-group: the two
-   are 4px today, but a run's shared corners and the origin corner are separate dials.
-   Supersedes Session I's tail (#735④), Session J's WhatsApp curve (#756) and #904's 7×11.
-   Reversal: the Session I tail block (git history, #904 master path in its comment). */
+/* The first bubble of a group and a single one keep a sign of direction: one tighter corner at the top on the
+   side of the sender. Its own token, because the corners inside a group are a separate value. */
 .c-bubble-row[data-direction="received"][data-position="first"] .c-bubble,
 .c-bubble-row[data-direction="received"][data-position="single"] .c-bubble { border-start-start-radius: var(--bubble-radius-origin); }
 .c-bubble-row[data-direction="sent"][data-position="first"] .c-bubble,
 .c-bubble-row[data-direction="sent"][data-position="single"] .c-bubble { border-start-end-radius: var(--bubble-radius-origin); }
 
-/* sender label (group chats, first of group) — identity-hued like the avatar.
-   Dedicated S/L (sanctioned, like avatar #37): avatar-gradient lightness failed
-   AA for yellow/green hues on the white bubble (audit MAJOR) — labels run
-   darker in light / lighter in dark than the gradient does. */
-:root { --sender-label-s: 60%; --sender-label-l: 28%; } /* audit r2: 34% was still sub-AA at hues 60–180 on white — 28% clears 4.5:1 worst-case */
-[data-theme="dark"] { --sender-label-s: 55%; --sender-label-l: 78%; }   /* ★ S19 F10: 74 → 78 (canvas bubbles) */
+/* The name of the sender in a group. It has its own saturation and lightness: the lightness of the avatar
+   gradient is too low in contrast on a bubble for yellow and green hues. */
+:root { --sender-label-s: 60%; --sender-label-l: 28%; } /* 5.07:1 or more on white for every hue */
+[data-theme="dark"] { --sender-label-s: 55%; --sender-label-l: 78%; }   /* 7.3:1 or more on the dark bubble for every hue */
 .c-bubble__sender {
   display: block;
   font-size: var(--font-size-label-sm);
@@ -176,7 +125,7 @@
   color: hsl(var(--sender-h, 220), var(--sender-label-s), var(--sender-label-l));
   margin-bottom: var(--spacing-2);
 }
-/* #99: tappable sender (member sheet) — button variant keeps the label look */
+/* A name that can be tapped (it opens the member sheet) is a button and keeps the look of the label. */
 button.c-bubble__sender {
   border: 0;
   padding: 0;
@@ -189,29 +138,20 @@ button.c-bubble__sender {
 @media (hover: hover) and (pointer: fine) {
   button.c-bubble__sender:hover { text-decoration: underline; }
 }
-/* nameless sender = a raw wallet address (middle-truncated): monospace reads it as
-   an address; the button hover-underline signals it's copy-pastable (Damir 2026-07-07). */
-/* ★ Session I (#731/#735, Damir on device: "nameless bot-group sender = the SAME type as
-   nicknames, not the mono-ish truncation face"): the address label now wears the nickname
-   face — same family, weight and tracking as a named sender, still middle-truncated, still
-   the copy-pastable button. The monospace face (Damir 2026-07-07) is the reversal below. */
+/* A sender without a name shows a shortened address, in the same face as a name. */
 .c-bubble__sender[data-address] {
-  font-family: var(--font-secondary);   /* was ui-monospace, SFMono-Regular, Menlo, Consolas, monospace */
+  font-family: var(--font-secondary);
   letter-spacing: var(--tracking-label-sm);
 }
-/* N34 (#365): Owner chip — the sender row flips to flex only when a chip is
-   present (data-has-role), so the plain label path stays byte-identical. The
-   name is an anonymous flex item (still wraps); the chip pins to the inline
-   end = the bubble's top-right. */
+/* The row with an Owner chip is flex; without a chip the label stays a plain block. The name still wraps, and
+   the chip goes to the end of the row. */
 .c-bubble__sender[data-has-role] {
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
 }
-/* .c-badge.c-bubble__role — double class on purpose (loop MINOR-1): badge.css
-   loads AFTER this sheet in every shell, so a bare one-class rule loses the
-   font-weight tie. font-family resets the [data-address] monospace inherit
-   (loop MINOR-2: a nameless owner's chip must not render monospace). */
+/* Two classes on purpose: badge.css loads after this sheet in every shell, so one class would lose the tie on
+   font-weight. */
 .c-badge.c-bubble__role {
   flex: none;
   margin-inline-start: auto;
@@ -223,7 +163,7 @@ button.c-bubble__sender {
 [data-theme="dark"] .c-bubble__sender .c-badge.c-bubble__role { background: #3A4160; color: #CDD6FF; }   /* sanctioned: as above */
 .c-bubble-row__avatar-btn {
   display: block;
-  position: relative; /* hit-area extension (freeze audit: 24px avatar sub-target) */
+  position: relative; /* the box of the extended hit area below */
   border: 0;
   padding: 0;
   background: transparent;
@@ -235,11 +175,8 @@ button.c-bubble__sender {
 
 .c-bubble__text { white-space: pre-wrap; }
 
-/* emoji-only messages (Damir 2026-07-03): big glyphs, meta drops BELOW.
-   ★ Session I (#731/#735 "emoji-only = sticker grammar"): NO BUBBLE AT ALL — the glyphs
-   sit on the canvas like a sticker (WA/TG), the meta drops into a small canvas chip so
-   the time stays legible over the pattern. Both directions, both themes: the surface,
-   the hairline, the lift and the tail all go; the row grammar (side, grouping) stays. */
+/* A message of only emoji is a sticker: no bubble, big glyphs on the canvas, and the time in a small chip
+   below, so that it stays readable over the pattern. The side and the grouping of the row stay. */
 .c-bubble[data-emoji-only] {
   background: transparent !important;   /* beats the direction surface rules above (same file, higher specificity) */
   box-shadow: none !important;
@@ -247,7 +184,7 @@ button.c-bubble__sender {
 }
 .c-bubble[data-emoji-only] .c-bubble__text {
   display: block;
-  font-size: 44px;  /* sanctioned: emoji display size, no type token this role (was 40 — a sticker reads a step bigger without its bubble) */
+  font-size: 44px;  /* sanctioned: the display size of an emoji; no type token has this role */
   line-height: 1.2;
 }
 .c-bubble[data-emoji-only] .c-bubble__meta {
@@ -264,21 +201,17 @@ button.c-bubble__sender {
 .c-bubble[data-emoji-only] .c-bubble__meta .c-status-icon[data-tone="neutral"],
 .c-bubble[data-emoji-only] .c-bubble__meta .c-status-icon[data-tone="delivered"] { color: var(--text-neutral-02); }
 .c-bubble-row[data-direction="sent"] .c-bubble[data-emoji-only] { display: flex; flex-direction: column; align-items: flex-end; }
-/* ★ #1044 (Damir 2026-09-29, screenshots: the outgoing sticker's time + ticks sat on the grey canvas
-   chip, where the sent-tick inks — the near-white delivered (then 0.571, #1377: 0.7), the mint read — were near
-   invisible in light): an OUTGOING emoji-only message's meta chip is the SENT bubble's colour, so
-   its time and ticks are exactly the ones every other outgoing message shows (same inks, same
-   contrast the bubble already measures — meta 5.05:1, read mint 4.52:1). Received stickers keep the
-   canvas chip. Specificity (0,5,0) over the generic emoji chip rule's (0,3,0) above; `!important` only where
-   that rule used it (the ink). */
+/* On a sent sticker the time chip has the colour of a sent bubble: the inks of the sent ticks are nearly white
+   and vanish on the canvas chip in light mode. So the time and the ticks read as in every other sent message. A
+   received sticker keeps the canvas chip. */
 .c-bubble-row[data-direction="sent"] .c-bubble[data-emoji-only] .c-bubble__meta {
   background: var(--surface-bubble-sent);
   color: var(--text-bubble-sent-meta) !important;
 }
 
-/* —— the quote in a reply: a straight line inside a box with round corners, in the soft colour of
-   the quoted person; at most two lines of text. The colour of the person is the anchor hue and a lightness that is solved
-   per anchor for the label on this box (the table below); on my own strong bubble both are its ink. —— */
+/* The quote in a reply: a straight line in a box with round corners, in the soft colour of the quoted person,
+   with at most two lines of text. The hue is the person's own, and the lightness is solved for each hue on this
+   box (the table below). On my own bubble the line and the label take the ink of the bubble. */
 :root { --reply-label-l: 26%; }
 [data-theme="dark"] { --reply-label-l: 74%; }
 .c-bubble__reply {
@@ -308,13 +241,12 @@ button.c-bubble__sender {
 }
 button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .c-bubble__reply-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-/* media/typed identifiers in the quote (Damir 2026-07-03).
-   ★ 7b (#1215): on the RIGHT (after the info column, message-bubble.js) — the picture / the file-type tile are 44 × 44,
-   4 px from the quote's edges (the negative margins take back a part of its padding);
-   the quote grows to hold them (52). The kind glyph (not loaded / no picture) keeps its 32px chip. */
+/* The picture or file tile of the quoted message, at the end of the box. The negative margins take back a part
+   of its padding, so that the tile sits 4px from the edge. The glyph for a kind without a picture keeps its
+   32px chip. */
 .c-bubble__reply-thumb,
 .c-bubble__reply > .c-bubble__reply-tile {
-  width: 44px;   /* 44 sanctioned: the quote's picture / file tile (#1215, Damir's pick on the render) */
+  width: 44px;   /* 44 sanctioned: the picture or file tile of a quote */
   height: 44px;
   border-radius: var(--radius-8);
   object-fit: cover;
@@ -359,15 +291,14 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
   --reply-line: var(--text-bubble-sent);
   background: var(--surface-bubble-sent-quote);
 }
-/* audit r3: sent-meta (primary-100) was 3.6:1 on the WASH composite — white
-   clears 5.1:1; sender vs text differentiate by weight */
+/* The full bubble ink, not the ink of the time: on the wash of the quote box the weaker one is under 4.5:1. The
+   weight tells the name from the text. */
 .c-bubble-row[data-direction="sent"] .c-bubble__reply-text { color: var(--text-bubble-sent); }
 
-/* "edited" marker (★ #1199: shown whenever C# says edited) — meta ink, italic, precedes the time */
+/* The "edited" mark, before the time. */
 .c-bubble__edited { font-style: italic; }
 
-/* —— links in message text (Damir 2026-07-03): BUTTONS, not <a> — every
-   navigation goes through the shell's external-link warning —— */
+/* Links in a message are buttons, not <a>: every navigation goes through the warning for external links. */
 .c-bubble__link {
   display: inline;
   padding: 0;
@@ -375,9 +306,9 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
   background: transparent;
   font: inherit;
   letter-spacing: inherit;
-  text-align: start;  /* #231c: <button> default CENTERS text — a wrapped long URL centered its 2nd line (Damir F5); RTL-safe */
+  text-align: start;  /* a button centers its text by default, and a long address wraps */
   text-decoration: underline;
-  color: var(--text-link);   /* #244: dedicated link role (Damir's blue) — was text-action (brand) */
+  color: var(--text-link);
   cursor: pointer;
   word-break: break-all;
   -webkit-tap-highlight-color: transparent;
@@ -387,10 +318,8 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
 }
 .c-bubble-row[data-direction="sent"] .c-bubble__link { color: var(--text-bubble-sent); }
 
-/* —— @-mentions (Damir 2026-07-09, premium mentions #210) ——————————————————
-   Immediately visible: bold + a tonal pill. Colour is direction-scoped so it
-   reads on BOTH the light received bubble AND the saturated sent gradient. A
-   self-mention (data-self) gets the stronger warning treatment. */
+/* A mention of a person: bold on a tonal pill, readable on both bubbles. A mention of the reader (data-self)
+   takes the stronger warning colours. */
 .c-bubble__mention {
   font-weight: 600;
   border-radius: 4px;
@@ -402,19 +331,17 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
   color: var(--text-warning);
   background: var(--surface-warning-inverse);
 }
-/* sent bubble = white text on the brand gradient → translucent-white pill keeps
-   the mention legible without a low-contrast blue-on-blue. The self rgba values
-   are TOKEN CANDIDATES (same class as the #49 on-hero white washes). */
+/* On my own bubble: white ink on a translucent white pill, because blue on blue has no contrast. */
 .c-bubble-row[data-direction="sent"] .c-bubble__mention {
   color: var(--text-bubble-sent);
-  background: rgba(255, 255, 255, 0.22); /* sanctioned: tokenise-candidate (#884 ③ `--surface-on-media-wash`, Damir deferred) — a white wash on the sent gradient, both themes */
+  background: rgba(255, 255, 255, 0.22); /* sanctioned: tokenise-candidate `--surface-on-media-wash`: a white wash on the sent bubble, both themes */
 }
 .c-bubble-row[data-direction="sent"] .c-bubble__mention[data-self] {
   color: var(--text-bubble-sent);
-  background: rgba(255, 214, 10, 0.34); /* sanctioned: tokenise-candidate (#884 ③ `--surface-highlight-wash`, Damir deferred) — the self-mention warning wash on the sent gradient */
+  background: rgba(255, 214, 10, 0.34); /* sanctioned: tokenise-candidate `--surface-highlight-wash`: the wash of a mention of the reader on the sent bubble */
 }
 
-/* —— link preview card (§8-gated: sender-composed, Signal-style) —— */
+/* —— The card with the preview of a link; the sender made it —— */
 .c-bubble__linkpreview {
   display: flex;
   align-items: center;
@@ -454,7 +381,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 }
 .c-bubble-row[data-direction="sent"] .c-bubble__linkpreview { background: var(--surface-wash-on-hero); }
 .c-bubble-row[data-direction="sent"] .c-bubble__linkpreview-title { color: var(--text-bubble-sent); }
-/* audit r3: sent-meta sub-AA on the wash composite (see reply-text note) */
+/* The full bubble ink: the ink of the time is under 4.5:1 on the wash. */
 .c-bubble-row[data-direction="sent"] .c-bubble__linkpreview-domain { color: var(--text-bubble-sent); }
 
 /* meta (time + status) — floats into the last text line, WhatsApp-style.
@@ -465,68 +392,48 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   align-items: center;
   gap: var(--spacing-2);
   margin-inline-start: var(--spacing-8);
-  margin-top: var(--bubble-meta-margin-top);   /* Session I dial (was --spacing-8): must stay ≤ line-height − meta line-height, or the tail grows the bubble */
+  margin-top: var(--bubble-meta-margin-top);   /* keep it at or below the line height minus the line height of the time, or the time makes the bubble taller */
   transform: translateY(2px); /* optical baseline alignment with the text */
-  font-size: var(--bubble-meta-size);          /* Session I (Damir: "reduce the timestamp"); was --font-size-body-xs */
-  line-height: var(--bubble-meta-line-height); /* was --line-height-body-xs */
-  font-weight: var(--bubble-meta-weight);      /* Session I (sheet 1e a′): Medium */
+  font-size: var(--bubble-meta-size);
+  line-height: var(--bubble-meta-line-height);
+  font-weight: var(--bubble-meta-weight);
   letter-spacing: var(--tracking-body-xs);
 }
 [dir="rtl"] .c-bubble__meta { float: left; }
 .c-bubble__meta .c-status-icon { flex: none; } /* self-contained: no chatlist-item.css dependency */
 .c-bubble-row[data-direction="received"] .c-bubble__meta { color: var(--text-bubble-received-meta); }
 .c-bubble-row[data-direction="sent"] .c-bubble__meta { color: var(--text-bubble-sent-meta); }
-/* status glyphs on the SENT bubble: dedicated on-bubble tokens (audit findings
-   1+2 — read must pop vs delivered in both modes; error ramp unreadable on blue) */
+/* The status glyphs on a sent bubble have their own tokens: "read" must differ from "delivered" at a glance,
+   and the general error red cannot be read on blue. */
 .c-bubble-row[data-direction="sent"] .c-bubble__meta .c-status-icon[data-tone="neutral"] { color: var(--text-bubble-sent-meta); }
 .c-bubble-row[data-direction="sent"] .c-bubble__meta .c-status-icon[data-tone="delivered"] { color: var(--icon-bubble-delivered); }
 .c-bubble-row[data-direction="sent"] .c-bubble__meta .c-status-icon[data-tone="read"] { color: var(--icon-bubble-read); }
 .c-bubble-row[data-direction="sent"] .c-bubble__meta .c-status-icon[data-tone="failed"] { color: var(--icon-bubble-failed); }
-/* ★ A9 (Damir, Batch A 2026-08-24): the OUTGOING timestamp + status glyphs sit at 0.7
-   alpha — quieter than the message text — and ONLY the READ tick stays at 1.0 (it is the
-   one state worth the eye). Opacity goes on the CHILDREN (time, edited, the glyphs) —
-   a box-level opacity would cap the read tick at 0.7 too, since a child can never be
-   more opaque than its parent. The failed glyph keeps 1.0 as well (an error must not
-   be dimmed — the #48 rule). Received bubbles were untouched until #1041 (below). */
-/* ★ S9 U-03 (#1247) had lifted the sent time to 0.92 (4.5:1) · ★★ S20 Q (#1377 B, Damir's dial option 2): the time, the ✓
-   (sent) and the ✓✓ (delivered) are ONE quiet weight again — the token, 0.7 — and only read + failed stand out at 1 (below).
-   Damir's knowing trade, measured on the built shells: the ticks ≥ 3:1 on 13 of 14 colour × theme pairs; the time under
-   4.5:1 on 11 / 14 (the incoming #1041 trade). The #692 delivered-only 0.571 rule is gone (this rule carries the tick). */
+/* The time, "edited" and the ticks are quieter than the message; "read" and "failed" stay at full strength. The
+   opacity stands on the children, because a child can never be more opaque than its parent. */
+/* This is a choice: at 0.7 the time falls under 4.5:1 on most bubble colours (3.30:1 on the light default). It
+   is secondary to the message. */
 .c-bubble-row[data-direction="sent"] .c-bubble__meta > * { opacity: var(--bubble-meta-opacity-sent); }
-/* ★ #1041 (Damir 2026-09-29, screenshot: "the incoming timestamp should be reduced opacity as well,
-   it clashes with the actual message"): the RECEIVED meta row takes the same 0.7 on its children —
-   one timestamp weight on both sides of the conversation. ⚠ Measured, and Damir's knowing trade (the
-   A9 precedent on the sent side): 0.7 puts the light timestamp at 3.51:1 on the white bubble (dark
-   5.14:1) — under 4.5:1 for small text in LIGHT. The timestamp is secondary metadata; the message is
-   the content. Reversal = delete this rule. */
+/* The same weight for the time on a received bubble: 3.53:1 on the white bubble and 5.0:1 on the dark one, for
+   the same reason. */
 .c-bubble-row[data-direction="received"] .c-bubble__meta > * { opacity: var(--bubble-meta-opacity-received); }
 .c-bubble-row[data-direction="sent"] .c-bubble__meta .c-status-icon[data-tone="read"],
 .c-bubble-row[data-direction="sent"] .c-bubble__meta .c-status-icon[data-tone="failed"] { opacity: 1; }
-/* ★ E1 (#692, 2026-08-29) dropped the DELIVERED tick alone to 0.571 so read separated on lightness — RETIRED by #1377 B (S20):
-   the delivered tick takes the blanket sent-meta token above with the time and the ✓; read keeps its mint at 1. */
-/* ★ Session X (Damir 2026-09-17): the ticks keep ONE weight and ONE size — COLOUR is the only
-   differentiator (delivered = the meta ink at the sent-meta opacity (#1377), read = --icon-bubble-read, the mint that
-   clears 4.5:1 on the bubble). A heavier read tick shipped for one build and was REVERSED on
-   his word (#877). Nothing here may thicken, enlarge or restyle a tick by state. */
-/* A2 (#302): paid marker. Inherits the meta ink on BOTH directions — those inks are
-   already AA-tuned per direction two rules up (--text-bubble-*-meta), so the glyph
-   needs no token of its own and reads correctly in light and dark. flex:none stops
-   it being squeezed against the tick; RTL is handled by the meta float swap above. */
+/* The ticks have one weight and one size; colour alone tells "delivered" from "read". Do not make a tick
+   thicker or larger for a state. */
+/* The "paid" mark takes the ink of the time and must not be squeezed against the tick. */
 .c-bubble__meta .c-bubble__paid { flex: none; }
 
-/* —— failed message (Damir 2026-07-03, r2): bubble stays CLEAN — the red
-   outline on the blue clashed. Retry circle (hugging) + red caption carry
-   the error, iMessage-style. —— */
+/* A failed message: the bubble stays as it is, because a red outline clashes with the blue. The round retry
+   button and the red caption carry the error. */
 .c-bubble-stack {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   min-width: 0;
 }
-/* width discipline (audit): the 75%/320 rule must resolve against the ROW —
-   stack carries it (+32px = 28 retry + 4 gap); bubble fills the line remainder.
-   audit r2: +32 goes on BOTH branches — bare 75% under-sized the bubble to
-   ~62% of the row on narrow viewports where the percentage branch wins */
+/* The width limit must resolve against the row, so the stack carries it, plus 32px for the retry button (28)
+   and the gap (4), in both branches of min(). The bubble fills the rest of the line. */
 .c-bubble-row[data-failed] .c-bubble-stack {
   max-width: min(calc(var(--bubble-max-pct) + 32px), calc(var(--layout-bubble-max) + 32px));
 }
@@ -571,9 +478,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   cursor: pointer;
 }
 
-/* —— live-send entrance (Damir 2026-07-03): new message pushes up gently.
-   Applied by the shell/demo on live appends ONLY (history renders static).
-   Durations are tokens → reduced-motion collapses to 0 automatically. —— */
+/* The entrance of a new message. The caller adds the class to a live message only; history appears without it. */
 .c-bubble-row--in {
   animation: c-bubble-in var(--duration-200) var(--easing-decelerate) both;
 }
@@ -581,7 +486,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   from { opacity: 0; transform: translateY(var(--spacing-8)); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* ★ S15 E (#1301): the DEMO plays this entrance; the real chat shell uses the WhatsApp-style rise (chat.html c-send-rise, E v2) — reduced motion: none */
+/* The demo pages use this entrance; the chat page has its own (c-send-rise in chat.html). */
 @media (prefers-reduced-motion: reduce) {
   .c-bubble-row--in { animation: none; }
 }
@@ -595,11 +500,8 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 .c-datesep__pill {
   padding: var(--spacing-2) var(--spacing-12);
   border-radius: var(--radius-full);
-  /* ★ GLASS (Damir picked B, 2026-09-08 — docs/sheets/session-s/separators-*.png).
-     The fill is --surface-screen's own colour at ~55%, so this reads as the page seen
-     through frosted glass rather than as a chip laid on top. The @supports block below is
-     NOT optional: without it an engine with no backdrop-filter renders a 58%-transparent
-     label over a busy pattern, which is worse than the opaque chip this replaced. */
+  /* The day pill is glass: the colour of the page at 58 % over a blur. The @supports block below is needed:
+     without a blur the label would stand on a busy pattern. */
   background: var(--surface-chat-glass);
   -webkit-backdrop-filter: blur(var(--blur-chat-glass)) saturate(160%);
   backdrop-filter: blur(var(--blur-chat-glass)) saturate(160%);
@@ -609,8 +511,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
   font-weight: var(--font-weight-semibold);
-}/* the fallback the glass depends on — AUG's opaque chip, verbatim. Both spellings are
-   tested because WebKit shipped the prefixed form long before the unprefixed one. */
+}/* Without a blur: the opaque chip. Both spellings are tested, because WebKit had the prefixed form long before the plain one. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .c-datesep__pill {
     background: var(--surface-chat-chip);
@@ -619,69 +520,56 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 }
 
 
-/* iOS-33 — long-press ownership on TOUCH surfaces.
-   WKWebView runs its own long-press gesture (text selection + the native callout)
-   at ~500ms, which is exactly LONG_PRESS_MS in message-menu.js:25. Both fired: the
-   c-msgmenu sheet opened AND a stray fragment of the bubble text came up selected
-   underneath it, with the selection handles unreachable behind the scrim. The
-   message menu owns long-press — Copy is the sanctioned whole-message path — so
-   the native gesture is suppressed on the menu's own targets.
-   DESKTOP IS EXCLUDED: there long-press is already disabled for a mouse
-   (message-menu.js:120, #265 ①), right-click opens the menu, and free drag-select
-   is useful and conflicts with nothing. Keeps working on a touch-screen desktop
-   only insofar as selection stays available there — deliberate.
-   NOTE: this makes PARTIAL text selection impossible on mobile. That half of the
-   report is a UX decision (a "Select text" affordance), flagged for Damir — not
-   silently invented here. */
+/* On touch the long press belongs to the message menu. The WebView starts its own text selection at about the
+   same time, so a selected fragment would appear under the menu. "Copy" in the menu copies the whole message; a
+   part of a message cannot be selected on a phone. Desktop is left out: a right click opens the menu there, and
+   selecting with the mouse conflicts with nothing. */
 :root:not([data-desktop]) .c-bubble,
 :root:not([data-desktop]) .c-tcard,
 :root:not([data-desktop]) .c-fbubble,
 :root:not([data-desktop]) .c-mbubble {
   -webkit-touch-callout: none;
-  -webkit-user-select: none;   /* WebKit honors only the prefixed form (avatar.css:59 precedent) */
+  -webkit-user-select: none;   /* WebKit reads only the prefixed form */
   user-select: none;
 }
 
-/* ★★ #1001 (item 1f, Damir 2026-09-28): "the avatar and the name of one person must read as the
-   same colour". The hue is the anchor's own (IDENTITY_HUES = the midpoint of each new avatar
-   pair); the LIGHTNESS is solved PER ANCHOR as the lightest (light) / darkest-that-still-reads
-   (dark, floor 60%) value that holds ≥ 4.6:1 on its surface — the received bubble for the
-   name, the quote fill for the reply label. One recipe for all twelve failed that: 28% made the
-   blues and purples near-black next to a sky-blue avatar. Trailing comments = measured ratios
-   (name · quote). Elements without data-idhue keep the root recipe above.
-   ⚠ #1012 (r1 NIT): "lightest" is capped at 55% — anchors 8/9 sit above 4.6:1 at the cap. */
+/* The avatar and the name of one person must look like one colour. The hue is that of the avatar pair
+   (IDENTITY_HUES), and the lightness is solved for each hue: light enough to look like the avatar (at most 55
+   %), dark enough for 4.55:1 on the received bubble (name) and on the box of the quote (reply label). One
+   lightness for all hues would turn blue and purple nearly black. The trailing numbers are the contrast: name ·
+   quote. Without data-idhue the general values above hold. */
 .c-bubble__sender[data-idhue], .c-bubble__reply[data-idhue] { --sender-label-s: 62%; }
 [data-theme="dark"] .c-bubble__sender[data-idhue], [data-theme="dark"] .c-bubble__reply[data-idhue] { --sender-label-s: 70%; }
-.c-bubble__sender[data-idhue="0"], .c-bubble__reply[data-idhue="0"] { --sender-label-l: 51%; --reply-label-l: 42%; } /* 4.62 · 4.69 */
-.c-bubble__sender[data-idhue="1"], .c-bubble__reply[data-idhue="1"] { --sender-label-l: 42%; --reply-label-l: 36%; } /* 4.67 · 4.58 */
-.c-bubble__sender[data-idhue="2"], .c-bubble__reply[data-idhue="2"] { --sender-label-l: 35%; --reply-label-l: 30%; } /* 4.74 · 4.62 */
-.c-bubble__sender[data-idhue="3"], .c-bubble__reply[data-idhue="3"] { --sender-label-l: 31%; --reply-label-l: 26%; } /* 4.68 · 4.77 */
-.c-bubble__sender[data-idhue="4"], .c-bubble__reply[data-idhue="4"] { --sender-label-l: 32%; --reply-label-l: 27%; } /* 4.75 · 4.69 */
-.c-bubble__sender[data-idhue="5"], .c-bubble__reply[data-idhue="5"] { --sender-label-l: 31%; --reply-label-l: 26%; } /* 4.79 · 4.83 */
-.c-bubble__sender[data-idhue="6"], .c-bubble__reply[data-idhue="6"] { --sender-label-l: 36%; --reply-label-l: 31%; } /* 4.68 · 4.58 */
-.c-bubble__sender[data-idhue="7"], .c-bubble__reply[data-idhue="7"] { --sender-label-l: 46%; --reply-label-l: 39%; } /* 4.64 · 4.59 */
-.c-bubble__sender[data-idhue="8"], .c-bubble__reply[data-idhue="8"] { --sender-label-l: 55%; --reply-label-l: 55%; } /* 6.67 · 5.04 */
-.c-bubble__sender[data-idhue="9"], .c-bubble__reply[data-idhue="9"] { --sender-label-l: 55%; --reply-label-l: 49%; } /* 5.02 · 4.69 */
-.c-bubble__sender[data-idhue="10"], .c-bubble__reply[data-idhue="10"] { --sender-label-l: 50%; --reply-label-l: 42%; } /* 4.66 · 4.62 */
-.c-bubble__sender[data-idhue="11"], .c-bubble__reply[data-idhue="11"] { --sender-label-l: 53%; --reply-label-l: 44%; } /* 4.62 · 4.58 */
-/* ★ S19 F10: dark NAMES ≥ 4.6 : 1 on every canvas bubble (0 1 7–11 lifted; trailing ratios = ink-750) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="0"], [data-theme="dark"] .c-bubble__reply[data-idhue="0"] { --sender-label-l: 73%; --reply-label-l: 65%; } /* 4.64 · 4.59 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="1"], [data-theme="dark"] .c-bubble__reply[data-idhue="1"] { --sender-label-l: 64%; --reply-label-l: 60%; } /* 6.30 · 5.20 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="2"], [data-theme="dark"] .c-bubble__reply[data-idhue="2"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.35 · 6.55 */
+.c-bubble__sender[data-idhue="0"], .c-bubble__reply[data-idhue="0"] { --sender-label-l: 51%; --reply-label-l: 42%; } /* 4.61 · 5.19 */
+.c-bubble__sender[data-idhue="1"], .c-bubble__reply[data-idhue="1"] { --sender-label-l: 42%; --reply-label-l: 36%; } /* 4.66 · 5.05 */
+.c-bubble__sender[data-idhue="2"], .c-bubble__reply[data-idhue="2"] { --sender-label-l: 35%; --reply-label-l: 30%; } /* 4.71 · 5.11 */
+.c-bubble__sender[data-idhue="3"], .c-bubble__reply[data-idhue="3"] { --sender-label-l: 31%; --reply-label-l: 26%; } /* 4.68 · 5.24 */
+.c-bubble__sender[data-idhue="4"], .c-bubble__reply[data-idhue="4"] { --sender-label-l: 32%; --reply-label-l: 27%; } /* 4.76 · 5.19 */
+.c-bubble__sender[data-idhue="5"], .c-bubble__reply[data-idhue="5"] { --sender-label-l: 31%; --reply-label-l: 26%; } /* 4.79 · 5.33 */
+.c-bubble__sender[data-idhue="6"], .c-bubble__reply[data-idhue="6"] { --sender-label-l: 36%; --reply-label-l: 31%; } /* 4.68 · 5.04 */
+.c-bubble__sender[data-idhue="7"], .c-bubble__reply[data-idhue="7"] { --sender-label-l: 46%; --reply-label-l: 39%; } /* 4.62 · 5.06 */
+.c-bubble__sender[data-idhue="8"], .c-bubble__reply[data-idhue="8"] { --sender-label-l: 55%; --reply-label-l: 55%; } /* 6.68 · 5.57 */
+.c-bubble__sender[data-idhue="9"], .c-bubble__reply[data-idhue="9"] { --sender-label-l: 55%; --reply-label-l: 49%; } /* 5.04 · 5.17 */
+.c-bubble__sender[data-idhue="10"], .c-bubble__reply[data-idhue="10"] { --sender-label-l: 50%; --reply-label-l: 42%; } /* 4.66 · 5.09 */
+.c-bubble__sender[data-idhue="11"], .c-bubble__reply[data-idhue="11"] { --sender-label-l: 53%; --reply-label-l: 44%; } /* 4.63 · 5.06 */
+/* In dark the names are lifted, so that they read well on every ground. */
+[data-theme="dark"] .c-bubble__sender[data-idhue="0"], [data-theme="dark"] .c-bubble__reply[data-idhue="0"] { --sender-label-l: 73%; --reply-label-l: 65%; } /* 7.08 · 4.59 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="1"], [data-theme="dark"] .c-bubble__reply[data-idhue="1"] { --sender-label-l: 64%; --reply-label-l: 60%; } /* 6.95 · 5.19 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="2"], [data-theme="dark"] .c-bubble__reply[data-idhue="2"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.35 · 6.57 */
 [data-theme="dark"] .c-bubble__sender[data-idhue="3"], [data-theme="dark"] .c-bubble__reply[data-idhue="3"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 10.33 · 7.84 */
 [data-theme="dark"] .c-bubble__sender[data-idhue="4"], [data-theme="dark"] .c-bubble__reply[data-idhue="4"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 9.53 · 7.39 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="5"], [data-theme="dark"] .c-bubble__reply[data-idhue="5"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 10.02 · 7.67 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="6"], [data-theme="dark"] .c-bubble__reply[data-idhue="6"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.03 · 6.35 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="7"], [data-theme="dark"] .c-bubble__reply[data-idhue="7"] { --sender-label-l: 68%; --reply-label-l: 60%; } /* 5.54 · 4.62 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="8"], [data-theme="dark"] .c-bubble__reply[data-idhue="8"] { --sender-label-l: 78%; --reply-label-l: 73%; } /* 4.75 · 4.55 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="9"], [data-theme="dark"] .c-bubble__reply[data-idhue="9"] { --sender-label-l: 76%; --reply-label-l: 70%; } /* 4.63 · 4.72 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 4.64 · 4.70 */
-[data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 4.64 · 4.61 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="5"], [data-theme="dark"] .c-bubble__reply[data-idhue="5"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 10.02 · 7.68 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="6"], [data-theme="dark"] .c-bubble__reply[data-idhue="6"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.03 · 6.37 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="7"], [data-theme="dark"] .c-bubble__reply[data-idhue="7"] { --sender-label-l: 68%; --reply-label-l: 60%; } /* 7.02 · 4.63 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="8"], [data-theme="dark"] .c-bubble__reply[data-idhue="8"] { --sender-label-l: 78%; --reply-label-l: 73%; } /* 6.91 · 4.57 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="9"], [data-theme="dark"] .c-bubble__reply[data-idhue="9"] { --sender-label-l: 76%; --reply-label-l: 70%; } /* 7.12 · 4.71 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 6.97 · 4.70 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 6.94 · 4.62 */
 
-/* The name of a person in TWO tones of the person's own colour, bold,
-   like the avatar. Every tone holds ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one (pins-artbatch2/c-small).
-   In light a name on the CANVAS (above a file, above a big emoji) keeps its own darker colour above. An engine without
-   background-clip: text shows the first tone. */
+/* The name in two tones of the person's own colour, bold, like the avatar. Every tone reads 4.55:1 or more on
+   the light bubble and 5.9:1 on the dark one (pins-artbatch2/c-small). In light a name on the canvas (above a
+   file or a big emoji) keeps the darker colour above. An engine without background-clip: text shows the first
+   tone. */
 /* sanctioned-block: the two tones of the twelve identity hues, light a b · dark a b */
 .c-bubble__sender[data-idhue] { font-weight: var(--font-weight-bold); letter-spacing: -.1px; }
 .c-bubble__sender[data-idhue="0"] { --name-la: #DE275A; --name-lb: #D34303; --name-da: #FF8386; --name-db: #FE895A; }
@@ -708,49 +596,43 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   @media (forced-colors: active) { .c-bubble-row .c-bubble__sender[data-idhue][data-idhue] { background: none; -webkit-text-fill-color: currentColor; } }
 }
 
-/* ★ #1010 (10b): a LIVE tick change fades in (160ms) instead of snapping — setMessageStatus
-   adds the class only outside the load burst. Reduced motion: no animation. */
-/* ⚠ #1012 (Opus r1 M2): NO `to` keyframe and fill `backwards` — a `to { opacity: 1 }` held by fill
-   `both` pinned every live-changed tick at FULL opacity for good, beating the E1 delivered (now the #1377 sent-meta 0.7) /
-   A9 sent 0.7 dims. The animation now runs from 0 to the element's OWN computed value and lets go. */
-/* ★ B10 (#1084 OV.10, measured: the 160 ms front-loaded fade read as a swap): 300 ms, symmetric curve, grows from 0.7. = TICK_FADE_MS / TICK_REPLAY_MS. */
+/* The tick of a message that changes on the screen fades in; message-bubble.js sets the attribute only then,
+   not while a chat loads. No animation under reduced motion. */
+/* No `to` keyframe, and fill `backwards`: a held `to` with opacity 1 would beat the quiet opacity of the ticks
+   for good. The animation ends at the element's own value. */
+/* The duration must equal TICK_FADE_MS (message-bubble.js) and TICK_REPLAY_MS (chat.html). */
 @keyframes c-tick-in { from { opacity: 0; transform: scale(0.7); } }
 .c-status-icon[data-enter] { animation: c-tick-in var(--duration-300) var(--easing-crossfade) backwards;   /* 300ms, from the motion token (0 under reduced motion) */ }
-/* ★ #1028 (walk P.13): the OLD glyph stays for the fade and goes OUT while the new one comes in — a
-   crossfade, not a swap. It overlaps the new glyph exactly: a negative inline margin of its own 14px
-   width plus the meta gap, so nothing in the meta moves. `forwards` holds it at 0 until the JS removes it
-   on animationend (a timer belt too). The JS never creates a ghost under reduced motion. */
+/* The old glyph goes out while the new one comes in. A negative margin of its own width (14px) and the gap lays
+   it exactly over the new one, so nothing moves. `forwards` holds it at 0 until the script removes it; under
+   reduced motion the script makes no second glyph. */
 @keyframes c-tick-out { to { opacity: 0; transform: scale(0.85); } }
 .c-status-icon[data-exit] {
   margin-inline-end: calc(-14px - var(--spacing-2));
   pointer-events: none;
-  animation: c-tick-out var(--duration-300) var(--easing-crossfade) forwards;   /* ★ B10: = c-tick-in */
+  animation: c-tick-out var(--duration-300) var(--easing-crossfade) forwards;   /* the same time and curve as c-tick-in */
 }
 @media (prefers-reduced-motion: reduce) { .c-status-icon[data-enter], .c-status-icon[data-exit] { animation: none; } }
 
-/* ★ #1012 (Opus r1 m1): an EMOJI-ONLY first message has no bubble fill (line ~242), so its sender
-   label sits on the CANVAS, not on white. Solved per anchor against EVERY light ground stop — the
-   brand gradient's three (#CCD0EC · #D0C9EB · #D5C3EB, the BOTTOM one is the darkest) and Mist
-   #ECEEF1 — ≥ 4.6:1 on all four. ★ #1013 (r2 m2): the first cut solved against the top stop only,
-   calling it "the darker"; it is not, and anchors 2/7/9/11 fell to 4.27–4.32 at the bottom. Dark is fine as
-   is: the canvas is darker than the bubble, so the dark table only gains contrast there. */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="0"] { --sender-label-l: 36%; } /* 4.77 on the brand-gradient bottom · 6.71 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="1"] { --sender-label-l: 30%; } /* 4.71 on the brand-gradient bottom · 6.63 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="2"] { --sender-label-l: 25%; } /* 4.79 on the brand-gradient bottom · 6.74 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="3"] { --sender-label-l: 22%; } /* 4.75 on the brand-gradient bottom · 6.69 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="4"] { --sender-label-l: 23%; } /* 4.76 on the brand-gradient bottom · 6.69 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="5"] { --sender-label-l: 22%; } /* 4.85 on the brand-gradient bottom · 6.83 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="6"] { --sender-label-l: 26%; } /* 4.67 on the brand-gradient bottom · 6.57 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="7"] { --sender-label-l: 33%; } /* 4.67 on the brand-gradient bottom · 6.57 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="8"] { --sender-label-l: 52%; } /* 4.67 on the brand-gradient bottom · 6.57 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="9"] { --sender-label-l: 42%; } /* 4.71 on the brand-gradient bottom · 6.63 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="10"] { --sender-label-l: 36%; } /* 4.70 on the brand-gradient bottom · 6.62 on Mist */
-:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="11"] { --sender-label-l: 38%; } /* 4.63 on the brand-gradient bottom · 6.52 on Mist */
+/* A name above a message of only emoji stands on the canvas, not on a bubble, so in light it needs a darker
+   value for each hue. The values are solved for two grounds: Iris (its darkest stop) and Mist; the numbers are
+   in this order. In dark the canvas is darker than a bubble, so the table above is enough. */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="0"] { --sender-label-l: 36%; } /* 4.77 · 6.71 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="1"] { --sender-label-l: 30%; } /* 4.71 · 6.63 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="2"] { --sender-label-l: 25%; } /* 4.79 · 6.74 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="3"] { --sender-label-l: 22%; } /* 4.76 · 6.69 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="4"] { --sender-label-l: 23%; } /* 4.76 · 6.69 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="5"] { --sender-label-l: 22%; } /* 4.86 · 6.83 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="6"] { --sender-label-l: 26%; } /* 4.67 · 6.57 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="7"] { --sender-label-l: 33%; } /* 4.67 · 6.57 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="8"] { --sender-label-l: 52%; } /* 4.67 · 6.57 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="9"] { --sender-label-l: 42%; } /* 4.71 · 6.63 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="10"] { --sender-label-l: 36%; } /* 4.70 · 6.62 */
+:root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="11"] { --sender-label-l: 38%; } /* 4.63 · 6.52 */
 
-/* ═══ ★★ #1198 (S6) — THE REPLY SWIPE AND THE THREE DOTS (message-menu.js attachReplySwipe / createMoreButton) ═══
-   Motion is tokens only, and the close is faster than the open: the swipe glyph and the hover button arm IN on
-   --duration-200 decelerate and go OUT (the spring back, the hover leaving) on --duration-100 accelerate. Under
-   reduced motion the tokens are 0 ms (tokens.css) and the swipe does not follow the finger at all (the JS). No blur. */
+/* ═══ Reply by swipe, and the three dots (message-menu.js: attachReplySwipe, createMoreButton) ═══
+   The glyph and the button come in slowly and go out faster. Under reduced motion the durations are 0 and the row does
+   not follow the finger (the script). */
 
 /* the swipe (phone, touch only). pan-y: a vertical move stays the browser's scroll, a horizontal one reaches the
    row. The row follows the finger through --reply-swipe-x (set per move, the finger's own geometry); the glyph
@@ -760,7 +642,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   position: relative;
   transform: translateX(var(--reply-swipe-x, 0px));
 }
-/* ★ 7b (#1219): the spring back eases OUT (--duration-200 decelerate — it was a 100 ms accelerate snap) */
+/* the row springs back with an ease-out */
 .c-bubble-row[data-reply-swipe][data-reply-return] {
   transition: transform var(--duration-200) var(--easing-decelerate);
 }
@@ -788,13 +670,12 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   transition: transform var(--duration-200) var(--easing-decelerate), color var(--duration-200) var(--easing-decelerate);
 }
 .c-bubble-row[data-reply-return] .c-reply-swipe {
-  transition: transform var(--duration-100) var(--easing-accelerate), color var(--duration-100) var(--easing-accelerate), opacity var(--duration-200) var(--easing-decelerate);   /* #46 r1: opacity eases on the return only (the drag follows the finger) */
+  transition: transform var(--duration-100) var(--easing-accelerate), color var(--duration-100) var(--easing-accelerate), opacity var(--duration-200) var(--easing-decelerate);   /* opacity eases only on the way back; during the drag it follows the finger */
 }
 
-/* the three dots beside a message on the computer: a real <button>, placed by the shell from the bubble's
-   own box (--more-btn-x / --more-btn-y). Hidden everywhere but the desktop flag; shown on row hover (pointer:
-   fine), on the #1184-style data-hover carry, and on keyboard focus; never in selection mode. Invisible ≠ absent:
-   opacity 0 keeps it in the Tab order, so focus-within can reveal it. */
+/* The three dots beside a message on desktop: a real button. The shell places it from the box of the bubble
+   (--more-btn-x, --more-btn-y). It shows on hover of the row, on the data-hover mark and on keyboard focus,
+   never in selection mode. Opacity 0 keeps it in the tab order, so that the keyboard can reach it. */
 .c-bubble-row[data-more-btn] { position: relative; }
 .c-bubble-row__more { display: none; }
 :root[data-desktop] .c-bubble-row__more {
@@ -805,9 +686,9 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   display: flex;
   align-items: center;
   justify-content: center;
-  /* ★ 7b (#1217 H2, Damir's pick): a lifted menu-surface disc, 36 × 36, the icon in the action colour (was a 32px chat chip,
-     neutral icon). placeMoreButton centres it from its measured offsetWidth, so the size lives here only. */
-  width: 36px;    /* 36 sanctioned: the hover disc (#1217 H2) — no 36 on the spacing ramp */
+  /* A raised disc with the icon in the action colour. placeMoreButton centres it from its measured width, so
+     the size is set only here. */
+  width: 36px;    /* 36 sanctioned: the hover disc; the spacing steps have no 36 */
   height: 36px;
   padding: 0;
   border: 0;
@@ -820,8 +701,8 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   pointer-events: none;
   transition: opacity var(--duration-100) var(--easing-accelerate), color var(--duration-100) var(--easing-accelerate);
 }
-/* ★ #46 r3 MINOR-2: KEYBOARD focus only — a rove-focusable row (#46 r2) takes focus on a mouse click, and `:focus-within`
-   then kept the button shown after the mouse left (a second button beside the hovered row). */
+/* Keyboard focus only: a click also focuses the row, and :focus-within would keep the button after the pointer
+   has left. */
 :root[data-desktop] .c-bubble-row:focus-visible > .c-bubble-row__more,
 :root[data-desktop] .c-bubble-row__more:focus-visible {
   opacity: 1;
@@ -835,24 +716,22 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
     pointer-events: inherit;
     transition: opacity var(--duration-200) var(--easing-decelerate);
   }
-  :root[data-desktop] .c-bubble-row__more:hover { color: var(--icon-action-hover); }   /* ★ 7b (#1217): the action pair */
+  :root[data-desktop] .c-bubble-row__more:hover { color: var(--icon-action-hover); }
 }
 :root[data-desktop] .c-bubble-row__more:active { color: var(--icon-action-pressed); }
-/* ★ r2 (MINOR-3): the roving row (tabindex 0 / -1, chat.html roveRows) shows the house focus ring when the KEYBOARD
-   lands on it — never on a click (focus-visible); the same ring serves selection mode's checkbox rows */
+/* The row that the arrow keys move to (roveRows in chat.html) shows the focus ring for the keyboard, never for
+   a click. The rows of the selection mode use the same ring. */
 .c-bubble-row:focus { outline: none; }
 .c-bubble-row:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: -2px; border-radius: var(--radius-12); }
 :root[data-desktop] .c-bubble-row__more:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: 2px; }
 [data-selecting] .c-bubble-row__more,
 [data-selecting] .c-reply-swipe { display: none !important; }
 
-/* —— ★★ #1208 (S7) the VOICE bubble: disc · 40 bars · time, the meta floats under it. Bars in the bubble's own ink
-   (both directions, both themes); no bar transition (a ~200 ms tick would jitter).
-   ★★ S8 (#1240, Damir: "more like Telegram" + the WhatsApp face): disc · [wave over the time] · the sender's face with a
-   mic badge. The wave is LOW and THIN — 2 px bars, 2 px apart, round caps, a 20 px box; a quiet bar is a 2 px dot.
-   Played bars in the bubble's strong ink, the rest in its muted ink. */
-/* ★ #46 r1 (S8 picks M-1): the 280 floor is capped by the bubble's OWN max (82 % of the row, the layout max) — a min-width
-   above the max wins in CSS, and at 320 px a group row (the 40 px gutter) pushed the voice bubble 18 px past the log edge */
+/* The voice message: a play disc, a wave of 40 thin bars over the time, and the face of the sender with a mic
+   badge. Played bars have the strong ink of the bubble, the rest a muted one. The bars have no transition: the
+   position ticks about every 200 ms and would jitter. */
+/* The minimum width is capped by the bubble's own maximum: in CSS a min-width beats a max-width, and on a
+   narrow phone the bubble would leave the log. */
 .c-bubble[data-voice] { min-width: min(280px, var(--bubble-max-pct), var(--layout-bubble-max)); }
 .c-voice {
   display: flex;
@@ -861,11 +740,12 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   min-width: 0;
 }
 .c-voice[data-state="loading"] .c-voice__play { cursor: default; }
-/* ★ #46 r1 (B m-9): not on this device — the disc and bars at the disabled alpha, the words in the time slot */
+/* The file is not on this device: the disc and the bars are dimmed, and the words stand in the place of the
+   time. */
 .c-voice[data-gone] .c-voice__play, .c-voice[data-gone] .c-voice__wave { opacity: var(--opacity-disabled); cursor: default; }
 .c-voice[data-gone] .c-voice__time, .c-voice[data-away] .c-voice__time { flex: 1 1 auto; min-width: 0; text-align: start; white-space: normal; }
 .c-voice__spin {
-  width: 18px;   /* sanctioned: the progress ring (the media-bubble spinner's grammar) */
+  width: 18px;   /* sanctioned: the ring that shows the progress */
   height: 18px;
   box-sizing: border-box;
   border-radius: var(--radius-full);
@@ -877,7 +757,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 @media (prefers-reduced-motion: reduce) {
   .c-voice__spin { animation-duration: 1600ms; }   /* keep visible motion, slower (the button spinner rule) */
 }
-/* ★★ S8 (#1239 S-A) while my clip is on its way the ring speaks, the glyph is quiet */
+/* While my clip is being sent the ring speaks and the glyph is quiet. */
 .c-voice[data-sending] .c-voice__play { cursor: default; }
 .c-voice[data-sending] .c-voice__play > svg:not(.c-ring) { opacity: var(--opacity-disabled); }   /* sanctioned: the glyph leaf, quieted while the ring speaks */
 .c-voice__main {
@@ -887,30 +767,27 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   flex-direction: column;
   gap: var(--spacing-2);
 }
-/* ★ #46 r1 (S8 picks NIT): ALL 40 bars draw at 320 / 360 too (the 40th was clipped). The box is at most 40 × 2 + 39 × 2 =
-   158 px (Telegram's 2 px gaps); narrower, the gaps go first (space-between, never below 1 px), then the bars give up to
-   half a pixel each (1.5 px). Only a box under 40 × 1.5 + 39 = 99 px still clips at the END (7b #1216 W1). */
+/* All 40 bars fit at 158px (40 × 2 + 39 × 2). In a narrower box the gaps shrink first, down to 1px, then the
+   bars, down to 1.5px; only under 99px the wave clips at its end. */
 .c-voice__wave {
   min-width: 0;
   max-width: 158px;   /* sanctioned: 40 bars × 2 px + 39 gaps × 2 px */
-  height: 20px;   /* sanctioned: the waveform box — ★ S8 (#1240): Telegram-low (was 28) */
+  height: 20px;   /* sanctioned: the box of the wave, low on purpose */
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1px;
-  overflow: hidden;   /* ★ 7b (#1216 W1): a box narrower than the 40 bars clips them at the END */
+  overflow: hidden;   /* a box that is too narrow clips the last bars */
 }
 .c-voice__bar {
-  flex: 0 1 2px;      /* ★ S8 (#1240, Damir: "more like Telegram"): 2 px bars (7b #1216: 3 px); they shrink only on a narrow box */
+  flex: 0 1 2px;      /* 2px bars; they shrink only in a narrow box */
   min-width: 1.5px;   /* sanctioned: the thinnest bar that still reads as one */
   width: 2px;
-  height: calc(2px + var(--voice-h, 0) * 0.18px);   /* 0 → a 2 px round DOT (quiet / the placeholder), 100 → the 20 px box */
+  height: calc(2px + var(--voice-h, 0) * 0.18px);   /* 0 gives a round dot of 2px (silence, or no data yet), 100 the full height */
   border-radius: var(--radius-full);
 }
-/* ★ #46 r1 (S8 picks m-1): the UNPLAYED ink is a QUIETER step, so played / unplayed part at ≥ 3:1 in all four cases
-   (it was 2.50 light received · 1.57 dark received · 1.94 sent). Measured (played vs unplayed · unplayed vs the bubble):
-   light received neutral-950 / neutral-430 6.33 · 2.91 — dark received neutral-100 / neutral-460 4.14 · 3.32 —
-   sent (both themes) neutral-10 / primary-500 3.66 · 1.56 light, 2.23 dark. Colour only (no opacity: the stacking gate). */
+/* The unplayed bars are a quiet step, so that played and unplayed differ by 3:1 or more: 6.33 in light and 3.71
+   in dark on a received bubble. Colour only, no opacity: a check of the stacking contexts refuses it here. */
 .c-voice { --voice-bar-unplayed: var(--neutral-430); }
 [data-theme="dark"] .c-voice { --voice-bar-unplayed: var(--neutral-460); }
 .c-bubble-row[data-direction="received"] .c-voice__bar { background: var(--voice-bar-unplayed); }
@@ -940,34 +817,33 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 .c-voice { --mark-out: var(--spacing-4); --mark-ring: var(--surface-bubble-received); }
 .c-bubble-row[data-direction="sent"] .c-voice { --mark-ring: var(--surface-bubble-sent); }
 .c-voice__who > .c-marked__dot { inset-inline: calc(-1 * var(--mark-out)) auto; background: var(--text-bubble-received-meta); color: var(--surface-bubble-received); }
-/* ★ #46 r1 (S8 picks m-2): the accent is the ICON action ink — primary-600 light (6.98:1 on the white bubble), primary-400
-   dark (6.25:1 on ink-750; the surface action blue read 2.34:1 there); the glyph is cut in the bubble ground (same ratios) */
+/* The accent of a clip that was not played yet: the action icon colour, which reads on both bubbles (6.98:1 in
+   light, 6.25:1 in dark); the glyph has the colour of the bubble. */
 .c-voice__who[data-tone="accent"] .c-marked__dot { background: var(--icon-action-default); color: var(--surface-bubble-received); }
-/* ★ #46 picks r2 (MINOR-3): in LIGHT the played (neutral) badge was as dark as the accent (1.06:1 apart) — it goes quiet
-   (a light grey disc, the glyph in the muted ink), so "not yet played" is the one that stands out. Dark keeps the muted-ink disc. */
+/* In light the badge of a played clip is a pale grey disc, so that "not played yet" is the one that stands out. */
 :root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--neutral-300); color: var(--text-bubble-received-meta); }
-/* ★ #46 picks r3 (MINOR-B): the DARK mirror — the played disc was the LOUDER one (8.77:1 vs the accent 6.25:1); now ink-500
-   (1.41:1 on the bubble, the glyph 6.22:1 on it, the accent 4.43:1 against it) */
-/* ★ S19 F10: the quote step (ink-500 vanished on canvas bubbles) */
+/* Dark does the same: the disc of a played clip is quieter than the accent. Its fill is one that every dark
+   ground sets to fit its bubble. */
 [data-theme="dark"] .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--surface-bubble-received-quote); color: var(--text-bubble-received-meta); }
 
 .c-bubble-row[data-direction="sent"] .c-voice__who > .c-marked__dot { background: var(--text-bubble-sent); color: var(--surface-bubble-sent); }
 
-/* ★★ #1355: the voice message — the "not yet played" mic badge takes the canvas colour; the
-   SENT bubble's unplayed bars are a quiet step of its own colour (they were the fixed --primary-500, blue on a pink bubble). */
+/* With color-mix(): the badge of an unplayed clip takes the accent of the chat, and the unplayed bars of a sent
+   clip are a quiet step of its own colour. The fixed blue above would look wrong on a bubble of another colour. */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-voice {
     --icon-action-default: var(--chat-accent-ink);
   }
-  .c-bubble-row[data-direction="sent"] .c-voice__bar { background: color-mix(in srgb, var(--text-bubble-sent) 25%, var(--surface-bubble-sent)); }   /* #46 r1 m2: 25 % (was 42 %) — played vs unplayed ≥ 2.99 : 1 on every sent colour, both themes */
-  /* #46 r1 m3: in LIGHT the unread badge is the accent 15 % deeper — ≥ 4 : 1 against the played grey disc on every sent colour
-     (the plain accent fell to 2.96 on Ocean / Dusk / orange; the #46 picks r2 MINOR-3 rule exists to make "not yet played" stand out) */
+  .c-bubble-row[data-direction="sent"] .c-voice__bar { background: color-mix(in srgb, var(--text-bubble-sent) 25%, var(--surface-bubble-sent)); }   /* 25 % keeps played and unplayed bars about 3:1 apart on every sent colour */
+  /* In light the unread badge is a step deeper than the accent, so that it stands out from the grey disc of a
+     played clip on every sent colour. */
   :root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who[data-tone="accent"] .c-marked__dot { background: color-mix(in srgb, var(--chat-accent) 85%, #000000); }   /* sanctioned: a deeper step of the accent */
   .c-bubble-row[data-direction="sent"] .c-voice__bar[data-played] { background: var(--text-bubble-sent); }
 }
 
-/* —— the round button of the bubbles and its ring (bubble-parts.js). Its colours are the chat accent and the side's ink; under
-   the pointer it only gets a shade darker (the dark tonal hover is a solid blue: #1012). —— */
+/* The round button of the bubbles and its ring (bubble-parts.js), in the accent of the chat and the ink of the
+   side. Under the pointer it only gets a shade darker, because the tonal hover of the dark theme is a solid
+   blue. */
 .c-round {
   position: relative;
   flex: none;

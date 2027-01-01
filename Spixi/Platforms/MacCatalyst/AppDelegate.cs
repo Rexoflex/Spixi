@@ -84,17 +84,9 @@ public class AppDelegate : MauiUIApplicationDelegate
         base.WillTerminate(uiApplication);
     }
 
-    /* ★ #993 (M5) DIAGNOSTIC (#294), office walk #991: "paste does not work in the add-contact
-     * field" on the Mac, both ⌘V and the context-menu Paste. Nothing in the page blocks it (no
-     * paste / beforeinput / keydown handler rejects input there), and on macOS ⌘V is the Edit
-     * menu's KEY EQUIVALENT. Spixi defines no MenuBar, so MAUI's own pass should leave UIKit's
-     * standard menu alone — this line CONFIRMS that rather than assuming it (the review expects
-     * edit=True paste=True; the context-menu Paste failing too points past the menu). Logged
-     * once per main-menu build, AFTER MAUI's pass. Two booleans, no user data. Read it with the
-     * second probe (ContactNewPage: `[M5] add-contact pasteboard hasStrings=`):
-     *   edit=False              → the menu was removed → re-insert the standard Edit menu here;
-     *   hasStrings=False        → nothing to paste: the copy never reached the pasteboard;
-     *   both True, still no paste → the WebView's responder / the page. */
+    /* A log line about the Edit menu, for the search of a paste that does not work in a page: on the Mac ⌘V is a command of that menu. Spixi makes no
+     * menu of its own, so the standard one should be there (edit=True paste=True). One line each time the main menu is made, after MAUI. Two bools,
+     * no data of the user. ContactNewPage has the second line: `[M5] add-contact pasteboard hasStrings=`. */
     public override void BuildMenu(IUIMenuBuilder builder)
     {
         base.BuildMenu(builder);

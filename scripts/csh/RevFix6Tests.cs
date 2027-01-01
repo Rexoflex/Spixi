@@ -455,6 +455,7 @@ public class RevFix6Tests
         Assert.IsTrue(SeenGate.noticeGoes(false, true, true, 0), "read");
         Assert.IsFalse(SeenGate.noticeGoes(false, true, true, 1), "unread");
         Assert.IsTrue(SeenGate.noticeGoes(false, false, false, 0), "the contact is gone");
+        Assert.IsFalse(SeenGate.noticeGoes(false, false, false, 1), "its chat is not known, and one is unread");
         Assert.IsFalse(SeenGate.noticeGoes(false, true, false, 0), "a contact request that waits");
         foreach (bool known in new[] { true, false }) Assert.IsFalse(SeenGate.noticeGoes(true, known, true, 0), "a call row stays until its chat is open");
     }

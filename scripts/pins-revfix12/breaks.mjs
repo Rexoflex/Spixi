@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CH = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SE = 'Spixi/Pages/Chat/SingleChatPage.Seen.cs', SG = 'Spixi/Utils/SeenGate.cs', HP = 'Spixi/Pages/Home/HomePage.xaml.cs', MA = 'Spixi/Platforms/Android/MainActivity.cs',
   ST = 'Spixi/Pages/Settings/SettingsPage.xaml.cs', SF = 'Spixi/Pages/Settings/SettingsPage.Forget.cs', CP = 'Spixi/Utils/SpixiContentPage.cs', SC = 'Spixi/Utils/SContacts.cs', SI = 'Spixi/Utils/SharedItems.cs', DI = 'Spixi/Utils/DownloadsIndex.cs',
-  WR = 'Spixi/Utils/WipeRest.cs', VC = 'Spixi/VoIP/VoiceClips.cs', SR = 'Spixi/Utils/SafetyRules.cs', IH = 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', IT = 'Spixi/Platforms/iOS/SThumbnail.cs', MT = 'Spixi/Platforms/MacCatalyst/SThumbnail.cs',
+  WR = 'Spixi/Utils/WipeRest.cs', VC = 'Spixi/VoIP/VoiceClips.cs', SR = 'Spixi/Utils/SafetyRules.cs', IH = 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', IT = 'Spixi/Platforms/iOS/SThumbnail.cs', PJ = 'Spixi/Spixi.csproj',
   CN = 'Spixi/Pages/Contacts/ContactNewPage.xaml.cs', APP = 'Spixi/App.xaml.cs';
 const BREAKS = [
   { id: 'r1a', file: CH, why: 'the wait of a closed page goes on to its end', find: '                    if (isDisposed) return false;   // the page was closed during the wait: no alert, no load\n', replace: '', pins: { r1: ['inTheWait'] } },
@@ -48,9 +48,9 @@ const BREAKS = [
   { id: 'r6c', file: DI, why: 'a build that runs at the wipe publishes the old senders', find: '                generation++;\n                byPath = new', replace: '                byPath = new', pins: { r6: ['downloads'] } },
   { id: 'r7a', file: ST, why: 'the copies in the cache stay', find: ' forgetCacheCopies();', replace: '', pins: { r7: ['one'] } },
   { id: 'c8', file: WR, why: 'a link in the place of the folder is followed', find: 'folder.Exists && folder.LinkTarget == null', replace: 'folder.Exists', pins: {}, csh: ['a_link_in_the_place_of_a_folder_is_not_followed'] },
-  { id: 'c17', file: WR, why: 'a backup that was just shared goes', find: 'if (name == SafetyRules.ShareFolderName && isFreshBackup(entry)) return;', replace: '', pins: {}, csh: ['a_backup_that_was_just_shared_stays_for_the_app_that_reads_it'] },
+  { id: 'c17', file: WR, why: 'a backup that was just shared goes', find: 'entry => name == SafetyRules.ShareFolderName && isFreshBackup(entry)', replace: '_ => false', pins: {}, csh: ['a_backup_that_was_just_shared_stays_for_the_app_that_reads_it'] },
   { id: 'c18', file: WR, why: 'a shared backup stays for ever', find: ' < TimeSpan.FromMinutes(BackupKeepMinutes)', replace: ' < TimeSpan.MaxValue', pins: {}, csh: ['delete_account_takes_the_two_cache_folders_and_nothing_beside_them'] },
-  { id: 'c9', file: WR, why: 'the cache folder itself goes', find: 'new DirectoryInfo(Path.Combine(cacheDir, name))', replace: 'new DirectoryInfo(cacheDir)', pins: {}, csh: ['a_backup_that_was_just_shared_stays_for_the_app_that_reads_it', 'a_link_in_the_place_of_a_folder_is_not_followed', 'delete_account_takes_the_two_cache_folders_and_nothing_beside_them'] },
+  { id: 'c9', file: WR, why: 'the cache folder itself goes', find: 'empty(Path.Combine(cacheDir, name), ', replace: 'empty(cacheDir, ', pins: {}, csh: ['a_backup_that_was_just_shared_stays_for_the_app_that_reads_it', 'a_link_in_the_place_of_a_folder_is_not_followed', 'delete_account_takes_the_two_cache_folders_and_nothing_beside_them'] },
   { id: 'c10', file: WR, why: 'a relative name reaches the working folder', find: ' || !Path.IsPathRooted(cacheDir)', replace: '', pins: {}, csh: ['no_cache_folder_or_a_relative_one_deletes_nothing'] },
   { id: 'r8a', file: CN, why: 'the text of an exception is in the log', find: '"viewcontact failed: " + ex.GetType().Name', replace: '"viewcontact failed: " + ex.Message', pins: { r8: ['typeOnly'] } },
   { id: 'r8b', file: ST, why: 'a wipe logs a path', find: '"wipe: history threw: " + ex.GetType().Name', replace: '"wipe: history threw: " + ex', pins: { r8: ['wipes'] } },
@@ -63,7 +63,7 @@ const BREAKS = [
   { id: 'r10a', file: SR, why: 'the harness rule is not the one that the questions use', find: 'return s.Length > 0 ? s : cleanDialogText(fallback);', replace: 'return raw ?? fallback ?? "";', pins: { r10: ['fallback'] }, csh: null },
   { id: 'r11', file: IH, why: 'the camera gate does not ask for the WebView of the scan page', find: 'if (!SPIXI.ScanPage.isScanWebView(_owner.mediaOwner())) return "not-the-scan-page";', replace: '', pins: { r11: ['asks', 'before'] } },
   { id: 'r12a', file: IT, why: 'the iPhone preview does not ask the size', find: 'props = src.GetProperties(0);   // the header first, as makeViewerJpeg: no decode above ~100 MP\n                if (props != null &&', replace: 'props = src.GetProperties(0);\n                if (false && props != null &&', pins: { r12: ['ios'] } },
-  { id: 'r12b', file: MT, why: 'the Mac preview does not ask the size', find: 'props = src.GetProperties(0);   // the header first, as makeViewerJpeg: no decode above ~100 MP\n                if (props != null &&', replace: 'props = src.GetProperties(0);\n                if (false && props != null &&', pins: { r12: ['mac'] } },
+  { id: 'r12b', file: PJ, why: 'the Mac does not compile the iPhone file, which asks the size', find: '\t\t\t<Compile Include="Platforms\\iOS\\SThumbnail.cs" />\n', replace: '', pins: { r12: ['mac'] } },
 ];
 const wanted = process.argv.slice(2), sel = wanted.length ? BREAKS.filter((b) => wanted.includes(b.id)) : BREAKS;
 if (sel.length !== (wanted.length || BREAKS.length)) { console.error('breaks: unknown break id'); process.exit(2); }

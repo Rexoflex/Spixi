@@ -18,18 +18,14 @@
  * setRequestAccepting(row, strings) — latch Accept to "Accepting…" (loading).
  */
 import { getStrings } from './strings-runtime.js';
-import { createAvatar, isAddressShaped, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading } from './button.js';
 import { formatChatTimestamp } from './timestamp.js';
 import { icon } from './icons.js';
 
 export function createContactRequest({ name = '', nick = '', address = '', avatar = null, timestamp, strings = getStrings(), host, onAccept, onDecline } = {}) {
-  // #211 address-display canon: a raw address is NEVER shown in full on a chat
-  // surface. A request friend's nick/name often DEFAULTS to its own address (no
-  // custom name yet) — treat a name that IS the address as "no name" and
-  // middle-truncate, matching the chat-list rows / bubble sender labels. A nickname
-  // that looks like an address is no name either: it would show somebody else's address as the sender's.
-  const realName = [nick, name].find((n) => n && n !== address && !isAddressShaped(n)) || '';
+  // a name wins (realNick); without one the card shows the sender's address cut in the middle, never in full
+  const realName = realNick(nick, address) || realNick(name, address);
   const display = realName || truncateAddressMiddle(address);   // iOS-14: ONE canon helper (was a local 6…4 duplicate)
 
   const row = document.createElement('div');

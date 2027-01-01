@@ -9,19 +9,17 @@ using System.Linq;
 
 namespace SPIXI
 {
-    /* ★★ #1107 — DOWNLOADS: who sent each file, and where it is in the chat (session 1 part 5b).
+    /* DOWNLOADS: who sent each file, and where it is in the chat.
      *
-     * A stored file maps to its sender ONLY through the RECEIVED file message whose C#-recorded path resolves to it AND
-     * whose recorded size is the file's size (a path is reused after a delete — #46 r4 R4-1); the newest such message wins
-     * (SContacts' vetted Downloads-root rule, the one SharedItems uses). Never by name: a collision renames the second
-     * file to `name-1.ext` (TransferManager.completeFileTransfer), and a name says nothing about who sent it. A file
-     * with no such message has no sender and no "Show in chat" — never a guess (Damir, #1107).
+     * A stored file belongs to a sender ONLY through a RECEIVED file message whose stored path leads to it AND that FileMatch.matches accepts (a path
+     * is used again after a delete: the size, or the last message that wrote the name, decides; a message that knows no size is accepted by its path
+     * alone). The newest such message wins. Never by the name: a second file of the same name is stored as `name-1.ext`, and a name does not say who
+     * sent it. A file with no such message has no sender and no "Show in chat"; nothing is guessed.
      *
-     * Runs OFF the UI thread after the list is on screen (phase 2). Reads each 1:1 / group conversation's history from
-     * disk, newest first, at most HistoryCap messages per channel (a file older than that shows no sender). Bots are
-     * skipped (v1, as in chat info). Logs counts and milliseconds only.
-     * The WebView only ever sends back a file NAME (`ixian:showDownloadInChat:<name>`), which goes through
-     * TransferManager.resolveDownloadPath like open/delete; C# then looks the path up in THIS index. */
+     * It runs OFF the UI thread, after the list is on the screen: it reads the history of each 1:1 chat and group from the disk, newest first, at
+     * most HistoryCap messages for each channel (an older file shows no sender). Bots are left out. The log has counts and milliseconds only. The
+     * page only sends back a file NAME (`ixian:showDownloadInChat:<name>`); it goes through TransferManager.resolveDownloadPath, as for open and
+     * delete, and the path is then looked up in THIS index. */
     public sealed class DownloadSource
     {
         public Friend friend = null!;
@@ -29,9 +27,9 @@ namespace SPIXI
         public string key = "";        // an opaque per-scan key for the shell's filter (never an address)
         public string idHex = "";      // the file message id (C#'s own)
         public int channel = 0;
-        public int depth = 0;          // messages newer than it in its channel (the #1106 jump)
-        public long receivedAt = 0;    // (#46 r4 R4-1) the newest message wins ACROSS conversations
-        public FriendMessage message = null!;   // (#46 r5 R5-3) re-checked at every lookup: the path can be reused while the screen is open
+        public int depth = 0;          // messages newer than it in its channel (for the jump into the chat)
+        public long receivedAt = 0;    // the newest message wins, across all chats
+        public FriendMessage message = null!;   // tested again at each look-up: the path can be used again while the page is open
     }
 
     public static class DownloadsIndex
@@ -40,7 +38,7 @@ namespace SPIXI
 
         private static readonly object indexLock = new object();
         private static Dictionary<string, DownloadSource> byPath = new Dictionary<string, DownloadSource>(StringComparer.Ordinal);
-        private static long generation = 0;   // (#46 r1 A6) two overlapping builds: only the NEWEST one publishes
+        private static long generation = 0;   // of two builds at the same time only the NEWEST one publishes
 
         private static string norm(string full)
         {
@@ -58,8 +56,8 @@ namespace SPIXI
             }
         }
 
-        /** Rebuild the path → sender index. Off the UI thread. Returns null when a NEWER build superseded this one
-         *  (#46 r2 R2-10: the caller then pushes nothing — the newer build's caller does). */
+        /** Makes the index (path → sender) again. Off the UI thread. null = a NEWER build started, or clear() ran, meanwhile: this caller pushes
+         * nothing. */
         public static Dictionary<string, DownloadSource>? build()
         {
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
@@ -83,7 +81,7 @@ namespace SPIXI
                     continue;
                 }
                 string key = "s" + (k++).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                string label = string.IsNullOrEmpty(f.nickname) ? "" : f.nickname;
+                string nick = f.nickname ?? "", label = nick == "" || MemberNameRule.shown(nick) != "" ? nick : AddAgainRules.shortAddress(f.walletAddress.ToString());
                 string root = Path.Combine(IxianHandler.localStorage.documentsPath, "Chats", f.walletAddress.ToString());
                 if (!Directory.Exists(root))
                 {
@@ -120,11 +118,11 @@ namespace SPIXI
                         }
                         if (!SharedItems.fileMatches(fm, full))
                         {
-                            continue;   // (#46 r4 R4-1) the path was reused: the file on disk is not this message's
+                            continue;   // the path was used again: the file there is not the one of this message
                         }
                         string n = norm(full);
                         long at = fm.receivedTimestamp > 0 ? fm.receivedTimestamp : fm.timestamp;
-                        // newest first inside a channel; ACROSS conversations the newest message that wrote this path wins (#46 r4 R4-1)
+                        // Newest first inside a channel; across the chats the newest message that wrote this path wins.
                         if (!map.TryGetValue(n, out DownloadSource? had) || at > had.receivedAt)
                         {
                             map[n] = new DownloadSource { friend = f, label = label, key = key, idHex = Crypto.hashToString(fm.id), channel = ch, depth = depth, receivedAt = at, message = fm };
@@ -158,20 +156,16 @@ namespace SPIXI
             {
                 hit = byPath.TryGetValue(n, out DownloadSource? s) ? s : null;
             }
-            // (#46 r5 R5-3) the file at that path must STILL be the one the message wrote (a delete + a same-named download
-            // while Downloads is open reuses the path)
+            // The file there must STILL be the one that the message wrote: a delete and a new download of the same name use the path again.
             return hit != null && FileMatch.matches(hit.message, full) ? hit : null;
         }
 
-        /** ★ S10 #46 r1 (N3 / R3-18): phase 2's TWO pushes from ONE snapshot of the index (one byPath reference, one lookup
-         *  per file — senders and avatars can never describe two different builds). Off the UI thread (the avatar files are
-         *  read here).
-         *  senders = [[file name, sender label, sender key], …] for the files that HAVE a sender.
-         *  avatars (🟡 NEW push setDownloadAvatars, S10 F7 #1254) = [[sender key, data URI], …] for those senders that HAVE an
-         *  avatar file — C#'s own file only (IxianHandler.localStorage.getAvatarPath → Utils.imageToDataUri, a local read;
-         *  never a remote fetch, never a WebView-supplied path). A sentinel ("img/…"), a miss (the raw path comes back), a gif
-         *  or an oversized URI is skipped (S10FixRules.avatarUriOk — the shell checks the same); one entry per key,
-         *  ≤ S10FixRules.MaxAvatarEntries. Never the address on the wire: the key is the opaque per-scan "s<n>". */
+        /** The two pushes with the senders, from ONE state of the index, so that names and pictures cannot come from two builds. Off the UI thread
+         * (it reads the picture files).
+         *  senders = [[file name, name of the sender, key of the sender], …] for the files that HAVE a sender. avatars (setDownloadAvatars) = [[key
+         *  of the sender, data URI], …] for the senders that HAVE a picture file on this device; nothing is fetched. What is no such picture or is
+         *  too large is left out (S10FixRules.avatarUriOk; the page tests the same); one entry for each key, at most S10FixRules.MaxAvatarEntries.
+         *  The address is never sent: the key is "s<n>" and is valid for one build only. */
         public static void pushJson(IEnumerable<string> fullPaths, out string senders, out string avatars)
         {
             Dictionary<string, DownloadSource> snap;

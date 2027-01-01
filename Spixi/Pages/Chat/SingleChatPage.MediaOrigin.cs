@@ -79,7 +79,7 @@ namespace SPIXI
                 bool store = SpixiFlags.PhotoThumbStore && chatThumbStoreFits && chat != null;
                 if (store && gen == ChatGenReadHere) gen = ChatMediaStore.generationOf(chat);
                 long length = fi.Length;
-                if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName))) return null;
+                if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName))) return null;
                 long ticks = fi.LastWriteTimeUtc.Ticks;
                 string version = ChatMediaStoreRules.fileVersion(fi.FullName, length, ticks);
                 string? key = store ? ChatMediaStore.thumbKeyOf(chat, idHex, version) : null;

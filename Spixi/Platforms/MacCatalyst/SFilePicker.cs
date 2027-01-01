@@ -15,17 +15,9 @@ namespace Spixi
 {
     public class SFilePicker
     {
-        /* ★★ #1086 (#46 r1 MAJOR, with B1): UIImagePickerController is NOT supported in the Catalyst
-         * MAC idiom (UIDeviceFamily 6) — presenting it raises an NSException, and onChangeAvatarAsync has
-         * no try around the call. The Mac picks an image through the same MAUI FilePicker (a Finder panel,
-         * the desktop convention) with the image filter. The old UIImagePickerController handlers are gone.
-         *
-         * #46 r2 m1: the Finder panel hands back the FILE, and a Mac photo is usually HEIC. The media path
-         * sends the picked bytes as they are, so an Android or Windows peer would get a file it cannot show.
-         * The iOS picker always re-encodes to JPEG (image.AsJPEG) — the Mac does the same for any format
-         * other than JPEG, PNG and GIF (GIF is kept: re-encoding would drop the animation). */
-        /* r3 m3: the image types UIImage can decode — FilePickerFileType.Images also admits SVG and others that
-         * would decode to null and be dropped with no feedback. */
+        /* UIImagePickerController does not work in a Mac app (it throws), so the Mac picks an image with the file panel, with the types below: those
+         * that UIImage can read. The panel gives the FILE, and a photo on a Mac is often HEIC, which Android and Windows cannot show: so
+         * PickImageAsync makes a JPEG from each format but JPEG, PNG and GIF (a GIF would lose its animation). */
         static readonly FilePickerFileType MacPickableImages = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
         {
             { DevicePlatform.MacCatalyst, new[] { "public.jpeg", "public.png", "com.compuserve.gif", "public.heic", "public.heif", "public.tiff", "com.microsoft.bmp", "org.webmproject.webp" } },
@@ -45,7 +37,7 @@ namespace Spixi
             }
 
             string fullPath = fileData.FullPath;
-            // r3 m1: a 12–48 MP decode + encode is off the UI thread
+            // The decode and the encode of a large photo run off the UI thread.
             NSData? jpeg = await Task.Run(() =>
             {
                 try
@@ -67,8 +59,8 @@ namespace Spixi
                 return null;
             }
             string jpgName = Path.GetFileNameWithoutExtension(name) + ".jpg";
-            // path "" = the transfer reads the stream, not the original file (the iOS picker's shape; the sender keeps
-            // no local copy for a preview after a restart — same as iOS, recorded)
+            // path "" = the transfer reads the stream and not the file, as on iOS. The sender then keeps no local copy for the preview after a
+            // restart.
             return new SpixiImageData() { name = jpgName, path = "", stream = jpeg.AsStream() };
         }
 
@@ -84,10 +76,9 @@ namespace Spixi
             return spixi_img_data;
         }
 
-        /* ★ S9 (#1244, CONTRACT §1b `ixian:sendmedia`): the chat's PHOTO pick on the Mac — the Finder panel with multiple
-         * selection (MAUI FilePicker.PickMultipleAsync, the image types above). Streams are the files as they are: C# decodes
-         * HEIC / PNG / … itself (SThumbnail.makeViewerJpeg, ImageIO) and re-encodes once to the #1158 rule. Items past `max`
-         * are counted (an entry with no stream) so the caller can say `tooMany`. Cancel → an empty list. */
+        /* The photo pick of a chat (`ixian:sendmedia`) on the Mac: the file panel with several files, for the types above. The streams are the files
+         * as they are: the app reads HEIC, PNG and the others itself (SThumbnail.makeViewerJpeg) and encodes one time, with PhotoRules. An entry
+         * without a stream for each photo above `max`, so that the caller can say `tooMany`. Cancelled = an empty list. */
         public static async Task<List<SpixiImageData>> PickImagesAsync(int max)
         {
             List<SpixiImageData> picked = new List<SpixiImageData>();
@@ -119,7 +110,7 @@ namespace Spixi
             return picked;
         }
 
-        /** ★ S9 (#1244): no camera capture on the Mac (the shell gets no `camera` cap there). */
+        /** No camera on this platform: the page gets no `camera` capability. */
         public static Task<SpixiImageData?> CapturePhotoAsync(long cap)
         {
             return Task.FromResult<SpixiImageData?>(null);

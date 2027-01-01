@@ -144,11 +144,11 @@ const SIG_PAGE_STARTED = 'public override void OnPageStarted(global::Android.Web
 
 /* ── the frozen base (cdc4f717): SHA-256 of each body's raw text (BOM stripped, CRLF → LF, from `{` to the matching `}`) ── */
 const BASE_BODIES = {
-  maOnCreate: '2c46ef2f5b2443855f8b5fd2fd9a2073be68b67a5f62a925c399d654e1555e37',
+  maOnCreate: '1f5abc98f9c0a146db3ad5fa2f37f874b6ef52e4b8b46f01e5b9230422d02e10',   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was 2c46ef2f5b24… */
   mpCreate: '656482b282164dc2d48e6ba60dc2dcdc5a3c9c863e3435617497070cdcb16fd9',   /* re-based by train13: one comment (when Windows raises OnSleep); token-equal says EQUAL (was 312cd95ac2d9…) */   // re-based: the trailing comment of the onActivityCreate hook line changed (`git diff` read: that one comment, no code, no cold mark moved); was c9c3be94a7682276…   // re-based by memlean (2026-12-02): `git diff 97fd1459 -- Spixi/MauiProgram.cs` read — two pure insertions in the Android lifecycle block, `SPIXI.BackgroundMemory.onResume();` (with its comment) as the FIRST statement of android.OnResume and `SPIXI.BackgroundMemory.onPause();` (with its comment) as the last statement of android.OnPause; no cold mark moved; was b222d4761253…   // re-based: the network pause switch added three guarded hook lines and one android.OnApplicationCreate line to the Android lifecycle block (`git diff` read: pure insertions, no cold mark moved); was a25235d2e1eaff82…   // re-based: the OnPause hook line of the network pause takes the guard `&& !SPIXI.NetPauseAndroid.visible(activity)` (`git diff` read: that one line changed in place, no cold mark moved); was 72ff43ebf923a1ec…
   appCtor: '0b46dce15b5886f761d4d3dc9246019b8308a47255cff4696906f49721b04ab0',   // re-based by clean3: comments only in the body of App() (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for App.xaml.cs; no cold mark moved, each mark line is as it was); was 100677f568f5…; before it: re-based by revfix6 after `git diff 94388f93 -- Spixi/App.xaml.cs` read: OnResume starts with returnBegins(); the start copy reads each page file (PageFiles) and its dev line; pins-revfix6/a-cs holds them (was 63701501de5e…)
-  actOnCreate: 'c426c80bf1e8e894fd20f4697cfb30e8ca56943c48214bd0dbd886d656cac153',   /* re-based (small2, P180) after its diff: the documents are made again after a pushed theme (pins-small1 t1); was 1488cc0272d5… */
-  actOnResume: '0711f68ba7e720bf4b12c10be3a2da89675044e16bb576dffb9e810cd7f495ac',
+  actOnCreate: 'c2663d724d69baf194122cbaad94b3b96017bea5364812350ce3bc6cdcfe146a',   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was c426c80bf1e8… */   /* re-based (small2, P180) after its diff: the documents are made again after a pushed theme (pins-small1 t1); was 1488cc0272d5… */
+  actOnResume: '94cb925ef8e8a87cb50c4d2b5d3106d40281df426701cf92b8f702c4b2934f9f',   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was 0711f68ba7e7… */
   wvCreate: 'd20a29ecf194dc3ec3dce6bbc48e0aecb0e61d817d0ec16d6090d3a4f11c53b8',
   wvLoad: '04e87498fc8e1bca669d23be863f0c71dbc929062b795458b175b4ba4d99ee96',   // re-based by look1: one line first in the body, `html = PhoneFont.page(html, Element?.ClassId);` (a pure insertion, `git diff` read; without it the body is the one of before); was 30beb4d966ff…
   wvFinished: '3ca7cff0ddaa36bd9fe2032cc146c39f208fcfad8af34f61a9c0bcb320e6daac',
@@ -162,11 +162,11 @@ const BASE_LITERALS = '"page"@Spixi/Utils/P1Perf.cs×5';
  * P1_MEMBERS = each batch member of P1Perf.cs whole, from its doc comment to its closing brace (attribute line included);
  * COLDDRAWN_FIELD = the `#if ANDROID / private static int coldDrawn / #endif` field block; RULES_WHOLE = ColdStartRules.cs whole. */
 const BLOCK_PAGE_STARTED = '176fb38c24511ee879d93bdbcf7875b24c7404e371fd48e16ab284998686fa19';
-const P1_MEMBERS = { cold: 'fe539e68709a95252372ad28494dfd5d71f7e37bf72559a92bfe0161b48f76b9', coldFlush: '10cecd16f7cd0eaa142aac1ffa650f3fb53df46579b7b066737d63dc363d9eb5', coldDraw: 'e637eda059dea18a9348ecf85e0e9eb249c22f16b1883379ff1b8ac2e3091921', ColdDrawL: '6d67d350cff26511b18620a32aabb420d0da626f9ef9eb1ecf23ac80088fee4c' };
-const COLDDRAWN_FIELD = 'de748d93432172842c43e9492c0204c507b7055f26064a749779f4ba3e11cf4b';
-const RULES_WHOLE = 'e91e0cf144404e9fabd720691a24d89eecef0fe54833ac4599e83bef3e773f3b';
+const P1_MEMBERS = { cold: 'd71243c2591cad4ac1ecbd3229e8c72b89172eb4932751826cb81e81c940fec4', coldFlush: 'af62cc0ad118634ba005d4d125246f9977e00738ebef8d575b39fc9a722cefe1', coldDraw: '0fd273b177723fa61566241b1ccb9f8f40fd5acb21e6f4b56c964cedd88af6ca', ColdDrawL: '0d5bea6c8c02c64e08e6d06168f7db373eb11965b77bc299169a55492630767a' };   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved) (the doc comments of the members) */
+const COLDDRAWN_FIELD = '69eb5b5e66212d02ce3cb034ec12d9caf9efb7fb880abec820215341908b5ffa';   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was de748d934321… */
+const RULES_WHOLE = '4886e8ecf459ec5a0436a2fb3167333c604a6151f44ceb1cb0266d19c60031c3';   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was e91e0cf14440… */
 /* round 2 (B2-1): Spixi/Utils/P1Perf.cs WHOLE (same convention as RULES_WHOLE); a later edit of the file re-bases it after a look at the diff (#1596) */
-const P1_WHOLE = '5dcd04127a8b07618253f586fdc8de58c5b14542904ce4599e7817186158ca92';
+const P1_WHOLE = 'ca7166a8e5e37cefd5f669abe2f7a13c80779e2da2ebc9a1463c0f21ecb297ee';   /* re-based by clean11: comments only (token-equal says RESULT EQUAL, no code line moved); was 5dcd04127a8b… */
 /* `Conditional(` occurrences in the comment-masked tree: the three members of P1Perf.cs and nowhere else (computed on this tree, 2026-11-16) */
 const CONDITIONAL_COUNT = 3;
 /* round 2 (B2-2): the ONLY tail a removable mark / flush / draw line may carry (exact text, three spaces before the slashes) */

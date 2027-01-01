@@ -31,6 +31,7 @@
  * #46 round 1 (M17–M23 + re-shaped M5/M8/M9/M10/M11/M14), each broken on purpose — see the A1 #46 r1 report
  */
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
+import { macUsesPhoneFile } from '../lib/mac-uses-phone-file.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -200,8 +201,8 @@ export default async function (h) {
     ok(/DurableCopy copy = await Task\.Run\(\(\) => makeDurableCopy\(picked, fileName, uid\)\);\s*if \(copy\.tooBig\)\s*\{\s*picked\.Dispose\(\);\s*Logging\.warn\("[^"]*"\);\s*Utils\.sendUiCommand\(this, "mediaError", PhotoRules\.ErrFileTooBig\);\s*return;\s*\}/.test(osf)
       && before(osf, 'copy.tooBig', 'sendPreparedFile(') && /sendPreparedNext = new PreparedSend \{ transferId = copy\.path != null \? uid : "" \};\s*sendPreparedStage = 0;\s*sendPreparedUid = null;\s*FriendMessage\? sentFile = null;\s*try\s*\{\s*sentFile = sendPreparedFile\(fileName, stream, filePath\);/.test(osf)
       && /if \(sentFile == null\)\s*\{\s*deleteOwnMediaFile\(copy\.path\);\s*return;\s*\}\s*if \(PhotoRules\.isVideoName\(fileName\)\)\s*\{\s*Utils\.sendUiCommand\(this, "fileNotice", "videoLocation"\);\s*\}/.test(osf)
-      && /catch \(Exception\)\s*\{\s*sendPreparedNext = null;\s*if \(sendPreparedStage < 2\)\s*\{\s*withdrawSendFile\(stream, copy\.path\);\s*\}\s*throw;\s*\}/.test(osf)
-      && /deleteOwnMediaFile\(copyPath\);/.test(bodyOf(SCP, 'private void withdrawSendFile(Stream? stream, string? copyPath)'))
+      && /catch \(Exception\)\s*\{\s*sendPreparedNext = null;\s*if \(sendPreparedStage < 2\)\s*\{\s*withdrawTransfer\(stream, "Send file"\);\s*deleteOwnMediaFile\(copy\.path\);\s*\}\s*throw;\s*\}/.test(osf)
+      && /catch \(Exception e\)\s*\{\s*sendPreparedNext = null;[\s\S]*?withdrawTransfer\(stream, \"Media\"\);\s*fm = null;\s*\}\s*if \(fm == null\)\s*\{\s*SPhotoGroups\.remove\(peer, msgHex\);\s*deleteOwnMediaFile\(final\);/.test(SCP)
       && /string\? leaf = PhotoRules\.sentFileName\(uid, PhotoRules\.sentExtension\(pickedName\)\);/.test(mk) && /PhotoRules\.copyBounded\(picked, dest, PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\), out readFailed\)/.test(mk)
       && /if \(known > PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\)\)\s*\{\s*r\.tooBig = true;\s*return r;\s*\}/.test(mk),
       'S9 A1 M10 #1200 copy: Send file copies the picked stream (≤ 50 MB — ★ S10 P2: maxFileBytes(Free), else mediaError fileTooBig and nothing is sent) to Sent/<uid><allow-listed ext> off the UI thread and sends THAT path with the same uid; a video adds fileNotice videoLocation');
@@ -215,7 +216,7 @@ export default async function (h) {
       && delCount === 2   /* deleteOwnMediaFile · the pending sweep (isPendingName); copyBounded's partial file moved to PhotoRules (csh) */
       && !/long copyBounded\(/.test(SCP) && count(SCP, /PhotoRules\.copyBounded\(/g) === 2
       && /if \(!PhotoRules\.isPendingName\(Path\.GetFileName\(path\)\)\)\s*\{\s*continue;\s*\}\s*try\s*\{\s*File\.Delete\(path\);/.test(bodyOf(SCP, 'public static void sweepPendingPhotos()'))
-      && /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*\}/.test(SCP)
+      && /if \(del_msg != null && del_msg\.type == FriendMessageType\.fileHeader && del_msg\.localSender\)\s*\{\s*TransferManager\.removeOutgoingTransfer\(del_msg\.transferId\);\s*deleteSentCopyOf\(del_msg\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msg_id\);\s*\}/.test(SCP)
       && /deleteOwnMediaFile\(PhotoRules\.rerootSent\(fm\.filePath, sentFolder\(\)\) \?\? fm\.filePath\);/.test(bodyOf(SCP, 'private static void deleteSentCopyOf(FriendMessage? fm)'))
       && /SingleChatPage\.sweepPendingPhotos\(\);/.test(NODE) && before(NODE, 'VoiceFolderSweep.runOnce(', 'SingleChatPage.sweepPendingPhotos();'),
       'S9 A1 M11 Sent-only deletes: every media delete goes through deleteOwnMediaFile (a direct child of Sent/ only) or deletes its own just-made file / a PhotoRules.isPendingName match; deleting MY file message deletes its Sent copy (never a picker or Downloads path); Node runs the pending sweep once at start');
@@ -323,20 +324,20 @@ export default async function (h) {
       'S9 A1 M19 cameras: iOS captures with a native UIImagePickerController (camera source, OriginalImage) — only the camera permission, no PhotosAddOnly (MAUI\'s path refused every capture) — and draws ≤ 2048 + encodes OFF the UI thread; Android ≤ 12 asks StorageWrite BEFORE the own-intent stamp and reads the shot off the UI thread; the multi-pick TCS is static (a recreated activity answers it); CameraAvailable on both');
   });
 
-  /* ———— M20: the photo encoders write NO metadata (all four) ———— */
+  /* ———— M20: the photo encoders write NO metadata (the Mac compiles the iPhone file) ———— */
   await guard('S9 A1 M20 no metadata', async () => {
-    const thumbs = ['Android', 'iOS', 'MacCatalyst', 'Windows'].map((o) => stripCode(rd('Spixi/Platforms/' + o + '/SThumbnail.cs')));
-    const [and, ios, mac, win] = thumbs;
+    const thumbs = ['Android', 'iOS', 'Windows'].map((o) => stripCode(rd('Spixi/Platforms/' + o + '/SThumbnail.cs')));
+    const [and, ios, win] = thumbs;
     /* ★ S15 F re-base (#1302): the 2-argument form delegates to the one with the `derive` hook; scaledJpeg (the thumb / preview
        from the bitmap in memory) also compresses a FRESH bitmap — pins-s15/f-strip.mjs */
     const av = bodyOf(and, 'public static byte[]? makeViewerJpeg(string path, int maxEdge, Action<Func<int, byte[]?>>? derive)');
     const sj = bodyOf(and, 'private static byte[]? scaledJpeg(Bitmap bmp, int edge)');
+    const iv = bodyOf(ios, 'public static byte[]? makeViewerJpeg(string path, int maxEdge)');
     const wv = bodyOf(win, 'private static async Task<byte[]?> makeViewerAsync(string path, int maxEdge)');
     ok(/using Bitmap oriented = Bitmap\.CreateBitmap\(decoded, 0, 0, dw, dh, m, true\);\s*using MemoryStream ms = new MemoryStream\(\);\s*if \(!oriented\.Compress\(/.test(av)
       && !/SetAttribute|SaveAttributes/.test(and)
       && /Bitmap target = own \? Bitmap\.CreateScaledBitmap\(src, tw, th, true\)! : src;/.test(sj) && /ok = target\.Compress\(Bitmap\.CompressFormat\.Jpeg!, 82, ms\);/.test(sj)
-      && [ios, mac].every((t) => { const v = bodyOf(t, 'public static byte[]? makeViewerJpeg(string path, int maxEdge)');
-        return /CreateThumbnailFromImageAlways = true,/.test(v) && /using UIImage image = new UIImage\(picture\);\s*using NSData\? data = image\.AsJPEG\(0\.82f\);/.test(v) && !/CGImageDestination/.test(t); })
+      && macUsesPhoneFile(root, 'SThumbnail.cs') && /CreateThumbnailFromImageAlways = true,/.test(iv) && /using UIImage image = new UIImage\(picture\);\s*using NSData\? data = image\.AsJPEG\(0\.82f\);/.test(iv) && !/CGImageDestination/.test(ios)
       && /ExifOrientationMode\.IgnoreExifOrientation/.test(wv) && /BitmapEncoder\.CreateAsync\(BitmapEncoder\.JpegEncoderId, output, props\)/.test(wv)
       && !/CreateForTranscodingAsync/.test(win) && /BitmapPropertySet props = new BitmapPropertySet\s*\{\s*\{ "ImageQuality", new BitmapTypedValue\(0\.82, Windows\.Foundation\.PropertyType\.Single\) \},\s*\};/.test(wv),
       'S9 A1 M20 no metadata: Android compresses a FRESH bitmap (no Exif write), iOS / Mac encode a bare CGImage thumbnail (CreateThumbnailFromImageAlways, no CGImageDestination), Windows encodes raw pixels with a fresh JPEG encoder (quality only, IgnoreExifOrientation, never CreateForTranscodingAsync) — no EXIF / GPS leaves with a photo');
@@ -346,12 +347,13 @@ export default async function (h) {
   await guard('S9 A1 M21 clipboard + size', async () => {
     const ac = stripCode(rd('Spixi/Platforms/Android/SClipboardImage.cs'));
     const wc = stripCode(rd('Spixi/Platforms/Windows/SClipboardImage.cs'));
-    const apple = ['iOS', 'MacCatalyst'].map((o) => stripCode(rd('Spixi/Platforms/' + o + '/SClipboardImage.cs')));
-    const athumbs = ['iOS', 'MacCatalyst'].map((o) => bodyOf(stripCode(rd('Spixi/Platforms/' + o + '/SThumbnail.cs')), 'public static byte[]? makeViewerJpeg(string path, int maxEdge)'));
+    const apple = stripCode(rd('Spixi/Platforms/iOS/SClipboardImage.cs'));
+    const athumb = bodyOf(stripCode(rd('Spixi/Platforms/iOS/SThumbnail.cs')), 'public static byte[]? makeViewerJpeg(string path, int maxEdge)');
     ok(before(ac, 'return await Task.Run(', 'OpenInputStream(found)')
-      && apple.every((t) => !/public\.tiff/.test(t) && before(t, 'await Task.Run(', 'img.AsPNG()') && /public static readonly byte\[\] TooBig = new byte\[1\];/.test(t) && !/new byte\[cap \+ 1\]/.test(t))
+      && macUsesPhoneFile(root, 'SClipboardImage.cs') && macUsesPhoneFile(root, 'SThumbnail.cs')
+      && !/public\.tiff/.test(apple) && before(apple, 'await Task.Run(', 'img.AsPNG()') && /public static readonly byte\[\] TooBig = new byte\[1\];/.test(apple) && !/new byte\[cap \+ 1\]/.test(apple)
       && before(wc, 'view.Contains("PNG")', 'view.Contains(StandardDataFormats.Bitmap)')
-      && athumbs.every((v) => before(v, 'SPIXI.PhotoRules.pixelsOk(', 'src.CreateThumbnail('))
+      && before(athumb, 'SPIXI.PhotoRules.pixelsOk(', 'src.CreateThumbnail(')
       && /if \(ReferenceEquals\(bytes, SClipboardImage\.TooBig\)\)/.test(SCP),
       'S9 A1 M21 clipboard + size: Android reads the pasted stream off the UI thread; iOS / Mac encode a bare UIImage off it, skip TIFF and answer "too big" without a cap-sized buffer; Windows reads PNG before the 33 MB DIB; iOS / Mac refuse > 100 MP from the header before any decode');
   });

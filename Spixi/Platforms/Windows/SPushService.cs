@@ -13,10 +13,7 @@ namespace Spixi
 
         }
 
-        // ★ P2 (#708): no push provider on this platform — the settings row is never shown
-        // (SettingsPage withholds the cap), so this is signature parity only.
-        /* ★ P2 (#708): does this platform have a push provider at all? Decides whether the
-         * settings row exists (SettingsPage withholds the cap when false). */
+        /* Does this platform have a push provider? SettingsPage shows the row of the switch only when it has one. Windows has none. */
         public static bool pushProviderSupported() { return false; }
 
         public static void applyPushProviderPreference()
@@ -41,9 +38,7 @@ namespace Spixi
         }
 
 
-        // ★ 3.14: signature parity — see the Android implementation. Not wired on this
-        // platform (no per-id local notification surface here), but present so the shared
-        // call site compiles and behaves identically everywhere.
+        // Nothing to do: there is no notification with an id here. The shared code calls it on every platform.
         public static void cancelNotification(int messageId)
         {
         }
@@ -53,8 +48,7 @@ namespace Spixi
 
         }
 
-        // #334 AND-15: optional kind hint ("message" | "call") — copy-only on this
-        // platform (the localized per-type text arrives via the message arg).
+        // Windows shows no notification of ours, so `kind` is not used here.
         public static void showLocalNotification(int messageId, string title, string message, string data, bool alert, int unreadCount, string kind = "message", int chatUnread = 0)
         {
 

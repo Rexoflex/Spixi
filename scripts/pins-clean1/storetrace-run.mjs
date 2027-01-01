@@ -25,7 +25,7 @@ const BREAKS = [
   ['SPeerRows.cs', 'msgIdHex.ToLowerInvariant()', 'msgIdHex', 'the hex case makes two rows'],
   ['SPeerRows.cs', 'Preferences.Default.Remove(key);', 'if (!localOnly) Preferences.Default.Remove(key);', 'a wipe leaves a copy that was never moved'],
   ['SPeerRows.cs', 'set = new HashSet<string>(list!, StringComparer.Ordinal);\n                        persist();', 'persist();', 'a contact that left still reads as there'],
-  ['SAppDeclines.cs', 'localOnly: false', 'localOnly: true', 'the declined rows change their place'],
+  ['SAppDeclines.cs', 'localOnly: true', 'localOnly: false', 'the declined rows change their place'],
   ['SAppJoins.cs', 'localOnly: true', 'localOnly: false', 'the joined rows change their place'],
   ['SVoicePlayed.cs', 'CAP = 4096', 'CAP = 4095', 'another cap'],
 ];

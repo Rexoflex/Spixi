@@ -472,11 +472,11 @@
    * ————————————————————————————————————————————————————————————————————————— */
   const {
     createTopbar, createBottomNav, setNavBadge, setNavActive, attachLandscapeRail, attachPhoneLandscape,
-    createChatsList, renderChatsList, setChatsFilter, setChatsQuery, chatsUnreadTotal,
+    createChatsList, renderChatsList, setChatsFilter, setChatsQuery, chatsUnreadTotal, isUnreadChat,
     patchChatRows,                       // ★ #1166 P-03: one row patched in place (status · typing · reaction · avatar)
     setRemoveSheetGroups, setRemoveSheetResult,   // ★ Batch A (A4/A5/A6): the remove-contact sheet's C# answers
     truncateAddressMiddle,               // B4 (#231): excerpt canon — addresses never shown in full
-    isAddressShaped,                     // ★ #589: the ONE address-shape test (was a local 20-char regex)
+    isAddressShaped, realNick,           // the shape of an address · the ONE rule for the shown name of a contact
     createChatsHeader, attachChatsCollapse, setChatsHeaderCounts, acceptContactRequest, completeHandshake,
     createWarningBanner, setWarning,     // M16: actionable warnings only (connectivity = title-state)
     attachSeasonal,                      // ★ S11 A (#1262): the seasonal Chats top bar (C1 Halloween · X1 Christmas)
@@ -2317,9 +2317,9 @@
   // Chip counts (Damir 2026-07-09): the Unread chip shows the number of unread
   // conversations, Groups shows unread GROUP conversations (badge only when > 0),
   // Requests shows the pending-request count AND the chip hides entirely at 0.
-  // Unread here = an unread conversation (unread>0 OR a mention), muted excluded —
-  // a COUNT of chats, not a message total (the nav badge keeps the message total).
-  function isUnreadChat(c) { return !c.muted && ((Math.max(0, c.unread || 0) > 0) || !!c.mention); }
+  // Unread = isUnreadChat (chats-shell.js), the test of the "Unread" list, muted chats too: a number is
+  // what the list behind it marks as unread. A COUNT of chats, not a message total (the nav badge keeps
+  // the message total, without muted chats).
   function chatsHeaderCounts() {
     const chats = (state.chats || []).filter(Boolean);
     return {
@@ -2485,15 +2485,14 @@
      address outright when it is a real nickname: the text was written with the address
      because the nick had not arrived yet (Ixian-Core writes the line at acceptAdd2, before
      `nick`), and the list is the one place that knows the name now. */
-  function canonExcerptText(s, name) {
-    if (!s || (!/https?:\/\//i.test(s) && !/[1-9A-HJ-NP-Za-km-z]{40}/.test(s))) return s; // fast path — #589: same floor as the token test below
-    const nick = name && !isAddressShaped(name) ? String(name) : '';
+  function canonExcerptText(s, who) {
+    if (!s || (!who && !/https?:\/\//i.test(s) && !/[1-9A-HJ-NP-Za-km-z]{40}/.test(s))) return s; // fast path — #589: same floor as the token test below
     let changed = false;
     const out = s.split(/(\s+)/).map((tok) => {
       if (!tok || /^\s+$/.test(tok)) return tok;
       const m = /^(.*?)([.,;:!?)\]]*)$/.exec(tok);
       const core = m ? m[1] : tok, tail = m ? m[2] : '';
-      if (isAddressShaped(core)) { changed = true; return (nick || truncateAddressMiddle(core)) + tail; }
+      if (who ? core && !realNick(core) : isAddressShaped(core)) { changed = true; return (who || truncateAddressMiddle(core)) + tail; }
       if (/^https?:\/\/\S+$/i.test(tok)) { changed = true; return domainOf(tok); }
       return tok;
     });
@@ -2512,7 +2511,7 @@
   ]);
 
   /** raw excerpt + pushed kind → chatlist excerpt { type, text }. */
-  function excerptFromPush(raw, statusType, name, excerptKind) {
+  function excerptFromPush(raw, statusType, who, excerptKind) {
     const decoded = decodeEntities(raw);
     if (statusType === 'typing') return { type: 'typing', text: decoded, dots: true };   // ★ #1082: a person typing → the dots
     const trimmed = (decoded || '').trim();
@@ -2525,7 +2524,7 @@
        nickname fills the {0} — the sentence was written with the ADDRESS because the
        nick had not arrived yet. ⚠ canonExcerptText, never the raw text — B4 (#231):
        addresses are NEVER shown in full in an excerpt. */
-    if (k === 'connected') return { type: 'connected', text: canonExcerptText(decoded, name) };
+    if (k === 'connected') return { type: 'connected', text: canonExcerptText(decoded, who) };
     if (k === 'typing') return { type: 'typing', text: decoded, dots: true };
     if (k === 'reply') {   // ★ S8 (#1236): peer text → the B4 canon, like `text`
       // ★ S8 r1 (#1236): a reply whose body is a lone GIF link keeps the GIF mapping — the reply glyph + "GIF", never the raw URL
@@ -2557,17 +2556,15 @@
     const peerTyping = statusType === 'typing' || excerptKind === 'typing' || excerptKind === 'working';
     const draft = peerTyping ? '' : getDraft(address);
     if (draft) return { type: 'draft', text: stripFormat(draft) };   // S20 F (#1378)
-    const ex = excerptFromPush(raw, statusType, name, excerptKind);
+    const ex = excerptFromPush(raw, statusType, realNick(name, address) || truncateAddressMiddle(address), excerptKind);
     /* ★ #944: who wrote the tail of a GROUP / BOT-room row ("George: hi there").
        C# decides WHETHER (rooms only, never an event kind; an own tail = "You", #969 —
        HomePage.getFriendMessageHelper); this only decides HOW. A status the shell
        paints itself (typing, the request rows, the connected line) never carries
-       it, whatever arrives. An address-shaped name is shortened (#211 — never a
-       full base58 in an excerpt). The component writes it with textContent. */
-    const who = sender == null ? '' : String(sender).trim();
-    if (who && !EXCERPT_NO_SENDER.has(ex.type)) {
-      ex.sender = isAddressShaped(who) ? truncateAddressMiddle(who) : who;
-    }
+       it, whatever arrives. Only a real name stands there: the push has no address beside it, so an address in
+       its place could be a nickname, and the row then names nobody. The component writes it with textContent. */
+    const who = realNick(sender).trim();
+    if (who && !EXCERPT_NO_SENDER.has(ex.type)) ex.sender = who;
     return ex;
   }
 
@@ -2942,13 +2939,15 @@
     /* S20 J2 (#1440): the row face (#46 F1 / F3) */
     faceOf: (tx) => {
       const r = tx._raw;
-      if (walletHidden || !r || (r.address && txAddrSpoofed(r.address))) return { unknown: true };
-      const m = (c) => c && (r.address ? c.address === r.address : c.name === r.name);
+      if (walletHidden || !r) return { unknown: true };
+      const who = { unknown: true, label: walletStrings.address || 'Address' };   // a nickname, or the address of somebody else: no name
+      if (r.address && txAddrSpoofed(r.address)) return who;
+      const m = (c) => c && (r.address ? c.address === r.address : c.name === r.nick);
       const ppl = contactsRoster.filter((c) => m(c) && !isGroupContact(c));
       const hits = ppl.length ? ppl : contactsRoster.filter((c) => m(c) && isGroupContact(c));
       const c = hits.length === 1 ? hits[0] : null;
-      if (c) return { src: c.avatar, name: c.name !== c.address ? c.name : '', address: c.address, group: isGroupContact(c) };
-      return r.address ? { unknown: true } : { name: r.name };
+      if (c) return { src: c.avatar, name: c.name, address: c.address, group: isGroupContact(c), label: realNick(c.name, c.address) ? '' : truncateAddressMiddle(c.address) };
+      return r.address ? { unknown: true } : r.name || !r.nick ? { name: r.name } : who;
     },
     enrichTx: (tx) => {
       if (walletHidden || !tx || !tx._raw) return tx;
@@ -2958,30 +2957,17 @@
       // counterparty (the #255/peopleRoster money fence, same reasoning).
       /* ★ S20 #46 F1: no join; and no address row, no Copy: this text is a contact's nickname, not surely an address. That
          contact's own address is not shown either: the text can also be the true address of someone who is no contact. */
-      if (raw.address && txAddrSpoofed(raw.address)) return Object.assign({}, tx, { address: '' });
+      if (raw.address && txAddrSpoofed(raw.address)) return Object.assign({}, tx, { name: '', address: '' });
       const byAddr = raw.address ? contactsRoster.find((c) => c && !isGroupContact(c) && c.address === raw.address) : null;
       // ★ S20 #46 F1: a nickname joins only when ONE person carries it
-      const named = !byAddr && raw.name ? contactsRoster.filter((c) => c && !isGroupContact(c) && c.name === raw.name) : [];
+      const named = !byAddr && raw.nick ? contactsRoster.filter((c) => c && !isGroupContact(c) && c.name === raw.nick) : [];
       const hit = byAddr || (named.length === 1 ? named[0] : null);
       if (!hit) return tx;
-      /* ★ #449 (Damir on device, twice: the tx header showed a FULL 65-character
-         address). Reported as a truncation bug and it is not one — BOTH ingest paths
-         truncate correctly, which is why it could never be reproduced from the row.
-         The full address is put BACK here, at sheet-open time. C# sends
-         `friend.nickname` for a contact, and a contact created without a nickname has
-         its own address as its nick (FriendList.addFriend is called with
-         `address.ToString()` as the nick) — so `hit.name` IS the raw address for
-         exactly those counterparties, and this join overwrote the already-truncated
-         display value with it. The row above and the header below disagreed on the
-         same screen, which is what Damir photographed.
-         The contacts directory has always guarded this — `hasNick` in
-         contacts-shell.js — because it is the same data. Take the roster name only
-         when it is a real nickname; otherwise keep the display value the ingest path
-         already canonicalised. `address` is untouched: the full value belongs in the
-         copyable field inside the drawer (#211). */
-      const realNick = hit.name && hit.name !== hit.address ? hit.name : '';
+      /* The name of the roster only when it is a real one, else his short address. `address` is the full value, for the field with
+         the copy button. */
+      const nick = realNick(hit.name, hit.address);
       return Object.assign({}, tx, {
-        name: realNick || tx.name,
+        name: nick || truncateAddressMiddle(hit.address),
         address: raw.address || hit.address || '',
         avatar: hit.avatar || null,
         contact: true,               // sheet header: avatar + "Sent to/Received from {name}"
@@ -4515,7 +4501,7 @@
       // ★ CH8 (Session AD): no nick → the reactor's TRUNCATED address (5th arg, groups
       // only, never blind) — the #211 canon; a 1:1 sends the peer's nick, an old exe
       // sends neither and the line stays "Reacted".
-      const who = nick || (reactor && isAddressShaped(String(reactor)) ? truncateAddressMiddle(String(reactor)) : '');
+      const who = realNick(nick, reactor || wallet) || truncateAddressMiddle(reactor);
       const ex = { type: 'reaction', text, sender: who || null };
       reactionExcerpts.set(wallet, { excerpt: ex, ts: t });
       if (!c.excerpt || c.excerpt.type !== 'draft') c.excerpt = ex;
@@ -4665,15 +4651,12 @@
       const amt = amtN ? (status === 'failed' ? amtN : sign + amtN) : '';
       // ★ #1040: fiat through the ONE rule — 2 dp, a sub-cent value reads "<$0.01" (unsigned)
       const ft = fiat ? fiatLine(fiat, status === 'failed' ? '' : sign, amount) : '';
-      // #276 (#211 canon sweep): `counterparty` is nickname OR raw address (W4
-      // ambiguity) — an address-shaped one renders MIDDLE-TRUNCATED (Damir F5:
-      // tx rows showed full base58). The raw value is kept as `address` so
-      // search-by-pasted-address still matches (txMatchesQuery reads it) — while
-      // VISIBLE: global hide (#263) masks address too (see applyWalletVisibility),
-      // so address-search is deliberately dead when hidden, same dial as name.
+      // `counterparty` is the nickname OR the address. An address is shown cut in the middle, and the raw value is kept as `address`: a
+      // search by a pasted address finds the row (txMatchesQuery), and txAddrSpoofed looks it up in the roster. A nickname is kept as
+      // `nick`, which joins the contact also when it may not be shown. Global hide masks all of it (applyWalletVisibility).
       const cp = counterparty || '';
-      const cpIsAddr = isAddressShaped(cp);
-      const cpDisplay = cpIsAddr ? truncateAddressMiddle(cp) : cp;
+      const cpIsAddr = !realNick(cp) && /^\w+$/.test(cp);        // a text with a sign or an unseen character in it is a nickname
+      const cpDisplay = cpIsAddr ? truncateAddressMiddle(cp) : realNick(cp);
       (walletIncoming ? walletIncoming.txs : walletState.txs).push({
         txid: txid || '',
         direction: dirIn ? 'in' : 'out',
@@ -4687,7 +4670,7 @@
         address: walletHidden ? '' : (cpIsAddr ? cp : ''),
         amount: walletHidden ? WALLET_MASK : amt,
         fiat: walletHidden ? '' : ft,
-        _raw: { amount: amt, fiat: ft, name: cpDisplay, address: cpIsAddr ? cp : '' },
+        _raw: { amount: amt, fiat: ft, name: cpDisplay, address: cpIsAddr ? cp : '', nick: cpIsAddr ? '' : cp },
         // iOS-55 (#325, W1 LANDED): C# now pushes the RAW EPOCH (seconds) — an
         // all-digits value formats in-component via formatTxTimestamp/docLocale
         // (txlist-item + the R6 sheet both already prefer timestamp when timeText

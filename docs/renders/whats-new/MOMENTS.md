@@ -29,7 +29,7 @@ Round 2 (Damir 17:36): DROPPED "Request sent" (before acceptance we usually know
 
 ## Checked in the tree (17:20)
 
-- 2: the setting is real: `photoAutoDl` = off (default) · wifi · always, photos ≤ 10 MB, only while "Load pictures and GIFs" is on (`S11ChatRules.shouldAutoDownload`, `settings-screens.js` createPrivacy). ~~The verb is `ixian:photoAutoDl:<value>:<load pictures 0|1>` — no new verb.~~ ★ Built S17 (#46 security r1, Damir 22:2x): the sheet's button OPENS Settings › Privacy (`ixian:openPrivacy`, one-shot); the chat never writes the setting.
+- 2: the setting is real: `photoAutoDl` = off (default) · wifi · always, photos ≤ 10 MB (`S11ChatRules.shouldAutoDownload`, `settings-screens.js` createPrivacy). ~~The verb is `ixian:photoAutoDl:<value>:<load pictures 0|1>` — no new verb.~~ ★ Built S17 (#46 security r1, Damir 22:2x): the sheet's button OPENS Settings › Privacy (`ixian:openPrivacy`, one-shot); the chat never writes the setting.
 - 3: the sender's app serves the file (`TransferManager.receiveAcceptFile` → `sendFileData`; the receiver's `onUpdate` re-asks with `requestFileData`), so the sender's app must be online, and the download continues by itself. The copy says "device", never "no server" (push relay rule, design queue).
 - 1: `languageAiNote` already exists in every language (de, fr, ru checked); new keys = the title, "I understand" and one greeting word per language. The "Report a translation problem" link stays in the language sheet.
 - 4, 7: reuse `backupNudgeCta`, `paymentsCannotUndo`, `feeExplain` wording. 7 changes nothing in the C# confirmation (the risky part stays native).

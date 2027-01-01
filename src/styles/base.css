@@ -1,48 +1,21 @@
 /* Spixi base — reset + typography roles. Pairs with tokens.css (load tokens first). */
 
-/* ★ #346: load sentinel for the #345 boot guard. Since #345 this file ships as the
-   sibling spixi.base.css, so it can fail to load on its own — and 59 KB of reset and
-   layout vanishing produced NO message, because the guard only probed tokens.css.
-   A custom property is the cheapest thing a script can read to prove a stylesheet
-   applied. Keep this declaration first, and keep the name in sync with
-   scripts/build-shells.mjs (a smoke pin holds them together). */
+/* The load sentinel: the boot guard of each shell reads this property to see that this file has loaded, because
+   it ships as a file of its own (spixi.base.css). Keep the declaration first, and keep its name equal to the
+   one in scripts/build-shells.mjs. */
 :root { --spixi-base-css: 1; }
 
-/* ★ AND-7 (#396/#401) — THE TOP SAFE AREA, one expression for every platform.
- *
- * iOS gives us the real inset in `env(safe-area-inset-top)` and always has (#282).
- * ANDROID DOES NOT: `env()` there reports the display CUTOUT only, so it is 0 on a
- * phone with an ordinary status bar — which is why the #282 chrome measured 0 on
- * Android and why MainActivity padded the whole root view down instead, producing the
- * strip Damir asked us to remove. That padding is gone; the real inset now arrives as
- * the `*SL{AndroidInsetTop}` carrier (CSS px) and each shell writes it into
- * `--android-inset-top` in a head-top script, BEFORE first paint.
- *
- * `max()` of the two is right on every platform: iOS never sets the variable (0px →
- * env wins), Android's env is 0 (the variable wins), and a desktop WebView has
- * neither. An unresolved or malformed carrier leaves the variable unset, which on
- * Android degrades to NO top inset (not to the pre-batch root padding — that padding
- * is what this batch removed). Every use site writes `var(--safe-top, 0px)`, so the
- * degradation holds even if this declaration itself never arrives.
- *
- * The BOTTOM had no twin until ★ AND-45 (Session Y): MainActivity padded the root by
- * max(IME, nav bar), so a bottom variable would have double-padded. It now pads the IME
- * leg only, and `--safe-bottom` below carries the nav-bar leg the same way. */
+/* The top safe area, one expression for every platform. iOS reports the inset in env(). On Android env() covers
+   only the display cutout and is 0 on a phone with a plain status bar, so the real inset comes as the
+   *SL{AndroidInsetTop} carrier, which each shell writes into --android-inset-top before the first paint. A
+   desktop WebView has neither. Without the variable there is no top inset, so every use says var(--safe-top,
+   0px). */
 :root { --safe-top: max(env(safe-area-inset-top, 0px), var(--android-inset-top, 0px)); }
 
-/* ★★ #993 (M6, office walk #991, Mac): a hairline UNDER THE TITLE-BAR STRIP. On Mac Catalyst the
-   shells draw under the transparent window title bar (the traffic lights) and each bar grows by
-   --safe-top to clear it, so the title strip ran straight into the rail, the list and the topbar
-   with no edge. One fixed 1px line at y = --safe-top, in every shell (every WebView reaches the
-   window top, so the pieces join). Its height is min(1px, --safe-top): ZERO where there is no
-   top inset — Windows (the native title bar sits above the WebView) and desktop previews — so it
-   is Mac-only by geometry, not by a platform flag (#1028: on the Mac a second rule below makes it 1px always). Desktop
-   only: phones keep the status-bar bleed (AND-7). z 31 = the pane divider's slot (home.html):
-   above the z-30 takeovers, below scrims and sheets; pointer-events off.
-   ★ #993 review (MINOR): a FULL-BLEED screen has no bar edge at --safe-top — the lock and the
-   launch flow (always dark), the call surface, the Wallet hero — so the line would cut across
-   the artwork. Those set `data-bleed-top` on <html> (static in lock/launch/call, toggled by
-   home.html's showView for the Wallet tab) and the rule stands down. */
+/* On the Mac the page draws under the transparent title bar of the window, so a hairline at --safe-top parts
+   the title strip from the bars. Its height is 0 where there is no top inset (Windows). z-index 31: above the
+   takeovers of the home page (30), below scrims and sheets. A page whose art fills the top (lock, launch, call,
+   the wallet hero) sets data-bleed-top, and the line stands down. */
 :root[data-desktop]:not([data-bleed-top]) body::before {
   content: '';
   position: fixed;
@@ -53,17 +26,9 @@
   z-index: 31;
   pointer-events: none;
 }
-/* ★★ #1028 (walk R.6, Mac: "the hairline is not there"). The rule above is ZERO tall when --safe-top is 0,
-   and on the Mac it was: either the WebView does NOT sit under the title bar (the native bar is drawn above
-   it) or WKWebView reports no env() inset there. This build carries BOTH branches, so it does not depend on
-   the `[M6] mac safe-area top=` log line that was never captured:
-     · C# (Catalyst) now PUSHES the page's measured title-bar overlap through the existing `setInsetTop`
-       (SpixiContentPage, the M6 block) — --safe-top = max(env(), that) — so a WebView UNDER the title bar
-       gets the right inset even when env() reads 0, and the line sits at its bottom;
-     · on the Mac the line is ALWAYS 1px (never min(1px, --safe-top)), so a WebView BELOW the native title
-       bar draws it at y = 0 — the join between the native bar and the app.
-   Keyed on the compile-time platform carrier (#922, now in every shell), NOT on data-desktop, so a Mac
-   window that ever lost the desktop flag still gets its edge. Full-bleed screens still stand down. */
+/* On the Mac the line is always 1px: the WebView may also stand below the native title bar, or report no inset,
+   and then the line marks the join at y = 0. The key is the platform and not data-desktop, so a Mac window
+   keeps its edge in any layout. */
 :root[data-platform="maccatalyst"]:not([data-bleed-top]) body::before {
   content: '';
   position: fixed;
@@ -74,19 +39,13 @@
   z-index: 31;
   pointer-events: none;
 }
-/* ★ AND-45 (Session Y, Damir: "the transparent notch below the composer"): the SAME
- * rule for the bottom. Android's env(safe-area-inset-bottom) is 0 (cutout-only, like the
- * top), so the navigation-bar inset arrives as `--android-inset-bottom` from the
- * *SL{AndroidInsetBottom} carrier + the `setInsetBottom` push (MainActivity publishes the
- * EFFECTIVE value: 0 while the keyboard covers the bar, because the root view still pads
- * the IME leg natively — #334/AND-16). Every bottom-anchored surface reads
- * `var(--safe-bottom, 0px)` and paints ITS OWN surface under the transparent bar; no
- * root-coloured band is left. iOS/Mac/Windows: the carrier is seeded "0", so the max()
- * collapses to the env() value the platform already populates. ⚠ Use sites must read the
- * variable, never env() directly — the suite sweeps for a stray env(safe-area-inset-bottom). */
+/* The bottom safe area, by the same rule: on Android the inset of the navigation bar comes from the
+   *SL{AndroidInsetBottom} carrier and the setInsetBottom push (0 while the keyboard covers the bar, because the
+   root view pads for the keyboard). Each surface at the bottom paints its own colour under the bar. Read
+   var(--safe-bottom, 0px), never env() directly. */
 :root { --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px)); }
-/* ★ #922: the SIDE insets by the same rule (a cutout / the 3-button bar on a side edge in
- * landscape): env() on iOS, the *SL{AndroidInsetLeft/Right} carriers + `setInsetSides` on Android. */
+/* The side insets by the same rule (a cutout or the button bar in landscape): env() on iOS, the
+   *SL{AndroidInsetLeft/Right} carriers and setInsetSides on Android. */
 :root { --safe-left: max(env(safe-area-inset-left, 0px), var(--android-inset-left, 0px)); }
 :root { --safe-right: max(env(safe-area-inset-right, 0px), var(--android-inset-right, 0px)); }
 
@@ -109,14 +68,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 img, svg { display: block; max-width: 100%; }
 
-/* [hidden] must always win — author display values (flex/grid/…) on components
-   otherwise override the UA's non-important [hidden] rule (audit 2026-07-02) */
+/* [hidden] must always win: a display value of a component (flex, grid) would otherwise beat the browser's own
+   rule. */
 [hidden] { display: none !important; }
 
-/* Sora — variable WOFF2, Latin subset (src/assets/fonts). BRAND DISPLAY face only
-   (--font-display: wordmark/hero) since B1/#226 moved all UI text to system-ui.
-   Source Sans 3 RETIRED (#226): its @font-face was dead weight — the shell build
-   inlines every referenced font as a data-URI (~70KB per shell). */
+/* Sora: a variable WOFF2 with the Latin letters, for the brand display face only (--font-display). Every font
+   that this file names is put into each shell as a data URI, so do not add one that nothing uses. */
 @font-face {
   font-family: 'Sora';
   src: url('../assets/fonts/sora-latin-wght-normal.woff2') format('woff2'); /* plain 'woff2': Safari rejects 'woff2-variations'; variable axes still load */
@@ -162,45 +119,34 @@ img, svg { display: block; max-width: 100%; }
   :root .u-hover:not(:disabled):hover { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
 }
 
-/* Search-match highlight (DECISIONS.md #52) — warning tonal wash, ink inherited */
+/* the highlight of a search match: a warning wash, the ink is inherited */
 .c-highlight {
   background: var(--surface-warning-inverse);
   border-radius: var(--radius-2, 2px);
 }
 
-/* Theme switch: suppress ALL transitions for the swap frame (DECISIONS.md #53) —
-   mixed 100/200ms transitions repaint staggered during a token flip = flicker.
-   JS adds the class, flips data-theme, removes it after two rAFs. */
+/* While the theme switches, all transitions are off: transitions of different length would repaint one after
+   the other and flicker. The script adds the class, sets data-theme and removes the class two frames later. */
 .theme-switching *,
 .theme-switching *::before,
 .theme-switching *::after { transition: none !important; }
 
-/* Keyboard focus — one ring app-wide (DECISIONS.md #23) */
+/* The keyboard focus ring, one for the whole app. */
 :focus-visible {
   outline: var(--outline-width-2) solid var(--outline-focus);
   outline-offset: 2px;
 }
 
-/* Scroll regions (DECISIONS.md #41) — pointer devices get a thin themed thumb
-   that is INVISIBLE until the pointer is over the region; the gutter is always
-   reserved so content never shifts. ALL scrollbar styling is guarded behind
-   (hover: hover) and (pointer: fine) (#334 AND-18: an S-Pen/hover-capable touch
-   device flips Chromium's primary-pointer heuristic to hover-capable, which lit
-   every guarded hover as a sticky tap-hover app-wide — pointer:fine keeps mice/
-   trackpads, drops coarse-primary touch devices): touch WebViews — incl.
-   Android >= Chromium 121, which honors scrollbar-width/color but never
-   hovers — keep their native transient overlay indicator instead of a
-   permanently hidden thumb. */
+/* Scroll regions. With a mouse there is a thin thumb that shows only while the pointer is over the region. All
+   of it stands behind hover and a fine pointer: a touch WebView never hovers, so a thumb that waits for hover
+   would stay hidden there; it keeps its native indicator. pointer: fine also leaves out touch devices with a
+   pen that claim to hover. */
 .u-scroll { overflow-y: auto; }
 @media (hover: hover) and (pointer: fine) {
   .u-scroll {
     scrollbar-width: thin;                       /* FF + Chromium 121+ */
     scrollbar-color: transparent transparent;
-    scrollbar-gutter: stable;                    /* reserve the gutter so an appearing scrollbar
-                                                    never reflows content (the comment above always
-                                                    promised this; QR/payments expand used to shift
-                                                    + flicker — Damir). Pointer-only: touch WebViews
-                                                    keep their transient overlay, no reserved gutter. */
+    scrollbar-gutter: stable;                    /* keep the gutter, so that a scrollbar that appears never moves the content */
   }
   .u-scroll:hover, .u-scroll:focus-within {
     scrollbar-color: var(--outline-neutral-02) transparent;
@@ -212,13 +158,10 @@ img, svg { display: block; max-width: 100%; }
   .u-scroll:focus-within::-webkit-scrollbar-thumb { background: var(--outline-neutral-02); }
 }
 
-/* Tinted icon disc (DECISIONS #147/#148) — the row-icon atom shared by the
-   settings family AND chat-info/contact (Damir: one consistent treatment).
-   Hue rides the --disc-* token pairs; error is RESERVED for destructive rows. */
-/* #170: vivid GRADIENT fill + white glyph. The white icon reads on every gradient
-   in BOTH light and dark, so one palette serves both modes. Per-glyph gradient via
-   data-grad (discGrad) so discs don't repeat; data-hue survives as the reserved
-   destructive-red recipe + a fallback for discs that set no data-grad. */
+/* The round icon disc of a row, shared by the settings and the info pages. The error colour is only for
+   destructive rows. */
+/* A gradient with a white glyph, the same in both themes. data-grad picks the gradient, so that neighbours
+   differ; data-hue is the fallback for a disc without it and marks the red of a destructive row. */
 .c-disc {
   flex: none;
   width: 32px;
@@ -227,18 +170,15 @@ img, svg { display: block; max-width: 100%; }
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  /* ★ #1031 (dial M4, #1022): a 15% SHADE under every disc gradient — the white glyph is a non-text graphic
-     (WCAG 1.4.11, 3:1) and on the raw pairs it read 2.31 (sunflower) … 3.29 at the disc's centre; with the
-     shade the floor is 3.16 (computed in the suite). The avatars keep the raw pairs; the discs are icons. */
+  /* The shade under the glyph: on the lighter pairs a white glyph is under 3:1, and with 15 % black it reads
+     3:1 or more on every pair. The avatars use the pairs without it. */
   background: var(--disc-shade), var(--disc-grad, var(--disc-grad-1));
   color: #fff;                                   /* sanctioned: a white glyph on a gradient disc — mode-agnostic by design */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16); /* sanctioned: the disc's glass edge, a white alpha over the gradient in both modes */
 }
-/* ★ #1017: the avatar treatment for the white glyph — the lighter pairs (sunflower, lime, cyan)
-   sit near 2:1 under white, so the glyph carries the avatars' soft shadow (avatar.css #1001). */
-.c-disc > svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }   /* sanctioned: the #1001 avatar initials shadow */
-/* hue -> default gradient (for discs that set only data-hue, e.g. the scan card).
-   ★ #1017: slots follow the avatar palette — 7 blue · 8 violet · 6 cyan · 4 green · 2 sunflower. */
+/* The soft shadow of the avatar initials, for the lighter pairs. */
+.c-disc > svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }   /* sanctioned: the shadow of the avatar initials */
+/* data-hue without data-grad: 7 blue · 8 violet · 6 cyan · 4 green · 2 sunflower. */
 .c-disc[data-hue='primary'] { --disc-grad: var(--disc-grad-7); }
 .c-disc[data-hue='accent']  { --disc-grad: var(--disc-grad-8); }
 .c-disc[data-hue='info']    { --disc-grad: var(--disc-grad-6); }
@@ -260,17 +200,9 @@ img, svg { display: block; max-width: 100%; }
 /* destructive stays RED regardless of the per-glyph gradient (safety) — LAST wins */
 .c-disc[data-hue='error'] { --disc-grad: var(--disc-grad-error); }
 
-/* Interactive-CHROME selectability sweep (iOS-33 extension; Damir 2026-08-07:
-   bottom-nav labels were selectable, chat-row long-press popped the iOS text
-   callout). Nav, rows, topbars, chips and the FAB are controls, not content —
-   suppress selection AND the callout on TOUCH surfaces only (iOS-33 grammar:
-   :root:not([data-desktop]) — desktop has its own block, S20I below). Message TEXT keeps
-   its decided behavior (message-bubble.css iOS-33/41 — menu-copy on mobile);
-   deliberately selectable content (settings dev log / link urls, both explicit
-   -webkit-user-select:text) wins on its own elements — -webkit-user-select
-   inherits, and an explicit `text` on the child overrides this chrome-level
-   `none`. No text INPUT lives inside any listed selector (search fields sit in
-   .c-chats-header / takeover heads, both unlisted) — field selection unharmed. */
+/* Bars, rows, chips and round buttons are controls and not content, so on touch they take no text selection and
+   no callout. Message text has its own rule (message-bubble.css). Text that must be selectable sets
+   `user-select: text` on its own element, which beats an inherited `none`. */
 :root:not([data-desktop]) .c-bottomnav,
 :root:not([data-desktop]) .c-topbar,
 :root:not([data-desktop]) .c-chatlist-item,
@@ -281,40 +213,19 @@ img, svg { display: block; max-width: 100%; }
 :root:not([data-desktop]) .c-chip,
 :root:not([data-desktop]) .fab {
   -webkit-touch-callout: none;
-  -webkit-user-select: none;   /* WebKit honors only the prefixed form (avatar.css precedent) */
+  -webkit-user-select: none;   /* WebKit knows only the prefixed form */
   user-select: none;
 }
-/* #322 (Damir F5 r2: the wallet-hero action LABELS selected on long-press, "and
-   it also works same on other places"): the per-component list above was
-   whack-a-mole — on TOUCH surfaces NOTHING outside real inputs is document
-   content, so suppress at the BODY and re-enable selection only where typing/
-   selection is the point. -webkit-user-select inherits: element-level explicit
-   `text` rules (settings dev log · link urls — settings-app.css:117/230) still
-   win over the inherited none, and iOS-33's message-text policy is unchanged
-   (bubbles were already none on mobile; menu Copy is the copy path). Desktop
-   is the S20I block below (body none, text on fields / message text / addresses). The component list above stays —
-   harmless, and it documents the surfaces that PROMPTED each pass. */
+/* On touch nothing outside a real input is there to be selected, so selection is off at the body and on again
+   for the inputs. An explicit `text` on an element still wins over the inherited value. Desktop has its own
+   block below. The list above is covered by this rule and names the surfaces. */
 :root:not([data-desktop]) body {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-  /* ★★ THE PLATFORM TAP HIGHLIGHT, KILLED ONCE (Damir, device 2026-08-29, F5 rows
-     7.3/7.4): "it lights up native sharp rectangle blue tint which residues still over
-     the contacts, so not handled."
-     The mini-app tile — `.c-app-item__open` — had no kill, so Android painted its own
-     square wash over it and the wash SURVIVED the navigation, sitting over the next
-     screen. `.c-app-item__menu` and `.c-app-item__info` beside it did have one; the
-     actual tap target did not.
-     ★ This is the THIRD instance in one batch: V-14 (#618's chat-info row), V-16 (the
-     explore banner), and now this. Three whack-a-mole misses is the signal that the
-     per-component list is the wrong shape — and #322 made exactly this move, in this
-     block, for user-select, with exactly this reasoning: on a TOUCH surface nothing
-     outside a real input wants the platform's own affordance, because pressable.js
-     paints every press this app has.
-     ⚠ `-webkit-tap-highlight-color` is an INHERITED property, so one declaration here
-     reaches every descendant. Desktop is untouched (the :root guard) and has no tap
-     highlight to begin with. The per-component declarations stay — harmless, and they
-     document which surfaces prompted each pass, exactly as #322's list does. */
+  /* Off once for the whole page: the property is inherited, and pressable.js paints every press. Without it
+     Android draws its own square over an element, which can stay visible over the next page. Desktop has no tap
+     highlight. */
   -webkit-tap-highlight-color: transparent;
 }
 :root:not([data-desktop]) input,
@@ -326,23 +237,10 @@ img, svg { display: block; max-width: 100%; }
   user-select: text;
 }
 
-/* ★ S20I OW-X-SELECT (office walk 2026-10-15, Damir 22:48: "ability to click drag select half
-   screen is annoying, we need to fix it"). The two touch-only blocks above were scoped
-   :root:not([data-desktop]) ON PURPOSE, to keep free drag-select of message text on desktop —
-   which left EVERYTHING selectable there: an accidental click-drag on the rail painted blue
-   blocks over the rail, the section headings, the chat rows and the welcome slides.
-   Same move as #322, for desktop: the app chrome is not document content, so selection is off
-   at the BODY and back on ONLY where selecting is the point — typed fields, the message text
-   (+ a photo / album caption — #46 r3: the sender's own text, not in .c-bubble__text — and a
-   file's name), the FULL addresses and ids (send review, tx sheet incl. the #1041 tx id,
-   member sheet, pending contacts; the address sheet's full value has its own `text` rule in
-   wallet-receive.css) and a mini app's URL (an inherited `none` loses to an element's own
-   `text`, so the explicit `text` rules already in settings-app.css / wallet-receive.css keep
-   working unchanged). #46 r1 M1 / r2 M1: NOT the middle-truncated address displays (chat
-   info, the Account header, the declined list, the sheet's folded "8 … 8") — a drag-copied
-   "425Hqz…XyZ12" is not an address; their Copy / QR buttons are the copy path (#1012).
-   Not on mobile (the blocks above own it). No -webkit-user-drag change: dragging a chat photo
-   out of the window stays possible. */
+/* On desktop, too, the chrome is not content: a careless drag would select half the window. Selection is off at
+   the body and on where it is useful: inputs, message text and captions, file names, full addresses and ids,
+   the address of a mini app. Not on a shortened address ("425Hqz…XyZ12"): copied by hand it is not an address,
+   and Copy is beside it. An explicit `text` on an element still wins. */
 :root[data-desktop] body {
   -webkit-user-select: none;
   user-select: none;
@@ -363,115 +261,33 @@ img, svg { display: block; max-width: 100%; }
   -webkit-user-select: text;
   user-select: text;
 }
-/* W9-④ (chat-select.css) must still win DURING a desktop row drag: the re-enabled message text
-   above outranks its plain `[data-dragselect] *`, so restate it at equal specificity, later. */
+/* While rows are selected by dragging, the message text must not be selected: the same weight as the rule
+   above, and later. The plain rule in chat-select.css would lose to it. */
 :root[data-desktop] [data-dragselect],
 :root[data-desktop] [data-dragselect] * {
   -webkit-user-select: none;
   user-select: none;
 }
 
-/* ——— PRESS FEEDBACK (#343) — one rule set for every pressable surface —————————
- * Driven by src/components/pressable.js, which sets data-pressed on pointerdown
- * and clears it the moment the gesture becomes a scroll. Read that file's header
- * for why this is not `:active`.
- *
- * Two grammars, because a list row and a button are different objects:
- *   row     — background tint only. A list row that scales reads as a mistake;
- *             iOS and Android both tint rows and neither moves them.
- *   control — tint plus a small scale, so the press reads as a physical push.
- *
- * Timings: INSTANT in, ~200 ms out (the exact out-duration is the component's own —
- * see the release note below). In must be faster than out: the response has to feel
- * immediate, the release can relax. The first cut ramped in over 90 ms and Damir read
- * it as a late snap, which is why "in" is now no transition at all.
- *
- * NOT guarded by @media (hover: hover): unlike :hover (#43), a press is exactly
- * what a touch device does, and it is also correct for a mouse.
- * `background-color` is animated, not `background`, so a gradient surface
- * (bubbles, hero) is never re-rasterised by a press. */
-/* ★ SPECIFICITY, and why the `html:root` prefix is not decoration (#343 device fix).
-   base.css loads BEFORE every component stylesheet, and `.c-chatlist-item` sets
-   `background: transparent` at (0,1,0). A plain `[data-pressed]` rule is also
-   (0,1,0), so it lost on source order and the press tint never painted — Damir on
-   Android: "no feedback effect when tapping on chat row". The strongest competing
-   component selectors are `.c-chatlist-item[aria-current]` and `:active`, both
-   (0,2,0). `html:root …` is (0,2,1), which beats them from anywhere in the cascade.
-   Do not simplify this prefix away. */
-/* ★ INSTANT ON, FADE OUT — the native grammar (device fix). The first cut ramped the
-   tint IN over 90 ms, which Damir read as "abrupt with delay": a ramp that short is too
-   fast to be seen as motion and too slow to be seen as a response, so it lands as a
-   late snap. iOS list rows and Android touch highlights both appear IMMEDIATELY and
-   FADE on release. `transition: none` does exactly that, and the release fade comes
-   from the rules below, which apply when the attribute is removed.
-   ★ ORDER MATTERS — #346 review MAJOR-1. `html:root [data-pressed]` and
-   `html:root .c-contacts__row` are BOTH (0,2,1), so whichever is declared LAST wins.
-   The instant-on rule used to sit here, above the release rules, and therefore LOST:
-   the FAB, the contacts picker, the apps tab, the recents strip and the wallet-receive
-   picker all ramped their tint in over 200 ms while the chat rows beside them snapped —
-   two press grammars in one flow, on the "start a chat" path. It is now declared AFTER
-   the release rules. Do not move it back up. */
-/* ★ A5 / W4b (#348, Damir): a ROW fills from the CENTRE OUTWARD instead of
-   flashing a flat tint. The flat tint read as a flicker — it arrived and left with
-   no direction; a fill that grows out of the middle reads as the row acknowledging
-   the touch, and it buys the same perceived latency with less startle.
-
-   ★★ COMPOSITOR REWRITE (5c-ii, the 2026-08-24 handoff; Damir on the Galaxy: "it
-   always fills halfway, stops for a brief moment, and fills to the end"). The old
-   build animated `background-size`, which is NOT a compositor property — it
-   repaints on the MAIN THREAD every frame, so any main-thread stall (the decrypt
-   retry loop, a chain scan) froze the sweep mid-way and it resumed when the thread
-   freed up. Exactly his words. The fill is now a ::before LAYER animated with
-   `transform: scaleX()` and `opacity` — both compositor properties, immune to
-   main-thread stalls. The precedent was already in this file:
-   [data-pressed="control"] uses transform: scale(0.97).
-
-   HOW: each row family carries a ::before at inset:0, z-index:-1, inside its own
-   stacking context (`isolation: isolate`), so the layer paints ABOVE the row's own
-   background (idle, hover wash, pinned wash, selected tonal) and BELOW every child.
-   scaleX(0) → scaleX(1) is the same centre-out geometry the background-size sweep
-   drew. Because the fill is an overlay rather than the row's own background, the
-   whole D-16 "landing colour" rule family (hover landing, pinned landing, selected
-   landing) is GONE: the fade reveals whatever the row paints underneath, which is
-   the landing, definitionally.
-
-   WHY THE OLD BUILD REJECTED A PSEUDO-ELEMENT, AND WHY THAT NO LONGER HOLDS: the
-   objection was "the pressed tokens are OPAQUE, so an overlay would cover the
-   row's own text" — true for an overlay ABOVE content. z-index:-1 inside an
-   isolated context sits above the background and below ALL content, so it can
-   hide nothing. The isolation is scoped to the row; the row's own z-index against
-   siblings (the #268 [data-dt-ctx-source] lift, swipe machinery) is untouched.
-
-   ★ 5c-iii (Damir): the fill colour is NEUTRAL — --surface-press-row, defined in
-   tokens.css against the neutral ramp per his dial ("one level above the idle row
-   colour token"), with the measured contrast arithmetic recorded there. A SELECTED
-   row still presses one step deeper in its OWN tonal family (I-8/#348 stands:
-   tonal-pressed over tonal-default). Under a fine pointer the fill steps one more
-   level (--surface-press-row-hover) so it stays visible over the hover wash it
-   would otherwise exactly match.
-
-   ★ WHERE THE REST STATE LIVES: HERE, centrally, for every family — the old
-   per-component placement existed because `background: transparent` (a shorthand)
-   reset the fill image across a specificity boundary. The pseudo layer shares no
-   property with the row's background, so there is nothing to fight over, and one
-   file now holds the whole mechanism (the cascade-pin lesson, #515).
-   New row family in PRESSABLE_ROW? Add its selector to BOTH lists below.
-   (⚠ not a 1:1 mirror by design — PRESSABLE_ROW excludes `--static` settings rows
-   from the JS mechanism, while the lists here include bare .c-settings__row: a
-   static row gets an inert, never-painted layer, which is harmless, and a
-   :not() in these grouped selectors would buy nothing but specificity noise.)
-
-   ⚠ THE :active MIRRORS ARE REMOVED (they carried the same background-size fill in
-   each component file). On iOS WebKit :active applies on touchstart and does NOT
-   cancel on scroll — the exact scroll-trail 5c-i removes — and every shell that
-   renders these rows attaches pressable.js, which owns the press lifecycle
-   including the 5c-i paint delay. A CSS mirror that bypasses the delay would
-   re-open the defect on one platform. */
+/* Press feedback, one set of rules for every pressable surface. pressable.js sets data-pressed on pointerdown
+   and removes it when the gesture becomes a scroll; :active cannot do that. A row gets a tint only, a control
+   also a small scale. A press starts at once and leaves slowly. Not behind a hover query, because touch presses
+   too. Only background-color is animated, so a gradient is never drawn again by a press. */
+/* The `html:root` prefix is needed. This file loads before every component sheet, so a plain [data-pressed]
+   rule would lose to `.c-chatlist-item` (same weight, later) and to its [aria-current] and :active forms. With
+   the prefix the weight is (0,2,1), which beats them. */
+/* A press appears at once and fades when it ends. The rule that switches the transition off must stand after
+   the release rules below: both have the weight (0,2,1), and the later one wins. */
+/* A pressed row fills from its centre to both sides. The fill is a ::before with z-index -1 inside the row's
+   own stacking context: above the background of the row, below its content. Only transform and opacity are
+   animated, because the compositor runs them even while the main thread is busy; background-size would freeze
+   halfway. A row family of PRESSABLE_ROW (pressable.js) must stand in both lists below. No :active twin in a
+   component: on iOS it stays on during a scroll. */
 html:root .c-chatlist-item, html:root .c-txlist-item,
 html:root .c-contacts__row, html:root .c-settings__row,
 html:root .c-app-item__open, html:root .c-apps-recents__item,
 html:root .c-wallet-receive__contact, html:root .c-settings-dl__open,
-html:root .c-contact-row {                                     /* ★ W-j: the shared money-picker row */
+html:root .c-contact-row {                                     /* the contact row of the money pages */
   position: relative;
   isolation: isolate;
 }
@@ -490,17 +306,12 @@ html:root .c-contact-row::before {
   transform: scaleX(0);
   transform-origin: 50% 50%;
   opacity: 0;
-  /* Rest is also the CANCEL state. D-16 (#351): "an instant-ish disappearance is
-     correct" for cancels — transform has NO transition here, so the sweep vanishes
-     the moment the press is cancelled (no reverse sweep); the opacity leg only
-     tidies sub-frame remnants. The old 220ms retract lived on each component's
-     background-size transition; those legs are deleted with the mirrors. */
+  /* Rest is also the state after a cancelled press: transform has no transition here, so the fill vanishes at
+     once and never runs backwards. The opacity only hides the last remains. */
   transition: opacity var(--duration-100) var(--easing-standard, ease-out);
 }
-/* The release transition for the three families that declare no transition of
-   their own (#346: transition is a shorthand and never merges — components that
-   declare one carry their own). background-color only now: the sweep no longer
-   animates row background properties. */
+/* The release transition for the families that declare none of their own. `transition` is a shorthand and never
+   merges, so a component that declares one carries its own. */
 html:root .c-contacts__row, html:root .c-apps-recents__item,
 html:root .c-wallet-receive__contact, html:root .c-contact-row {
   transition: background-color 200ms var(--easing-standard, ease-out);
@@ -509,23 +320,17 @@ html:root .fab {
   transition: background-color 200ms var(--easing-standard, ease-out),
               transform 200ms var(--easing-standard, ease-out);
 }
-/* INSTANT ON for the element itself — controls tint with no ramp (#343 device fix:
-   a 90ms ramp read as a late snap). Rows are untouched by this rule in practice:
-   their motion lives on the ::before, and `transition` on the element does not
-   reach its pseudo. */
+/* A control gets its tint with no ramp: a short ramp looks like a late jump. The fill of a row is on its
+   ::before, which this rule does not reach. */
 html:root [data-pressed] { transition: none; }
 html:root [data-pressed="control"] {
   transform: scale(0.97);
 }
 
-/* ——— THE PRESSED SWEEP (rows) ————————————————————————————————————————————
-   opacity snaps to 1 (instant-on grammar — only transform is listed in the
-   transition), then scaleX sweeps 0 → 1 over --duration-300 (I-8: 300ms, "a press
-   that ARRIVES rather than snaps"; reduced motion zeroes the token → flat tint).
-   .c-app-item: the WRAPPER carries the attribute, the __open CHILD carries the
-   layer — same split as before (#348 r3). */
-/* ★ #1060: the touched row's layer is promoted at CONTACT (pressable.js data-pressarm), so
-   the sweep starts on a ready compositor layer instead of creating one in its first frames. */
+/* The fill of a pressed row: visible at once, then it grows to full width over --duration-300 (0 under reduced
+   motion: a flat tint). For an app row the wrapper carries the attribute and its __open child the fill. */
+/* The layer of a touched row is prepared at contact (data-pressarm, pressable.js), so that the first frames of
+   the fill are smooth. */
 html:root [data-pressarm]::before,
 html:root .c-app-item[data-pressarm] .c-app-item__open::before {
   will-change: transform, opacity;
@@ -536,9 +341,8 @@ html:root .c-app-item[data-pressed="row"] .c-app-item__open::before {
   transform: scaleX(1);
   transition: transform var(--duration-300) var(--easing-decelerate, ease-out);
 }
-/* A SELECTED row presses in its own tonal family (I-8/#348) — one step deeper
-   than the tonal-default it already paints. [aria-current] lives on the row, or
-   on __open for the apps family (N24). */
+/* A selected row presses one step deeper in its own tone. [aria-current] stands on the row, or on __open in the
+   apps list. */
 html:root [data-pressed="row"][aria-current]::before,
 html:root .c-app-item[data-pressed="row"] .c-app-item__open[aria-current]::before {
   background: var(--surface-action-tonal-pressed);
@@ -553,20 +357,10 @@ html:root .c-app-item[data-pressed="row"] .c-app-item__open[aria-current]::befor
   }
 }
 
-/* ★ D-16 (#351): THE RELEASE AFTERLIFE — the fill COMPLETES, then FADES IN PLACE.
-   pressable.js keeps data-pressed alive until --duration-300 has elapsed since the
-   sweep began (the completion floor), so the sweep always reaches 100% — a 60ms
-   click no longer freezes it at 65%. Then release is a FADE, never the reverse
-   sweep. With the layer, the fade is just `opacity` on the same pseudo — the
-   "hold" frame pins transform at scaleX(1) with transitions off, "out" fades the
-   opacity at --duration-200. transform stays pinned in BOTH states, so removing
-   the attributes afterwards snaps the (already invisible) layer back to scaleX(0)
-   with no reverse sweep — the base rule carries no transform transition.
-   No landing rules: the row's own paint (hover wash under a stationary mouse,
-   pinned wash, selected tonal-default) is already underneath and simply shows
-   through as the layer fades. That deletes the B-5 hover-landing, N56
-   pinned-landing and [aria-current] landing rules in one move — with their
-   defect class (a landing rule per row family, each one forgettable). */
+/* After a press the fill is completed first and then fades where it is. pressable.js holds the state until the
+   fill has had its full time, so a quick click does not freeze it halfway. "hold" pins the full width, "out"
+   fades. transform stays pinned in both, so that nothing runs backwards when the attributes go. The row's own
+   paint is already below and shows through. */
 html:root [data-pressfade="hold"]::before,
 html:root .c-app-item[data-pressfade="hold"] .c-app-item__open::before {
   transition: none;
@@ -595,10 +389,7 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
 
 @media (prefers-reduced-motion: reduce) {
   html:root [data-pressed="control"] { transform: none; }
-  /* r2 P-MINOR-3: with every duration token at 0ms the press is ONLY the colour —
-     no sweep to carry perceptibility — so the flat tint steps to the 10% wash.
-     (The pre-5c fill was an opaque tonal here; 5% alone was a downgrade for
-     exactly the users who asked for less motion.) */
+  /* Without motion a press is only a change of colour, so it takes the stronger wash. */
   html:root [data-pressed="row"]::before,
   html:root .c-app-item[data-pressed="row"] .c-app-item__open::before {
     background: var(--surface-press-row-hover);
@@ -611,37 +402,27 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
   html:root .c-settings__row, html:root .c-app-item, html:root .c-app-item__open,
   html:root .c-apps-recents__item,
   html:root .c-wallet-receive__contact,
-  html:root .c-contact-row, /* ★ W-j: the shared money-picker row */
-  html:root .c-settings-dl__open, /* D-16 r4: every press family — a pin derives membership */
+  html:root .c-contact-row, /* the contact row of the money pages */
+  html:root .c-settings-dl__open, /* every family of rows with a press must stand in this list */
   html:root .c-button, html:root .c-chip,
   html:root .c-bottomnav__item, html:root .fab {
     transition: none;
   }
 }
 
-/* ★★ THE WALLET MONEY CTA — ONE rule, because two homes is how these drifted.
-   Damir on device: Send's "Review" and Receive's "Send request" are one tap apart
-   since L1 and did not match — 56 against 44, and neither stuck. Both takeovers
-   scroll, and on a phone with the keyboard up a CTA that scrolls away is the one
-   control people hunt for. Lives here rather than in either component stylesheet
-   because both surfaces must be able to link it and neither owns the other. */
+/* The bar with the main button of the money pages (send, request). One rule for both, so that they cannot
+   differ. It is sticky, because with the keyboard open the page scrolls and the button must stay in reach. */
 .c-money-cta {
   position: sticky;
   bottom: 0;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  /* ⚠ NO negative margins. The two takeovers pad differently — the wallet body carries
-     the 16px inset and zeroes the component root, contact-details pads the root — so a
-     bleed offset that is right on one is doubled on the other. The bar sits inside the
-     content column; that is the same on every host. */
-  /* ★ Session J (Damir: "not sticky to bottom … air below it"): `auto` — in the flex
-     COLUMN both money components are, an auto top margin pushes the bar to the END of
-     the column; where the host stretches that column to the scrollport (home.html /
-     contact_details.html takeovers) the bar rides the bottom edge even when the form is
-     too short to scroll, and in a host that does not (the chat attach-Pay compose) the
-     column is content-height and `auto` resolves to 0, the old 8 lost to the column's
-     own gap. Reversal = var(--spacing-8). */
+  /* No negative margin: the pages pad their content in different ways, so an offset that is right on one is
+     wrong on the other. */
+  /* `auto` pushes the bar to the end of the column: where the page stretches the column, the bar sits at the
+     bottom edge even if the form is short. Where it does not (paying from a chat), the column is as high as its
+     content and `auto` is 0. */
   margin-block-start: auto;
   padding-block: var(--spacing-12);
   padding-block-end: calc(var(--spacing-12) + var(--safe-bottom, 0px));
@@ -649,10 +430,8 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
   border-block-start: var(--outline-width-1) solid var(--outline-neutral-01);
 }
 
-/* ★ #1005 (D-05): a file name that shortens keeps its extension — the stem ellipsizes,
-   the tail (last 4 of the stem + the extension) never shrinks. The HOST keeps its own
-   `overflow: hidden; white-space: nowrap` (c-fbubble__name, c-settings-dl__name); this makes
-   it a flex row so only the stem gives way. fillFileName() (typed-bubbles.js) builds it. */
+/* A file name that is cut keeps its end: the first part gets the dots, the last four letters and the extension
+   never shrink. The host clips and does not wrap; fillFileName() in typed-bubbles.js builds the parts. */
 .c-fname { display: flex; min-width: 0; }
 .c-fname__stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-fname__tail { flex: none; white-space: nowrap; }

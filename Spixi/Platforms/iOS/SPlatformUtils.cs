@@ -75,13 +75,13 @@ namespace Spixi
             }
         }
 
-        /* ★ #1074 (call premium): the call-control CAPS this platform can back. CallPage
-         * pushes them to the call shell (setCallCaps) — a control renders only when its
-         * verb does something here (no dead buttons, #256/#264).
-         *   callRings        — a local ring sound exists, so "Silence" means something.
-         *   callSpeakerRoute — setSpeakerphone below really switches the output. */
+        /* What this platform can do for the buttons of a call. CallPage gives it to the call page (setCallCaps): a button shows only when it does
+         * something here.
+         *   callRings        — there is a local ringtone, so "Silence" has a meaning.
+         *   callSpeakerRoute — setSpeakerphone below really changes the output. */
         public const bool callRings = true;
-        /* ⚠ DEVICE-GATED (#215): see the Android twin — Debug/dev carries it for the walk. */
+        /* Developer builds only: the change of the output is not tested on enough phones yet. A release build hides the button until this is true
+         * there too. */
 #if SPIXI_DEV_COEXIST
         public const bool callSpeakerRoute = true;
 #else
@@ -96,12 +96,9 @@ namespace Spixi
         {
             try
             {
-                /* ★★ B9 (office walk #1084, C.10: "Speaker does not switch on iOS"). The call session is
-                 * PlayAndRecord with MixWithOthers (the recorder + player set it), and a MIXABLE session
-                 * does not own the route — the port override alone came back without an error and the
-                 * sound stayed on the receiver. The speaker is now asked for in the CATEGORY too
-                 * (DefaultToSpeaker, same PlayAndRecord + the recorder's options), then the override,
-                 * and the answer is the ROUTE the system actually chose — logged, so the walk reads it. */
+                /* The session of a call is PlayAndRecord with MixWithOthers. A session that mixes does not own the output: the override alone gives
+                 * no error, and the sound stays on the ear speaker. So the loudspeaker is asked for in the CATEGORY too (DefaultToSpeaker, the other
+                 * options stay), then with the override. The log line has the output that the system chose. */
                 var session = AVFoundation.AVAudioSession.SharedInstance();
                 var opts = AVFoundation.AVAudioSessionCategoryOptions.InterruptSpokenAudioAndMixWithOthers;
                 if (on)
@@ -123,9 +120,8 @@ namespace Spixi
                 }
                 catch (Exception) { }
                 IXICore.Meta.Logging.info("[SPEAKER] ios want=" + (on ? "on" : "off") + " category=" + (catErr == null ? "ok" : "err") + " override=" + (err == null ? "ok" : "err") + " route=" + port);
-                /* #46 r1 m1: the route change can land a moment AFTER the override returns, so the route read
-                 * here is a LOG for the walk, never the answer — a lagging "Receiver" must not report a refusal
-                 * while the category and override are already applied (the UI would say off, the sound on). */
+                /* The output can change a moment AFTER the override returns: the output that is read here is for the log only and is never the
+                 * answer. An old value would tell the page "off" while the loudspeaker is on. */
                 return err == null;
             }
             catch (Exception e)
@@ -199,16 +195,9 @@ namespace Spixi
         }
 
 
-        /* ★ SND (2026-08-21): a one-shot effect. Held in a list rather than a single
-         * field because two effects can overlap (a message arriving while a payment
-         * sound plays) and a single field would cut the first one off mid-play — and,
-         * worse, drop the only managed reference to a player that is still sounding.
-         * Entries are reaped on the next call.
-         *
-         * A MISSING ASSET IS THE EXPECTED STATE TODAY (no effect files ship yet), so the
-         * File.Exists probe keeps the miss silent and cheap: AVAudioPlayer.FromUrl
-         * returns null for a file that is not there, and the `!` on the existing call
-         * sites above would turn that into a NullReferenceException. */
+        /* The effects that sound now. A list and not one field: two effects can overlap (a message that comes while another one is sent), and a
+         * player without a reference can be taken by the garbage collector in the middle of its sound. Finished ones are taken out at the next call.
+         * A missing file is reported one time (missingEffects): AVAudioPlayer.FromUrl gives null for it. */
         private static readonly System.Collections.Generic.List<AVAudioPlayer> effectPlayers = new();
         private static readonly System.Collections.Generic.HashSet<string> missingEffects = new();
         private static bool isMissingEffect(string filePath)
@@ -226,12 +215,12 @@ namespace Spixi
             {
                 if (isMissingEffect(filePath))
                 {
-                    return;   // ⚠ AUDIT MINOR-5: memoised — the miss is the expected state today
+                    return;   // see missingEffects
                 }
                 string full = Path.Combine(getAssetsPath(), filePath);
                 if (!File.Exists(full))
                 {
-                    // ⚠ AUDIT MINOR: observable once per asset — see the Windows note.
+                    // One line for each file.
                     if (!isMissingEffect(filePath))
                     {
                         Console.WriteLine("playEffect(" + filePath + ") skipped: asset not found");
@@ -267,9 +256,8 @@ namespace Spixi
             }
         }
 
-        // ★ N73 (#391): the parameter exists for signature parity with Android, which is
-        // the only platform that paints a system-bar strip of its own. No-op here.
-        public static void setEdgeToEdge(string surfaceColor = null, string topColor = null)   // ★ AND-7d (#409): signature parity; still a no-op here
+        // Only Android paints behind the system bars: nothing to do here. The parameters are there so that the shared code compiles.
+        public static void setEdgeToEdge(string surfaceColor = null, string topColor = null)
         {
 
         }

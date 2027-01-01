@@ -3,7 +3,8 @@
  *   c1 in      — data of an app protocol goes to SAgentWork.receive first, at one place, with the contact that Core found and the member of a group;
  *                the parse has one caller, behind the user's yes; nothing in the file opens a page, pays, names, stores a message or makes a thread.
  *   c2 out     — "mode" and "stop" are the only words to an agent, by one function; the open, the choice and the tap are their only callers.
- *   c3 hold    — each place that sends a new message of the user from the chat page asks SAgentWork.hold first.
+ *   c3 hold    — each place that sends a new message of the user from the chat page asks SAgentWork.hold first, and the message that declines a call,
+ *                behind the end of the call.
  *   c4 left    — what waited goes out behind the start of the stream; the file goes with "Clear chat", the contact and the wipe.
  *   c5 page    — setAgentWork on a change only, reset with each document, asked at the tick and at a switch of the thread; the row asks before "typing".
  *   c6 switch  — one, read once; receive, hold and the state ask it; the nineteenth Developer row.
@@ -43,8 +44,10 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     tap: PW.includes('if (n != selectedChannel) Logging.warn("ixian:agentstop refused"); else SAgentWork.stop(friend, n,') && where(/SAgentWork\.stop\(/) === 'SingleChatPage.Work.cs' && PG.includes('else if (onWorkVerb(current_url)) { }'),
   });
 
+  const VO = body(rd('Spixi/VoIP/VoIPManager.cs'), 'public static bool rejectCallWithMessage(');
   const sends = [...PG.matchAll(/(.{0,90})(?:CoreStreamProcessor\.sendChatMessage\(friend, |StreamProcessor\.sendSpixiMessage\(friend, spixi_message, null, (?!null))/g)].map((m) => /if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm)\.id\)\) $/.test(m[1]));
-  row('c3', 'a new message of the user waits while its thread stops', { all: sends.length === 4 && sends.every(Boolean), four: where(/SAgentWork\.hold\(/) === Array(4).fill('SingleChatPage.xaml.cs').join() });
+  row('c3', 'a new message of the user waits while its thread stops', { all: sends.length === 4 && sends.every(Boolean), five: where(/SAgentWork\.hold\(/) === Array(4).fill('SingleChatPage.xaml.cs').join() + ',VoIPManager.cs',
+    decline: VO.includes('Friend? friend = currentCallContact; rejectCall(session_id); if (friend == null || hasSession(session_id)) { return false; }') && VO.includes('if (!SAgentWork.hold(friend, spixi_message, fm.id)) CoreStreamProcessor.sendChatMessage(friend, fm, 0);') });
 
   row('c4', 'what waits is not lost', {
     start: NODE.includes('streamProcessor.start(); SAgentWork.sendLeft();') && where(/SAgentWork\.sendLeft\(/) === 'Node.cs',
@@ -70,7 +73,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
 
   const NEW = /\/(?:SAgentWork|AgentWorkRules|SingleChatPage\.(?:Work|Threads)|SThreads|SAgentChat)\.cs$/, hooked = files.filter((f) => /SAgentWork|AgentWorkFlags|onWorkVerb|pushWork|workPushed/.test(raw(f)) && !NEW.test(f));
   const left = hooked.filter((f) => /SAgentWork|AgentWork|onWorkVerb|pushWork|workPushed/.test(agentBack(raw(f))));
-  row('c7', 'the undo of the older pins takes every hook out: ' + JSON.stringify(left), { read: hooked.length === 7, left: left.length === 0 });
+  row('c7', 'the undo of the older pins takes every hook out: ' + JSON.stringify(left), { read: hooked.length === 8, left: left.length === 0 });
 
   const logs = [...(WK + ' ' + PW).matchAll(/Logging\.\w+\((.*?)\);/g)].map((m) => m[1]), whats = [...WK.matchAll(/\bdone\((?!string what)(.{0,30})/g)].map((m) => m[1]);
   row('c8', 'a log line holds fixed words and the type of an exception', { some: logs.join('|') === '"agent work: could not " + what + " (" + e.GetType().Name + ")"|flagsLine(On)|"ixian:agentstop refused"', plain: whats.length === 7 && whats.every((x) => /^"[a-z ]+", \(\) =>/.test(x)), silent: !take.includes('Logging.') && !RU.includes('Logging.') });

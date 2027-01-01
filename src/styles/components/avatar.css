@@ -1,26 +1,12 @@
-/* c-avatar — photo or deterministic gradient placeholder (DECISIONS.md #34, #364).
-   N1 rework (supersedes #37): JS stamps the anchor INDEX (data-hue 0..11);
-   the 12 gradients below are hand-tuned per anchor and serve BOTH themes
-   (the c-disc #170 grammar — vivid fill + white ink, mode-agnostic).
-   ★ #1001: the #364 floor is RELAXED FOR AVATARS ONLY (Damir): white initials sit at
-   ≈ 2.3–3.3:1 on these pairs (Telegram's own: 1.7–3.1). A soft text-shadow carries the
-   small sizes and the sunflower anchor instead. Every OTHER white-on-colour surface keeps
-   the 4.5:1 floor.
+/* c-avatar: a photo, or a gradient with the initials. avatar.js writes the index of the colour (data-hue 0 to
+   11), and one pair of colours serves both themes. White initials read only about 2.3 to 3.3:1 on these pairs;
+   that is accepted here because the name stands beside the avatar, and a soft shadow helps the small sizes.
+   `.c-idhue` gives the same colours to other elements, so that one person has one colour everywhere. */
 
-   ★ #591: the same 12 anchors are now reusable OFF an avatar, via `.c-idhue`. The
-   contact-details cover is a person's identity colour behind their photo, and it must
-   be the SAME colour their gradient avatar would have been — two sources for one
-   identity is how they drift apart. Each selector gains one alternative; the values are
-   untouched, and `.c-disc[data-hue]` cannot collide because its hues are NAMES
-   ('accent', 'info', …) and these are indices. */
-
-/* sanctioned-block: IDENTITY HUES ARE DATA, not a theme role — the index is hashed from the
-   address (identityIndex) and the twelve anchors are the palette itself; a token per stop
-   would be twelve names for twelve numbers nobody else reads. One pair serves both themes (#1001). */
-/* ★★ #1001 (D-10, Damir 2026-09-28): the TELEGRAM-CLOSE palette — one palette for BOTH
-   themes, stop 1 = top, stop 2 = bottom (180°). The index → family mapping is unchanged
-   (identityIndex), so every contact keeps its colour FAMILY. Supersedes the #364 hsl()
-   recipe and Session I's three re-tuned anchors (1/2/3). Reversal values: git history. */
+/* sanctioned-block: the colours of a person are data and not a role of the theme: the index comes from the
+   address (identityIndex), and these twelve pairs are the palette. */
+/* The first colour is the top, the second the bottom. Do not change the order: the index of each contact would
+   then give another colour. */
 .c-avatar[data-hue="0"], .c-idhue[data-hue="0"]  { --av-c1: #FC797D; --av-c2: #D95029; } /* red */
 .c-avatar[data-hue="1"], .c-idhue[data-hue="1"]  { --av-c1: #F78445; --av-c2: #CB6300; } /* orange */
 .c-avatar[data-hue="2"], .c-idhue[data-hue="2"]  { --av-c1: #E6B816; --av-c2: #DC8400; } /* sunflower */
@@ -41,15 +27,11 @@
   justify-content: center;
   flex: none;
   border-radius: var(--radius-full);
-  /* B5 (#231): container border DROPPED — gradient placeholders go borderless
-     (Telegram-class, lighter list rhythm); the hairline moves to the PHOTO img
-     only (below) so a light photo still separates from a light surface. Outer
-     size unchanged (border-box) → photo and gradient variants render the same
-     footprint + identical circular mask. */
-  /* N1 (#364): white ink in BOTH themes — the anchor gradients are dark enough
-     everywhere (≥ 4.5:1 computed). Literal #fff on purpose, exactly like
-     c-disc (base.css): a theme-flipping token here re-breaks dark mode. */
-  color: #fff; /* sanctioned: initials/glyph over the gradient — mode-agnostic white (N1), c-disc precedent */
+  /* A gradient has no border. The hairline is only on the photo (below), so that a light photo stands off a
+     light surface. The outer size is the same for both. */
+  /* White in both themes: the gradient does not change with the theme, so the ink must not either. A literal on
+     purpose. */
+  color: #fff; /* sanctioned: white initials on a gradient that is the same in both themes */
   overflow: visible;
 }
 
@@ -57,10 +39,8 @@
    Initials scale ≈ 0.38 × avatar size. */
 .c-avatar[data-size="24"] { width: var(--size-avatar-24); height: var(--size-avatar-24); }
 .c-avatar[data-size="24"] .c-avatar__initials { font-size: 9px; }
-/* ★ Session K (walk J2 T1, the group-sender avatar at --bubble-avatar-size): the three
-   sheet sizes get their initials step — the 0.375 ratio the 48 → 18 pair set. 28 / 32 / 36
-   are sized inline by createAvatar (no --size-avatar token for them, by design: the bubble
-   token is the one home). */
+/* The initials at the sizes of the avatar beside a group message: 0.375 of the disc, as at every size. 28 and
+   36 have no size token; createAvatar sizes them inline. */
 .c-avatar[data-size="28"] .c-avatar__initials { font-size: 11px; }
 .c-avatar[data-size="32"] { width: var(--size-avatar-32); height: var(--size-avatar-32); }
 .c-avatar[data-size="32"] .c-avatar__initials { font-size: 12px; }
@@ -69,33 +49,24 @@
 .c-avatar[data-size="40"] .c-avatar__initials { font-size: 15px; }
 .c-avatar[data-size="48"] { width: var(--size-avatar-48); height: var(--size-avatar-48); }
 .c-avatar[data-size="48"] .c-avatar__initials { font-size: 18px; }
-/* W2 (#302): 64 = the chat-info HERO. It has rendered at that size since #142 but
-   had no rule here at all, so it fell through to avatar.js's inline width/height
-   fallback and its initials kept the base font-size instead of the 0.38× scale.
-   Sizing stays inline — no --size-avatar-64 token exists yet (flag at the next
-   Figma mirror); this pins the initials scale and the hero-scale presence dot. */
+/* 64 has no size token (createAvatar sizes it inline); its initials and its dot are set here. */
 .c-avatar[data-size="64"] .c-avatar__initials { font-size: 24px; }
 .c-avatar[data-size="64"] .c-avatar__dot { width: 16px; height: 16px; }
-/* ★ Session I (sheet 2b = D): the HEROES had no initials rule at all — chat info, contact
-   details and Account render at 80, the launch avatar at 96, and every one of them fell
-   through to the base font-size, so a hero disc carried a list-sized letter. That was
-   a visible part of "our avatars seem a bit off". 0.375× (the 48 → 18 ratio). */
+/* The large avatars at the head of a page (80) and in the launch (96): the initials at 0.375 of the disc. */
 .c-avatar[data-size="80"] .c-avatar__initials { font-size: 30px; }
 .c-avatar[data-size="80"] .c-avatar__dot { width: 18px; height: 18px; }
 .c-avatar[data-size="96"] .c-avatar__initials { font-size: 36px; }
 .c-avatar[data-size="96"] .c-avatar__dot { width: 20px; height: 20px; }
 
 .c-avatar[data-placeholder] {
-  /* ★ #1001: a plain two-stop vertical gradient — the Session I specular veil (a 22% white
-     radial at the top-left) is REMOVED; the new pairs carry their own depth top → bottom.
-     Fallbacks = anchor 7 (blue): a stale bundle that never stamps data-hue still paints a
-     legible gradient instead of a transparent disc. */
+  /* A plain gradient from top to bottom. The fallback is the blue pair, so that an avatar without data-hue is
+     never transparent. */
   /* sanctioned-block: the two hex fallbacks are hue 7's anchors for a row that carries no
      data-hue — the palette's own value, never a theme role. */
   background-image: linear-gradient(180deg, var(--av-c1, #2CB1FF), var(--av-c2, #3480EC));
 }
-/* ★ #1001: the relaxed floor's compensation — a soft shadow under the initials at the three
-   small sizes, and at EVERY size for the lightest anchor (2, sunflower). */
+/* The shadow that helps the white initials: at the three small sizes, and at every size on the lightest pair
+   (2, sunflower). */
 /* sanctioned-block: a black-alpha text shadow is a legibility aid over DATA colours, mode-agnostic. */
 .c-avatar[data-size="24"] .c-avatar__initials,
 .c-avatar[data-size="28"] .c-avatar__initials,
@@ -106,7 +77,7 @@
   width: 100%;
   height: 100%;
   border-radius: var(--radius-full);
-  border: var(--outline-width-1) solid var(--outline-neutral-02); /* B5 (#231): photos-only hairline */
+  border: var(--outline-width-1) solid var(--outline-neutral-02); /* the hairline is for photos only */
   object-fit: cover;
 }
 
@@ -120,26 +91,22 @@
 
 .c-avatar__dot {
   position: absolute;
-  inset-inline-end: 0; /* RTL-logical (audit) */
+  inset-inline-end: 0; /* logical, so it is right in both text directions */
   inset-block-end: 0;
   width: 12px;  /* sanctioned: dot scale is avatar-relative, not a size token */
   height: 12px;
   border-radius: var(--radius-full);
   background: var(--surface-presence-online);
-  /* ring = surface-screen: shows a mismatched halo on hover/selected row surfaces —
-     known + accepted for now; proper fix needs a design decision (audit LOW) */
+  /* The ring has the colour of the screen, so on a hovered or selected row it shows as a pale halo. Known and
+     accepted. */
   border: var(--outline-width-2) solid var(--surface-screen);
 }
 
-/* ★ V1A-M M3 — the GROUP EMOJI avatar (avatar.js renderPlaceholder, behind v1Flag('groupavatars')).
-   A group whose name starts or ends with an emoji wears it on the same gradient disc, in place of the
-   `users` glyph. Centred by the disc's own inline-flex; the disc box is fixed, so there is no layout
-   shift between the glyph and the emoji. Scale ≈ 0.52 × the disc, read from --c-avatar-px: the size token
-   per known data-size below (the list equals AV_EMOJI_SIZES in avatar.js); any other size stamps its own px
-   on the span. The colour emoji fonts come first so a platform text font never draws a monochrome glyph.
-   sanctioned-block: 28 / 36 / 44 / 64 / 80 have no --size-avatar-* token (by design, avatar.css above and
-   createAvatar's inline width/height fallback) — each px literal IS the disc's own size, the same number
-   createAvatar writes inline; a token per step would be five names for five numbers nobody else reads. */
+/* sanctioned-block: a group whose name starts or ends with an emoji wears it on the disc in place of the group
+   glyph (renderPlaceholder in avatar.js). It is about 0.52 of the disc, read from --c-avatar-px. The list of
+   sizes equals AV_EMOJI_SIZES in avatar.js; a literal here is the size that createAvatar writes inline, and any
+   other size is written on the span. The colour emoji fonts come first, so that no text font draws a plain
+   glyph. */
 .c-avatar[data-size="24"] { --c-avatar-px: var(--size-avatar-24); }
 .c-avatar[data-size="28"] { --c-avatar-px: 28px; }   /* sanctioned: no token — the disc's own px (see above) */
 .c-avatar[data-size="32"] { --c-avatar-px: var(--size-avatar-32); }
@@ -155,11 +122,9 @@
 :root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-40); }
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar[data-size="48"] { --c-avatar-px: var(--size-avatar-32); }
 
-/* ★ #46 r1 C-1: the emoji never paints outside its disc. The name is peer-made: a sequence the platform
-   font lacks renders as 2–3 glyphs side by side, and the row's own name text is clipped while the disc is
-   `overflow: visible` (for the presence dot). So the SPAN clips: no wider than the disc, one line, hidden
-   overflow. line-height 1.25 (not 1) gives the colour-emoji fonts' ascent + descent (≈ 1.17–1.25 em) room
-   inside that clip, so a normal emoji is never cut at the top or bottom. */
+/* The emoji never leaves its disc. The name comes from another person, and an emoji that the font does not know
+   is drawn as several glyphs side by side, while the disc itself does not clip (its dot stands out). So the
+   span clips. The line height of 1.25 leaves room for the full height of a colour emoji. */
 .c-avatar__emoji {
   display: block;
   max-width: 100%;

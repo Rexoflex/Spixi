@@ -17,6 +17,8 @@
  * LIMITS (#1735): text, not compiled code: an alias, a helper with another name, a second partial or a mark by another way is not seen; r8 knows an
  * exception by its usual names and reads only the lines of its table: a new line is for the reader of the change.
  * Deliberate breaks (#802): scripts/pins-revfix12/breaks.mjs. */
+import { macUsesPhoneFile } from '../lib/mac-uses-phone-file.mjs';
+
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
   const norm = (t) => t.replace(/\s+/g, ' ').trim();
@@ -139,5 +141,5 @@ export default async function (h) {
   });
 
   const thumb = (p) => { const b = cut(rd(P + p + '/SThumbnail.cs'), 'makeJpeg(', 'CreateThumbnail('); const g = 'props = src.GetProperties(0); if (props != null && !SPIXI.PhotoRules.pixelsOk(props.PixelWidth ?? 0, props.PixelHeight ?? 0)) { return null; }'; return count(b, g) === 1; };
-  row('r12', 'a picture that is too large is not decoded for a preview (iPhone, Mac)', { ios: thumb('iOS'), mac: thumb('MacCatalyst') });
+  row('r12', 'a picture that is too large is not decoded for a preview (iPhone, Mac)', { ios: thumb('iOS'), mac: macUsesPhoneFile(root, 'SThumbnail.cs') });
 }

@@ -1,7 +1,5 @@
-/* c-reactions — reaction pills + tip on message bubbles (batch 3; #65 LOCKED
-   overlap 2026-07-03 — 'inside' rules kept for the superseded param option,
-   #66 count/own/tip gap fills). Semantic tokens only. Pills must read on
-   three grounds: received (white), sent (primary-600), and the canvas. */
+/* c-reactions: the pills with emoji and tips on a bubble. They must be readable on a received bubble, on a sent
+   one and on the canvas. The app uses the placement "overlap"; "inside" is the other value of the parameter. */
 
 .c-reactions {
   display: flex;
@@ -26,23 +24,21 @@
   /* sits before the floated meta; flow-root bubble contains both */
 }
 
-/* —— placement B: OVERLAP the bubble's bottom outer corner (Telegram-style,
-   Damir interview). Absolute against the bubble; the ROW reserves the
-   overhang so the next row never collides (data-reactions="overlap"). —— */
+/* Overlap: the pills hang over the lower outer corner of the bubble. The row keeps the room below it, so that
+   the next row does not touch them. */
 .c-reactions[data-placement="overlap"] {
   position: absolute;
-  /* #966 (Damir, AF walk): LOWER — the pill (≈22 px) overlapped the bubble by ~10 px and
-     crowded the last text line; it now hangs 18 px, so only ~4 px sit on the bubble. */
+  /* Only about 4px lie on the bubble, so that they do not crowd its last line of text. */
   inset-block-end: calc(-1 * (var(--spacing-16) + var(--spacing-2)));
 }
 .c-bubble-row[data-direction="received"] .c-reactions[data-placement="overlap"] { inset-inline-start: var(--spacing-8); }
 .c-bubble-row[data-direction="sent"] .c-reactions[data-placement="overlap"] { inset-inline-end: var(--spacing-8); }
-.c-bubble-row[data-reactions="overlap"] { padding-bottom: var(--spacing-20); } /* overhang reserve · ★ #966 (#951 B): PADDING, not margin — the composer fade masks the ROW, and a mask paints nothing outside the border box (a margin cropped the pill) */
-/* ★ Session I: on an emoji-only STICKER the time chip sits where the overlap pill lands — the pill takes the other bottom
-   corner; (0,5,0) beats the two direction rules above. */
+.c-bubble-row[data-reactions="overlap"] { padding-bottom: var(--spacing-20); } /* the room below the bubble; a padding and not a margin, because the fade at the composer masks the row, and a mask draws nothing outside its box */
+/* On a message of only emoji the time stands in that corner, so the pills take the other one. The selector must
+   weigh more than the two above. */
 .c-bubble-row[data-direction] .c-bubble[data-emoji-only] .c-reactions[data-placement="overlap"] { inset-inline-start: 0; inset-inline-end: auto; }
-/* ★ Session K (#753 ③a): a RECEIVED sticker's chip sits at inline-start (a sent one at the end), so on received the pill
-   takes inline-end; same specificity, later in source. */
+/* On a received one the time stands at the start, so the pills go to the end. The same weight as the rule
+   above, so it must come after it. */
 .c-bubble-row[data-direction="received"] .c-bubble[data-emoji-only] .c-reactions[data-placement="overlap"] { inset-inline-start: auto; inset-inline-end: 0; }
 /* cards lack the bubble's position:relative — overlap needs the anchor */
 .c-bubble-row[data-reactions="overlap"] .c-tcard,
@@ -106,25 +102,22 @@
   color: var(--text-action-default);
 }
 
-/* ★ S8 (#46 r1 X6): the hover / press border is for a LIVE pill only — an inert (aria-disabled) pill keeps its resting
-   border in every placement, so it never looks tappable. */
+/* Only a pill that can be tapped gets another border on hover and press. */
 @media (hover: hover) and (pointer: fine) {
   .c-reactions__pill:not([aria-disabled="true"]):hover { border-color: var(--outline-action-hover); }
 }
 .c-reactions__pill:not([aria-disabled="true"]):active { border-color: var(--outline-action-default); }
-/* ★ S8 (#1232): after my one reaction the other pills are inert (Core: one per person, not removable). */
+/* After my one reaction the other pills do nothing: each person has one, and it cannot be taken back. */
 .c-reactions__pill[aria-disabled="true"] { cursor: default; }
 
 .c-reactions__count { font-size: var(--font-size-label-xs); }
 
-/* "+N" overflow pill (heavy-reactions cap, Damir 2026-07-03) — same pill
-   recipe, count-only; opens the inspect sheet */
+/* "+N" for the pills that do not fit; it opens the sheet with all of them. */
 .c-reactions__more { font-family: var(--font-secondary); }
 
 /* tip pill (c-badge) alignment inside the row */
 .c-reactions__tip { align-self: center; }
-/* ★ #591 (Damir): the tip pill draws from SUCCESS (money that arrived), not warning; the light AA fix lives in tokens.css
-   (--text-success moved one step), not here — the other surfaces share the pair. */
+/* A tip takes the success colours, because it is money that arrived. */
 
 /* —— inspect sheet content (openReactionsSheet) —— */
 .c-reactmenu { display: flex; flex-direction: column; }
@@ -147,14 +140,15 @@
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
-  overflow-wrap: break-word; /* audit r3: inspecting WHO reacted is the point — wrap, never truncate */
+  overflow-wrap: break-word; /* who reacted is what this sheet is for, so a name wraps and is never cut */
 }
-/* ★ S9 r2 (Damir): the newest message row (data-log-end) always carries the same 20 px padding reserve, so a reaction never changes the log height (#966: padding, not margin). */
+/* The newest message always keeps the room for its pills, so that a reaction does not change the height of the
+   log. */
 .c-bubble-row[data-log-end] { padding-bottom: var(--spacing-20); }
-/* ★ S9: a photo-group CELL is a grid item — its pill reserve would break the grid (the group row reserves, above) */
+/* A cell of a photo group keeps no room of its own, which would break the grid; the row of the group does. */
 .c-mgrid > .c-bubble-row[data-reactions="overlap"] { padding-bottom: 0; }
-/* ★ S20F W-13 (Damir 16:18, the #1443 rule): my pill + the live hover / press borders on the chat accent (received-inside +
-   overlap; the sent-inside wash pills stay) */
+/* My own pill and the hover and press borders follow the accent of the chat. The pills inside a sent bubble
+   keep their wash. */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-bubble-row[data-direction="received"] .c-reactions[data-placement="inside"] .c-reactions__pill[aria-pressed="true"],
   .c-reactions[data-placement="overlap"] .c-reactions__pill[aria-pressed="true"] { background: var(--chat-accent-tonal-hover); border-color: var(--chat-accent-ink-deep); color: var(--chat-accent-ink-strong); }

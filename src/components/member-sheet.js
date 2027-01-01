@@ -23,7 +23,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { createAvatar, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton } from './button.js';
 import { createBadge } from './badge.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
@@ -81,20 +81,12 @@ export function openMemberSheet({
     }));
     const nameRow = document.createElement('span');
     nameRow.className = 'c-member__name';
-    /* W8 (#348, Damir F5): a member with no nickname put the FULL base58 address
-       in the sheet's TITLE. That is the #211 truncation canon, and this was the
-       last surface still missing it — same guard as contacts-shell.js:83 and
-       chat.html:577, because C# sends nickname = address for an unnamed contact,
-       so "has a name" must also mean "the name is not just the address".
-       The address itself is UNAFFECTED: it stays FULL and copyable in the address
-       field below, which is the whole point of this sheet (#99 — the nickname is
-       spoofable, the address is the truth). Only the title is a name. */
-    const memberHasNick = !!member.name && member.name !== member.address;
+    /* The title is a name (realNick), else the short address. The address field below keeps the full address: a nickname can be
+       chosen freely, the address is the truth. */
     const nameText = document.createElement('span');
     nameText.className = 'c-member__name-text';      // a nickname comes with no limit: two lines
-    nameText.textContent = memberHasNick
-      ? member.name
-      : (member.address ? truncateAddressMiddle(member.address, 9, 6) : (member.name || ''));
+    nameText.textContent = realNick(member.name, member.address)
+      || (member.address ? truncateAddressMiddle(member.address, 9, 6) : (member.name || ''));
     nameRow.append(nameText);
     // #249 loop C-1: mirror the member-row Owner/Admin badge in the sheet's
     // identity block (row and sheet must not disagree about who owns the group).

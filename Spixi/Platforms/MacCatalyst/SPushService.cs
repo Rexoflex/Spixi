@@ -1,5 +1,4 @@
 using IXICore.Meta;
-using IXICore.Streaming;
 using Microsoft.Maui.ApplicationModel;
 using System;
 using System.Collections.Generic;
@@ -97,7 +96,7 @@ namespace Spixi
             }
         }
 
-        /// <summary>The home page calls this at each 2 s tick: only the rows of the chats that were read go (SeenGate.noticeGoes).</summary>
+        /// <summary>The home page calls this at each 2 s tick: only the rows of the chats that were read go (SNotificationPrefs.rowGoes).</summary>
         public static void clearNotifications(int unreadCount)
         {
             MainThread.BeginInvokeOnMainThread(() =>
@@ -112,8 +111,7 @@ namespace Spixi
                             foreach (var n in delivered ?? Array.Empty<UNNotification>())
                             {
                                 string id = n?.Request?.Identifier ?? "", from = n?.Request?.Content?.UserInfo?["fa"]?.ToString() ?? "";
-                                Friend? f = from.Length > 0 ? FriendList.getFriend(new IXICore.Address(from)) : null;
-                                if (id.Length > 0 && SPIXI.SeenGate.noticeGoes(id.StartsWith(CALL_PREFIX, StringComparison.Ordinal), f != null, f?.approved == true, f?.metaData.unreadMessageCount ?? 0)) ids.Add(id);
+                                if (id.Length > 0 && SPIXI.Meta.SNotificationPrefs.rowGoes(id.StartsWith(CALL_PREFIX, StringComparison.Ordinal), from, null)) ids.Add(id);
                             }
                             if (ids.Count > 0) UNUserNotificationCenter.Current.RemoveDeliveredNotifications(ids.ToArray());
                         }

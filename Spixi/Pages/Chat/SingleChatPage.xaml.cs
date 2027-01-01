@@ -912,10 +912,6 @@ namespace SPIXI
                  * cancel my own request must never block the person that I asked). So never for
                  * RequestSent (mine) and never for an Approved contact; an Unknown or Ignored
                  * state counts as incoming. */
-                if (friend == null)
-                {
-                    return;   // a second test: the blank-page branch above already drops every verb while friend is null
-                }
                 bool declinedIncoming = friend.type == FriendType.Normal && !friend.bot
                     && friend.state != FriendState.RequestSent && friend.state != FriendState.Approved;
                 // Remembered BEFORE the removal; a removal that fails takes it off again (finally).
@@ -1415,6 +1411,22 @@ namespace SPIXI
                 navKey: "chatinfo:" + friend.walletAddress, revealDelayMs: 0, slideIn: true);
         }
 
+        /** The message of the open channel that a payment verb names by its id. Null when this
+         *  channel does not hold it, or when the lookup throws (a malformed id, no message list):
+         *  then one log line that begins with `verb`. */
+        private FriendMessage? rowOfHex(string msg_id, string verb)
+        {
+            try
+            {
+                return friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
+            }
+            catch (Exception ex)
+            {
+                Logging.error(verb + " lookup failed: " + ex.Message);
+                return null;
+            }
+        }
+
         // Decline an incoming payment request on its card: the twin of onPayRequest, with the
         // same lookup and the same answer command. It SENDS A MESSAGE and spends nothing.
         private void onDeclineRequest(string msg_id)
@@ -1424,16 +1436,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "payRequestResult", msg_id, "gone", "");
                 return;
             }
-            FriendMessage? msg = null;
-            try
-            {
-                msg = friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
-            }
-            catch (Exception ex)
-            {
-                Logging.error("onDeclineRequest lookup failed: " + ex.Message);
-            }
-            SPayments.declineRequest(this, friend, msg, msg_id);
+            SPayments.declineRequest(this, friend, rowOfHex(msg_id, "onDeclineRequest"), msg_id);
         }
 
         // Pay an incoming payment request in place. This page finds the message; SPayments
@@ -1446,16 +1449,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "payRequestResult", msg_id, "gone", "");   // "gone": a request that cannot be paid here is not a cancel by the user
                 return;
             }
-            FriendMessage? msg = null;
-            try
-            {
-                msg = friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
-            }
-            catch (Exception ex)
-            {
-                Logging.error("onPayRequest lookup failed: " + ex.Message);
-            }
-            SPayments.handlePayRequest(this, friend, msg, msg_id);
+            SPayments.handlePayRequest(this, friend, rowOfHex(msg_id, "onPayRequest"), msg_id);
         }
 
 
@@ -2612,7 +2606,8 @@ namespace SPIXI
                     sendPreparedNext = null;
                     if (sendPreparedStage < 2)
                     {
-                        withdrawSendFile(stream, copy.path);   // nothing stored: no transfer, no stream, no Sent copy
+                        withdrawTransfer(stream, "Send file");   // nothing stored: no transfer, no stream, no Sent copy
+                        deleteOwnMediaFile(copy.path);   // null = the path of the picker: kept
                     }
                     throw;
                 }
@@ -2632,10 +2627,10 @@ namespace SPIXI
             }
         }
 
-        /** A Send file that failed BEFORE Core stored the message: the transfer that stage 1
-         *  registered is removed (that disposes the stream), else the stream is closed; then
-         *  C#'s durable copy goes (null = the path of the picker: kept). */
-        private void withdrawSendFile(Stream? stream, string? copyPath)
+        /** A file send that failed BEFORE Core stored the message: the transfer that stage 1
+         *  registered is removed (that disposes the stream), else the stream is closed. Never
+         *  throws. `what` starts the log line. The caller deletes its own copy of the file. */
+        private void withdrawTransfer(Stream? stream, string what)
         {
             try
             {
@@ -2650,11 +2645,10 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                Logging.warn("Send file: the unsent transfer could not be removed (" + e.GetType().Name + ")");
+                Logging.warn(what + ": the unsent transfer could not be removed (" + e.GetType().Name + ")");
             }
             sendPreparedStage = 0;
             sendPreparedUid = null;
-            deleteOwnMediaFile(copyPath);
         }
 
         /** How far the last sendPreparedFile got: 0 nothing, 1 the transfer exists (it holds the
@@ -3571,20 +3565,7 @@ namespace SPIXI
                         sent++;   // Core holds the message — the file serves the peer
                         continue;
                     }
-                    try
-                    {
-                        if (sendPreparedStage == 1 && sendPreparedUid != null)
-                        {
-                            TransferManager.removeOutgoingTransfer(sendPreparedUid);
-                        }
-                        else
-                        {
-                            stream?.Dispose();
-                        }
-                    }
-                    catch (Exception)
-                    {
-                    }
+                    withdrawTransfer(stream, "Media");
                     fm = null;
                 }
                 if (fm == null)
@@ -3761,9 +3742,9 @@ namespace SPIXI
         /* Automatic download of photos (Settings › Privacy, default Off). StreamProcessor calls
          * this on a network thread after Core stored an INCOMING offer row. Nothing is read while
          * the setting is Off. Else S11ChatRules.shouldAutoDownload decides: a PHOTO by its name,
-         * its size, the "load pictures" setting, the network for "Wi-Fi only", and a contact that
-         * the manual path accepts AND that is approved (never a pending request, an unknown
-         * sender of a group or a room that hides its participants). The accept is the path of
+         * its size, the network for "Wi-Fi only", and a contact that the manual path accepts AND
+         * that is approved (never a pending request, an unknown sender of a group or a room that
+         * hides its participants). The accept is the path of
          * the TAP: onAcceptFile with the chat open, acceptOfferClosed with it closed (the same
          * checks and TransferManager calls, with no push). Main thread, as the tap. Logs: fixed
          * words only (no name, no address, no size). */
@@ -3803,7 +3784,7 @@ namespace SPIXI
                 }
                 long size = fm.fileSize > (ulong)long.MaxValue ? long.MaxValue : (long)fm.fileSize;
                 bool go = S11ChatRules.shouldAutoDownload(SAutoDownload.setting, size, SharedItems.isImageName(fm.filePath ?? ""),
-                    onUnmeteredNetwork(), SAutoDownload.loadPictures, autoDownloadContactOk(friend, fm));
+                    onUnmeteredNetwork(), autoDownloadContactOk(friend, fm));
                 if (!go || SharedItems.localPathOf(fm) != null || TransferManager.getIncomingTransfer(fm.transferId) != null)
                 {
                     return;
@@ -4061,18 +4042,9 @@ namespace SPIXI
 
         public void onViewPayment(string msg_id)
         {
-            /* The id can be one that is not in this channel (a cancelled request whose card is
-             * still on screen, a stale push), and stringToHash can throw on a malformed id: test
-             * for null before any use. */
-            FriendMessage? msg = null;
-            try
-            {
-                msg = friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(Crypto.stringToHash(msg_id)));
-            }
-            catch (Exception ex)
-            {
-                Logging.error("onViewPayment lookup failed: " + ex.Message);
-            }
+            // Null for an id that is not in this channel (a cancelled request whose card is still on
+            // screen, a stale push): test it before any use.
+            FriendMessage? msg = rowOfHex(msg_id, "onViewPayment");
             if (msg == null)
             {
                 Logging.warn("onViewPayment: no such message in this channel");
@@ -4871,22 +4843,18 @@ namespace SPIXI
                     break;
 
                 case "deleteMessage":
-                    // A delete of my OWN file OFFER that is not completed is its cancel: remove
-                    // the outgoing transfer in memory too, or the deleted offer would still serve
-                    // a late Accept until the app starts again.
+                    // With my OWN file goes, at once and in this order: the outgoing transfer in memory
+                    // (or the deleted offer would still serve a late Accept until the app starts again),
+                    // my durable Sent/ copy (only a path under Sent/), and what was kept from that copy.
+                    // In a bot room only the ROW waits, for the echo of the server.
                     {
                         FriendMessage del_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
-                        if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender && !del_msg.completed)
-                        {
-                            TransferManager.removeOutgoingTransfer(del_msg.transferId);
-                        }
                         if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender)
                         {
-                            // My durable Sent/ copy leaves with the message (only a path under Sent/).
                             TransferManager.removeOutgoingTransfer(del_msg.transferId);
                             deleteSentCopyOf(del_msg);
+                            ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // never throws
                         }
-                        if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender) ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // what was kept from my Sent copy goes too (in a bot room the delete waits for the echo of the server; never throws)
                     }
                     sendSilentMsgDelete(friend, msg_id, selectedChannel);   // sent with no push notification
                     if (!friend.bot)
@@ -7390,27 +7358,13 @@ namespace SPIXI
             });
         }
 
-        private static byte[] readHead16(string path)
-        {
-            byte[] head = new byte[16];
-            using (FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-            {
-                int n = fs.Read(head, 0, head.Length);
-                if (n < head.Length)
-                {
-                    Array.Resize(ref head, Math.Max(n, 0));
-                }
-            }
-            return head;
-        }
-
         /** The preview of a local file: sniffed, capped, decoded by the platform at ChatThumbPx; cached per file version
          *  (path + size + write time) for the process, a failed decode too. Null = no preview (the tile keeps its glyph). */
         private static string? chatThumbOf(FileInfo fi)
         {
             try
             {
-                if (fi.Length <= 0 || fi.Length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName)))
+                if (fi.Length <= 0 || fi.Length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName)))
                 {
                     return null;
                 }
@@ -7477,21 +7431,15 @@ namespace SPIXI
             return misses;
         }
 
+        /** "The caller read no generation: read it in the call" (never a number that the store gives). */
+        private const long ChatGenReadHere = long.MinValue;
+
         /** What processThumb calls: the data URI of the preview of the local file `fi` for the
          *  message `idHex` of THIS chat (C#'s own id text), or null (no preview). `hit` = no
          *  decode ran: the answer came from the memory LRU or from the store on disk. Any thread.
          *  Never throws. Switch PhotoThumbStore OFF (or no store on this platform, or no wallet)
-         *  = chatThumbOf(fi). This form reads the delete generation of the store HERE, after the
-         *  caller resolved the file; prefer the form below with a generation read EARLIER. */
-        private string? chatThumbFor(FileInfo fi, string idHex, out bool hit)
-        {
-            return chatThumbFor(fi, idHex, ChatGenReadHere, out hit);
-        }
-
-        /** "The caller read no generation: read it in the call" (never a number that the store gives). */
-        private const long ChatGenReadHere = long.MinValue;
-
-        /** chatThumbFor with the delete generation of this chat in the store as the CALLER read it
+         *  = chatThumbOf(fi).
+         *  `gen` = the delete generation of this chat in the store as the CALLER read it
          *  BEFORE it resolved the source (at best when the job was made). A delete of the message,
          *  the chat, the file or the whole store after that read moves the generation: the decode
          *  is still shown one time, but NOTHING is kept, on disk or in the memory LRU.
@@ -7517,10 +7465,10 @@ namespace SPIXI
                 }
                 if (gen == ChatGenReadHere)
                 {
-                    gen = ChatMediaStore.generationOf(chat);   // the form with no generation: read HERE, before the source is looked at
+                    gen = ChatMediaStore.generationOf(chat);   // read HERE, before the source is looked at
                 }
                 long length = fi.Length;
-                if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName)))
+                if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName)))
                 {
                     return null;
                 }
@@ -7882,31 +7830,12 @@ namespace SPIXI
          * that asked. It carries the token of the shell (validated as hex here, so only a hex
          * string is echoed) and the JPEG, never a path, a name or an address. A failure after
          * the grammar check gives "". Log: the exception type only. */
-        private const int ViewImageIdMaxHex = 128;   // 64 bytes of id: a Core message id is far shorter
         private volatile string? viewerLatest = null;   // the newest ixian:viewImage token (the latest tap wins)
-
-        /** The id grammar of the verb: a run of hex digits of even length, not empty, at most ViewImageIdMaxHex. */
-        private static bool isHexMsgId(string? s)
-        {
-            if (string.IsNullOrEmpty(s) || s.Length > ViewImageIdMaxHex || (s.Length & 1) != 0)
-            {
-                return false;
-            }
-            foreach (char c in s)
-            {
-                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-                if (!hex)
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
 
         /** ixian:viewImage:<message id hex>. MAIN THREAD (the Navigating handler). */
         private void onViewImage(string hexId)
         {
-            if (!isHexMsgId(hexId))
+            if (!ReactionSet.isHexId(hexId))
             {
                 return;   // not a token that this shell can build: nothing is echoed back
             }
@@ -8290,19 +8219,7 @@ namespace SPIXI
          *  hex digits, 2 to 2 × CoreConfig.maxMessageIdSize. */
         private static bool isVoiceIdHex(string? s)
         {
-            if (s == null || s.Length < 2 || s.Length % 2 != 0 || s.Length > 2 * CoreConfig.maxMessageIdSize)
-            {
-                return false;
-            }
-            foreach (char c in s)
-            {
-                bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-                if (!hex)
-                {
-                    return false;
-                }
-            }
-            return true;
+            return ReactionSet.isHexId(s) && s!.Length <= 2 * CoreConfig.maxMessageIdSize;
         }
 
         /** A standard row whose text is an inline voice message (VoiceCodec.tryPeekInline: shape
@@ -8432,9 +8349,9 @@ namespace SPIXI
                 modalOpen: rootNav == null || rootNav.ModalStack.Count > 0);
         }
 
-        /** A refused recorder verb is answered with the state as it is NOW: this chat is
-         *  recording → "recording", a kept clip → "stopped", else "idle". It takes nothing from
-         *  the recorder. */
+        /** Pushes the state as it is NOW (after a refused verb, a start that worked, an emptied
+         *  history): this chat is recording → "recording", a kept clip → "stopped", else "idle".
+         *  It takes nothing from the recorder. */
         internal void pushVoiceRecAsItIs()
         {
             int recNow = VoiceClips.recordingMs(this);
@@ -8469,17 +8386,7 @@ namespace SPIXI
                 switch (VoiceClips.startRecording(this))
                 {
                     case VoiceRecStart.Started:
-                        int recMs = VoiceClips.recordingMs(this);
-                        if (recMs >= 0)
-                        {
-                            pushVoiceRec("recording", recMs);
-                        }
-                        else
-                        {
-                            // An interrupt ended it already (and pushed its own state): tell the state as it is now.
-                            int keptNow = VoiceClips.keptMs(voiceChatKey);
-                            pushVoiceRec(keptNow > 0 ? "stopped" : "idle", keptNow);
-                        }
+                        pushVoiceRecAsItIs();   // an interrupt can have ended it already (and pushed its own state)
                         break;
                     case VoiceRecStart.Kept:
                         pushVoiceRec("stopped", VoiceClips.keptMs(voiceChatKey));   // the kept clip must be dropped (✕) or sent (➤) first
@@ -8620,8 +8527,8 @@ namespace SPIXI
          *  C# makes (VoiceCodec.voiceFileName; a name that is taken gives the name of the next
          *  second, never an overwrite), then the file send. The file is KEPT: the sender's own
          *  row plays it. An Ogg over MaxOggBytes is never sent (a receiver would refuse it as
-         *  voice). A send that throws BEFORE Core holds the message takes its transfer back and
-         *  deletes the .ogg (withdrawVoiceFile); after that the file stays (it serves the peer). */
+         *  voice). A send that throws BEFORE Core holds the message takes its transfer back
+         *  (withdrawTransfer) and deletes the .ogg; after that the file stays (it serves the peer). */
         private bool sendVoiceFile(List<byte[]> packets, ref bool stored)
         {
             if (friend.bot || Utils.hidesParticipants(friend))
@@ -8687,7 +8594,8 @@ namespace SPIXI
                     stored = true;   // Core holds the file message: nothing is given back, the file serves the peer
                     throw;
                 }
-                withdrawVoiceFile(stream, path);   // nothing stored: no transfer, no stream, no .ogg stays
+                withdrawTransfer(stream, "Voice");   // nothing stored: no transfer, no stream, no .ogg stays
+                deleteOwnVoiceFile(path);   // a new try (➤ again) makes ONE new file and transfer
                 throw;
             }
             if (friend_message == null)
@@ -8702,32 +8610,6 @@ namespace SPIXI
                 enqueueVoiceInfo(Crypto.hashToString(friend_message.id), friend_message);
             }
             return true;
-        }
-
-        /** A voice file send that failed BEFORE Core stored the message: the transfer that stage
-         *  1 registered is removed (TransferManager.removeOutgoingTransfer disposes its stream),
-         *  else the stream is closed here; then the .ogg goes. A new try (➤ again) makes ONE new
-         *  file and transfer. */
-        private void withdrawVoiceFile(Stream? stream, string path)
-        {
-            try
-            {
-                if (sendPreparedStage == 1 && sendPreparedUid != null)
-                {
-                    TransferManager.removeOutgoingTransfer(sendPreparedUid);
-                }
-                else
-                {
-                    stream?.Dispose();
-                }
-            }
-            catch (Exception e)
-            {
-                Logging.warn("Voice: the unsent transfer could not be removed (" + e.GetType().Name + ")");
-            }
-            sendPreparedStage = 0;
-            sendPreparedUid = null;
-            deleteOwnVoiceFile(path);
         }
 
         /** Delete a .ogg that THIS page made in voiceFolder() (C#'s own path, never a value of the WebView). */
@@ -9381,14 +9263,8 @@ namespace SPIXI
          *  Opus decode ran: the answer came from the memory cache or from the store on disk. Any
          *  thread. It throws where voiceInfoOf throws (a file that vanished during the read): the
          *  catch of the caller answers "error" one time. Switch VoicePeaksStore OFF (or no store
-         *  on this platform, or no wallet) = voiceInfoOf. This form reads the delete generation
-         *  of the store HERE; prefer the form below with a generation read EARLIER. */
-        private string? voiceInfoFor(FriendMessage fm, string idHex, out bool notYet, out bool hit)
-        {
-            return voiceInfoFor(fm, idHex, ChatGenReadHere, out notYet, out hit);
-        }
-
-        /** voiceInfoFor with the delete generation of this chat in the store as the CALLER read it
+         *  on this platform, or no wallet) = voiceInfoOf.
+         *  `gen` = the delete generation of this chat in the store as the CALLER read it
          *  before the source was resolved (at best when the job was made). A delete of the
          *  message, the chat, the file or the whole store after that read moves the generation:
          *  the result is still returned one time, but NOTHING is kept (disk or memory).
@@ -9410,7 +9286,7 @@ namespace SPIXI
             }
             if (gen == ChatGenReadHere)
             {
-                gen = ChatMediaStore.generationOf(chat);   // the form with no generation: read HERE, before the source is resolved
+                gen = ChatMediaStore.generationOf(chat);   // read HERE, before the source is resolved
             }
             notYet = false;
             string? text = null;

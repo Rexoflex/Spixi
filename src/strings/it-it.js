@@ -772,7 +772,7 @@ export const itit = {
   permissions: "Autorizzazioni",
   photo: "Foto",
   photoAutoDlAlways: "Sempre",
-  photoAutoDlHint: "Foto fino a 10 MB, solo se “Carica immagini e GIF” è attivo.",
+  photoAutoDlHint: "Foto fino a 10 MB.",
   photoAutoDlOff: "Disattivato",
   photoAutoDlTitle: "Scarica foto automaticamente",
   photoAutoDlWifi: "Solo Wi-Fi",

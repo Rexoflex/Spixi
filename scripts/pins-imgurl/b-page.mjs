@@ -33,7 +33,7 @@
  *   b8 old path   — SingleChatPage.xaml.cs with the five call-site statements reverted and convertToBot() put back before
  *                   reloadScreen() (the size rule R6 moved it WHOLE to SingleChatPage.Bot.cs, whose text b8 holds exactly) is its
  *                   base `ae7b8303` text (SHA-256,
- *                   stripCode, whitespace collapsed); ViewerImage's dataUriOf / dataUriOfAsync / sourceOf bodies are the base ones and
+ *                   stripCode, whitespace collapsed); ViewerImage's dataUriOfAsync / sourceOf bodies are the base ones and
  *                   decodeHeld = jpegHeld + the base data: line.
  *   b9 no new door — the partial holds no string literal (no push name, no log text), no Logging, no sendUiCommand / sendBuiltCommand,
  *                   no file op but `new FileInfo(fi.FullName)` of C#'s own FileInfo; the page still has two "setFileThumb" and one
@@ -64,10 +64,9 @@ export const THUMB_OLD = 'string? uri = chatThumbFor(fi, job.id, job.gen, out bo
    "Load pictures and GIFs" — `+ MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures)` (pins-mediagate/b-page b1 holds it);
    b5 / b7 / b8 read the statement whole, their rules are unchanged. Was: 'caps += mediaOriginCaps();' */
 export const DOC_LINE = 'mediaBeginDocument();', REVOKE_LINE = 'mediaRevoke();', CAPS_LINE = 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);';
-/* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's three untouched bodies */
+/* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's two untouched bodies */
 export const BASE = {
-  page: 'ff3ba4b5b1de9f62c8e90ab81c530a4a7eb3e1fe28ac70c95bdb22e3a94450b2',   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was f9c88429cfd1… */   /* re-based by revfix13 (P179) after its diff of the page: updateRequestFundsStatus (one new statement, one written shorter); was f798ff935496… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
-  dataUriOf: 'c71f43f3ffe4fc8455fb11622c268eb585e9565b677b63dd267ce48ce3c71015',
+  page: '939e146cd8de3e572e8e176da8fc812a67c3564033d87435415a1f1ce1b48a08',   /* re-based after its diff: blocks that stood two or three times stand one time, members with no caller are gone */   /* re-based after its diff: the automatic download of a photo asks its own setting and not the one for pictures from the web */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was f9c88429cfd1… */   /* re-based by revfix13 (P179) after its diff of the page: updateRequestFundsStatus (one new statement, one written shorter); was f798ff935496… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
   dataUriOfAsync: '3f1303bde866c2f6eeaa9fc60d232b862c9dabf4edc65a29f485e6b3f8ce14e2',
   sourceOf: '3dca53c428176e24dd54ae83d76151b9c75ab2c3a24769e86425fbe30774f324',
 };
@@ -150,7 +149,7 @@ export default async function (h) {
 
   /* ── b2 · the thumbnails ── */
   const b2 = {
-    site: count(procT, THUMB_LINE) === 1 && count(norm(SCP), THUMB_LINE) === 1 && count(SCP, 'chatThumbFor(') === 4,
+    site: count(procT, THUMB_LINE) === 1 && count(norm(SCP), THUMB_LINE) === 1 && count(SCP, 'chatThumbFor(') === 2,
     grant: thumbVal === '=> mediaValue(job.doc, MediaKind.Thumb, job.id, ChatThumbPx, chatThumbJpeg(fi, job.id, job.gen, out hit));',
     rule: urlFor === '=> MediaPushRules.urlPath(ImgurlFlags.MediaOrigin, ImgurlFlags.MediaOrigin && mediaServing(), mediaUrlDoc, doc);'
       && servingM === '=> _webView is WebView owner && MediaGrants.serving(owner);'
@@ -171,7 +170,7 @@ export default async function (h) {
     '★ imgurl b3 no base64 (item 1b): on the URL path no base64 string of the picture is built — the partial names no ToBase64String / chatThumbUri / chatThumbFor / chatThumbOf / chatThumbOld / dataUriOf, MediaPushRules.valueOf returns the grant URL before it builds a data: URI, and ViewerImage.jpegOfAsync / jpegHeld build none — failing: ' + JSON.stringify(F(b3)));
 
   /* ── b4 · the same gate as chatThumbFor ── */
-  const SNIFF = 'if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName))) return null;';
+  const SNIFF = 'if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(SharedItems.readHead(fi.FullName))) return null;';
   const at = (s) => jpegFor.indexOf(s);
   const firstRead = Math.min(...['mediaThumbOld.tryGet(', 'chatThumbLru.tryGet(', 'chatThumbMisses.has(', 'ChatMediaStore.getThumb(', 'madeChatThumb('].map((s) => (at(s) < 0 ? 1e9 : at(s))));
   const b4 = {
@@ -234,14 +233,14 @@ export default async function (h) {
   const b8 = {
     page: sha(revertPage(agentBack(SCP))) === BASE.page && !norm(SCP).includes('public void convertToBot()'),
     bot: norm(rd(BOT_F)) === 'namespace SPIXI { public partial class SingleChatPage { ' + MOVED_BOT + ' } }',
-    dataUriOf: sha(nb(VI, 'public static string? dataUriOf(string path)')) === BASE.dataUriOf,
+    oneUriForm: !/\bdataUriOf\(/.test(VI) && !/decodeGate\.Wait\(/.test(VI),   // the picture as text has the awaited form only
     dataUriOfAsync: sha(nb(VI, 'public static async System.Threading.Tasks.Task<string?> dataUriOfAsync(string path, Func<bool> stillWanted)')) === BASE.dataUriOfAsync,
     sourceOf: sha(nb(VI, 'private static string? sourceOf(string path)')) === BASE.sourceOf,
     decodeShared: decodeHeld === '{ byte[]? jpeg = jpegHeld(full); if (jpeg == null) return null; return "data:image/jpeg;base64," + Convert.ToBase64String(jpeg); }'
       && jpegHeld === BASE_DECODE.replace('return "data:image/jpeg;base64," + Convert.ToBase64String(jpeg); }', 'return jpeg; }'),
   };
   ok(F(b8).length === 0,
-    '★ imgurl b8 old path (item 1b, #1312 / #1478): SingleChatPage.xaml.cs with the five call-site statements reverted and convertToBot() put back is its base ae7b8303 text (SHA-256), SingleChatPage.Bot.cs holds that method unchanged and nothing else (the R6 move), ViewerImage\'s dataUriOf / dataUriOfAsync / sourceOf are the base bodies and decodeHeld = jpegHeld (the base decode) + the base data: line — the switch OFF runs the base statements — failing: ' + JSON.stringify(F(b8)) + ' got ' + sha(revertPage(SCP)).slice(0, 12));
+    '★ imgurl b8 old path (item 1b, #1312 / #1478): SingleChatPage.xaml.cs with the five call-site statements reverted and convertToBot() put back is its base ae7b8303 text (SHA-256), SingleChatPage.Bot.cs holds that method unchanged and nothing else (the R6 move), ViewerImage\'s dataUriOfAsync (the one form that answers text) and sourceOf are the base bodies and decodeHeld = jpegHeld (the base decode) + the base data: line — the switch OFF runs the base statements — failing: ' + JSON.stringify(F(b8)) + ' got ' + sha(revertPage(SCP)).slice(0, 12));
 
   /* ── b11 · the bytes form holds and releases the gate like its twin (#46 r3 PC3-m3) ── */
   const b11 = {

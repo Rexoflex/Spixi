@@ -127,7 +127,7 @@ export default async function (h) {
     tooFast: /long asked = Environment\.TickCount64;\s*#if WINDOWS\s*Task<bool>\? dialog = SpixiFlags\.ConfirmSafeDefault\s*\?\s*showSafeDefaultConfirm\([^;]*\)\s*:\s*page\.displaySpixiAlert\([^;]*;\s*#else\s*Task<bool>\? dialog = page\.displaySpixiAlert\(/.test(ask)
       && /if \(yes && SafetyRules\.tooFast\(Environment\.TickCount64 - asked\)\)\s*\{[^}]*Logging\.info\(SafetyRules\.confirmLine\(verb, "fast"\)\);\s*return false;\s*\}/.test(ask)
       && before(ask, 'SafetyRules.tooFast(', 'finally'),
-    textsPure: /SafetyRules\.confirmTexts\(verb, name, fallback, SpixiLocalization\._SL, alsoLeaveGroups, owner\)/.test(SF) && !/string\.Format/.test(SF),
+    textsPure: /SafetyRules\.confirmTexts\(verb, MemberNameRule\.shown\(name\), fallback, SpixiLocalization\._SL, alsoLeaveGroups, owner\)/.test(SF) && !/string\.Format/.test(SF),
   };
   /* ★ #46 r1 (R2 MAJOR-2): SpixiContentPage.displaySpixiAlert — every OTHER alert is dropped while a confirm is up and
      counted while it is up (both overloads); the confirm's own call passes nativeConfirm = true */

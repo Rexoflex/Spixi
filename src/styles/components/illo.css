@@ -1,10 +1,9 @@
-/* illo — ★ S11 B (#1262): motion for the inline illustration set (illustrations.js).
-   ONE entrance, then the frame holds (every animation runs once, fill both; nothing
-   loops). Reduced motion = static. Colours are tokens (--il-* / --rn-*, tokens.css);
-   per-element dials are inline custom properties in the art (--o delay, --i stagger…). */
+/* The motion of the inline drawings (illustrations.js). Each drawing comes in once and then holds its last
+   frame; under reduced motion it stands still. The colours are tokens (--il-*, --rn-*); a drawing sets its own
+   delays as inline custom properties (--o the delay, --i the place in a row). */
 
 .il { display: block; overflow: visible; }
-/* ★ S11 A2 (#1263): the ground shadow's token rides CSS (a var() in the SVG attribute is not reliably resolved) */
+/* The token stands here, because a var() inside an SVG attribute is not read reliably. */
 .il-ground { opacity: var(--il-ground-a); }
 .il-ring { animation: ilRing 1.1s cubic-bezier(.2,.7,.3,1) both; transform-box: fill-box; transform-origin: center; }
 .il-fade { animation: ilFade .9s ease-out var(--o,0s) both; }
@@ -52,8 +51,8 @@
 @keyframes rnSpin { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg) scale(1.04); } }
 @keyframes rnTw { 0%, 100% { opacity: .2; transform: scale(.55); } 50% { opacity: .9; transform: none; } }
 
-/* ★ S11 A2 (#1263, R2-m2): one entrance per lifetime — once held (illustrations.js), a restart begins 60 s in the
-   past, so the `both` fill paints the END frame (animation:none would show the base styles, not the end frames) */
+/* A drawing that has played its entrance (data-held, illustrations.js) shows its end when it starts again: the
+   delay lies 60 seconds in the past. Not `animation: none`, which would show the first state. */
 .il[data-held] *, .rn-illo[data-held] * { animation-delay: -60s !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -61,8 +60,8 @@
   .rn-rise, .rn-pop { opacity: .9; }
 }
 
-/* ═══ ★ S17 (#1331) — motion for the S17 art (What's new scenes wn-, About glass ab-, the calm chest ch-, the
-   Moment drawings mo-, the Contributors heart ct-). Ported from the design render (docs/renders/whats-new). ═══ */
+/* ═══ The motion of the scenes in What's new (wn-), About (ab-), the calm chest (ch-), the Moment sheets (mo-)
+   and the Contributors heart (ct-). Ported from docs/renders/whats-new. ═══ */
 
 /* ---------- roots ---------- */
 /* a layer fills its panel (bg under fg, both absolute); the slice roots clip, the What's new foreground may overhang */
@@ -123,7 +122,7 @@
 @keyframes wnOrbit { to { transform: rotate(360deg); } }
 @keyframes wnBob { to { transform: translateY(-5px); } }
 @keyframes chFloat { to { transform: translateY(-3px); } }
-/* ★ S18 D1 (walk DC-SCREEN-A): the Contributors heart rides the SHARED .wn-bob — a .ct-l-only loop, 2× travel, same tempo (pins-s18/e-heart) */
+/* The Contributors heart moves twice as far as the shared .wn-bob, at the same speed. */
 .il.ct-l .wn-bob { animation-name: ctBob; }
 @keyframes ctBob { to { transform: translateY(-10px); } }
 @keyframes moFloat { to { transform: translateY(var(--dy, 4px)); } }
@@ -145,7 +144,8 @@
 }
 
 /* ART PACK: begin */
-/* the drawings of the polish batch: their own entrances (each plays once; the end frame = the drawing without motion) */
+/* The drawings with an entrance of their own. Each plays once, and its last frame is the drawing without
+   motion. */
 /* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
 .il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
 @keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }

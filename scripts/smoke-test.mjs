@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
+import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { macUsesPhoneFile } from './lib/mac-uses-phone-file.mjs'; import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
  * #309b, #315. Reproduced deliberately: converting exactly those three source files to
@@ -2167,10 +2167,10 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   ok(swatchGroups.length === 1 && !!styleGroup && swatchGroups[0] === styleGroup
     && !appear.querySelector('.c-settings-swatches:not(.c-settings-swatches--style)'),
     '★★★ #774: ONE swatch group on the screen, and it is the Background one. The Opacity row is GONE — its two levels are members of Background now (None = the old level 0). A second tile pair reappearing on this screen, under any label, turns this red');
-  /* ★ S17 C RE-BASE (#1334 / #1335): the text size is a 12–22 px SLIDER now (the render; no 4-pill segGroup on the
+  /* ★ S17 C RE-BASE (#1334 / #1335): the text size is a 12–24 px SLIDER now (the render; no 4-pill segGroup on the
      screen), and Background = None + Waves (the contours id, its tile redrawn) + Contours (the NEW rings id) */
   const sizeRange = appear.querySelector('.c-settings-appearance__size input[type="range"]');
-  ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '22' && sizeRange.value === '16'
+  ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '24' && sizeRange.value === '16'
     && swatches.length === 4
     && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours,dunes'   /* ★ artbatch2 RE-BASE (ruling 2682 (3)): + dunes */
     && swatches.every((t) => t.getAttribute('role') === 'radio' && t.getAttribute('aria-label')),
@@ -6334,16 +6334,16 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
   ok(/friend\.state != FriendState\.Approved && friend\.state != FriendState\.RequestReceived/.test(scp),
     '#275: onLoad locks the composer for ANY non-approved 1:1 (legacy states included)');
   const home276 = readFileSync(join(root, 'src/shells/home.html'), 'utf8');
-  ok(/const cpIsAddr = isAddressShaped\(cp\);/.test(home276)
-    && /const cpDisplay = cpIsAddr \? truncateAddressMiddle\(cp\) : cp;/.test(home276)
+  ok(/const cpIsAddr = !realNick\(cp\) && \/\^\\w\+\$\/\.test\(cp\);/.test(home276)
+    && /const cpDisplay = cpIsAddr \? truncateAddressMiddle\(cp\) : realNick\(cp\);/.test(home276)
     && /address: walletHidden \? '' : \(cpIsAddr \? cp : ''\)/.test(home276)
     && /tx\.address = walletHidden \? '' : \(tx\._raw\.address \|\| ''\)/.test(home276),
     '#276: wallet tx rows truncate an address-shaped counterparty (raw kept for search while visible; masked under global hide — #273-#281 review)');
   const txShell276 = readFileSync(join(root, 'src/shells/wallet_sent.html'), 'utf8');
-  ok(/nameIsAddr \? truncateAddressMiddle\(e\.name\) : e\.name/.test(txShell276),
+  ok(/name: masked \? WALLET_MASK : \(unknown \? '' : e\.name\),/.test(txShell276) && /who\.textContent = nick \|\| truncateAddressMiddle\(tx\.address\);/.test(readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8')),
     '#276: tx detail title truncates an address-shaped counterparty (full address stays on the copy row)');
   const contactsSrc = readFileSync(join(root, 'src/components/contacts-shell.js'), 'utf8');
-  ok(/function hasNick\(c\) \{ return !!c\.name && c\.name !== c\.address; \}/.test(contactsSrc)
+  ok(/function hasNick\(c\) \{ return !!realNick\(c\.name, c\.address\); \}/.test(contactsSrc)
     && /truncateAddressMiddle\(c\.address, 9, 6\)/.test(contactsSrc),
     '#276: contacts rows title nameless/echo contacts as the truncated address');
   // #277: tx-row title = chat-row parity (body-lg regular); amount keeps label-lg semibold.
@@ -6428,17 +6428,12 @@ console.log('missing-bits Batch C — desktop overlay grammar + form panes (M6/M
     'M6: desktop-anchors no-ops without data-desktop (mobile untouched)');
   ok(/CTX_FRESH_MS = 600/.test(anchors) && /\.c-msgmenu/.test(anchors),
     'M6: only a just-right-clicked .c-msgmenu sheet anchors (long-press keeps the dialog)');
-  /* ★★ #589 (Damir F5 2026-08-26): "the desktop right-click menu often covers the
-     selected row." It dropped from the row's BOTTOM edge and never flipped, and its
-     only bound was `fr.height - 420` — a GUESSED menu height, which places a menu
-     taller or shorter than 420 wrong in opposite directions. The MOBILE path has
-     preferred ABOVE since #557 4.1 for exactly this reason. Pinned as the property:
-     the placement is MEASURED, it prefers above, and the guess is gone. */
+  /* the menu is measured and goes above the row first, so that it does not cover the row; the places themselves run in
+     pins-walkfix13/a-menu.mjs */
   ok(/const mh = n\.offsetHeight \|\| 0;/.test(anchors)
-     && /const aboveTop = rowTop - fr\.top - CTX_GAP - mh;/.test(anchors)
-     && /if \(mh && aboveTop >= minTop\) \{/.test(anchors)
-     && !/fr\.height \|\| 1e4\) - 420/.test(anchors),
-    '★★ #589: the desktop context menu is MEASURED and prefers ABOVE the source row — a menu that flips above the row can never cover the row it acts on, and the 420px guess is gone');
+     && /const above = \(rr\.height \? rr\.top : ctx\.y\) - fr\.top - gap - mh;/.test(anchors)
+     && /: mh && above >= minTop \? above : below;/.test(anchors),
+    '★★ #589: the desktop context menu is MEASURED and prefers ABOVE the source row — a menu that flips above the row can never cover the row it acts on');
   /* ⚠ BOTH indices asserted positive first — the same `-1 < positive` trap this batch
      documents for the contacts pin, which I then repeated here in the mirror direction:
      deleting the width assignment made indexOf return -1 and the pin went green. */
@@ -7146,7 +7141,7 @@ console.log('#314 — polish batch (selectability · mention pill · toast/CTA �
   ok(/const byAddr = raw\.address \? contactsRoster\.find\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
     /* re-based by S20 U (#1404): the name leg is now `named` — a FILTER over people, joined only when exactly one person
        carries the nickname (#46 F1); still people only (the money fence). Behaviour: pins-s20/u-spoof.mjs ③. */
-    && /const named = !byAddr && raw\.name \? contactsRoster\.filter\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
+    && /const named = !byAddr && raw\.nick \? contactsRoster\.filter\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
     && /const hit = byAddr \|\| \(named\.length === 1 \? named\[0\] : null\);/.test(homeSh),
     'R6 (#46 r1 MINOR-2): the roster join resolves counterparties over PEOPLE only — a name-collision must never print a GROUP address as the copyable payment counterparty (the #255 money-fence reasoning)');
   ok(/opts\.enrichTx === 'function'\) \? \(opts\.enrichTx\(tx\) \|\| tx\) : tx/.test(walletJs),
@@ -7204,7 +7199,8 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      A landscape phone is 700-950 DIP wide, so the old width-only test handed it the
      desktop branch: a 72dip strip left uncovered over a layout with no rail in it, and
      a settings shell that hid its own tab bar in favour of that missing rail. */
-  ok(/bool railPane = wide && \(DeviceInfo\.Platform == DevicePlatform\.WinUI[\s\S]{0,120}?DevicePlatform\.MacCatalyst\)/.test(hp)
+  ok((hp.match(/bool railPane = [^;]*;/g) || []).join('') === 'bool railPane = rightContent.IsVisible && isDesktopPlatform();'.repeat(2)
+    && /private static bool isDesktopPlatform\(\)\s*\{\s*return DeviceInfo\.Platform == DevicePlatform\.WinUI \|\| DeviceInfo\.Platform == DevicePlatform\.MacCatalyst;\s*\}/.test(hp)
     && !/DeviceIdiom\.Desktop/.test(hp),
     '★ A9 (#348): the Account pane gate is the PLATFORM, never the IDIOM. Idiom is posture-dependent — a Surface with its keyboard detached reports Tablet, Mac Catalyst reports Tablet by default — while the shells set data-desktop on both regardless. Gating on Idiom relocates the A9 symptom instead of removing it');
   ok(/if \(railPane\)\s*\r?\n\s*\{\s*\r?\n\s*pushPageLoaded\(new SettingsPage\(true, leftPaneWidth - railWidthDip\)/.test(hp),
@@ -8094,7 +8090,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     ok(/\[data-chat-pattern='contours'\]::before,\n\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*-webkit-mask-size: 140px 112px;[^}]*\n  mask-size: 140px 112px;/.test(ssCss)
       && !/\[data-chat-pattern='matrix'\]/.test(stripCssComments(ssCss))
       && /-webkit-mask-size: 110px 191px;/.test(ssCss)
-      && /THE FIRST RENDER WAS WRONG/.test(ssCss),
+      && /an inline style on the face does\s+nothing/.test(ssCss),
       '★ E1, RE-CHECKED by #774, ★ #997 re-base: the contours override is 160×120 (the 320×240 tile at half, aspect kept) and no matrix override remains. Superseded: the matrix override stays 144px and stays its own value, separate from the doodles rule above it — the two never agreed for a reason (144 from the 288px matrix tile, 110×191 from the doodles tile\'s own aspect) and merging them would couple two unrelated tiles to one number. Background absorbed Opacity, so the row holds THREE tiles and the tile is 120×64: re-derived by render, six candidates, both themes, and 144px is the most legible of them. ⚠ The comment recording that the FIRST of those renders was wrong is asserted too — it set mask-size on the face, not on its ::before, so it photographed six identical tiles, and its answer (96px) was shipped for about an hour before the corrected strip reversed it. A value re-derived and returned to its old number is indistinguishable from a value nobody checked, unless the check is written down');
   }
   {
@@ -8923,7 +8919,7 @@ console.log('#343 — instant chrome, first-commit fade, message window');
     /* Scope the check to the RELEASE rule. The reduced-motion block below it legitimately
        names every pressable selector, because `transition: none` there is the point. */
     const releaseRule = baseCss.slice(
-      baseCss.indexOf('/* The release transition for the three families'),
+      baseCss.indexOf('/* The release transition for the families that declare none'),
       baseCss.lastIndexOf('@media (prefers-reduced-motion: reduce)'));
     ok(releaseRule.length > 100
       && !/html:root \.c-button|html:root \.c-chip|html:root \.c-bottomnav__item|html:root \.c-chatlist-item|html:root \.c-txlist-item|html:root \.c-settings__row/.test(releaseRule),
@@ -9781,7 +9777,7 @@ console.log('#341 — Change password renders inside the Account pane');
     '★ #342 review MAJOR-1: the tip recipient photo NEVER falls back to identity.avatar in a group. identity.avatar is the GROUP photo there (SingleChatPage pushes getAvatarPath(friend)), and file/app/payment rows carry no avatar at all — so the unguarded fallback put the group face beside an individual member name, on the surface where the user checks who is about to be paid. A gradient is neutral; the wrong face is not');
   /* ★ #346 (review of #342): the NAME ladder one line above the avatar ladder had the
      very fallback the avatar ladder was written to remove. */
-  ok(/name: \(senderHasNick\(rec\) \? rec\.senderNick : ''\)\s*\r?\n\s*\|\| \(mode\.isMulti\s*\r?\n\s*\? \(\(n\) => \(n && !isPseudoAddressNick\(n\)\) \? n : ''\)\(\(\(groupRoster\.get\(rec\.senderAddress\) \|\| \{\}\)\.name \|\| ''\)\)\s*\r?\n\s*: identity\.name\)/.test(chatEnc)
+  ok(/name: \(senderHasNick\(rec\) \? rec\.senderNick : ''\)\s*\r?\n\s*\|\| \(mode\.isMulti \? \(groupRoster\.get\(rec\.senderAddress\) \|\| \{\}\)\.name : identity\.name\)/.test(chatEnc)
     && !/name: rec\.senderNick \|\| identity\.name/.test(chatEnc),
     '★ #346 (+#370 loop B-6): the tip recipient NAME follows the same ladder as the photo, and its first rung is now senderHasNick-guarded — the C# address-echo printed a FULL base58 as the payee name on the money surface. identity.name stays 1:1-only (it is the GROUP name in a group)');
 
@@ -11459,6 +11455,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     for (const row of [
       r('g1', 'Team room', 'Hi there', 'group', 'text', 'George'),
       r('g2', 'Bot room', 'File', 'bot', 'file', ADDR),
+      r('g2b', 'File room', 'File', 'bot', 'file', 'George'),
       r('g3', 'Old exe group', 'no sender arg', 'group', 'text'),
       r('p1', 'Alice', 'hello', '', 'text', ''),
       r('g4', 'Typing room', 'typing…', 'group', 'typing', 'Mallory'),
@@ -11476,9 +11473,9 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     ok(senderOf('Team room') === 'George:'
       && (rowOf('Team room').querySelector('.c-excerpt__text') || {}).textContent === 'Hi there',
       '★ #944: a group row carries the pushed sender as its own styled span — "George:" beside the untouched text');
-    const botEx = rowOf('Bot room') && rowOf('Bot room').querySelector('.c-excerpt');
-    ok(senderOf('Bot room') !== null && !senderOf('Bot room').includes(ADDR) && senderOf('Bot room').includes('…'),
-      '#944: an address-shaped sender is SHORTENED (#211 — never a full base58 in an excerpt)');
+    const botEx = rowOf('File room') && rowOf('File room').querySelector('.c-excerpt');
+    ok(!!rowOf('Bot room') && senderOf('Bot room') === null && !rowOf('Bot room').textContent.includes(ADDR.slice(0, 6)),
+      '#944: an address in the place of the sender names nobody; the push does not say whose address it is');
     ok(!!botEx && botEx.firstElementChild && botEx.firstElementChild.classList.contains('c-excerpt__sender')
       && !!botEx.querySelector('.c-excerpt__sender + svg'),
       '#944: the sender LEADS, the kind glyph follows ("George: 📎 File")');
@@ -11557,7 +11554,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
      before the guard leaked with the old count green), and the guard sits at the TOP level
      of the try — braces balance between `try {` and it — so it cannot be nested dead. */
   const rsReturns = [...rsx.matchAll(/return\s+([^;]*);/g)].map((m) => m[1].trim());
-  const rsBadReturns = rsReturns.filter((r) => !['""', 'msg.senderNick', 'rosterNick', 'contact.nickname', 'addr.ToString()'].includes(r));
+  const rsBadReturns = rsReturns.filter((r) => !['""', 'msg.senderNick', 'rosterNick', 'contactNick', 'addr.ToString()'].includes(r));
   const tryOpen = rsTry.indexOf('try');
   /* round 3 (R3-1): a whitelisted NAME can carry the address (`?.getNick() ?? addr.ToString()`
      stayed green). Every use of `addr` is walked; only the known lookups and the ONE final
@@ -11570,7 +11567,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     .replace(/if \(addr != null && addr\.SequenceEqual\(IxianHandler\.primaryWalletAddress\)\)/, '')
     .replace(/if \(addr == null\)/, '')
     .replace(/var rosterNick = SMemberName\.of\(friend, addr\);/, '')
-    .replace(/var contact = FriendList\.getFriend\(addr\);/, '')
+    .replace(/string contactNick = SMemberName\.ofContact\(addr\);/, '')   /* re-based (revfix15, P187): the name of a contact comes through the name rule; pins-avatarheal n2 holds it */
     .replace(/return addr\.ToString\(\);/, '');
   const readAt = rsTry.indexOf('Address? addr = msg.senderAddress;');
   const afterRead = readAt < 0 ? '' : rsTry.slice(readAt + 'Address? addr = msg.senderAddress;'.length);
@@ -11582,13 +11579,13 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
      && addrReturns.length === 1 && blindAt > 0 && blindAt < addrReturns[0].index
      && (toGuard.match(/\{/g) || []).length === (toGuard.match(/\}/g) || []).length
      && rsBadReturns.length === 0
-     && JSON.stringify([...rsTry.matchAll(/\bmsg\s*\.\s*(\w+)/g)].map((m) => m[1]).sort()) === JSON.stringify(['senderAddress', 'senderNick', 'senderNick']) && (rsTry.match(/\b(?:rosterNick|contact)\s*(?:\?\?)?=(?!=)/g) || []).length === 2
+     && JSON.stringify([...rsTry.matchAll(/\bmsg\s*\.\s*(\w+)/g)].map((m) => m[1]).sort()) === JSON.stringify(['senderAddress', 'senderNick', 'senderNick']) && (rsTry.match(/\b(?:rosterNick|contactNick)\s*(?:\?\?)?=(?!=)/g) || []).length === 2
      && addrUses.length === 7 && !/\baddr\b/.test(addrLeft) && ownFirst && !/\bfriend\s*=(?!=)/.test(rsx)
      /* round 6 (#2): each test together with the return it guards, in the BUBBLE's order (SingleChatPage.resolveNick):
         nick → roster → contact → the blind guard → the address */
-     && (() => { const at = [/if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)\s*\{\s*return msg\.senderNick;\s*\}/, /if \(!string\.IsNullOrEmpty\(rosterNick\)\)\s*\{\s*return rosterNick;\s*\}/, /if \(contact != null && !string\.IsNullOrEmpty\(contact\.nickname\)\)\s*\{\s*return contact\.nickname;\s*\}/, /if \(Utils\.hidesParticipants\(friend\)\)/, /return addr\.ToString\(\);/].map((re) => rsTry.search(re)); return at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])); })()
+     && (() => { const at = [/if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)\s*\{\s*return msg\.senderNick;\s*\}/, /if \(!string\.IsNullOrEmpty\(rosterNick\)\)\s*\{\s*return rosterNick;\s*\}/, /if \(contactNick != ""\)\s*\{\s*return contactNick;\s*\}/, /if \(Utils\.hidesParticipants\(friend\)\)/, /return addr\.ToString\(\);/].map((re) => rsTry.search(re)); return at.every((x, i) => x > 0 && (i === 0 || x > at[i - 1])); })()
      /* round 5 (#3): the ladder's emptiness tests are exact — `msg.senderNick != null` lets an EMPTY nick end the ladder where the bubble falls through to the roster */
-     && /if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)/.test(rsTry) && /if \(!string\.IsNullOrEmpty\(rosterNick\)\)/.test(rsTry) && /if \(contact != null && !string\.IsNullOrEmpty\(contact\.nickname\)\)/.test(rsTry)
+     && /if \(!string\.IsNullOrEmpty\(msg\.senderNick\)\)/.test(rsTry) && /if \(!string\.IsNullOrEmpty\(rosterNick\)\)/.test(rsTry) && /if \(contactNick != ""\)/.test(rsTry)
      && (rsCatch.match(/\be\b/g) || []).length === 2 && /Logging\.warn\("resolveExcerptSender: \{0\}", e\.GetType\(\)\.Name\);/.test(rsCatch),
     '★ #944 / #946 (reader E-1, E-3, R2-6, R3-1/4/7): resolveExcerptSender tests this wallet\'s own address FIRST (no return before it) and returns "", reads `addr` only in its known lookups and the ONE final return (' + addrUses.length + ' uses), never reassigns `friend`, returns only whitelisted expressions (bad: ' + (rsBadReturns.join(' | ') || 'none') + '), reaches its ONE address return only AFTER a TOP-LEVEL `if (Utils.hidesParticipants(friend)) return "";` (a blind room never shows an address — the bubble shows "Hidden member", and on the owner\'s device it is the REAL address), and its catch logs the exception TYPE only');
   const typingAt = hp.indexOf('if (friend.isTyping)');
@@ -12684,7 +12681,7 @@ console.log('R1 identity round — N1 avatar rework (#364) · N34 owner chip (#3
   const avJs = read('src/components/avatar.js');
   ok(/icon\(group \? 'users' : 'user-circle'/.test(avJs),
     'N1: the placeholder glyph branches on group — users vs user-circle');
-  ok(/const ini = \(!group && name\)/.test(avJs),
+  ok(/const ini = group \? null : initials\(realNick\(name, address\)\);/.test(avJs),
     'N1: initials are person-only — a NAMED group still shows the group glyph');
   // group-flag threading, one pin per consumer (silent drops were the old failure mode)
   ok(/group: type === 'group'/.test(read('src/components/chatlist-item.js')),
@@ -13055,13 +13052,13 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
   }
   const chat370src = read('src/shells/chat.html');
   const chat370 = read('Spixi/Resources/Raw/html/chat.html');
-  ok(chat370src.includes("(addr === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')")
-    && chat370.includes("(addr === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')"),
+  ok(chat370src.includes('const displayNick = realNick(nick, addr);')
+    && chat370.includes('const displayNick = realNick(nick, addr);'),
     '★ D-19b (#370): the chat roster ingest BLANKS a blind pseudo-nick for display — "x"+<address> IS the address the blind mask hides, and it fed the member list AND the @-mention picker (typing that mention would paste the address into an outgoing message). The raw value stays as the roster KEY');
   const cd370src = read('src/shells/contact_details.html');
   const cd370 = read('Spixi/Resources/Raw/html/contact_details.html');
-  ok(cd370src.includes("(address === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')")
-    && cd370.includes("(address === '[Unknown]' && isPseudoAddressNick(nick)) ? '' : (nick || '')"),
+  ok(cd370src.includes('name: realNick(nick, address),')
+    && cd370.includes('name: realNick(nick, address),'),
     '★ D-19b (#370): contact_details blanks the blind pseudo-nick too — the group-info member list printed "x"+<full address> as a NAME in a blind room');
 
   /* —— N48: self-only amOwner —— */
@@ -13151,12 +13148,12 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
   ok(chat370src.includes("name: (senderHasNick(rec) ? rec.senderNick : '')")
     && chat370.includes("name: (senderHasNick(rec) ? rec.senderNick : '')"),
     'D-19b (#370, loop B-6): the TIP SHEET payee name rides senderHasNick — the C# address-echo printed a full base58 as the recipient NAME on the money confirm surface');
-  ok(chat370src.includes('rec.senderNick !== rec.senderAddress && !isPseudoAddressNick(rec.senderNick)')
-    && chat370.includes('rec.senderNick !== rec.senderAddress && !isPseudoAddressNick(rec.senderNick)'),
+  ok(chat370src.includes('!!realNick(rec.senderNick, rec.senderAddress);')
+    && chat370.includes('!!realNick(rec.senderNick, rec.senderAddress);'),
     'D-19b (#373, r2 F-2) BELT: senderHasNick rejects an address-SHAPED nick — the equality guard cannot fire when the address slot is empty (the Core 0.9.8k case), and the nick-first ladder would otherwise render a base58 senderNick in a BLIND room');
-  ok(chat370src.includes("((n) => (n && !isPseudoAddressNick(n)) ? n : '')(((groupRoster.get(rec.senderAddress) || {}).name || ''))")
-    && chat370.includes("((n) => (n && !isPseudoAddressNick(n)) ? n : '')(((groupRoster.get(rec.senderAddress) || {}).name || ''))"),
-    'D-19b (#373, r2 F-3): the tip-sheet ROSTER rung carries the same shape guard — resolveNick echoes the address into the roster nick for a nameless non-blind member, so rung 2 re-introduced the full-base58 payee name');
+  ok(chat370src.includes("(mode.isMulti ? (groupRoster.get(rec.senderAddress) || {}).name : identity.name)")
+    && chat370.includes("(mode.isMulti ? (groupRoster.get(rec.senderAddress) || {}).name : identity.name)"),
+    'D-19b (#373, r2 F-3), re-based: the tip-sheet ROSTER rung reads a list that holds real names only (addContact) — resolveNick echoes the address into the roster nick for a nameless non-blind member, so rung 2 re-introduced the full-base58 payee name');
   ok(cd370src.includes("['contact', 'pending', 'pending-in', 'none', 'self'].indexOf(relation)")
     && cd370.includes("['contact', 'pending', 'pending-in', 'none', 'self'].indexOf(relation)"),
     'R2 (#371, loop C-2): contact_details validates pending-in too — losing it there degrades the relation to none and re-offers a live request button to a member who already asked US');
@@ -14185,7 +14182,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ #438 audit MAJOR-3: showPrivacyShield is ADDITIVE. It used to early-return once anything was shielded, so it never covered a surface created AFTER the first call — OnSleep shields, a call RINGS while backgrounded and takes CallPage\'s modal fallback (which lands ABOVE the page-tree grids), and the resume added nothing: the caller\'s name and photo on an unauthenticated device, the exact exposure class this row exists to close');
   ok(/ZIndex = \(CallPage\.Z_CALL_SURFACE \* 2\) - 1,/.test(scp438),
     '★ #438 Z-ORDER: the shield sits ABOVE the native call surface and BELOW the lock\'s own stage. A ring showing the caller\'s name and photo is content too — #272 ruled the lock outranks the call surface and the shield inherits that ruling');
-  ok(/foreach \(Page m in nav\.Navigation\.ModalStack\)/.test(scp438),
+  ok(/foreach \(Page page in pagesOnScreen\(nav\.Navigation\)\)/.test(scp438) && /nav\.NavigationStack\.LastOrDefault\(\), oh \}\.Concat\(nav\.ModalStack\)/.test(scp438),   /* re-based (revfix15, P187): one list of the pages, for the opaque cover and for the keys */
     '★ #438: EVERY resume shape, not just Chats. An open conversation is an overlay inside the same host grid, but the ModalStack sits ABOVE the page tree — a page-grid cover can never reach it, so the top modal is shielded too');
   ok(/hidePrivacyShield\(\);\s*\n(?:\s*\/\/[^\n]*\n)*\s*try \{ op\.target\.onPresentedInPlace\(\); \}/.test(scp438)   /* the uncover stands just before the in-place hook (comment lines between are skipped) */
     && /PushModalAsync\(op\.target, Config\.defaultXamarinAnimations\);\s*\n\s*hidePrivacyShield\(\);/.test(scp438),
@@ -14653,8 +14650,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const homeBuilt = readFileSync(join(root, 'Spixi/Resources/Raw/html/index.html'), 'utf8');
     const stripJs = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/[^\n]*$/gm, '');
     for (const [label, txt] of [['source', stripJs(homeSrc)], ['BUILT shell', stripJs(homeBuilt)]]) {
-      ok(/const realNick = hit\.name && hit\.name !== hit\.address \? hit\.name : '';/.test(txt)
-        && /name: realNick \|\| tx\.name,/.test(txt),
+      ok(/const nick = realNick\(hit\.name, hit\.address\);/.test(txt)
+        && /name: nick \|\| truncateAddressMiddle\(hit\.address\),/.test(txt),
         `★ #449 (${label}): enrichTx takes the roster name only when it is a REAL nickname. C# sends friend.nickname, and a contact created without one has its own ADDRESS as its nick — so this join was putting the full 65-character base58 back into the sheet header after both ingest paths had correctly truncated it`);
       ok(!/name: hit\.name \|\| tx\.name,/.test(txt),
         `★ #449 (${label}): the unguarded join is GONE. It is why the bug could never be reproduced from the row — the ROW was right and the HEADER was wrong, on the same screen`);
@@ -15002,7 +14999,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const expected = [
       '{',
       'if (!uiReady || !pageVisible || authAttempted)', '{', 'return;', '}',
-      'if (Device.RuntimePlatform == Device.WinUI)', '{', 'return;', '}',
+      /* revfix15 (P187): + one statement on Windows, where no prompt comes: the password field takes the keys (it opens no prompt and unlocks nothing) */
+      'if (Device.RuntimePlatform == Device.WinUI)', '{', 'syncKeyCover(true);', 'return;', '}',
       'if (authDeferred)', '{', 'return;', '}',
       'authAttempted = true;',
       /* ★ lockb re-base (2026-11-23, after a look at `git diff 462ba3e4 -- Spixi/Pages/Launch/LockPage.xaml.cs`): + EXACTLY these three statements (R2: the pause lock's hold push at the
@@ -16451,7 +16449,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const pdi = pushCs.indexOf('e.PreventDefault();');
     const docStart = pdi > 0 ? pushCs.lastIndexOf('/*', pdi) : -1;
     const doc = docStart >= 0 ? pushCs.slice(docStart, pdi) : '';
-    ok(doc.length > 400 && /MAJOR-6/.test(doc)
+    ok(doc.length > 400 && /native form without an argument/.test(doc)   // re-anchored by clean11: the comment gives the finding without its batch mark; the rule is unchanged
        && (/EXTERNAL_CALLBACKS_TIMEOUT/.test(doc) || /30_000L/.test(doc))
        && /bounded/i.test(doc)
        && /AndroidNotificationsManager/.test(doc)
@@ -17002,17 +17000,16 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        shared sheet — so the measured numbers move to the file that DOES draw the code,
        and the pin follows them there. Keeping the docblock beside a retired card is how
        a comment outlives the thing it describes. */
-    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* ★ N86 ① (Damir 2026-08-25)');
+    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* The geometry of the QR code');
     ok(rcvDoc.length > 400 && /4\.51px per cell/.test(rcvDoc) && /18\.05px quiet zone/.test(rcvDoc)
        && /16\.44px quiet zone/.test(rcvDoc) && /R\(√2−1\) = 6\.63px/.test(rcvDoc),
       '★ PIN-G HALF 2 (#591 rebase): the MEASURED numbers live in wallet-receive.css, the ONE file that still draws a QR card — 4.51px per cell, 18.05px and 16.44px of quiet zone, R(√2−1) = 6.63px of diagonal depth');
     ok(rcvDoc.length > 400 && !/185\/45/.test(rcvDoc) && !/≈3\.8px/.test(rcvDoc)
        && !/≈4\.7px of DIAGONAL/.test(rcvDoc) && !/≈45-module grid/.test(rcvDoc),
       '★ PIN-G HALF 2 (#46 loop §5): and it carries NONE of the three retired wrong numbers');
-    ok(!/★ N86 ① \(Damir 2026-08-25\)/.test(infoCssQ),
+    ok(!/The geometry of the QR code|px per cell/.test(infoCssQ),
       '★ #591: chat-info.css carries NO geometry docblock — it draws no QR card, and a comment that outlives its subject is the drift PIN-G exists to catch');
-    ok(!/★ N86 ① \(Damir 2026-08-25\)/.test(setCssQ) && /Batch E \(d\)/.test(setCssQ)
-       && /chat-info\.css/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
+    ok(!/The geometry of the QR code|px per cell/.test(setCssQ) && /QR/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
       '★★ PIN-G HALF 2 (#149③, Batch E rebase): settings-shell.css carries NO second geometry docblock — only the supersession note naming where the geometry now lives. A re-grown hub copy is the two-surfaces drift returning in the place hardest to see');
     /* ★ #575 REBASE, rewritten in place: the hub no longer has a QR affordance at all
        — the address left the hero entirely and lives behind ONE row. The note that has
@@ -17720,7 +17717,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && !/bridge\.send\('ixian:send'\)/.test(chatS) && !/bridge\.send\('ixian:request'\)/.test(chatS),
     'W5/#528 → L1 (#640): attach Pay/Request stay cap-gated, and neither falls back to a deleted page');
   ok(/lockedRecipient: \{/.test(chatS) && /avatar: identity\.avatar \|\| null/.test(chatS)
-    && /identity\.name !== identity\.address\) \? identity\.name : ''/.test(chatS),
+    && /lockedRecipient: \{\s*name: identity\.name,/.test(chatS) && /const name = realNick\(nick, identity\.address\);/.test(chatS),
     '#139/#211/#342: the in-chat compose locks the peer — never an address as a NAME, photo threaded');
   ok(/\|\| !!chatSendView\s/.test(chatS) && /if \(chatSendView\) \{ closeSendTakeover\(\); return; \}/.test(chatS),   // #705 re-based: the predicate no longer ENDS at chatSendView (the tray follows it)
     '★ W5 (loop MAJOR, the AND-29 class): hardware back closes the money COVER, never the conversation under it');
@@ -18980,7 +18977,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     ok((w.match(/try \{ /g) || []).length >= 14,
       'C1 (loop r1 MINOR-2): every destructive call sits under its OWN try — one open file cannot skip the friend list');
     ok(/NetworkUtils\.resumeNetworkOperations\(\);/.test(readFileSync(join(root, 'Spixi/Meta/Node.cs'), 'utf8')),
-      '★★ C1 (loop r1 MAJOR-1): connectToNetwork HEALS the isolate() pause latch — isolate() pauses the three static managers and nothing ever resumed them, so an in-process create/restore after a wipe spun on `paused` forever (F-3\'s third mechanism)');
+      '★★ C1 (loop r1 MAJOR-1): connectToNetwork resumes the client managers that Delete account pauses, so a create or a restore in the same process connects');
     ok(!/onDeleteWallet\(object sender/.test(spC) && !/private void deleteWalletWork\(\)/.test(spC)
       && /current_url\.Equals\("ixian:deletea", StringComparison\.Ordinal\)\s*\|\| current_url\.Equals\("ixian:delete", StringComparison\.Ordinal\)/.test(spC),
       '★ C2 (#545): the delete-WALLET route is RETIRED (onDeleteWallet / deleteWalletWork gone); an old shell\'s ixian:delete maps to the SAME full wipe behind the same auth gate');
@@ -19080,7 +19077,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     '★★ D1 (#549) Android: the sweep enumerates the ACTIVE rows and cancels only the untagged ones — a tagged call row (the missed call) stays on the shade');
   ok(/manager\.Notify\(CALL_TAG, messageId, notification\);/.test(andD) && /manager\.Cancel\(CALL_TAG, messageId\);/.test(andD) && /public const string CALL_TAG = "spixi\.call";/.test(andD),
     '★ D1 Android: call rows post under the CALL_TAG; cancelNotification reaches both the tagged and the untagged id (the id scheme — CRC32 of the address, NOTIF-4 — is unchanged, so the missed row still REPLACES the incoming one)');
-  ok(/string identifier = \(kind == "call" \? CALL_PREFIX : ""\) \+ messageId\.ToString\(\);/.test(iosD) && /if \(id\.Length > 0 && !id\.StartsWith\(CALL_PREFIX, StringComparison\.Ordinal\)\)/.test(iosD) && /RemoveDeliveredNotifications\(ids\.ToArray\(\)\)/.test(iosD)
+  ok(/string identifier = \(kind == "call" \? CALL_PREFIX : ""\) \+ messageId\.ToString\(\);/.test(iosD) && /if \(id\.Length > 0 && SPIXI\.Meta\.SNotificationPrefs\.rowGoes\(id\.StartsWith\(CALL_PREFIX, StringComparison\.Ordinal\), /.test(iosD) /* re-based (revfix15, P187): the rule of the row decides, a call row never goes */ && /RemoveDeliveredNotifications\(ids\.ToArray\(\)\)/.test(iosD)
     && (iosD.replace(/\/\/[^\n]*/g, '').match(/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/g) || []).length === 1 && /RemoveAllDeliveredNotifications\(\);/.test(iosD.slice(iosD.indexOf('public static void forgetAccount()'), iosD.indexOf('private static void setBadge(')))   // re-based (pushfix): only Delete account clears every row
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
     '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone from it — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
@@ -19740,11 +19737,10 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     ok(/const payeeName = payeeDisplayName\(recipient\);/.test(ts)
        && /nameEl\.textContent = payeeName;/.test(ts)
        && !/title\.textContent = /.test(ts)
-       && /createAvatar\(\{ name: isPseudoAddressNick\(payeeName\) \? '' : payeeName,/.test(ts),
+       && /createAvatar\(\{ name: recipient\.name, address: recipient\.address,/.test(ts),
       '★★ #569: the HEADER goes through it. The guard belongs to the component, not to one caller — this is the payment confirm moment and #211 is a canon with no survivors');
-    ok(/if \(n && n !== a && !isPseudoAddressNick\(n\)\) return n;/.test(ts)
-       && /return a \? truncateAddressMiddle\(a\) : n;/.test(ts),
-      '★ #569: a nickname wins, C#’s address-ECHO does not (isPseudoAddressNick, plus an equality belt), and the fallback is the truncated address — never the raw base58, never an empty name');
+    ok(/return realNick\(name, a\)\.trim\(\) \|\| \(a \? truncateAddressMiddle\(a\) : /.test(ts),
+      '★ #569: a nickname wins, C#’s address-ECHO does not (realNick), and the fallback is the truncated address — never the raw base58, never an empty name');
     /* ★ #589 REBASE. #569's belt was `overflow-wrap: anywhere`, and it held the right
        PROPERTY — a peer-supplied unbroken token must never scroll the sheet sideways —
        by the wrong means: it broke the NAME mid-word onto a second line. Damir's rule
@@ -20830,9 +20826,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
          && /payment == null \? "chat-payment-status-declined" : "chat-payment-status-pending"/.test(spayD),
         '★ DECISION 3: the local copy takes the settled `::` marker and the card flips through the ordinary status push — "the outcome shows on both sides"');
       const rAt = scpD.indexOf('private void onDeclineRequest(string msg_id)');
-      const rBody = rAt > 0 ? scpD.slice(rAt, rAt + 900) : '';
-      ok(rAt > 0 && /friend\.bot \|\| friend\.type == FriendType\.Group/.test(rBody)
-         && /SPayments\.declineRequest\(this, friend, msg, msg_id\);/.test(rBody)
+      const rEnd = scpD.indexOf('private void onPayRequest(string msg_id)', rAt);   // this method alone: its Pay twin holds the same guard
+      const rBody = rAt > 0 && rEnd > rAt ? stripCode(scpD.slice(rAt, rEnd)) : '';
+      ok(/^private void onDeclineRequest\(string msg_id\)\s*\{\s*if \(friend\.bot \|\| friend\.type == FriendType\.Group\)\s*\{\s*Utils\.sendUiCommand\(this, "payRequestResult", msg_id, "gone", ""\);\s*return;\s*\}\s*SPayments\.declineRequest\(this, friend, rowOfHex\(msg_id, "onDeclineRequest"\), msg_id\);\s*\}\s*$/.test(rBody)   // the whole method: the refusal, its answer, the return, then the one call
          && /ixian:declineRequest:/.test(scpD),
         '★★ DECISION 3: the verb is routed and it carries the SAME group/bot refusal as its Pay twin — a request that landed in a group cannot be declined there either, and it says "gone" rather than pretending');
       const chatD = rdf('src/shells/chat.html');
@@ -20844,7 +20840,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     {
       const vAt = scpD.indexOf('public void onViewPayment(string msg_id)');
       const vBody = vAt > 0 ? scpD.slice(vAt, vAt + 1600) : '';
-      ok(vAt > 0 && /FriendMessage\? msg = null;/.test(vBody)
+      ok(vAt > 0 && /FriendMessage\? msg = rowOfHex\(msg_id, "onViewPayment"\);/.test(vBody)
+         && /private FriendMessage\? rowOfHex\(string msg_id, string verb\)\s*\{\s*try\s*\{\s*return friend\.getMessages\(selectedChannel\)\.Find\([^;]*\);\s*\}\s*catch \(Exception ex\)\s*\{[^{}]*return null;\s*\}\s*\}/.test(scpD)
          && /if \(msg == null\)\s*\n\s*\{[\s\S]{0,160}?return;/.test(vBody)
          && vBody.indexOf('if (msg == null)') < vBody.indexOf('msg.type == FriendMessageType.sentFunds'),
         '★★ QUEUE ITEM 15: onViewPayment\'s Find was UNGUARDED and every line below dereferenced it. A message id that is not in this channel — a canceled request whose card is still on screen, a stale push — returned null. The guard comes BEFORE the first read, and stringToHash can throw on a malformed id too');
@@ -21370,12 +21367,12 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const tipEndAt = chat603.indexOf('\n  function ', tipAt + 10);
     const tipCall = (tipEndAt > tipAt ? chat603.slice(tipAt, tipEndAt) : chat603.slice(tipAt, tipAt + 3600))
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    ok(tipAt > 0 && tipEndAt > tipAt && tipEndAt - tipAt > 3600,
+    ok(tipAt > 0 && tipEndAt > tipAt && /avatar: recAvatar\(rec\)/.test(tipCall) && /onTip:/.test(tipCall),
       '★ V-18 harness self-check (#603): the slice reaches the END of openTipForMessage, not an arbitrary 3600 characters into it — the tail is where a re-inserted truncation would sit');
     ok(tipAt > 0 && !/truncateAddressMiddle/.test(tipCall),
       '★★ #603 (device row A4.2): the tip CALLER no longer middle-truncates. It handed the sheet an already-elided address as a `name`, and a 13-character string with an ellipsis in it survives every nickname test the component applies — so the sheet printed it verbatim. That is the "it truncates a nickname like an address" report; the sheet never truncated anything');
-    ok(/groupNicks\.get\(String\(rec\.senderAddress\)\)/.test(tipCall)
-       && /isPseudoAddressNick\(n\)/.test(tipCall),
+    ok(/groupNicks\.get\(String\(rec\.senderAddress \|\| ''\)\)/.test(tipCall)
+       && /groupNicks\.set\(addr, realNick\(nick, addr\)\);/.test(chat603),
       '★ #603: and the live nick map is consulted, shape-guarded like the roster rung — a member whose nickname arrived through updateGroupChatNicks rather than loadContacts was falling straight past to a bare address');
   }
 
@@ -25336,11 +25333,11 @@ console.log('#713–#721: the walk fixes');
   /* #720 — the connected line, EXECUTED */
   {
     const home = rdF('src/shells/home.html');
-    const fn = home.slice(home.indexOf('  function canonExcerptText(s, name) {'), home.indexOf('\n  }\n', home.indexOf('  function canonExcerptText(s, name) {')) + 4);
+    const fn = home.slice(home.indexOf('  function canonExcerptText(s, who) {'), home.indexOf('\n  }\n', home.indexOf('  function canonExcerptText(s, who) {')) + 4);
     const dom = await load('components.html'); const W = dom.window; await sleep(200);
-    const canon = new Function('isAddressShaped', 'truncateAddressMiddle', 'domainOf', fn + '\nreturn canonExcerptText;')(W.Spixi.isAddressShaped, W.Spixi.truncateAddressMiddle, (t) => t);
+    const canon = new Function('isAddressShaped', 'realNick', 'truncateAddressMiddle', 'domainOf', fn + '\nreturn canonExcerptText;')(W.Spixi.isAddressShaped, W.Spixi.realNick, W.Spixi.truncateAddressMiddle, (t) => t);
     const addr = '4spoznALF8ikPLqCy4EeN7a5Bkb7TskdLmQ2xR9vU6uArf';
-    const a = canon('You are now connected with ' + addr + '.', addr);
+    const a = canon('You are now connected with ' + addr + '.');
     const b = canon('You are now connected with ' + addr + '.', 'Androoo');
     ok(!a.includes(addr) && /^You are now connected with [^ ]{5,}…[^ ]{4,}\.$/.test(a),
       '★★ #720 EXECUTED: the address INSIDE a sentence, followed by the full stop, is middle-truncated (the dot is peeled and put back) — the row stops shipping the 48-char address. Got: ' + a);
@@ -25348,8 +25345,8 @@ console.log('#713–#721: the walk fixes');
       '★★ #720 EXECUTED: when the row already has a real nickname it REPLACES the address in the connected line — the text was written before the nick arrived, the list knows the name now. Got: ' + b);
     ok(canon('plain text with no address', 'Androoo') === 'plain text with no address',
       '#720: text without an address is untouched (fast path)');
-    ok(/excerpt: excerptFor\(wallet, excerpt_msg, type, from, excerptKind, excerptSender\),/.test(home) && /if \(k === 'connected'\) return \{ type: 'connected', text: canonExcerptText\(decoded, name\) \};/.test(home)
-      && (home.match(/canonExcerptText\(decoded, name\)/g) || []).length === 1,
+    ok(/excerpt: excerptFor\(wallet, excerpt_msg, type, from, excerptKind, excerptSender\),/.test(home) && /if \(k === 'connected'\) return \{ type: 'connected', text: canonExcerptText\(decoded, who\) \};/.test(home)
+      && (home.match(/canonExcerptText\(decoded, who\)/g) || []).length === 1 && /excerptFromPush\(raw, statusType, realNick\(name, address\) \|\| truncateAddressMiddle\(address\), excerptKind\)/.test(home),
       '#720 → CH6 (Session AD): the pushed name reaches the canon through excerptFor → excerptFromPush, and ONLY the `connected` KIND substitutes it (one call site with the name; ★ #946 re-based: the call gained #944\'s sender as its 6th argument)');
   }
   /* #717 — the @ picker never offers me */
@@ -26201,7 +26198,7 @@ console.log('Session I ③: the premium pass token batch');
   ok(/box-shadow: var\(--bubble-elevation\);/.test(bub) && /box-shadow: inset 0 0 0 1px var\(--border-bubble-received\), inset 0 0 0 1px var\(--outline-hairline\), inset 0 1px 0 var\(--highlight-top\), var\(--bubble-elevation\);/.test(bub) && !/--bubble-elevation: none/.test(tok),
     '★ 1c (+ #989): the lift rides the bubble (sent) and rides BESIDE the #427 hairline hook and the #989 dark edge pair (received) — the hook is intact, and the token is never `none` (a shadow list with `none` in it is invalid CSS)');
   /* 1d = A #2160C2, reversible */
-  ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /was #1956b2/.test(rdF('src/styles/tokens.css')),
+  ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /#1956b2 is the next stronger step/.test(rdF('src/styles/tokens.css')),
     '★ 1d = A: sent blue #2160C2 in both tokens (white text 5.97:1, meta 5.05:1), #1956b2 kept in the comments as the reversal (#735⑥ "reversibly")');
   /* 1e = (a′) Roboto tuned */
   ok(val('bubble-tracking') === '-0.2px' && /letter-spacing: var\(--bubble-tracking, var\(--tracking-body-md\)\);/.test(bub) && /--bubble-meta-weight: var\(--font-weight-medium, 500\);/.test(light),
@@ -26223,7 +26220,7 @@ console.log('Session I ③: the premium pass token batch');
   ok(val('row-name-size') === '17px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
      && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
-     && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: hasNick \? name : '', address, size: 48/.test(rdF('src/components/chatlist-item.js')),
+     && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: nick, address, size: 48/.test(rdF('src/components/chatlist-item.js')),
     '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
     '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
@@ -26944,11 +26941,12 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
       .filter(([needle, txt]) => (needle instanceof RegExp ? needle.test(txt) : txt.includes(needle)))
       .map((x) => x[2]);
     ok(stillThere.length === 0
-       && /⚠ #46 A6 — WHAT THIS DOES NOT CLAIM\. The old wording here ended "no stale carrier", which overclaims/.test(locP)
+       /* clean11 (comments only): SpixiLocalization.cs states what the version covers in plain words, with no record of the sentence that it replaced; the rule is the same */
+       && /It is about KEPT documents only\. A page that is open keeps the values that its document was made with/.test(locP) && !/no stale carrier/i.test(locP)
        /* ★ RE-BASE (comments of SpixiContentPage.cs made short): that file now states each TRUE fact in plain words, with no
           record of the sentence it replaced. The tests of scpP below read the new words; a retired sentence of that file must
           stand ZERO times (before: one time, inside the quotation of its correction). The rule is the same: the false
-          statement is gone and the true one stands. SpixiLocalization.cs and App.xaml.cs: as before. */
+          statement is gone and the true one stands. App.xaml.cs: as before. */
        && /Why the cache is safe: EVERY change of the dictionary counts its version up, and a new version makes every cached entry stale/.test(scpP)
        && /one duration and one curve for every screen that slides in, by its flag or by the phone rule/.test(scpP)
        && /only a document that still matches the LIVE dictionary is fresh/.test(scpP)
@@ -27915,8 +27913,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && selLight.length === 1 && selLight[0].value === 'var(--surface-action-default)'
        && tickDark.length === 1 && tickDark[0].value === 'var(--neutral-10)'
        && tickLight.length === 1 && tickLight[0].value === 'var(--neutral-10)'
-       && /the recorded 3\.82:1 was measured against pure #ffffff/.test(tok5)
-       && /--icon-select-check = --neutral-10 #f9fafb, which measures 3\.66:1/.test(tok5)
+       && /the tick --icon-select-check \(#f9fafb\) reads 3\.66:1 on it/.test(tok5)
        && !/#507af9 holds a white tick at 3\.82:1/.test(tok5),
       '★ #46 r2 C1 (④): the selected-message disc and its tick are pinned TOGETHER WITH THEIR MEASUREMENT — dark --surface-select-check = --primary-500 (#507af9) under --icon-select-check = --neutral-10 (#f9fafb) = 3.66:1, over the 3:1 non-text floor. The recorded 3.82:1 was measured against pure #ffffff, an ink that does not paint here; the corrected number is in the token comment and in this suite\'s tick pin, and both are asserted here so the next drift cannot leave one of the three behind. Light is the action blue under the same white, 6.68:1');
 
@@ -27939,7 +27936,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const poisonNew5 = (withoutDarkBlocks(poisoned5).match(roleRead5) || []).length;
     const poisonOld5 = (commentBlind5(poisoned5).match(roleRead5) || []).length;
     ok(poisoned5 !== notice5 && cleanNew5 === 2 && poisonNew5 === 2 && poisonOld5 < 2
-       && /the two literals became ONE role, `--surface-notice-card`/.test(notice5)
+       && /The card has a role of its own, `--surface-notice-card`/.test(notice5)
        && /the same role as the base card rule/.test(notice5),
       '★★ #46 r2 C1 (⑤) → #884 ③ THE COMMENT-BLINDNESS TRAP: the two --surface-notice-card reads in system-notice.css (the base notice card and the gradient-ground card, the role that replaced two sanctioned literals) survive the light-slice derivation even when a docblock in that file spells out `[data-theme="dark"]` — which fix agent C did, for the honest reason that a comment explaining theme coverage has to name the theme, and two GREEN pins went red against correct code. Asserted DIFFERENTIALLY: the comment-aware derivation keeps ' + poisonNew5 + '/2 on the poisoned copy and the old comment-blind one keeps ' + poisonOld5 + '/2, so this pin cannot pass by both being broken. ⚠ It reads RAW and strips nothing — the trap is the comment');
   }
@@ -29130,7 +29127,7 @@ console.log('★★ Session P — the pre-warm + the batch transport');
       && /present t=` 300\/409 ms -> 113\/152 ms/.test(dialDoc),
       '★★ Session P L1·10 THE DIAL (#802, 2026-09-06): CHAT_SPARE_ENABLED = ' + spareFlag + ' is the FIRST statement of the one method both triggers funnel through — the whole body is that gate plus the post, so `false` stops all of #800 without touching a guard, a log or another pin — and the RAW docblock carries BOTH sides of the trade as measured numbers, not adjectives (paired dumpsys inside one process: WebViews 3 -> 4 costs +19.7 / +11.0 MB PSS; buys tap=0ms on 10/10 opens and present 300/409 -> 113/152 ms). A dial whose price is not written beside it gets flipped on a feeling (#294); the exact figures are pinned so a later edit cannot quietly restate them, and the identifier appears EXACTLY twice in code (declaration + gate) so no second, unpinned read can drift in');
     const firstPaint = parseInt((hpP.match(/private const int CHAT_SPARE_WARM_AFTER_FIRST_PAINT_MS = (\d+);/) || [])[1] || '0', 10);
-    const accountDelay = parseInt((hpP.match(/await Task\.Delay\((\d+)\);\s*\n\s*bool wide = rightContent\.IsVisible;/) || [])[1] || '0', 10);
+    const accountDelay = parseInt((hpP.match(/await Task\.Delay\((\d+)\);\s*\n\s*bool railPane = rightContent\.IsVisible/) || [])[1] || '0', 10);
     ok(firstPaint > accountDelay && accountDelay > 0
       /* ★ #1166 P-03 re-base: clearChatsDone rides the ONE addChats push (sendBatchOrRows' `after`) — same order */
       && /sendBatchOrRows\("addChats", chatsBatch, new\[\] \{ "clearChats", "clearRequests" \}, new\[\] \{ "clearChatsDone" \}\);[\s\S]{0,1200}?warmAccountAfterFirstPaint\(\);\s*\n\s*warmChatSpareAfterFirstPaint\(\);/.test(hpP),
@@ -29195,15 +29192,14 @@ console.log('★★ Session P — the pre-warm + the batch transport');
       '★★ Session P L1·12 (' + label + '): the boot-spinner fallback paints only when the peer is known (identity.address), is armed at load and re-armed in onChatScreenReady, and the ungated form is gone — a blank spare keeps its spinner, an attached one never sticks on it');
     const apply = ch.slice(ch.indexOf('function applyPatternPrefs(prefs) {'), ch.indexOf('\n  }', ch.indexOf('function applyPatternPrefs(prefs) {')));
     ok(/if \(isFinite\(prefs\.text\)\) r\.style\.setProperty\('--chat-text-scale', String\(prefs\.text\)\);/.test(apply) && /else r\.style\.removeProperty\('--chat-text-scale'\);/.test(apply)
-      && /if \(isFinite\(t\)\) t = Math\.min\(1\.5, Math\.max\(0\.75, t\)\); else t = NaN;/.test(ch),   /* ★ S17 C: the floor is 0.75 (the slider's 12 px) */
+      && /t = isFinite\(t\) \? clampTextScale\(t\) : NaN;/.test(ch),
       '★★ Session P L1·12 (' + label + '): the live apply writes --chat-text-scale from the stored value (clamped) and REMOVES it when unset — a cleared pref returns to the token default instead of freezing the last size');
-    /* #802 r3: the clamp has THREE homes in this document (the pre-paint head script, the live
-       re-read, the pinch constants) — derive the numbers from each and require agreement */
+    /* the live re-read and the pinch use clampTextScale, whose limits are TEXT_SIZE_PX (settings-screens.js); the head script runs
+       before the bundle and holds the same two numbers itself: derive them from both and require agreement */
     const headClamp = ch.match(/if\(isFinite\(t\)\)r\.setProperty\('--chat-text-scale',String\(Math\.min\(([\d.]+),Math\.max\(([\d.]+),t\)\)\)\)/);
-    const liveClamp = ch.match(/if \(isFinite\(t\)\) t = Math\.min\(([\d.]+), Math\.max\(([\d.]+), t\)\); else t = NaN;/);
-    const pinchClamp = ch.match(/const TEXT_SCALE_MIN = ([\d.]+), TEXT_SCALE_MAX = ([\d.]+);/);
-    ok(!!headClamp && !!liveClamp && !!pinchClamp && headClamp[1] === liveClamp[1] && headClamp[2] === liveClamp[2] && pinchClamp[2] === liveClamp[1] && pinchClamp[1] === liveClamp[2],
-      '★ Session P L1·12 (' + label + '): the text-scale clamp\'s three homes agree (head ' + (headClamp ? headClamp[2] + '–' + headClamp[1] : '?') + ' · live ' + (liveClamp ? liveClamp[2] + '–' + liveClamp[1] : '?') + ' · pinch ' + (pinchClamp ? pinchClamp[1] + '–' + pinchClamp[2] : '?') + ') and the head reads `isFinite`, as the live path does — a stored Infinity paints nothing at boot and nothing at attach');
+    const px = rdP('src/components/settings-screens.js').match(/TEXT_SIZE_PX = \{ min: (\d+), max: (\d+), base: (\d+) \};/), low = px ? String(px[1] / px[3]) : '?', high = px ? String(px[2] / px[3]) : '?';
+    ok(!!headClamp && !!px && headClamp[1] === high && headClamp[2] === low && /const c = clampTextScale\(v\);/.test(ch) && !/TEXT_SCALE_M/.test(ch),
+      '★ Session P L1·12 (' + label + '): the text-scale clamp\'s homes agree (head ' + (headClamp ? headClamp[2] + '–' + headClamp[1] : '?') + ' · the live path and the pinch by clampTextScale ' + low + '–' + high + ') and the head reads `isFinite`, as the live path does — a stored Infinity paints nothing at boot and nothing at attach');
   }
   {
     const chatShellPathT = join(root, 'Spixi/Resources/Raw/html/chat.html');
@@ -31956,7 +31952,7 @@ console.log('★★ handover-gate fix batch — the security pins');
       ok(!new RegExp('case UnicodeCategory\\.' + cat + ':').test(safe.body),
         '★ gate 17: UnicodeCategory.' + cat + ' is NOT on the whitelist — ' + (cat === 'Format' ? 'the bidirectional overrides live here' : cat === 'SpaceSeparator' ? 'a space becomes the collapsed separator instead, so a nickname cannot pad the dialog' : 'it can carry or hide a line break'));
     }
-    ok(/displayName\(f\.nickname\)/.test(payCode) && !/return f\.nickname \+ "\\n"/.test(payCode),
+    ok(/displayName\(MemberNameRule\.shown\(f\.nickname\)\)/.test(payCode) && !/return f\.nickname \+ "\\n"/.test(payCode),
       '★★ gate 17: the nickname reaches the dialog only through displayName. Replace it with the raw field and a peer-chosen string is concatenated into the confirm again');
     const maxm = /NICKNAME_DISPLAY_MAX = (\d+);/.exec(payCode);
     ok(!!maxm && Number(maxm[1]) <= 45,
@@ -35963,9 +35959,9 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
     ok(JSON.stringify(walk('/* sanctioned: a */\n.a { color: #fff; } /* note */\n.b { color: #000; }')) === '[3]' && JSON.stringify(walk('/* sanctioned: a */\n\n.a { color: #fff; }')) === '[]',
       '★ GATE 64 walk-up fixture: a sanctioned comment above rule A does NOT reach rule B across a code line with a trailing comment (B stays reported), and DOES reach A across a blank line');
   }
-  ok(/tokenise-candidate \(#884 ③ `--surface-scrim-art`/.test(readFileSync(join(root, 'src/styles/components/apps-details.css'), 'utf8'))
+  ok(/sanctioned: a scrim over the cover of an app, the same in both themes/.test(readFileSync(join(root, 'src/styles/components/apps-details.css'), 'utf8'))
      && !/#0c1a4a;|#ffffff;/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/system-notice.css'), 'utf8'))),
-    '★ GATE 64 (#884 ③): the deferred rows are NAMED as tokenise-candidates where they sit, and the one row Damir picked (the notice card) carries NO literal any more — it reads --surface-notice-card');
+    '★ GATE 64 (#884 ③): the scrim over the cover of an app is NAMED where it sits, and the one row Damir picked (the notice card) carries NO literal any more — it reads --surface-notice-card');
 }
 
 /* ══ GATE 65 — SESSION Z: THE #884 LIST, THE #882 DIALS, THE FLAG FONT (L15b) ═══════════
@@ -37197,7 +37193,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
        && /^SReactionFlags\.has\((helper_msg|fmh)\.walletAddress\)\.ToString\(\)$/.test(p[12])),
     '★ CH6 ②: BOTH addChat pushes (the flush and the lone updateChat) carry the kind as the 11th argument after the command, #944\'s sender as the 12th and #1148\'s reaction heart 13th, LAST (' + addChatSites.length + ' sites — an older shell ignores the tail)');
   ok(/addChat\(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot(, typingEdge)?(, agent)?(, threads)?\)/.test(homeAD)   /* ★ #1166 r1 (C-M1) re-base: + the typing-edge marker, 14th, LAST */
-     && /function excerptFromPush\(raw, statusType, name, excerptKind\)/.test(homeAD)
+     && /function excerptFromPush\(raw, statusType, who, excerptKind\)/.test(homeAD)
      && !/function excerptFromRaw|canonEntry\(|#sl-carriers|sl-ex-/.test(homeAD)
      && !/id="sl-ex-/.test(rdAD('src/shells/home.html')),
     '★ CH6 ③: the shell handler takes the kind as its 11th parameter, the reverse-map (excerptFromRaw, canonEntry, the #sl-carriers spans) is GONE from code AND markup');
@@ -37302,6 +37298,8 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
 
   /* ── S9: the Developer row is CAP-gated on the persisted devMode, and the verb refuses without it */
   const devBranch = methodAD(setPAD, 'private void openDevPage()');   // re-based (clean8): the work of ixian:dev is the method openDevPage, called from its branch (pins-clean8/a-chain)
+for (const m of ['a-menu', 'b-photos']) await (await import(new URL('./pins-walkfix13/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the menu beside a message taller than the window; photos that come by themselves, and pictures from the web that do not
+for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./pins-scanfix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shown name of a contact at each place; the largest text, the numbers on the chips, the read of a picked file
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)
@@ -37327,7 +37325,8 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
   for (const [f, t] of csWalkAD.map((f) => [f, csAD(f)])) {
     for (const m of t.matchAll(/FriendList\.getUnreadMessageCount\(\)/g)) {
       const stmt = t.slice(t.lastIndexOf('\n', m.index) + 1, t.indexOf(';', m.index) + 1).trim();
-      const feedsShade = /SPushService\.clearNotifications\(FriendList\.getUnreadMessageCount\(\)\)/.test(stmt)
+      const feedsShade = /\bclearNotifications\(FriendList\.getUnreadMessageCount\(\)\)/.test(stmt)
+        || (f === 'Spixi/Meta/SNotificationPrefs.cs' && stmt.startsWith('if (pushedAt != null) unread = f == null ? FriendList.getUnreadMessageCount()') && /return SeenGate\.noticeGoes\([^;]*unread\);/.test(t.slice(m.index, m.index + 500)))   // revfix15 (P187): which rows of the shade go
         || (/int unreadCount = FriendList\.getUnreadMessageCount\(\);/.test(stmt) && /SPushService\.clearNotifications\(unreadCount\)/.test(t.slice(m.index, m.index + 200)) && !/setUnreadIndicator|sendUiCommand/.test(t.slice(m.index, m.index + 200)));
       if (!feedsShade) blindReads.push(f + ': ' + stmt);
     }
@@ -37761,7 +37760,10 @@ console.log('Office fix round (#974–#981)');
       if (!(un > 0 && send > 0 && un < send)) unlistMisses.push(f.split('/').pop());
     }
   }
-  ok(siteOk(dec) && siteOk(undo) && /if \(friend == null\)\s*\{\s*return;/.test(undo)
+  ok(siteOk(dec) && siteOk(undo)
+     /* a page with no friend never reaches the branch: the branch of the blank page stands before it and takes every verb */
+     && scp.indexOf('else if (friend == null && !current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))') > 0
+     && scp.indexOf('else if (friend == null && !current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))') < scp.indexOf('else if (current_url.StartsWith("ixian:undorequest"))')
      && /catch \(Exception ex\)\s*\{\s*Logging\.error\("ixian:undorequest: the removal threw: " \+ ex\.GetType\(\)\.Name\);\s*\}/.test(undo)
      && /finally\s*\{[^{}]*UIHelpers\.shouldRefreshContacts = true;\s*\}/.test(dec)
      /* ★ #986 (r4 MINOR-1): the REMOVE set is asserted again (r3 computed it and dropped the check) */
@@ -38665,16 +38667,17 @@ console.log('★★ #1028+ — the overnight finalization');
     const walkCs = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walkCs(d + '/' + e.name) : (/\.cs$/.test(e.name) ? [d + '/' + e.name] : []));
     /* ★ #1035 (auditor A, m5): the read APIs of every platform — MAUI, WinRT, Android, UIKit (an assignment to
        UIPasteboard.General.String is a WRITE and is allowed) */
-    /* ★ S9 A1 re-base (#1156 / #1244, CONTRACT §1b): ONE sanctioned reader family — the four Platforms/<os>/SClipboardImage.cs
-       (an IMAGE, bounded), reached ONLY from SingleChatPage's `ixian:pasteImage` branch of onPickPhotos. + DataForPasteboardType
+    /* ★ S9 A1 re-base (#1156 / #1244, CONTRACT §1b): ONE sanctioned reader family — the three Platforms/<os>/SClipboardImage.cs
+       (an IMAGE, bounded; the Mac compiles the iPhone file), reached ONLY from SingleChatPage's `ixian:pasteImage` branch of onPickPhotos. + DataForPasteboardType
        (the UIKit typed read) in the reader set. Every other C# file still reads nothing. */
     const readers = walkCs('Spixi').filter((f) => /\bGetTextAsync\s*\(|\bClipboard\.GetContent\s*\(|\bPrimaryClip(Description)?\b|\bDataForPasteboardType\s*\(|UIPasteboard\.General\.(String|Strings|Url|Urls|Image|Images)\b(?!\s*=[^=])/.test(stripCode(rdO(f))));
-    const imageReaders = ['Android', 'iOS', 'MacCatalyst', 'Windows'].map((o) => 'Spixi/Platforms/' + o + '/SClipboardImage.cs');
+    const imageReaders = ['Android', 'iOS', 'Windows'].map((o) => 'Spixi/Platforms/' + o + '/SClipboardImage.cs');
     const otherReaders = readers.filter((f) => !imageReaders.includes(f));
     const pasteCalls = walkCs('Spixi').map((f) => [f, (stripCode(rdO(f)).match(/\bSClipboardImage\.readAsync\(/g) || []).length]).filter((x) => x[1] > 0);
     const scpPick = stripCode(rdO('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
     const pasteAt = scpPick.indexOf('else if (route == PhotoRules.RoutePaste)');
     const readAt = scpPick.indexOf('SClipboardImage.readAsync(');
+    r.macUsesPhoneFile = macUsesPhoneFile(root, 'SClipboardImage.cs');
     r.imageReadOnlyOnPaste = imageReaders.every((f) => readers.includes(f))
       && pasteCalls.length === 1 && pasteCalls[0][0] === 'Spixi/Pages/Chat/SingleChatPage.xaml.cs' && pasteCalls[0][1] === 1
       && pasteAt > 0 && readAt > pasteAt
@@ -38686,8 +38689,8 @@ console.log('★★ #1028+ — the overnight finalization');
       && (scpPick.match(/PhotoRules\.RoutePaste/g) || []).length === 2;
     /* ⓘ CONTENT reads only: a PRESENCE check (HasStrings — the #993 M5 add-contact diagnostic, ContactNewPage) reads
        no text and is not a leak; it retires with the freeze's diagnostic sweep. */
-    r.writeOnly = otherReaders.length === 0;   // ★ S9 A1 re-base: no reader outside the four SClipboardImage files
-    /* ★ S9 #46 r1 (tests auditor): the four SClipboardImage files are exempt ONLY for the IMAGE read APIs (Android
+    r.writeOnly = otherReaders.length === 0;   // ★ S9 A1 re-base: no reader outside the three SClipboardImage files
+    /* ★ S9 #46 r1 (tests auditor): the three SClipboardImage files are exempt ONLY for the IMAGE read APIs (Android
        PrimaryClip → a content uri, WinRT GetContent → PNG / Bitmap, UIKit DataForPasteboardType / Image). A TEXT read stays
        forbidden there too, and each one bounds what it reads by the cap. */
     const textRead = /\bGetTextAsync\s*\(|\bCoerceToText\s*\(|\.Text\b|StandardDataFormats\.(Text|Html|Rtf|WebLink|ApplicationLink|Uri)\b|\b(?:UIPasteboard\.General|pb)\.(String|Strings|Url|Urls)\b(?!\s*=[^=])/;
@@ -38696,7 +38699,7 @@ console.log('★★ #1028+ — the overnight finalization');
       && /SFilePicker\.readBounded\(src, cap\)/.test(imgSrc['Spixi/Platforms/Android/SClipboardImage.cs'])
       && (imgSrc['Spixi/Platforms/Windows/SClipboardImage.cs'].match(/return await readBounded\(src, cap\);/g) || []).length === 2
       && /long left = cap \+ 1;/.test(imgSrc['Spixi/Platforms/Windows/SClipboardImage.cs'])
-      && ['iOS', 'MacCatalyst'].every((o) => /if \(\(long\)d\.Length > cap\)\s*\{\s*return TooBig;\s*\}\s*return d\.ToArray\(\);/.test(imgSrc['Spixi/Platforms/' + o + '/SClipboardImage.cs']));
+      && /if \(\(long\)d\.Length > cap\)\s*\{\s*return TooBig;\s*\}\s*return d\.ToArray\(\);/.test(imgSrc['Spixi/Platforms/iOS/SClipboardImage.cs']);
     /* the decoder refuses before it decodes: alphabet, cap, UTF-8 strict */
     const dec = cs.slice(cs.indexOf('public static string? decodeCopyPayload'), cs.indexOf('public static string? decodeCopyPayload') + 1600);
     r.decoder = /payload\.Length > NATIVE_COPY_MAX \* 4 \+ 4/.test(dec) && /c == '-' \|\| c == '_' \|\| c == '='/.test(dec)
@@ -38704,7 +38707,7 @@ console.log('★★ #1028+ — the overnight finalization');
     /* the legacy empty `ixian:copy` stub is gone (one copy verb, not a no-op beside it) */
     r.stubGone = !/"ixian:copy"/.test(stripCode(rdO('Spixi/Pages/Home/HomePage.xaml.cs')));
     ok(Object.values(r).every((v) => v === true),
-      '★★ #1028 security gate: the C# copy verb refuses a mini-app WebView before anything else, takes a ≤16-digit token and a base64url payload (alphabet + cap + strict UTF-8 checked BEFORE the clipboard), answers nativeCopyResult on both outcomes, logs only an exception TYPE (the decoder logs nothing), is refused in the background and rate-limited (#1035), and no C# file reads clipboard CONTENT except the four SClipboardImage files (an image, reached only from ixian:pasteImage — S9) — ' + JSON.stringify(r) + ' readers: ' + JSON.stringify(readers));
+      '★★ #1028 security gate: the C# copy verb refuses a mini-app WebView before anything else, takes a ≤16-digit token and a base64url payload (alphabet + cap + strict UTF-8 checked BEFORE the clipboard), answers nativeCopyResult on both outcomes, logs only an exception TYPE (the decoder logs nothing), is refused in the background and rate-limited (#1035), and no C# file reads clipboard CONTENT except the three SClipboardImage files (an image, reached only from ixian:pasteImage — S9; the Mac compiles the iPhone file) — ' + JSON.stringify(r) + ' readers: ' + JSON.stringify(readers));
   }
   {
     /* ★ fixb1 item 5 (#1539, #1647) RE-BASE of #1028 P.11: the Account header Copy is gone (the sheet's own Copy keeps its ✓ — pins-fixb1/e-header (the Copy walk) and the #527 audit m1 rows of this file, pins-fixb1/e-header walks it); the hub has no Copy control */
@@ -40532,7 +40535,7 @@ console.log('#1080 — walk #1074–#1078 fix round');
     r.peerSwitchClears = !!sub() && !sub().hasAttribute('data-typing');
     r.noErrors = errs17.length === 0;
     const chSrc = stripCode(rd8('src/shells/chat.html'));
-    r.pseudoNickGuard = /const pushedNick = String\(nick \|\| ''\);\s*name = \(\(pushedNick && !isPseudoAddressNick\(pushedNick\)\) \? pushedNick : ''\)/.test(chSrc);
+    r.pseudoNickGuard = /name = realNick\(nick, addr\) \|\| groupNicks\.get\(addr\)/.test(chSrc);
     r.channelSwitchClears = /setStlUnread\(0\);[^\n]*\n\s*hideTyping\(\);/.test(chSrc);
     ok(Object.values(r).every((v) => v === true),
       '★★ #1080 F17 (Damir, Android: "show 3 dots and typing in the top bar where Online is"): on the BUILT chat shell a typing push swaps the topbar sub-line for three aria-hidden dots + the typing words (the dots ARE the ellipsis), a presence rebuild keeps it, the live region is muted while it shows and restored after, the peer\'s message restores the presence text, a peer or channel switch clears it, and a pseudo-address nick never names the typist — ' + JSON.stringify(r) + (errs17.length ? ' errors: ' + errs17.join(' | ') : ''));
@@ -40634,10 +40637,8 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
        && /if \(recordingFormat == null \|\| recordingFormat\.SampleRate <= 0 \|\| recordingFormat\.ChannelCount == 0\)/.test(init)
        && (mac.match(/\brecordingFormat\s*=[^=]/g) || []).length === 1,   /* #46 r1 m-4: ONE assignment in the file — any other puts the tap back in a fixed format */
       '★★ A1 (office walk #1084, log 20:25:22 "Failed to create tap due to format mismatch, <1 ch, 16000 Hz, Int16>"): the Mac recorder taps the mic in the INPUT NODE\'s own format (GetBusOutputFormat(0)) and converts to the codec\'s 16 kHz Int16 with AVAudioConverter — AVAudioEngine refuses any other tap format, so every Mac call ended at 0:00. The converter input is ONE-SHOT per tap (a second pull says NoDataNow — handing the same buffer again would DUPLICATE audio when macOS delivers a buffer smaller than the output), the output is sized from the frames that arrived, and a 0 Hz / 0 ch input (no mic) throws a clear reason. tap format arg: ' + (tap && tap[2]));
-    const strip1 = (t) => t.replace(/^﻿/, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
-    const iosP = strip1(rdX('Spixi/Platforms/iOS/SAudioPlayer.cs')), macP = strip1(rdX('Spixi/Platforms/MacCatalyst/SAudioPlayer.cs'));
-    ok(iosP === macP && !/GC\.Collect/.test(macP),
-      '★ A1: the Mac PLAYER is the iOS player, code-identical (only a comment differs) — the old Mac copy ran GC.Collect() + WaitForPendingFinalizers() in every buffer callback (~50 per second of a call) and had no playback catch-up');
+    ok(macUsesPhoneFile(root, 'SAudioPlayer.cs') && !/GC\.Collect/.test(stripCode(rdX('Spixi/Platforms/iOS/SAudioPlayer.cs'))),
+      '★ A1: the Mac compiles the iPhone player (Spixi.csproj), and no buffer callback of it runs GC.Collect()');
   }
 
   /* —— B1 + B15: the Mac idiom and the fetch background mode —— */
@@ -41586,7 +41587,7 @@ console.log('#1101–#1107 — session 1');
       neverByName: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
         && /if \(fm == null \|\| fm\.id == null \|\| fm\.localSender \|\| fm\.type != FriendMessageType\.fileHeader \|\| string\.IsNullOrEmpty\(fm\.message\)\)\s*\{\s*continue;/.test(di),   /* (#46 r1 C5) RECEIVED file messages only */
       noAddress: /new string\[\] \{ Path\.GetFileName\(p\), s\.label, s\.key \}/.test(di) && /string key = "s" \+/.test(di)
-        && /string label = string\.IsNullOrEmpty\(f\.nickname\) \? "" : f\.nickname;/.test(di) && !/label = [^;]*walletAddress/.test(di),
+        && /label = nick == "" \|\| MemberNameRule\.shown\(nick\) != "" \? nick : AddAgainRules\.shortAddress\(f\.walletAddress\.ToString\(\)\);/.test(di),   /* a name, else the short form of the address, never the whole one */
       showGuarded: /string\? path = TransferManager\.resolveDownloadPath\(file_name\);/.test(show) && /DownloadsIndex\.sourceOf\(path\)/.test(show) && /SingleChatPage\.requestJump\(src\.friend, src\.idHex, src\.depth\);\s*HomePage\.Instance\(\)\?\.exitAccountForChat\(\);\s*HomePage\.Instance\(\)\?\.onChat\(src\.friend\.walletAddress, null\);/.test(show)
         && /public void exitAccountForChat\(\)\s*\{\s*MainThread\.BeginInvokeOnMainThread\(\(\) => requestSettingsOverlayExit\(\)\);/.test(stripCode(rdX('Spixi/Pages/Home/HomePage.xaml.cs'))),   /* (#46 r3 R3-2) the Account pane leaves first */
       pushName: /Utils\.sendUiCommand\(page, "setDownloadSenders", json\)/.test(load) && /setDownloadSenders\(json\) \{/.test(stripCode(rdX('src/shells/settings.html'))),
@@ -41863,16 +41864,15 @@ console.log('#1101–#1107 — session 1');
 
   /* —— E-W1 (#1114 (1), Mac walk crash: SIGSEGV in -[AVAudioNode dealloc] → AVAudioClock → RemoveRenderObserver) ——
    * Every AVAudioEngine IO-node read hands back a managed wrapper holding a retain. If the GC releases that wrapper
-   * AFTER the engine is disposed, the IO node's destructor touches the freed engine. The rule, all 4 Apple files:
+   * AFTER the engine is disposed, the IO node's destructor touches the freed engine. The rule, all 3 Apple files (the Mac compiles the iPhone player):
    * the node is read ONCE into a field, and stop() disposes that field BEFORE the engine's Dispose(). */
   {
     const spec = [
-      ['Spixi/Platforms/MacCatalyst/SAudioPlayer.cs', 'audioEngine', ['outputNode', 'mainMixer'], ['OutputNode', 'MainMixerNode']],
       ['Spixi/Platforms/iOS/SAudioPlayer.cs', 'audioEngine', ['outputNode', 'mainMixer'], ['OutputNode', 'MainMixerNode']],
       ['Spixi/Platforms/MacCatalyst/SAudioRecorder.cs', 'audioRecorder', ['inputNode'], ['InputNode']],
       ['Spixi/Platforms/iOS/SAudioRecorder.cs', 'audioRecorder', ['inputNode'], ['InputNode']],
     ];
-    const r = {};
+    const r = { macUsesPhoneFile: macUsesPhoneFile(root, 'SAudioPlayer.cs') };
     for (const [pth, eng, fields, props] of spec) {
       const s = stripCode(rdS2(pth));
       const stopAt = s.indexOf('public void stop()');
@@ -41889,14 +41889,11 @@ console.log('#1101–#1107 — session 1');
           && new RegExp(fields[i] + ' = ' + eng + '\\.' + p + ';').test(s));
     }
     /* the per-buffer render-time read goes through the held field, never back through the engine */
-    for (const pth of ['Spixi/Platforms/MacCatalyst/SAudioPlayer.cs', 'Spixi/Platforms/iOS/SAudioPlayer.cs']) {
-      const s = stripCode(rdS2(pth));
-      r['held:' + pth.split('/')[2]] = /var outNode = outputNode;\s*using \(var lastRenderTime = outNode\?\.LastRenderTime\)/.test(s);
-    }
+    r.held = /var outNode = outputNode;\s*using \(var lastRenderTime = outNode\?\.LastRenderTime\)/.test(stripCode(rdS2('Spixi/Platforms/iOS/SAudioPlayer.cs')));
     /* (#46 r1 m7) the Mac recorder's "no usable microphone" throw releases the node wrapper first */
     r.failedStart = /inputNode\?\.Dispose\(\);\s*inputNode = null;\s*throw new Exception\("No usable microphone input format: " \+ recordingFormat\);/.test(stripCode(rdS2('Spixi/Platforms/MacCatalyst/SAudioRecorder.cs')));
     ok(Object.values(r).every(Boolean),
-      '★ E-W1 (#1114 (1), Mac + iPhone crash after calls — SIGSEGV in -[AVAudioNode dealloc]): in all 4 Apple audio files the IO-node wrappers (OutputNode · MainMixerNode · InputNode) are read ONCE into a field and stop() disposes them BEFORE the engine — a GC-released wrapper after the engine is gone was the crash — ' + JSON.stringify(r));
+      '★ E-W1 (#1114 (1), Mac + iPhone crash after calls — SIGSEGV in -[AVAudioNode dealloc]): in all 3 Apple audio files (the Mac compiles the iPhone player) the IO-node wrappers (OutputNode · MainMixerNode · InputNode) are read ONCE into a field and stop() disposes them BEFORE the engine — a GC-released wrapper after the engine is gone was the crash — ' + JSON.stringify(r));
   }
 
   /* —— G-1 (session 2): PresentHold — the platform's own "drawn" signal, one frame after it, a cap, fixed words —— */
@@ -42363,19 +42360,19 @@ console.log('#1101–#1107 — session 1');
     const si = stripCode(rdS2('Spixi/Utils/SharedItems.cs'));
     const and = stripCode(rdS2('Spixi/Platforms/Android/SThumbnail.cs'));
     const ios = stripCode(rdS2('Spixi/Platforms/iOS/SThumbnail.cs'));
-    const mac = stripCode(rdS2('Spixi/Platforms/MacCatalyst/SThumbnail.cs'));
     const win = stripCode(rdS2('Spixi/Platforms/Windows/SThumbnail.cs'));
     const sig = /public static byte\[\]\? makeJpeg\(string path, int maxPx\)/;
     const r = {
-      everyPlatform: [and, ios, mac, win].every((t) => sig.test(t) && /catch \(Exception\)\s*\{\s*return null;\s*\}/.test(t)),
+      macUsesPhoneFile: macUsesPhoneFile(root, 'SThumbnail.cs'),
+      everyPlatform: [and, ios, win].every((t) => sig.test(t) && /catch \(Exception\)\s*\{\s*return null;\s*\}/.test(t)),
       /* bounded: the full-size bitmap is never built */
       androidBounds: /new BitmapFactory\.Options \{ InJustDecodeBounds = true \}/.test(and) && /InSampleSize = sample/.test(and)
         && /while \(\(bounds\.OutWidth \/ \(sample \* 2\) >= maxPx && bounds\.OutHeight \/ \(sample \* 2\) >= maxPx\)\s*\|\| Math\.Max\(bounds\.OutWidth, bounds\.OutHeight\) \/ sample > MaxLongSide\)\s*\{\s*sample \*= 2;\s*\}/.test(and)
         && /private const int MaxLongSide = 2048;/.test(and)   /* (#46 r1 A4 / M8) both sides bounded */
         && and.indexOf('InJustDecodeBounds = true') < and.indexOf('InSampleSize = sample') && !/DecodeByteArray|ReadAllBytes/.test(and),
-      appleBounds: [ios, mac].every((t) => /CGImageSource\.FromUrl\(url\)/.test(t) && /MaxPixelSize = maxPx \* 2,/.test(t) && /src\.CreateThumbnail\(0, opts\)/.test(t) && !/ReadAllBytes|UIImage\.FromFile/.test(t)),
+      appleBounds: /CGImageSource\.FromUrl\(url\)/.test(ios) && /MaxPixelSize = maxPx \* 2,/.test(ios) && /src\.CreateThumbnail\(0, opts\)/.test(ios) && !/ReadAllBytes|UIImage\.FromFile/.test(ios),
       windowsScaled: /ScaledWidth = sw,/.test(win) && /ScaledHeight = sh,/.test(win) && /decoder\.GetPixelDataAsync\(/.test(win) && /Math\.Min\(1\.0, \(double\)maxPx \/ Math\.Min\(w, h\)\)/.test(win),
-      local: ![and, ios, mac, win].some((t) => /http|NSUrl\.FromString|HttpClient|WebClient/i.test(t)),
+      local: ![and, ios, win].some((t) => /http|NSUrl\.FromString|HttpClient|WebClient/i.test(t)),
       wired: /byte\[\]\? jpeg = Spixi\.SThumbnail\.makeJpeg\(fi\.FullName, ThumbPx\);/.test(si) && /public const int ThumbPx = 160;/.test(si)
         && /public const int ThumbMaxCount = 60;/.test(si) && /public const long ThumbSourceMax = 20L \* 1024 \* 1024;/.test(si)
         && /if \(fi\.Length > ThumbSourceMax \|\| Array\.IndexOf\(imageExts, ext\) < 0 \|\| !ImageSniff\.looksLikeImage\(readHead\(fi\.FullName\)\)\)/.test(si),
@@ -42747,6 +42744,7 @@ for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revf
 for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
 for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
+await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints

@@ -1,4 +1,4 @@
-/* c-channels — bot channel selector sheet rows (#86 bot surface). */
+/* c-channels: the rows of the sheet that chooses a channel. */
 
 .c-channels { display: flex; flex-direction: column; }
 .c-channels__row {

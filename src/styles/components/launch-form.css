@@ -1,18 +1,13 @@
-/* c-launch FORMS — ★ ON-1 (#1420–#1422): create (two steps) + restore, the shared corner
-   rings layer and the launch motion. Split out of launch-shell.css so ONLY the launch shell
-   (src/shells/launch.html) carries it; launch-shell.css keeps welcome, the legal sheet and
-   the #615 body / footer pair these rules build on. */
+/* The forms of the launch (create in two steps, restore), the rings in the corners and the motion. A file of
+   its own, so that only the launch shell carries it. launch-shell.css has the welcome page, the legal sheet and
+   the body and footer that these rules build on. */
 
-/* ══ ★ ON-1 (#1420–#1422) — create (two steps) + restore ═══════════════════════════════
-   Damir's picks: BG 2 (--gradient-launch-form), CARD 2 "Slate", the app's own c-button
-   (solid fill, 56 px, no gradient, no coloured glow), NO outline on banners / cards / tags
-   (only input fields keep an edge). Every colour is a --launch-* token (tokens.css, the
-   block after --gradient-launch). */
+/* The look: --gradient-launch-form, slate cards, the app's own button. Banners, cards and tags have no outline;
+   only the input fields keep an edge. Every colour is a --launch-* token. */
 .c-launch { position: relative; isolation: isolate; }
 
-/* —— the rings: ONE shared layer above the views, under every sheet (#1422) ——
-   Static: no animation, no transform. A ring set that would reach content FADES (the
-   guard in launch-shell.js) — it never moves. */
+/* The rings: one shared layer above the pages and below every sheet. They never move; a ring that would reach
+   the content fades (the guard in launch-shell.js). */
 .c-launch__rings {
   position: absolute;
   inset: 0;
@@ -32,7 +27,7 @@
 }
 .c-launch__rings-tr { top: 0; right: 0; width: 130px; height: 130px; }
 .c-launch__rings-bl { bottom: 0; left: 0; width: 90px; height: 90px; }
-/* ★ #46 r1: the guard hides single rings whose stroke would cross content — the rest stay */
+/* Only the rings that would cross the content are hidden; the rest stay. */
 .c-launch__rings path[data-quiet] { opacity: 0; }
 /* phone: the status-bar icons stay clean — transparent at 40 px, full at 72 px */
 :root:not([data-desktop]) .c-launch__rings-tr {
@@ -45,7 +40,7 @@
 :root[data-desktop] .c-launch__rings-tr { width: clamp(140px, 11vw, 240px); height: clamp(140px, 11vw, 240px); }
 :root[data-desktop] .c-launch__rings-bl { width: clamp(180px, 16vw, 300px); height: clamp(180px, 16vw, 300px); }
 
-/* —— the lifted backdrop: create + restore + ★ S20F W-8 retry (welcome keeps --gradient-launch) —— */
+/* The ground of the form pages. The welcome page keeps --gradient-launch. */
 .c-launch__form {
   background: var(--gradient-launch-form);
   color: var(--text-neutral-01);
@@ -78,8 +73,7 @@
 }
 .c-launch__progress { flex: none; display: flex; gap: 6px; margin: var(--spacing-4) var(--spacing-24) 0; }
 .c-launch__progress i { flex: 1; height: 4px; border-radius: 4px; background: var(--launch-track); }
-/* ★ S20G R-3: a segment FILLS (its ::after grows from the reading start, --duration-200, background-color + transform);
-   reduced motion = instant (the token is 0 there) */
+/* A segment fills from the reading start; at once under reduced motion. */
 .c-launch__progress i,
 .c-launch__meter i { position: relative; overflow: hidden; }
 .c-launch__progress i::after,
@@ -97,14 +91,14 @@ html[dir="rtl"] .c-launch__progress i::after,
 html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
 .c-launch__progress i[data-on]::after { background: var(--launch-brand); transform: none; }
 
-/* ★ S20F W-8 (#1426): retry's "Unlock" sits directly under the field — its body does not grow, so the
-   footer follows it (it still lifts above the keyboard: the body is what shrinks, #615) */
+/* On the retry page "Unlock" stands directly below the field: the body does not grow, so the footer follows it,
+   and it still rises above the keyboard. */
 .c-launch__form[data-launch-view="retry"] .c-launch__body { flex: 0 1 auto; }
-/* a create step = its own body + footer (the #615 pair) */
+/* Each step of "create" has its own body and footer. */
 .c-launch__step { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .c-launch__form .c-launch__body { padding: var(--spacing-24) var(--spacing-24) var(--spacing-16); }
 .c-launch__form .c-launch__footer { padding-top: var(--spacing-12); }
-/* below the two-column width: the phone layout, centred, at most 460 px (#1422 Part B) */
+/* Below the width for two columns: the phone layout, centred, at most 460px. */
 .c-launch__form > .c-topbar,
 .c-launch__form .c-launch__body > *,
 .c-launch__form .c-launch__footer > * { width: 100%; max-width: 460px; margin-inline: auto; }
@@ -125,7 +119,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   margin: 12px 0 0;
   max-width: 440px;
   color: var(--text-neutral-01);
-  font-family: var(--font-display);            /* #231 brand opt-in — Sora (+ latin-ext, launch-font.css) */
+  font-family: var(--font-display);            /* a brand moment, so the display face (with the wider Latin set of launch-font.css) */
   font-size: 28px;
   line-height: 1.15;
   font-weight: var(--font-weight-bold);
@@ -141,8 +135,8 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   line-height: 1.4;
   text-wrap: balance;
 }
-.c-launch__nick { font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }   /* ★ S20G R-2: the filled nickname on step 2 */
-/* restore art — ★ S11 B (#1262): the inline set, on the form backdrop, dark set */
+.c-launch__nick { font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }   /* the nickname on step 2 */
+/* The drawing of the restore page is inline and takes its dark set. */
 .c-launch__hero-illo {
   display: block;
   width: min(46vw, 168px);          /* sanctioned: art measure on the 390 px frame */
@@ -325,7 +319,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
 .c-launch__meter-label {
   flex: none;
   min-width: 52px;
-  min-height: 18px;                 /* ★ S20G R-3: the label's line is RESERVED before the first character (0 px shift) */
+  min-height: 18px;                 /* keeps the line of the label free before the first letter, so that nothing moves */
   line-height: 18px;
   margin-inline-start: 6px;
   text-align: end;
@@ -360,9 +354,8 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
 .c-launch__check[data-state="ok"] b { background: var(--launch-ok); box-shadow: none; color: var(--launch-on-tile); }
 .c-launch__check[data-state="bad"] { color: var(--launch-text-error); }
 .c-launch__check[data-state="bad"] b { box-shadow: inset 0 0 0 1.5px var(--launch-text-error); color: var(--launch-text-error); }
-/* ★ S20H F-B (#1454): the match check carries the mismatch message itself — both labels in one grid cell (the row keeps
-   the width of the longer label in every state: no re-wrap, 0 px movement), only the current one visible. The old
-   line under the confirm field stays for screen readers only (visually hidden, out of the flex flow = no row, no gap). */
+/* The line that says if the passwords match holds both texts in one grid cell, so it has the width of the
+   longer one in every state and nothing moves. The message below the field is for screen readers only. */
 .c-launch__check-text { display: inline-grid; }
 .c-launch__check-text > span { grid-area: 1 / 1; }
 .c-launch__check-bad,
@@ -425,9 +418,8 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
 .c-launch__filecard .c-launch__tile { background: var(--surface-action-default); }
 .c-launch__filecard[data-file-set] { background: var(--launch-ok-bg); }
 .c-launch__filecard[data-file-set] .c-launch__tile { background: var(--launch-ok); }
-/* ★ S20G F-4: a pointer hover in BOTH states (the .c-launch__sheet-close:hover grammar) — a white wash laid over
-   whichever fill the state has (the launch is fixed-dark); a disabled card does not react. The green (file set) state
-   takes a lighter wash: its "Change" accent stays ≥ 4.5 (6 % → 4.22, 3 % → 4.61). */
+/* The hover of the file card is a white wash over the fill of either state; a disabled card does not react. The
+   green state takes a weaker wash, so that its "Change" keeps 4.5:1. */
 @media (hover: hover) and (pointer: fine) {
   .c-launch__filecard:hover:not(:disabled) { background-image: linear-gradient(rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.06)); }   /* sanctioned: a white wash on the fixed-dark card */
   .c-launch__filecard[data-file-set]:hover:not(:disabled) { background-image: linear-gradient(rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03)); }   /* sanctioned: the AA-safe wash on green */
@@ -454,7 +446,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
 .c-launch__fnote svg { flex: none; margin-top: 1px; }
 .c-launch__fnote[data-align="start"] { justify-content: flex-start; text-align: start; margin: 0 4px; }
 .c-launch__fnote[data-tone="key"] svg { color: var(--launch-key-ink); }
-/* the honest line under a busy create button (after 2 s, #1421 (2)) */
+/* The honest line under a button that is busy for more than 2 seconds. */
 .c-launch__honest { margin: -2px var(--spacing-8) 0; text-align: center; color: var(--launch-label); font-family: var(--font-secondary); font-size: 13px; line-height: 18px; }
 
 /* —— motion: step 1 ⇄ step 2 (the entering pane slides in on the subscreen clock) —— */
@@ -464,9 +456,8 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
 @keyframes c-launch-step-back { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
 html[dir="rtl"] .c-launch__step[data-enter="fwd"] { animation-name: c-launch-step-back; }
 html[dir="rtl"] .c-launch__step[data-enter="back"] { animation-name: c-launch-step-fwd; }
-/* ★ S20H F-B (#1454, Damir: one motion for welcome → step 1 → step 2): on DESKTOP a form view arriving from the welcome
-   (data-arrive, launch-shell.js show()) uses the step grammar — the card fades in, its rows slide in 24 px, the hero
-   fades — the same 220 ms the step change uses (the card's own height is eased by launch-shell.js easeCard) */
+/* On desktop a form that comes from the welcome page moves like a change of step: the card fades in, its rows
+   slide in by 24px, in 220ms. launch-shell.js eases the height of the card. */
 :root[data-desktop] .c-launch__form[data-arrive]::before { animation: c-launch-fade-in 220ms var(--easing-standard) both; }
 :root[data-desktop] .c-launch__form[data-arrive] .c-launch__hero { animation: c-launch-fade-in 220ms var(--easing-standard) both; }
 :root[data-desktop] .c-launch__form[data-arrive] > .c-topbar,
@@ -479,17 +470,15 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__field
 html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__footer { animation-name: c-launch-step-back; }
 @keyframes c-launch-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes c-launch-fade-out { from { opacity: 1; } to { opacity: 0; } }
-/* ★ ON-1: reduced motion = a SHORT FADE, not nothing — the welcome → create / restore
-   slide, step 1 → 2 and the desktop hero cross-fade (the duration tokens go to 0 there,
-   tokens.css, so the fade names its own short time). Desktop keeps the plain swap for the
-   welcome → form switch (#704). */
+/* Reduced motion gives a short fade and not nothing. The duration tokens are 0 there, so the fades name their
+   own time. On desktop the change from welcome to a form is a plain swap. */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-desktop]) .c-launch > .c-subslide.c-subslide--in { animation: c-launch-fade-in 140ms linear both; }
   :root:not([data-desktop]) .c-launch > .c-subslide.c-subslide--out { animation: c-launch-fade-out 120ms linear both; }
   .c-launch__step[data-enter="fwd"],
   .c-launch__step[data-enter="back"],
   html[dir="rtl"] .c-launch__step[data-enter] { animation: c-launch-fade-in 140ms linear both; }
-  /* ★ S20H F-B: the desktop arrival = the same short fade (Damir: keep the short fade) */
+  /* the arrival on desktop, with the same short fade */
   :root[data-desktop] .c-launch__form[data-arrive]::before,
   :root[data-desktop] .c-launch__form[data-arrive] .c-launch__hero,
   :root[data-desktop] .c-launch__form[data-arrive] > .c-topbar,
@@ -502,9 +491,9 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
   html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__footer { animation: c-launch-fade-in 140ms linear both; }
 }
 
-/* ══ ★ S20F welcome additions — here, not in launch-shell.css, so settings.html (which links that file for the
-   legal sheet) does not carry them ══ */
-/* ★ S20F W-4 (#1426): the side fade, ONLY while the track moves (launch-shell.js go() sets data-moving) */
+/* ══ Additions to the welcome page. They stand here, so that settings.html, which links launch-shell.css, does
+   not carry them. ══ */
+/* The sides fade only while the track moves (go() in launch-shell.js sets data-moving). */
 .c-launch__carousel[data-moving] {
   -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);   /* sanctioned: mask stops */
           mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);   /* sanctioned: mask stops */
@@ -591,7 +580,5 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
 .wl[data-bare] .wl-who, .wl[data-bare] .wl-props, .wl[data-bare] .wl-air { display: none; }
 @media (prefers-reduced-motion: reduce) { .wl, .wl *, .c-launch__rings { animation: none !important; transition: none !important; } }
 
-/* ══ desktop (Windows / Mac), Part B: the two-column layout at a window ≥ 900 px lives in the
-   LAUNCH SHELL's own <style> (src/shells/launch.html) — a component stylesheet carries no ≥ 700 px
-   viewport query (#228 gate: desktop is composition in the shell layer). Below 900 px the rules
-   above ARE the desktop layout: the phone column, centred, at most 460 px. ══ */
+/* ══ Desktop: the layout with two columns, from 900px on, is in the <style> of src/shells/launch.html, because
+   a component sheet has no query for a wide viewport. Below 900px the rules above are the desktop layout. ══ */

@@ -234,7 +234,7 @@ export function readPatternLevel(raw, fallback = 1) {
   if (n === 1 || n === 2) return 1;          // already a level index (2 = retired Strong)
   return 1;                                  // legacy alpha: anything above 0 → Subtle
 }
-/* ★ S17 C (#1334): TEXT_SIZES (S · M · L · XL) is RETIRED — the text size is a 12–22 px slider now (the render); the four
+/* ★ S17 C (#1334): TEXT_SIZES (S · M · L · XL) is RETIRED — the text size is a 12–24 px slider now (the render); the four
    preset keys leave the extractor table and every locale with it. Recover from git (S8 era) if presets ever return. */
 export const SECURITY_TIERS = [        // §9 proposal — see spec §8 translation table
   { id: 'basic', key: 'tierBasic', label: 'Basic',
@@ -487,7 +487,7 @@ function pickMark() {
  *
  * ★★ S17 C (#1334, Damir 2026-10-11 14:27 "a premium chat appearance screen", appearance-render.html, LOCKED) —
  * FOUR CARDS: (1) the live preview (the canvas, its pattern, a date chip, a received bubble with a sender name, a sent
- * bubble with ticks) + the text-size slider 12–22 px + the bubble colour (Auto + 6) + the bubble corners (4–22 px);
+ * bubble with ticks) + the text-size slider 12–24 px + the bubble colour (Auto + 6) + the bubble corners (4–22 px);
  * (2) the CANVAS as a row of mini chats (Mist, Iris, Spixi, Meadow, Aurora, Dusk, Ocean) + the BACKGROUND (None · Contours ·
  * Waves · Dunes); (3) the THEME as three mini phones (only with `onTheme`);
  * (4) the chat-list message preview (1 / 2 lines as mini lists). ★ S18 D1 (#1362 interview, Damir 17:2x): the Tips switch
@@ -511,7 +511,12 @@ export const BUBBLE_COLOURS = [
   { id: 'graphite', key: 'colourGraphite', label: 'Graphite' },
 ];
 export const BUBBLE_CORNERS = { min: 4, max: 22, def: 18 };
-export const TEXT_SIZE_PX = { min: 12, max: 22, base: 16 };
+export const TEXT_SIZE_PX = { min: 12, max: 24, base: 16 };
+/** A text scale inside the limits: the one pair for the slider, the two-finger zoom of a chat and a stored value. The script in the
+ *  head of chat.html runs before this file and holds the same two numbers. */
+export function clampTextScale(scale) {
+  return Math.min(TEXT_SIZE_PX.max / TEXT_SIZE_PX.base, Math.max(TEXT_SIZE_PX.min / TEXT_SIZE_PX.base, scale));
+}
 /* ★ S17 C v3 (Damir 21:50, replaces the 21:24 file): EVERY canvas carries its OWN flat bubble colour (Auto) in tokens.css —
    each ground rule (root + descendant) sets the sent colour, its card and its meta ink, so a tile never inherits another
    canvas's colour and "Auto" is simply no data-chat-sent. */
@@ -609,6 +614,14 @@ export function createChatAppearance({
   const moreOut = mkBubble('sent', (strings.previewOutgoing2 || 'Trying a new look.'), '13:31', true);
   const moreIn = mkBubble('received', (strings.previewIncoming2 || 'Looks great!'), '13:35', false);
   preview.append(chip, bubbleIn, moreOut, moreIn, bubbleOut);
+  /* one message stands at the top of the preview, one at its foot: with a large text on a narrow screen it grows before they meet.
+     The two columns of a wide window have their own rule (settings-screens.css) */
+  const makeRoom = () => {
+    const foot = preview.clientHeight - bubbleOut.offsetTop;                       // the last message and the space under it
+    preview.style.minHeight = body.dataset.cols === undefined ? (bubbleIn.offsetTop + bubbleIn.offsetHeight + 8 + foot) + 'px' : '';
+  };
+  const roomRo = typeof ResizeObserver === 'function' ? new ResizeObserver(makeRoom) : null;
+  if (roomRo) { roomRo.observe(bubbleIn); roomRo.observe(bubbleOut); }
 
   const sizeRow = document.createElement('div');
   sizeRow.className = 'c-settings-appearance__slider c-settings-appearance__size';
@@ -958,6 +971,7 @@ export function createChatAppearance({
   el.release = () => {
     if (styleGroup.releaseSwatches) styleGroup.releaseSwatches();
     if (ro) { ro.disconnect(); ro = null; }
+    if (roomRo) roomRo.disconnect();
   };
   return el;
 }
@@ -1008,9 +1022,9 @@ export function createPrivacy({
     onToggle: onMediaAutoload,
   }));
 
-  /* ★ S11 C (#1262, Damir: Privacy, default OFF): "Download photos automatically" — Off · Wi-Fi only · Always, a value
-     row (the Message-preview grammar: a stacked nav row → the house option sheet). The sub says the two limits. The
-     handler exists only with the exe's cap (the W-g rule). data-pref + setAutoDl = the in-place echo (settings.html). */
+  /* "Download photos automatically": Off (the default) · Wi-Fi only · Always, a value row that opens the house option
+     sheet. The sub says the size limit. It works alone: the row above is about pictures from the web, not about the
+     photos of a contact. The handler exists only with the exe's cap; data-pref + setAutoDl = the in-place echo (settings.html). */
   if (onPhotoAutoDl) {
     const autoOpts = [
       { value: 'off', label: strings.photoAutoDlOff || 'Off' },
@@ -1040,7 +1054,7 @@ export function createPrivacy({
     top.append(disc, document.createTextNode(autoTitle));
     const sub = document.createElement('span');
     sub.className = 'c-settings__row-sub';
-    sub.textContent = strings.photoAutoDlHint || 'Photos up to 10 MB, only while “Load pictures and GIFs” is on.';
+    sub.textContent = strings.photoAutoDlHint || 'Photos up to 10 MB.';
     lab.append(top, sub);
     const val = document.createElement('span');
     val.className = 'c-settings__row-value';

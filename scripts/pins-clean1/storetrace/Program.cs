@@ -52,7 +52,7 @@ static class T
         dir = Path.Combine(Path.GetTempPath(), "storetrace-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
         SLocalOnlyStore.folder = () => dir;
         Store[] stores = {
-            new("SAppDeclines", "app_declines", SAppDeclines.CAP, false, SAppDeclines.has, SAppDeclines.add, SAppDeclines.clear, SAppDeclines.clearAll),
+            new("SAppDeclines", "app_declines", SAppDeclines.CAP, true, SAppDeclines.has, SAppDeclines.add, SAppDeclines.clear, SAppDeclines.clearAll),
             new("SAppJoins", "app_joins", SAppJoins.CAP, true, SAppJoins.has, SAppJoins.add, SAppJoins.clear, SAppJoins.clearAll),
             new("SVoicePlayed", "voice_played", SVoicePlayed.CAP, true, SVoicePlayed.has, SVoicePlayed.add, SVoicePlayed.clear, SVoicePlayed.clearAll),
         };

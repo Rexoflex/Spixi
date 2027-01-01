@@ -1,16 +1,11 @@
-/* c-app-item — installed mini-app, list ROW or grid CARD (spec §2.1).
-   Two sibling buttons: __open (big tap target) + __menu (⋮ overflow). */
+/* c-app-item: an installed app, as a row or as a card. Two buttons side by side: __open (the large area) and
+   __menu. */
 
 .c-app-item {
   position: relative;
-  /* ★ A5 (#348) review r3: the fill lives on __open ALONE, not here.
-     pressable.js flags this WRAPPER, but __open is the box that PAINTS, and it paints
-     ABOVE the wrapper — so a fill here is occluded for the whole row. r2 put it on both
-     boxes and made it worse: __open is in no transition rule, so it SNAPPED to an opaque
-     flat tint over the wrapper's correctly-animated sweep. Two fills would also grow
-     from two different centres, because __menu offsets __open's centre to the left.
-     5c-ii: base.css now drives __open's ::before LAYER from the wrapper's attribute
-     (`.c-app-item[data-pressed="row"] .c-app-item__open::before`). */
+  /* The fill of a press is on __open and not here: __open is drawn over this wrapper and would cover it, and
+     two fills would grow from two centres. pressable.js marks this wrapper, and base.css draws the fill on the
+     ::before of __open. */
 }
 
 /* —— the tap target (icon + text) —— */
@@ -26,26 +21,16 @@
   padding: var(--spacing-8) var(--spacing-12);
   border-radius: var(--radius-12);
   color: var(--text-neutral-01);
-  /* 5c-ii (2026-08-24): the fill rides the compositor ::before layer in base.css
-     (on __open — the box that paints, same split as before). */
+  /* The press fill is on the ::before layer (base.css). */
   transition: background-color var(--duration-100) var(--easing-standard);
 }
-/* N24 — the row/tile whose details pane is open (aria-current on __OPEN, stamped
-   by renderAppsList from state.selectedId; C# drives it via the selectApp push —
-   the chats selectChat precedent). __open carries the attribute because __open
-   is the paint box AND the focusable control (loop B-MAJOR-1: a wrapper stamp
-   painted nothing pressable and matched base.css's wrapper-guarded variants).
-   The IMAGE swap is the A5 selected-family rule (chatlist-item.css:39): a
-   selected row presses + closes in its OWN tonal family — without it the sweep
-   grew tonal-default over tonal-default and was invisible.
-   The :not([aria-current]) hover guard mirrors chatlist-item.css:46-52 and the
-   #353 dial: no hover wash on a selected row. */
+/* The app whose page is open. renderAppsList writes aria-current on __open, because that is the box that is
+   drawn and that takes the focus. A selected row keeps its tonal colour under the pointer. */
 .c-app-item__open[aria-current] {
   background-color: var(--surface-action-tonal-default);
-  /* 5c-ii: the tonal-pressed fill rides base.css's ::before layer — no image here. */
+  /* The press fill is on the ::before layer (base.css). */
 }
 @media (hover: hover) and (pointer: fine) { .c-app-item__open:hover:not([aria-current]) { background-color: var(--surface-interactive-hover); } }
-/* 5c-i/ii: the :active fill mirror is REMOVED — see chatlist-item.css. */
 
 .c-app-item__text { display: flex; flex-direction: column; min-width: 0; gap: var(--spacing-2); }
 .c-app-item__name {
@@ -94,12 +79,10 @@
 /* —— GRID (card) —— */
 .c-app-item[data-layout="grid"] {
   min-width: 0;                              /* grid child must shrink below content so names truncate */
-  /* A5 (#348) review MAJOR-3: background-COLOR, not the shorthand. This rule is on the
-     pressed element itself at (0,2,0) and a shorthand here resets the fill image, so the
-     grid card had no press feedback at all. */
+  /* background-color and not the shorthand: this rule would otherwise remove the press fill. */
   background-color: var(--surface-neutral-02);
   border-radius: var(--radius-16);
-  padding: 0;   /* ★ S19 F7: __open IS the card (its padding = the old 4 + 8) — the press layer fills it */
+  padding: 0;   /* __open is the whole card with its own padding, so that the press fill covers all of it */
   transition: background-color var(--duration-100) var(--easing-standard);
 }
 .c-app-item[data-layout="grid"] .c-app-item__open {
@@ -110,8 +93,8 @@
   border-radius: inherit;
   min-width: 0;
 }
-/* ★ S19 F7 (#1371): a grid card is a CARD control → the card pair (#882; the __open wash was the card's own colour,
-   1.00 : 1). The wrapper hovers (⋮ / ⓘ keep it lit); the press layer paints card-pressed. List rows unchanged. */
+/* A card in the grid has the hover and press colours of a card. The wrapper takes the hover, so that the card
+   stays lit over the menu button. */
 @media (hover: hover) and (pointer: fine) {
   .c-app-item[data-layout="grid"]:hover { background-color: var(--surface-card-hover); }
   .c-app-item[data-layout="grid"] .c-app-item__open:hover:not([aria-current]) { background-color: transparent; }
@@ -129,7 +112,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
   inset-inline-end: var(--spacing-8);
 }
 
-/* ★ S20 C (#1377): Run = player-play 18 in a 36 px tonal disc (the tile tap opens the details); 44 px tap layer */
+/* Run: a 36px disc with a hit area of 44px. A tap on the rest of the tile opens the page of the app. */
 .c-app-item__run { position: relative; width: 36px; height: 36px; padding: 0; background: var(--surface-action-tonal-default); color: var(--icon-action-default); }
 .c-app-item__run::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
 .c-app-item__run svg { width: 18px; height: 18px; }
@@ -139,7 +122,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 .c-app-item[data-layout="grid"] .c-app-item__run { position: absolute; inset-block-start: var(--spacing-12); inset-inline-end: var(--spacing-12); }
 
 /* ART PACK: begin */
-/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* sanctioned-block: the fixed colours of the card's art */
 /* ── the app tiles: the glass of the Account groups, the icon lifts, the play button is quiet with a solid sign ── */
 .c-app-item[data-layout="grid"] {
   border-radius: 20px; background-color: var(--nt-surface);

@@ -1,7 +1,6 @@
-/* c-sysnotice — secure-chat notice (#86/#91; recolored #264, Damir spec:
-   "background neutral-02 · border action default · link action-default ·
-   icon background accent"). Neutral card + action border + accent medallion —
-   still distinct from every bubble surface on the canvas. */
+/* c-sysnotice: the "messages are protected" card at the top of a chat. A card with a medallion, clearly not a
+   bubble. Its fill, corners, shadow and the look of the medallion are set again at the end of this file, and
+   those rules win. */
 
 .c-sysnotice {
   display: flex;
@@ -13,94 +12,14 @@
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-4);
-  max-width: min(85%, calc(var(--layout-card-max) + 40px)); /* #337 r2: card rail — the secure notice is a CARD, not a text bubble (720px on desktop otherwise) */
+  max-width: min(85%, calc(var(--layout-card-max) + 40px)); /* the width of a card, not of a text bubble */
   padding: var(--spacing-16) var(--spacing-16) var(--spacing-12);
   border-radius: var(--radius-16);
-  /* #265 (Damir ⑧): borderless — the elevation + surface carry the card */
-  /* ★★ E1b (Damir 2026-08-29): "the notice in light mode sucks". ⚠ THIS SUPERSEDES
-     N82(c)'s explicit constraint below — "LIGHT KEEPS ITS NOTICE EXACTLY AS IT IS" —
-     which was right under the ground light had THEN and wrong under the one it has now.
-     MEASURED cause, not taste: --surface-neutral-02 is #edf0f2, chroma 1.47, and only
-     1.057 luminance separation from the canvas. A near-neutral grey card was fine on a
-     flat grey ground; E1 put a blue wash behind it, and a grey card on a blue canvas
-     reads as dirt. Dark never had the problem because N82(c) gave it #0c1a4a at 1.136.
-     #dfe8ff + the edge below lands at 1.133 — dark's separation, near enough exactly —
-     with chroma 12.2. Ink stays clear of AA: title 15.04:1 · body 6.01:1 · link 5.69:1.
-     ⚠ NOT white: white IS the incoming bubble, so a white card would read as one more
-     bubble rather than as the notice that sits above the thread.
-     ⚠ Written here rather than by moving --surface-neutral-02, for the same reason
-     N82(c) gave: that token is shared, and editing it would drag every other surface. */
-  /* ★ E1c: re-tuned for the colourful canvas. #dfe8ff was a BLUE card chosen for a blue
-     ground; on the teal→green wash it clashes in hue and washes out at the green end
-     (1.088 separation — the card would have disappeared into the bottom of the screen).
-     #e8f3ef separates at BOTH ends — 1.655 against the teal, 1.172 against the green — and,
-     the constraint that is easy to miss, it also stays distinct from the WHITE incoming
-     bubble at 1.135, which a paler teal would not. Ink: title 16.25:1 · body 6.50:1 ·
-     link 6.15:1. Superseded: #dfe8ff (E1b), var(--surface-neutral-02) (#264). */
-  /* ★★ AUG GROUND (Damir 2026-08-30): re-tuned for the flat #EBF0F5 ground. #e8f3ef
-     measured −0.91 ΔL* against a near-white ground and DISSOLVED — it had been a LIGHTER
-     card on a saturated wash (+18.34 at the teal end), and there is nothing lighter than
-     a near-white ground to be. The relationship had to invert: the card is a slightly
-     DARKER tint now, at −3.57 ΔL*.
-     ⚠ AND IT HAD TO CHANGE HUE, not just lightness. The first cut of this was #e4ece0,
-     picked for the green-leaning #EFF5EB ground; on the COOL #EBF0F5 that card measures
-     hue 134° against the ground's 256° and reads as a green patch on a blue-grey field.
-     #dfe6ee is hue 260° — the ground's own family.
-     ⚠ Superseded: #e4ece0 (same day) ← #e8f3ef (E1c) ← var(--surface-neutral-02) (#264)
-     ← #dfe8ff (E1b). */
-  /* ★ Session I (#735③ / sheet 4 = k2): the ground moved to the warm-neutral #EEECEF, and
-     #dfe6ee (hue 260°, the OLD ground's family) would have read as a blue patch on it —
-     the exact #e4ece0 mistake in the other direction. #E4E1E6 is the new ground's own
-     family (a neutral with the ink's whisper of violet), −3.74 ΔL* against it (AUG's
-     relationship, a slightly DARKER card, kept), and still 1.13:1 short of the white
-     incoming bubble so the two never merge. ⚠ Superseded: #dfe6ee (AUG). */
-  /* ★★ Session J (Damir 2026-09-02, both screenshots: "notice: no border, white with
-     elevation, or dark midnight blue so it stands out over dark mode, with some elevation
-     as well — because now it looks the same [as the ground]"). The card is WHITE in light
-     and LIFTED by --elevation-2; it no longer follows the ground's family (#E4E1E6 sat
-     −3.74 ΔL* under #EEECEF and, on the new #E4EAF3 ground, read as the ground itself).
-     The E1c inset edge below is GONE — "no border" — the shadow is the whole separation.
-     ⚠ Superseded: #E4E1E6 (Session I k2) ← #dfe6ee (AUG) ← #e4ece0 ← #dfe8ff (E1b). */
-  /* sanctioned: PURE #ffffff, not a token. No semantic role resolves to it in light —
-     --surface-neutral-01 is --neutral-10 #f9fafb, a different pixel, and pointing here at
-     it would quietly re-open the report this rule exists to close ("now it looks the same
-     [as the ground]"). The three tokens that ARE #ffffff in light
-     (--surface-bubble-received, --surface-composer-pill, --surface-input-on-card) are the
-     wrong roles by design: the notice card's whole point is to NOT read as one more bubble
-     in the thread, so aliasing the bubble would couple exactly what must stay apart. The
-     rule is theme-covered — the dark-theme .c-sysnotice__card rule below repaints it
-     #0c1a4a — so the literal never leaks into dark. Precedent: base.css:161,
-     scan-shell.css. (#46 audit NIT C3.)
-     ⚠ HISTORY (#46 r2, kept because it explains a repaired trap, NOT a live rule): naming
-     the dark-theme selector in this comment USED to break two green pins — the suite stripped
-     dark blocks from this file with a comment-blind regex, so the mention here made the
-     stripper swallow the rule below. That helper now strips comments BEFORE slicing and a
-     dedicated differential pin holds it that way, so writing the selector here is safe again.
-     The general lesson survives and is the governing one of this loop: a sweep over raw text
-     can be satisfied — or defeated — by the very comment explaining it.
-     ★ Session Z (#884 ③): the two literals became ONE role, `--surface-notice-card`
-     (light #ffffff · dark #0c1a4a in tokens.css). The reasoning above is why it is its OWN
-     role and not an alias of the bubble/pill/input tokens; the values did not move. */
+  /* The card has a role of its own, `--surface-notice-card`: tokens such as the received bubble are white in
+     light too, but the notice must not read as one more bubble, so it must not follow them. No border; the
+     shadow parts it from the canvas. */
   background: var(--surface-notice-card);
   box-shadow: var(--elevation-2);
-  /* ⚠ HISTORY, NOT INSTRUCTION (rewritten by the Session F audit). This surface once
-     took the same --border-bubble-received hairline the received bubble carries
-     (N81 #422/#46), and that hook was later kept as a paint-nothing reversal hook
-     (N82(b) #427). ★ BOTH ARE GONE FROM THIS FILE. The rule below is a LITERAL edge
-     and it PAINTS. The old text sat directly above it saying "this rule paints nothing
-     and is kept only as the one-line reversal hook", which described a declaration that
-     no longer exists — anyone acting on it would delete E1c's edge, reinstate the hook
-     and turn smoke-test's HAIR.length === 6 red. Do not reintroduce the token here. */
-  /* ★ E1b: the light EDGE, mirroring what N82(c) did for dark. Dark's edge measures
-     2.19 against its ground; rgba(48,80,189,0.40) over this card measures 2.08 against
-     the light ground — the same job, the same order of prominence. It replaces the
-     N82(b) hairline hook, which painted nothing (the token is `transparent` in both
-     themes) and so left light with no edge at all.
-     ⚠ Superseded: rgba(48,80,189,0.40) (E1b) → rgba(18,59,71,0.40) (E1c, the teal ground).
-     The 2.08 figure above is the E1b measurement against the OLD flat ground and is kept
-     as history; the shipping edge measures 1.31 (teal end) / 1.85 (green end). */
-  /* ★ Session J: the E1c teal edge (`inset 0 0 0 1px rgba(18, 59, 71, 0.40)`) is RETIRED —
-     Damir: "no border". Put it back in the box-shadow list above and the edge returns. */
   text-align: center;
 }
 .c-sysnotice__medallion {
@@ -110,10 +29,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* ★ #1354 (Damir 13:14, "fits into each theme"): the medallion takes the canvas's SENT colour — the canvas's own Auto
-     or the picked bubble colour (both set --surface-bubble-sent on the same targets as the ground) — with the sent
-     bubble's own white ink (≥ 4.5 : 1 on every sent colour in both themes, the S17 C pin). Superseded: --surface-accent
-     + --icon-neutral-on-accent (#46 r2 C1: 9.09 : 1 dark / 6.68 : 1 light). */
+  /* Replaced at the end of this file: the fill and the ink. */
   background: var(--surface-bubble-sent);
   color: var(--text-bubble-sent);
   margin-bottom: var(--spacing-4);
@@ -138,7 +54,7 @@
   font: inherit;
   font-weight: var(--font-weight-semibold);
   text-decoration: underline;
-  color: var(--text-action-default);   /* #264 Damir spec (was text-success) */
+  color: var(--text-action-default);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -146,72 +62,17 @@
   .c-sysnotice__link:hover { color: var(--text-neutral-01); }
 }
 
-/* ★ N82(c) (#427, Damir 2026-08-19; deepened on his review of the first render):
-   the secure-chat notice goes DARKER and MORE SATURATED — ⚠ IN DARK MODE ONLY.
-   His constraint, and it is the whole shape of the change: LIGHT KEEPS ITS NOTICE
-   EXACTLY AS IT IS, so this is a [data-theme="dark"] override and NOT an edit to
-   --surface-neutral-02, which would drag light along with it. It also replaces the
-   radial gradient N14 used to ask for (#422 dropped it): a second radial over a
-   surface that sits ON the canvas competes with the one glow dark still has
-   (--gradient-chat).
-   MEASURED against the #0f1115 ground — "darker" and "stands out" pull opposite
-   ways on luminance, so the CARD takes the darker value and the EDGE carries the
-   prominence:
-     card                       luminance  vs ground  saturation
-       grey-800 #1b1f23 (was)     0.01334     1.140       23%
-       #141c33 (first render)     0.01218     1.119       61%
-       #0c1a4a (shipped)          0.01311     1.140       84%   ← darker than the
-                                                                  old card AND the
-                                                                  most chromatic
-     edge   white 5% (the shared bubble hairline)          1.281 vs ground
-            rgba(118,157,255,.35) (shipped)                2.19  vs ground
-   The edge is deliberately stronger than a bubble's ever was: that is what makes
-   the notice read as ABOVE the thread rather than as one more card in it — and
-   since N82(b) took the bubble hairline off in BOTH themes, this is now the only
-   edge on the canvas, which is the whole point.
-   Ink stays legible and improves on the old card: title 13.99:1 · body 8.93:1 ·
-   link 6.37:1 (was 13.94 / 8.90 / 6.34).
-   ⚠ The edge is written here, not via --border-bubble-received: that token is the
-   BUBBLE hairline, it is shared with seven other surfaces, and N82(b) retired it. */
 [data-theme="dark"] .c-sysnotice__card {
-  /* ★ Session J (Damir: "dark midnight blue … with some elevation as well", no border):
-     the #0c1a4a midnight stays, the rgba(118,157,255,.35) EDGE goes, and the dark
-     --elevation-2 (0 2px 6px black .5) lifts it off the #10151e canvas. Reversal = the
-     inset edge in this comment.
-     ★ Session Z (#884 ③): the midnight is now the dark value of `--surface-notice-card`
-     (tokens.css), so this rule no longer repaints the ground — it keeps only the dark
-     elevation. */
+  /* replaced at the end of this file */
   box-shadow: var(--elevation-2);
 }
-/* ★ #1066 #46 r1 (C MINOR-1): on the DARK brand gradient the #0c1a4a card is the gradient's own hue and
-   value (1.02:1 at the top stop) — only the shadow separated it. A soft blue hairline brings the edge
-   back on that ground only (the Session J edge, softened .35 → .28). */
-/* ★ #1354: RETIRED — the neutral #1E2023 card no longer shares the dark brand gradient's hue, so the blue hairline that
-   separated the old #0c1a4a midnight from it is gone (the elevation separates a neutral card from every canvas). */
-/* ★ S8 (#1237): the DARK BLUE ground (DB1 Azure) is the second ground that shares the #0c1a4a card's hue (1.03:1 at the
-   top stop #0D2238) — the same soft hairline. The dark GREEN (DG1) does not need it: the card's blue separates by hue. */
-/* ★ #1354: RETIRED with the gradient one above (the neutral card shares no canvas's hue). */
 
 
-/* ★★ AUG GROUND (Damir 2026-08-30): the card FOLLOWS the canvas choice.
-   On the flat near-white #EFF5EB it must be slightly DARKER (#e4ece0, −3.34 ΔL*) because
-   there is nothing lighter than a near-white ground to be. On the teal→green wash the
-   original relationship holds and the card works by being LIGHTER (#e8f3ef, +18.34 ΔL* at
-   the teal end / +6.06 at the green end, and 1.135 against the white incoming bubble).
-   ⚠ Same specificity discipline as the tokens.css ground rule: :root:not([data-theme…])
-   keeps this out of dark, and both the <html> form (real chat) and the descendant form
-   (settings preview) are listed so the preview cannot lie about the chat. */
+/* The card on the Iris ground. For a mark on <html> the end of this file replaces it; only a mark on a
+   descendant still takes this fill. */
 :root:not([data-theme='dark'])[data-chat-ground='gradient'] .c-sysnotice__card,
 :root:not([data-theme='dark']) [data-chat-ground='gradient'] .c-sysnotice__card {
-  /* ★ The card is LIGHTER than a saturated ground (the relationship that was inverted for
-     the flat one). #e8f3ef is retired here too: it is hue 171° GREEN, tuned for the
-     retired teal→green wash, and it read as a green patch on this blue-periwinkle ramp.
-     #eaf0fa is hue 268°, inside the ramp's own 223→293 span, and separates at both ends
-     (ΔL* +13.9 teal / +21.7 periwinkle). */
-  /* ★ Session J: on the wash too the card is WHITE + elevation (Damir, no per-ground
-     family any more — a white card is lighter than any ground it can sit on). The
-     rule stays as the reversal hook for a ground-tinted card (#eaf0fa). */
-  background: var(--surface-notice-card); /* ★ Session Z (#884 ③): the same role as the base card rule */
+  background: var(--surface-notice-card); /* the same role as the base card rule */
 }
 
 /* ART PACK: begin */

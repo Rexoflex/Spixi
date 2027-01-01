@@ -13,7 +13,7 @@ import { norm, sha, count, failing } from '../pins-macshare/kit.mjs';
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const DIR = 'Spixi/Platforms/MacCatalyst', PROJ = 'Spixi/Spixi.csproj';
-const BASE_PROJ = '25fc70b37561fc377b3a27ca07e37894d8ed574a1491fbdb063404e6afa2c0db';   // the base 1e55b66d, white space folded
+const BASE_PROJ = 'c79e7ae97c37bc5aad5c468fe6337905adca9c1af93f1452f4ca0a26a2edd45f';   // white space folded; a change of any other line of the project needs a new value here
 const PLIST = '<?xml version="1.0" encoding="UTF-8"?> <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"> <plist version="1.0"> <dict> <key>keychain-access-groups</key> <array> <string>$(AppIdentifierPrefix)com.ixilabs.spixi</string> </array> </dict> </plist>';
 export const GROUP = /\t<PropertyGroup Condition="\$\(TargetFramework\.Contains\('-maccatalyst'\)\) and '\$\(SpixiMacSign\)' == 'dev'">[\s\S]*?<\/PropertyGroup>\n/;
 export const TARGET = /\t<Target Name="SpixiMacSignGate"[\s\S]*?<\/Target>\n/;
@@ -40,6 +40,6 @@ export default async function (h) {
   });
   row('a3 base', 'the project without the group, the target and the comment is the base project', {
     parts: group !== '' && target !== '' && comment !== '',
-    base: sha(norm(proj.replace(group, '').replace(target, '').replace(comment, '').replace("== 'android'\">24.0<", "== 'android'\">23.0<").replace('"OneSignalSDK.DotNet" Version="6.2.3"', '"OneSignalSDK.DotNet" Version="6.1.9"'))) === BASE_PROJ,   // revfix10 (P170): Android 7 is the lowest version now · pushfix (P176): the version of the push package; nothing else moved
+    base: sha(norm(proj.replace(group, '').replace(target, '').replace(comment, ''))) === BASE_PROJ,
   });
 }

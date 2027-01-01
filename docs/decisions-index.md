@@ -1655,21 +1655,21 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3643 | Train 15: one walk, 12 cards, about 52 minutes, and a spare measurement of a call with a locked phone. |
 | #3644 | The review. |
 
-### Clean comments for the reviewer: `src/components` and `src/bridge` (`clean14`, 2027-01-01, #3651–#3653, L505, no packet) — in force when Damir merges
+### Clean comments for the reviewer: `src/components` and `src/bridge` (`clean14`, 2027-01-01, #3651–#3653, L505, no packet) — in force after the merge
 | # | Rule |
 |---|---|
 | #3651 | Comments only; the proof is `scripts/quality/js-equal.mjs`; code without a user stays; `qr.js` and generated files stay. |
 | #3652 | The packed bundle has a limit in bytes, not a share of the tree; the checks that read a comment follow with the same rule. |
 | #3653 | The review: three rounds, 0 MAJOR. |
 
-### Clean 15 (`clean15`, 2027-01-01, #3661–#3663, L506, no packet) — in force when Damir merges
+### Clean 15 (`clean15`, 2027-01-01, #3661–#3663, L506, no packet) — in force after the merge
 | # | Rule |
 |---|---|
 | #3661 | Comments only, all 18 pages of `src/shells`; the proof is `scripts/quality/html-equal.mjs`; dead code stays. |
 | #3662 | Checks that read words of old comments read the code or the new words, with the same rule; 8884 stays. |
 | #3663 | The review. |
 
-### Calm 1 (`calm1`, 2027-01-01, #3671–#3674, L507, no packet) — in force when Damir merges
+### Calm 1 (`calm1`, 2027-01-01, #3671–#3674, L507, no packet) — in force after the merge
 | # | Rule |
 |---|---|
 | #3671 | Every text has weight 400 or 500 (`--font-weight-medium`); only the word Spixi, bold that a person or an agent wrote, and drawings are heavier. No role tokens for a weight. |
@@ -1685,7 +1685,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3683 | Spixi Next does not follow the app of the stores: no update check, no question for a rating, its own Play page. The icon is one word. |
 | #3684 | The script `scripts/device/spixi-next.ps1`, and the review. |
 
-### One row for one message (`onerow1`, 2027-01-01, #3691–#3694, L509, no packet) — in force when Damir merges
+### One row for one message (`onerow1`, 2027-01-01, #3691–#3694, L509, no packet) — in force after the merge
 | # | Rule |
 |---|---|
 | #3691 | A change of one chat is one push of its row (`UIHelpers.rowLive`, `ChatRowRule`); the directory or many rows: the whole list. The table of the places is in the handoff. |

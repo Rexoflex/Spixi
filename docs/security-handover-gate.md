@@ -3478,5 +3478,7 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 |---|---|---|
 | `scripts/quality/js-equal.mjs` (new) | none in the app: it runs `git show` and `git diff` on the given range and compares tokens and syntax trees; writes nothing | **ours, safe:** read only |
 | `src/components`, `src/bridge` and the built scripts | none: comments only (`quality/js-equal.mjs`) | **ours, safe** |
+| `src/components/illustrations.js`, the word `innerHTML` in the comment at the top | no sink: a comment that says why the one sink of this file, which is the same as before, takes constants only | **ours, safe** |
+| `scripts/pins-qtools/e-props.mjs` (the mutant P1-html) | a check changed: only the comment in the text that the mutant looks for | **ours, safe** |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

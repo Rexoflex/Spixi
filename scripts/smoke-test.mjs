@@ -9640,7 +9640,7 @@ console.log('#341 — Change password renders inside the Account pane');
      ships to, and the clipboard was not a fallback there but the entire behaviour.
      Damir: "the share icon copies instead of sharing." The ladder reaches the native
      sheet now, like its home.html sibling, and the clipboard is the LAST rung. */
-  ok(/if \(!native\(\)\) copyAddressFallback\(addr\);\s*\/\/ Android WebView/.test(shEnc),
+  ok(/if \(!native\(\)\) copyAddressFallback\(addr\);\s*\/\/ no share window/.test(shEnc),
     '★ #455 (G5): the no-navigator.share engine (Android WebView) tries the NATIVE sheet first and only then the clipboard');
   ok(/const native = \(\) => \{[\s\S]{0,300}?bridge\.send\('ixian:share'\)/.test(shEnc),
     "★ #455 (G5): the native rung emits ixian:share — the verb HomePage:748 has always dispatched and SettingsPage now does too");

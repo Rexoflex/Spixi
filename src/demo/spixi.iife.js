@@ -33986,6 +33986,20 @@ function setDevLog(el, text) {
   if (el._devApply) el._devApply(text);
 }
 
+/* A screen with a coloured header under its top bar: the bar turns solid once most of the header has scrolled away, and onHeader(over) hears
+   each change, the start included. */
+function watchHeader(el, body, onHeader) {
+  const bar = el.querySelector('.c-topbar');
+  let over = null;
+  const say = (v) => { if (onHeader && over !== v) { over = v; try { onHeader(v); } catch (e) { /* presentation only */ } } };
+  body.addEventListener('scroll', () => {
+    const solid = body.scrollTop > Math.max(0, (body.firstElementChild ? body.firstElementChild.offsetHeight : 0) * 0.55);
+    if (bar) bar.toggleAttribute('data-solid', solid);
+    say(!solid);
+  }, { passive: true });
+  say(true);
+}
+
 /**
  * Contributors — createSettingsContributors({ contributors, credits, onBack, strings }).
  * ★ S17 E (#1336, downloads-contributors-render.html, LOCKED): the thank-you screen —
@@ -34011,15 +34025,7 @@ function createSettingsContributors({
   const { el, body } = screenShell(
     'c-settings-contrib', strings.contributors || 'Contributors', onBack);
   el.classList.add('c-settings-contrib--hdr');
-  const bar = el.querySelector('.c-topbar');
-  const solidAt = () => Math.max(0, (body.firstElementChild ? body.firstElementChild.offsetHeight : 0) * 0.55);
-  let overHdr = null;
-  body.addEventListener('scroll', () => {
-    const solid = body.scrollTop > solidAt();
-    if (bar) bar.toggleAttribute('data-solid', solid);
-    if (onHeader && overHdr !== !solid) { overHdr = !solid; try { onHeader(overHdr); } catch (e) { /* presentation only */ } }
-  }, { passive: true });
-  if (onHeader) { overHdr = true; try { onHeader(true); } catch (e) { /* presentation only */ } }
+  watchHeader(el, body, onHeader);
 
   /* the header — decoration (aria-hidden); "Thank you" below is the heading */
   const band = document.createElement('div');
@@ -34252,16 +34258,7 @@ function createSettingsAbout({
      re-assigned in scope) and turns SOLID again once the header has scrolled under
      it, so the title never sits white-on-white over the cards. */
   el.classList.add('c-settings-about--hdr');
-  const bar = el.querySelector('.c-topbar');
-  const solidAt = () => Math.max(0, (body.firstElementChild ? body.firstElementChild.offsetHeight : 0) * 0.55);
-  let overHdr = null;
-  const onScroll = () => {
-    const solid = body.scrollTop > solidAt();
-    if (bar) bar.toggleAttribute('data-solid', solid);
-    if (onHeader && overHdr !== !solid) { overHdr = !solid; try { onHeader(overHdr); } catch (e) { /* presentation only */ } }
-  };
-  body.addEventListener('scroll', onScroll, { passive: true });
-  if (onHeader) { overHdr = true; try { onHeader(true); } catch (e) { /* presentation only */ } }
+  watchHeader(el, body, onHeader);
 
   /* hero card */
   const hero = document.createElement('div');

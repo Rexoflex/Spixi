@@ -265,8 +265,8 @@ export function createMomentClient({ bridge, onSessionEnd = null } = {}) {
     get state() { return state; },
     /** Is a question for this one on its way? Then a second tap waits for it. */
     pending(id, arg = '') { return waits.has(key(id, arg)) && !waits.get(key(id, arg)).timedOut; },
-    /** True when a sheet was shown in this session, but not for the four in answer() and not for a card. The home page
-     * then holds its cards back. */
+    /** True when a sheet was shown in this session, but not for the four in answer(), not for the app sheet of App
+     * details (C# does not count it) and not for a card. The home page then holds its cards back. */
     sessionTaken() { checkSession(); return !!state && state.session; },
     on,
     seen,

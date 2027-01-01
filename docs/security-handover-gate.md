@@ -3482,3 +3482,13 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `scripts/pins-qtools/e-props.mjs` (the mutant P1-html) | a check changed: only the comment in the text that the mutant looks for | **ours, safe** |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session onerow1 (`onerow1`, #3691–#3693) — fewer pushes to the home page and to Chat info; nothing new (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `UIHelpers.rowLive`, `ChatRowRule`, `HomePage.updateChat`, `updateContactStatus` | none: the same push `addChat` with the same arguments, for its own home page; the whole list goes out less often. The log line names the type of an exception, as before | **ours, safe:** `pins-onerow1/b-cs` b1 to b3, CSH `ChatRowRuleTests` |
+| `patchChatRows` (`chats-shell.js`) | no new sink: the row comes from the same builder; an element of the list moves | **ours, safe:** `pins-onerow1/a-page` |
+| `ContactDetails.updateScreen`, `SentValues` | none: the same pushes to the same page, each only on a change. The memory holds the name, the path of the photo and the rows of the payments of this contact, in memory only, as long as the page lives | **ours, safe:** b4, b5, CSH `SentValuesTests` |
+| The photo cache of `Utils.imageToDataUri` | none: the same files; more entries, a limit in size | **ours, safe:** `pins-onerow1/cache-run.mjs` |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

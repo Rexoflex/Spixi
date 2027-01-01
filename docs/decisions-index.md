@@ -1661,3 +1661,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3651 | Comments only; the proof is `scripts/quality/js-equal.mjs`; code without a user stays; `qr.js` and generated files stay. |
 | #3652 | The packed bundle has a limit in bytes, not a share of the tree; the checks that read a comment follow with the same rule. |
 | #3653 | The review: three rounds, 0 MAJOR. |
+
+### One row for one message (`onerow1`, 2027-01-01, #3691–#3694, L509, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3691 | A change of one chat is one push of its row (`UIHelpers.rowLive`, `ChatRowRule`); the directory or many rows: the whole list. The table of the places is in the handoff. |
+| #3692 | `patchChatRows` moves one row and keeps every other element; anything else draws the list. |
+| #3693 | Chat info sends a value only when its document has another one (`SentValues`, `transactionChanges`); the photo cache removes the oldest entry. |
+| #3694 | The review. |

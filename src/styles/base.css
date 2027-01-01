@@ -259,6 +259,16 @@ img, svg { display: block; max-width: 100%; }
   user-select: none;
 }
 
+/* The start of a page on its own: a turning ring in the middle, from the first paint until the script puts the page in its place. */
+.c-page-boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
+.c-page-boot__spinner {
+  width: 28px; height: 28px; border-radius: var(--radius-full);
+  border: 3px solid var(--outline-neutral-02);
+  border-top-color: var(--icon-action-default, var(--surface-action-default));
+  animation: c-page-boot-spin var(--duration-700, 700ms) linear infinite;
+}
+@keyframes c-page-boot-spin { to { transform: rotate(360deg); } }
+
 /* Press feedback, one set of rules for every pressable surface. pressable.js sets data-pressed on pointerdown
    and removes it when the gesture becomes a scroll; :active cannot do that. A row gets a tint only, a control
    also a small scale. A press starts at once and leaves slowly. Not behind a hover query, because touch presses
@@ -300,17 +310,6 @@ html:root .c-contact-row::before {
      once and never runs backwards. The opacity only hides the last remains. */
   transition: opacity var(--duration-100) var(--easing-standard, ease-out);
 }
-/* The start of a page on its own: a turning ring in the middle, from the first paint until the script puts the page in its place. */
-.c-page-boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
-.c-page-boot__spinner {
-  width: 28px; height: 28px; border-radius: var(--radius-full);
-  border: 3px solid var(--outline-neutral-02);
-  border-top-color: var(--icon-action-default, var(--surface-action-default));
-  animation: c-page-boot-spin var(--duration-700, 700ms) linear infinite;
-}
-@keyframes c-page-boot-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .c-page-boot__spinner { animation: none; } }
-
 /* The release transition for the families that declare none of their own. `transition` is a shorthand and never
    merges, so a component that declares one carries its own. */
 html:root .c-contacts__row, html:root .c-apps-recents__item,
@@ -409,6 +408,7 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
   html:root .c-bottomnav__item, html:root .fab {
     transition: none;
   }
+  .c-page-boot__spinner { animation: none; }
 }
 
 /* The bar with the main button of the money pages (send, request). One rule for both, so that they cannot

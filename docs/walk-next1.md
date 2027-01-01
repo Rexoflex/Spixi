@@ -31,7 +31,7 @@ You need: Windows. Your Windows Spixi can stay open.
    Hint: It takes some minutes and shows no text while it works.
    You should see: `RESULT=PASS Spixi-Next-` … `-Win.zip`. A NOTE about Ixian-Core can stand behind it: that is right on your PC.
    If it is different: Red text: stop. The main chat reads `spixi-next-windows.txt` and `spixi-next-windows-build.txt`.
-3. **Windows:** Start your Windows Spixi as you always do and unlock it. Leave it open. Then run this line.
+3. **Windows:** Start your Windows Spixi with the start line that you use now (`-Step start` of the newest walk script) and unlock it. Leave it open. Then run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\spixi-next.ps1" -Step windows-start
    ```
@@ -57,7 +57,7 @@ You need: Windows, both windows open.
    You should see: Two folders, **Spixi** and **Spixi Next**.
 6. **Windows:** In your Spixi go to **Account** › **My address** and copy the address. **Spixi Next:** **Account** › **Contacts** › **Add contact**, paste it, **Send request**. Accept it in your Spixi. Send one message in each direction.
    You should see: Both messages arrive, each in the other window.
-7. **Windows:** Close both windows. Wait 5 seconds. Start your Spixi as always, then Spixi Next with the line of NX-WIN 3.
+7. **Windows:** Close both windows. Wait 5 seconds. Start your Spixi with the same start line as in NX-WIN 3, then Spixi Next with the line of NX-WIN 3.
    You should see: Each app opens with its own account. Neither asks for a new account.
 
 Result: Pass / Fail / N/A · note:

@@ -92,7 +92,7 @@ Result: Pass / Fail / N/A · note:
 
 ### CALM-WIN — A calm Spixi on Windows  (calm1 CALM-WIN · about 3 minutes)
 
-You need: Windows.
+You need: Windows. Spixi is light at the start: look at **Account** › **Theme**. Is it dark: remember what is set there, and choose **Light** first.
 
 1. **Windows:** Look at **Chats**, open a chat that has no number, then look at **Wallet** and **Account**.
    You should see: Nothing is bold, but a word that somebody wrote in bold. The font of Windows has no middle step, so titles and names are as light as the text: you know a title by its size and its colour.
@@ -109,7 +109,7 @@ Result: Pass / Fail / N/A · note:
 
 ### ROW — One message, one row, and the calm look  (onerow1 ROW · calm1 CALM-A52S · about 5 minutes)
 
-You need: Windows, A52s. Windows and the A52s are contacts of each other, and one group has both. On the A52s one chat is pinned, but not the chat with Windows and not the group. The theme is light. Every chat is closed on both: you see the list **Chats**.
+You need: Windows, A52s. Windows and the A52s are contacts of each other, and one group has both. Each of them has 8 chats or more. The window on Windows is wide, so that the list and the chat stand side by side. On the A52s one chat is pinned, but not the chat with Windows and not the group. The theme is light. Every chat is closed on both: you see the list **Chats**.
 
 1. **A52s:** Open the group that has both, send **zero**, go back to **Chats**.
    **Windows:** Open the chat with the A52s. Type this line and send it.
@@ -117,10 +117,10 @@ You need: Windows, A52s. Windows and the A52s are contacts of each other, and on
    this is *important* today
    ```
    Look at the message, then click another chat that has no number.
-   You should see: Windows: **important** is bold in the message, the rest is not. A52s: the chat with Windows goes up, directly under the pinned chat, above the group. The other rows do not blink. Its row says **this is important today** in the full dark colour, its time is blue, and it has the number 1. No part of the row is bold. The rows without a number have a grey message.
+   You should see: Windows: **important** is bold in the message, the rest is not. A52s: the chat with Windows goes up, directly under the pinned chat, above the group. The other rows do not blink. Its row says **this is important today** in the full dark colour, its time is blue, and it has the number 1. No part of the row is bold. The rows without a number have a grey message. A file, a reaction, an app invite, a request or a new contact stays blue, a missed call and the word **Draft:** stay red: that is right.
    If it is different: On the A52s the chat with Windows had a number before: then the number is one more.
 2. **Windows:** Open the chat with the A52s again. Send a photo (plus sign › **Photos**), then a voice message of 3 seconds. Click another chat.
-   You should see: On the A52s the row stays at its place. It says **Photo**, then **Voice message (0:03)**, both in the full dark colour. The number goes up to 3.
+   You should see: On the A52s the row stays at its place. It says **Photo**, then **Voice message (0:03)** with a small microphone in front, both in the full dark colour. 0:02 or 0:04 is right too. The number goes up to 3.
    If it is different: The row shows an old text after 5 seconds: mark Fail.
 3. **Windows:** Write **two** in the group that has both.
    You should see: On the A52s the group goes up, above the chat with Windows. The row says your name on Windows and **two**.
@@ -132,7 +132,7 @@ You need: Windows, A52s. Windows and the A52s are contacts of each other, and on
    If it is different: The ticks stay grey: look on both at **Account** › **Privacy**, **Read receipts** must be on.
 6. **A52s:** Open the chat with Windows, type **not sent** and do not send it. Go back.
    **Windows:** Send **four**.
-   You should see: On the A52s the row still says **Draft: not sent**, goes to the top of the pinned chats and has the number 1. **Draft:** is red and not bold.
+   You should see: On the A52s the row still says **Draft: not sent**, stays the first of the pinned chats and has the number 1. **Draft:** is red and not bold.
 7. **A52s:** Open the chat, delete the words **not sent**, go back. Hold the two rows that you pinned in step 4 and tap **Unpin**.
    You should see: The rows stand with the other chats again, the newest first.
 
@@ -142,7 +142,7 @@ Result: Pass / Fail / N/A · note:
 
 You need: Windows, A52s. The window on Windows is wide, so that the list and the chat stand side by side.
 
-1. **Windows:** Open a chat with somebody else that has no number, not the one with the A52s. Put the mouse on a row in the middle of the list and leave it there.
+1. **Windows:** Write **five** in the group that has both. Then open a chat with somebody else that has no number, not the one with the A52s. Put the mouse on a row in the middle of the list and leave it there.
    **A52s:** In the chat with Windows send ten short messages, as fast as you can: 1, 2, 3 and so on.
    You should see: On Windows the chat with the A52s goes to its place at the top one time and stays there. Its number goes up to 10. No row blinks, and the photos do not blink.
    If it is different: The list jumps or blinks at each message: mark Fail.
@@ -158,7 +158,7 @@ Result: Pass / Fail / N/A · note:
 
 ### INFO — Chat info while something changes  (onerow1 INFO · about 6 minutes, 4 of them a wait)
 
-You need: Windows, A52s. Spixi on the A52s follows the phone: **Account** › **Theme** › **System**.
+You need: Windows, A52s. Spixi on the A52s follows the phone: **Account** › **Theme** › **System**. Remember what was set before. **Account** › **Privacy** › **Hide my online status** is off on both.
 
 1. **A52s:** Open the chat with Windows and tap the name at the top. Leave **Chat info** open.
    **Windows:** **Account** › the pencil beside your name: type another name and press the Enter key.
@@ -172,12 +172,13 @@ You need: Windows, A52s. Spixi on the A52s follows the phone: **Account** › **
    Then: Switch Dark mode of the phone back: the same.
 4. **A52s:** Leave **Chat info** open and wait until 4 minutes are over since you closed Spixi on Windows.
    Hint: Tap an empty place of the page now and then, so that the screen stays on. In the wait you can make the backup on the Motorola for the next card: Account › Backup.
-   **Windows:** When the 4 minutes are over: start Spixi with the line of S-WIN step 5 (`-Step start`) and unlock.
-   You should see: Before you start Spixi on Windows: the green dot is gone, and **last seen just now** stands under the name. After it: the green dot comes back within a minute, and the line goes.
-5. **Windows:** Open the chat with the A52s and click the name at the top. Leave **Chat info** open.
-   **A52s:** Go back to **Chats**. **Account** › the pencil beside your name: another name, tap the check key of the keyboard.
+   You should see: The green dot is gone, and **last seen just now** stands under the name.
+5. **Windows:** Start Spixi with the line of S-WIN step 5 (`-Step start`) and unlock.
+   You should see: On the A52s the green dot comes back within a minute, and the line goes.
+6. **Windows:** Open the chat with the A52s and click the name at the top. Leave **Chat info** open.
+   **A52s:** Go back to **Chats**. **Account** › the pencil beside your name: another name, tap the check key of the keyboard, or an empty place of the page.
    You should see: On Windows the new name comes within a few seconds, in **Chat info** and in the list.
-   Then: Both: give back your old names, and your photo on Windows.
+   Then: Both: give back your old names, and your photo on Windows (you had none: your photo › **Remove photo**). A52s: put **Theme** back as it was before this card.
 
 Result: Pass / Fail / N/A · note:
 
@@ -189,7 +190,7 @@ Result: Pass / Fail / N/A · note:
 
 Open only a chat with **no number**: the other person sees that you read it.
 
-You need: Windows, Motorola.
+You need: Windows, Motorola. Spixi is light at the start: look at **Account** › **Theme**. Is it dark: remember what is set there, and choose **Light** first.
 
 1. **Windows:** Take the A52s off the cable. Connect only the Motorola and unlock it. Run this line.
    ```

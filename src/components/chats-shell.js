@@ -386,10 +386,7 @@ function trackChatsHover(listEl, opts = {}) {
   return listEl;
 }
 
-/* Changes single rows in place: a state, "is typing", a reaction, a photo. Only when the page shows exactly what the
- * plan says, in the same order. Anything else (another order, a row that is not there, a request card, a row under
- * an open menu) returns false, and the caller draws the whole list. All other rows keep their elements, so an open
- * swipe or a long press goes on. */
+/* The key of an element of the list, and of an entry of the plan: a request, a head or a chat. null = it has none. */
 function chatRowNodeKey(node) {
   if (!node || node.nodeType !== 1) return null;
   if (node.classList.contains('c-contact-request')) return 'r:' + (node.dataset.requestAddress || '');
@@ -397,35 +394,58 @@ function chatRowNodeKey(node) {
   const btn = node.classList.contains('c-chatlist-item') ? node : node.querySelector('.c-chatlist-item');
   return btn && btn.dataset.address ? 'c:' + btn.dataset.address : null;
 }
+function planEntryKey({ kind, key, item }) {
+  if (kind === 'section') return 's:' + key;
+  return item && item.address ? (kind === 'request' ? 'r:' : 'c:') + item.address : null;
+}
 
+/* The one row that stands at another place than in the plan: { from, to }, or null when more than that is different. A
+ * new message takes a chat up (the last element that differs comes to the first place that differs), a deleted one can
+ * take it down. Only a row of `want` may move. */
+function oneRowMoved(have, keys, want) {
+  const first = keys.findIndex((k, i) => k !== have[i]);
+  let last = keys.length - 1;
+  while (last > first && keys[last] === have[last]) last--;
+  for (const [from, to] of [[last, first], [first, last]]) {
+    if (have[from] !== keys[to] || have[from].slice(0, 2) !== 'c:' || !want.has(have[from].slice(2))) continue;
+    const after = have.slice();
+    after.splice(to, 0, after.splice(from, 1)[0]);
+    if (after.every((k, i) => k === keys[i])) return { from, to };
+  }
+  return null;
+}
+
+/** Changes single rows: a state, "is typing", a reaction, a photo in place, and a new message, which also takes ONE of
+ * the rows to its new place. Every other row keeps its element, so an open swipe, a long press, the hover and the focus
+ * stay there. Anything else (two rows that move, a row that is not there, another number in a head, a request card, a
+ * row under an open menu, a move while a menu is open) returns false, and the caller draws the whole list. */
 export function patchChatRows(listEl, state, addresses, opts = {}) {
   const want = new Set((addresses || []).filter(Boolean).map(String));
   const timeline = chatsRenderPlan(state, opts);   // the same plan as the whole drawing
   const kids = Array.from(listEl.children);
   if (!timeline.length || kids.length !== timeline.length) return false;
+  const keys = timeline.map(planEntryKey);
+  const have = kids.map(chatRowNodeKey);
+  if (keys.includes(null) || have.includes(null) || new Set(keys).size !== keys.length) return false;   // no key, or one key twice: draw all
+  const liftedRow = liftedRowAddress();
+  let moved = -1;
+  if (keys.some((k, i) => k !== have[i])) {
+    const move = liftedRow ? null : oneRowMoved(have, keys, want);   // the copy of a lifted row stands at a fixed place
+    if (!move) return false;
+    kids.splice(move.to, 0, kids.splice(move.from, 1)[0]);           // from here on in the order of the plan
+    moved = move.to;
+  }
   const targets = [];
-  const keys = new Set();
   for (let i = 0; i < timeline.length; i++) {
-    if (timeline[i].kind === 'section') {
-      const skey = 's:' + timeline[i].key;
-      if (keys.has(skey) || chatRowNodeKey(kids[i]) !== skey) return false;
-      if (kids[i].dataset.count !== String(timeline[i].count)) return false;   // another number in a head: draw all
-      keys.add(skey);
-      continue;
-    }
-    const { kind, item } = timeline[i];
-    if (!item || !item.address) return false;              // no key: draw all
-    const key = (kind === 'request' ? 'r:' : 'c:') + item.address;
-    if (keys.has(key) || chatRowNodeKey(kids[i]) !== key) return false;
-    keys.add(key);
-    if (want.has(String(item.address))) {
-      if (kind === 'request') return false;                // a request card: draw all
+    const { kind, count, item } = timeline[i];
+    if (kind === 'section') {
+      if (kids[i].dataset.count !== String(count)) return false;     // another number in a head: draw all
+    } else if (want.has(String(item.address))) {
+      if (kind === 'request' || item.address === liftedRow) return false;
       targets.push(i);
     }
   }
   if (!targets.length) return true;                        // nothing of it is on the page, and the page is right
-  const liftedRow = liftedRowAddress();
-  if (targets.some((i) => timeline[i].item.address === liftedRow)) return false;
   const ctx = {
     strings: opts.strings || getStrings(),
     caps: opts.capabilities || {},
@@ -438,7 +458,12 @@ export function patchChatRows(listEl, state, addresses, opts = {}) {
   for (const i of targets) {
     const node = buildChatRowNode(listEl, state, timeline[i].item, opts, ctx);
     carryRowHover(listEl, node, hoverSnap);
-    kids[i].replaceWith(node);
+    if (i === moved) {
+      kids[i].remove();
+      listEl.insertBefore(node, kids[i + 1] || null);      // the rows behind it are still the old ones: the loop goes forward
+    } else {
+      kids[i].replaceWith(node);
+    }
   }
   restoreRowFocus(listEl, hoverSnap);
   return true;

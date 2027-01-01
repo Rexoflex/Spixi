@@ -1,6 +1,6 @@
 # Walk — next1 (Spixi Next, the test app beside Spixi: Windows and Android)
 
-★ **NOT YET: this needs `work/next1` in your folder.** The main chat says when it is the turn of this walk: not in the middle of another walk.
+★ **NOT YET: this walk comes with the last code.** The main chat says when it is its turn: after the walk of train 16, not in the middle of another walk. Spixi Next stands in `work/train16`; a later branch has it too, and then the main chat puts its name into step 1 of NX-WIN.
 
 7 cards, about 45 minutes. Two of the builds run alone while you do a card. Each card is one sitting; you can stop after each.
 
@@ -16,12 +16,12 @@
 
 You need: Windows. Your Windows Spixi can stay open.
 
-1. **Windows:** Close Visual Studio. Get the branch `work/next1`.
+1. **Windows:** Close Visual Studio. Get the branch `work/train16`.
    Run these lines.
    ```
-   cd "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin; git switch work/next1; git pull --ff-only; git status --short --branch -- Spixi scripts
+   cd "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin; git switch work/train16; git pull --ff-only; git status --short --branch -- Spixi scripts
    ```
-   You should see: The last line is `## work/next1...origin/work/next1`, and nothing under it.
+   You should see: The last line is `## work/train16...origin/work/train16`, and nothing under it.
    If it is different: Stop and tell the main chat.
 2. **Windows:** Make the build.
    Run this line.
@@ -121,7 +121,7 @@ You need: the A52s, Windows with your Spixi.
 3. **A52s:** **Account** › **About**.
    You should see: **Version Spixi-Next-0.9.22**.
    Then: Tap **Rate Spixi**. The Play Store opens and says that the app was not found: that is right, it is not there yet. Go back.
-4. **Windows:** In your Spixi: **Account** › **My address**. **A52s:** Spixi Next › **Contacts** › **Add contact**, scan the code, **Send request**. **Windows:** Accept it.
+4. **Windows:** In your Spixi: **Account** › **My address**. **A52s:** Spixi Next › **Account** › **Contacts** › **Add contact** › **Scan QR code**, scan the code, **Send request**. **Windows:** Accept it.
    You should see: The chat is there on both.
 5. **A52s:** Swipe Spixi Next away from the list of open apps. Wait one minute. **Windows:** Send **push 1** to **Next Phone**.
    You should see: One notification within one minute, with the name **Spixi Next** in its head. None of Spixi Dev.

@@ -1692,3 +1692,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3692 | `patchChatRows` moves one row and keeps every other element; anything else draws the list. |
 | #3693 | Chat info sends a value only when its document has another one (`SentValues`, `transactionChanges`); the photo cache removes the oldest entry. |
 | #3694 | The review. |
+
+### Train 16 (`train16`, 2027-01-01, #3701–#3704, L510, no packet) — in force after the merge
+| # | Rule |
+|---|---|
+| #3701 | `next1`, `clean14` with `onerow1`, `clean15`, `calm1` in `work/train16`; one build, one walk. |
+| #3702 | Comments follow the joined code and name no other product; old reference pictures are gone. |
+| #3703 | One walk, 7 cards, about 32 minutes; Spixi Next is walked later. |
+| #3704 | The review. |

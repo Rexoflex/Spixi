@@ -3519,3 +3519,12 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The photo cache of `Utils.imageToDataUri` | none: the same files; more entries, a limit in size | **ours, safe:** `pins-onerow1/cache-run.mjs` |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Train 16 (`train16`, #3701–#3702) — the join of five batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch has its own section above; no app source file had a conflict | **ours, safe:** the pin modules that the batches changed, on the joined tree |
+| `Node.cs`, `HomePage.xaml.cs` with the lines of `next1` and of `onerow1` | none: different functions | **ours, safe:** read; `pins-next1`, `pins-onerow1/b-cs` |
+| The small commits of #3702 | none: comments, one `using` line, one check, pictures that nothing builds with | **ours, safe:** `token-equal`, `html-equal`, `css-equal` |
+
+Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

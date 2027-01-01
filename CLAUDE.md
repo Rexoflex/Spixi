@@ -73,7 +73,7 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
 - Train 16 = `work/train16` (#3701): `next1`, `clean14` + `onerow1`, `clean15`, `calm1`. Owed: the compile, then the walk `docs/walk-train16.md`. Spixi Next: the signing way, `docs/walk-next1.md`.
-- Smoke: 8908 · CSH 1645 · C# code lines 68,473 · switches 78.
+- Smoke: 8908 · CSH 1645 · C# code lines 68,474 · switches 78.
 - Merged: train 15 (66). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards).
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.

@@ -1654,3 +1654,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3642 | No new row in the smoke; the checks follow the code with the same rule. |
 | #3643 | Train 15: one walk, 12 cards, about 52 minutes, and a spare measurement of a call with a locked phone. |
 | #3644 | The review. |
+
+### Spixi Next (`next1`, 2027-01-01, #3681–#3684, L508, P188) — in force after the merge
+| # | Rule |
+|---|---|
+| #3681 | `-p:SpixiNext=true` builds a second app, `com.ixilabs.spixi.next`, for Android and Windows; without it nothing changes. |
+| #3682 | On Windows the two apps share no folder, no settings and no window key; the manifest of its own does that, not the app id. |
+| #3683 | Spixi Next does not follow the app of the stores: no update check, no question for a rating, its own Play page. The icon is one word. |
+| #3684 | The script `scripts/device/spixi-next.ps1`, and the review. |

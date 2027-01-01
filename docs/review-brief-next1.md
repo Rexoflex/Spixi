@@ -24,3 +24,17 @@ Base `redesign/frontend` @ `5240ae45`. `-p:SpixiNext=true` builds the same code 
 
 ## 3 · Evidence
 Smoke, CSH, MSBuild harness, `pins-next1/eval.mjs --base`, `pins-next1/breaks.mjs`, gates: § 5.
+
+## 4 · Rounds
+Round 1 (readers A and B): 0 MAJOR, 4 MINOR, 6 NIT. The script took a folder with changes, kept the result of an older run, read the project and not the finished APK, and did not name the state of Ixian-Core; the checks did not hold the iPhone and the Mac. All mended but one NIT (below).
+Round 2 (one reader, the mends, the script, the walk): 0 MAJOR, 3 MINOR, 4 NIT. A step that stopped early left no result file; a zip that broke off stood under its real name; the first step of the walk did not show a new file that the script refuses. All mended.
+Round 3 (one reader, the mends of round 2): 0 MAJOR, 0 MINOR, 3 NIT. The script is the one that this reader read.
+
+## 5 · Verdict
+**CLEAN.** Smoke `CLEAN — 8892 pass` · CSH `pass=1632 fail=0` · MSBuild harness 127 and 118 scenarios held · `pins-next1/eval.mjs --base` 41 of 41 · 44 breaks, each red for its reason · the script with stand-ins: each way to PASS, FAIL and STOP as written.
+
+Recorded, not changed:
+- The environment test does not see a variable in another letter case on a Mac or Linux.
+- `Finish` writes PASS when the package vanishes in the moment between its checksum and its new name; the package itself is missing then, so nobody gets a bad one.
+- The package gets its name just before the PASS is written: a full disk in that moment leaves a good package without a result file.
+- A result file that another program holds against deletion stays, and the error on the screen is then the only sign of a stop.

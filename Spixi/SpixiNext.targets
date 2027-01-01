@@ -29,7 +29,8 @@
 	</ItemGroup>
 
 	<!-- The gate. It runs before the strip and refuses each build that is not exactly Spixi Next for a store. The last three tests read the result: a value
-	     that comes too late (a .user file) or wins over the lines above (-p:ApplicationId=) would give a package with the id or the code of Spixi. -->
+	     that wins over the lines above (-p:ApplicationId=, a .user file) would give a package with the id or the code of Spixi. SpixiNext itself in a
+	     .user file comes after the Import and does nothing: that build is a build of Spixi. -->
 	<Target Name="SpixiNextGate" BeforeTargets="SpixiStoreReleaseGate;SpixiStripReleaseHtml;PrepareForBuild">
 		<Error Condition="'$(SpixiNext)' != '' and '$(SpixiNext)' != 'true' and '$(SpixiNext)' != 'false'" Text="Spixi Next gate: SpixiNext='$(SpixiNext)' is not true or false. Set it to true, or remove the property for a build of Spixi." />
 		<Error Condition="'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))' != ''" Text="Spixi Next gate: SpixiNext stands in the environment, where each build of Spixi would take it. Remove the variable and give -p:SpixiNext=true on the build line." />
@@ -39,7 +40,7 @@
 		<Error Condition="'$(SpixiNext)' == 'true' and '$(SpixiStoreRelease)' != 'true'" Text="Spixi Next gate: Spixi Next needs SpixiStoreRelease=true (it is '$(SpixiStoreRelease)'). Give -p:SpixiStoreRelease=true." />
 		<Error Condition="'$(SpixiNext)' == 'true' and ('$(SpixiDevCoexist)' == 'true' or $(DefineConstants.Contains('SPIXI_DEV_COEXIST')))" Text="Spixi Next gate: a developer addition is in the build (SpixiDevCoexist='$(SpixiDevCoexist)', or the word SPIXI_DEV_COEXIST). Remove it." />
 		<Error Condition="'$(SpixiNext)' == 'true' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(SpixiNextBuild)', '^[1-9][0-9]{0,8}$'))" Text="Spixi Next gate: SpixiNextBuild='$(SpixiNextBuild)' is not a whole number from 1 to 999999999." />
-		<Error Condition="'$(SpixiNext)' == 'true' and '$(ApplicationId)' != 'com.ixilabs.spixi.next'" Text="Spixi Next gate: the app id is '$(ApplicationId)', not com.ixilabs.spixi.next. Another property of this build changed it, or SpixiNext came too late: give it on the build line." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(ApplicationId)' != 'com.ixilabs.spixi.next'" Text="Spixi Next gate: the app id is '$(ApplicationId)', not com.ixilabs.spixi.next. Another property of this build changed it: remove it." />
 		<Error Condition="'$(SpixiNext)' == 'true' and !$(DefineConstants.Contains('SPIXI_NEXT'))" Text="Spixi Next gate: the word SPIXI_NEXT is not in DefineConstants. Another property of this build changed it: remove -p:DefineConstants." />
 		<Error Condition="'$(SpixiNext)' == 'true' and '$(ApplicationVersion)' != '$(SpixiNextBuild)'" Text="Spixi Next gate: the version code is '$(ApplicationVersion)', not SpixiNextBuild ($(SpixiNextBuild)). Remove -p:ApplicationVersion." />
 		<Message Condition="'$(SpixiNext)' == 'true'" Importance="high" Text="Spixi Next gate: passed - $(ApplicationId), build $(SpixiNextBuild), $(TargetFramework)." />

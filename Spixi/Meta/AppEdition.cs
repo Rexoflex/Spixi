@@ -1,6 +1,6 @@
 /* What differs in C# between Spixi and Spixi Next: this file, and nothing else. Spixi Next is the build with -p:SpixiNext=true
- * (SpixiNext.targets sets the word SPIXI_NEXT, the app id and the icon): a second app beside Spixi on the same phone or PC that shares no data
- * with it. Packet: docs/be-review-pack/P188-spixi-next.md. No MAUI and no Core type stands here: scripts/csh compiles this file. */
+ * (SpixiNext.targets sets the word SPIXI_NEXT, the app id and the icon): a second app beside Spixi on the same phone or PC, with an
+ * account and stores of its own. Packet: docs/be-review-pack/P188-spixi-next.md. No MAUI and no Core type stands here: scripts/csh compiles this file. */
 namespace SPIXI.Meta
 {
     public static class AppEdition

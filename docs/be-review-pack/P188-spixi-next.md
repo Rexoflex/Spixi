@@ -24,6 +24,7 @@
 
 - **The settings folder on Windows needs more than an app id.** MAUI names it from the package manifest, also with no package, and `Package.appxmanifest` has a fixed name that wins over `ApplicationId`. Spixi Next has a manifest of its own, `SpixiNext.package.xml`; the build stops when another id reaches it.
 - **On Android the folder keeps the name Spixi.** It is in the private storage of each app, and the backup rules name it: with another name there, the chats would go into the backup of the phone.
+- **Shared on the device, on purpose:** Android keeps saved photos of both in the gallery album `Pictures/Spixi` (each app touches only its own entries). On Windows both read a hand-made `ixian.cfg` in their start folder, which can name another data folder: each app is started from its own folder.
 - Output folders of its own (`obj\Next`, `bin\Next`): MAUI makes the manifest again only when a source file is newer, so a shared folder could give one app the id of the other.
 
 ## 2 · What both share on the network
@@ -39,7 +40,7 @@
 `SpixiNextGate` stops the build, before the strip, when: the value is no boolean word · the property comes from the environment · the word `SPIXI_NEXT` came in by hand · the target is not Android or Windows · the configuration is not Release · `SpixiStoreRelease` is not true · a developer addition is in · the version code is no whole number · the app id, the word or the version code at the end is not the one of Spixi Next.
 
 ## 4 · Checks
-Pins `pins-next1/a-edition` (n1 to n8) · csh `AppEditionTests` · by hand with `dotnet`: `pins-next1/eval.mjs` (values of the four targets, 15 cases of the gate, `AppEdition` compiled for four builds; `--base` compares ten builds without the property with the base: each item and property equal but for the one new file) · `pins-next1/breaks.mjs` · `scripts/device/spixi-next.ps1` reads the built files: app id, folder, developer words, pages, names of providers and permissions, signature.
+Pins `pins-next1/a-edition` (n1 to n8) · csh `AppEditionTests` · by hand with `dotnet`: `pins-next1/eval.mjs` (values of the four targets, 15 cases of the gate, `AppEdition` compiled for six builds; `--base` compares ten builds without the property with the base: 20 properties and the item lists of the project are equal, but for the one new C# file and the new files that no build packs; MAUI itself is not loaded there) · `pins-next1/breaks.mjs` · `scripts/device/spixi-next.ps1` reads the built files: app id, folder, developer words, pages, names of providers and permissions, signature (the names of providers and the code of an Android build from the output folder of the same build, the rest from the package). It builds only from a clean commit and writes down the state of Ixian-Core.
 ⚠ Not built as an app in the cloud: the first build is the script on the PC.
 
 ## Questions for BE

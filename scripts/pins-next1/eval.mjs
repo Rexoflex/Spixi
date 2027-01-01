@@ -5,7 +5,7 @@
  *   gate     the target SpixiNextGate of the real project: each refusal, and the two builds that pass.
  *   edition  Meta/AppEdition.cs compiled for each build, and its values printed by the program.
  *   --base   each item list and 20 properties of ten builds WITHOUT the property, here and in the base: equal, but for Meta/AppEdition.cs and the files of Spixi Next.
- * LIMIT: no package is built. Which manifest the MAUI build takes is read in the built files by scripts/device/spixi-next.ps1. Exit 0 = every case held. */
+ * LIMIT: no package is built, and MAUI itself is not loaded: the items that only MAUI adds are empty here on both sides. Which manifest the MAUI build takes is read in the built files by scripts/device/spixi-next.ps1. Exit 0 = every case held. */
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -81,6 +81,8 @@ const PLAY = 'https://play.google.com/store/apps/details?id=' + ID, HELP = 'http
 const NEW = (folder) => 'Spixi Next|' + folder + '|SpixiNextDesktopApp|' + PLAY + '.next|' + PLAY + '.next|False|spixi-Spixi-Next-0.9.22';
 say('edition: Spixi, Windows', edition(['WINDOWS']), OLD);
 say('edition: Spixi, Android', edition(['ANDROID']), OLD);
+say('edition: Spixi, iPhone', edition(['IOS']), OLD);
+say('edition: Spixi, Mac', edition(['MACCATALYST']), OLD);
 say('edition: Spixi Next, Windows', edition(['WINDOWS', 'SPIXI_NEXT']), NEW('Spixi Next'));
 say('edition: Spixi Next, Android', edition(['ANDROID', 'SPIXI_NEXT']), NEW('Spixi'));
 

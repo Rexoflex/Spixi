@@ -32,6 +32,8 @@ $passVar = 'SPIXI_NEXT_KEY_PASSWORD'
 $script:facts = @()
 $script:bad = @()
 $script:hide = @()
+$script:note = ''
+if ($Step -in @('windows', 'android', 'android-aab')) { Remove-Item $res, $log -Force -ErrorAction SilentlyContinue }   # a step that stops early leaves no result of the run before
 
 function Fact([string]$name, $value) { $script:facts += ($name + '=' + $value) }
 function Need([bool]$good, [string]$what) { if (-not $good) { $script:bad += $what } }
@@ -48,12 +50,20 @@ function Finish([string]$package) {
   $line = $(if ($ok) { 'RESULT=PASS ' + $(if ($package) { Split-Path $package -Leaf } else { '' }) } else { 'RESULT=FAIL ' + ($script:bad -join '; ') })
   @(('time_utc=' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss'))) + $script:facts + @($line) | ForEach-Object { Hide $_ } | Out-File -Encoding utf8 $res
   if (-not $ok) { throw (Hide $line) }
-  $line
+  $line + $script:note
 }
+# The name of the package holds the commit, so the app is built from exactly that commit: no changed and no new file in Spixi or scripts.
+# Ixian-Core is compiled into the app from its own folder. Its state goes into the result, and a change there is said on the screen.
 function Git-Facts {
   Fact 'branch' ("$(git -C $repo rev-parse --abbrev-ref HEAD)".Trim())
   Fact 'head' ("$(git -C $repo rev-parse HEAD)".Trim())
-  Fact 'dirtyTracked' (@(git -C $repo status --porcelain --untracked-files=no).Count)
+  $mine = @(git -C $repo status --porcelain -- Spixi scripts)
+  if ($mine.Count) { throw ('the folder has ' + $mine.Count + ' changed or new files that are in no commit, the first: ' + $mine[0].Trim() + '. Nothing was built.') }
+  $core = Join-Path (Split-Path $repo -Parent) 'Ixian-Core'
+  $changed = @(git -C $core status --porcelain --untracked-files=no | ForEach-Object { $_.Trim() })
+  Fact 'coreHead' ("$(git -C $core rev-parse HEAD)".Trim())
+  Fact 'coreChanged' ($changed.Count.ToString() + $(if ($changed.Count) { ' (' + ($changed -join ', ') + ')' } else { '' }))
+  if ($changed.Count) { $script:note = ' - NOTE: Ixian-Core has ' + $changed.Count + ' changed files on this PC. For your own test only: ask the main chat before you give this package away.' }
 }
 function Package-Name([string]$end) {
   $v = ([regex]'<ApplicationDisplayVersion>([0-9.]+)<').Match([IO.File]::ReadAllText($csproj)).Groups[1].Value
@@ -191,6 +201,10 @@ function Android-Package([string]$kind) {
     Need (-not $wrong.Count) ('pages that are not the ones of the repo: ' + (($wrong | Select-Object -First 3) -join ', '))
     $ErrorActionPreference = 'Continue'
     if ($kind -eq 'apk') {
+      # The same facts once more, out of the finished package.
+      $badge = (& (Tool 'aapt2.exe' $sdk) dump badging $made 2>&1 | Out-String)
+      $has = @(("package: name='" + $id + "' versionCode='" + (Build-Number) + "'"), "application-label:'Spixi Next'", "launchable-activity: name='") | Where-Object { $badge.Contains($_) }
+      Need (@($has).Count -eq 3 -and $badge -match "launchable-activity: [^\r\n]* label='Spixi Next'" -and $badge -notmatch 'application-debuggable') 'the finished package has another id, number or name, or is debuggable'
       $env:JAVA_HOME = Split-Path (Split-Path $keytool -Parent) -Parent
       $certs = (& (Tool 'apksigner.bat' $sdk) verify --print-certs $made 2>&1 | Out-String)
       $signed = ([regex]'certificate SHA-256 digest: ([0-9a-f]{64})').Match($certs).Groups[1].Value
@@ -209,9 +223,10 @@ function Android-Package([string]$kind) {
   Finish $target
 }
 
-function Newest([string]$filter) {
-  $f = @(Get-ChildItem $out -Filter $filter -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
-  if (-not $f.Count) { throw 'there is no package yet: run the build step first' }
+# The newest package of the commit that the folder stands on, never one of an older commit.
+function Newest([string]$end) {
+  $f = @(Get-ChildItem $out -Filter ('Spixi-Next-*-' + "$(git -C $repo rev-parse --short=8 HEAD)".Trim() + $end) -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
+  if (-not $f.Count) { throw 'there is no package of this commit: run the build step first' }
   $f[0].FullName
 }
 
@@ -260,7 +275,7 @@ switch ($Step) {
     Finish $zip
   }
   'windows-start' {
-    $zip = Newest 'Spixi-Next-*-Win.zip'; $to = Join-Path $out 'spixi-next-run'
+    $zip = Newest '-Win.zip'; $to = Join-Path $out 'spixi-next-run'
     if (@(Get-Process -Name 'Spixi' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($to, [StringComparison]::OrdinalIgnoreCase) }).Count) { throw 'Spixi Next runs already: close it and run this line again' }
     Wipe $to
     Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -272,7 +287,7 @@ switch ($Step) {
   'android' { Android-Package 'apk' }
   'android-aab' { Android-Package 'aab' }
   'android-install' {
-    $apk = Newest 'Spixi-Next-*.apk'
+    $apk = Newest '.apk'
     $s = @(adb.exe devices | Select-String '^(\S+)\s+device\s*$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
     if ($s.Count -ne 1) { throw ('this step needs one connected phone, and there are ' + $s.Count) }
     $ErrorActionPreference = 'Continue'

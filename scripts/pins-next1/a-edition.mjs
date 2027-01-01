@@ -1,5 +1,5 @@
 /* ==== Spixi Next: a second app beside Spixi (-p:SpixiNext=true), and Spixi as it is without the property (packet P188).
- *   n1 spixi     Meta/AppEdition.cs without SPIXI_NEXT gives the names, the key, the folder and the pages of Spixi, on Windows and on Android.
+ *   n1 spixi     Meta/AppEdition.cs without SPIXI_NEXT gives the names, the key, the folder and the pages of Spixi, on all four platforms.
  *   n2 next      with SPIXI_NEXT each of them is another one, the store page names the app id of SpixiNext.targets, and IsStoreSpixi is false.
  *   n3 folder    the folder has a name of its own on Windows only: on Android both builds use the one that the backup rules and provider_paths.xml name.
  *   n4 uses      each place that differs asks AppEdition; no other C# file has the word SPIXI_NEXT or the id of Spixi Next.
@@ -30,6 +30,7 @@ export default async function (h) {
   row('n1', 'Spixi keeps its names, key, folder and pages', () => ({
     windows: same(of('WINDOWS'), SPIXI),
     android: same(of('ANDROID'), SPIXI),
+    apple: same(of('IOS'), SPIXI) && same(of('MACCATALYST'), SPIXI),
     store: /public static bool IsStoreSpixi => true;/.test(editionText(edition, ['WINDOWS'])),
     about: /public static string aboutVersion\(string version\) => version;/.test(editionText(edition, ['WINDOWS'])),
   }));
@@ -73,7 +74,9 @@ export default async function (h) {
   row('n5', 'the project: one Import with its condition, and nothing acts without SpixiNext=true', () => {
     const imp = `<Import Project="SpixiNext.targets" Condition="'$(SpixiNext)' != '' or $(DefineConstants.Contains('SPIXI_NEXT'))" />`;
     const on = "'$(SpixiNext)' == 'true'", blocks = [...targets.matchAll(/^\t<(PropertyGroup|ItemGroup|Target)\b([^>]*)>/gm)];
+    const gate = (/<Target Name="SpixiNextGate"[^>]*>([\s\S]*?)<\/Target>/.exec(targets) || ['', ''])[1];
     return {
+      gateOnlyTests: count(gate, '<Error ') === 11 && count(gate, '<Message ') === 1 && count(gate, /<\w/g) === 12,
       oneImport: count(csproj, imp) === 1 && !/SpixiNext|SPIXI_NEXT/.test(csproj.replace(imp, '')),
       last: norm(csproj).endsWith(norm(imp) + ' </Project>'),
       blocks: blocks.length === 5 && blocks.every((b) => b[2].includes('Condition="' + on) || b[2].includes('Name="SpixiNextGate"')),

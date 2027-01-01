@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/onerow1` on `work/clean14` @ `17fafb9c` (#3691–#3694, L509, no packet). Not merged, not walked.
-- Numbers: @NUMBERS@
+- Numbers: smoke `CLEAN`, 8894 pass (8884 + 10; one full run to its end, alone, on the last code and tests; behind it only this line changed) · CSH `pass=1642 fail=0` (1629 + 13) · app C# code lines 68,356 → 68,446 · `src` code lines +20 · switches 78 · verbs 202 · `gate-diff` MISSING 0 · `size-check` PASS · 41 breaks of 41 red as planned.
 - ⚠ C# UNCOMPILED: `Node.cs`, `StreamProcessor.cs`, `SpixiPendingMessageProcessor.cs`, `UIHelpers.cs`, `HomePage.xaml.cs`, `ContactDetails.xaml.cs`, `Utils.cs`. Compiled and run with stand-ins: `ChatRowRule.cs`, `SentValues.cs` (CSH), the photo cache (`scripts/pins-onerow1/cache-run.mjs`).
 
 ## 1 · One row, or the whole list

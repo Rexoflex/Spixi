@@ -2030,7 +2030,8 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 <script>
   /* The page to make a backup (BackupPage.xaml.cs). It sends ixian:backupAccount and ixian:backupWallet, with no
      password; C# writes the file and opens the share window. The answer is setLastBackup(seconds), after each end: a
-     newer date = a backup was made, the same date = it was cancelled or failed, empty = there is no backup any more. */
+     newer date = a backup was made, the same date = it was cancelled or failed, empty = no date is stored: no backup
+     yet, or the last one is not good any more. */
   const {
     createSettingsBackup, setBackupScreenStatus,
     createNativeBridge, installExecuteUiCommand,

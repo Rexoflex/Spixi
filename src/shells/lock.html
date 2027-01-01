@@ -61,9 +61,9 @@
 <script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
   /* The lock (LockPage.xaml.cs, through mountLockPage in src/bridge/lock-page.js). It sends ixian:unlock:<password>,
-     ixian:onload (ready; C# then asks for the fingerprint, once for each lock) and ixian:change = Cancel, only on a
-     lock that confirms an action (setJustConfirm): C# refuses it on every other lock. After a wrong password C# shows
-     its own message and sends nothing, so the form is free again after 1.6 s.
+     ixian:onload (ready; C# then asks for the fingerprint, once for each lock and not on Windows; after a pause only
+     when the app is back) and ixian:change = Cancel, only on a lock that confirms an action (setJustConfirm): C#
+     refuses it on every other lock. After a wrong password C# sends nothing, so the form is free again after 1.6 s.
      ⚠ The password stands only in its field; the component empties it on Cancel, when the page goes and when the app
      goes to the background; after a wrong one it stays. Never store or log it. */
   const {

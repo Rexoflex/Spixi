@@ -11226,8 +11226,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       mode.type = t;
       mode.isBot = (t === 3);
       /* One value from C#, two questions. The type alone cannot answer them, because a bot room is 3 in both cases.
-         `hidesAddresses`, C#'s word as it came: may a member of this room be paid or added as a contact? Everything
-         that spends money must ask this, or a button shows that C# refuses.
+         `hidesAddresses`, C#'s word as it came: may a member of this room be paid? Everything that spends money must
+         ask this, or a button shows that C# refuses.
          `blind`: must the members be shown without who they are? That is a matter of groups only: a bot room is public
          and shows its names. */
       mode.hidesAddresses = asBool(blindString);

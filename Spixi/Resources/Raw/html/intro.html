@@ -3924,9 +3924,10 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
     setVersion: (v) => setLaunchVersion(el, v),
     showTerms: () => setLaunchTerms(el, true),       // consent is missing: ask for it once
     showOnboardingSection: () => {},                 // nothing to do: the welcome page always shows its buttons
-    /* C# sends this at the load when there is no wallet on the device, and after a create or a restore that replaced an
-       old account: what is stored then belongs to an account that is gone, and a new one must not get it. The same keys
-       as in settings.html (wipeLocalState). ⚠ Never for the wallet that stays in use, as on the view 'retry'. */
+    /* C# sends this at the load when there is no wallet on the device, after each create, and after a restore that
+       replaced an old account: what is stored then belongs to an account that is gone, and a new one must not get it.
+       The same keys as in settings.html (wipeLocalState). ⚠ Never for the wallet that stays in use, as on the view
+       'retry'. */
     wipeLocalState() {
       try {
         const keys = [];

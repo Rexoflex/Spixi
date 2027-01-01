@@ -1654,3 +1654,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3642 | No new row in the smoke; the checks follow the code with the same rule. |
 | #3643 | Train 15: one walk, 12 cards, about 52 minutes, and a spare measurement of a call with a locked phone. |
 | #3644 | The review. |
+
+### Clean comments for the reviewer: `src/components` and `src/bridge` (`clean14`, 2027-01-01, #3651–#3653, L505, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3651 | Comments only; the proof is `scripts/quality/js-equal.mjs`; code without a user stays; `qr.js` and generated files stay. |
+| #3652 | The packed bundle has a limit in bytes, not a share of the tree; the checks that read a comment follow with the same rule. |
+| #3653 | The review: three rounds, 0 MAJOR. |

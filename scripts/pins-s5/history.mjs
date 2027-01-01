@@ -366,7 +366,7 @@ export default async function (h) {
   /* (NIT-2) the #1028 comment sits on updateFileTicks, not on jumpToMessage */
   {
     const src = rd('src/shells/chat.html');
-    const iC = src.indexOf('★★ #1028 (P.22): a LIVE delivery change on a sent file.');
+    const iC = src.indexOf('updateFileTicks(id, sent, confirmed, read): a LIVE delivery change on a sent file.');
     const iU = src.indexOf('updateFileTicks(id, sent, confirmed, read) {');
     const iJ = src.indexOf('jumpToMessage(id, instant) {');
     ok(iC > 0 && iU > iC && iJ < iC && !/[A-Za-z(]/.test(src.slice(src.indexOf('*/', iC) + 2, iU).trim()),

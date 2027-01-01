@@ -175,7 +175,7 @@ const BREAKS = [
       /* s14 round 4: the same on the warm path — the screen onRepresented rebuilds has no auto-download row, so no pick is made */
       s14: WARM_P(['sends0']) } },
   { id: 't23', kind: 'pins', pins: S, file: SET_BUILT, why: 'a parked document rebuilds its hub on a push (the latch no longer stops a rebuild) — the proof of s13 `parked`',
-    find: "if (exiting || rebuildQueued) return;          // no rebuild once the page is exiting (flicker guard, #199)\n    rebuildQueued = true;\n    requestAnimationFrame(() => { rebuildQueued = false; if (!exiting) rebuildHub(); });",
+    find: "if (exiting || rebuildQueued) return;          // no drawing while the page closes\n    rebuildQueued = true;\n    requestAnimationFrame(() => { rebuildQueued = false; if (!exiting) rebuildHub(); });",
     replace: "if (rebuildQueued) return;\n    rebuildQueued = true;\n    requestAnimationFrame(() => { rebuildQueued = false; rebuildHub(); });",
     red: { s13: ['p1.parked'] } },
   /* ── review round 4: C#'s load list with the word LAST takes the base path (s14 realOn / realOff) ── */

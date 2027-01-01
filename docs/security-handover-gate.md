@@ -3483,6 +3483,14 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
 
+## Session clean15 (`clean15`, #3661–#3663) — comments of the pages; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `scripts/quality/js-equal.mjs`, `scripts/quality/html-equal.mjs` (new) | none in the app: they run `git show` and `git diff` on the given range and compare tokens; they write nothing | **ours, safe:** read only |
+| The 18 pages of `src/shells` and their built pages | none: comments only (`quality/html-equal.mjs`) | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
 ## Session next1 (`next1`, #3681–#3684) — Spixi Next, a second app beside Spixi, behind a build property (P188)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|

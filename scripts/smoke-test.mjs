@@ -7246,7 +7246,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
    * innerHeight shrink) is pinned present. */
   ok(!/__kbProbe|\[kb-probe\]|kbProbeAndroid/.test(chat328),
     '#336: both kb-probes are retired from the shell (measurement done)');
-  ok(/AND-16 v2 \(#336\)/.test(chat328)
+  ok(/addEventListener\('scroll', \(\) => \{ wasAtBottom = nearBottom\(\); \}/.test(chat328)
     /* ★ r2 R2-1: the shrink test is `!shapeChanged && …` now — the shape guard suppresses it
        by construction rather than by an early return, so that the kbUp CLEAR below it is not
        suppressed with it. ★★ r3 R3-KB: and it leads with `editable &&`, because the shape guard
@@ -7404,7 +7404,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      http(s) icon would be fetched by the <img> and reveal this device's IP to the publisher (#82 / #214). */
   {
     const src1085 = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-    const fn1085 = src1085.slice(src1085.indexOf('  function openAppPicker() {'), src1085.indexOf('  /* incoming contact-request pane (#109)'));
+    const fn1085 = src1085.slice(src1085.indexOf('  function openAppPicker() {'), src1085.indexOf('  let requestPane = null;'));
     ok(/createAppIcon\(\{ src: appPickerIconSrc\(app\.icon\), name: app\.name, size: 40 \}\)/.test(fn1085)
       && /function appPickerIconSrc\(icon\) \{\s*const v = String\(icon \|\| ''\);\s*return \/\^data:image\\\/\/i\.test\(v\) \? v : null;\s*\}/.test(fn1085)
       && !/app\.icon(?!\))/.test(fn1085.replace('appPickerIconSrc(app.icon)', '')),
@@ -9315,7 +9315,7 @@ console.log('#348b — F5 follow-up fixes');
 
   /* —— ★ D-10 / I-7: the tip result channel, and the frozen-sheet hazard it creates —— */
   ok(/onTip: \(payload, ctrl\) => \{[\s\S]{0,900}?tipCtrl = ctrl;/.test(chB)
-    && !/onTip: \(payload, ctrl\) => \{[\s\S]{0,400}?ctrl\.done\(\);/.test(chB),
+    && /^(?:(?!ctrl\.done)[\s\S]){0,300}?\bif \(!bridge\.cap\('tipResult'\)\) \{[^}]*ctrl\.done\(\);\s*return;\s*\}(?:(?!ctrl\.done\(\)|\}, 12000\);)[\s\S])*\}, 12000\);/.test(chB.split('onTip: (payload, ctrl) => {')[1] || ''),   // done at once only where no answer will come
     '★ D-10 (#348b): the tip sheet WAITS for C#. ctrl.done() used to fire the instant the verb was emitted, so a failed tip showed a green "Tipped" under an Insufficient Balance dialog — the UI claiming a payment happened when it had not');
   ok(/setTipResult\(status, body, msgId\)/.test(chB) && /c\.fail\(body \|\| sl\.tipFailed/.test(chB),
     '★ D-10 (#348b): the shell renders the FAILURE BODY inline through the sheet\'s own fail() path — the path that has existed since #74 and was never called');
@@ -9640,7 +9640,7 @@ console.log('#341 — Change password renders inside the Account pane');
      ships to, and the clipboard was not a fallback there but the entire behaviour.
      Damir: "the share icon copies instead of sharing." The ladder reaches the native
      sheet now, like its home.html sibling, and the clipboard is the LAST rung. */
-  ok(/if \(!native\(\)\) copyAddressFallback\(addr\);\s*\/\/ Android WebView/.test(shEnc),
+  ok(/if \(!native\(\)\) copyAddressFallback\(addr\);\s*\/\/ no share window/.test(shEnc),
     '★ #455 (G5): the no-navigator.share engine (Android WebView) tries the NATIVE sheet first and only then the clipboard');
   ok(/const native = \(\) => \{[\s\S]{0,300}?bridge\.send\('ixian:share'\)/.test(shEnc),
     "★ #455 (G5): the native rung emits ixian:share — the verb HomePage:748 has always dispatched and SettingsPage now does too");
@@ -10761,10 +10761,10 @@ console.log('zero-state load gate — no illustrated empty state during the load
     && /gateOpts\.zeroReady = false;/.test(homeSrc),
     'GATE shell: one gate factory, and it starts CLOSED — the construction render can never claim an empty account');
   ok(/const chatsZero = createZeroGate\(opts, \(\) => renderChatsNow\(\), 0\)/.test(homeSrc)
-    && /chatsZero\.open\(\);\s+\/\/ the roster is authoritative/.test(homeSrc)
+    && /chatsZero\.open\(\);\s+\/\/ the list is complete/.test(homeSrc)
     && /chatsZero\.push\(/.test(homeSrc),
     'GATE shell: chats opens on its REAL end-of-burst verb (clearChatsDone) — no timer where a signal already exists');
-  ok(/chatsZero\.open\(\);\s+\/\/ degrade to "render what the model holds"/.test(homeSrc),
+  ok(/chatsZero\.open\(\);\s+\/\/ draw what is there/.test(homeSrc),
     'GATE shell: the iOS-28 stall watchdog also opens the gate — a half-run flush must not leave the surface mute forever');
   ok(/const appsZero = createZeroGate\(appsOpts, \(\) => scheduleAppsRender\(\), ZERO_SETTLE_MS\)/.test(homeSrc)
     && /const walletZero = createZeroGate\(walletOpts, \(\) => scheduleWalletRender\(\), ZERO_SETTLE_MS\)/.test(homeSrc)
@@ -10773,7 +10773,7 @@ console.log('zero-state load gate — no illustrated empty state during the load
   ok(/appsZero\.push\(\(appsState\.apps \|\| \[\]\)\.length > 0\)/.test(homeSrc)
     && /walletZero\.push\(\(walletState\.txs \|\| \[\]\)\.length > 0\)/.test(homeSrc),
     'GATE shell: a clear() over a surface that HELD ROWS shuts the gate (refill) — over an already-empty one it does not (no blink)');
-  ok(/appsZero\.push\(false\);\s+\/\/ re-arm/.test(homeSrc) && /walletZero\.push\(false\);\s+\/\/ re-arm/.test(homeSrc),
+  ok(/appsZero\.push\(false\);\s+\/\/ the flush is still running/.test(homeSrc) && /walletZero\.push\(false\);\s+\/\/ the flush is still running/.test(homeSrc),
     'GATE shell: every row push RE-ARMS the window, so the settle is bounded by the GAP between pushes, not the burst length');
   ok(/setAppsHeaderEmpty\(appsHeader, !\(appsState\.apps \|\| \[\]\)\.length && appsOpts\.zeroReady !== false\)/.test(homeSrc),
     'GATE shell: the Apps header collapse rides the SAME flag — otherwise the search row folds and re-expands = a visible layout jump');
@@ -10960,7 +10960,7 @@ console.log('multi-user app launch — new picker end to end');
     'apps tab: a multi-user launch opens the in-shell picker (purpose "app") — the ixian:startAppMulti verb that pushed WalletRecipientPage is gone from both launch paths');
   ok(/function openContacts\(purpose, appId, opts\)/.test(home) && /appId: appId \|\| ''/.test(home),   // C4 (#547) added the opts bag
     'home shell: openContacts threads the appId into mountContacts (the launch verb needs it)');
-  const pat = home.slice(home.indexOf('pickAppTargets(appId) {'), home.indexOf('/* ——— chats (wired)'));
+  const pat = home.slice(home.indexOf('pickAppTargets(appId) {'), home.indexOf('clearChats() {'));
   ok(/openContacts\('app', String\(appId\)\)/.test(pat) && /if \(!appId\) return;/.test(pat),
     'home shell: exposes pickAppTargets — AppDetailsPage has no roster, so C# hands ITS launch pick back to this one picker');
   /* ★ W9-③ (Damir: "the selection from app details closes the app details pane and
@@ -11622,7 +11622,7 @@ console.log('BUG-3 — search reset (static)');
   ok(/function leaveSurfaceSearch\(keepWithin\)/.test(home)
     && /resetSearchFields\(\{ keepWithin: keepWithin \|\| null \}\)/.test(home),
     'BUG-3: the home shell has ONE surface-exit chokepoint, so a new exit path has one thing to call');
-  const show = home.slice(home.indexOf('function showView(navId)'), home.indexOf('NUDGE QUEUE'));
+  const show = home.slice(home.indexOf('function showView(navId)'), home.indexOf('const nudgeQueue = [];'));
   ok(/leaveSurfaceSearch\(isChats \? chatsView : isWallet \? walletView : isApps \? appsView : null\)/.test(show),
     'BUG-3: a TAB SWITCH drops the query of the tab being left and KEEPS the one being entered (the field the user can actually see)');
   /* ⚠ This read a FIXED 240-char window and L6's comment pushed the call past it —
@@ -11630,7 +11630,7 @@ console.log('BUG-3 — search reset (static)');
    * the closing `];`, never a fixed window"). Sliced to the function and asserted as
    * an ORDER, which is also the stronger claim: the query must be dropped BEFORE the
    * takeover mounts, not merely somewhere nearby. */
-  const ocBody = home.slice(home.indexOf('function openContacts('), home.indexOf('/* —— bottom nav'));
+  const ocBody = home.slice(home.indexOf('function openContacts('), home.indexOf('const NAV_ITEMS = ['));
   ok(ocBody.indexOf('leaveSurfaceSearch();') > 0
     && ocBody.indexOf('leaveSurfaceSearch();') < ocBody.indexOf('mountContacts('),
     'BUG-3: opening the contacts takeover drops the query, and drops it BEFORE the takeover mounts — that is Damir\'s exact path (chats → FAB → create group → back)');
@@ -11651,7 +11651,7 @@ console.log('BUG-3 — search reset (static)');
   ok(/#wallet-scroll > \.c-wallet-tools\.is-pinned/.test(home) && /position: sticky/.test(home)
     && /walletTools\.classList\.toggle\('is-pinned'/.test(home),
     'BUG-3: the wallet tools row is the one long-lived home field INSIDE its scroller — while filtering it pins, so an active filter cannot scroll out of sight');
-  ok(!/:has\(/.test(home.slice(home.indexOf('BUG-3: an ACTIVE search filter'), home.indexOf('</style>'))),
+  ok(!/:has\(/.test(home.slice(home.indexOf('#wallet-scroll > .c-wallet-tools.is-pinned'), home.indexOf('</style>'))),
     'BUG-3: the pin is class-toggled, not :has() — the WebView floor is Chromium 102 (#4) and :has() lands at 105');
 }
 
@@ -18174,18 +18174,18 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     }
     /* the chat shell wiring — source pins */
     const chatSrc = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-    ok(/openPaymentReview,\s*\/\/ ★ W-d/.test(chatSrc) && /onPay: \(\) => openPayRequestReview\(rec\),/.test(chatSrc),
+    ok(/openPaymentReview,\s*\/\/ Pay on a request/.test(chatSrc) && /onPay: \(\) => openPayRequestReview\(rec\),/.test(chatSrc),
       '★ W-d SHELL: the request-in Pay opens the review sheet — and by decision 4 that is the ONLY thing it can do, because the native page it used to fall back to is deleted');
     ok(/if \(!canSheet\) \{[\s\S]{0,400}?status: 'pending',/.test(chatSrc) && /onDetails: null,/.test(chatSrc)
        && !/onDetails: canSheet \? null : view,/.test(chatSrc),
       '★★ DECISION 4 SHELL: every `canSheet === false` branch used to fall back to the native page, and all four collapse into ONE rule now — an incoming request is ACTIONABLE only when it can actually be paid. A group/bot request, a non-numeric amount and a zero amount each render a plain record instead of a Pay that C# refuses and a Details link into a page that no longer exists');
-    ok(/const canSheet = bridge\.cap\('payRequest'\) && mode\.type === 0/.test(chatSrc) && /if \(mode\.type !== 0\) return;\s*\/\/ loop r1 A-2/.test(chatSrc),
+    ok(/const canSheet = bridge\.cap\('payRequest'\) && mode\.type === 0/.test(chatSrc) && /if \(mode\.type !== 0\) return;\s*\/\/ only in a 1:1 chat/.test(chatSrc),
       '★ W-d SHELL (loop r1 A-2): the sheet is 1:1 ONLY — card arm AND opener; a requestFunds in a group/bot never quotes a fee against the group address');
     ok(/&& \/\[1-9\]\/\.test\(String\(rec\.amount\)\)/.test(chatSrc), 'W-d SHELL (loop r1 A-4): a zero-amount request card takes the direct verb, never the sheet (which would hang on the empty-fee quote)');
     ok(/bridge\.send\('ixian:payRequest:' \+ rec\.id\);\s*\},\s*onDone:/.test(chatSrc) && /if \(chatPayReview\) \{ chatPayReview\.setQuote\(/.test(chatSrc)
       && /if \(chatPayCtrl && chatPayId && String\(id\) === chatPayId\) \{[\s\S]{0,400}?if \(st === 'ok'\) \{ c\.done\(\); return; \}[\s\S]{0,120}?if \(st === 'cancel'\) \{ c\.fail\(''\); return; \}[\s\S]{0,600}?if \(st === 'gone'\) \{ c\.fail\(msg \|\|/.test(chatSrc),
       '★ W-d SHELL: Confirm emits the EXISTING ixian:payRequest verb; the setSendQuote push routes to the sheet when no compose is open; payRequestResult resolves it for ITS card id only (loop r1 B-7) — ok/cancel/gone/fail (the signSendResult grammar + the r1 A-1 "gone" = unpayable, never silent)');
-    ok(/closePayReview\(\);\s*\/\/ loop r1 B-3/.test(chatSrc) && (chatSrc.match(/\}, 125000\);/g) || []).length === 2 && !/\}, 30000\);/.test(chatSrc),
+    ok(/closePayReview\(\);\s*\/\/ and the review of a request/.test(chatSrc) && (chatSrc.match(/\}, 125000\);/g) || []).length === 2 && !/\}, 30000\);/.test(chatSrc),
       'W-d SHELL (loop r1 B-3/B-2 + r2 R2-1): the screen-ready sweep closes the sheet with the compose, and BOTH no-answer backstops (pay sheet + in-chat compose) sit ABOVE the C# 120 s confirm self-heal — no 30 s path left');
     {
       const homeS2 = readFileSync(join(root, 'src/shells/home.html'), 'utf8');
@@ -24129,7 +24129,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       .map((m) => m[0]).filter((m) => !/=\s*false\s*;$/.test(m));
     ok(onWrites.length === 1 && /returnTo === 'account'/.test(onWrites[0]),
       '★★ L6, THE WIRE: exactly ONE statement can turn contactsFromAccount on, and it DERIVES it from returnTo — the same expression that decides where Back goes, so the rail highlight and the back target cannot disagree. Found: ' + JSON.stringify(onWrites));
-    const oc = home.slice(home.indexOf('function openContacts('), home.indexOf('/* —— bottom nav'));
+    const oc = home.slice(home.indexOf('function openContacts('), home.indexOf('const NAV_ITEMS = ['));
     ok(/catch \(e\) \{[\s\S]{0,500}?contactsFromAccount = false;/.test(oc)
       && oc.indexOf('catch (e)') < oc.indexOf("bridge.send('ixian:cleardetail')"),
       '★ L6: a THROWING mount resets the flag, and the detail column is cleared only after the mount succeeded. Nothing else can turn the flag off, so a failed open would have left the rail claiming Account over a screen with no directory on it — for the life of the document');

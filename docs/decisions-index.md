@@ -1662,6 +1662,13 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3652 | The packed bundle has a limit in bytes, not a share of the tree; the checks that read a comment follow with the same rule. |
 | #3653 | The review: three rounds, 0 MAJOR. |
 
+### Clean 15 (`clean15`, 2027-01-01, #3661–#3663, L506, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3661 | Comments only, all 18 pages of `src/shells`; the proof is `scripts/quality/html-equal.mjs`; dead code stays. |
+| #3662 | Checks that read words of old comments read the code or the new words, with the same rule; 8884 stays. |
+| #3663 | The review. |
+
 ### Spixi Next (`next1`, 2027-01-01, #3681–#3684, L508, P188) — in force after the merge
 | # | Rule |
 |---|---|

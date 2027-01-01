@@ -2,29 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). Same recipe as every redesigned shell. -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Transaction</title>
 <style>
-  /* Paint the screen surface IMMEDIATELY (keyed off the head-top data-theme). */
+  /* Paint the ground of the screen before tokens.css and the bundle load. The values are those of --surface-screen. */
   html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
 </style>
@@ -592,7 +587,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 .c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
 
-</style><!-- contact avatar in the detail head + the incoming-call overlay -->
+</style><!-- the photo at the top -->
 <style data-src="../styles/components/badge.css">
 /* c-badge (docs/tx-row-spec.md): the pale ground of the type with its ink. */
 
@@ -615,7 +610,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-badge[data-weight="tonal"][data-type="success"] { background: var(--surface-success-inverse); color: var(--text-success); }
 .c-badge[data-weight="tonal"][data-type="accent"]  { background: var(--surface-accent-inverse);  color: var(--text-accent); }
 
-</style><!-- status badge (confirmed/pending/failed/unknown) -->
+</style><!-- the state of the payment -->
 <style data-src="../styles/components/overlay.css">
 /* The overlay layer: scrim, bottom sheet and dialog (docs/overlays-spec.md). An overlay is placed inside its
    host, not the viewport. */
@@ -882,7 +877,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- c-sheet chrome for the ghost-lift builder (never visible) -->
+</style><!-- for the sheet that the card is taken from; it is never seen -->
 <style data-src="../styles/components/wallet-shell.css">
 /* The wallet page: filters, the list of transactions, the details of a payment and "Missing a payment?". */
 
@@ -1192,7 +1187,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-misstx__sub { margin-block-start: var(--spacing-2); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 .c-misstx__body { margin-block-start: var(--spacing-16); text-wrap: balance; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); color: var(--text-neutral-02); }
 
-</style><!-- .c-txsheet detail-card grammar -->
+</style><!-- the card (.c-txsheet) -->
 <style data-src="../styles/components/soft-sheet.css">
 /* The look of the address sheet, the details of a payment and "Missing a payment?" (soft-sheet.js), and the page of the
    declined requests. All of it hangs on `c-sheet--soft`: how a sheet moves, closes, rises for the keyboard and becomes a
@@ -1369,25 +1364,20 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-settings__ignored-row .c-button::after { content: ''; position: absolute; inset: -7px -4px; }
 
 </style>
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
 <style>
-  /* Production shell: fill the WebView. wallet_sent.html is loaded by the C#
-     WalletSentPage BOTH as a pushed page (narrow: back = ixian:dismiss) and
-     swapped into HomePage.rightContent (wide pane: C# pushes hideBackButton).
-     Layout = the desktop demo's detail grammar (§2.2): full-width title bar,
-     content capped + centered below it, the openTxSheet builder's .c-txsheet
-     as the card (NOT a bottom sheet). */
+  /* The page of a payment (WalletSentPage), as a page of its own or beside the list in a wide window (then C# sends
+     hideBackButton). The title bar goes over the whole width; below it stands the card of the payment sheet, in the
+     middle. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #tx-topbar { flex: none; }
   #tx-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  /* demo dt-cap grammar: cap + center the detail card (desktop.html:264 / #detail-wallet cap) */
+  /* the card has at most 560 px */
   .tx-cap { width: 100%; max-width: 560px; margin-inline: auto; }
   .tx-cap .c-txsheet { padding: var(--spacing-16) var(--spacing-24) var(--spacing-32); }
-  /* #285: the per-view reveal eye — centered, breathing room under the head. */
+  /* the button "Show amounts", below the head of the card */
   .tx-reveal { display: flex; justify-content: center; margin-top: var(--spacing-8); }
-  /* Boot spinner — static, theme-colored loader shown during the ~1MB bundle
-     parse / before the first C# data burst; the first render swaps it out. */
+  /* a turning ring until the first data is there */
   .boot { min-height: 60vh; display: flex; align-items: center; justify-content: center; }
   .boot__spinner {
     width: 28px; height: 28px; border-radius: var(--radius-full);
@@ -1401,13 +1391,10 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 <style data-device>html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important}html:not([data-device-bg="own"]),html:not([data-device-bg="own"]) body{background:var(--surface-screen)!important}.demo-toolbar,.demo-caption,.statusbar{display:none!important}.demo-frames{display:block!important;margin:0!important;gap:0!important;flex-wrap:nowrap!important}.demo-phone{width:100vw!important;height:100vh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style>
 </head>
 <body>
-  <!-- C#-LOCALIZED string carriers (#252 mechanism): generatePage substitutes the
-       star-SL markers with the EXACT "unknown counterparty" strings WalletSentPage
-       pushes as the username (xaml.cs:164/:201), so the shell can locale-proof
-       detect a no-contact tx and show the direction glyph instead of personalizing
-       a gradient avatar from "Unknown Recipient". Browser preview leaves them raw
-       → the reader ignores them (en-us literals below back them up).
-       ⚠ #248: markers must stay same-line-closed. -->
+  <!-- Texts that C# puts into the page: each marker is replaced from the language file with exactly the words that
+       WalletSentPage sends as the name when it knows no contact. Such a payment shows the arrow of its direction and no
+       coloured circle. In a plain browser the markers stay, and the English words below are used. ⚠ A marker must close
+       on its own line: C# replaces line by line. -->
   <div id="sl-carriers" hidden aria-hidden="true">
     <span id="sl-unknown-recipient">*SL{wallet-unknown-recipient}</span>
     <span id="sl-unknown-sender">*SL{wallet-unknown-sender}</span>
@@ -1418,67 +1405,30 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. ?lang= still overrides (demos/
-     tests); in a plain-browser preview the marker stays un-substituted →
-     SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="spixi.bundle.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Transaction-details shell (B3, #256) — the redesigned tx detail
-   * wired to the REAL C# MAUI bridge (native.js in the bundle). Loaded by
-   * WalletSentPage. ZERO C# change, frozen bridge. Spec: docs/wallet-shell-spec.md
-   * §detail + fable-build-brief-missing-bits.md §3 B3.
-   *
-   * Contract (Pages/Wallet/WalletSentPage.xaml.cs — verified):
-   *   C#→JS: clearEntries() — starts every checkTransaction pass; ⚠ ALSO pushed
-   *            alone on a re-poll whose status hasn't changed (:121 precedes the
-   *            :129-132 early-return) → it resets the STAGING buffer only, never the
-   *            committed model and never the rendered card (legacy parity: the legacy
-   *            clearEntries body is empty). See the staging docblock below — this is
-   *            the #288 F5 bug.
-   *          setReceivedMode() — received tx, precedes addEntry.
-   *          addEntry(address, username, avatar, amount, fiat, time, type,
-   *            confirmed) — ONE counterparty entry (C# breaks after the first;
-   *            multi-recipient is a C#-side TODO). amount/fiat pre-formatted
-   *            UN-grouped; time = pre-formatted human string (verbatim, never
-   *            parsed); type 'send'|'receive'; confirmed 'true'|'false'|
-   *            'unknown'|'error'.
-   *          setData(amount, fee, time, txid, confirmed) — closes the burst →
-   *            the shell renders HERE (one paint per pass). fee = IxiNumber
-   *            string (full precision — NOT #77-truncated: fees are sub-0.01).
-   *          hideBackButton() — pane-hosted (wide: HomePage rightContent); the
-   *            title bar drops its back affordance.
-   *          setHideBalance(hide) — #285: the persisted #263 global hide flag
-   *            ("True"/"False"); masks money+who, per-view reveal eye un-masks.
-   *   JS→C#: ixian:onload (ready; C# then runs checkTransaction) ·
-   *          ixian:dismiss (narrow: pops the page) ·
-   *          ixian:viewexplorer (TX-SCOPED explorer URL — ?p=transaction&id=…).
-   *   LIVE STATUS: updateScreen() re-polls until Final → a fresh burst lands on
-   *   every status change; the card re-renders in place (badge/status flips).
-   *
-   * ★ VIEW-ONLY (SECURITY.md): no compose, no signing, no money math beyond
-   *   display grouping. The money path stays C#'s; wallet-send is a later batch.
-   * X1 note: WalletSentPage is NOT in the #217 imageToDataUri wrap set (it was
-   *   "legacy — do at repoint"; the repoint is THIS shell) → the avatar arrives
-   *   as a raw local path: resolves on WinUI (#190), degrades to the gradient
-   *   elsewhere via createAvatar onerror. Wrap ask logged in be-cutover (X1).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The details of one payment (WalletSentPage.xaml.cs); only to look at, nothing is paid or signed here.
+     C# sends for each pass: clearEntries, setReceivedMode for a received payment, addEntry(address, name, photo,
+     amount, value, time, type, confirmed), setData(amount, fee, time, id, confirmed), which draws. confirmed = 'true',
+     'false', 'unknown' or 'error'. Until the payment is final C# looks again every 2 seconds and sends again when its
+     state has changed.
+     The page sends ixian:onload, ixian:dismiss (Back) and ixian:viewexplorer (this payment). */
   const {
     createTopbar, openTxSheet, closeSheet,
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack, dismissTopOverlay,   // ★ L3 (#706): the iOS back signal + the one-level chain
+    attachEdgeBack, dismissTopOverlay,   // Back from the edge on iOS
     safeImageSrc,
-    createButton,                        // #285: the per-view reveal button
-    formatTxTimestamp,                   // iOS-55 (#325): epoch → localized display (docLocale)
-    groupAmountDisplay,                  // ★ I-6 (#360): locale-aware grouping, full precision — the FEE (header: fees are sub-0.01)
-    formatIxiAmount,                     // ★ B11 (office walk #1084): the #77 amount rule, as the tx sheet
-    fiatLine,                            // ★ #1040: the one fiat display rule (money.js)
+    createButton,                        // the button "Show amounts"
+    formatTxTimestamp,                   // the time in the form of the language
+    groupAmountDisplay,                  // for the fee: with all its decimals, because it is less than 0.01 IXI
+    formatIxiAmount,                     // for the amount, by the same rule as in the sheet
+    fiatLine,                            // the one rule for a value in the user's currency
     applyPushedTheme,
   } = window.Spixi;
   const strings = window.SL || {};
@@ -1489,8 +1439,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
   const scroll = document.getElementById('tx-scroll');
   const topbarHost = document.getElementById('tx-topbar');
 
-  /* —— title bar: back = ixian:dismiss (narrow); hideBackButton (pane) rebuilds
-   *    it without the back affordance — the pane has no pop to offer. ————————— */
+  /* The title bar. Back sends ixian:dismiss; beside the list there is none (hideBackButton). */
   function buildTopbar(withBack) {
     topbarHost.replaceChildren(createTopbar({
       variant: 'view',
@@ -1501,92 +1450,51 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
   }
   buildTopbar(true);
 
-  /* —— helpers ——————————————————————————————————————————————————————————————— */
-  // ★ B11 (office walk #1084, PR.6 on the Mac: "+0.20000000"): the AMOUNT takes the one #76/#77 rule
-  // (formatIxiAmount — ≤ 2 dp truncated, a sub-cent value keeps its real digits, grouped per app
-  // language), like the phone's tx sheet. The FEE keeps full precision (see the header), grouped only.
+  /* The amount has two decimals at most, cut and not rounded; below 0.01 it keeps all of them, so that it never shows
+     as 0. The fee has all of them. */
   const amountWithCommas = (n) => formatIxiAmount(n);
   const feeWithCommas = (n) => groupAmountDisplay(n);
-  // 'true'→confirmed · 'false'→pending · 'unknown'→unknown · anything else→failed
-  // (mirrors the legacy enum + home.html walletStatus).
+  // 'true' → confirmed, 'false' → pending, 'unknown' → unknown, anything else → failed, as in the Wallet
   function statusFrom(confirmed) {
     const c = String(confirmed || '').toLowerCase();
     return c === 'true' ? 'confirmed' : c === 'false' ? 'pending' : c === 'unknown' ? 'unknown' : 'failed';
   }
-  // Counterparty avatar: C# pushes a raw path — normalize Windows separators
-  // (#206 canon); the `img/…` WebView-relative sentinel (spixiavatar.png = "no
-  // avatar stored") degrades to the deterministic gradient like every other
-  // redesigned surface (#206 ⑦). A remote address never loads: a scheme (a drive letter is none), "//host", "\\host".
+  // The photo comes as a path. `img/…` is the standard picture and means the coloured circle. ⚠ An address on the
+  // internet is never loaded, in no form.
   function resolveAvatar(path) {
     const p = String(path || '').replace(/\\/g, '/');
     if (!p || p.indexOf('img/') === 0) return null;
     return safeImageSrc(p) || (/^(\/\/|[a-z][a-z0-9+.-]+:)/i.test(p) ? null : p);
   }
-  // Unknown-counterparty detection (#252 equality carriers): C# sends the
-  // LOCALIZED "Unknown Recipient/Sender" as the username when there is no
-  // friend record — match it so we don't personalize a gradient from it.
+  // The words of C# for "no contact", so that they are not taken for a name.
   function carrierText(id) {
     const el = document.getElementById(id);
     const t = el ? el.textContent.trim() : '';
-    return (!t || t.indexOf('*SL' + '{') !== -1) ? '' : t;   // raw marker (preview) → unusable
+    return (!t || t.indexOf('*SL' + '{') !== -1) ? '' : t;   // a marker that was not replaced
   }
   const UNKNOWN_NAMES = [
     carrierText('sl-unknown-recipient'), carrierText('sl-unknown-sender'),
-    'Unknown Recipient', 'Unknown Sender',   // en-us literals back up the raw-marker preview
+    'Unknown Recipient', 'Unknown Sender',   // for a plain browser
   ].filter(Boolean);
 
-  /* —— buffered model: one render per C# burst (at setData) ————————————————— */
+  /* what is shown; changed only by setData */
   const model = { entries: [], received: false, data: null };
-  /* #288 F5 (Damir: "hidden balance → open detail → Show amounts doesn't show amounts").
-   * checkTransaction pushes `clearEntries` as its FIRST act and then early-returns when
-   * the activity status is unchanged (WalletSentPage:121 / :129-133), and updateScreen
-   * re-polls at 1 Hz for as long as !isConfirmedDisplayed — which is only ever set for an
-   * Activity.Final tx (:137). So on ANY pending/unknown transaction the buffer is empty
-   * one second after open, while the painted card still shows the last good burst.
-   * That was safe while setData was render()'s ONLY caller. #285's per-view reveal added
-   * a SECOND caller, so revealing rebuilt the card from {} → blank amount/name/fiat: the
-   * chrome intact with no money in it. (`received` reset too, but that sign flip is NOT
-   * observable — an empty entry renders no amount at all, so no sign is emitted. Audit
-   * correction; recognise a recurrence by the BLANK card, not by a wrong sign.) NOT a
-   * layout bug — a CONFIRMED tx stops polling and reveals fine, which is why it looked
-   * narrow-only. The buffer can also be empty AT open, not just one second later: onLoad's
-   * own checkTransaction takes the early return whenever the 1 Hz tick already ran a pass,
-   * which it can — pageLoaded is the readyState poll, not ixian:onload. The burst now STAGES here and is COMMITTED at setData, so render() is
-   * idempotent for every caller and the documented "buffer reset only, never clears the
-   * rendered card" contract finally holds for re-renders too.
-   * Push order is safe: clearEntries (:121) → setReceivedMode (:208) → addEntry
-   * (:187/:225) → setData (:236). */
+  /* What is coming in. ⚠ C# sends clearEntries every 2 seconds and nothing after it when the state is the same. So it
+     empties only this, and setData takes it over: the card can be drawn again at any time, as "Show amounts" does, and
+     still has its data. */
   const staging = { entries: [], received: false };
   let rendered = false;
 
-  /* —— #285 (#263/#276 hide leg): the detail follows the GLOBAL hide flag.
-   *    C# (WalletSentPage.onLoad) pushes the persisted flag before the burst.
-   *    The old "detail stays unmasked = explicit reveal" dial was designed for
-   *    the mobile sheet→Details flow; on desktop a row tap opens THIS page
-   *    directly, leaking money+who next to a masked list. Reveal is explicit
-   *    again via the per-view eye (a hide re-push that CHANGES the flag drops the
-   *    reveal; an unchanged-value re-push preserves it — HomePage's balance-toggle
-   *    broadcast depends on exactly that, #288).
-   *    Masking parity with home.html: money + who; status/date/txid stay
-   *    (pattern-of-life dial). ————————————————————————————————————————————— */
+  /* The page follows the hidden balance of the Wallet: amounts, values, fee, name, address and photo are hidden; state,
+     date and id stay. "Show amounts" shows them on this page only. When the setting changes they are hidden again; the
+     same value sent once more changes nothing. */
   let walletHidden = false;
-  // #288 review: the mask was fail-OPEN — the shell rendered money before it knew the
-  // flag, so a lost/late setHideBalance push (older exe, stranded queue, or a 1 Hz
-  // checkTransaction tick landing between pageLoaded and ixian:onload) painted the card
-  // fully unmasked with the preference ON. Mask until the flag has actually arrived.
+  // ⚠ Everything stays hidden until C# has said whether it may be seen.
   let hideKnown = false;
   let revealed = false;
-  /* #288 F5 audit R10: ONE source of truth — the two call sites (buildTx and the eye)
-   * had the predicate inline and duplicated; two edits from disagreeing, and a
-   * disagreement means either a masked card with no way to reveal, or an unmasked card
-   * that still offers one. */
+  /* the one place that decides what is hidden, for the card and for the button */
   function isMasked() { return (walletHidden || !hideKnown) && !revealed; }
-  /* #288 F5 audit R1: the eye must NOT be offered during the fail-closed unknown
-   * window. It used to render there, and the first setHideBalance push — which is
-   * always treated as actionable, even when its value matches the masked default —
-   * unconditionally clears `revealed`, silently undoing a tap the user had just made.
-   * The window is sub-millisecond (readyState complete → load), but the fix is free:
-   * no flag, no eye. The card stays masked either way, so nothing leaks. */
+  /* No button before C# has sent the setting: its first push hides again and would undo the tap. */
   function canReveal() { return hideKnown && walletHidden && !revealed; }
   const WALLET_MASK = '••••••';
 
@@ -1597,54 +1505,41 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
     const dirIn = model.received || e.direction === 'in';
     const sign = status === 'failed' ? '' : (dirIn ? '+' : '-');
     const unknown = !e.name || UNKNOWN_NAMES.indexOf(e.name) !== -1;
-    // #285: mask = global hide minus the per-view reveal. Money + who mask
-    // (amount/fiat/fee/name/address/avatar); status/date/txid stay visible —
-    // home.html applyWalletVisibility parity ("pattern-of-life is visible
-    // anyway; the MONEY and the WHO are what a bystander reads").
+    // money and person together, as in the Wallet (dressTx in home.html)
     const masked = isMasked();
     return {
       txid: d.txid || '',
       direction: dirIn ? 'in' : 'out',
       status,
-      // unknown counterparty → NO name/contact (title stays "Sent"/"Received",
-      // the direction circle carries the identity slot, the address row still
-      // shows the raw address). Data-honest — never a gradient of "Unknown".
+      // no contact: no name; the title is "Sent" or "Received", and the address has its row
       name: masked ? WALLET_MASK : (unknown ? '' : e.name),   // openTxSheet: a contact without a real name has the short form of the address as the title
       contact: masked ? false : !unknown,
       address: masked ? '' : (e.address || ''),
       avatar: (masked || unknown) ? null : e.avatar,
       amount: masked ? WALLET_MASK : ((e.amount != null && e.amount !== '') ? sign + amountWithCommas(e.amount) : ''),
-      fiat: masked ? '' : ((e.fiat != null && e.fiat !== '') ? fiatLine(e.fiat, sign, e.amount) : ''),   // ★ #1040: the one fiat rule
+      fiat: masked ? '' : ((e.fiat != null && e.fiat !== '') ? fiatLine(e.fiat, sign, e.amount) : ''),   // by the one rule for currency values
       fee: masked ? '' : ((d.fee != null && d.fee !== '') ? feeWithCommas(d.fee) + ' IXI' : ''),
       timeText: txTimeDisplay(e.timeText || d.time || ''),
     };
   }
 
-  /* iOS-55 (#325, W1 LANDED): C# pushes the RAW EPOCH (seconds) in addEntry/
-   * setData time args — all-digits formats via formatTxTimestamp/docLocale
-   * (translated month names, chat-row parity); anything else = an OLD exe's
-   * pre-formatted English string → verbatim (backcompat). */
+  /* The time in seconds is shown in the form of the language; anything else is a finished text from an older app. */
   function txTimeDisplay(raw) {
     const s = String(raw == null ? '' : raw).trim();
     if (/^\d{1,12}$/.test(s) && Number(s) > 0) return formatTxTimestamp(Number(s) * 1000);
     return s;
   }
 
-  /* Detail card = the openTxSheet builder LIFTED out of a ghost sheet (the
-   * desktop demo's §2.2 recipe, desktop.html:1628 — same card, pane host, no
-   * bottom sheet). The ghost never paints: it mounts detached and is dismissed
-   * synchronously; the lifted .c-txsheet is reparented before the overlay's
-   * 400ms removal fallback touches it. Explorer keeps its one-shot latch —
-   * a status re-render re-arms it (sheet parity). */
+  /* The card is that of the payment sheet: openTxSheet makes the sheet in an element outside the page, the card is
+     taken out of it, and the sheet closes at once. The button for the explorer works once for each drawing. */
   function render() {
     const tx = buildTx();
     const ghost = document.createElement('div');
     const sheet = openTxSheet({
       tx, host: ghost, strings,
-      // N25 (#443) audit MINOR-8: this PAGE exists to show the address, fee and id —
-      // do not hide them behind the sheet's "See details" disclosure here.
+      // this page is there for the address, the fee and the id: show them all
       disclose: false,
-      // TX-SCOPED explorer (the page's own verb — C# opens ?p=transaction&id=<txid>).
+      // this payment in the explorer (C# opens it)
       onExplorer: () => bridge.send('ixian:viewexplorer'),
     });
     const detail = sheet.querySelector('.c-txsheet');
@@ -1652,28 +1547,21 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
     const cap = document.createElement('div');
     cap.className = 'tx-cap';
     cap.append(detail);
-    // #285 per-view reveal: masked → an explicit eye under the amount block
-    // reveals THIS view only (the global flag is untouched; the next
-    // setHideBalance flip re-masks). Sits inside the card, under the head.
+    // "Show amounts": for this page only, the setting stays
     if (canReveal()) {
       const revealHost = document.createElement('div');
       revealHost.className = 'tx-reveal';
       revealHost.append(createButton({
         label: strings.revealAmounts || 'Show amounts',
-        // NOTE: createButton takes an icon ELEMENT, not a name — a string here
-        // threw inside the fail-soft dispatcher = eternal boot spinner (F5
-        // 2026-07-29). Text-only: the bundle does not export icon(); not worth
-        // a bundle rebuild for a glyph.
+        // createButton wants an element as icon and not a name; this one has none
         type: 'outline', size: 32,
         onClick: () => { revealed = true; render(); },
       }));
       const head = detail.querySelector('.c-txsheet__head');
       if (head) head.after(revealHost); else detail.prepend(revealHost);
     }
-    // Re-review MINOR-1: a live status re-render replaces the card in place — if
-    // keyboard focus sits inside the outgoing card it would drop to <body>.
-    // Re-home it onto the same control (class + index) in the fresh card, else
-    // the first focusable there.
+    // A new drawing takes the element with the focus away: put the focus on the same button in the new card, or on the
+    // first one.
     const active = document.activeElement;
     let restoreSel = '', restoreIdx = -1;
     if (active && scroll.contains(active) && active.className) {
@@ -1690,36 +1578,20 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
       if (next && next.focus) next.focus({ preventScroll: true });
     }
     rendered = true;
-    /* ★★ Session M — THE PRESENT SIGNAL (the #766 generalisation to the DATA pages).
-       The card is on glass; C# presents here instead of on its flat 120 ms hold. render()
-       has three callers, but the FIRST one is always `setData`'s commit (#289's staging
-       buffer). The other two cannot run before it, for two DIFFERENT reasons — ⚠ #46 r1
-       NIT-1 corrected an earlier claim that both "gate on `rendered`": only the 1 Hz status
-       re-render does (`if (rendered) render()`). The reveal is STRUCTURAL — its eye button
-       is created inside render() itself, so it does not exist until a card has been built.
-       Either way no path signals a card built from an empty buffer — exactly the #289
-       defect — which is why this line sits after `rendered = true` rather than anywhere in
-       the push handlers. Latched: the 1 Hz status re-render is free. */
+    /* Tells C# that the page can be shown, now that the card is there. The first drawing is always that of setData, so
+       never an empty card. bridge.painted sends it once. */
     bridge.painted();
   }
 
-  /* ★ L3 (#706): the iOS back signal. The topbar arrow sends ixian:dismiss, and only
-     while the page offers one (hideBackButton rebuilds it for the desktop pane, which
-     never attaches anyway). A sheet on the shared stack closes first. */
+  /* Back from the edge on iOS: first a sheet, then the page, and only while the title bar has a Back. */
   let sentHasBack = true;
   attachEdgeBack({ onBack: () => {
     if (dismissTopOverlay()) return;
     if (sentHasBack) bridge.send('ixian:dismiss');
   } });
   const handlers = {
-    // Q4-③ (#270): the #258 §0 "every shell exposes the call globals" contract is
-    // RETIRED — calls present on the ONE native CallPage; no shell receives call
-    // pushes anymore (the C# broadcasts route to the surface, not to pages).
 
-    // Buffer reset ONLY — never clears the rendered card (C# pushes a lone
-    // clearEntries on every unchanged re-poll; see the contract docblock).
-    // #288 F5: resets the STAGING buffer — the committed model survives until the next
-    // setData, so a later render() (reveal, status flip) still has real data.
+    // ⚠ Empties only what is coming in and never what is shown (see staging).
     clearEntries() { staging.entries = []; staging.received = false; },
     setReceivedMode() { staging.received = true; },
     addEntry(address, username, avatar, amount, fiat, time, type, confirmed) {
@@ -1734,19 +1606,10 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
         status: statusFrom(confirmed),
       });
     },
-    // Closes every burst → the one render/re-render point (live status flips).
-    // #288 F5: COMMIT the staged burst before rendering (see the staging docblock).
+    // The end of a pass: take over what has come, and draw.
     setData(amount, fee, time, txid, confirmed) {
-      /* ★★ #903 (the #46 loop over #898, MAJOR): THE REVEAL IS PER TRANSACTION, NOT PER
-         DOCUMENT. "Show amounts" reveals THIS view only (#285) — and until #898 a view WAS
-         a document: every tx tap built a new page, so `revealed` started false. #898 reuses
-         the open pane, so with the wallet hidden, one reveal on transaction A left every
-         LATER transaction in that pane fully unmasked — amount, fiat, fee, counterparty and
-         the full address — with no eye on screen to say so (canReveal() is false once
-         revealed). Fourth member of the masking class (#263 → #285 → #288 → this).
-         Keyed on the txid CHANGING, not on "any setData": the live status re-burst of the
-         SAME transaction must keep the reveal, which is the property setHideBalance's
-         unchanged-value early return exists to protect. */
+      /* ⚠ "Show amounts" is for one payment only. Beside the list this page stays open and shows one after the other:
+         hide again as soon as the id is another one, but not when the same payment comes again. */
       if (model.data && model.data.txid !== (txid || '')) revealed = false;
       model.entries = staging.entries.slice();
       model.received = staging.received;
@@ -1756,40 +1619,28 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
       };
       render();
     },
-    // Pane-hosted (wide): drop the back affordance — C# owns the pane lifecycle.
-    hideBackButton() { sentHasBack = false; buildTopbar(false); },   // #706: the swipe follows the arrow
-    // #285: the persisted #263 hide flag (bool.ToString() → "True"/"False" —
-    // home.html setHideBalance parity). A flip that CHANGES the value drops the
-    // per-view reveal; an unchanged-value re-push early-returns and PRESERVES it —
-    // which is what makes HomePage's balance-toggle broadcast to open panes safe
-    // (#288). Do not "simplify" the early return away.
+    // beside the list: no Back, because C# closes it
+    hideBackButton() { sentHasBack = false; buildTopbar(false); },   // the gesture follows the arrow
+    // The setting of the Wallet, "True" or "False". Only a change hides again. ⚠ Keep the early return: C# sends the
+    // same value again to open pages.
     setHideBalance(hide) {
       const h = hide === 'True' || hide === 'true' || hide === true;
-      // #288 review: the FIRST push must always render, even when its value matches the
-      // (masked-by-default) initial state — otherwise "False" on a visible balance would
-      // early-return and leave the card masked forever.
+      // the first push always draws, otherwise a visible card would stay hidden
       const firstKnown = !hideKnown;
       hideKnown = true;
-      /* ★ F7 INSTRUMENTATION (log only): the SHELL half of the split. C# logs the value
-         it pushed; this logs that the push ARRIVED and what both flags then read, so the
-         two lines together say which of `hideKnown`/`walletHidden` is false when the eye
-         does not render. Console-only — visible over `adb logcat` and in the WebView
-         inspector; nothing is written to storage and nothing renders on screen. */
+      /* for the log of a developer: the push has arrived, and what it changed; nothing is stored */
       try { console.log('[WALLETDIAG] setHideBalance arrived · raw=' + hide + ' → hideKnown=true walletHidden=' + h + ' revealed=' + revealed); } catch (e) {}
       if (h === walletHidden && !firstKnown) return;
       walletHidden = h;
       revealed = false;
       if (rendered) render();
     },
-    // #251 defense: theme re-push lands as a bare global — accept it.
-    // ★ N71 (#421): body shared (theme-runtime.js). This shell carried a MINIMAL
-    // variant with no transition suppression, so its swap animated every colour on
-    // the page at once (#53); sharing the body fixes that for free.
+    // C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change.
     setTheme(name) { applyPushedTheme(name); },
   };
   bridge.exposeAll(handlers);
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177). ————————— */
+  /* ixian:onload goes out after the load event, because C# begins to send at once. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

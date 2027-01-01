@@ -47,7 +47,7 @@
  *   d1 flags          — SpixiFlags: `readFixb4();` is called ONCE, directly after `readPhoto1b();` in init, outside every `#if`; the
  *                       two keys are read only inside readFixb4 (absent = 1) and nothing writes them
  *   e1 shell          — src/shells/launch.html holds the handler ONCE with the expected text; it is the only setItem of the file;
- *                       the header comment's Pushes list names it
+ *                       the comment above it says what the push does
  * Deliberate breaks (#802; the fixb4 defaults builder, each ONE mutation in a full scratch copy of the tree, run with
  * `node scripts/run-pins.mjs` there, then restored; the red keys in brackets): the BUILT intro.html `density === '1'` →
  * `density !== '0'` [a1 only]; the account-zip call moved below `Node.loadWallet(pass);` [b1, + pins-defaultsb d2]; a NEW
@@ -252,13 +252,13 @@ export default async function (h) {
 
   /* ── e1 · src/shells/launch.html ── */
   const L = raw('src/shells/launch.html');
-  const H_WANT = "setNewAccountDefaults(media, density) { if (media === '1') { try { localStorage.setItem('spixi.media.autoload', 'off'); } catch (e) { /* storage unavailable */ } } if (density === '1') { try { localStorage.setItem('spixi.chat.listdensity', 'compact'); } catch (e) { /* storage unavailable */ } } },";
+  const H_WANT = "setNewAccountDefaults(media, density) { if (media === '1') { try { localStorage.setItem('spixi.media.autoload', 'off'); } catch (e) { /* no storage */ } } if (density === '1') { try { localStorage.setItem('spixi.chat.listdensity', 'compact'); } catch (e) { /* no storage */ } } },";
   const e1 = {
     handler: norm(L).split(H_WANT).length - 1 === 1,
-    oneName: (L.match(/setNewAccountDefaults\(/g) || []).length === 2,   // the header comment's list + the handler
+    oneName: (L.match(/setNewAccountDefaults\(/g) || []).length === 1,   // the handler
     onlySetItems: (L.match(/setItem\(/g) || []).length === 2,
-    listed: /Pushes:[\s\S]{0,600}?★ fixb4 \(#1750\): setNewAccountDefaults\(media, density\)/.test(L),
+    listed: /The start values of a new account:[^*]{0,300}\*\/\s*setNewAccountDefaults\(media, density\)/.test(L),
   };
   ok(Object.values(e1).every(Boolean),
-    '★ fixb4 e1 (#1750): src/shells/launch.html holds the one handler with the contract text (each write in its own try, nothing else), the only setItem of the shell, and its header lists the push — ' + JSON.stringify(e1));
+    '★ fixb4 e1 (#1750): src/shells/launch.html holds the one handler with the contract text (each write in its own try, nothing else), the only setItem of the shell, and the comment above it says what the push does — ' + JSON.stringify(e1));
 }

@@ -10083,8 +10083,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   })();
   function ratingTooEarly() { return ratingOpens < RATING_MIN_OPENS; }
 
-  /* Every condition that must hold before ANY nudge may take the screen. */
-  function nudgeContextClear() {
+  /* Every condition that must hold before a nudge or a moment sheet may take the screen; `tabs` = where it may stand. */
+  function screenClear(...tabs) {
     if (nudgeOpen) return false;
     if (document.body.dataset.overlayOpen !== undefined) return false;   // overlay.js:107
     // Takeovers are z-30, sheets z-40 — a nudge would paint straight over them, and
@@ -10094,12 +10094,14 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     // builds it and appends the picker into it. The belt matches either way.)
     if (contactsView || walletTakeover) return false;
     if (document.querySelector('.c-contacts, .wallet-takeover')) return false;
-    if (nudgeTabId !== 'chats') return false;      // a nudge over Wallet/Apps reads as a hijack
+    if (!tabs.includes(nudgeTabId)) return false;
     if (document.visibilityState !== 'visible') return false;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return false;
     return Date.now() >= nudgeReadyAt;
   }
+  function nudgeContextClear() { return screenClear('chats'); }   // over Wallet or Apps a nudge reads as a hijack
+  function momentContextClear() { return screenClear('chats', 'wallet'); }
 
   let nudgePumpTimer = 0;
   function enqueueNudge(kind) {
@@ -10130,17 +10132,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     bridge.send('ixian:moment:card');
   }
   const momentWaiting = [];                // granted moments waiting for a clear screen: { id, ctx }
-  function momentContextClear() {
-    if (nudgeOpen) return false;
-    if (document.body.dataset.overlayOpen !== undefined) return false;
-    if (contactsView || walletTakeover) return false;
-    if (document.querySelector('.c-contacts, .wallet-takeover')) return false;
-    if (nudgeTabId !== 'chats' && nudgeTabId !== 'wallet') return false;
-    if (document.visibilityState !== 'visible') return false;
-    const ae = document.activeElement;
-    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return false;
-    return Date.now() >= nudgeReadyAt;
-  }
   function pumpMoment() {
     try { tryFirstIxiMoment(); tryIxiHelpMoment(); } catch (e) { return; }   // declared further down than a boot-time tab switch
     try { if (!momentWaiting.length || !momentContextClear()) return; } catch (e) { return; }

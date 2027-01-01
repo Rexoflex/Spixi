@@ -6482,7 +6482,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
     'A5/A11: both nudges are wired and both go through the queue');
   ok(/if \(String\(id \|\| ''\) !== 'backup-prompt'\) \{ dbg/.test(home),
     'A11: toggleAnimatedSlider checks its ID — legacy used the verb generically and also to CLOSE the prompt');
-  ok(/function nudgeContextClear/.test(home) && /nudgeTabId !== 'chats'/.test(home) && /contactsView \|\| walletTakeover/.test(home),
+  ok(/function nudgeContextClear\(\) \{ return screenClear\('chats'\); \}/.test(home) && /if \(!tabs\.includes\(nudgeTabId\)\) return false;/.test(home) && /contactsView \|\| walletTakeover/.test(home),
     'A5/A11: context gates — C# can push both in the same frame, and neither push knows about takeovers (z-30, below sheets)');
   /* ★ Session AD (S2): the "already backed up" gate MOVED to C#. BackupPage records
      `lastBackupTimestamp` when a backup file is handed to the OS sheet, and

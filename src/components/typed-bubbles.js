@@ -16,16 +16,11 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { safeImageSrc, identityIndex, createAvatar, markFace } from './avatar.js';
-import { createRound, loadCta, paintRing } from './bubble-parts.js';
+import { createBubbleRow, createClock, createTick, createRound, loadCta, paintRing } from './bubble-parts.js';
 import { createButton } from './button.js';
-import { docLocale, timeOpts, formatFileSize } from './timestamp.js';   // ★ S20 Q (#1376): + the size line
-import { createStatusIcon } from './chatlist-item.js';   // ★ #1028 (P.22): the SENT file's tick — the text bubble's glyph set
+import { formatFileSize } from './timestamp.js';   // ★ S20 Q (#1376): + the size line
 import { formatIxiAmount } from './money.js';   // #143: shared money module (was defined here)
 import { createMediaBubble, setMediaSrc } from './media-bubble.js';   // ★ A5 #1124 (#1133): an image FILE renders on the c-mbubble tile
-
-function cardTime(d) {
-  return d.toLocaleTimeString(docLocale(), timeOpts());   // ★ Session I: the device's 12/24-hour setting
-}
 
 let tcardNoteUid = 0; // aria-describedby ids for insufficient-balance notes (C15)
 
@@ -69,16 +64,6 @@ function reentryGuard(fn) {
   };
 }
 
-function timeEl(timestamp) {
-  if (timestamp == null) return null;
-  const d = new Date(timestamp);
-  if (isNaN(d)) return null;
-  const t = document.createElement('time');
-  t.className = 'c-tcard__time';
-  t.setAttribute('datetime', d.toISOString());
-  t.textContent = cardTime(d);
-  return t;
-}
 function amountTone(status, amount) {
   return status === 'completed' ? (String(amount).startsWith('+') ? 'positive' : 'neutral')
     : (status === 'declined' || status === 'canceled' || status === 'failed') ? 'void'
@@ -87,15 +72,7 @@ function amountTone(status, amount) {
 /* The row scaffold: row (direction-aligned) → card. gutter (r2 backlog C8): group chats indent received TEXT bubbles by
    an avatar gutter — received cards take the same empty gutter so columns align. */
 function cardShell(direction, kind, gutter) {
-  const row = document.createElement('div');
-  row.className = 'c-bubble-row';
-  row.dataset.direction = direction;
-  row.dataset.position = 'single';
-  if (gutter && direction === 'received') {
-    const g = document.createElement('span');
-    g.className = 'c-bubble-row__gutter';
-    row.append(g);
-  }
+  const row = createBubbleRow(direction, gutter);
   const el = document.createElement('div');
   el.className = 'c-tcard';
   el.dataset.kind = kind;
@@ -133,7 +110,7 @@ function cardRow(lead, words, round) {
 }
 /* the last line of the words: the text, and the time (and the tick) at its end; `inline` = one short run, "4:12 · 2:31 PM" */
 function cardSub(text, timestamp, inline, tick) {
-  const t = timeEl(timestamp);
+  const t = createClock(timestamp, 'c-tcard__time');
   if (inline) return part('c-tcard__sub', [text, t && t.textContent].filter(Boolean).join(' · '));
   const s = part('c-tcard__sub');
   s.dataset.spread = '';
@@ -493,7 +470,7 @@ export function createCallBubble({
       : outcome === 'noanswer' ? (strings.noAnswer || 'No answer')
       : (strings.voiceCall || 'Voice call')));
 
-  const t = timeEl(timestamp);
+  const t = createClock(timestamp, 'c-tcard__time');
   const dur = outcome === 'ok' ? duration : '';
   const round = onCallBack && outcome !== 'declined'
     ? createRound({ glyph: 'phone', tone: 'tonal', label: strings.callBack || 'Call back', onClick: reentryGuard(onCallBack) }) : null;
@@ -668,15 +645,7 @@ export function createFileBubble({
   strings = getStrings(),
 } = {}) {
   const bytes = fileBytes(size);
-  const row = document.createElement('div');
-  row.className = 'c-bubble-row';
-  row.dataset.direction = direction;
-  row.dataset.position = 'single';
-  if (gutter && direction === 'received') {
-    const g = document.createElement('span');
-    g.className = 'c-bubble-row__gutter';
-    row.append(g);
-  }
+  const row = createBubbleRow(direction, gutter);
   /* ★★ #1190 (#1173 (4), #1188 b — walk #1172 A-PREVIEW): my sent photo whose original is gone from this device was the
      big empty photo square + "Open file" that did nothing. Now the COMPACT card, its second line "Not available on this
      device", NO "Open file", NO tap (no handler at all — a click sends nothing) and aria-disabled. Complete only. */
@@ -728,23 +697,9 @@ export function createFileBubble({
      the time and the tick share ONE stamp, the text bubble's meta grammar (time · tick). Only a SENT
      file carries a tick, and only when the shell knows its status. The tick is the SAME glyph set as a
      text bubble (createStatusIcon) and changes through the same setMessageStatus crossfade. */
-  const tick = direction === 'sent' && status ? createStatusIcon(status) : null;
-  let stampTime = null;
-  if (timestamp != null) {
-    const d = new Date(timestamp);
-    if (!isNaN(d)) { // audit r2
-      stampTime = document.createElement('time');
-      stampTime.className = 'c-fbubble__time';
-      stampTime.setAttribute('datetime', d.toISOString());
-      stampTime.textContent = cardTime(d);
-    }
-  }
+  const tick = direction === 'sent' && status ? createTick(status, strings) : null;
+  const stampTime = createClock(timestamp, 'c-fbubble__time');
   if (tick) {
-    tick.setAttribute('width', 14);
-    tick.setAttribute('height', 14);
-    tick.removeAttribute('aria-hidden');
-    tick.setAttribute('role', 'img');
-    tick.setAttribute('aria-label', strings['status-' + status] || status);
     const stamp = document.createElement('span');
     stamp.className = 'c-fbubble__stamp';
     if (stampTime) stamp.append(stampTime);
@@ -791,15 +746,7 @@ export function createFileGoneBubble({
   gutter = false,
   strings = getStrings(),
 } = {}) {
-  const row = document.createElement('div');
-  row.className = 'c-bubble-row';
-  row.dataset.direction = direction;
-  row.dataset.position = 'single';
-  if (gutter && direction === 'received') {
-    const g = document.createElement('span');
-    g.className = 'c-bubble-row__gutter';
-    row.append(g);
-  }
+  const row = createBubbleRow(direction, gutter);
   const el = document.createElement('div');
   el.className = 'c-fbubble c-fbubble--gone';
   el.dataset.state = 'gone';
@@ -808,16 +755,8 @@ export function createFileGoneBubble({
   t.textContent = photo ? (strings.photoDeletedLocal || 'Photo deleted from this device')
     : (strings.fileDeletedLocal || 'File deleted from this device');
   el.append(t);
-  if (timestamp != null) {
-    const d = new Date(timestamp);
-    if (!isNaN(d)) {
-      const time = document.createElement('time');
-      time.className = 'c-fbubble__time';
-      time.setAttribute('datetime', d.toISOString());
-      time.textContent = cardTime(d);
-      el.append(time);
-    }
-  }
+  const time = createClock(timestamp, 'c-fbubble__time');
+  if (time) el.append(time);
   row.append(el);
   return row;
 }
@@ -1067,13 +1006,8 @@ export function createImageFileBubble({
      the picture's square from the first frame, so nothing moves when it lands */
   if (direction === 'received' && state !== 'complete') el.dataset.pv = '';
   if (state !== 'offer' && !lazyFace) el.append(fileFace(state, name, progress, strings, direction));
-  const tick = direction === 'sent' && status ? createStatusIcon(status) : null;
+  const tick = direction === 'sent' && status ? createTick(status, strings) : null;
   if (tick) {
-    tick.setAttribute('width', 14);
-    tick.setAttribute('height', 14);
-    tick.removeAttribute('aria-hidden');
-    tick.setAttribute('role', 'img');
-    tick.setAttribute('aria-label', strings['status-' + status] || status);
     const stamp = document.createElement('span');
     stamp.className = 'c-mbubble__stamp';
     const time = el.querySelector('.c-mbubble__time');

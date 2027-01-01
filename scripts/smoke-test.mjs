@@ -21664,7 +21664,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     ok(!/receiptDetail/.test(bub) && !/deliveryDetail/.test(bub)
        && !/readOf/.test(bub) && !/downloadedOf/.test(bub)
        && !/seenCount|downloadedCount/.test(bub)
-       && /createStatusIcon\(status\)/.test(bub),
+       && /createTick\(status, strings\)/.test(bub),
       '★★ L2 (#641) + round 4: the receipt line did NOT land under the bubble — message-bubble.js calls no receiptDetail, carries neither LIVE copy key and reads neither count, and still renders the TICK. That is the busiest surface in the app and a per-message caption there reads as noise (Damir, same day)');
     /* PAIRED: the receipt line has exactly ONE home, and it is the long-press menu. */
     const chSrc = rdf('src/shells/chat.html');
@@ -25822,8 +25822,8 @@ console.log('Session I ③: the premium pass token batch');
       '★ hourCycle: timeOpts() reads <html data-hour-cycle> ("h23"/"h12", else the locale default — byte-identical to before) and both timestamp.js formatters take it');
     for (const f of ['src/components/message-bubble.js', 'src/components/typed-bubbles.js', 'src/components/media-bubble.js']) {
       const t = stripCode(rdF(f));
-      ok(/toLocaleTimeString\(docLocale\(\), timeOpts\(\)\)/.test(t) && !/\{ hour: '2-digit', minute: '2-digit' \}/.test(t),
-        '★ hourCycle: ' + f.split('/').pop() + ' formats its time through timeOpts() — no consumer is left on the locale-only literal');
+      ok(/createClock\(timestamp/.test(t) && /toLocaleTimeString\(docLocale\(\), timeOpts\(\)\)/.test(stripCode(rdF('src/components/bubble-parts.js'))) && !/\{ hour: '2-digit', minute: '2-digit' \}/.test(t),
+        '★ hourCycle: ' + f.split('/').pop() + ' formats its time through createClock, which uses timeOpts() — no consumer is left on the locale-only literal');
     }
     const hp = stripCode(rdF('Spixi/Pages/Home/HomePage.xaml.cs'));
     const ut = rdF('Spixi/Utils/Utils.cs');

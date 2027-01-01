@@ -144,10 +144,11 @@
 <script src="../demo/spixi.iife.js"></script>
 <script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* The page of a contact, a group or a room (ContactDetails.xaml.cs). C# sends name, photo, presence and all payments
-     again with each tick (2 s). So the pushes are collected (scheduleCommit), and the panel is made anew only when
-     something that it shows has changed (stateSig), never while the name is being edited: otherwise the edit, an open
-     list and the scroll position would be lost. Presence changes in place (setChatInfoPresence).
+  /* The page of a contact, a group or a room (ContactDetails.xaml.cs). C# looks at name, photo, presence and payments
+     with each tick (2 s) and sends what has changed, one push after the other; after a load it sends all. So the
+     pushes are collected (scheduleCommit), and the panel is made anew only when something that it shows has changed
+     (stateSig), never while the name is being edited: otherwise the edit, an open list and the scroll position would be
+     lost. Presence changes in place (setChatInfoPresence).
      ⚠ No key here: Pay only proposes, C# asks natively and signs. */
   const {
     createChatInfo, setChatInfoPresence, setChatInfoAgent, formatIxiAmount,
@@ -486,9 +487,9 @@
     }));
   }
 
-  /* After a reset the page waits for the name that C# pushes with each tick (2 s). The first push can still carry the
-     old name (it was on its way), so an equal name counts from the second push on. Without a push the editor closes by
-     itself. */
+  /* After a reset the page waits for the name, which C# sends at the next tick (2 s), also when it is the same one. The
+     first push can still carry the old name (it was on its way), so an equal name counts from the second push on.
+     Without one the editor closes by itself. */
   const OWN_NAME_WAIT_MS = 2500;
   let ownName = null;   // { was, pushes, timer, ctrl }
   function awaitOwnName(ctrl) {
@@ -942,12 +943,12 @@
     },
     // the photo; the coloured circle when it does not load
     setAvatar(path) { state.avatarPath = resolveAvatar(path); scheduleCommit(); },
-    /* ⚠ Only a change counts: this comes with every tick, and scheduleCommit would start its time again each time and
-       never draw. The dot is set in place. */
+    /* Only a change counts, and it is drawn in place: with scheduleCommit here the other pushes would wait longer for
+       their drawing. */
     showIndicator(online, lastSeen) {
       const next = asBool(online);
       /* The second argument is the last time seen in seconds, "0" = not known. The line is relative ("5 minutes ago"),
-         so it is written again every 30 s. */
+         so C# sends it again after 31 s, and here it is written again when it is 30 s old. */
       const sec = Number(lastSeen);
       const seen = !next && Number.isFinite(sec) && sec > 0 ? sec : 0;
       if (next === state.online && seen === state.lastSeen && (!seen || Date.now() - lastSeenAppliedAt < 30000)) return;
@@ -961,7 +962,7 @@
     setThreads(on) { state.threads = on === '1'; },
     setAgentChat(on) { applyAgentChat(on === '1' || on === '0' ? on : ''); },
 
-    // the payments come again with each tick: collect them, so that no half list shows
+    // all payments come again when one has changed: collect them, so that no half list shows
     clearRecentActivity() { state.txsBuf = []; scheduleCommit(); },
     // One payment: id, word for the direction, time, amount, state ("true", "false", "unknown", "error"), direction
     // ('in' or 'out'). An older app sends no direction and has only two states.

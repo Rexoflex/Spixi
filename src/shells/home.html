@@ -318,7 +318,7 @@
   const {
     createTopbar, createBottomNav, setNavBadge, setNavActive, attachLandscapeRail, attachPhoneLandscape,
     createChatsList, renderChatsList, setChatsFilter, setChatsQuery, chatsUnreadTotal, isUnreadChat,
-    patchChatRows,                       // changes one row in place: tick, typing, reaction, avatar
+    patchChatRows,                       // changes one row: tick, typing, reaction, avatar; a new message also moves it
     setRemoveSheetGroups, setRemoveSheetResult,   // C#'s answers for the sheet "Remove contact"
     truncateAddressMiddle,               // an address is never shown whole
     isAddressShaped, realNick,           // the shape of an address; the one rule for the shown name of a contact
@@ -1620,8 +1620,8 @@
     });
   }
   /* One row and not the whole list: patchChatRows changes the named rows in the next frame, made by the same code as in
-     a full drawing, and the numbers after it. What it cannot do is drawn in full. A full drawing that waits, or a
-     flush, comes first. */
+     a full drawing, and takes one of them to its new place; the numbers come after it. What it cannot do is drawn in
+     full. A full drawing that waits, or a flush, comes first. */
   const chatsPatchQueue = new Set();
   let chatsPatchQueued = false;
   function scheduleChatRowPatch(addr) {
@@ -3064,7 +3064,7 @@
       }
       upsertChat(chat);
       if (!chatsFlushing && state.filter === 'agents') leaveRequestsFilterIfEmpty();
-      if (!chatsFlushing) scheduleChatRowPatch(wallet);   // one chat: change its row in place; in another order the whole list is drawn
+      if (!chatsFlushing) scheduleChatRowPatch(wallet);   // one chat: change its row and its place; the whole list is drawn only when that is not possible
     },
 
     // the end of a flush: draw once

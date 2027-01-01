@@ -51,4 +51,4 @@ A reader is read-only. Grades: MAJOR = a comment that would lead the next person
 **Round 2.** Five MINOR and one NIT in the mended comments, all about being exact. All mended in the words of the reader or close to them.
 **Round 3.** One MINOR: one more sheet that does not count in a comment of `moment-sheet.js`. Mended in the words of the reader; no reader read that one comment again.
 Cost: sub-agents 1,200,430 tokens (453,311 + 434,709 + 198,925 + 113,485); the target was under 1,300,000.
-Smoke 8884 → @SMOKE@ · CSH 1629 → 1629 · `size-check` PASS · `isolation-check` OK, 202 verbs.
+Smoke 8884 → 8884 `smoke test CLEAN` · CSH 1629 → 1629 · `size-check` PASS · `isolation-check` OK, 202 verbs.

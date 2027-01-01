@@ -7246,7 +7246,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
    * innerHeight shrink) is pinned present. */
   ok(!/__kbProbe|\[kb-probe\]|kbProbeAndroid/.test(chat328),
     '#336: both kb-probes are retired from the shell (measurement done)');
-  ok(/AND-16 v2 \(#336\)/.test(chat328)
+  ok(/addEventListener\('scroll', \(\) => \{ wasAtBottom = nearBottom\(\); \}/.test(chat328)
     /* ★ r2 R2-1: the shrink test is `!shapeChanged && …` now — the shape guard suppresses it
        by construction rather than by an early return, so that the kbUp CLEAR below it is not
        suppressed with it. ★★ r3 R3-KB: and it leads with `editable &&`, because the shape guard
@@ -7404,7 +7404,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      http(s) icon would be fetched by the <img> and reveal this device's IP to the publisher (#82 / #214). */
   {
     const src1085 = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-    const fn1085 = src1085.slice(src1085.indexOf('  function openAppPicker() {'), src1085.indexOf('  /* incoming contact-request pane (#109)'));
+    const fn1085 = src1085.slice(src1085.indexOf('  function openAppPicker() {'), src1085.indexOf('  let requestPane = null;'));
     ok(/createAppIcon\(\{ src: appPickerIconSrc\(app\.icon\), name: app\.name, size: 40 \}\)/.test(fn1085)
       && /function appPickerIconSrc\(icon\) \{\s*const v = String\(icon \|\| ''\);\s*return \/\^data:image\\\/\/i\.test\(v\) \? v : null;\s*\}/.test(fn1085)
       && !/app\.icon(?!\))/.test(fn1085.replace('appPickerIconSrc(app.icon)', '')),
@@ -18174,18 +18174,18 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     }
     /* the chat shell wiring — source pins */
     const chatSrc = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-    ok(/openPaymentReview,\s*\/\/ ★ W-d/.test(chatSrc) && /onPay: \(\) => openPayRequestReview\(rec\),/.test(chatSrc),
+    ok(/openPaymentReview,\s*\/\/ Pay on a request/.test(chatSrc) && /onPay: \(\) => openPayRequestReview\(rec\),/.test(chatSrc),
       '★ W-d SHELL: the request-in Pay opens the review sheet — and by decision 4 that is the ONLY thing it can do, because the native page it used to fall back to is deleted');
     ok(/if \(!canSheet\) \{[\s\S]{0,400}?status: 'pending',/.test(chatSrc) && /onDetails: null,/.test(chatSrc)
        && !/onDetails: canSheet \? null : view,/.test(chatSrc),
       '★★ DECISION 4 SHELL: every `canSheet === false` branch used to fall back to the native page, and all four collapse into ONE rule now — an incoming request is ACTIONABLE only when it can actually be paid. A group/bot request, a non-numeric amount and a zero amount each render a plain record instead of a Pay that C# refuses and a Details link into a page that no longer exists');
-    ok(/const canSheet = bridge\.cap\('payRequest'\) && mode\.type === 0/.test(chatSrc) && /if \(mode\.type !== 0\) return;\s*\/\/ loop r1 A-2/.test(chatSrc),
+    ok(/const canSheet = bridge\.cap\('payRequest'\) && mode\.type === 0/.test(chatSrc) && /if \(mode\.type !== 0\) return;\s*\/\/ only in a 1:1 chat/.test(chatSrc),
       '★ W-d SHELL (loop r1 A-2): the sheet is 1:1 ONLY — card arm AND opener; a requestFunds in a group/bot never quotes a fee against the group address');
     ok(/&& \/\[1-9\]\/\.test\(String\(rec\.amount\)\)/.test(chatSrc), 'W-d SHELL (loop r1 A-4): a zero-amount request card takes the direct verb, never the sheet (which would hang on the empty-fee quote)');
     ok(/bridge\.send\('ixian:payRequest:' \+ rec\.id\);\s*\},\s*onDone:/.test(chatSrc) && /if \(chatPayReview\) \{ chatPayReview\.setQuote\(/.test(chatSrc)
       && /if \(chatPayCtrl && chatPayId && String\(id\) === chatPayId\) \{[\s\S]{0,400}?if \(st === 'ok'\) \{ c\.done\(\); return; \}[\s\S]{0,120}?if \(st === 'cancel'\) \{ c\.fail\(''\); return; \}[\s\S]{0,600}?if \(st === 'gone'\) \{ c\.fail\(msg \|\|/.test(chatSrc),
       '★ W-d SHELL: Confirm emits the EXISTING ixian:payRequest verb; the setSendQuote push routes to the sheet when no compose is open; payRequestResult resolves it for ITS card id only (loop r1 B-7) — ok/cancel/gone/fail (the signSendResult grammar + the r1 A-1 "gone" = unpayable, never silent)');
-    ok(/closePayReview\(\);\s*\/\/ loop r1 B-3/.test(chatSrc) && (chatSrc.match(/\}, 125000\);/g) || []).length === 2 && !/\}, 30000\);/.test(chatSrc),
+    ok(/closePayReview\(\);\s*\/\/ and the review of a request/.test(chatSrc) && (chatSrc.match(/\}, 125000\);/g) || []).length === 2 && !/\}, 30000\);/.test(chatSrc),
       'W-d SHELL (loop r1 B-3/B-2 + r2 R2-1): the screen-ready sweep closes the sheet with the compose, and BOTH no-answer backstops (pay sheet + in-chat compose) sit ABOVE the C# 120 s confirm self-heal — no 30 s path left');
     {
       const homeS2 = readFileSync(join(root, 'src/shells/home.html'), 'utf8');

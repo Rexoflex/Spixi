@@ -60,7 +60,7 @@ const BREAKS = [
   b('button-calls-the-keyboard', F, "if (e.detail && document.documentElement.hasAttribute('data-desktop')) toText();", 'toText();', 'A4', 'P7'),
   b('button-calls-the-keyboard-at-a-tap', F, "e.detail && document.documentElement.hasAttribute('data-desktop')", 'e.detail', 'P7'),
   b('focus-goes-with-the-button', F, "    if (held && !on && !field.hasAttribute('data-agent-size')) toText();", '', 'P7'),
-  b('large-into-another-chat', CHAT, "(desktop reuse)\n      shrinkComposer(composerEl);\n", "(desktop reuse)\n", 'P8', 'S2'),
+  b('large-into-another-chat', CHAT, "      shrinkComposer(composerEl);\n      endReplyHold();\n", "      endReplyHold();\n", 'P8', 'S2'),
   b('jump-under-the-field', CHAT, "onChatScreenLoaded runs it\n      if (shrinkComposer(composerEl)) stopLogSlide();   // the row is measured below: at rest\n", "onChatScreenLoaded runs it\n", 'P8', 'S2'),
   b('tray-slides-under-the-large-field', T, 'isFieldLarge(composerEl) ? 0 : ', '', 'P9'),
   b('tray-of-a-large-field-slides', T, '  if (!(dy > 0)) { end(); return true; }', '', 'P9'),

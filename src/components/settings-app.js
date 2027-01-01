@@ -27,7 +27,6 @@ import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad } from './disc.js';
 import { formatTxTimestamp, dayBucketLabel, docLocale, timeOpts } from './timestamp.js';   // iOS-55/#328: epoch ctimes → localized display
-import { createTopbar } from './topbar.js';
 import { openLegalDoc } from './launch-shell.js';   // iOS-23: ONE source for the legal copy (#169)
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createSearchField } from './search-field.js';

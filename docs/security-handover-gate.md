@@ -3472,3 +3472,15 @@ Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** 
 | `SMemberName.orContact` for the chats list, the notice of a file and the typing line | none: the name of the list of the room, else the nickname of the own contact; the typing line is still not named in a room that hides its members, and a nickname in the shape of an address no longer goes to the page as text | **ours, safe:** pins `pins-avatarheal/a-cs` n1, n2; breaks n4, n4b |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session next1 (`next1`, #3681–#3684) — Spixi Next, a second app beside Spixi, behind a build property (P188)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The build property `SpixiNext`, `Spixi/SpixiNext.targets`, its gate | none. Without the property the file is not read: ids, names, words, folders, items and properties of ten builds are equal to the base | **ours, safe:** `pins-next1/eval.mjs --base`; pin n5 |
+| Where Spixi Next keeps the account, the preferences, the wallet password and the page store on Windows | the same stores and the same code at other paths (`AppEdition.DataFolder`, `SpixiNext.package.xml`); on Android the folder name stays, so the backup rules hold | **ours, safe:** apart from Spixi, so Delete account in one app leaves the other; pins n3, n4, n6; the script reads the built file |
+| `UpdateVerify.start`, the question for a rating, the move of `spixi.wal` | less in Spixi Next: one request, one question and one file move fewer; in Spixi as before | **ours, safe:** pin n4 |
+| "Rate Spixi" and "How to update" | two addresses are constants of `AppEdition`; for Spixi Next the Play page of its own id | **ours, safe:** no address comes from a page |
+| `scripts/device/spixi-next.ps1` | asks for the password of the signing key at the prompt; it goes to the build in a variable of the process; the path of the key is taken out of the build text | **ours, safe:** pin n8. No key, password or path of a key is in the repo |
+| `scripts/lib/app-edition.mjs` (new, shared by the checks) | reads one C# file; no part of the app | **tooling** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

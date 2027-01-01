@@ -1654,3 +1654,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3642 | No new row in the smoke; the checks follow the code with the same rule. |
 | #3643 | Train 15: one walk, 12 cards, about 52 minutes, and a spare measurement of a call with a locked phone. |
 | #3644 | The review. |
+
+### Clean 15 (`clean15`, 2027-01-01, #3661–#3663, L506, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3661 | Comments only, all 18 pages of `src/shells`; the proof is `scripts/quality/html-equal.mjs`; dead code stays. |
+| #3662 | Checks that read words of old comments read the code or the new words, with the same rule; 8884 stays. |
+| #3663 | The review. |

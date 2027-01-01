@@ -3472,3 +3472,11 @@ Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** 
 | `SMemberName.orContact` for the chats list, the notice of a file and the typing line | none: the name of the list of the room, else the nickname of the own contact; the typing line is still not named in a room that hides its members, and a nickname in the shape of an address no longer goes to the page as text | **ours, safe:** pins `pins-avatarheal/a-cs` n1, n2; breaks n4, n4b |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session clean15 (`clean15`, #3661–#3663) — comments of the pages; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `scripts/quality/js-equal.mjs`, `scripts/quality/html-equal.mjs` (new) | none in the app: they run `git show` and `git diff` on the given range and compare tokens; they write nothing | **ours, safe:** read only |
+| The 18 pages of `src/shells` and their built pages | none: comments only (`quality/html-equal.mjs`) | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

@@ -1263,3 +1263,6 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: smoke `CLEAN — 8884 pass` · CSH `pass=1629 fail=0` · app C# code lines 68,356 · `src/` code lines 59,609 · switches 78 · verbs 202.
   - NEXT SESSION: by Mission Control. Owed: the compile of `work/lean4` (it is the head of train 15), then the walk `docs/walk-train15.md`.
   - Out of `CLAUDE.md`: `work/join15` (#3631) = `work/train14` (#3561, pull request 65) + `feefix`, `lean3`, `lean1`, `lastpolish`; `lean4` starts from it. C# code lines 68,381. Last: `31-lean1`.
+- **2027-01-01 · Session Clean 15** (MC `clean15`; `work/clean15` on `work/lean4` @ `7931538f`; #3661–#3663, L506, no packet). The comments of the 18 pages of `src/shells`: what, why, the one warning; 11,338 → 5,100 comment lines. No code changes (`html-equal`), no C#, no walk.
+  - Baselines on the branch: smoke `CLEAN — 8884 pass` · CSH `pass=1629 fail=0` · app C# code lines 68,356 · `src/` code lines 59,609 · switches 78 · verbs 202.
+  - NEXT SESSION: by Mission Control. Owed: the join with `clean14` and with the head of the train. `CLAUDE.md` is not changed: the join writes its lines.

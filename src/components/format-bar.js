@@ -1,23 +1,10 @@
-/**
- * c-fmtbar — the composer's "Aa" format bar (S20 F, DECISIONS #1378; input A + C).
- *
- * Typing the marks always works (A). This adds C: an "Aa" toggle inside the pill (trailing side) and a small bar with
- * Bold · Italic · Strike · Code. A button wraps the selection in the mark (or inserts a pair and puts the caret
- * between); pressed on a selection that is already wrapped, it unwraps it (its aria-pressed says so). Desktop
- * (data-desktop): Ctrl+B / Ctrl+I / Ctrl+Shift+X (Cmd on a Mac).
- *
- * The bar OPENS on a text selection and closes when nothing is selected; a bar that the
- * toggle opened stays until the toggle or Esc. It is a ROW of the composer (format-bar.css): on a phone UNDER the
- * field, because the system text menu (Cut · Copy · Select all) floats above the selection; on desktop above the
- * field, so the field never moves under the pointer. The composer grows, and the slot observer lifts the log.
- *
- * a11y: the toggle is aria-pressed; the bar is a role=toolbar with labelled buttons; Esc closes it and focus returns to
- * the textarea. Buttons take mousedown/preventDefault so a mouse or touch press never blurs the field (the keyboard
- * stays up on a phone and the selection is kept).
- *
- * mountFormatBar(composerEl, { field, input, strings }) → { open, close, apply, toggle, bar, button }
- * applyFormat(input, kind) — kind ∈ 'bold' | 'italic' | 'strike' | 'code'; exported for the shortcuts and the pins.
- */
+/** The small bar with Bold, Italic, Strike and Code of the message field, and the button "Aa" that opens it. A button
+ * puts the marks around the selection, or takes them away when they are there. On a desktop also Ctrl+B, Ctrl+I and
+ * Ctrl+Shift+X (Cmd on a Mac).
+ * It opens with a selection and closes without one; opened with the button it stays until the button or Esc. On a
+ * phone it stands UNDER the field, because the menu of the system floats above a selection. A press on it never
+ * takes the focus from the field, so the keyboard stays.
+ * mountFormatBar(composerEl, { field, input, strings }); applyFormat(input, 'bold' | 'italic' | 'strike' | 'code'). */
 import { icon } from './icons.js';
 import { formatSpans } from './msg-format.js';
 
@@ -31,8 +18,8 @@ function fmtIsMacLike() {
   try { return /Mac|iPhone|iPad/.test(navigator.platform || '') || /Macintosh/.test(navigator.userAgent || ''); } catch (_) { return false; }
 }
 
-/* Replace [s, e) with text and select [selS, selE). execCommand('insertText') keeps the field's undo history (Ctrl+Z
-   undoes the wrap); where it is missing or refused, setRangeText + a synthetic input event does the same edit. */
+/* Replaces [s, e) and sets the selection. execCommand keeps the undo of the field; where it does nothing, the text
+ * is set directly. */
 function fmtReplaceRange(input, s, e, text, selS, selE) {
   const expected = input.value.slice(0, s) + text + input.value.slice(e);
   try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
@@ -41,12 +28,12 @@ function fmtReplaceRange(input, s, e, text, selS, selE) {
   try { ok = typeof document.execCommand === 'function' && document.execCommand('insertText', false, text); } catch (_) { ok = false; }
   if (!ok || input.value !== expected) {
     input.value = expected;
-    input.dispatchEvent(new Event('input', { bubbles: true }));   // grow + the send state (isTrusted=false → no ixian:typing)
+    input.dispatchEvent(new Event('input', { bubbles: true }));   // the field grows and the button follows; C# is not told that the user types
   }
   try { input.setSelectionRange(selS, selE); } catch (_) {}
 }
 
-/* the marks must hug text (#1378 grammar: an opener is followed by a non-space, a closer preceded by one) */
+/* a mark must touch the text: no blanks at the ends */
 function fmtRange(input) {
   const v = input.value;
   let s = input.selectionStart == null ? v.length : input.selectionStart;
@@ -56,35 +43,34 @@ function fmtRange(input) {
   return { v, s, e };
 }
 
-/* ★ #46 r1 MINOR-2: a format is active ONLY on a pair the grammar really matched as ONE node of this kind — 'out' = the
-   marks just outside [s, e), 'in' = the selection's own outer marks — never a literal star of `a*b*c` or two nodes of
-   `*a* and *b*`. The unwrap (applyFormat) and the filled button read this one rule. */
+/* Are there marks around the selection? 'out' = just outside it, 'in' = at its own ends. Only marks that
+ * msg-format.js takes as one pair, never a star that is a plain character. */
 function fmtWrapped(spans, s, e, kind) {
   const isNode = (a, b) => spans.some((sp) => sp[0] === FMT_TAG[kind] && sp[1] === a && sp[2] === b);
   return s === e ? '' : s > 0 && isNode(s - 1, e + 1) ? 'out' : isNode(s, e) ? 'in' : '';
 }
 
-/** Wrap / unwrap the selection of `input` in the mark for `kind` (see the header). */
+/** Puts the marks on, or takes them off. */
 export function applyFormat(input, kind) {
   const M = FMT_MARK[kind];
   if (!M || !input) return false;
   const { v, s, e } = fmtRange(input);
-  if (s === e) {                                               // nothing selected: a pair, the caret between
+  if (s === e) {                                               // nothing selected: two marks with the cursor between them
     fmtReplaceRange(input, s, s, M + M, s + 1, s + 1);
     return true;
   }
   const sel = v.slice(s, e);
   const wrapped = fmtWrapped(formatSpans(v), s, e, kind);
-  if (wrapped === 'out') {                         // already wrapped (marks just outside) → unwrap
+  if (wrapped === 'out') {                         // they stand outside: take them off
     fmtReplaceRange(input, s - 1, e + 1, sel, s - 1, e - 1);
     return true;
   }
-  if (wrapped === 'in') {                                       // the marks inside the selection → unwrap
+  if (wrapped === 'in') {                                       // they stand inside: take them off
     fmtReplaceRange(input, s, e, sel.slice(1, -1), s, e - 2);
     return true;
   }
-  if (kind === 'code' && (sel.includes('\n') || sel.includes('`'))) {   // several lines, or backticks inside → a ``` block
-    if (sel.includes('```')) return false;                     // a fence inside cannot be wrapped as code at all
+  if (kind === 'code' && (sel.includes('\n') || sel.includes('`'))) {   // several lines or a backtick: a block
+    if (sel.includes('```')) return false;                     // a fence inside cannot be put into a block
     const lead = s === 0 || v[s - 1] === '\n' ? '' : '\n';
     const tail = e === v.length || v[e] === '\n' ? '' : '\n';
     const text = lead + '```\n' + sel + '\n```' + tail;
@@ -92,7 +78,7 @@ export function applyFormat(input, kind) {
     fmtReplaceRange(input, s, e, text, at, at + sel.length);
     return true;
   }
-  if (sel.includes('\n')) {                                    // a mark never spans a line: wrap each line's text
+  if (sel.includes('\n')) {                                    // a mark ends with its line: each line gets its own
     const text = sel.split('\n').map((line) => {
       const m = /^(\s*)(.*?)(\s*)$/.exec(line);
       return m && m[2] ? m[1] + M + m[2] + M + m[3] : line;
@@ -117,8 +103,7 @@ function fmtShortcutKind(e, mac) {
 export function mountFormatBar(el, { field, input, strings = {} } = {}) {
   if (!el || !field || !input) return null;
   const id = 'c-fmtbar-' + (++fmtSeq);
-  /* ★ #46 r1 MINOR-3: an IME composition owns the field until it commits — an edit inside it (`hello wor` + Bold →
-     `hello wor**`) is lost or doubled by the commit. While composing, the bar and the shortcuts do nothing. */
+  /* While the keyboard builds a word (IME), nothing is changed: the end of that word would undo or double it. */
   let composing = false;
   let bySelection = false, muted = false, held = false, editing = false, shownAt = -TAP_GUARD_MS;   // see sync()
   input.addEventListener('compositionstart', () => { composing = true; });
@@ -172,15 +157,15 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
       b.title = labels[kind] + ' (' + combo + ')';
       b.setAttribute('aria-keyshortcuts', (mac ? 'Meta+' : 'Control+') + keys[kind]);
     }
-    b.addEventListener('mousedown', (e) => e.preventDefault());   // keep the field's focus + selection
+    b.addEventListener('mousedown', (e) => e.preventDefault());   // the field keeps the focus and the selection
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
-      if (composing || performance.now() - shownAt < TAP_GUARD_MS) return;   // ★ #46 r1 MINOR-3: never mid-IME
+      if (composing || performance.now() - shownAt < TAP_GUARD_MS) return;   // not while a word is built
       apply(kind);
     });
     bar.append(b);
   }
-  // DOM order = tab order: the field (… input, Aa) → the bar → the send disc
+  // the order for the Tab key: the field, the bar, the send button
   el.insertBefore(bar, field.nextSibling);
 
   const isOpen = () => !bar.hidden;
@@ -199,10 +184,9 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
   };
   const flip = () => { if (isOpen()) { muted = selected(); close(); } else { open(); paint(); } };
 
-  /* The bar follows the selection. `bySelection` = the selection opened it (so an empty one closes it) ·
-     `muted` = the user closed it over a selection; it stays closed until that selection is gone · `held` = a pointer
-     that began in the field is still down: the row must not move the text under a finger that is selecting ·
-     `shownAt` + TAP_GUARD_MS: the third tap of a triple tap must not land on the row that just came up there. */
+  /* When it shows: bySelection = a selection opened it, so it closes without one; muted = the user closed it, and it
+   * stays closed for this selection; held = a finger that began in the field is still down, and the text must not
+   * move under it; shownAt = the third tap of three must not hit a bar that has just come. */
   const selected = () => input.selectionStart !== input.selectionEnd;
   const paint = () => {
     const { v, s, e } = fmtRange(input);
@@ -219,13 +203,13 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
     else if (!isOpen() && !muted) { open(); bySelection = true; shownAt = performance.now(); }
     if (isOpen()) paint();
   }
-  /* one edit empties the selection and sets it again: the bar must not close and open in between */
+  /* An edit empties the selection for a moment: the bar must not close and open. */
   function apply(kind) {
     editing = true;
     try { return applyFormat(input, kind); } finally { editing = false; sync(); }
   }
-  /* the engines differ: `selectionchange` comes on the document (Chrome, WebKit) or on the field and bubbles (newer
-     ones); `select` and `keyup` are the belt. The document listeners live only while the field has the focus. */
+  /* The browsers differ: `selectionchange` comes to the document or to the field; `select` and `keyup` help out.
+   * Heard only while the field has the focus. */
   const onDoc = (e) => { if (e.type !== 'selectionchange') held = false; sync(); };
   function hear(on) {
     for (const type of ['selectionchange', 'pointerup', 'pointercancel']) {
@@ -233,7 +217,7 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
     }
   }
   input.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && (e.button || (mac && e.ctrlKey))) return;   // the context menu of a Mac can keep the release
+    if (e.pointerType === 'mouse' && (e.button || (mac && e.ctrlKey))) return;   // on a Mac the menu can swallow the release
     held = true;
     hear(true);
   });
@@ -244,7 +228,7 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
   toggle.addEventListener('mousedown', (e) => e.preventDefault());
   toggle.addEventListener('click', flip);
 
-  // Esc closes the bar (before the reply / edit strip's own Esc — capture, after the @ picker's, which wired first)
+  // Esc closes the bar, before it ends a reply or an edit
   const onEsc = (e) => {
     if (e.key !== 'Escape' || !isOpen() || e.isComposing) return;
     e.preventDefault();
@@ -256,7 +240,7 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
   bar.addEventListener('keydown', onEsc);
   toggle.addEventListener('keydown', onEsc);
 
-  // desktop shortcuts — on the field only, so Ctrl+B elsewhere keeps its own meaning
+  // the keys of a desktop, in the field only
   input.addEventListener('keydown', (e) => {
     if (!desktop() || composing || e.isComposing || e.keyCode === 229) return;
     const kind = fmtShortcutKind(e, mac);
@@ -265,10 +249,8 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
     apply(kind);
   });
 
-  /* the bar goes away when focus MOVES to another control outside the composer (Tab out, a click on a focusable
-     control). ★ #46 r1: no settle timer — focusout's relatedTarget already names where focus goes; focus going nowhere
-     (a tap on the list, the window losing focus: relatedTarget null) keeps a bar that the toggle opened; one that the
-     selection opened goes with the selection's highlight, and comes back with the focus. */
+  /* The bar goes when the focus MOVES to another control. When it goes nowhere (a tap on the chat, another window),
+   * a bar that the button opened stays; one from a selection goes and comes back with the focus. */
   el.addEventListener('focusout', (e) => {
     const to = e.relatedTarget;
     if (to ? !el.contains(to) : bySelection) close();

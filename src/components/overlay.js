@@ -1,56 +1,37 @@
-/**
- * Shared overlay layer (docs/overlays-spec.md, DECISIONS #56): scrim, stack,
- * Esc/back dismissal, document-level focus containment, focus restore, host
- * scroll lock. Overlays mount into a HOST element (default document.body) so
- * the demo phone frames and real shells behave identically.
- *
- * Dismissal policy: Esc is the safe dismiss path (opts.escDismiss — sheet and
- * modal both default it true, per ARIA APG); opts.lightDismiss governs ONLY
- * scrim click (sheet true, modal false).
- *
- * Dismissal opts are read LIVE (tip-audit C1): setOverlayOpts on an OPEN overlay
- * takes effect immediately — Esc, scrim AND the shell back hook all consult the
- * current opts, so an in-flight money sheet (lightDismiss+escDismiss false) is
- * actually locked on every path. escDismiss:false also makes dismissTopOverlay
- * CONSUME the back press without closing (back must not dismiss what Esc can't).
- *
- * ★ S8 (#1235): opts.blurDismiss (default false) — on DESKTOP (data-desktop) a window `blur` (a click
- * in another pane = another WebView, or another app) closes every open overlay that carries it, via
- * dismissOverlay (onDismiss runs). Quick menus only; a modal / an unflagged sheet stays.
- */
+/** The layer for everything that stands above a page: the dark layer (scrim), the stack, Esc and Back, the focus that
+ * stays inside and goes back afterwards, and the page below that does not scroll. An overlay goes into a HOST,
+ * document.body by default.
+ * Options (setOverlayOpts): `lightDismiss` = a tap on the dark layer closes it; `escDismiss` = Esc and Back close
+ * it; `blurDismiss` = on a desktop a click in another pane closes it, for small menus; `onDismiss` runs when it is
+ * gone.
+ * They are read at the moment they count, so an open sheet can be locked while money is on its way: with
+ * `escDismiss: false` Back is taken and does nothing. */
 
-import { p1Shown } from './p1.js';   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
 
-const stack = []; // { el, scrim, opts, opener }
-const overlayOpts = new WeakMap();    // el → opts, set by createSheet/createModal
-const pendingRemoval = new WeakMap(); // el → finish-removal fn while its exit transition runs
+const stack = []; // { el, scrim, opts, opener }, the top one last
+const overlayOpts = new WeakMap();    // el → its options
+const pendingRemoval = new WeakMap(); // el → ends its removal, while it still slides out
 let uid = 0;
 
-/** Unique DOM id for overlay labelling (aria-labelledby / aria-describedby). */
+/** An id for a label of an overlay. */
 export function overlayId(prefix) { return prefix + '-' + (++uid); }
 
-/** Attach/adjust overlay options. MERGES into existing opts (a later in-flight
- *  lock must not drop an earlier onDismiss — tip-audit C1/M1) and is read live
- *  by every dismissal path, so calling this on an open overlay works. */
+/** Adds to the options, never replaces them all: a lock that comes later must not lose onDismiss. Works on an open
+ * overlay too. */
 export function setOverlayOpts(el, opts) {
   overlayOpts.set(el, { ...(overlayOpts.get(el) || {}), ...opts });
 }
 
-/** Current dismissal policy for a stack entry — LIVE WeakMap first (tip-audit C1). */
+/** The options of now. */
 function liveOpts(entry) { return overlayOpts.get(entry.el) || entry.opts || {}; }
 
-/* ★★ #993 (F1, office walk #991): the LAST INPUT MODALITY decides where an opening overlay puts focus.
- * Safari/WKWebView (iPhone, Mac) does not focus a button on tap/click, so the programmatic move into
- * the sheet was the first focus of the gesture and WebKit painted it as :focus-visible — every sheet
- * and popup opened with a ring on its first row. A POINTER open now focuses the overlay ROOT (tabindex
- * -1, no ring — overlay.css), so a screen reader still lands in the dialog and Tab still enters it
- * (onDocKeydown pulls focus from the root to the first control). A KEYBOARD open keeps the old move
- * ([data-autofocus] → first control), which is the a11y contract for Tab/Enter users (Windows). Before
- * any input at all (an overlay a C# push opens at boot) the old move stands. Capture phase, so a
- * handler that stops propagation cannot hide the modality. */
-let lastInput = null;   // 'pointer' | 'keyboard' | null (no input yet)
-/* ★ S11 C (#1262): WHICH pointer — 'touch' | 'mouse' | 'pen' | '' — so an overlay knows it was opened by a finger (a
- * long-press menu). A touch's own compatibility mousedown (Android fires one after a tap) must not relabel the touch. */
+/* What was used last, a pointer or a key, decides where the focus goes when an overlay opens. After a pointer it
+ * goes to the overlay itself, which shows no ring: Safari does not focus a button at a tap, and would draw a ring on
+ * the first row. After a key it goes to the first control. A screen reader lands in the dialog both ways. Heard in
+ * the capture phase, so that no handler can hide it. */
+let lastInput = null;   // null = nothing yet
+/* Which pointer: 'touch' | 'mouse' | 'pen' | ''. Android sends a mousedown after a tap; that one stays a touch. */
 let lastPointerType = '';
 let lastTouchAt = -1e9;
 if (typeof document !== 'undefined') {
@@ -68,12 +49,9 @@ if (typeof document !== 'undefined') {
   document.addEventListener('touchstart', onPointer, { capture: true, passive: true });
   document.addEventListener('mousedown', onPointer, true);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;   // a bare modifier is not a keyboard gesture
-    /* #993 review (MINOR): TYPING is not navigation. A soft keyboard (iOS/Android) fires keydown
-       for every character (IME: isComposing / keyCode 229), so a user who typed in the composer
-       stayed in 'keyboard' until the next touch and the next pushed overlay rang the first row
-       again. Chrome's own :focus-visible rule: a key inside an editable field only counts when it
-       leaves the field (Tab) or dismisses (Escape). */
+    if (e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;   // a key that does nothing alone
+    /* Typing does not count: a soft keyboard sends keydown for each letter. In a field only Tab and Escape count,
+     * because they leave it. */
     if (e.isComposing || e.keyCode === 229) return;
     const t = e.target;
     const editable = !!t && (t.isContentEditable || (t.tagName === 'TEXTAREA') || (t.tagName === 'INPUT' && !/^(button|checkbox|radio|submit|reset|range|color|file|image)$/i.test(t.type || '')));
@@ -88,13 +66,12 @@ function focusables(el) {
   )].filter((n) => !n.disabled && !n.hidden);
 }
 
-// Document-level keydown while stack non-empty: Esc = safe dismiss of the top
-// entry (when it allows it), Tab = trap within the top entry.
+// Esc closes the top overlay when it may; Tab stays inside it.
 function onDocKeydown(e) {
   if (stack.length === 0) return;
   const top = stack[stack.length - 1];
   if (e.key === 'Escape') {
-    if (liveOpts(top).escDismiss) dismissOverlay(top.el);   // live — in-flight locks hold (tip-audit C1)
+    if (liveOpts(top).escDismiss) dismissOverlay(top.el);   // the options of now: a lock holds
     return;
   }
   if (e.key !== 'Tab') return;
@@ -107,7 +84,7 @@ function onDocKeydown(e) {
   const first = f[0];
   const last = f[f.length - 1];
   const active = document.activeElement;
-  if (!f.includes(active)) { // focus escaped (or sits on the overlay root) — pull it back in
+  if (!f.includes(active)) { // the focus is outside, or on the overlay itself: bring it in
     e.preventDefault();
     (e.shiftKey ? last : first).focus({ preventScroll: true });
   } else if (e.shiftKey && active === first) {
@@ -119,13 +96,10 @@ function onDocKeydown(e) {
   }
 }
 
-/* ★ #1065 (R.10 → Damir 2026-09-29: "long-press a message while the keyboard is open closes it and
- * reopens it — it should not affect the keyboard"). An overlay opened with `keepEditableFocus` while a
- * TEXT FIELD holds focus leaves focus IN the field: no focus move on open, no containment bounce away
- * from that field, and a pointer inside the overlay or on its scrim never takes focus (mousedown
- * default prevented — the click still fires). The keyboard stays up; a keyboard user still reaches the
- * overlay with Tab (onDocKeydown) and closes it with Esc. Only the message menu asks for it. */
-export function isEditableEl(n) {   // ★ #1071: message-menu.js reads it at the press (X.8)
+/* `keepEditableFocus`: the overlay leaves the focus in a text field that has it, so that the keyboard stays open. No
+ * focus moves, none is brought back, and a press in the overlay takes none (the click still comes). Tab still goes
+ * into the overlay, and Esc closes it. Only the menu of a message asks for it. */
+export function isEditableEl(n) {   // message-menu.js asks it at a press
   if (!n || n.nodeType !== 1) return false;
   if (n.isContentEditable) return true;
   const tag = n.tagName;
@@ -138,21 +112,17 @@ export function isEditableEl(n) {   // ★ #1071: message-menu.js reads it at th
 }
 const keepFocusDown = (e) => { if (e.button === 0 || e.button === undefined) e.preventDefault(); };
 
-// Document-level focus containment: anything focused outside the top overlay
-// (and not its scrim) bounces back to the overlay's first focusable.
+// A focus outside the top overlay and its dark layer comes back in.
 function onDocFocusin(e) {
   if (stack.length === 0) return;
   const top = stack[stack.length - 1];
   if (top.el.contains(e.target) || top.scrim.contains(e.target)) return;
-  if (top.keepEditable && e.target === top.opener) return;   // ★ #1065: the field keeps its keyboard
-  // #993 (F1): a bounce after a pointer gesture lands on the root, like the open — no ring on a row
+  if (top.keepEditable && e.target === top.opener) return;   // the field keeps its keyboard
+  // after a pointer to the overlay itself, without a ring
   (lastInput === 'pointer' ? top.el : (focusables(top.el)[0] || top.el)).focus({ preventScroll: true });
 }
 
-/* ★ S8 (#1235): ONE window `blur` listener, installed at the first open of a blurDismiss overlay on a
- * desktop document (data-desktop is a UA stamp set before first paint and constant, #228). The
- * attribute is read again at the event so a document without it never closes anything. Not
- * `visibilitychange` (contract §2.6). Live opts (setOverlayOpts) decide, like every other path. */
+/* One listener for `blurDismiss`, set when the first such overlay opens. Only on a desktop, asked at the event. */
 let blurHooked = false;
 function onWindowBlur() {
   if (!document.documentElement.hasAttribute('data-desktop')) return;
@@ -166,25 +136,22 @@ function hookWindowBlur() {
   window.addEventListener('blur', onWindowBlur);
 }
 
-/** Open `el` as an overlay above a scrim inside `host`. Internal — sheets/modals wrap this. */
+/** Opens `el` above a dark layer in `host`. The sheets and the dialogs use this. */
 export function openOverlay(el, opts) {
-  if (stack.some((s) => s.el === el)) return; // already open — no-op
+  if (stack.some((s) => s.el === el)) return; // open already
 
-  // Element reuse: re-opened while its exit transition still runs — finish the
-  // pending removal now (old scrim + listeners + host bookkeeping, no second
-  // dismiss side effects) so a clean re-open proceeds.
+  // Opened again while it still slides out: end that first, so that it starts clean.
   const finishPending = pendingRemoval.get(el);
   if (finishPending) finishPending();
 
   opts = opts || overlayOpts.get(el) || {};
-  overlayOpts.set(el, opts);                    // WeakMap = the single live source for policy reads
-  if (opts.blurDismiss) hookWindowBlur();       // ★ S8 (#1235)
+  overlayOpts.set(el, opts);                    // the one place where the options are read
+  if (opts.blurDismiss) hookWindowBlur();
   const host = opts.host || document.body;
   const opener = document.activeElement;
 
-  /* ★ #1071 r1/r2: menu → overlay HAND-OFF — a closing anchored menu (z-44, above the new scrim) is
-     removed at once (onDismiss too: no lifted row over the new scrim); the new scrim starts at full
-     strength where the old one was visible, so the dim never pulses or flashes. */
+  /* From a menu into another overlay: the menu that still closes stands above the new dark layer, so it goes at
+   * once. The new dark layer starts at full strength if the old one was seen, so that the page does not flash. */
   let handoff = false;
   for (const n of [...host.children]) {
     if (!n.matches || !n.matches('.c-sheet[data-m-anchor]') || n.hasAttribute('data-open') || !pendingRemoval.has(n)) continue;
@@ -196,75 +163,65 @@ export function openOverlay(el, opts) {
   const scrim = document.createElement('div');
   scrim.className = 'c-scrim';
   scrim.setAttribute('aria-hidden', 'true');
-  if (handoff) { scrim.style.transition = 'none'; scrim.dataset.open = ''; }   // ★ #1071: full strength from frame one
-  // bound ALWAYS, policy checked at CLICK time — open-time binding froze the
-  // policy and made in-flight setOverlayOpts a silent no-op (tip-audit C1)
+  if (handoff) { scrim.style.transition = 'none'; scrim.dataset.open = ''; }   // full strength from the first frame
+  // Always there; the options are asked at the click.
   scrim.addEventListener('click', () => {
     if ((overlayOpts.get(el) || opts).lightDismiss) dismissOverlay(el);
   });
 
   host.append(scrim, el);
   host.dataset.overlayOpen = '';
-  if (handoff) { void scrim.offsetHeight; scrim.style.removeProperty('transition'); }   // commit, then its own close fades normally
+  if (handoff) { void scrim.offsetHeight; scrim.style.removeProperty('transition'); }   // from here on it fades as usual
 
   if (stack.length === 0) {
     document.addEventListener('keydown', onDocKeydown);
     document.addEventListener('focusin', onDocFocusin);
   }
   const keepEditable = !!opts.keepEditableFocus && isEditableEl(opener) && opener.isConnected;
-  const touchOpen = lastInput === 'pointer' && lastPointerType === 'touch';   // ★ S11 C (#1262): opened by a finger
+  const touchOpen = lastInput === 'pointer' && lastPointerType === 'touch';   // opened by a finger
   stack.push({ el, scrim, opts, opener, keepEditable, touchOpen });
   if (keepEditable) {
-    el.dataset.keepEditable = '';                                  // composer.js reads it (Esc/Enter belong to the menu)
+    el.dataset.keepEditable = '';                                  // composer.js reads it: Esc and Enter belong to the menu
     el.addEventListener('mousedown', keepFocusDown);
     scrim.addEventListener('mousedown', keepFocusDown);
   }
 
-  // enter transitions: two rAFs so initial styles paint first.
-  // ★ Batch W loop r3 (R3-1): an overlay dismissed INSIDE those two frames must not
-  // re-acquire data-open from this deferred setter — a dying sheet that lights up
-  // again hit-tests (the #46 MAJOR-3 class) and reads as "open" to any slot logic.
+  // Two frames, so that the first style is painted. One that was closed meanwhile must not open again: it would take
+  // taps.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!stack.some((s) => s.el === el)) return;
     scrim.dataset.open = '';
     el.dataset.open = '';
   }));
-  try { p1Shown(p1Kind(el) + '-open'); } catch (e) {}   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+  try { p1Shown(p1Kind(el) + '-open'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
 
-  el.dataset.overlayRoot = '';                                    // #993: the root's own focus paints no ring (overlay.css)
-  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');   // focusable by script, never by Tab
-  if (keepEditable) return;                                       // ★ #1065: focus (and the keyboard) stay in the field
+  el.dataset.overlayRoot = '';                                    // no ring for the focus of the overlay itself (overlay.css)
+  if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');   // by script only, never by Tab
+  if (keepEditable) return;                                       // the focus and the keyboard stay in the field
   const target = lastInput === 'pointer'
-    ? el                                                          // #993 (F1): a tap/click open — no ring on the first row
+    ? el                                                          // after a pointer: no ring on the first row
     : (el.querySelector('[data-autofocus]') || focusables(el)[0] || el);
   target.focus({ preventScroll: true });
 }
 
-/** ★ Batch W loop r3: is this overlay PRESENTED — on the stack, i.e. opened and not
- *  yet dismissed? The stack entry is removed SYNCHRONOUSLY at dismissal (below), while
- *  the node lingers ~400 ms for the exit transition and data-open lands two frames
- *  after open — so neither the DOM nor the attribute is a timing-safe "open" oracle.
- *  Slot logic (one review sheet per compose) asks this instead. */
+/** Is it open? It leaves the stack at the moment it is closed, while the element stays about 400 ms for its slide. So
+ * ask here and not the DOM. */
 export function isOverlayOpen(el) {
   return !!el && stack.some((s) => s.el === el);
 }
 
-/** ★ #993 round 3: the TOP presented overlay (the stack, not the DOM — a closing sheet lingers ~400 ms
- *  in the DOM with data-overlay-root still on it). clipboard.js hosts its copy buffer here so focus
- *  containment cannot pull focus out of it, whatever held focus at the tap (iOS can leave it on <body>). */
+/** The top one that is open, from the stack for the same reason. clipboard.js puts its copy field in it, where the
+ * focus may stay. */
 export function topOverlayEl() { return stack.length ? stack[stack.length - 1].el : null; }
 
-/** Dismiss a specific overlay (default: top of stack). Returns true if one closed.
- *  ★ S19 F2 (#1371, Android "Enter or paste" flicker): `{ instant: true }` skips the exit slide — the
- *  transition is switched off and the node + scrim are removed SYNCHRONOUSLY, with every piece of the normal
- *  close's bookkeeping (stack, listeners, focus restore, the host's data-overlay-open, onDismiss). For a sheet
- *  whose next step raises the soft keyboard in the same tap: a bottom:0 sheet still sliding out jumps up when
- *  the keyboard shrinks the viewport. */
+/** Closes one, the top one by default; true when one was closed. `{ instant: true }` leaves the slide out and takes
+ * it away at once, with everything else as usual: for a sheet whose next step opens the keyboard, because one that
+ * still slides at the foot would jump up with it. */
 export function dismissOverlay(el, { instant = false } = {}) {
   const i = el ? stack.findIndex((s) => s.el === el) : stack.length - 1;
   if (i === -1 || stack.length === 0) return false;
   const [entry] = stack.splice(i, 1);
-  if (entry.keepEditable) {                                       // ★ #1065
+  if (entry.keepEditable) {
     delete entry.el.dataset.keepEditable;
     entry.el.removeEventListener('mousedown', keepFocusDown);
     entry.scrim.removeEventListener('mousedown', keepFocusDown);
@@ -277,29 +234,24 @@ export function dismissOverlay(el, { instant = false } = {}) {
   delete entry.scrim.dataset.open;
   delete entry.el.dataset.open;
 
-  /* ★ S11 C (#1262, Android: "the keyboard comes up after a quick reaction"): an overlay that asks for it
-   * (opts.touchNoEditable — the long-press message menu) and was opened by TOUCH never hands focus back to a TEXT
-   * field when a quick REACTION closes it: Chromium on Android raises the keyboard for a focused field on the next
-   * tap (the reaction tap itself) and on a programmatic focus. Two halves: (1) a field the menu KEPT focused (#1065)
-   * is blurred; (2) the restore below skips an editable opener.
-   * ★ S11 C2 (#1263, #46 r1 R2-m1): ONLY the reaction (opts.closedByReaction, set by message-menu.js act('react')) —
-   * Copy / Select / Tip / Delete keep today's #1065 focus (typing → long-press → Copy → paste keeps the keyboard),
-   * Reply / Edit focus the composer themselves; a scrim / Esc / back close leaves the field as it is (#1065). A
-   * keyboard or mouse open keeps today's restore (a11y). */
+  /* After a quick reaction that was opened by a finger the focus never goes to a text field: Android would open the
+   * keyboard. So a field that kept its focus loses it, and the way back skips a field. Only for the reaction
+   * (`closedByReaction`): Copy, Select, Tip and Delete keep the keyboard, Reply and Edit focus the field themselves.
+   * After a mouse or a key the focus goes back as usual. */
   const lo = liveOpts(entry);
   const touchRule = !!entry.touchOpen && !!lo.touchNoEditable && !!lo.closedByReaction;
   if (touchRule && entry.keepEditable && isEditableEl(document.activeElement)) {
     try { document.activeElement.blur(); } catch (e) {}
   }
 
-  // focus restore — only if focus is ours to move (inside the closing overlay,
-  // or already dropped to body); opener gone/unfocusable → new top overlay.
+  // The focus goes back only when it is still in the overlay or nowhere. When the control is gone, the next overlay
+  // takes it.
   const active = document.activeElement;
   if (entry.el.contains(active) || active === document.body) {
     const opener = entry.opener;
     if (touchRule && isEditableEl(opener)) {
       if (entry.el.contains(active) && active && typeof active.blur === 'function') {
-        try { active.blur(); } catch (e) {}   // (2): focus leaves the closing menu, and lands in no field
+        try { active.blur(); } catch (e) {}   // it leaves the menu and goes to no field
       }
     } else if (opener && opener.isConnected && !opener.disabled && typeof opener.focus === 'function') {
       opener.focus({ preventScroll: true });
@@ -310,7 +262,7 @@ export function dismissOverlay(el, { instant = false } = {}) {
     }
   }
 
-  // remove after the exit transition (transitionend + timeout fallback, like #29 morph)
+  // gone after the slide; a timer in case its end is not told
   let removed = false;
   let fallback;
   const onEnd = (e) => { if (e.target === entry.el) remove(); };
@@ -322,44 +274,37 @@ export function dismissOverlay(el, { instant = false } = {}) {
     pendingRemoval.delete(entry.el);
     entry.scrim.remove();
     entry.el.remove();
-    const host = entry.opts.host || document.body; // scroll lock: recheck at removal time
+    const host = entry.opts.host || document.body; // the page scrolls again when no other overlay stands in this host
     if (!stack.some((s) => (s.opts.host || document.body) === host)) {
       delete host.dataset.overlayOpen;
     }
-    const cb = liveOpts(entry).onDismiss || entry.opts.onDismiss;   // merge-safe (tip-audit M1)
+    const cb = liveOpts(entry).onDismiss || entry.opts.onDismiss;   // the options of now
     if (cb) cb();
   };
-  if (instant) {                                                  // ★ S19 F2 (#1371): no exit slide, gone now
+  if (instant) {                                                  // no slide
     entry.el.style.transition = 'none';
     entry.scrim.style.transition = 'none';
-    try { p1Shown(p1Kind(entry.el) + '-close'); } catch (e) {}   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+    try { p1Shown(p1Kind(entry.el) + '-close'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
     remove();
     return true;
   }
   entry.el.addEventListener('transitionend', onEnd);
-  fallback = setTimeout(remove, 400); // > --duration-200; covers reduced-motion 0ms
+  fallback = setTimeout(remove, 400); // longer than --duration-200; with reduced motion the slide is 0
   pendingRemoval.set(entry.el, remove);
-  try { p1Shown(p1Kind(entry.el) + '-close'); } catch (e) {}   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+  try { p1Shown(p1Kind(entry.el) + '-close'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
   return true;
 }
 
-/* ——— PAGE COVERS —————————————————————————————————————————————————————————————————
- * A panel that covers a page and is no overlay of the stack (New chat, Contacts, Send, Receive and Add app of the home
- * page; the steps inside New chat). `coverPage(el)` is called when the panel is in its host; the cover ends by itself when
- * the panel leaves the host (after the slide out). While the cover stands:
- *   · every other child of the host is `inert`: no focus, no key, not in the accessibility tree. The rule is on the
- *     CONTAINERS, so rows that a push draws again under the panel are covered too. Not covered: the overlays above
- *     (sheet, dialog, menu, toast) and the rail of the desktop, which stands beside the panel. `inert` styles the whole
- *     page again, so it comes when the panel has slid in; until then, and in an engine without `inert` (before Chromium
- *     102 / Safari 15.4, #4), the focus listener below brings the focus back.
- *   · the focus is in the panel: on its first control after a key, else (a tap, a click, a push) on its scroller, no ring,
- *     so that the arrow keys and Page Down move the panel; a panel that has placed the focus by itself keeps it.
- * At the end the focus goes back to the control that had it, only when it is still in the panel or nowhere. After a
- * touch it never goes to a text field: that would raise the keyboard.
- * Covers can lie over covers: what is inert is computed from all of them, so they can end in any order. */
-const COVER_MS = 300;           // longer than the slide in (subscreen-slide.js)
+/* ——— Panels that cover a page ——— A panel over a page that is no overlay, such as Contacts or Send on the home
+ * page. coverPage(el) is called when it is in its host and ends by itself when it leaves. Meanwhile every other
+ * child of the host is `inert`, so rows that are drawn again under it are covered too; overlays above it and the
+ * rail of a desktop are not.
+ * `inert` comes after the slide, because it styles the whole page again; until then, and in a browser without it,
+ * the focus listener brings the focus back. The focus goes into the panel, and at the end back to the control that
+ * had it, but after a touch never into a text field. Panels can lie over panels and end in any order. */
+const COVER_MS = 300;           // longer than the slide (subscreen-slide.js)
 const covers = [];              // { el, host, opener }, the newest last
-const coveredNodes = new Set(); // the nodes that are inert because of a cover (never a node that was inert before)
+const coveredNodes = new Set(); // inert because of a panel; one that was inert before is never in here
 const ABOVE_COVERS = '[data-overlay-root], .c-scrim, .c-toast, .c-subslide-shield';
 const besideCover = (n) => document.documentElement.hasAttribute('data-desktop') && !!n.querySelector('.c-bottomnav--rail');
 function underCovers() {
@@ -384,7 +329,7 @@ function focusInto(el) {
   to.focus({ preventScroll: true });
 }
 function onCoverFocusin(e) {
-  if (stack.length) return;                                       // an overlay is open: its own containment decides
+  if (stack.length) return;                                       // an open overlay decides
   for (const n of underCovers()) if (n.contains(e.target)) { focusInto(covers[covers.length - 1].el); return; }
 }
 function endCovers() {
@@ -393,7 +338,7 @@ function endCovers() {
   for (const c of gone) { covers.splice(covers.indexOf(c), 1); c.watch.disconnect(); }
   if (!covers.length) document.removeEventListener('focusin', onCoverFocusin);
   syncCovers();
-  const { opener } = gone[0];                                     // of the outer one, when a step left with its panel
+  const { opener } = gone[0];                                     // of the outer one, when a step left together with its panel
   if (stack.length || !opener || !opener.isConnected || document.activeElement !== document.body) return;
   if (lastPointerType === 'touch' && lastInput === 'pointer' && isEditableEl(opener)) return;
   opener.focus({ preventScroll: true });
@@ -401,7 +346,7 @@ function endCovers() {
 export function coverPage(el) {
   const active = document.activeElement, leaving = covers.find((c) => c.el.contains(active) && !c.el.contains(el));   // a panel that still slides out
   const cover = { el, host: el.parentNode, opener: leaving ? leaving.opener : active, watch: new MutationObserver(endCovers) };
-  const title = el.querySelector('.c-topbar__title');             // its name for a screen reader: the title on its bar
+  const title = el.querySelector('.c-topbar__title');             // its title names it for a screen reader
   if (title && !el.hasAttribute('role')) {
     if (!title.id) title.id = overlayId('cover');
     el.setAttribute('role', 'region');
@@ -414,15 +359,13 @@ export function coverPage(el) {
   setTimeout(syncCovers, COVER_MS);
 }
 
-/* ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: one hook for every sheet / modal / other overlay
- * (openSheet/openModal and the direct openOverlay callers all land here). */
+/* Temporary, goes out with the other [P1] log lines: which kind of overlay. */
 function p1Kind(el) {
   return el.classList.contains('c-sheet') ? 'sheet' : el.classList.contains('c-modal') ? 'modal' : 'overlay';
 }
 
-/** Shell onBack hook: dismiss the top overlay if any. True = consumed.
- *  escDismiss:false = LOCKED (money in flight): the press is consumed but the
- *  overlay stays — back must not dismiss what Esc can't (tip-audit C1). */
+/** For Back: closes the top overlay. True = the press is used up, also by one that is locked and stays (escDismiss:
+ * false). */
 export function dismissTopOverlay() {
   if (stack.length === 0) return false;
   const top = stack[stack.length - 1];

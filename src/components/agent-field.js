@@ -1,23 +1,16 @@
-/**
- * The message field of an agent chat: the text on top, a row of tools under it, and from the 4th line on a button in the corner
- * that makes the field large, up to the top bar. The same button, Back, Escape, a send and a recording make it small again.
- *
- * The look and every size are in agent.css, on two hooks: `data-agent-field` of the composer ("small" or "large") and
- * `data-agent-large` of its slot. There is no height in this file but the one of the text itself, so the keyboard, a turn of the
- * device and the attach tray change the limit of the small field, and those and the strips the room of the large one, with no
- * listener. One observer is needed: another width makes other lines, so the text is measured again.
- * One text element for both forms: a change of the size writes no text and no selection, so the cursor, the undo steps and a
- * composition (Chinese, Japanese) stay. Only a press on the box, or a click on the button of the size on a computer, gives it the focus.
- *
- * setAgentField(composerEl, on, strings)   the field takes this form, or the one of every chat again; also with a text in it
- * isFieldLarge(composerEl)
- */
+/** The message field of a chat with an agent: the text above, a row of tools below, and from LARGE_FROM_LINES lines
+ * on a button that makes the field as large as the chat. The same button, Back, Esc, sending and recording make it
+ * small again.
+ * The sizes are in agent.css, on `data-agent-field` of the message field and `data-agent-large` of its place; the
+ * only height that is set here is the one of the text. It is one text element in both forms, so the cursor, the undo
+ * and a word that is being built stay.
+ * setAgentField(composerEl, on, strings); isFieldLarge(composerEl). */
 import { icon } from './icons.js';
 import { getStrings } from './strings-runtime.js';
 import { canSlide, composerMotion, emitComposerShift, menuOverField, setComposerForm } from './composer.js';
 
 const LARGE_FROM_LINES = 4;
-const agentFields = new WeakMap();   // composer el → its form (agentForm)
+const agentFields = new WeakMap();   // the message field → its form (agentForm)
 
 export const isFieldLarge = (el) => !!el && el.dataset.agentField === 'large';
 
@@ -30,7 +23,7 @@ export function setAgentField(el, on, strings = getStrings()) {
 
 function agentForm(el, strings) {
   const input = el.querySelector('.c-composer__input'), field = el.querySelector('.c-composer__field');
-  let slot = null;      // the slot of the composer while the field is large
+  let slot = null;      // its place, while it is large
   let width = 0;
 
   const size = document.createElement('button');
@@ -43,24 +36,24 @@ function agentForm(el, strings) {
     size.replaceChildren(icon(slot ? 'arrows-minimize' : 'arrows-maximize', { size: 20 }));
   };
 
-  /* which edge of the text hides more of it */
+  /* at which edge more of the text is hidden */
   const edges = () => {
     const up = input.scrollTop > 2, down = input.scrollHeight - input.clientHeight - input.scrollTop > 2;
     if (up || down) input.dataset.agentMore = up && down ? 'both' : up ? 'top' : 'bottom'; else delete input.dataset.agentMore;
   };
-  /* small: as high as the text, and agent.css has the limit. large: agent.css stretches it. The room of the button makes the
-     lines shorter, so the text is measured again after the button came or went; it never comes and goes in one call. */
+  /* Small: as high as the text, with the limit of agent.css. Large: agent.css stretches it. The button takes room
+   * from the lines, so the text is measured again after it came or went. */
   const fit = () => {
     input.style.height = slot ? '' : 'auto';
-    if (!slot && input.scrollHeight) {   // 0 = not displayed now; the observer calls again
+    if (!slot && input.scrollHeight) {   // 0 = not on screen; the observer calls again
       const line = parseFloat(getComputedStyle(input).lineHeight) || 24;
       field.toggleAttribute('data-agent-size', input.scrollHeight > (LARGE_FROM_LINES - 0.5) * line);
       input.style.height = input.scrollHeight + 'px';
     }
     edges();
   };
-  /* A new size of the box can leave the cursor outside it. Where the line of the cursor ends is measured on a copy of the box
-     that holds the text up to the cursor. */
+  /* Another size can leave the cursor out of sight. Where its line ends is measured on a copy with the text up to
+   * the cursor. */
   const showCaret = () => {
     const copy = input.cloneNode(false);
     copy.value = input.value.slice(0, input.selectionEnd);
@@ -79,13 +72,13 @@ function agentForm(el, strings) {
     if (on === !!slot) return false;
     const was = field.offsetHeight, host = slot || el.parentElement, held = document.activeElement === size;
     slot = on ? host : null;
-    if (on && covers(document.activeElement)) document.activeElement.blur();   // a redraw of the log would focus the row again and shrink the field
+    if (on && covers(document.activeElement)) document.activeElement.blur();   // else a new drawing of the log would bring the focus back, and that makes the field small
     host.toggleAttribute('data-agent-large', on);
     paint();
     fit();
-    if (held && !on && !field.hasAttribute('data-agent-size')) toText();   // the button is gone, and the focus was on it
+    if (held && !on && !field.hasAttribute('data-agent-size')) toText();   // the button that had the focus is gone
     showCaret();
-    /* the box opens upwards; the rows of the log slide with it, both ways (the host of `c-composer-shift`) */
+    /* the field grows upwards, and the rows of the log go along (composer.js) */
     const { ms, easing } = composerMotion(on ? 'open' : 'close'), grown = field.offsetHeight - was;
     if (on && ms > 0 && grown > 0 && canSlide(field)) {
       const clip = (px) => 'inset(' + px + 'px 0px 0px 0px round ' + getComputedStyle(field).borderTopLeftRadius + ')';
@@ -97,9 +90,9 @@ function agentForm(el, strings) {
   const shrink = () => setLarge(false);
   const toText = () => input.focus({ preventScroll: true });
 
-  /* Escape goes through the layers from the top: a composition, an overlay or a menu, the format bar, the attach tray, then the
-     large field, and only then a reply, an edit or the photos. The photo strip listens on the slot, so this is heard first, on the
-     document; the focus can be anywhere in the chat, but not in another surface. */
+  /* Esc closes one thing after the other: a word that is built, an overlay, the format bar, the tray, then the large
+   * field, and only then a reply, an edit or the photos. The strip of photos listens too, so this is heard first, on
+   * the document. */
   const onEscape = (e) => {
     if (e.key !== 'Escape' || !slot || e.isComposing || e.keyCode === 229) return;
     if (document.body.dataset.overlayOpen !== undefined || menuOverField() || el.dataset.fmtOpen !== undefined || el.dataset.trayOpen !== undefined) return;
@@ -108,14 +101,14 @@ function agentForm(el, strings) {
     e.stopPropagation();
     shrink();
   };
-  /* the large field covers the log: a focus that goes there must not be hidden */
+  /* the large field covers the log: a focus there must not be hidden */
   const onFocus = (e) => { if (covers(e.target)) shrink(); };
-  /* the text is one part of the box only: a press beside it is a press on the text */
+  /* a press beside the text is a press on the text */
   const onBox = (e) => { if (e.target === field) { e.preventDefault(); toText(); } };
   size.addEventListener('mousedown', (e) => e.preventDefault());   // the text keeps the focus and the keyboard
   size.addEventListener('click', (e) => {
     setLarge(!slot);
-    if (e.detail && document.documentElement.hasAttribute('data-desktop')) toText();   // a mouse; on a phone this would call the keyboard
+    if (e.detail && document.documentElement.hasAttribute('data-desktop')) toText();   // with a mouse only: on a phone the keyboard would come
   });
   field.addEventListener('mousedown', onBox);
   input.addEventListener('scroll', edges, { passive: true });

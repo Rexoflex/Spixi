@@ -1,26 +1,11 @@
-/**
- * c-sysnotice — in-conversation system notice (DECISIONS #86/#91, restyled
- * per Damir round 6: success-inverse card + glyph medallion + title). The
- * secure-chat notice marks the TRUE start of history (shell renders it when
- * pagination exhausts). Copy from the lang file; the link routes through the
- * shell's external-link warning (onLink) — it never navigates itself.
- *
- * createSystemNotice({ glyph = 'square-asterisk', title, text, linkLabel,
- *                      onLink, strings }) → element (role=note)
- */
+/** A notice inside a chat, such as the one about the encryption at the start of its history. createSystemNotice({
+ * glyph, title, text, linkLabel, onLink, strings }) → element. The link calls onLink, and the page asks the user
+ * before it opens anything. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 
 export function createSystemNotice({
-  /* ★ E1b (Damir 2026-08-29): a topology glyph replacing shield-lock. The shield said
-     "security"; the topology says PEER-TO-PEER, which is what the copy on this card is
-     about. The asset is his export; generate-icons.mjs sweeps every tabler-icon-*.svg
-     and keys it by the stripped name, so it needs no registration.
-     ★ Damir 2026-08-30: topology-star-2 → topology-star. Add-only (84 → 85 icons):
-     topology-star-2 STAYS in the registry, so this is a call-site swap and not a
-     retirement — nothing else that might reference it can break.
-     ⚠ The copy quoted in the old version of this note ("No server carries or stores
-     them") is GONE — it was the §0 launch blocker and was replaced on 2026-08-30. */
+  /* a star of lines: from person to person */
   glyph = 'topology-star',
   title = '',
   text = '',

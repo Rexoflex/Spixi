@@ -1,21 +1,6 @@
-/**
- * c-button — mirrors Figma button/{32,44,56}/{default,destructive}.
- * Conventions: DECISIONS.md #16 · state layers #28 · success pattern #29 · icon API #30.
- *
- * createButton({
- *   label: string,                     // omit for icon-only (ariaLabel required)
- *   type: 'fill' | 'tonal' | 'outline' | 'text' = 'fill',
- *   size: 32 | 44 | 56 = 44,
- *   intent: 'default' | 'destructive' = 'default',
- *   width: 'hug' | 'full' = 'hug',
- *   icon: SVGElement | null,
- *   iconPosition: 'leading' | 'trailing' = 'leading',
- *   ariaLabel: string,                 // required when no label (icon-only)
- *   loading: boolean = false,
- *   disabled: boolean = false,
- *   onClick: (event) => void
- * })
- */
+/** The button. createButton({ label, type: 'fill' | 'tonal' | 'outline' | 'text', size: 32 | 44 | 56, intent:
+ * 'default' | 'destructive', width: 'hug' | 'full', icon, iconPosition, ariaLabel, loading, disabled, onClick }).
+ * Without a label it needs an ariaLabel. setLoading and setSuccess change it later. */
 export function createButton({
   label,
   type = 'fill',
@@ -41,7 +26,7 @@ export function createButton({
   if (!hasLabel) {
     el.dataset.iconOnly = '';
     if (ariaLabel) el.setAttribute('aria-label', ariaLabel);
-    // no label + no ariaLabel is an accessibility bug — make it loud in dev
+    // a button that nobody can name
     else console.warn('c-button: icon-only button requires ariaLabel');
   }
 
@@ -59,32 +44,27 @@ export function createButton({
 
   if (onClick) el.addEventListener('click', onClick);
 
-  // disabled BEFORE setLoading — loading remembers/restores the caller's state
+  // before setLoading, which remembers it
   el.disabled = disabled;
   setLoading(el, loading);
   return el;
 }
 
-/**
- * Run a content mutation with an animated width morph (hug buttons only).
- * Measures old/new natural widths synchronously (no flicker), transitions
- * between them (CSS only transitions width while [data-morphing] is set),
- * then releases back to hug on transitionend (timeout fallback covers
- * reduced-motion / zero-duration, where transitionend never fires).
- */
-const pendingMorph = new WeakMap(); // el → cancel fn for an in-flight release
+/** Changes the content and lets the width go along, for a button as wide as its text: measure, change, measure, move.
+ * Then the width is free again; a timer does that when the end of the motion is never told. */
+const pendingMorph = new WeakMap(); // el → ends a motion that still runs
 
 function morphWidth(el, mutate) {
   if (el.dataset.width === 'full' || !el.isConnected) { mutate(); return; }
   const cancelPrev = pendingMorph.get(el);
-  if (cancelPrev) cancelPrev(); // re-morph mid-flight: keep current width, retarget
+  if (cancelPrev) cancelPrev(); // from the width of now
   const w0 = el.offsetWidth;
   mutate();
   el.style.width = 'auto';
   const w1 = el.offsetWidth;
   el.style.width = w0 + 'px';
   el.dataset.morphing = '';
-  void el.offsetWidth; // reflow so the transition has a start value
+  void el.offsetWidth; // a layout in between, so that the motion has a start
   el.style.width = w1 + 'px';
 
   let fallback;
@@ -102,13 +82,12 @@ function morphWidth(el, mutate) {
     if (e.target === el && e.propertyName === 'width') release();
   };
   el.addEventListener('transitionend', onEnd);
-  // fallback must exceed --duration-200 (also covers reduced-motion 0ms, where
-  // transitionend never fires); bump if the width-morph token is ever raised
+  // longer than --duration-200; with reduced motion the end never comes
   fallback = setTimeout(release, 400);
   pendingMorph.set(el, cancel);
 }
 
-/** Toggle loading state (spinner + aria-busy). Works for any type/intent. */
+/** The ring, for every kind of button. */
 export function setLoading(el, loading) {
   morphWidth(el, () => {
     const existing = el.querySelector('.c-button__spinner');
@@ -121,10 +100,8 @@ export function setLoading(el, loading) {
       }
       el.dataset.loading = '';
       el.setAttribute('aria-busy', 'true');
-      // audit r2: loading ≠ inert — [data-loading] kills pointer-events but
-      // KEYBOARD activation still fired onClick (double-payment hazard on a
-      // processing Pay). Track whether WE disabled it so unload restores the
-      // caller's own disabled state. CSS keeps the loading skin (not disabled).
+      // Really off, not only for the pointer: the keys would press it again, which on Pay means twice. Only what was
+      // switched off here is switched on again.
       if (!el.disabled) { el.dataset.loadingDisabled = ''; el.disabled = true; }
     } else {
       existing?.remove();
@@ -138,13 +115,9 @@ export function setLoading(el, loading) {
   });
 }
 
-const CHECK_PATH = 'M5 12l5 5L20 7'; // tabler check
+const CHECK_PATH = 'M5 12l5 5L20 7';
 
-/**
- * Transient success morph (DECISIONS.md #29): loading off → solid success surface
- * + check + optional label swap, announced politely, restored after `duration`.
- * Use ONLY for in-place actions with no other confirmation (no toast, no navigation).
- */
+/** A tick for a moment, with another label if given. Only where nothing else says that it worked. */
 export function setSuccess(el, { label = null, duration = 1400 } = {}) {
   if (el.dataset.success !== undefined) return;
 
@@ -174,7 +147,7 @@ export function setSuccess(el, { label = null, duration = 1400 } = {}) {
 
     const text = document.createElement('span');
     text.className = 'c-button__label';
-    text.setAttribute('role', 'status'); // polite announcement
+    text.setAttribute('role', 'status'); // a screen reader hears it
     if (label) text.textContent = label;
     el.append(text);
   });

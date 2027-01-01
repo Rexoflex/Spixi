@@ -1,66 +1,47 @@
-/**
- * c-shared — SHARED MEDIA · FILES · LINKS of one conversation (★★ #1106, be-cutover CI6; session 1 part 5).
- *
- * Fed by ContactDetails (`setSharedItems(json)`, ONE push, newest first, ≤ 200 items). An item:
- *   { id, n, kind: 'media'|'file'|'link', label, size, ts, local, thumb, received }
- *   (★ #1166 V-3: `received` is the 9th wire field, appended — an older exe sends 8 → false → no received-only rows)
- *   · id + n is the ONLY thing a tap sends back (`ixian:sharedOpen:<id>:<n>`) — C# resolves the target itself;
- *   · thumb is a data: URI of a small local image, else null (a glyph shows) — never a path, never remote (#82);
- *   · a link shows its HOST first and the address as typed, nothing fetched (no preview — the IP leak, C14).
- *
- * createSharedSection({ items, strings, onOpen, onAll, onMenu }) → the chat-info section (null when there is nothing)
- *   ★ G-6 (#1119, Damir picked render 1 "Telegram" of three): chips Media · Files · Links that switch IN PLACE, at the
- *   END of chat info; media is an edge-to-edge 3-column grid (2 px gaps, rounded top corners) the screen scrolls into;
- *   up to SHARED_INLINE_MAX of a kind in place, then "Show all N". A long press (or a right click) = onMenu(item).
- * createSharedList({ items, tab, strings, onOpen, onBack, onMenu }) → the "Show all" view: Media · Files · Links
- *   tabs, one structure for the desktop pane and the phone takeover. Empty kinds have no tab.
- * openSharedItemMenu({ item, host, strings, onAction }) → the long-press sheet: Open · Show in chat · Show in Downloads ·
- *   Copy link · Delete from this device (★ #1166 V-3 / #1154: the last two rows only for a RECEIVED item with a local copy).
- */
+/** The pictures, files and links of one chat, in the chat details. C# sends them in one piece, newest first
+ * (setSharedItems); parseSharedItems reads them. A tap sends only the id and the number of an item back
+ * (ixian:sharedOpen:<id>:<n>), and C# finds the target. `thumb` is a data: URI; a link shows its host first, and
+ * nothing is loaded for it.
+ * createSharedSection(…) → the part in the details: chips for the kinds, up to SHARED_INLINE_MAX of one kind, then
+ * "Show all". createSharedList(…) → the page "Show all". openSharedItemMenu(…) → the menu of a long press. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { safeImageSrc } from './avatar.js';
 import { createTopbar } from './topbar.js';
-import { docLocale, formatFileSize } from './timestamp.js';   // ★ S11 F4 (#1263): formatFileSize lives there now
-import { createChip, setChipSelected } from './chip.js';   // ★ G-6: the kind chips
-import { createSheet, openSheet, closeSheet } from './sheet.js';   // ★ G-6: the long-press menu
-import { p1Shown } from './p1.js';   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
-import { attachTouchPressGuard } from './message-menu.js';   // ★ #1174: the scroll-safe contextmenu
-import { fillFileName } from './typed-bubbles.js';   // ★ S20G Q-1: the extension-keeping name (pure; no typed-bubbles CSS)
-import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the shared file type tile (its CSS: file-tile.css)
+import { docLocale, formatFileSize } from './timestamp.js';
+import { createChip, setChipSelected } from './chip.js';   // the chips for the kinds
+import { createSheet, openSheet, closeSheet } from './sheet.js';   // the menu of a long press
+import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
+import { attachTouchPressGuard } from './message-menu.js';   // a press that became a scroll opens no menu
+import { fillFileName } from './typed-bubbles.js';   // a file name that keeps its ending when it is cut
+import { createKindTile } from './file-tile.js';   // the sign for the kind of a file
 
 export const SHARED_KINDS = ['media', 'file', 'link'];
-/* ★ #1195 (Damir picked "cap 9 now, shell only"): 9 per kind in place (3 grid rows), more → "Show all N" (the full grid).
-   A faster chat-info open on every platform (fewer tiles to lay out and decode; the desktop close re-lays the pane on
-   every column tick, #1194). C# still makes up to SharedItems.ThumbMaxCount (60) previews, so the full grid looks as
-   before. Superseded: G-6 60 in place (20 rows). */
+/* Few at first, so that the details open quickly; "Show all" has the rest. */
 export const SHARED_INLINE_MAX = 9;
 export const SHARED_LONG_PRESS_MS = 500;
 
-/* ★ G-6: long press = the item menu. A TOUCH (or pen) held still for SHARED_LONG_PRESS_MS (a move of 10 px or a lift
-   cancels it — a scroll is never a press), or the context-menu event (a right click, Shift+F10, a pen's barrel button,
-   and the platform's own long press). The click that follows a menu is swallowed, so the menu never also opens the
-   item. (#46 r1 B1) Whichever path runs first wins — Android and Windows touch send contextmenu for the SAME hold
-   (the message-menu.js audit-r3 guard). (#46 r1 B5) A held MOUSE button opens nothing (#265: right click is the desktop
-   path). (#46 r1 B8 → r2 R2-M1) The swallow is reset by the NEXT gesture start — a pointerdown or a keydown — never by
-   a timer: a platform contextmenu can arrive seconds after the timer (Android "Touch & hold delay: Long", Windows touch
-   sends it on release), and a timed lapse re-opened the double menu (the chats-row-menu.js grammar). */
+/* The menu of an item: a finger or a pen that rests for SHARED_LONG_PRESS_MS, or the contextmenu event (right click,
+ * Shift+F10, the long press of the system). Android and Windows send both for the same press, so the first one
+ * counts. The click after it is swallowed. A held mouse button opens nothing.
+ * That swallowing ends at the next pointerdown or key and never by a timer: the event of the system can come seconds
+ * later. */
 function attachSharedLongPress(el, item, onMenu) {
   if (!onMenu) return;
   let timer = 0; let x = 0; let y = 0; let fired = false;
-  const press = attachTouchPressGuard(el);   // ★ #1174: a touch press that became a scroll voids its contextmenu
+  const press = attachTouchPressGuard(el);   // a press that became a scroll opens no menu
   const cancel = () => { clearTimeout(timer); timer = 0; };
   const fire = () => { fired = true; onMenu(item, el); };
-  el.addEventListener('keydown', () => { fired = false; });   // a keyboard activation is never swallowed
+  el.addEventListener('keydown', () => { fired = false; });   // a key is never swallowed
   el.addEventListener('pointerdown', (e) => {
-    fired = false;   // (#46 r3 R3-M1) FIRST: a right click / pen barrel press is a new gesture too (message-menu.js:210)
+    fired = false;   // first: a right click starts anew too
     if (e.button !== 0) return;
     cancel();
-    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;   // B5: a mouse never long-presses
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;   // a mouse opens it with the right button
     x = e.clientX; y = e.clientY;
     timer = setTimeout(() => {
       timer = 0;
-      if (!el.isConnected || press.voids()) return;   // ★ #1174 (#46 r1, F2): a re-rendered (detached) tile or a scrolled press opens nothing
+      if (!el.isConnected || press.voids()) return;   // the item was drawn again, or the press became a scroll
       if (!fired) fire();
     }, SHARED_LONG_PRESS_MS);
   });
@@ -69,14 +50,14 @@ function attachSharedLongPress(el, item, onMenu) {
   el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     cancel();
-    if (press.voids()) return;   // ★ #1174: Android's own long-press over a press that moved / scrolled
-    if (fired) return;   // B1: the timer already opened the menu for this hold
+    if (press.voids()) return;   // the press moved or scrolled
+    if (fired) return;   // the timer has opened it already
     fire();
   });
   el.addEventListener('click', (e) => { if (fired) { fired = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 }
 
-/** The C# wire form ([id, n, kind, label, size, ts, local, thumb] rows) → items; anything malformed is dropped. */
+/** What C# sends ([id, n, kind, label, size, ts, local, thumb, received] for each) → items; a broken one is left out. */
 export function parseSharedItems(json) {
   let rows = null;
   try { rows = JSON.parse(String(json)); } catch (e) { rows = null; }
@@ -90,23 +71,19 @@ export function parseSharedItems(json) {
       id, n: Number(n) || 0, kind, label: String(label || ''), size: Number(size) || 0, ts: Number(ts) || 0,
       local: local === 1 || local === true,
       thumb: typeof thumb === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,/.test(thumb) ? thumb : null,
-      received: received === 1 || received === true,   // ★ #1166 V-3 (#1154): field 9, absent on an older exe → false
+      received: received === 1 || received === true,   // an older app does not send it: false
     });
   }
   return out;
 }
 
-/** "github.com", "example.com" … — the host of a link as typed (scheme-less links get https:// to parse). '' when
- *  it does not parse. Userinfo is never part of it (the #235 spoof). */
+/** The host of a link, '' when it cannot be read. Never a name before an "@" in it: that can look like a host. */
 export function sharedLinkHost(label) {
   try {
     const u = new URL(/^https?:\/\//i.test(label) ? label : 'https://' + label);
     return u.hostname || '';
   } catch (e) { return ''; }
 }
-
-/* ★ S11 F4 (#1263): formatFileSize moved to timestamp.js (the CSS-less locale-format module, beside docLocale) — the chat
-   shell takes it for the album size line and must not pull this family's stylesheet for a pure formatter (W-h gate). */
 
 function sharedShortDate(ts) {
   const d = new Date(Number(ts) * 1000);
@@ -137,17 +114,14 @@ function sharedMediaTile(item, strings, onOpen, onMenu) {
     b.append(icon('photo', { size: 24 }));
     b.dataset.glyph = '';
   }
-  /* ★ #1166 V-3 (#1144): a LOCAL image opens the in-app viewer (the shell's tap rule), so its name says Open; one not on
-     this device still jumps to the chat. */
+  /* A picture on this device opens; one that is not leads to its place in the chat. */
   b.setAttribute('aria-label', (item.local ? (strings.sharedOpen || 'Open') : (strings.sharedShowInChat || 'Show in chat')) + ': ' + item.label);
   b.addEventListener('click', () => onOpen && onOpen(item));
   attachSharedLongPress(b, item, onMenu);
   return b;
 }
 
-/* ★ S20G Q-1: a Files row in the Downloads look — the kind tile, the name (semibold 15.5, the extension kept on a cut —
-   #1005) over the meta (13.5: size · date · "Not on this device"). The row's own behaviour (tap, long-press menu, aria
-   name) is unchanged. */
+/* A file: the sign of its kind, its name with the ending, and below it the size, the date and "Not on this device". */
 function sharedFileRow(item, strings, onOpen, onMenu) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -157,7 +131,7 @@ function sharedFileRow(item, strings, onOpen, onMenu) {
   txt.className = 'c-shared__row-text';
   const t = document.createElement('span');
   t.className = 'c-shared__row-title c-file-name';
-  fillFileName(t, item.label);           // UNTRUSTED — textContent only
+  fillFileName(t, item.label);           // from another person: textContent only
   const sub = document.createElement('span');
   sub.className = 'c-shared__row-sub c-file-meta';
   sub.textContent = [formatFileSize(item.size), sharedShortDate(item.ts), item.local ? '' : (strings.sharedNotOnDevice || 'Not on this device')]
@@ -206,11 +180,7 @@ export function sharedByKind(items) {
   return by;
 }
 
-/** The chat-info section (null when nothing was shared). ★ G-6 (#1119, render 1 of three — Telegram's shared media in
- *  our tokens): a chip row of the NON-EMPTY kinds ("Media 9 · Files 4 · Links 2") that switches the panel in place;
- *  media = an edge-to-edge 3-column grid, files / links = the rows in one card. Up to SHARED_INLINE_MAX of a kind in
- *  place; more → "Show all N" (onAll(kind), the list cover). chat-info.js places it LAST, so the screen scrolls into it
- *  (#1117 (1)). The #1110 cards (one per kind, "See all" beside the label) are retired. */
+/** The part in the details, null when nothing was shared. Only the kinds that have something get a chip. */
 export function createSharedSection({ items = [], strings = getStrings(), onOpen, onAll, onMenu, tab = '', onTab } = {}) {
   const by = sharedByKind(items);
   const kinds = SHARED_KINDS.filter((k) => by[k].length);
@@ -232,11 +202,11 @@ export function createSharedSection({ items = [], strings = getStrings(), onOpen
     sec.dataset.kind = kind;
     for (const k of kinds) {
       setChipSelected(chipFor[k], k === kind);
-      chipFor[k].removeAttribute('aria-pressed');   // (#46 r1 B7) a tab is aria-selected, never a pressed toggle
+      chipFor[k].removeAttribute('aria-pressed');   // a tab is selected, not pressed
       chipFor[k].setAttribute('aria-selected', k === kind ? 'true' : 'false');
       chipFor[k].tabIndex = k === kind ? 0 : -1;
     }
-    if (onTab && userPick) onTab(kind);   // (#46 r1 B2) the host keeps the USER's pick across a rebuild (r2 R2-n3: never a fallback)
+    if (onTab && userPick) onTab(kind);   // what the USER chose, so that the page can keep it
     const list = by[kind];
     const parts = [];
     const bodyEl = sharedItemsBody(kind, list.slice(0, SHARED_INLINE_MAX), strings, onOpen, onMenu);
@@ -257,7 +227,7 @@ export function createSharedSection({ items = [], strings = getStrings(), onOpen
     }
     panel.replaceChildren(...parts);
     panel.setAttribute('aria-label', sharedKindTitle(kind, strings));
-    if (userPick) { try { p1Shown('chatinfo-tab'); } catch (e) {} }   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+    if (userPick) { try { p1Shown('chatinfo-tab'); } catch (e) {} }   // temporary, goes out with the other [P1] log lines
   };
   for (const k of kinds) {
     const c = createChip({ label: sharedKindTitle(k, strings) + ' ' + by[k].length, size: 'large', strings, onClick: () => show(k, true) });
@@ -281,13 +251,9 @@ export function createSharedSection({ items = [], strings = getStrings(), onOpen
   return sec;
 }
 
-/** ★ G-6 (#1119/#1120): the long-press menu of one shared item — a sheet titled with the item. Open (what a tap does) ·
- *  Show in chat · Copy link (links only); "Open" only for a link or a local file (#46 r1 B4) — ★ #1166 V-3: and a local
- *  image (its tap is the viewer now, not the jump). ★ #1166 V-3 (#1154, Damir): "Show in Downloads" and "Delete from this
- *  device" (destructive, last) for a RECEIVED media / file item with a local copy only — a sent file is the user's own
- *  original and is never offered (C# refuses it too). onAction('open' | 'show' | 'downloads' | 'copy' | 'delete', item).
- *  Share / Save and Delete message are NOT here: each needs a new verb, built after the BE answer (#1118, #1120) — no
- *  dead rows (#256). */
+/** The menu of one item: Open, Show in chat, Copy link (links only). "Show in Downloads" and "Delete from this
+ * device" only for what was RECEIVED and is on this device: a sent file is the user's own, and C# refuses it too.
+ * onAction('open' | 'show' | 'downloads' | 'copy' | 'delete', item). */
 export function openSharedItemMenu({ item, host, strings = getStrings(), onAction } = {}) {
   if (!item) return null;
   const content = document.createElement('div');
@@ -300,30 +266,29 @@ export function openSharedItemMenu({ item, host, strings = getStrings(), onActio
     b.type = 'button';
     b.className = 'c-msgmenu__item';
     b.dataset.action = action;
-    if (destructive) b.dataset.destructive = '';   // ★ #1166 V-3: the message-menu error ink (§5b)
+    if (destructive) b.dataset.destructive = '';   // the colour of something that destroys
     b.append(icon(glyph, { size: 20 }), document.createTextNode(label));
     b.addEventListener('click', () => { closeSheet(sheet); if (onAction) onAction(action, item); });
     list.append(b);
   };
-  /* (#46 r1 B4) "Open" only where it is NOT the jump: a link (asks first, then the browser) and a file with a local copy
-     (the system opens it). For media and a file not on this device the tap already IS "Show in chat" — one row, one action. */
+  /* "Open" only where it is not the same as "Show in chat": for a link and for what is on this device. */
   if (item.kind === 'link' || ((item.kind === 'file' || item.kind === 'media') && item.local)) {
     add(item.kind === 'link' ? 'external-link' : item.kind === 'media' ? 'photo' : 'file-isr',
       item.kind === 'link' ? (strings.openLink || 'Open') : (strings.sharedOpen || 'Open'), 'open');
   }
   add('message', strings.sharedShowInChat || 'Show in chat', 'show');
-  const receivedLocal = (item.kind === 'media' || item.kind === 'file') && item.local && item.received;   // ★ #1166 V-3 (#1154)
+  const receivedLocal = (item.kind === 'media' || item.kind === 'file') && item.local && item.received;
   if (receivedLocal) add('download', strings.sharedShowInDownloads || 'Show in Downloads', 'downloads');
   if (item.kind === 'link') add('copy', strings.copyLink || 'Copy link', 'copy');
   if (receivedLocal) add('trash', strings.sharedDeleteLocal || 'Delete from this device', 'delete', true);
   content.append(list);
   const title = item.kind === 'link' ? (sharedLinkHost(item.label) || item.label) : item.label;
-  sheet = createSheet({ title, content, host, strings, blurDismiss: true });   // ★ S8 (#1235)
+  sheet = createSheet({ title, content, host, strings, blurDismiss: true });   // a click in another pane of the desktop closes it
   openSheet(sheet);
   return sheet;
 }
 
-/** "See all": a topbar (Back + title), the kind tabs (only the non-empty ones), the full list of the chosen kind. */
+/** "Show all": a bar with Back, a tab for each kind, the whole list. */
 export function createSharedList({ items = [], tab = 'media', strings = getStrings(), onOpen, onBack, onMenu } = {}) {
   const by = sharedByKind(items);
   const kinds = SHARED_KINDS.filter((k) => by[k].length);
@@ -336,19 +301,19 @@ export function createSharedList({ items = [], tab = 'media', strings = getStrin
   tabs.setAttribute('role', 'tablist');
   const panel = document.createElement('div');
   panel.className = 'c-shared-list__panel';
-  panel.id = 'c-shared-panel-' + Math.random().toString(36).slice(2, 8);   // (#46 r1 B5) the tabs point at it
+  panel.id = 'c-shared-panel-' + Math.random().toString(36).slice(2, 8);   // the tabs name it
   if (kinds.length > 1) panel.setAttribute('role', 'tabpanel');
   const buttons = {};
-  const show = (kind, user = false) => {   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: `user` marks a pick (the build-time show is not one)
+  const show = (kind, user = false) => {   // `user` = a choice of the user and not the first drawing
     current = kind;
     for (const k of kinds) {
       buttons[k].setAttribute('aria-selected', k === kind ? 'true' : 'false');
       buttons[k].tabIndex = k === kind ? 0 : -1;
     }
     panel.replaceChildren(sharedItemsBody(kind, by[kind], strings, onOpen, onMenu));
-    if (kinds.length > 1) panel.setAttribute('aria-label', sharedKindTitle(kind, strings));   // (#46 r2 R2-12) a name only on the tabpanel role
+    if (kinds.length > 1) panel.setAttribute('aria-label', sharedKindTitle(kind, strings));   // a name only for a tabpanel
     el.dataset.tab = kind;
-    if (user) { try { p1Shown('shared-tab'); } catch (e) {} }   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+    if (user) { try { p1Shown('shared-tab'); } catch (e) {} }   // temporary, goes out with the other [P1] log lines
   };
   for (const k of kinds) {
     const b = document.createElement('button');

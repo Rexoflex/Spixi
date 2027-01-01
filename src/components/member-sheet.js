@@ -1,33 +1,16 @@
-/**
- * c-member — group member identity sheet (#99, Damir-approved round 8).
- * Opened by tapping a sender label or its avatar in group/bot chats: the
- * nickname is user-set and spoofable — the ADDRESS is the truth, so it shows
- * FULL and copyable, plus the contact-request path (normal/bot groups).
- * BLIND groups render the hidden-identity state instead (no address, no
- * request) — bridge must flag blindness per chat (BE question, #99).
- *
- * openMemberSheet({ host, member: { name, address, avatar }, blind = false,
- *                   relation = 'none' | 'pending' | 'contact',  // shell knows
- *                   onRequest,        // 'none' → "Send contact request"
- *                   onMessage,        // 'contact' → "Message" (open 1:1)
- *                   onPay, onRequestPayment, // 'contact' ONLY (round 10):
- *                                     // payment affordances stay behind the
- *                                     // contact relationship — pointing money
- *                                     // UI at unverified strangers = scam bait
- *                   onViewContact,    // 'contact': identity block tappable →
- *                                     // full contact page (shell nav)
- *                   strings }) → sheet
- * relation states (Damir sanity check): none → request button · pending →
- * "Request sent" badge (no button) · contact → "In your contacts" badge +
- * Message + Pay|Request row + tappable identity.
- */
+/** Who is this member of a group? Opened by a tap on a name or a photo. A nickname can be chosen freely, so the whole
+ * ADDRESS stands there too, to be copied. In a blind group neither is known, and there is no request.
+ * openMemberSheet({ host, member: { name, address, avatar }, blind, relation, onRequest, onMessage, onPay,
+ * onRequestPayment, onViewContact, actions, strings }). relation: 'none' → a button for a contact request; 'pending'
+ * (sent) or 'pending-in' (received) → only a word; 'contact' → Message, Pay, Request and the way to the details. IXI
+ * only for a contact: never beside a stranger. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton } from './button.js';
 import { createBadge } from './badge.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
-import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
+import { copyText } from './clipboard.js';
 
 export function openMemberSheet({
   host,
@@ -39,9 +22,8 @@ export function openMemberSheet({
   onPay,
   onRequestPayment,
   onViewContact,
-  actions = [],     // #141 chat-info: capability-injected rows (admin kick/ban) —
-                    // [{ label, glyph, destructive, onClick }]; the CALLER owns
-                    // any confirm flow, the sheet just closes itself first
+  actions = [],     // more lines, such as "Remove from group": [{ label, glyph, destructive, onClick }]
+                    // the caller asks the user; the sheet closes first
   strings = getStrings(),
 } = {}) {
   const content = document.createElement('div');
@@ -61,13 +43,7 @@ export function openMemberSheet({
       'Members of a blind group can’t be viewed or added to contacts.';
     content.append(med, t, sub);
   } else {
-    // identity block — for CONTACTS it's a button → full contact page
-    // (round 10; the page itself lands with the contacts shell)
-    /* ★★ #839 / AND-42 — `onViewContact` was passed by NOBODY until now, so this was
-       false for every contact in every room since the prop was written: declared at :40,
-       read here, invoked below, and never supplied. Damir, walk V1b: "no bvutton to view
-       profile,... but rest is pass" — V1 (the control) passed, so the relation mechanism
-       works and a contact simply had nowhere to go. */
+    // For a contact the name is a button to the details.
     const canView = relation === 'contact' && !!onViewContact;
     const goToProfile = () => { closeSheet(sheet); onViewContact(member); };
     const id = document.createElement(canView ? 'button' : 'div');
@@ -81,15 +57,13 @@ export function openMemberSheet({
     }));
     const nameRow = document.createElement('span');
     nameRow.className = 'c-member__name';
-    /* The title is a name (realNick), else the short address. The address field below keeps the full address: a nickname can be
-       chosen freely, the address is the truth. */
+    /* A name, else the short address. The field below has the whole one. */
     const nameText = document.createElement('span');
-    nameText.className = 'c-member__name-text';      // a nickname comes with no limit: two lines
+    nameText.className = 'c-member__name-text';      // a nickname can be very long: two lines
     nameText.textContent = realNick(member.name, member.address)
       || (member.address ? truncateAddressMiddle(member.address, 9, 6) : (member.name || ''));
     nameRow.append(nameText);
-    // #249 loop C-1: mirror the member-row Owner/Admin badge in the sheet's
-    // identity block (row and sheet must not disagree about who owns the group).
+    // the same "Owner" or "Admin" as in the row of the member
     if (member.owner || member.admin) {
       const roleBadge = createBadge({
         type: 'info', weight: 'tonal',
@@ -101,7 +75,7 @@ export function openMemberSheet({
     if (canView) {
       const chev = icon('chevron-right', { size: 18 });
       chev.classList.add('c-member__chevron');
-      nameRow.append(chev); // affordance: identity leads somewhere
+      nameRow.append(chev); // it leads somewhere
     }
     id.append(nameRow);
     content.append(id);
@@ -121,10 +95,10 @@ export function openMemberSheet({
       copy.setAttribute('aria-label', strings.copyAddress || 'Copy address');
       copy.append(icon('copy', { size: 18 }));
       copy.addEventListener('click', () => copyText(member.address).then((copied) => {
-        if (!copied) return;   // ★ #993: the ✓ only for a copy that happened (it showed for a no-op on iPhone/Mac)
+        if (!copied) return;   // the tick only when it was really copied
         copy.textContent = '';
-        copy.append(icon('check', { size: 18 })); // brief confirmation morph
-        copy.setAttribute('aria-label', strings.copied || 'Copied'); // SRs hear the confirm too (freeze audit)
+        copy.append(icon('check', { size: 18 })); // for a moment
+        copy.setAttribute('aria-label', strings.copied || 'Copied'); // a screen reader hears it too
         setTimeout(() => {
           copy.textContent = '';
           copy.append(icon('copy', { size: 18 }));
@@ -135,8 +109,7 @@ export function openMemberSheet({
       content.append(label, addrRow);
     }
 
-    // relation-aware footer (Damir sanity check): never offer a request to
-    // someone who's already a contact or already asked
+    // No request to somebody who is a contact or was asked already.
     if (relation === 'contact') {
       const badge = createBadge({
         type: 'success', weight: 'tonal',
@@ -155,17 +128,11 @@ export function openMemberSheet({
         msg.classList.add('c-member__request');
         content.append(msg);
       }
-      /* ★ #839 SECOND HALF — THE HANDLER ALONE WOULD REPRODUCE THE REPORT. Wiring the
-         prop lights up the identity block and its chevron, and that is what Damir had
-         already looked at and not found: he asked for a BUTTON, which is what every other
-         action in this sheet is. So the destination gets one, in the sheet's own grammar
-         (outline 44, full width, below the fill primary). The identity block keeps its
-         click and its chevron — the same destination reached two ways is normal for a
-         header that leads somewhere; a destination with no visible control is not. */
+      /* The same way as a button: not everybody finds that the name can be tapped. */
       if (canView) {
         const view = createButton({
           label: strings.viewProfile || 'View profile',
-          type: 'text', size: 44,   // ★ S17 (Damir 20:42): a sheet's secondary buttons are text buttons — no outline
+          type: 'text', size: 44,
           icon: icon('user-circle', { size: 18 }),
           onClick: goToProfile,
         });
@@ -173,26 +140,24 @@ export function openMemberSheet({
         view.classList.add('c-member__view');
         content.append(view);
       }
-      // payment pair — CONTACTS ONLY (round 10 guard rail)
+      // only for a contact
       if (onPay || onRequestPayment) {
         const payRow = document.createElement('div');
         payRow.className = 'c-member__payrow';
         if (onPay) payRow.append(createButton({
-          label: strings.sendPayment || 'Pay', type: 'text', size: 44,   // ★ S17 (Damir 20:42): a sheet's secondary buttons are text buttons — no outline
+          label: strings.sendPayment || 'Pay', type: 'text', size: 44,
           icon: icon('arrow-up-right', { size: 18 }),
           onClick: () => { closeSheet(sheet); onPay(member); },
         }));
         if (onRequestPayment) payRow.append(createButton({
-          label: strings.requestPayment || 'Request', type: 'text', size: 44,   // ★ S17 (Damir 20:42): a sheet's secondary buttons are text buttons — no outline
+          label: strings.requestPayment || 'Request', type: 'text', size: 44,
           icon: icon('arrow-down-left', { size: 18 }),
           onClick: () => { closeSheet(sheet); onRequestPayment(member); },
         }));
         content.append(payRow);
       }
     } else if (relation === 'pending' || relation === 'pending-in') {
-      // R2 (#371, the #366 copy follow-up): an INCOMING pending request reads
-      // "Request received" — "Request sent" was a lie for a member who asked US.
-      // Same safety shape either way: badge only, no button, no money.
+      // "Request received" when the member has asked us.
       const badge = createBadge({
         type: 'info', weight: 'tonal',
         label: relation === 'pending-in'
@@ -208,7 +173,7 @@ export function openMemberSheet({
         type: 'fill', size: 44,
         icon: icon('heart-handshake', { size: 18 }),
         onClick: (e) => {
-          // state-changing → latch (r2 guard family); shell/bridge confirms
+          // one tap only
           if (e.currentTarget.dataset.acted !== undefined) return;
           e.currentTarget.dataset.acted = '';
           e.currentTarget.disabled = true;
@@ -222,18 +187,16 @@ export function openMemberSheet({
     }
   }
 
-  // capability-injected actions (#141) — rendered LAST in both branches
-  // (an admin can still act on a blind-group member; the model has the
-  // address even when the UI hides it). Sheet closes BEFORE the callback so
-  // a caller's confirm modal never stacks under the sheet scrim.
+  // The lines of the caller come last, in a blind group too. The sheet closes BEFORE the callback, so that a question
+  // does not open below it.
   if (actions.length) {
     const actRow = document.createElement('div');
     actRow.className = 'c-member__actions';
-    let acted = false;   // one latch across the row (#141 audit m8): a double-
-                         // click must not fire two actions once the sheet closes
+    let acted = false;   // one of them only:
+                         // a double click must not do two things
     for (const a of actions) {
       actRow.append(createButton({
-        label: a.label, type: 'text', size: 44,   // ★ S17 (Damir 20:42): a sheet's secondary buttons are text buttons — no outline
+        label: a.label, type: 'text', size: 44,
         intent: a.destructive ? 'destructive' : 'default',
         icon: a.glyph ? icon(a.glyph, { size: 18 }) : null,
         onClick: () => {
@@ -249,8 +212,8 @@ export function openMemberSheet({
 
   const sheet = createSheet({
     content, host, strings,
-    title: '', // content carries the identity — a title would duplicate the name
-    blurDismiss: true,   // ★ S8 (#1235)
+    title: '', // the content has the name
+    blurDismiss: true,   // a click in another pane of the desktop closes it
   });
   sheet.setAttribute('aria-label', strings.memberDetails || 'Member details');
   openSheet(sheet);

@@ -1,41 +1,20 @@
-/**
- * c-tipsheet — the "#26-lite" amount sheet: chat TIPPING and chat REQUESTS
- * (docs/tipping-spec.md, #136/#138/#139).
- *
- * One machinery, two kinds — both are "small in-context money asks" where the
- * sheet IS the review (recipient avatar+name + amount on the same surface as the
- * single latched confirm whose label carries the amount):
- *   openTipSheet({ …, onTip })         — "Tip {name}" / "Tip {a} IXI"; balance guard ON
- *     (you can't tip what you don't have) in INTEGER 1e-8 units (tip-audit M2).
- *   openRequestSheet({ …, onRequest }) — "Request from {name}" / "Request {a} IXI";
- *     NO balance guard (it's the payer's money) — chat attach → Request (#139,
- *     Damir: sheet over the QR-centric receive screen when the counterparty is known).
- *
- * Presets 1/5/10 IXI (c-chip toggles, aria-pressed) + Custom → decimal input on the
- * shared wallet-send sanitize rules; payload amount is CANONICAL (shared
- * canonicalAmount). The custom slot is GHOSTED not hidden (Damir round 2): space
- * reserved from the start, the sheet never grows under the finger.
- *
- * Dismissal: light dismiss ALLOWED pre-confirm; IN FLIGHT = LOCKED for real
- * (tip-audit C1: live overlay opts — Esc, scrim, back all hold); onDismiss bumps
- * the attempt counter (M1); controls freeze + sync() stands down in flight (M3);
- * ctrl one-shot per attempt (m1); failure alert separate from the guard (m4).
- *
- * Bridge: tip → legacy `ixian:contextAction:tip:MSGID:AMOUNT`; request → the
- * legacy `ixian:sendrequest` family (request = a chat message). §9 asks in spec §4.
- */
+/** The small sheet with an amount in a chat: openTipSheet({ …, onTip }) gives a tip for a message, openRequestSheet({
+ * …, onRequest }) asks the other person for IXI. Who, how much and the one button stand on the same sheet; the
+ * button says the amount.
+ * A tip is checked against the balance, a request is not: it is the other person's money. While the amount is on its
+ * way nothing closes the sheet and nothing in it can be changed. The page sends
+ * ixian:contextAction:tip:<message>:<amount> or the command for a request. */
 import { getStrings } from './strings-runtime.js';
-import { attachAmountKeyboardDismiss } from './amount-keyboard.js';   // ★ #609: the amount field's only way out on iOS
-import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';   // ★ #569: the #211 truncation canon, enforced HERE
+import { attachAmountKeyboardDismiss } from './amount-keyboard.js';   // on iOS this is the only way to close the keypad
+import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createChip, setChipSelected } from './chip.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 import { setOverlayOpts } from './overlay.js';
-import { sanitizeAmount, toUnits, canonicalAmount, ungroupAmountInput, amountInputToCanonical, attachAmountPreEdit, groupAmountDisplay, amountCaretAfterFormat } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
+import { sanitizeAmount, toUnits, canonicalAmount, ungroupAmountInput, amountInputToCanonical, attachAmountPreEdit, groupAmountDisplay, amountCaretAfterFormat } from './money.js';
 
-/** ★ #569 — the payee name as it may be SHOWN: a real nickname, else the address
- *  in the #211 truncated form. Never the raw base58, and never an empty name when
- *  an address exists ("Request from " with nothing after it was the other half). */
+/** The name of the person who gets the IXI: the nickname, else the address with its middle left out. Never the whole
+ * address and never nothing. */
 function payeeDisplayName({ name = '', address = '' } = {}) {
   const a = String(address == null ? '' : address).trim();
   return realNick(name, a).trim() || (a ? truncateAddressMiddle(a) : String(name == null ? '' : name).trim());
@@ -68,53 +47,25 @@ function openAmountSheet({
   const state = { amount: '', sending: false, attempt: 0 };
   const balU = balance != null ? toUnits(balance) : null;
 
-  /* head — recipient VISIBLE at the confirm moment (#26-lite) */
+  /* who it goes to, seen while the user confirms */
   const head = document.createElement('div');
   head.className = 'c-tipsheet__head';
-  // #342 (Damir F5 item (d)): the recipient's photo at the confirm moment.
-  // Option: recipient.avatar — an image source, or null for the gradient. This head
-  // is the one place the user checks WHO is about to be paid, so a gradient where every
-  // other surface shows a face is the worst place to drop it. The caller now supplies
-  // `avatar`; `|| null` keeps the gradient for a contact with no stored photo.
-  /* ⚠ review NIT: the AVATAR is a #211 survivor too. initials() takes any leading
-   * letter, so C#'s address echo produced a one-letter disc instead of the person
-   * glyph. The resolver decides the name once, for both the disc and the title. */
+  // The photo too, when the page has one: this is the place where the user checks WHO it is.
+  /* One name for the letters in the picture and for the title: C# can send the address as the name of a contact
+   * without one. */
   const payeeName = payeeDisplayName(recipient);
   head.append(createAvatar({ name: recipient.name, address: recipient.address, src: recipient.avatar || null, size: 40 }));
   const htext = document.createElement('div');
   htext.className = 'c-tipsheet__headtext';
-  /* ★ #569 (Damir screenshot, desktop): the header rendered the RAW 65-character
-   * base58 when the sender has no nickname, and the unbroken string forced the
-   * sheet's horizontal scrollbar.
-   *
-   * Mechanism: C#'s resolveNick ECHOES the address into the nickname for a nameless
-   * contact, so `identity.name` IS the address. chat.html guards that echo on the
-   * group rung (#370 B-6) but the 1:1 rung passes `identity.name` straight through.
-   *
-   * ⚠ The guard belongs HERE, not at that one caller. This sheet is the payment
-   * confirm moment, every entry point reaches this line, and #211 is a canon with no
-   * survivors — a caller added later must not be able to reintroduce the leak. */
+  /* The name is made safe HERE and not by each page, so that a whole address never stands in the title. */
   const title = document.createElement('h2');
   title.className = 'c-tipsheet__title';
-  /* ★★ #589 (round-2 review) — DAMIR'S RULE IS ABOUT THE NAME, AND MY FIRST CUT APPLIED
-   * IT TO THE WHOLE SENTENCE. The title is a template, and the name is NOT always last:
-   *   de-de  "{name} Trinkgeld geben"      ru-ru  "Чаевые {name}"
-   *   sl-si  "Napitnina za {name}"         fr-fr  "Donner un pourboire à {name}"
-   * With `nowrap` + ellipsis on the sentence, German ate the VERB — a money confirm
-   * sheet reading "SuperLongNickname…" with no indication of what the action is.
-   *
-   * The name gets its own inline span and the ellipsis rides THAT; the sentence around
-   * it wraps freely. So a long nick truncates at its end, the action always survives,
-   * and the anti-sideways-scroll guarantee holds because the span cannot exceed its
-   * line box. Built by splitting on the placeholder so every locale's word order is
-   * honoured wherever it puts {name}. */
+  /* The name has an element of its own, and only that is cut when it is too long: the words around it must stay
+   * whole, because they say what happens. In some languages the name does not stand last, so the sentence is split
+   * at {name}. */
   {
     const parts = copy.title.split('{name}');
-    /* ★★ #610 round 2: the ACTION gets an element of its own, not a bare text node.
-     * A weight step alone is a subtle difference on San Francisco, and the complaint was
-     * that "Testan…oo  Trinkgeld geben" read as ONE string with the verb repeated after
-     * the name. Name and action are two things; they now look like two things — the name
-     * in the title's own ink and weight, the action a step back in both. */
+    /* The action has its own element and a lighter look, so that it does not read as a part of the name. */
     const verb = (txt) => {
       const v = document.createElement('span');
       v.className = 'c-tipsheet__titleverb';
@@ -125,11 +76,7 @@ function openAmountSheet({
     const nameEl = document.createElement('span');
     nameEl.className = 'c-tipsheet__payee';
     nameEl.textContent = payeeName;
-    /* the recovery path for a truncated name — this is the payment confirm moment, and
-       two contacts differing only past the cut would otherwise render identically.
-       ⚠ Desktop-only by nature (a title tooltip does not exist on touch); the wrapping
-       sentence is what keeps the phone case readable. Screen readers are unaffected
-       either way — the full name is in textContent. */
+    /* A name that is cut can be read whole with the mouse. */
     nameEl.title = payeeName;
     title.append(nameEl);
     for (let i = 1; i < parts.length; i++) {
@@ -141,13 +88,13 @@ function openAmountSheet({
   if (message.excerpt) {
     const ex = document.createElement('p');
     ex.className = 'c-tipsheet__excerpt';
-    ex.textContent = message.excerpt;                      // which message this lands on
+    ex.textContent = message.excerpt;                      // the message that the tip is for
     htext.append(ex);
   }
   head.append(htext);
   content.append(head);
 
-  /* presets + Custom (c-chip toggles, aria-pressed carries state) */
+  /* fixed amounts and "Custom"; aria-pressed says which one is on */
   const chipRow = document.createElement('div');
   chipRow.className = 'c-tipsheet__chips';
   chipRow.setAttribute('role', 'group');
@@ -158,10 +105,10 @@ function openAmountSheet({
     const chip = createChip({
       label: p + ' IXI',
       onClick: (e) => {
-        if (state.sending) return;                         // frozen in flight (tip-audit M3)
+        if (state.sending) return;                         // on its way: nothing changes
         selectChip(e.currentTarget);
-        customRow.dataset.ghost = '';                      // back to reserved slot — sheet height constant
-        customInput.value = '';                            // preset supersedes → stale custom cleared (m3)
+        customRow.dataset.ghost = '';                      // hidden, but its place stays, so the sheet keeps its height
+        customInput.value = '';                            // a fixed amount replaces it
         state.amount = String(p);
         sync();
       },
@@ -175,8 +122,8 @@ function openAmountSheet({
     onClick: (e) => {
       if (state.sending) return;
       selectChip(e.currentTarget);
-      delete customRow.dataset.ghost;                      // slot was always there — just becomes visible
-      state.amount = sanitizeAmount(ungroupAmountInput(customInput.value));   // ★ I-6 (#360): SETTLED read — the field holds a display form, not a mid-edit
+      delete customRow.dataset.ghost;                      // its place was there already
+      state.amount = sanitizeAmount(ungroupAmountInput(customInput.value));   // a complete text, not one in the middle of typing
       sync();
       customInput.focus();
     },
@@ -186,7 +133,7 @@ function openAmountSheet({
   chipRow.append(customChip);
   content.append(chipRow);
 
-  /* custom amount — GHOSTED slot (Damir round 2): reserved space, no reflow */
+  /* The field for another amount; its place is kept while it is hidden. */
   const customRow = document.createElement('div');
   customRow.className = 'c-tipsheet__customrow';
   customRow.dataset.ghost = '';
@@ -196,52 +143,25 @@ function openAmountSheet({
   customInput.inputMode = 'decimal';
   customInput.placeholder = '0';
   customInput.setAttribute('aria-label', strings.tipAmount || 'Amount');
-  /* ★★ V-1: the pre-edit snapshot. A select-all-and-paste is the one edit
-     whose separators are NOT ours, and only the REPLACED RANGE says so. */
+  /* What the field was before an edit: it tells whether a pasted text replaced everything (money.js). */
   const readPreEdit = attachAmountPreEdit(customInput);
   customInput.addEventListener('input', (e) => {
     if (state.sending) return;
-    // ★ I-6 (#360): locale-grouped display in the field; canonical in state —
-    // the money-safety surface Damir named first ("easy to know how much we
-    // are sending"). Wire layer (#77) untouched. Loop r1 CRITICAL-1: per-edit
-    // inverse for typing/deletion; settled heuristic only for paste/synthetic.
+    // The field shows separators, the state holds the plain amount.
     const disp = customInput.value;
     const caret = customInput.selectionStart;
-    const v = sanitizeAmount(amountInputToCanonical(disp, caret, e, undefined, !!state.amount, readPreEdit()));   // ★★ V-1: the REPLACED RANGE routes (r2 MAJOR-1 still holds for a partial edit)
+    const v = sanitizeAmount(amountInputToCanonical(disp, caret, e, undefined, !!state.amount, readPreEdit()));   // the part that was replaced decides how the text is read
     const shown = groupAmountDisplay(v);
     if (shown !== disp) {
       customInput.value = shown;
       const c = amountCaretAfterFormat(disp, caret, shown);
-      try { customInput.setSelectionRange(c, c); } catch (e) { /* unfocused/unsupported */ }
+      try { customInput.setSelectionRange(c, c); } catch (e) { /* not focused */ }
     }
     state.amount = v;
     sync();
   });
-  /* ★★ #620 (Damir, device 2026-08-28) — ENTER MUST NEVER SPEND. A MONEY DEFECT, MINE.
-   *
-   * His report: "when I want to tip and select custom, then enter the amount and tap
-   * DONE on the keyboard to hide the keyboard, IT AUTO CONFIRMS THE TIP."
-   *
-   * There was an `Enter -> confirm.click()` here, and #609 then attached the shared
-   * keyboard dismissal to the same field — which sets `enterkeyhint="done"`. So the one
-   * key a user presses to put the keyboard away became the key that sends the money,
-   * and #609 is what labelled it "Done" and invited the press.
-   *
-   * ⚠ THE COMMENT #609 SHIPPED WITH SAID: "the iOS decimal pad has no return key … so
-   * Enter above can never fire here on a phone." That reasoned about iOS and called it
-   * "a phone". ANDROID's decimal keypad has an action key, and it fires Enter. The
-   * sentence was not wrong about iOS; it was wrong about the word it generalised to,
-   * and it sat directly above the line it was excusing.
-   *
-   * So the handler is GONE rather than guarded. A confirm key and a dismiss key cannot
-   * share one keystroke on a field that spends: any guard is a race between two
-   * listeners on one event, and the failure mode is a payment the user did not make.
-   * Committing a tip now takes a deliberate press of the Confirm button, which is the
-   * only affordance that says what it does. `attachAmountKeyboardDismiss` still gives
-   * Enter its dismissal, so nothing is lost from the keyboard's point of view.
-   *
-   * ⚠ This also covers the REQUEST sheet, which shares this input through
-   * `openAmountSheet` — same keystroke, same silent commit. */
+  /* Enter must never send. The keypad of Android has a key that closes it and sends Enter, so a user who only wants
+   * the keypad away would pay. Only the button confirms. */
   attachAmountKeyboardDismiss(customInput);
   const unit = document.createElement('span');
   unit.className = 'c-tipsheet__unit';
@@ -249,66 +169,59 @@ function openAmountSheet({
   customRow.append(customInput, unit);
   content.append(customRow);
 
-  /* insufficient guard and send-failure alert are SEPARATE elements (tip-audit m4) */
+  /* "Not enough" and "could not be sent" are two elements. */
   const guard = document.createElement('p');
   guard.className = 'c-tipsheet__error';
   guard.setAttribute('role', 'alert');
   guard.hidden = true;
   content.append(guard);
   const sendErr = document.createElement('p');
-  /* ★ V-2: a MODIFIER, so the send error is addressable. The balance guard above
-     carries the same class and the same role, and a test or a later author reaching
-     for "the error on the tip sheet" would have found whichever came first. */
+  /* its own class, so that it can be told from the one above */
   sendErr.className = 'c-tipsheet__error c-tipsheet__error--send';
   sendErr.setAttribute('role', 'alert');
   sendErr.hidden = true;
   content.append(sendErr);
 
-  /* ONE confirm — label carries the amount (the sheet IS the review) */
+  /* one button; it says the amount */
   const confirm = createButton({
     label: copy.idle, type: 'fill', size: 44, width: 'full',
     onClick: (e) => {
-      if (e.currentTarget.dataset.acted !== undefined || state.sending || !valid()) return;   // #72④ latch + in-flight token
+      if (e.currentTarget.dataset.acted !== undefined || state.sending || !valid()) return;   // one at a time
       e.currentTarget.dataset.acted = '';
       state.sending = true;
       const attempt = ++state.attempt;
-      let settled = false;                                 // ctrl one-shot per attempt (tip-audit m1)
+      let settled = false;                                 // one answer for each try
       setFrozen(true);
-      // money in flight → no dismiss paths; live overlay opts make this REAL (C1)
+      // IXI on its way: nothing closes the sheet
       setOverlayOpts(sheet, { lightDismiss: false, escDismiss: false });
       sendErr.hidden = true;
       setLoading(confirm, true);
-      // #528: the attach-Request path has NO source message (the peer is the
-      // context) — messageId is '' there; the tip path still carries its id.
-      // (message defaults to {}, so the truthy-check alone was dead — loop NIT.)
+      // a request has no message, so its id is ''
       const payload = { messageId: (message && message.id) || '', amount: canonicalAmount(state.amount) };
       const done = () => {
-        if (settled || attempt !== state.attempt) return;  // one-shot + stale-attempt guard
+        if (settled || attempt !== state.attempt) return;  // one answer, and only for the try of now
         settled = true;
         state.sending = false;
         setLoading(confirm, false);
         setSuccess(confirm, { label: copy.success });
-        setTimeout(() => closeSheet(sheet), 900);          // the result lands via the bridge (#65 pill / request bubble)
+        setTimeout(() => closeSheet(sheet), 900);          // the result comes as a message in the chat
       };
       const fail = (msg) => {
         if (settled || attempt !== state.attempt) return;
         settled = true;
         state.sending = false;
         setLoading(confirm, false);
-        delete confirm.dataset.acted;                      // retry stays possible
+        delete confirm.dataset.acted;                      // it can be tried again
         setFrozen(false);
         setOverlayOpts(sheet, { lightDismiss: true, escDismiss: true });
-        /* ★★ V-2: an EMPTY message is a SILENT re-enable, exactly as openPaymentReview
-           already treats it. The tip now waits on a native confirm, and a user who taps
-           Cancel there has not had a failure — telling them the tip "could not be sent"
-           would be a lie about their own decision. Only '' is silent: undefined and null
-           still carry the generic copy, so a dropped answer still says something. */
+        /* An empty message means that the user said no in the window of the system: no error is shown. Without any
+         * message (undefined, null) the general one shows. */
         if (msg === '') {
           sendErr.hidden = true;
           sendErr.textContent = '';
           return;
         }
-        sendErr.hidden = false;                            // unhide BEFORE text → alert announces
+        sendErr.hidden = false;                            // first shown, then filled, or a screen reader does not say it
         sendErr.textContent = msg || copy.fail;
       };
       if (onSubmit) onSubmit(payload, { done, fail }); else done();
@@ -317,31 +230,29 @@ function openAmountSheet({
   confirm.disabled = true;
   content.append(confirm);
 
-  function setFrozen(f) {                                  // amount controls freeze in flight (M3)
+  function setFrozen(f) {                                  // on its way: the amount cannot change
     for (const c of chips) c.disabled = f;
     customInput.disabled = f;
   }
   function valid() {
     if (!state.amount || !/[1-9]/.test(state.amount)) return false;
-    if (balU != null && toUnits(canonicalAmount(state.amount)) > balU) return false;   // integer 1e-8 units (M2)
+    if (balU != null && toUnits(canonicalAmount(state.amount)) > balU) return false;   // in whole units
     return true;
   }
   function sync() {
-    if (state.sending) return;                             // in flight: nothing re-enables the confirm (M3)
+    if (state.sending) return;                             // on its way: nothing switches the button on
     const a = canonicalAmount(state.amount);
     const over = !!a && /[1-9]/.test(a) && balU != null && toUnits(a) > balU;
     guard.hidden = !over;
     if (over) guard.textContent = strings.tipInsufficient || 'Not enough IXI for this tip.';
     confirm.disabled = !valid();
     const label = confirm.querySelector('.c-button__label') || confirm;
-    // ★ I-6 r2 (#360, loop r1 MINOR-5): the confirm label reads in the field's own
-    // convention (the PAYLOAD stays canonical — `a` is what leaves the sheet).
+    // Shown with separators; what is sent is the plain amount.
     label.textContent = valid() ? copy.confirm.split('{a}').join(groupAmountDisplay(a)) : copy.idle;
   }
   sync();
 
-  // pre-confirm: light dismiss allowed (speed — spec §3); flips off in flight.
-  // onDismiss: ANY dismissal voids pending bridge callbacks (tip-audit M1)
+  // It can be closed until the amount is on its way. When it is closed, an answer that comes later counts for nothing.
   const sheet = createSheet({
     content, host, strings, lightDismiss: true,
     onDismiss: () => { state.attempt++; state.sending = false; },
@@ -355,8 +266,7 @@ export function openTipSheet({ onTip, ...opts } = {}) {
   return openAmountSheet({ ...opts, onSubmit: onTip }, 'tip');
 }
 
-/** Chat attach → Request (#139): the counterparty is known — a sheet beats the
- *  QR-centric receive screen. No balance guard: the AMOUNT is the payer's problem. */
+/** Asks a known person for IXI, from the chat. No test of the balance: the other person pays. */
 export function openRequestSheet({ onRequest, ...opts } = {}) {
   return openAmountSheet({ ...opts, balance: null, onSubmit: onRequest }, 'request');
 }

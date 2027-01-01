@@ -1,39 +1,17 @@
-/**
- * c-seasonal — the seasonal top bar (★ S11 A, DECISIONS #1262; design "Spixi Halloween Top Bar", Damir's picks).
- *
- *   seasonFor(date) → 'halloween' | 'christmas' | null      PURE, on the device's LOCAL clock:
- *       halloween = [24 Oct 00:00, 1 Nov 03:00)   — through Halloween night, gone by morning
- *       christmas = [1 Dec 00:00, 2 Jan 00:00)    — through New Year's Day (the window spans the year end)
- *   applySeason(titleEl, season)   — dresses ONE logotype title (topbar.js `[data-logotype]`) for the season, or
- *                                    restores the plain mark (season null). Idempotent.
- *   attachSeasonal(topbarEl, { now, scroller }) → detach()
- *       checks on attach, on resume (visibilitychange → visible) and every 60 s — no network, no storage.
- *
- * C1 Halloween: the mark turns into a jack-o'-lantern (`c-seasonal__jack`) and a small lit pumpkin
- * (`c-seasonal__pumpkin`) stands AFTER the wordmark on the text baseline. X1 Christmas: a Santa hat
- * (`c-seasonal__hat`) sits tilted on the mark's top corner; its pom-pom twinkles about every 6 s.
- * Only light moves (candle flicker · pom twinkle), ~20 s per arming then the frame holds (★ S11 A2, #1263: re-armed at
- * most once per 10 min, held while the list scrolls); reduced motion = static (seasonal.css).
- *
- * ★ The art is decorative: every SVG is aria-hidden + focusable=false, and the title keeps its text (the wordmark /
- * the connecting state) exactly as before — the M16 title-state swap writes the WORD span, never the art.
- * ★ Unique SVG ids per instance (a gradient id shared by two bars would paint the second from the first's defs).
- * ★ Colours that ARE the art (orange, green, red, white) stay literal inside the SVG; the theme-dependent shadow
- * and halo are tokens (--seasonal-shadow / --seasonal-shadow-alpha / --seasonal-halo, tokens.css region A) applied
- * through CSS (topbar.css) — a var() inside an SVG presentation ATTRIBUTE is not resolved.
- * ★ The markup is built from STATIC strings only (the icon registry's own grammar) — nothing from a push or a peer.
- *
- * Test / demo hook: `Spixi.__seasonNow = () => Date` replaces the clock read (inert unless a page sets it; no verb,
- * no storage). The smoke pins set it on a built shell and fire `visibilitychange`.
- */
+/** The sign of the app dressed for a season: a pumpkin from 24 October to the early morning of 1 November, a hat in
+ * December and on New Year's Day. By the clock of the device; nothing is loaded or stored.
+ * seasonFor(date) → 'halloween' | 'christmas' | null; applySeason(titleEl, season) dresses a title or undresses it;
+ * attachSeasonal(topbarEl, { now, scroller }) → detach() looks at the start, when the page shows again, and each
+ * minute. The light moves for about 20 s and then stands still.
+ * The drawings are constants of this file. Each has ids of its own, because a shared gradient would paint both. */
 import { ICONS } from './icons.js';
 
-/** PURE — the season for a LOCAL date, or null. */
+/** The season of a date, or null. */
 export function seasonFor(date) {
   const d = date instanceof Date ? date : new Date(date);
   const t = d.getTime();
   if (!Number.isFinite(t)) return null;
-  const m = d.getMonth();        // 0 = Jan
+  const m = d.getMonth();        // 0 = January
   const day = d.getDate();
   const h = d.getHours();
   if ((m === 9 && day >= 24) || (m === 10 && day === 1 && h < 3)) return 'halloween';
@@ -44,11 +22,11 @@ export function seasonFor(date) {
 let seasonalSeq = 0;
 const logoParts = () => {
   const b = (ICONS.logo && ICONS.logo.b) || '';
-  return [...b.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]);   // [outer, eye, eye] — the registry's own logo paths
+  return [...b.matchAll(/\sd="([^"]+)"/g)].map((m) => m[1]);   // [outline, eye, eye] of the sign in icons.js
 };
 const SVGNS = 'http://www.w3.org/2000/svg';
 function svgFrom(markup) {
-  /* static strings only — the same sink the icon registry uses (icons.js iconFactory) */
+  /* constants only */
   const host = document.createElementNS(SVGNS, 'svg');
   host.innerHTML = markup;
   return host.firstElementChild;
@@ -58,7 +36,7 @@ const shadowFilter = (id, blur, dy) =>
   + '<feOffset dy="' + dy + '" result="o"/><feFlood class="c-seasonal__flood"/><feComposite operator="in" in2="o"/>'
   + '<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
 
-/** The C1 lantern mark (28 px) — the logo's own outline, lit. */
+/** The pumpkin in place of the sign. */
 function jackMark(p) {
   const [outer = '', eyeA = '', eyeB = ''] = logoParts();
   return svgFrom(
@@ -74,7 +52,7 @@ function jackMark(p) {
     + '</svg>');
 }
 
-/** The C1 small pumpkin (18 px) that stands after the wordmark. */
+/** The small pumpkin after the name. */
 function pumpkin(p) {
   return svgFrom(
     '<svg xmlns="' + SVGNS + '" class="c-seasonal__pumpkin" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">'
@@ -99,7 +77,7 @@ function pumpkin(p) {
     + '</g></svg>');
 }
 
-/** The X1 Santa hat (19 × 16) that sits tilted on the mark's top corner. */
+/** The hat on the corner of the sign. */
 function santaHat(p) {
   return svgFrom(
     '<svg xmlns="' + SVGNS + '" class="c-seasonal__hat" viewBox="0 0 24 20" width="19" height="16" aria-hidden="true" focusable="false" overflow="visible">'
@@ -115,16 +93,16 @@ function santaHat(p) {
     + '</g></svg>');
 }
 
-/* the plain logo node of each dressed title, kept while the season art stands in for it */
+/* title → its plain sign, kept while it is dressed */
 const plainMarks = new WeakMap();
 
-/** Dress (or undress) ONE logotype title. Only a title topbar.js built as a logotype (`[data-logotype]`) is touched:
- *  the desktop bar's plain "Chats" title has no mark, so it never wears the art. Returns the season applied. */
+/** Dresses one title. Only one with the sign of the app (`[data-logotype]`); the plain title of a desktop stays.
+ * Returns the season. */
 export function applySeason(titleEl, season) {
   if (!titleEl || !titleEl.hasAttribute || !titleEl.hasAttribute('data-logotype')) return null;
   const want = season === 'halloween' || season === 'christmas' ? season : null;
   if ((titleEl.getAttribute('data-season') || null) === want) return want;
-  // undress: the season nodes go, the plain mark comes back in front of the wordmark
+  // undress: the plain sign comes back in front of the name
   const keep = plainMarks.get(titleEl);
   for (const n of Array.from(titleEl.querySelectorAll('.c-seasonal__mark, .c-seasonal__pumpkin'))) n.remove();
   if (keep) {
@@ -137,8 +115,8 @@ export function applySeason(titleEl, season) {
   if (!logo) return null;
   plainMarks.set(titleEl, logo);
   const p = 'sx' + (++seasonalSeq) + '-';
-  /* the mark slot is a DIV, never a span: topbar.css gives every `.c-topbar__title > span` overflow:hidden + an
-     ellipsis (the M16 title state), which would clip the hat; and home.html's title-state swap writes a span. */
+  /* A <div> and no <span>: topbar.css cuts off what stands out of a span in the title, and the home page writes its
+   * state into one. */
   const wrap = document.createElement('div');
   wrap.className = 'c-seasonal__mark';
   wrap.setAttribute('aria-hidden', 'true');
@@ -159,25 +137,22 @@ export function applySeason(titleEl, season) {
 }
 
 export const SEASON_CHECK_MS = 60000;
-/* ★ S11 A2 (#1263, R2-m3): the light runs ~20 s per arming (seasonal.css: finite cycles, then the frame holds) and is
-   re-armed at most once per this interval — on resume or the minute check. A NEW season arms at once. */
+/* The light starts again at most one time in this interval; a new season starts it at once. */
 export const SEASON_REARM_MS = 10 * 60 * 1000;
 export const SEASON_SCROLL_IDLE_MS = 200;
 
-/** Keep a top bar's logotype in season: now, on resume and once a minute. `now` overrides the clock (tests).
- *  `scroller` (optional): the list under the bar — the light holds while it scrolls (★ S11 A2, #1263). */
+/** Keeps a title in season. `now` is for tests. `scroller` is the list below: the light waits while it scrolls. */
 export function attachSeasonal(topbarEl, { now, scroller } = {}) {
   const title = topbarEl && topbarEl.querySelector('.c-topbar__title[data-logotype]');
   if (!title) return () => {};
   const read = () => {
     try {
-      const hook = typeof window === 'object' && window.Spixi && window.Spixi.__seasonNow;   // demo / pin hook only
+      const hook = typeof window === 'object' && window.Spixi && window.Spixi.__seasonNow;   // for the tests and the demo pages
       if (typeof hook === 'function') return hook();
-    } catch (e) { /* fall through to the clock */ }
+    } catch (e) { /* then the clock */ }
     return now ? now() : new Date();
   };
-  /* the arming clock is the PLAIN clock (Date.now), never the season hook: a frozen demo "now" must not freeze the
-     re-arm floor, and the floor is about the device's real minutes */
+  /* the plain clock, not the one of the tests */
   let armedAt = 0;
   const arm = (fresh) => {
     if (!title.hasAttribute('data-season')) { title.removeAttribute('data-season-live'); return; }
@@ -185,7 +160,7 @@ export function attachSeasonal(topbarEl, { now, scroller } = {}) {
     if (!fresh && armedAt && t - armedAt >= 0 && t - armedAt < SEASON_REARM_MS) return;
     armedAt = t;
     title.removeAttribute('data-season-live');
-    void title.offsetWidth;            // one style pass without the rule, so re-adding it RESTARTS the cycles
+    void title.offsetWidth;            // a style pass without the rule, so that the motion starts anew
     title.setAttribute('data-season-live', '');
   };
   const check = () => {
@@ -193,10 +168,10 @@ export function attachSeasonal(topbarEl, { now, scroller } = {}) {
       const before = title.getAttribute('data-season');
       const after = applySeason(title, seasonFor(read()));
       arm(after !== before);
-    } catch (e) { /* art must never break the bar */ }
+    } catch (e) { /* a drawing must never break the bar */ }
   };
   const onVis = () => { if (!document.hidden) check(); };
-  /* the light holds while the list under the bar scrolls (a passive listener; one attribute write per burst) */
+  /* the light waits while the list scrolls */
   let scrollT = 0;
   const onScroll = () => {
     if (!title.hasAttribute('data-season-live')) return;

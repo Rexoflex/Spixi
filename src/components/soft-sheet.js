@@ -1,16 +1,9 @@
-/**
- * c-soft-sheet — the look of the address sheet and of the payment sheets: a soft field of colour at the top that fades out, a
- * round close button, one scroll region, and the buttons at the bottom, which stay in view. It is a createSheet: focus, Esc,
- * Back, the scrim, the insets of the phone and the dialog of a computer are those of every sheet. The look hangs on the class
- * `c-sheet--soft`; a sheet without it has none of these rules.
- *
- * openSoftSheet({ label, content, actions, look, host, strings, onDismiss }) → the open sheet
- *   label   — the name of the dialog for a screen reader; the visible headline is part of `content`
- *   content — the node of the scroll region
- *   actions — the buttons at the bottom (none: no bar)
- *   look    — 'tall' (nearly the whole height of a phone, a high field) · 'field' (as high as its content, a low field) ·
- *             'plain' (no field)
- */
+/** A sheet with a soft colour at its top, a round button to close it, one part that scrolls, and buttons that stay at
+ * the foot: for an address and a payment. Everything else is the one of sheet.js; the look hangs on the class
+ * `c-sheet--soft`.
+ * openSoftSheet({ label, content, actions, look, host, strings, onDismiss }) → the open sheet. `label` names it for
+ * a screen reader. look: 'tall' (nearly the whole height of a phone), 'field' (as high as its content), 'plain' (no
+ * colour). */
 import { getStrings } from './strings-runtime.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 import { icon } from './icons.js';

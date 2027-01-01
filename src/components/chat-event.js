@@ -1,12 +1,7 @@
-/**
- * chat-event: a line of the app itself in a chat ("You are now connected"), centred, never a bubble.
- *
- * createChatEvent({ glyph, text, who, words }) → row
- *   who    → { name, address, src }: a line about a person: the face with the small circle (`glyph`), the name, `words` below
- *   no who → the sign and `text`, C#'s whole sentence. A "\n" in it parts a title from a quiet second line; the second line keeps its
- *            "\n", so the text of the row is C#'s exact line. A leading "\n" is a line break
- * Everything is textContent: the name and the sentence can hold a stranger's words.
- */
+/** A line of the app itself in a chat, such as "You are now connected". createChatEvent({ glyph, text, who: { name,
+ * address, src }, words }) → row. With `who` the photo, the name and the words; without it the sign and the sentence
+ * of C#, where a "\n" parts a title from a second line. Names and sentences can hold words of other people:
+ * textContent only. */
 import { icon } from './icons.js';
 import { createAvatar, markFace } from './avatar.js';
 

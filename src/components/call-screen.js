@@ -1,27 +1,15 @@
-/**
- * c-callscreen — the EXPANDED in-call view (★ #1074, Damir's pick B/F). Phone: the full
- * call screen (identity on the caller's colour, the encryption line, round controls, the
- * red End pill). Desktop: the same content as a centered card over a dim — the native
- * stage is full-window in this mode, exactly like the ring.
- * Minimise folds it back into the c-callbar card (the app stays usable around that).
- *
- * showCallScreen({ name, address, avatar, startedAt, caps, audio, onMinimise, onMute,
- *                  onSpeaker, onHangUp, host, strings }) → el     (singleton per host)
- * hideCallScreen(host)
- *
- * The encryption line claims only what is true for every 1:1 call (Damir, 2026-09-30:
- * "just encrypted, not too long"): "End-to-end encrypted". No "peer-to-peer", no
- * "PQ hybrid" — v0 contacts use the older key exchange, and the app has no per-contact
- * fact to show it (BE row, #1074).
- */
+/** The large view of a running call; on a desktop a card in the middle. Small again it is the card of callbar.js. One
+ * for each host. showCallScreen({ name, address, avatar, startedAt, caps, audio, onMinimise, onMute, onSpeaker,
+ * onHangUp, host, strings }) → el; hideCallScreen(host).
+ * The line about the encryption says only what is true for EVERY call between two people. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, identityIndex, safeImageSrc, truncateAddressMiddle } from './avatar.js';
 import { callStateLine, callToggle } from './callbar.js';
 
-const screens = new WeakMap(); // host → entry
+const screens = new WeakMap(); // host → its view
 
-/** The caller's colour behind the call views: the photo, blurred, or the identity hue. */
+/** The colour behind a call: the photo, blurred, or the colour of the address. */
 export function createCallBackdrop({ avatar = null, name = '', address = '' } = {}) {
   const bd = document.createElement('div');
   bd.className = 'c-callbg c-idhue';
@@ -39,7 +27,7 @@ export function createCallBackdrop({ avatar = null, name = '', address = '' } = 
   return bd;
 }
 
-/** "🔒 End-to-end encrypted" — the one encryption line, chip form. */
+/** "End-to-end encrypted", the one line about it. */
 export function createE2eChip(strings = getStrings()) {
   const c = document.createElement('span');
   c.className = 'c-calle2e';
@@ -65,13 +53,12 @@ function apply(entry, strings) {
   const { el, audio } = entry;
   const mute = el.querySelector('.c-callctl[data-kind="mute"]');
   if (mute) {
-    // #46 r1 MINOR-6: a toggle keeps ONE accessible name; aria-pressed carries the state.
+    // aria-pressed says the state, the label stays
     mute.setAttribute('aria-pressed', audio.muted ? 'true' : 'false');
     mute.setAttribute('aria-label', strings.callMute || 'Mute');
     mute.replaceChildren(icon(audio.muted ? 'microphone-off' : 'microphone', { size: 26 }));
     const l = mute.parentElement && mute.parentElement.querySelector('.c-callscreen__ctl-label');
-    // #46 r2 MINOR-4 (WCAG 2.5.3): the visible caption IS the accessible name — both stay
-    // "Mute"; the pressed style and the crossed-out glyph carry the state.
+    // the word below is the label, so it stays too
     if (l) l.textContent = strings.callMute || 'Mute';
   }
   const spk = el.querySelector('.c-callctl[data-kind="speaker"]');
@@ -89,7 +76,7 @@ export function showCallScreen({
     existing.startedAt = startedAt;
     existing.audio = { muted: !!audio.muted, speaker: !!audio.speaker };
     existing.el.querySelector('.c-callscreen__name').textContent = name || truncateAddressMiddle(address || '');
-    // #46 r1 MINOR-5: C#'s re-push may carry a resolved nick/avatar — refresh the identity.
+    // The name and the photo can come later.
     const idKey = [name, address, avatar || ''].join('\n');
     if (idKey !== existing.idKey) {
       existing.idKey = idKey;
@@ -114,7 +101,7 @@ export function showCallScreen({
 
   const card = document.createElement('div');
   card.className = 'c-callscreen__card';
-  card.append(createCallBackdrop({ avatar, name, address }));   // inside the card: full screen on a phone, the card's own ground on desktop
+  card.append(createCallBackdrop({ avatar, name, address }));   // inside the card: the whole screen on a phone, the card on a desktop
 
   const top = document.createElement('div');
   top.className = 'c-callscreen__top';
@@ -145,10 +132,10 @@ export function showCallScreen({
 
   const ctl = document.createElement('div');
   ctl.className = 'c-callscreen__controls';
-  /* ★ #1080 F12: the optimistic flip — see callbar.js (the same toggles, the same echo). */
+  /* The button changes at the tap, see callbar.js. */
   const flip = (key, send) => () => {
     const want = !entry.audio[key];
-    if (send(want) === false) return;   // the shell refused (no live session) — nothing flips (#46 r1)
+    if (send(want) === false) return;   // the page refused: nothing changes
     entry.audio[key] = want;
     apply(entry, strings);
   };
@@ -169,9 +156,7 @@ export function showCallScreen({
   el.append(card);
 
   host.append(el);
-  /* ★ #1080 F10: data-open now DRIVES the fade-in (call-screen.css) — so it must always land. rAF does not
-     run while the native stage is hidden (the #917 spare finding), so a 300ms timer backs the two frames up;
-     whichever fires first opens it, the second is a no-op. */
+  /* data-open fades it in. No frames come while C# hides this view, so a timer does it too; the first one counts. */
   const open = () => { if (el.isConnected && screens.get(host) && screens.get(host).el === el) el.dataset.open = ''; };
   requestAnimationFrame(() => requestAnimationFrame(open));
   setTimeout(open, 300);
@@ -192,6 +177,6 @@ export function hideCallScreen(host = document.body) {
   if (!entry) return false;
   screens.delete(host);
   clearInterval(entry.timer);
-  entry.el.remove();   // the stage re-layout (full → card) is the transition; no fade needed
+  entry.el.remove();   // C# changes the size of the view: no fade
   return true;
 }

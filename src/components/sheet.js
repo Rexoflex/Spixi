@@ -1,15 +1,6 @@
-/**
- * c-sheet — bottom sheet (docs/overlays-spec.md, DECISIONS #56). Replaces the
- * bridge-era toggleAnimatedSlider menus. z-40, light-dismiss by default.
- *
- * createSheet({ title, content, host, lightDismiss = true, escDismiss = true,
- *               onDismiss, strings, blurDismiss = false })
- *   lightDismiss — scrim click closes (sheet default: true)
- *   escDismiss   — Esc closes (default: true; safe dismiss path, ARIA APG)
- *   blurDismiss  — desktop: a window blur (click in another pane) closes it (★ S8 #1235; quick menus only)
- *   strings.sheet — aria-label fallback when there is no title ('Menu')
- * openSheet(el) / closeSheet(el[, { instant }]) free fns (#44; ★ S19 F2 instant = no exit slide).
- */
+/** A sheet from the foot of the page. createSheet({ title, content, host, lightDismiss = true, escDismiss = true,
+ * onDismiss, strings, blurDismiss = false }); openSheet(el); closeSheet(el, { instant }). The options are the ones
+ * of overlay.js. Without a title strings.sheet names it. */
 import { getStrings } from './strings-runtime.js';
 import { openOverlay, dismissOverlay, setOverlayOpts, overlayId } from './overlay.js';
 
@@ -44,9 +35,9 @@ export function createSheet({
   if (content) body.append(content);
   el.append(body);
 
-  setOverlayOpts(el, { host, lightDismiss, escDismiss, onDismiss, blurDismiss });   // ★ S8 (#1235): blurDismiss
+  setOverlayOpts(el, { host, lightDismiss, escDismiss, onDismiss, blurDismiss });
   return el;
 }
 
 export function openSheet(el) { openOverlay(el); }
-export function closeSheet(el, opts) { dismissOverlay(el, opts); }   // ★ S19 F2: opts = { instant }
+export function closeSheet(el, opts) { dismissOverlay(el, opts); }   // { instant }: without the slide

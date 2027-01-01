@@ -1,14 +1,5 @@
-/**
- * c-channels — bot-chat channel selector sheet (#86 bot surface). Bot chat =
- * a big group chat (Damir): the topbar identity is TAPPABLE (createTopbar
- * onIdentity) and opens this sheet; picking a channel re-renders the
- * conversation (shell duty — bridge setSelectedChannel).
- * Bridge: addChannelToSelector / setSelectedChannel / setChannelSelectorStatus
- * — the shell aggregates those into the `channels` list passed at open.
- *
- * openChannelSheet({ host, channels: [{ id, name, status, unread, selected }],
- *                    onSelect, strings }) → sheet
- */
+/** The channels of a bot room in a sheet. openChannelSheet({ host, channels: [{ id, name, status, unread, selected
+ * }], onSelect, strings }) → sheet; the page then shows the other channel. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
@@ -17,9 +8,7 @@ import { createIndicator } from './chatlist-item.js';
 export function openChannelSheet({ host, channels = [], onSelect, strings = getStrings() } = {}) {
   const list = document.createElement('div');
   list.className = 'c-channels';
-  // freeze audit: NO list/listitem roles — role=listitem on a <button>
-  // replaces its button semantics for SRs (a column of buttons in a dialog
-  // needs no list wrapper)
+  // No role "listitem": it would hide that these are buttons.
 
   for (const ch of channels) {
     const row = document.createElement('button');
@@ -42,7 +31,7 @@ export function openChannelSheet({ host, channels = [], onSelect, strings = getS
     if (ch.status) {
       const st = document.createElement('span');
       st.className = 'c-channels__status';
-      st.textContent = ch.status; // bridge setChannelSelectorStatus (C#-composed)
+      st.textContent = ch.status; // from C# (setChannelSelectorStatus)
       info.append(st);
     }
     row.append(info);

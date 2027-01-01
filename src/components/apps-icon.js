@@ -1,24 +1,16 @@
-/**
- * c-app-icon — a mini-app's icon as a rounded-SQUARE tile (the square sibling of
- * the round c-avatar). Shows the app image, or a deterministic gradient placeholder
- * (first letter, or the apps glyph) when no icon is available. Reuses the avatar
- * hue hash so a given app is always the same colour. Sizes: 48 (row) / 64 (card).
- *
- * createAppIcon({ src, name, size = 48 }) → span
- */
+/** The icon of a mini app, or its first letter on a colour that its name picks, always the same one. createAppIcon({
+ * src, name, size = 48 }) → span. */
 import { icon } from './icons.js';
 import { hashHue } from './avatar.js';
 
-/** First letter for the placeholder (any script); null for empty/non-letter names. */
+/** The first letter, or null. */
 function appInitial(name) {
   const s = String(name || '').trim();
   if (!/^\p{L}/u.test(s)) return null;
-  return [...s][0].toLocaleUpperCase();   // [...s] not s[0] — first char may be astral-plane
+  return [...s][0].toLocaleUpperCase();   // a whole character, never half of one
 }
 
-/** Render the deterministic gradient tile (hue from name hash) + the initial or the
- *  apps glyph into `el`. Extracted so it's reusable as the onerror fallback when a
- *  photo `src` fails to load — mirrors c-avatar's renderPlaceholder. */
+/** The colour with the letter or the sign; also in place of a picture that does not load. */
 function renderAppPlaceholder(el, { name, size }) {
   const hue = hashHue(name || 'app');
   el.dataset.placeholder = '';
@@ -45,19 +37,13 @@ export function createAppIcon({ src = null, name = '', size = 48 } = {}) {
   if (src) {
     const img = document.createElement('img');
     img.className = 'c-app-icon__img';
-    img.alt = '';                          // decorative — the name label carries meaning
+    img.alt = '';                          // the name stands beside it
     img.draggable = false;
-    // Perf (Apps-screen slowness): C# pushes each icon as a `data:image/png;base64,…`
-    // URI (HomePage.xaml.cs:2752 → Utils.imageToDataUri), i.e. a full PNG the WebView
-    // must DECODE. `decoding=async` keeps that decode off the main thread (it used to
-    // block the frame that built the row) and `loading=lazy` defers the decode of rows
-    // below the fold — with 5+ apps in grid layout that is most of them. Both are
-    // hints: an engine that ignores them behaves exactly as before.
+    // C# sends the whole picture as a data: URI: decoded beside the main thread, and only when it is near the screen.
     img.decoding = 'async';
     img.loading = 'lazy';
-    // Graceful fallback (mirrors c-avatar): a C# icon path that doesn't resolve in a
-    // self-contained shell must NOT show a broken-image glyph — drop the <img> and
-    // render the gradient tile. Handler BEFORE src so a sync-cached error still fires.
+    // A picture that does not load must not show a broken one. The handler comes before src, because it can fail at
+    // once.
     img.addEventListener('error', () => { img.remove(); renderAppPlaceholder(el, { name, size }); }, { once: true });
     img.src = src;
     el.append(img);

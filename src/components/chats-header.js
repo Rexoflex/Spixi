@@ -1,14 +1,5 @@
-/**
- * c-chats-header — collapsing header for the Chats shell (step 2): search field
- * + filter chips as ONE unit, plus the scroll-collapse behavior (#67, Damir).
- * Search wires to setChatsQuery, chips to setChatsFilter (chats-shell.js).
- * Favorites is BE-gated (§8) → hidden unless opts.favorites.
- * Spec: docs/chats-shell-spec.md §3–4.
- *
- * Two exports:
- *   createChatsHeader(opts) → header element (search + chips)
- *   attachChatsCollapse(headerEl, scrollEl, opts) → detach()  [scroll behavior]
- */
+/** The top of the chats list: the search and the chips that filter. createChatsHeader(opts) → the element;
+ * attachChatsCollapse(headerEl, scrollEl, opts) → detach(). */
 import { getStrings } from './strings-runtime.js';
 import { createSearchField } from './search-field.js';
 import { createChip, setChipSelected } from './chip.js';
@@ -16,21 +7,20 @@ import { createChip, setChipSelected } from './chip.js';
 const CHATS_FILTERS = [
   { id: 'all', label: 'All' },
   { id: 'unread', label: 'Unread' },
-  { id: 'favorites', label: 'Favorites' },   // BE-gated (§8) — hidden unless favorites:true
+  { id: 'favorites', label: 'Favorites' },   // only with favorites: true
   { id: 'groups', label: 'Groups' },
   { id: 'requests', label: 'Requests' },
-  { id: 'agents', label: 'Agents' },         // hidden until the user has an agent chat (setChatsHeaderCounts)
+  { id: 'agents', label: 'Agents' },         // hidden until there is a chat with an agent
 ];
 
-/** Set a chip's count (Damir 2026-07-09): a plain trailing NUMBER (not a badge pill).
- *  n<=0 removes it. NOT used for the 'requests' chip — see setChatsHeaderCounts (#837). */
+/** The number on a chip; 0 takes it away. */
 function setChipCount(chip, n) {
   let count = chip.querySelector('.c-chip__count');
   if (n > 0) {
     if (!count) {
       count = document.createElement('span');
       count.className = 'c-chip__count';
-      count.setAttribute('aria-hidden', 'true');   // the SR reads the chip via its label; the number is decorative
+      count.setAttribute('aria-hidden', 'true');   // the chip has the words
       chip.append(count);
     }
     count.textContent = String(n);
@@ -39,16 +29,16 @@ function setChipCount(chip, n) {
   }
 }
 
-/** Which sides of the sideways-scrolling chip row hide a chip (physical sides, so the CSS mask needs no direction).
- *  `max` is the scrollable distance, the row's own side padding included: a side fades only past its padding, where a chip is cut; a scroller in a right-to-left page counts scrollLeft from 0 down to -max. */
+/** On which sides of the row of chips something is hidden. Left and right as on screen, for the mask in the
+ * stylesheet. `max` is how far it scrolls; in a right-to-left page scrollLeft goes from 0 down to -max. */
 function chipRowFade(scrollLeft, clientWidth, scrollWidth, rtl = false, padL = 0, padR = 0) {
   const max = scrollWidth - clientWidth;
-  if (!(max > 1)) return { l: false, r: false };               // every chip fits: no fade
-  const hiddenLeft = rtl ? max + scrollLeft : scrollLeft;      // 1 px of slack for sub-pixel rest positions
+  if (!(max > 1)) return { l: false, r: false };               // all chips fit
+  const hiddenLeft = rtl ? max + scrollLeft : scrollLeft;      // 1 px of room for half pixels
   return { l: hiddenLeft > padL + 1, r: max - hiddenLeft > padR + 1 };
 }
 
-/** Paint the edge fade (chats-header.css) from the row's own scroll position; cheap, safe to call at any time. */
+/** Sets the fade at the edges from the place of the scroll. */
 function syncChipFade(row) {
   const rtl = (row.closest('[dir]') || document.documentElement).getAttribute('dir') === 'rtl';
   const cs = getComputedStyle(row);
@@ -57,39 +47,28 @@ function syncChipFade(row) {
   row.classList.toggle('is-fade-r', f.r);
 }
 
-/** Update the chip count badges + Requests-chip visibility after a data change
- *  counts = { unread, groups, requests, agents, agentsUnread }. The Agents chip shows only while
- *  there is an agent chat (`agents`); its number is the unread ones (`agentsUnread`). The Requests chip is
- *  HIDDEN unless there are pending requests; Groups shows a badge only when its
- *  unread count > 0; Unread shows its unread count.
- *
- *  ★★ #837 — THE REQUESTS CHIP SHOWS NO NUMBER, AND `requests` STILL HAS A JOB.
- *  Damir: "also remove the count in requests.. its just a filter, lets remove count to
- *  make it cleaner." Unread and Groups are quantities you want to see; Requests is a
- *  place you go. ⚠ THE TRAP IS THAT ONE NUMBER DID TWO JOBS on the line below: the same
- *  `requests` that rendered the trailing digit also decides whether the chip EXISTS —
- *  it is hidden unless something is pending (Damir, 2026-07-09). So the count call goes
- *  and the argument stays. Removing `requests` from the DATA path instead would pin the
- *  chip visible at zero, which is a worse filter row than the one he asked to clean up. */
+/** The numbers of the chips, and which chips there are: { unread, groups, requests, agents, agentsUnread }. Requests
+ * shows only while there are some, and has no number: it is a place to go to. Agents shows while there is a chat
+ * with one; its number is the unread ones. */
 export function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0, agents = 0, agentsUnread = 0 } = {}) {
   const q = (id) => headerEl.querySelector('.c-chip[data-filter="' + id + '"]');
   const u = q('unread'), g = q('groups'), r = q('requests'), a = q('agents');
   if (u) setChipCount(u, unread);
   if (g) setChipCount(g, groups);
-  if (r) r.style.display = requests > 0 ? '' : 'none';   // #837: visibility only — no digit
+  if (r) r.style.display = requests > 0 ? '' : 'none';   // only whether it shows
   if (a) { a.style.display = agents > 0 ? '' : 'none'; setChipCount(a, agentsUnread); }
   const row = headerEl.querySelector('.c-chats-header__filters');
-  if (row) syncChipFade(row);                              // a chip appeared / grew / left: the fade follows
+  if (row) syncChipFade(row);                              // a chip has come, gone or grown
 }
 
-/** Slide a chosen chip fully into view: the last chip starts cut at the edge of a phone. */
+/** Scrolls a chosen chip fully into view. */
 function revealChip(chip) {
   let still = false;
   try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* no matchMedia */ }
   chip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still ? 'auto' : 'smooth' });
 }
 
-/** Build the header: search field + exclusive filter-chip group. */
+/** The search and the chips; one chip is on at a time. */
 export function createChatsHeader({ activeFilter = 'all', strings = getStrings(), favorites = false, counts = null, onFilter, onQuery } = {}) {
   const el = document.createElement('div');
   el.className = 'c-chats-header';
@@ -108,13 +87,13 @@ export function createChatsHeader({ activeFilter = 'all', strings = getStrings()
   chipsRow.setAttribute('aria-label', strings.filterChats || 'Filter chats');
 
   const chips = CHATS_FILTERS
-    .filter((f) => f.id !== 'favorites' || favorites)      // Favorites hidden until BE (§8)
+    .filter((f) => f.id !== 'favorites' || favorites)
     .map((f) => {
       const chip = createChip({
         label: strings['chatsFilter_' + f.id] || f.label,
         selected: f.id === activeFilter,
         onClick: () => {
-          for (const c of chips) setChipSelected(c, c === chip);   // exclusive group
+          for (const c of chips) setChipSelected(c, c === chip);   // one at a time
           if (f.id === 'agents') revealChip(chip);
           if (onFilter) onFilter(f.id);
         },
@@ -125,15 +104,14 @@ export function createChatsHeader({ activeFilter = 'all', strings = getStrings()
   chipsRow.append(...chips);
   el.append(chipsRow);
 
-  // The edge fade (the hint that more chips lie past an edge) follows the scroll, the window and every size change
-  // of the row or a chip (a locale's label, a count, the Requests chip); without ResizeObserver the other two still run.
+  // The fade follows the scroll, the window and each change in the size of the row or a chip.
   const fade = () => syncChipFade(chipsRow);
   chipsRow.addEventListener('scroll', fade, { passive: true });
-  // Tab into a half-visible chip: the browser scrolls a focused element only when it is wholly out of view, so the chip
-  // would stay under the fade. Keyboard focus only (:focus-visible): a tap must not move the chip under the finger.
+  // With the Tab key a chip that is half hidden comes into view; the browser does that only for one that is hidden
+  // fully. Not for a tap: the chip must not move under the finger.
   chipsRow.addEventListener('focusin', (e) => {
     let kbd = false;
-    try { kbd = e.target.matches(':focus-visible'); } catch (_) { /* old engine: the browser's own focus scroll */ }
+    try { kbd = e.target.matches(':focus-visible'); } catch (_) { /* an old engine does it its own way */ }
     if (kbd) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   window.addEventListener('resize', fade);
@@ -143,38 +121,18 @@ export function createChatsHeader({ activeFilter = 'all', strings = getStrings()
     for (const c of chips) ro.observe(c);
   }
 
-  // initial count badges + Requests visibility (Damir 2026-07-09). Requests starts
-  // hidden (0) until the feed lands (CH2); Unread/Groups reflect current unread.
+  // Requests stays hidden until C# has sent the list.
   setChatsHeaderCounts(el, counts || {});
 
   return el;
 }
 
-// reveal ONLY within this many px of the absolute top (Damir: "appear only at
-// absolute top"); 1px covers sub-pixel scroll rest positions.
+// at the very top, with room for half pixels
 const CHATS_REVEAL_AT = 1;
 
-/**
- * Scroll-collapse (#67, Damir): binary, TRIGGERED CSS transition (smooth, not
- * finger-tracking). The header collapses on downward scroll and reveals ONLY
- * when the list is back at the absolute top — scrolling up partway does NOT
- * reveal it. Animates `max-height` + `opacity` (transition lives in
- * chats-header.css, --duration-300 --easing-standard; reduced-motion zeros it).
- *
- * a11y: collapsed header leaves the tab order via `inert` + `aria-hidden`, plus
- * a fallback (`data-collapsed` → pointer-events:none + `tabindex="-1"` on the
- * focusables) because `inert` needs a modern WebView (Chromium ≥102, #4). All
- * toggle only on collapse⇄reveal transitions.
- */
+/** The header would go away when the list scrolls down and come back at its top. It is off now: N43_ALWAYS_VISIBLE. */
 export function attachChatsCollapse(headerEl, scrollEl, { reducedMotion } = {}) {
-  /* ★ N43 (#443, Damir): THE SEARCH BAR IS ALWAYS VISIBLE. His answer to "show the
-   * search only when the content overflows" was the opposite — never hide it — and a
-   * bar that vanishes on a downward scroll and returns at the top is the same defect
-   * from the other side. It also explains the "flicker" he reported on Apps: the
-   * flicker WAS the bar disappearing and reappearing.
-   * Kept as a live attachment rather than deleted at the call sites so the behaviour
-   * is one flag from returning (the R3 reversal-hook pattern) and so the a11y
-   * teardown contract, the demo and the smoke pins all stay honest. */
+  /* The search always stays on screen, so nothing is attached and the rest of this function does not run. */
   const N43_ALWAYS_VISIBLE = true;
   if (N43_ALWAYS_VISIBLE) {
     return function detachChatsCollapse() { /* nothing was attached */ };
@@ -182,7 +140,7 @@ export function attachChatsCollapse(headerEl, scrollEl, { reducedMotion } = {}) 
   const rm = reducedMotion != null ? reducedMotion
     : (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  let naturalH = headerEl.offsetHeight || 0;   // full height (re-captured at each collapse)
+  let naturalH = headerEl.offsetHeight || 0;   // its full height, taken anew before each change
   let collapsed = false;
   let lastTop = scrollEl.scrollTop;
 
@@ -193,8 +151,7 @@ export function attachChatsCollapse(headerEl, scrollEl, { reducedMotion } = {}) 
   };
 
   const onEnd = (e) => {
-    // once fully expanded, release max-height to natural so a later collapse
-    // re-measures fresh (handles font-load / orientation while collapsed)
+    // Open again: the height is free, so that the next time it is measured anew.
     if (e.target === headerEl && e.propertyName === 'max-height' && !collapsed) {
       headerEl.style.maxHeight = '';
     }
@@ -204,12 +161,12 @@ export function attachChatsCollapse(headerEl, scrollEl, { reducedMotion } = {}) 
   const setCollapsed = (want) => {
     if (want === collapsed) return;
     if (want) {
-      const h = headerEl.offsetHeight || naturalH;      // capture current height
-      if (!h) return;                                   // never collapse an UNMEASURED header (stay expanded)
+      const h = headerEl.offsetHeight || naturalH;
+      if (!h) return;                                   // never without a measure
       naturalH = h;
       collapsed = true;
       headerEl.style.maxHeight = naturalH + 'px';
-      void headerEl.offsetHeight;                       // reflow so 0 transitions FROM naturalH
+      void headerEl.offsetHeight;                       // a layout in between, so that it moves from the full height
       headerEl.style.maxHeight = '0px';
       headerEl.style.opacity = '0';
       headerEl.setAttribute('inert', '');
@@ -218,9 +175,9 @@ export function attachChatsCollapse(headerEl, scrollEl, { reducedMotion } = {}) 
       setFocusable(false);
     } else {
       collapsed = false;
-      headerEl.style.maxHeight = naturalH + 'px';       // 0 → naturalH (transition)
-      headerEl.style.opacity = '';                      // release to CSS default (1); animates 0→1
-      if (rm) headerEl.style.maxHeight = '';            // instant → release immediately
+      headerEl.style.maxHeight = naturalH + 'px';
+      headerEl.style.opacity = '';
+      if (rm) headerEl.style.maxHeight = '';            // without a motion at once
       headerEl.removeAttribute('inert');
       headerEl.removeAttribute('aria-hidden');
       delete headerEl.dataset.collapsed;
@@ -228,37 +185,27 @@ export function attachChatsCollapse(headerEl, scrollEl, { reducedMotion } = {}) 
     }
   };
 
-  // iOS rubber-band guard (Damir F5 2026-07-29: "scrolling to top or bottom has a
-  // weird animation and looks like it bugs out"). WebKit lets scrollTop run NEGATIVE
-  // past the top and past max at the bottom during a bounce, then springs back — which
-  // fed this a rapid alternating delta and drove collapse/expand against each other,
-  // mid-transition, every time you hit either end. Two fixes: ignore events while
-  // overscrolled (a bounce is not a scroll intent), and require a real downward delta
-  // so settle-jitter can't trip a collapse.
+  // iOS lets a list go beyond its ends and back. Those events are no wish to scroll, and only a real way down counts.
   const COLLAPSE_DELTA_PX = 4;
   const onScroll = () => {
     const max = Math.max(0, scrollEl.scrollHeight - scrollEl.clientHeight);
     const raw = scrollEl.scrollTop;
-    if (raw < 0 || raw > max) {                        // rubber-band overscroll — not a gesture
-      lastTop = Math.min(max, Math.max(0, raw));       // resync so the spring-back reads delta 0
-      if (raw < 0) setCollapsed(false);                // bouncing at the top still means "at the top"
+    if (raw < 0 || raw > max) {                        // beyond an end
+      lastTop = Math.min(max, Math.max(0, raw));       // so that the way back counts as nothing
+      if (raw < 0) setCollapsed(false);                // beyond the top is still the top
       return;
     }
     const top = raw;
     const delta = top - lastTop;
     lastTop = top;
-    /* #328 (audit MINOR, the wallet-shell toolsBusy precedent): NEVER collapse
-     * while the user is SEARCHING — a mid-query collapse `inert`s the focused
-     * input (Chromium blurs it) and hides the only way to see/clear the active
-     * filter until the list is scrolled back to absolute top. Desktop is the
-     * only production consumer since #327 (mobile mounts the header in-list). */
+    /* Never while the user searches: the field would lose its focus and the filter would be out of sight. */
     const searching = headerEl.contains(document.activeElement)
       || (() => { const i = headerEl.querySelector('input'); return !!(i && i.value); })();
-    if (top <= CHATS_REVEAL_AT) setCollapsed(false);   // reveal ONLY at the absolute top
-    else if (delta > COLLAPSE_DELTA_PX && !searching) setCollapsed(true);   // collapse on real downward scroll
+    if (top <= CHATS_REVEAL_AT) setCollapsed(false);
+    else if (delta > COLLAPSE_DELTA_PX && !searching) setCollapsed(true);
   };
 
-  const onResize = () => {                    // re-measure while expanded (can't while collapsed)
+  const onResize = () => {                    // measured anew while it is open
     if (!collapsed) { headerEl.style.maxHeight = ''; naturalH = headerEl.offsetHeight || naturalH; }
   };
 

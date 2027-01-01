@@ -1,50 +1,25 @@
-/**
- * msg-format — WhatsApp-style message formatting (S20 F, DECISIONS #1378).
- *
- *   *bold*  _italic_  ~strike~  `code`  ```block```
- *
- * The grammar is SHARED with the C# strip (builder S): both read the vectors in
- * scripts/pins-s20/f-vectors.json, whose "grammar" field is the exact rule set this
- * file implements. Syntax inspired by ixian-platform/Spixi PR #50; no code taken from it
- * (it escaped twice and wrote innerHTML). Everything here builds DOM nodes and text
- * nodes — the message text is never parsed as HTML.
- *
- * parseFormat(text)            → token tree: a string = text; ['b'|'i'|'s', ...children];
- *                                ['code', text]; ['pre', text]
- * renderFormat(text, {onText}) → DocumentFragment. onText(run, parent) receives every
- *                                PLAIN run (outside code) so the bubble's mention +
- *                                linkify pass can split it; default = a text node.
- * stripFormat(text)            → plain text, marks and fences dropped (quote, chat-list
- *                                preview, search). Copy keeps the text AS TYPED.
- *
- * URLs (#46 r1 MINOR-1): a URL that linkify would link (link-rule.js, the same rule, the same #235 cap) is opaque to
- * the marks — no mark opens or closes inside it, so `…/main/__init__.py` and `site.com/*promo*` stay one link; marks
- * AROUND it still apply (`*https://ixian.io*` = a bold link). A URL's trailing * _ ~ are not part of it (like linkify's
- * trailing punctuation), so the closing mark of `*https://ixian.io*` stays a mark.
- *
- * Cost: O(n log n) — every closer search is a binary search over pre-computed closer
- * positions bounded by the line end, so a crafted 64 000-char run of openers cannot
- * freeze the chat (the same class as the linkify DoS guard, #235).
- *
- * Limit: each mark is a node with its own box, and a text with thousands of them is slow to lay out at each draw of the log. So a
- * text of more than LINKIFY_MAX characters has at most FMT_MAX marks (code, a block, bold, italic, struck, one inside another
- * too), counted from its start; what follows stays as it was typed, for the page, the bar and the strip alike. A shorter text is
- * limited by its length alone (4 096 characters hold at most about 1 750 marks, as they hold about 800 links), because an agent
- * chat reads such a text line by line here (agent-format.js) and must find the same marks and links.
- */
+/** The marks in a message: *bold* _italic_ ~struck~ `code` ```block```. It builds DOM nodes and text nodes only; the
+ * text is never read as HTML. C# removes the marks by the same rules, and both are tested with
+ * scripts/pins-s20/f-vectors.json.
+ * parseFormat(text) → a tree: a string, ['b'|'i'|'s', …children], ['code', text], ['pre', text]; renderFormat(text,
+ * { onText }) → a fragment, where onText(run, parent) gets each plain run; stripFormat(text) → the text without the
+ * marks.
+ * No mark begins or ends inside an address (link-rule.js). Every search is bounded, so a text made of thousands of
+ * signs cannot stop the chat; above LINKIFY_MAX characters only the first FMT_MAX marks count, because each is a box
+ * of its own. */
 
 import { LINKIFY_MAX, urlSpans } from './link-rule.js';
 
 const FMT_MARK_TAG = { '*': 'b', '_': 'i', '~': 's' };
-const FMT_LD_RE = /[\p{L}\p{N}]/u;      // letter / digit, Unicode-aware (C#: char.IsLetterOrDigit)
-const FMT_WS_RE = /\s/;                 // whitespace (C#: char.IsWhiteSpace)
+const FMT_LD_RE = /[\p{L}\p{N}]/u;      // a letter or a digit (C#: char.IsLetterOrDigit)
+const FMT_WS_RE = /\s/;                 // a blank (C#: char.IsWhiteSpace)
 const FMT_FENCE = '```';
-const FMT_MAX = 200;                    // the most marks in a text of more than LINKIFY_MAX characters: see "Limit"
+const FMT_MAX = 200;                    // see the top
 
 function fmtIsLD(ch) { return !!ch && FMT_LD_RE.test(ch); }
 function fmtIsWS(ch) { return !!ch && FMT_WS_RE.test(ch); }
 
-/* first index in the sorted array `arr` whose value is >= x */
+/* the first place in the sorted array with a value of at least x */
 function fmtLowerBound(arr, x) {
   let lo = 0, hi = arr.length;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid] < x) lo = mid + 1; else hi = mid; }
@@ -53,20 +28,20 @@ function fmtLowerBound(arr, x) {
 
 function fmtCtx(s) {
   const n = s.length;
-  // nl[i] = index of the first '\n' at or after i (n when none)
+  // nl[i] = the next end of a line from i on, n when there is none
   const nl = new Int32Array(n + 1);
   nl[n] = n;
   for (let i = n - 1; i >= 0; i--) nl[i] = s[i] === '\n' ? i : nl[i + 1];
-  // positions inside a URL linkify would link (≤ the #235 cap only — over it nothing is linked, nothing is protected)
+  // inside an address that becomes a link; above the limit there are none
   const inUrl = new Uint8Array(n);
   if (n <= LINKIFY_MAX && /[*_~]/.test(s)) {
     for (const sp of urlSpans(s)) {
       let e = sp.end;
-      while (e > sp.start && /[*_~]/.test(s[e - 1])) e--;   // a URL's trailing marks are marks
+      while (e > sp.start && /[*_~]/.test(s[e - 1])) e--;   // signs at the end of an address are marks
       inUrl.fill(1, sp.start, e);
     }
   }
-  // valid CLOSER positions per mark: preceded by a non-space, followed by the end or a non-letter/digit, not in a URL
+  // The places where a mark can end: after no blank, before the end or no letter, not in an address.
   const closers = { '*': [], '_': [], '~': [] };
   for (let j = 1; j < n; j++) {
     const c = s[j];
@@ -79,7 +54,7 @@ function fmtCtx(s) {
   return { s, n, nl, closers, inUrl };
 }
 
-/* step 3: emphasis in the run [a, b) — pushes strings / nodes onto out */
+/* step 3: bold, italic and struck in [a, b) */
 function fmtEmph(ctx, a, b, out) {
   const { s, nl, closers, inUrl } = ctx;
   let i = a, textStart = a;
@@ -90,7 +65,7 @@ function fmtEmph(ctx, a, b, out) {
       const list = closers[c];
       const k = fmtLowerBound(list, i + 2);
       const j = k < list.length ? list[k] : -1;
-      const limit = Math.min(b, nl[i + 1]);   // no newline inside, never past the run
+      const limit = Math.min(b, nl[i + 1]);   // no end of a line inside, never beyond the run
       if (j !== -1 && j < limit) {
         if (i > textStart) fmtPushText(out, s.slice(textStart, i));
         ctx.left--;
@@ -115,7 +90,7 @@ function fmtPushText(out, str) {
   else out.push(str);
 }
 
-/* step 2: inline code in the segment [a, b), emphasis in the runs between */
+/* step 2: code in [a, b), step 3 between */
 function fmtInline(ctx, a, b, out) {
   const { s, nl } = ctx;
   let runStart = a;
@@ -125,23 +100,23 @@ function fmtInline(ctx, a, b, out) {
     if (m !== -1 && m < b && m < nl[k] && m > k + 1) {
       fmtEmph(ctx, runStart, k, out);
       runStart = k;
-      if (ctx.left <= 0) break;   // the run took the last one: this code is text too
+      if (ctx.left <= 0) break;   // the run took the last mark: this is text
       ctx.left--;
       out.push(['code', s.slice(k + 1, m)]);
       if (ctx.spans) ctx.spans.push(['code', k, m + 1]);
       runStart = m + 1;
       k = s.indexOf('`', m + 1);
     } else {
-      k = m;   // literal backtick; the next candidate is the next backtick
+      k = m;   // a plain backtick; look at the next one
     }
   }
   fmtEmph(ctx, runStart, b, out);
 }
 
-/** The token tree (see the header). Adjacent text is merged. */
+/** The tree; strings beside each other are joined. */
 export function parseFormat(text) { return fmtParse(text, null); }
 
-/** Where each matched node sits: [kind, start, end) with its marks / fences — the Aa bar's unwrap test (#46 r1 MINOR-2). */
+/** The place of each mark: [kind, start, end). For the format bar. */
 export function formatSpans(text) {
   const spans = [];
   fmtParse(text, spans);
@@ -155,7 +130,7 @@ function fmtParse(text, spans) {
   const ctx = fmtCtx(s);
   ctx.spans = spans;
   ctx.left = s.length > LINKIFY_MAX ? FMT_MAX : Infinity;
-  // step 1: code blocks — an opening fence at a line start, closed by the next ``` anywhere
+  // step 1: blocks; a fence at the start of a line, to the next one
   let segStart = 0;
   let p = 0;
   while (p <= s.length - 3) {
@@ -163,7 +138,7 @@ function fmtParse(text, spans) {
     if (f === -1) break;
     if (f !== 0 && s[f - 1] !== '\n') { p = f + 1; continue; }
     const close = s.indexOf(FMT_FENCE, f + 3);
-    if (close === -1) break;   // no later ``` at all → no later block can close either
+    if (close === -1) break;   // no end: no later block can have one
     let body = s.slice(f + 3, close);
     if (body.startsWith('\n')) body = body.slice(1);
     if (body.endsWith('\n')) body = body.slice(0, -1);
@@ -190,10 +165,10 @@ function fmtStripNodes(nodes) {
   return r;
 }
 
-/** Plain text: matched marks and fences dropped, the content kept as typed. */
+/** The text without its marks. */
 export function stripFormat(text) {
   const s = text == null ? '' : String(text);
-  if (!/[*_~`]/.test(s)) return s;   // the common case: nothing to parse
+  if (!/[*_~`]/.test(s)) return s;   // no mark at all: done
   return fmtStripNodes(parseFormat(s));
 }
 
@@ -206,7 +181,7 @@ function fmtRenderNodes(nodes, parent, onText, codeTools) {
   for (let x = 0; x < nodes.length; x++) {
     const n = nodes[x];
     if (typeof n === 'string') {
-      /* a block is a block box: the one newline that separates it from the text around it would add a blank line */
+      /* a block is a box: the one end of a line beside it would give an empty line */
       let t = n;
       if (x > 0 && Array.isArray(nodes[x - 1]) && nodes[x - 1][0] === 'pre' && t[0] === '\n') t = t.slice(1);
       if (x + 1 < nodes.length && Array.isArray(nodes[x + 1]) && nodes[x + 1][0] === 'pre' && t.endsWith('\n')) t = t.slice(0, -1);
@@ -217,17 +192,17 @@ function fmtRenderNodes(nodes, parent, onText, codeTools) {
     if (kind === 'code') {
       const c = document.createElement('code');
       c.className = 'c-fmt-code';
-      c.dir = 'ltr';                           // code reads left to right inside an RTL message (an isolated run)
-      c.textContent = n[1];                    // as typed — no mention / link / mark inside code
+      c.dir = 'ltr';                           // code reads from left to right, in any message
+      c.textContent = n[1];                    // as typed: no link and no mark inside
       parent.append(c);
     } else if (kind === 'pre') {
       const p = document.createElement('pre');
       p.className = 'c-fmt-pre';
       p.dir = 'ltr';
       p.textContent = n[1];
-      p.tabIndex = 0;                          // a sideways-scrolling block must be reachable by keyboard
+      p.tabIndex = 0;                          // it scrolls sideways, so the keys must reach it
       if (!codeTools) { parent.append(p); continue; }
-      const block = document.createElement('div');   // the tools stand beside the <pre>, never in it: its text is the code alone
+      const block = document.createElement('div');   // the button stands beside the <pre> and not in it: the text of a block is the code alone
       block.className = 'c-fmt-block';
       block.dir = 'ltr';
       block.append(p, ...codeTools(n[1]));
@@ -241,8 +216,8 @@ function fmtRenderNodes(nodes, parent, onText, codeTools) {
   }
 }
 
-/** DOM render — never innerHTML. onText(run, parent) appends a plain run into parent. codeTools(code) gives the nodes on the head of a
- *  code block (the Copy button of a bubble); without it a block has none. */
+/** The nodes. onText(run, parent) adds a plain run; codeTools(code) gives what stands at the top of a block, such as
+ * Copy. */
 export function renderFormat(text, { onText = fmtDefaultOnText, codeTools = null } = {}) {
   const frag = document.createDocumentFragment();
   fmtRenderNodes(parseFormat(text), frag, onText || fmtDefaultOnText, codeTools);

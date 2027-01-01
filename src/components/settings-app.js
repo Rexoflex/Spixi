@@ -39,6 +39,7 @@ import { unfold, keepInPlace } from './unfold.js';
 import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the file type tile, shared with chat info › Files (its CSS: file-tile.css)
 import { createAvatar, safeImageSrc } from './avatar.js';                 // ★ S10 F7 (#1254): the From sheet's sender avatars
 import { illoChatsEmpty, illoAddContact, illoSendIxi, illoAppsEmpty, illoBackup, illoPriv, illoAboutGlass, illoContribHeart } from './illustrations.js';   // ★ S12 B (#1267): the How-to step art (the S11 set)
+import { screenShell } from './settings-screens.js';
 import { onceCtrl } from './once-ctrl.js';
 
 /**
@@ -114,21 +115,6 @@ export const CONTRIBUTORS = [
 
 const SEARCH_MIN = 8;            // search appears once the list needs scanning
 const SENDER_SEARCH_MIN = 8;     // ★★ #1107: the From sheet gets a search field past this many entries
-
-// view-takeover shell — settings-screens grammar (module-local, house collision rule)
-function appScreenShell(className, title, onBack) {
-  const el = document.createElement('div');
-  el.className = className;
-  el.append(createTopbar({ variant: 'view', title, onBack }));
-  const body = document.createElement('div');
-  body.className = 'c-settings__body u-scroll';
-  el.append(body);
-  const live = document.createElement('p');
-  live.className = 'c-settings__live';
-  live.setAttribute('aria-live', 'polite');
-  el.append(live);
-  return { el, body, live };
-}
 
 /**
  * Downloads — createSettingsDownloads({ files, host, onBack, onOpenFile,
@@ -227,7 +213,7 @@ export function createSettingsDownloads({
   awaitSenders = false,          // ★ W-12: phase 2 will answer — reserve the From row until it does
   strings = getStrings(),
 } = {}) {
-  const { el, body, live } = appScreenShell(
+  const { el, body, live } = screenShell(
     'c-settings-dl', strings.downloads || 'Downloads', onBack);
   let sendersPending = !!awaitSenders;
   let sendersBackstop = 0;
@@ -853,7 +839,7 @@ export function createSettingsDev({
   onSendLog,                     // (ctrl) — §9: OS email/share with the log attached
   strings = getStrings(),
 } = {}) {
-  const { el, body, live } = appScreenShell(
+  const { el, body, live } = screenShell(
     'c-settings-dev', strings.developer || 'Developer', onBack);
 
   const note = document.createElement('p');
@@ -963,7 +949,7 @@ export function createSettingsContributors({
   onBack,
   strings = getStrings(),
 } = {}) {
-  const { el, body } = appScreenShell(
+  const { el, body } = screenShell(
     'c-settings-contrib', strings.contributors || 'Contributors', onBack);
   el.classList.add('c-settings-contrib--hdr');
   const bar = el.querySelector('.c-topbar');
@@ -1200,7 +1186,7 @@ export function createSettingsAbout({
   onBack,
   strings = getStrings(),
 } = {}) {
-  const { el, body } = appScreenShell(
+  const { el, body } = screenShell(
     'c-settings-about', strings.about || 'About', onBack);
   /* ★ S17 B (#1332, kit-render.html "About · full-bleed header", art = Glass, LOCKED): the band grew into a FULL-BLEED
      header under the status bar and the top bar. The top bar floats over it with white ink (the region tokens are
@@ -1444,7 +1430,7 @@ export function createSettingsHowTo({
   onBack,
   strings = getStrings(),
 } = {}) {
-  const { el, body } = appScreenShell(
+  const { el, body } = screenShell(
     'c-settings-howto', strings.howToUse || 'How to use Spixi', onBack);
 
   const intro = document.createElement('p');

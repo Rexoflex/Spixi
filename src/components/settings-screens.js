@@ -393,7 +393,8 @@ function switchRow({ glyph, grad, hue, label, sub, checked, live, failText, onTo
   return section;
 }
 
-function screenShell(className, title, onBack) {
+/* the frame of every settings screen: the bar with Back, the body that scrolls, and a line that only a screen reader gets */
+export function screenShell(className, title, onBack) {
   const el = document.createElement('div');
   el.className = className;
   el.append(createTopbar({ variant: 'view', title, onBack }));

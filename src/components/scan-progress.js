@@ -173,7 +173,7 @@ function etaSample(el, cur, tgt, org) {
   const [t0, c0] = s[0];
   const elapsed = now - t0;
   if (elapsed < ETA_WINDOW_MS || cur <= c0) return null;
-  const rate = (cur - c0) / elapsed;            // blocks for each ms
+  const rate = (cur - c0) / elapsed;            // blocks per ms
   return (tgt - cur) / rate;
 }
 

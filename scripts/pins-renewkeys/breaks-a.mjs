@@ -165,7 +165,7 @@ const BREAKS = [
     find: "err.textContent = String(msg);\n        err.prepend(errGlyph);\n        err.hidden = false;\n        input.focus();", replace: "err.textContent = String(msg);\n        err.hidden = false;\n        input.focus();",
     red: { a6: ['groupGlyphFirst'], a9: ['groupGlyphFirst'] } },
   { id: 'x11', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the reason path of the again ctrl no longer moves the focus to the address field',
-    find: "err.prepend(errGlyph);\n        err.hidden = false;\n        input.focus();   // the row", replace: "err.prepend(errGlyph);\n        err.hidden = false;\n        // the row",
+    find: "err.prepend(errGlyph);\n        err.hidden = false;\n        input.focus();   // the button", replace: "err.prepend(errGlyph);\n        err.hidden = false;\n        // the button",
     red: { a6: ['groupFocusInput'], a9: ['groupFocusInput'] } },
 
   /* ===== the dev shell (a-card a10-a13) ===== */

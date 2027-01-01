@@ -70,7 +70,7 @@ export function setFlagGlyphAvailable(v) {
   probeState = glyphSupport ? 'yes' : 'no';
 }
 
-/* The flag font, for flags inside a text (a name, a message) on Windows: a small part of Twemoji with the flags
+/* The flag font, for flags inside a text (a name, a message) on Windows: a small part of Twemoji (CC-BY 4.0) with the flags
  * only. It touches nothing else: `unicode-range` has the 26 regional letters only, and the family counts only under
  * `:root[data-flag-font]` (tokens.css), which is set after a real 'no' of the device. The black flag U+1F3F4 is left
  * out, because other emoji are built on it.

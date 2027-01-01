@@ -824,7 +824,7 @@ export default async function (h) {
       const tabInfo = [];
       const units = { [BUNDLE]: 0, [STRINGS]: 0, [ICONS]: 0 };
       for (const f of EXTERNAL_JS) units[f] = jsKeptComments(pk(f), { file: f }).length;
-      if (units[BUNDLE] !== 31 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 31 / 2 / 1 — a change needs a look, not a silent re-base)');
+      if (units[BUNDLE] !== 19 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 19 / 2 / 1 — a change needs a look, not a silent re-base)');
       // review round 2: the two `tabler` comments (keepReason keeps the word, any case), the comment kept by rule K (a tail), and the icons.js one — each found by its text, byte for byte on its line
       for (const [file, needle, why] of [[BUNDLE, '/* tabler "backspace"', 'tabler (block comment)'], [BUNDLE, '; // tabler check', 'tabler (line comment)'], [BUNDLE, '// blocks per ms', 'rule K: a comment after `(cur - c0) / elapsed`'], [ICONS, 'filled Tabler set', 'tabler (spixi.icons.js)']]) {
         const x = lc(committed[file]), y = lc(pk(file));

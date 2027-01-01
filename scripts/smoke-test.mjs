@@ -5305,8 +5305,8 @@ console.log('desktop.html — split-view shells (Phase 2 batch, docs/desktop-spl
     'incoming call presents as a centered dialog card on desktop (06d ④)');
   ok(/data-dt-anchor="up"/.test(dt), 'the attach popover variant exists (06d ①)');
   const cij = readFileSync(join(root, 'src/components/chat-info.js'), 'utf8');
-  ok(/kind === 'group' \|\| kind === 'bot'/.test(cij) && /LEGACY PARITY/.test(cij),
-    'chat-info members gate widened to bots — FLAGGED change with the legacy-parity rationale inline');
+  ok(/kind === 'group' \|\| kind === 'bot'/.test(cij) && /members of a group or a bot room/.test(cij),
+    'chat-info members gate widened to bots — and the comment at the gate says that a bot room is meant');
 
   /* ⑦ 06d round 2 (payment sizing · downloads cards) */
   ok(/#detail-wallet \.dt-cap \{ max-width: 560px/.test(dt)
@@ -6054,9 +6054,9 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
           /* ★ Session I: a SECOND site — the seed-harness card in settings-app.js (About, dev
              builds only, compiled out of release with SpixiDevCoexist #732). The cap is still a
              cap: exactly these two files, exactly these counts. */
-          /* ★ Session J: settings-app.js×5 — the heavy-profile row of the seed harness (the count dial, #747). */
-          ok(marked.length === 2 && marked.includes('chat.html×1') && marked.includes('settings-app.js×5'),
-            '★ #420: the i18n dev exemption is used at exactly TWO sites — the load probe (chat.html×1) and the dev-build seed-harness card (settings-app.js×5, Session J adds the heavy row). Greppable and counted on purpose — "dev-only" must never become the door untranslated copy walks through (found: ' + (marked.join(', ') || 'none') + ')');
+          /* settings-app.js×4: one marker on each line of the card with an English text. */
+          ok(marked.length === 2 && marked.includes('chat.html×1') && marked.includes('settings-app.js×4'),
+            '★ #420: the i18n dev exemption is used at exactly TWO sites — the load probe (chat.html×1) and the dev-build seed-harness card (settings-app.js×4: its note and the three rows, one marker on each line). Greppable and counted on purpose — "dev-only" must never become the door untranslated copy walks through (found: ' + (marked.join(', ') || 'none') + ')');
         }
         ok(/if \(now - loadProbeLastPaint < 200\) return;/.test(chatSrc),
           '★ N77 (#416): the line repaints WHILE the burst runs, throttled to 200 ms. The first cut painted only at start and end, so mid-load it read n=0 — useless at the one moment it is being looked at — and an unthrottled write per message would pollute the hot path it measures');
@@ -6743,7 +6743,7 @@ console.log('#307/#308 — aspect-locked scan feed · C-9 storage probe');
     '#307 (rebased by #309b): the sizer attaches BEFORE launch() runs the Html5Qrcode ctor — the default box must exist before the library ever measures, and loadedmetadata (the aspect correction) always precedes the \'playing\' event where qrRegion latches');
   ok(/loadedmetadata/.test(scanJs) && /videoWidth \/ v\.videoHeight/.test(scanJs),
     '#307: the real stream aspect lands from loadedmetadata (3:4 mobile / 4:3 desktop are only the pre-metadata defaults)');
-  ok(/if \(feedSizer\) \{ try \{ feedSizer\.off\(\); \} catch \(e\) \{ \/\* stale \*\/ \} feedSizer = null; \}/.test(scanJs),
+  ok(/if \(feedSizer\) \{ try \{ feedSizer\.off\(\); \} catch \(e\) \{[^}]*\} feedSizer = null; \}/.test(scanJs),
     '#307: stop() releases the sizer (resize listener + MutationObserver) — Try-again attaches a fresh one');
   ok(!/qrbox/.test(scanJs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')),
     '#307: NO qrbox was added — under a non-aspect-true feed a qrbox sample distorts identically (getShadedRegionBounds returns client coords through the same per-axis ratios); the fix is the box, not the region');
@@ -6855,7 +6855,7 @@ console.log('#309 — bed ResizeObserver re-fit · strong WKWebView delegate roo
 
   ok(/new ResizeObserver\(\(\) => apply\(\)\)/.test(scanJs) && /ro\.observe\(bed\)/.test(scanJs),
     '#309: a ResizeObserver on the BED re-fits the feed on any bed-size change — C# presents this page AFTER load with no window resize event, so the staged-mount box (393×370 measured on-device) needs a structural re-fit trigger');
-  ok(/aspect = v\.videoWidth \/ v\.videoHeight;[\s\S]{0,700}?apply\(\);[\s\S]{0,40}?\} catch \(e\) \{ \/\* fail soft \*\/ \}/.test(scanJs)
+  ok(/aspect = v\.videoWidth \/ v\.videoHeight;[\s\S]{0,700}?apply\(\);[\s\S]{0,40}?\} catch \(e\) \{[^}]*\}/.test(scanJs)
     && !/Math\.abs\(a - aspect\)/.test(scanJs),
     '#309: loadedmetadata ALWAYS re-fits — the aspect-changed-only short-circuit let a mis-measured bed stick when the stream aspect matched the default (the exact device symptom)');
   ok(/if \(ro\) ro\.disconnect\(\)/.test(scanJs),
@@ -8673,7 +8673,7 @@ console.log('#343 — instant chrome, first-commit fade, message window');
     && !/'scroll', clear/.test(pressJs) && !/'dragstart', clear/.test(pressJs),
     '★ #346: cancel and END are different events. scroll/dragstart/threshold CANCEL (latch, no re-arm); pointerup/touchend END (latch released). The timer is only a backstop for an end event that never arrives, so a missed pointerup cannot kill press feedback for the session');
   ok(/const cancelGesture = \(\) => \{\s*\r?\n\s*if \(pointerDown\) \{/.test(pressJs)
-    && /pointerDown = true;\s*\r?\n\s*\/\/ A cancelled gesture/.test(pressJs),
+    && /pointerDown = true;\s*(?:\/\/[^\n]*\n\s*)*if \(cancelled\) return;/.test(pressJs),
     '★ #346 review MAJOR-1: the latch arms ONLY while a finger is down. The capture scroll listener also sees momentum AFTER touchend, and a programmatic scroll (scroll-to-newest, focus() pulling an input into view, the keyboard reflow) with no gesture at all — measured in Chromium, the first tap up to 1150 ms after a fling settled got NO feedback, which is the very symptom this module cures, and it self-healed on the second tap');
   ok(!/'\.c-topbar__dots'/.test(pressJs),
     '★ #346: .c-topbar__dots is NOT a control. It is the iOS-48/#314 animated "Connecting…" ellipsis, built aria-hidden — a decorative inline node. The real topbar actions already match .c-button because topbar.js builds them with createButton');
@@ -16882,7 +16882,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        — the address left the hero entirely and lives behind ONE row. The note that has
        to be there is the one saying so, and naming where the address went. */
     ok(!/★ WHY A ROW AND NOT A SMALL ALWAYS-VISIBLE CODE/.test(setJs)
-       && /The header shows the photo and the name only[^]{0,140}"My address",\s*\* which opens `openAddressSheet`/.test(setJs),
+       && /The header has the photo and the name only[^]{0,140}"My address", which opens\s*\* the sheet with the code/.test(setJs),
       '★ PIN-G HALF 2 (#575 rebase): the settings-shell.js note records that the hero address, the "Show QR" row and the explainer action all retired into the ONE row that opens the shared sheet');
   }
 
@@ -24920,8 +24920,8 @@ console.log('#710: external-link / link glyphs + the Tabler credit');
   ok(!/icon\('arrow-up-right'/.test(sa) && /b\.append\(lab, icon\('external-link', \{ size: 18 \}\)\);/.test(sa)
      && /txActRow\(strings\.viewOnIxiScope \|\| 'View on ixiscope', 'external-link'\)/.test(ws) && (ws.match(/icon\('external-link', \{ size: 20 \}\), iconPosition: 'trailing'/g) || []).length === 1 && !/icon\('arrow-up-right'/.test(ws),
     '★★ #710: "opens outside the app" (About links, both Explorer buttons) is external-link; arrow-up-right is money only (#709 — the #602 class)');
-  ok(/method\('link', '7', 'link', strings\.pasteLink/.test(stripCode(rdF('src/components/apps-add.js'))) && /glyph: 'world',\s*\/\/ #146/.test(rdF('src/components/settings-shell.js'))   /* ★ S20H F-C: the dead hue name went (#1454) */,
-    '#710: Paste link is the link glyph; world stays the Language row\'s (re-based by #1359: the precedence made it vacuous (A && B === false || C) — now both halves must hold (apps-add AND the #146 world row); the tile builder is method(kind, hub, glyph, label) — the link tile still wears the link glyph, on hub 7; the rendered glyph is pinned in pins-s18/a-add-app.mjs)');
+  ok(/method\('link', '7', 'link', strings\.pasteLink/.test(stripCode(rdF('src/components/apps-add.js'))) && /glyph: 'world',\s*label: strings\.language \|\|/.test(rdF('src/components/settings-shell.js'))   /* ★ S20H F-C: the dead hue name went (#1454) */,
+    '#710: Paste link is the link glyph; world stays the Language row\'s (re-based by #1359: the precedence made it vacuous (A && B === false || C) — now both halves must hold (apps-add AND the Language row with world); the tile builder is method(kind, hub, glyph, label) — the link tile still wears the link glyph, on hub 7; the rendered glyph is pinned in pins-s18/a-add-app.mjs)');
   ok(/key: 'creditIcons',\s*fallback: 'Interface icons',\s*source: 'Tabler Icons — tabler\.io\/icons, © Paweł Kuna',\s*licence: 'MIT',/.test(sa)
      && /case 'creditIcons': return strings\.creditIcons \|\| 'Interface icons';/.test(sa)
      && /^  creditIcons: "Interface icons",/m.test(rdF('src/strings/en-us.js')),
@@ -25502,7 +25502,7 @@ console.log('Session I ②: [CDPERF] chat-open instrument · the seed harness');
      && /private bool handleDevSeedVerb\(string current_url\)/.test(sp) && /current_url\.Equals\("ixian:devseed", StringComparison\.Ordinal\)/.test(sp) && /current_url\.Equals\("ixian:devunseed", StringComparison\.Ordinal\)/.test(sp)
      && /current_url\.Equals\("ixian:devseed:heavy", StringComparison\.Ordinal\)/.test(sp) && /SDevSeed\.seed\(heavy \? "heavy" : "light"\)/.test(sp),   /* ★ Session J: the third verb */
     '★ Seed harness: SettingsPage\'s three #if blocks — the setDevSeed push in onLoad, the Equals-dispatched verb pair, the helper — nothing dev reaches a store build\'s dispatch chain');
-  ok(/devSeed,\s+\/\/ ★ Session I/.test(sa) && /if \(devSeed && \(devSeed\.onSeed \|\| devSeed\.onSeedHeavy \|\| devSeed\.onUnseed\)\) \{/.test(sa)
+  ok(/\n\s+devSeed,\s/.test(sa) && /if \(devSeed && \(devSeed\.onSeed \|\| devSeed\.onSeedHeavy \|\| devSeed\.onUnseed\)\) \{/.test(sa)
      && /devSeed: state\.devSeed \? \{/.test(settings) && /setDevSeed\(status\) \{ state\.devSeed = \{ status: String\(status \|\| ''\) \}; scheduleRebuild\(\); \}/.test(settings)
      && /bridge\.send\('ixian:devseed'\)/.test(settings) && /bridge\.send\('ixian:devseed:heavy'\)/.test(settings) && /bridge\.send\('ixian:devunseed'\)/.test(settings)
      && /devSeed\.onSeedHeavy/.test(sa),

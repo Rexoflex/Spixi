@@ -140,7 +140,7 @@ export function setAmountDisplay(display, raw, { error = false } = {}) {
   return display;
 }
 
-/* the icons have no sign for "delete" */
+/* tabler "backspace" (stroke 1.8, currentColor) — the icon set has no backspace glyph */
 function padBackspaceGlyph() {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');

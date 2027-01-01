@@ -115,7 +115,7 @@ export function setLoading(el, loading) {
   });
 }
 
-const CHECK_PATH = 'M5 12l5 5L20 7';
+const CHECK_PATH = 'M5 12l5 5L20 7'; // tabler check
 
 /** A tick for a moment, with another label if given. Only where nothing else says that it worked. */
 export function setSuccess(el, { label = null, duration = 1400 } = {}) {

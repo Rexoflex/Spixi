@@ -662,7 +662,7 @@ function setAmountDisplay(display, raw, { error = false } = {}) {
   return display;
 }
 
-/* the icons have no sign for "delete" */
+/* tabler "backspace" (stroke 1.8, currentColor) — the icon set has no backspace glyph */
 function padBackspaceGlyph() {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
@@ -940,7 +940,7 @@ function setFlagGlyphAvailable(v) {
   probeState = glyphSupport ? 'yes' : 'no';
 }
 
-/* The flag font, for flags inside a text (a name, a message) on Windows: a small part of Twemoji with the flags
+/* The flag font, for flags inside a text (a name, a message) on Windows: a small part of Twemoji (CC-BY 4.0) with the flags
  * only. It touches nothing else: `unicode-range` has the 26 regional letters only, and the family counts only under
  * `:root[data-flag-font]` (tokens.css), which is set after a real 'no' of the device. The black flag U+1F3F4 is left
  * out, because other emoji are built on it.
@@ -2402,7 +2402,7 @@ function setLoading(el, loading) {
   });
 }
 
-const CHECK_PATH = 'M5 12l5 5L20 7';
+const CHECK_PATH = 'M5 12l5 5L20 7'; // tabler check
 
 /** A tick for a moment, with another label if given. Only where nothing else says that it worked. */
 function setSuccess(el, { label = null, duration = 1400 } = {}) {
@@ -16947,7 +16947,7 @@ function etaSample(el, cur, tgt, org) {
   const [t0, c0] = s[0];
   const elapsed = now - t0;
   if (elapsed < ETA_WINDOW_MS || cur <= c0) return null;
-  const rate = (cur - c0) / elapsed;            // blocks for each ms
+  const rate = (cur - c0) / elapsed;            // blocks per ms
   return (tgt - cur) / rate;
 }
 
@@ -31722,7 +31722,7 @@ function attachFeedSizer(feedEl, desktop, onGrow) {
       try { if (ro) ro.disconnect(); } catch (e) { /* gone already */ }
       ro = null;
       if (growTimer) { try { clearTimeout(growTimer); } catch (e) { /* gone */ } growTimer = null; }
-      growFired = true;                          // after this nothing may start the camera again
+      growFired = true;                          // no new start any more
       video = null;
       window.removeEventListener('resize', onResize);
     },

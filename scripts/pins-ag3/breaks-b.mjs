@@ -27,7 +27,7 @@ const BREAKS = [
   b('button-before-the-text', F, 'input.after(size);', 'input.before(size);', 'A3'),
   /* one text element */
   b('text-written-again', F, 'const showCaret = () => {', 'const showCaret = () => { input.value = String(input.value);', 'A4'),
-  b('focus-taken', F, '    showCaret();\n    /* the box', '    showCaret(); input.focus();\n    /* the box', 'A4', 'P7'),
+  b('focus-taken', F, '    showCaret();\n    /* the field grows', '    showCaret(); input.focus();\n    /* the field grows', 'A4', 'P7'),
   b('copy-left-in-the-field', F, '    copy.remove();\n', '', 'A3', 'A4'),
   b('cursor-out-of-view', F, '    if (end > input.scrollTop + input.clientHeight) input.scrollTop = end - input.clientHeight;\n    else if', '    if (end - line >= input.scrollTop) return; if', 'A5'),
   b('cursor-above-the-view', F, 'else if (end - line < input.scrollTop) input.scrollTop = end - line;', '', 'A5'),
@@ -36,10 +36,10 @@ const BREAKS = [
   b('log-not-told', F, "    emitComposerShift(el, 'open', { ms, easing });\n", '', 'A5', 'P1'),
   b('no-edge', F, "input.dataset.agentMore = up && down ? 'both' : up ? 'top' : 'bottom'", "input.dataset.agentMore = 'top'", 'A5'),
   /* the paths */
-  b('large-after-a-send', C, '    shrinkComposer(el);   // after the text is out: the log moves once, from large to empty\n', '', 'P1', 'P2'),
+  b('large-after-a-send', C, '    shrinkComposer(el);   // after the text is out, so that the messages move one time\n', '', 'P1', 'P2'),
   b('small-before-the-text-is-out', C, "    if (!editClosed) input.value = '';\n    shrinkComposer(el);", "    shrinkComposer(el); if (!editClosed) input.value = '';\n", 'P1'),
   b('no-height-after-a-recording', C, "    formOf(el).fit(field.querySelector('.c-composer__input'));", '', 'P4'),
-  b('recording-over-the-large-field', C, '    shrinkComposer(el);   // the bar takes the height of the small field\n', '', 'P4'),
+  b('recording-over-the-large-field', C, '    shrinkComposer(el);   // the bar has the height of the small field\n', '', 'P4'),
   b('enter-in-the-large-field', F, 'const onEscape = (e) => {', "const onEscape = (e) => { if (slot && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); return; }", 'P1'),
   b('small-after-a-refusal', C, 'export function setComposerContext(el, ctx) {', 'export function setComposerContext(el, ctx) { shrinkComposer(el);', 'P2', 'P3', 'P5', 'P6'),
   b('back-not-told', CHAT, "      || isFieldLarge(composerEl)\n", '', 'P5', 'S2'),

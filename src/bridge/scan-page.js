@@ -119,7 +119,7 @@ function attachFeedSizer(feedEl, desktop, onGrow) {
       try { if (ro) ro.disconnect(); } catch (e) { /* gone already */ }
       ro = null;
       if (growTimer) { try { clearTimeout(growTimer); } catch (e) { /* gone */ } growTimer = null; }
-      growFired = true;                          // after this nothing may start the camera again
+      growFired = true;                          // no new start any more
       video = null;
       window.removeEventListener('resize', onResize);
     },

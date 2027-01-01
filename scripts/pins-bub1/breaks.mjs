@@ -12,8 +12,8 @@ const MCSS = 'src/styles/components/message-bubble.css', COMP = 'src/styles/comp
 const b = (pin) => (id, file, find, to, ...red) => ({ id, pin, file, find, to, red });
 const a = b('a-files'), c = b('b-cards'), l = b('c-look'), m = b('d-more');
 const BREAKS = [
-  a('offer-opens-the-file', TYPED, 'offer: oneShot(onAccept),          // accept', 'offer: reentryGuard(onOpen),          // accept', 'F1', 'F2'),
-  a('offer-taken-twice', TYPED, 'offer: oneShot(onAccept),          // accept', 'offer: onAccept,          // accept', 'F2'),
+  a('offer-opens-the-file', TYPED, 'offer: oneShot(onAccept),          // one time', 'offer: reentryGuard(onOpen),          // one time', 'F1', 'F2'),
+  a('offer-taken-twice', TYPED, 'offer: oneShot(onAccept),          // one time', 'offer: onAccept,          // one time', 'F2'),
   a('waiting-not-said', TYPED, "+ (waits ? ', ' + (strings.fileWaiting || 'Waiting') : '')", '', 'F2'),
   a('waiting-said-for-ever', TYPED, 'if (!flip && look.waits === waited) return;', 'if (!flip) return;', 'F2'),
   a('voice-words-dead', MSG, 'if (wrap.dataset.away !== undefined) play.click();', '', 'F3'),

@@ -6799,18 +6799,7 @@ namespace SPIXI
                 if (typist != null && (friend.bot || friend.type == FriendType.Group) && !Utils.hidesParticipants(friend))
                 {
                     who = typist.ToString();
-                    if (SMemberName.of(friend, typist) != "")
-                    {
-                        nick = friend.users.getUser(typist).getNick();
-                    }
-                    else
-                    {
-                        Friend? asContact = FriendList.getFriend(typist);
-                        if (asContact != null && !string.IsNullOrEmpty(asContact.nickname))
-                        {
-                            nick = asContact.nickname;
-                        }
-                    }
+                    nick = SMemberName.orContact(friend, typist);
                 }
             }
             catch (Exception ex)

@@ -13,4 +13,7 @@ public static class SMemberName
 
     /** The name of one of the own contacts, "" = no contact, or no name of him yet. */
     public static string ofContact(Address member) => MemberNameRule.shown(FriendList.getFriend(member)?.nickname);
+
+    /** The name that the list of `room` gives, else the one that this device has for him as a contact, "" = neither. */
+    public static string orContact(Friend room, Address member) => of(room, member) is { Length: > 0 } name ? name : ofContact(member);
 }

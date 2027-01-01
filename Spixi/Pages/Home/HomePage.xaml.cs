@@ -3222,16 +3222,7 @@ namespace SPIXI
                     // The NICK is what a room shows on each bubble, blind or not: a blind room hides ADDRESSES, not
                     // names. So the nick does not depend on hidesParticipants (which says "blind" while the room
                     // info has not arrived).
-                    nick = "";
-                    if (SMemberName.of(friend, reactor_address) != "")
-                    {
-                        nick = friend.users.getUser(reactor_address).getNick();
-                    }
-                    else
-                    {
-                        // a member who is also a CONTACT has a nick that this device knows
-                        nick = SMemberName.ofContact(reactor_address);
-                    }
+                    nick = SMemberName.orContact(friend, reactor_address);
                     // only the ADDRESS is held back in a blind room
                     if (!Utils.hidesParticipants(friend))
                     {

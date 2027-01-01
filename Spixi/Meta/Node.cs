@@ -956,15 +956,7 @@ namespace SPIXI.Meta
                 Address? who = friend_message.senderAddress ?? sender_address;
                 if (isRoom && showSender && who != null)
                 {
-                    // the name that the list of the room has, else the nickname of a contact
-                    if (SMemberName.of(friend, who) != "")
-                    {
-                        member = friend.users.getUser(who).getNick();
-                    }
-                    else
-                    {
-                        member = SMemberName.ofContact(who);
-                    }
+                    member = SMemberName.orContact(friend, who);
                 }
                 string key = FileRowRules.fileNotificationKey(isPhoto, isRoom, showSender, member, out string? memberArg);
                 return FileRowRules.fileNotificationText(key, SpixiLocalization._SL(key), memberArg);

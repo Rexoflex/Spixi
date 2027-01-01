@@ -1,4 +1,4 @@
-/* The phone's own font: Spixi shows the font that the phone uses for its text (WhatsApp does the same). The ONE place that asks
+/* The phone's own font: Spixi shows the font that the phone uses for its text. The ONE place that asks
  * Android for it and gives it to a page. The rules, and what "" means: PhoneFontRules.cs. The switch: PhoneFontFlags. */
 using Android.Graphics;
 using Android.Graphics.Fonts;

@@ -204,7 +204,7 @@ namespace Spixi
         }
 
         /** Presents vc and returns its step's result. A presentation that UIKit refused or that closed without its handler
-         *  (the share menu is reported to skip it for Mail and Messages) ends the step with `closed` after two polls in a row find vc not
+         *  (the share menu is reported to skip it for some targets) ends the step with `closed` after two polls in a row find vc not
          *  presented; the second poll lets a handler that UIKit calls at the end of the dismissal come first. With waitWhenShown (the
          *  save panel) there is no poll: the step ends only by its delegate, as MAUI's own file picker waits on the Mac, because the
          *  panel's presentation state on Catalyst is not proven; a refused presentation or a delegate that never runs keeps the step

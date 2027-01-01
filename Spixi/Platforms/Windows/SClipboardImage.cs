@@ -15,7 +15,7 @@ namespace Spixi
         /** The answer "larger than the cap", without a buffer of that size: the caller compares the reference. */
         public static readonly byte[] TooBig = new byte[1];
 
-        /* First the format "PNG" (browsers, the Snipping Tool and Office put a compressed PNG there). The Bitmap format is not compressed, and a
+        /* First the format "PNG" (browsers, screenshot tools and office programs put a compressed PNG there). The Bitmap format is not compressed, and a
          * screenshot of a large screen is above the cap: only when there is no PNG. */
         public static async Task<byte[]?> readAsync(long cap)
         {

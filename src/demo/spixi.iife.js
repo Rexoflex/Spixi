@@ -239,37 +239,14 @@ function applyPushedTheme(name, { onApplied, doc } = {}) {
  * still DEFINE the setTheme global. Reason 1 above is why. */
 
 /* ---- src/components/money.js ---- */
-/**
- * money.js — shared IXI amount helpers. One home for the amount math + display
- * rules that used to be split across three components, with the chat/tip paths
- * reaching CROSS-FEATURE into the wallet path (sanitizeAmount/toUnits from
- * wallet-send, canonicalAmount from wallet-receive — the 🟡 shared-money-module
- * flag on tip-sheet, #138). DECISIONS #143 (opus-review-brief) named this the
- * dedupe target; consumers now import from here regardless of feature.
- *
- * Rules baked in (audit history — do not "simplify" away):
- *  - sanitizeAmount: with a '.' present, commas are THOUSANDS grouping and are
- *    stripped ('1,000.5' → '1000.5'); with no '.', a comma is the decimal
- *    separator ('12,5' → '12.5') — never a silent magnitude change (#135-M2).
- *    Result is clamped to ≤8 decimals (chain precision).
- *  - toUnits: exact integer 1e-8 units via BigInt (ES2020 floor, #45). Number×1e8
- *    overflows 2^53 at Ixian-scale balances and re-imports the float bug that
- *    falsely rejected exactly-fitting amounts (#135-M1, #138-M2). Callers compare
- *    balances in these units.
- *  - canonicalAmount: the PAYLOAD form of a sanitized amount — no trailing dot,
- *    no bare leading dot, no redundant leading zeros ('12.'→'12', '.5'→'0.5',
- *    '007'→'7'). Guards the QR/bridge payloads against magnitude bugs (#137-C1/M1).
- *  - formatIxiAmount: DISPLAY only — chain carries 8 decimals, the UI shows AT
- *    MOST 2, string-TRUNCATED never rounded (display must not overstate, #76/#77),
- *    trailing zeros trimmed, round numbers show none; grouping from the bridge is
- *    preserved; non-numeric input passes through. EXCEPTION (#76/#77 amended,
- *    Damir 2026-07-07): a NONZERO amount is never shown as "0" — a sub-0.01
- *    value (0-integer, fraction dropped by the 2-dp cap) keeps its full
- *    fractional precision so it stays visible. C# composes the real strings —
- *    this is the reference; mirror the exception there too.
- */
+/** Amounts of IXI: reading, exact arithmetic, and how they are shown.
+ * Three forms. What a user types or a code brings in → sanitizeAmount. What is sent → canonicalAmount: plain digits
+ * with a '.', never a separator. What is shown → formatIxiAmount and groupAmountDisplay, in the language of the app.
+ * All arithmetic is in whole units of 1e-8 with BigInt: a Number is not exact above 2^53, and a balance can be that
+ * large. A shown amount is cut, never rounded up. */
 
-/** Sanitize a decimal string: digits + one separator, ≤8 decimals. */
+/** Digits and one decimal sign, 8 decimals at most. With a '.' each ',' is a separator and goes ('1,000.5' →
+ * '1000.5'); without one the ',' is the decimal sign ('12,5' → '12.5'). */
 function sanitizeAmount(raw) {
   let s = String(raw || '');
   s = s.includes('.') ? s.replace(/,/g, '') : s.replace(/,/g, '.');
@@ -280,7 +257,7 @@ function sanitizeAmount(raw) {
   return dec != null ? int + '.' + dec.slice(0, 8) : s;
 }
 
-/** Exact money math in integer 1e-8 units via BigInt (signed). */
+/** An amount in whole units of 1e-8, with its sign. */
 function toUnits(v) {
   const s = typeof v === 'number' ? v.toFixed(8) : String(v || '0');
   const neg = s.startsWith('-');
@@ -289,7 +266,7 @@ function toUnits(v) {
   return neg ? -u : u;
 }
 
-/** The inverse of toUnits: exact 1e-8 units → the shortest plain decimal. */
+/** Units back to the shortest plain decimal. */
 function fromUnits(u) {
   const neg = u < 0n;
   const a = neg ? -u : u;
@@ -298,14 +275,14 @@ function fromUnits(u) {
   return (neg ? '-' : '') + i + (d ? '.' + d : '');
 }
 
-/** The units of a number that C# sends: a raw canonical decimal (digits, one '.'), or null. 'abc', '1e3', '-1' and a grouped
- *  '1,234' are null: it never throws and never guesses. */
+/** The units of a number that C# sends: digits and one '.', else null. 'abc', '1e3', '-1' and '1,234' are null: it
+ * never throws and never guesses. */
 function strictUnits(v) {
   const t = String(v == null ? '' : v).trim();
   return /^\d+(\.\d+)?$/.test(t) ? toUnits(t) : null;
 }
 
-/** Canonical payload form of a sanitized amount. */
+/** The form that is sent: '12.' → '12', '.5' → '0.5', '007' → '7'. */
 function canonicalAmount(amount) {
   let s = String(amount || '');
   if (s.endsWith('.')) s = s.slice(0, -1);
@@ -314,21 +291,12 @@ function canonicalAmount(amount) {
   return s;
 }
 
-/* ★ I-6 (#360): locale-aware digit grouping — DISPLAY ONLY (Damir 2026-08-16:
- * APP-GLOBAL, "the appropriate 3,000,000 or 3.000.000"). The wire format
- * (sanitizeAmount → canonicalAmount payloads, #77) never carries separators;
- * everything below is a render-time skin, and ungroupAmountInput is its exact
- * inverse at the input boundary. The locale is the APP LANGUAGE (docLocale(),
- * the same source timestamps use) so dates and amounts always agree with the
- * language on screen. Grouping and the decimal separator travel TOGETHER —
- * "3.000" is three thousand in sl and three point zero in en, so a display
- * that grouped in one convention and kept '.' decimals would be actively
- * misleading. CLDR (Intl.NumberFormat) supplies both, incl. lakh/crore and
- * min-grouping-digits locales, via BigInt so Ixian-scale integers never touch
- * float precision (#135-M1 lesson). */
+/* Separators, for the screen ONLY; what is sent never has one. They follow the language of the app (docLocale(), as
+ * the dates do), and always together with its decimal sign: "3.000" is three thousand in one language and three in
+ * another. BigInt, so that no digit is lost. */
 
 
-const nfCache = new Map();   // locale → Intl.NumberFormat (integer grouping)
+const nfCache = new Map();   // language → its number format
 function localeNumberFormat(locale) {
   const loc = locale || docLocale();
   let nf = nfCache.get(loc);
@@ -339,7 +307,7 @@ function localeNumberFormat(locale) {
   return nf;
 }
 
-/** The locale's group + decimal separators (display layer only). */
+/** The separator and the decimal sign of a language. */
 function localeSeps(locale) {
   const parts = (() => {
     try { return localeNumberFormat(locale).formatToParts(1234567.8); } catch (e) { return []; }
@@ -352,11 +320,9 @@ function localeSeps(locale) {
   return seps;
 }
 
-/** Full-precision display grouping: the INT part groups per locale, the decimal
- *  separator becomes the locale's, the fraction is passed through VERBATIM —
- *  callers own the precision rule (inputs keep every typed digit; the ≤2-dp
- *  law lives in formatIxiAmount). Non-amount strings pass through untouched.
- *  Leading-zero ints stay ungrouped (mid-typing '007' must not be rewritten). */
+/** An amount with separators, every digit kept: the whole part gets them, the '.' becomes the sign of the language,
+ * the decimals stay as they are. A text that is no amount stays too, and so does a number that starts with 0,
+ * because the user is still typing it. */
 function groupAmountDisplay(value, locale) {
   const s = String(value == null ? '' : value).trim();
   const m = s.match(/^([+-]?)([\d,]*)(\.(\d*))?$/);
@@ -365,39 +331,23 @@ function groupAmountDisplay(value, locale) {
   const digits = m[2].replace(/,/g, '');
   let grouped = digits;
   if (digits.length > 3 && digits[0] !== '0') {
-    try { grouped = localeNumberFormat(locale).format(BigInt(digits)); } catch (e) { /* keep plain */ }
+    try { grouped = localeNumberFormat(locale).format(BigInt(digits)); } catch (e) { /* without separators */ }
   }
   return m[1] + grouped + (m[3] != null ? seps.decimal + (m[4] || '') : '');
 }
 
-/** Inverse of the display skin for SETTLED strings only — QR/deeplink seeds,
- *  programmatic sets, pastes: canonical forms, our own display forms, or a
- *  grouped string from outside. Symmetric heuristic, both separator families:
- *  a separator forming exactly-3-digit runs is GROUPING and is stripped; any
- *  other use keeps its decimal meaning. So en '1,500'→1500 but '12,5'→12.5
- *  (#135-M2 preserved via sanitizeAmount), and sl '1.500'→1500 but a canonical
- *  '1500.5' passes through exactly. Whitespace groupers (fr NNBSP, CH
- *  apostrophe) are never decimals and always strip.
- *  ⚠ NOT for per-keystroke reads — a MID-EDIT display ("1,2345", the settled
- *  "1,234" plus one digit) is not a settled pattern, falls through, and the
- *  #135-M2 comma rule then reads it as a decimal: a 10000× error (loop r1
- *  CRITICAL-1). Typing and deletion go through amountEditToCanonical below. */
+/** Back from the screen to a plain amount, for a text that is COMPLETE: pasted, scanned or set by code. Groups of
+ * exactly three digits are separators; any other use of the sign is the decimal one: in English '1,500' is 1500 and
+ * '12,5' is 12.5.
+ * Never for a text in the middle of typing: "1,234" and one more digit, "1,2345", would be read as 1.2345. That is
+ * amountEditToCanonical. */
 function ungroupAmountInput(display, locale) {
   const seps = localeSeps(locale);
-  // \s covers the NBSP/NNBSP/thin-space groupers (fr); ' is the CH grouper.
+  // \s takes the narrow blanks of French too, ' is the separator of Switzerland
   let s = String(display == null ? '' : display).replace(/[\s']/g, '');
   const dotLocale = seps.decimal === '.';
-  /* ★★ V-1(b) — THE OTHER HALF, and it fires on a paste into an EMPTY field too.
-   * A string in the OTHER convention was read in NEITHER: `1,234.56` in de/fr/ru/sl/
-   * pt/es/sr became 1.23456, and `1.234,56` in en became 1.23456. Both are 1000x UNDER
-   * the intended 1234.56. That is not the #135-M2 comma-is-decimal rule; it is the
-   * second separator losing all meaning in sanitizeAmount.
-   * The rule below is deliberately NARROW: it applies ONLY when the string cannot be
-   * read in the LOCAL convention at all, and can be read in the other one. A locally
-   * valid string never changes meaning, so the ambiguous pairs stay exactly as they
-   * were — `1,500` still reads 1.5 in de and 1500 in en, and `12,5` still reads 12.5
-   * everywhere. Reaching the foreign branch needs TWO separators in the foreign
-   * arrangement, which no local reading accepts. */
+  /* A text in the OTHER form ('1,234.56' in German) is read in that form, but only when it makes no sense in the
+   * form of the language. A text that fits the own form never changes its meaning: '1,500' is 1.5 in German. */
   const localOk = dotLocale ? /^[+-]?(\d{1,3}(,\d{3})+|\d*)(\.\d*)?$/.test(s)
                             : /^[+-]?(\d{1,3}(\.\d{3})+|\d*)(,\d*)?$/.test(s);
   const foreignOk = dotLocale ? /^[+-]?\d{1,3}(\.\d{3})+(,\d*)?$/.test(s)
@@ -415,21 +365,14 @@ function ungroupAmountInput(display, locale) {
   return s;
 }
 
-/** Per-EDIT inverse (loop r1 CRITICAL-1): the field's separators are OURS —
- *  the display layer wrote them — so on a typing or deletion edit every locale
- *  group separator is stripped unconditionally; no pattern-guessing on a
- *  mid-edit string. The ONE ambiguous character is a separator the user JUST
- *  typed ('.' or ','): that is DECIMAL INTENT regardless of locale (a sl
- *  numpad emits '.', an en habit types ','), so the caller passes
- *  InputEvent.data and the just-typed char at caret-1 is marked before the
- *  strip and restored as '.'. Deletions (data == null) cannot create decimal
- *  intent — plain strip. Result feeds sanitizeAmount; the wire (#77) is
- *  untouched. */
+/** Back from the screen after ONE key. The separators in the field are ours, so they all go out, without guessing.
+ * Only a '.' or ',' that the user has just typed means the decimal sign, in every language: `data` is that key, and
+ * it stands before the cursor. A deletion has none. */
 function amountEditToCanonical(display, caret, data, locale) {
   const seps = localeSeps(locale);
   let s = String(display == null ? '' : display);
   const c = caret | 0;
-  const MARK = '\u0000';   // not whitespace, not a grouper: survives both strips below
+  const MARK = '\u0000';   // a sign that none of the two steps below takes out
   if ((data === ',' || data === '.') && c > 0 && s[c - 1] === data) {
     s = s.slice(0, c - 1) + MARK + s.slice(c);
   }
@@ -439,27 +382,10 @@ function amountEditToCanonical(display, caret, data, locale) {
   return s;
 }
 
-/** Pre-edit snapshot of an amount field: the value and the SELECTED RANGE as
- *  they were BEFORE the edit that the `input` event reports.
- *
- *  ★★ V-1 (#46 loop 2026-08-29 — A SILENT WRONG-AMOUNT DEFECT, on every money
- *  surface and in every shipped locale): the router below has to know whether
- *  the separators in the field are OURS. Neither `inputType` nor "the field was
- *  not empty" answers that question. A select-all-and-paste leaves a field that
- *  is non-empty before the edit and holds a FOREIGN string after it — de-de
- *  field `5`, select all, paste `12.75` put 127 500 000 000 units on the wire.
- *  The REPLACED RANGE answers it exactly, and only a pre-edit listener can see
- *  that range.
- *
- *  `beforeinput` is the canonical signal. It covers paste, drop, dictation and
- *  IME. The other four events are the BELT: they all land before the `input`
- *  that reports the edit, so a runtime that does not fire `beforeinput` on an
- *  <input> still gets a correct snapshot instead of falling back to the defect.
- *
- *  Returns a READER. The reader gives the snapshot ONCE and then goes stale, so
- *  a later synthetic `input` dispatch (a QR seed, a test) can never consume a
- *  snapshot that belongs to a different edit. A stale read returns null, and
- *  null routes exactly as this module routed before this change. */
+/** The field as it was BEFORE an edit: its text and what was marked. amountInputToCanonical needs it to know whose
+ * separators are in the field: after "mark all and paste" they are not ours. `beforeinput` tells it; the other
+ * events are for a browser that does not send it.
+ * Returns a reader that gives the picture one time: an event made by code must not take the one of another edit. */
 function attachAmountPreEdit(input) {
   const pre = { value: '', start: 0, end: 0, fresh: false };
   const snap = () => {
@@ -468,10 +394,10 @@ function attachAmountPreEdit(input) {
       pre.start = input.selectionStart;
       pre.end = input.selectionEnd;
       pre.fresh = true;
-    } catch (e) { pre.fresh = false; }   // detached or unsupported selection API
+    } catch (e) { pre.fresh = false; }   // gone, or no marking in this kind of field
   };
   for (const t of ['beforeinput', 'keydown', 'paste', 'cut', 'drop']) {
-    try { input.addEventListener(t, snap); } catch (e) { /* no listener support */ }
+    try { input.addEventListener(t, snap); } catch (e) { /* no listener */ }
   }
   return () => {
     if (!pre.fresh) return null;
@@ -480,9 +406,8 @@ function attachAmountPreEdit(input) {
   };
 }
 
-/** TRUE when the edit replaced the WHOLE previous value — the only case in
- *  which the string now in the field can be a foreign convention. An empty
- *  previous value is the same case (nothing of ours survives). */
+/** True when the edit replaced the WHOLE text: only then can a text of another form be in the field. An empty field
+ * counts too. */
 function replacedWholeValue(pre) {
   if (!pre) return false;
   const v = String(pre.value == null ? '' : pre.value);
@@ -492,24 +417,10 @@ function replacedWholeValue(pre) {
   return Math.min(s, e) === 0 && Math.max(s, e) === v.length;
 }
 
-/** Route an amount-input read to the right inverse.
- *
- *  ★ r2 MAJOR-1: the router must NOT key on inputType. A paste INTO a
- *  non-empty field, at the caret, edits a string whose separators are OURS
- *  (the mid-edit class), so it takes the per-edit strip; inputType routing
- *  sent it to the settled heuristic and re-opened the r1 CRITICAL
- *  ("1,234" + pasted "5" → 1.2345). That rule stands.
- *
- *  ★★ V-1: "the field was not empty" is not the same fact. It made the router
- *  strip a PASTED string's own separators as if we had written them. The
- *  settled heuristic now runs when the edit REPLACED THE WHOLE PREVIOUS VALUE
- *  — a select-all paste, a first fill, an empty field — and the per-edit strip
- *  runs for every partial edit. `pre` is the reader's snapshot from
- *  attachAmountPreEdit; `hadAmount` stays the fallback for a synthetic
- *  dispatch that has no snapshot (QR/deeplink seeds, tests), where the field
- *  always holds a DISPLAY form and both paths agree.
- *  InsertText still carries ev.data so a just-typed separator stays decimal
- *  intent. */
+/** Which way back. An edit that replaced everything brings a complete text (ungroupAmountInput); any other edit
+ * changed a text with OUR separators (amountEditToCanonical), also when it was a paste in the middle. So the kind of
+ * the edit (`inputType`) does not decide, and neither does "the field was not empty".
+ * `pre` comes from attachAmountPreEdit; `hadAmount` decides for an event made by code, which has none. */
 function amountInputToCanonical(display, caret, ev, locale, hadAmount, pre) {
   if (hadAmount && !replacedWholeValue(pre)) {
     const data = ev && ev.inputType === 'insertText' ? ev.data : null;
@@ -518,36 +429,16 @@ function amountInputToCanonical(display, caret, ev, locale, hadAmount, pre) {
   return ungroupAmountInput(display, locale);
 }
 
-/** Caret restore for a re-formatted amount input: the caret sits after the same
- *  COUNT OF DIGITS it sat after in the old display — separators shift freely
- *  around it, digits never do.
- *
- *  ★★ #607 (device row 5c, iPhone 15 — A SILENT WRONG-AMOUNT DEFECT):
- *  "digits never move" is true and it was not sufficient. A caret sitting AFTER a
- *  trailing separator has exactly the same digit count as one sitting BEFORE it, so
- *  the rule above could only ever put it before — and the next digit then landed on
- *  the INTEGER side.
- *      type  1 , 4   →  field "14."   →  canonical 14      (the user meant 1.4)
- *  Ten times the amount, on the money path, with nothing on screen to say so.
- *
- *  It fires whenever the character the keypad emits is not the character `Intl`
- *  derives from `<html lang>` — the re-format that repaints the separator is the same
- *  step that loses the caret. Direction does not matter: en-us + typed ',' gives
- *  "14.", de-de + typed '.' gives "14,". Both were reachable.
- *
- *  The fix carries the SEPARATOR RUN across as well as the digit count. A run is only
- *  ever non-zero when the character just typed (or just left behind) is a separator,
- *  and it advances the caret past at most that many separators in the new string — so
- *  a deletion that happens to leave the caret behind a GROUP separator cannot jump it
- *  over one, because the new display has no separator at that position to jump.
- *  ⚠ Written from the property, not from a fixture: the test drives real keystroke
- *  sequences through the handler shape and asserts the PARSED VALUE. */
+/** Where the cursor goes after the amount was written anew: behind the same number of DIGITS, because separators come
+ * and go.
+ * And behind a decimal sign that was just typed: when the keypad sends ',' and the language shows '.', a cursor in
+ * front of it would put the next digit on the wrong side, and 1.4 would become 14. */
 function amountCaretAfterFormat(oldDisplay, oldCaret, newDisplay) {
   const o = String(oldDisplay || ''), n = String(newDisplay || '');
   const isSep = (ch) => ch === '.' || ch === ',';
   let sepRun = 0;
   for (let i = (oldCaret | 0) - 1; i >= 0 && i < o.length && isSep(o[i]); i--) sepRun++;
-  /* advance past at most `sepRun` separators that the re-format put at this seam */
+  /* past as many signs as stood before the cursor */
   const pastSeps = (p) => {
     let k = 0;
     while (k < sepRun && p < n.length && isSep(n[p])) { p++; k++; }
@@ -556,11 +447,8 @@ function amountCaretAfterFormat(oldDisplay, oldCaret, newDisplay) {
   let digitsBefore = 0;
   for (let i = 0; i < Math.min(oldCaret | 0, o.length); i++) if (/\d/.test(o[i])) digitsBefore++;
   if (!digitsBefore) {
-    // loop r1 MAJOR-2: a caret with no digit before it must NOT slam to 0 —
-    // typing '.' first in a ','-decimal locale reformats to ',' and the old
-    // `return 0` then built the number BACKWARDS ('.','5','2' → "52,").
-    // Land after the leading non-digit run (i.e. just before the first digit),
-    // capped by where the caret actually was.
+    // With no digit before it, the cursor must not go to the start: after a '.' typed first, the digits would come in
+    // backwards. It goes in front of the first digit, and never further than it was.
     if ((oldCaret | 0) === 0) return 0;
     let lead = 0;
     while (lead < n.length && !/\d/.test(n[lead])) lead++;
@@ -573,47 +461,27 @@ function amountCaretAfterFormat(oldDisplay, oldCaret, newDisplay) {
   return n.length;
 }
 
-/** Display rule for IXI amounts: ≤2 decimals, truncated (never rounded), EXCEPT
- *  a nonzero amount is never shown as "0" — a sub-0.01 transfer keeps enough
- *  precision to read (#76/#77 amended, Damir 2026-07-07: "show the real amount"
- *  after a payment card rendered a small receipt as "0 IXI").
- *  ★ I-6 (#360): the result now renders in the APP LANGUAGE's convention —
- *  integer part locale-grouped, decimal separator the locale's. Bridge commas
- *  in the input are treated as grouping and re-grouped per locale. */
+/** IXI for the screen: two decimals at most, cut and not rounded, in the form of the language. But never "0" for an
+ * amount that is more: below 0.01 all its decimals show. A ',' in the text of C# is a separator. */
 function formatIxiAmount(value) {
   const m = String(value).trim().match(/^([+-]?)([\d,]+)(?:\.(\d+))?$/);
   if (!m) return String(value);
   const sign = m[1], int = m[2], rawFrac = m[3] || '';
   let frac = rawFrac.slice(0, 2).replace(/0+$/, '');
-  // rescue the "nonzero rounds to 0" case: integer part is 0 AND the 2-dp cap
-  // dropped the whole fraction, but there are significant digits deeper — show
-  // the full fractional part (trailing zeros trimmed) so the value is visible.
-  // Amounts ≥ 0.01 (or with a nonzero integer part) keep the 2-dp display.
+  // Below 0.01 the two decimals would say nothing: show them all.
   if (!frac && int.replace(/,/g, '') === '0') {
     const full = rawFrac.replace(/0+$/, '');
     if (full) frac = full;
   }
-  // N32 (Damir): an ABSOLUTE-ZERO amount reads "0.00", not "0" — the bare zero
-  // looked broken on the wallet hero. The trailing-zero trim stays for every
-  // nonzero value; the C# alert mirror (#360) is untouched — a zero never
-  // reaches the insufficient-balance sentences this way.
+  // zero is "0.00"
   if (!frac && /^0+$/.test(int.replace(/,/g, ''))) frac = '00';
   return groupAmountDisplay(sign + int.replace(/,/g, '') + (frac ? '.' + frac : ''));
 }
 
-/** ★ #1040 (Damir 2026-09-29, Android screenshots: "+$0.00000089", "-$0.00018005" read as
- *  debug output): the FIAT display rule, ONE home for every fiat line (wallet rows, the tx
- *  sheet, the hero, the tx detail page, the chat payment card).
- *  C# pushes the raw human-format number, unsigned, un-grouped or comma-grouped.
- *    - a nonzero value under one cent → the string '<0.01' (callers render "<$0.01", no sign:
- *      a sign on "less than" reads as nonsense);
- *    - any other number → exactly 2 decimals, ROUNDED half-up on the decimal STRING (never a
- *      float: 0.005 must be 0.01), integer part grouped in the app language;
- *      ⚠ (#1041, auditor A): C# `Utils.amountToHumanFormatString` already CUTS a value above 1
- *      to 2 decimals before it gets here, so the half-up only acts on values of 1 or less
- *      (1.995 arrives as 1.99). Display-only and informative; recorded, not changed in C#;
- *    - anything that is not a plain number → '' (a fiat line is never worth a wrong number).
- *  Returns the digits only; the caller owns the sign and the "$". */
+/** A fiat value for the screen, from the plain number of C#: under one cent '<0.01', else exactly two decimals,
+ * rounded on the text and not on a float, because 0.005 must give 0.01. '' for anything that is no number: no line
+ * is better than a wrong one. C# has cut a value above 1 to two decimals already.
+ * The caller adds the sign and the "$". */
 function formatFiatAmount(value) {
   const m = String(value == null ? '' : value).trim().match(/^([\d,]+)(?:\.(\d+))?$/);
   if (!m) return '';
@@ -622,31 +490,25 @@ function formatFiatAmount(value) {
   const isZero = /^0+$/.test(intDigits) && /^0*$/.test(frac);
   if (isZero) return groupAmountDisplay('0.00');
   if (intDigits === '0' && /^00/.test(frac.padEnd(2, '0')) && !/^00[5-9]/.test(frac)) return '<0.01';
-  // half-up on the string: cents = int*100 + first two frac digits (+1 if the third is ≥ 5)
+  // in cents, one more when the third decimal is 5 or above
   let cents = BigInt(intDigits) * 100n + BigInt((frac + '00').slice(0, 2));
   if (frac.length > 2 && frac[2] >= '5') cents += 1n;
   const whole = cents / 100n, rest = cents % 100n;
   return groupAmountDisplay(whole.toString() + '.' + rest.toString().padStart(2, '0'));
 }
 
-/** ★ #1040: the whole fiat LINE — sign + "$" + formatFiatAmount. A sub-cent value is
- *  "<$0.01" with NO sign; an unusable value is '' (the caller renders no line). */
+/** The whole fiat text with sign and "$"; "<$0.01" has no sign. '' = no line. */
 function fiatLine(value, sign = '', amount) {
   const n = formatFiatAmount(value);
-  /* ★ #1041 (#46 r1, auditor A): an unknown price arrives as ZERO (C# multiplies by
-     Node.fiatPrice, which is 0 until the first price arrives), so a real payment read "+$0.00".
-     When the IXI amount is known and nonzero, a zero fiat is "no price", not "worth nothing":
-     no line — the chat card already hides it the same way (SingleChatPage). */
+  /* An unknown price comes as 0 from C#. So 0 for an amount that is not 0 means "no price", and there is no line. */
   if (amount != null && zeroAmount(value) && !zeroAmount(amount)
       && /\d/.test(String(amount))) return '';
   if (!n) return '';
-  if (n === '<0.01') return '<$' + groupAmountDisplay('0.01');   // ★ #1041: the app language's decimal mark, like every other fiat line
+  if (n === '<0.01') return '<$' + groupAmountDisplay('0.01');   // with the decimal sign of the language
   return (sign || '') + '$' + n;
 }
 
-/** N32 — TRUE for an amount string whose numeric value is exactly zero
- *  ("0", "0.0", "0,00", "+0"). Non-numeric and empty strings are NOT zero —
- *  the hero keeps its empty-until-pushed state. */
+/** True for an amount of exactly zero ("0", "0.0", "+0"). An empty text or no number is not zero. */
 function zeroAmount(value) {
   const m = String(value == null ? '' : value).trim().match(/^([+-]?)([\d,]+)(?:\.(\d+))?$/);
   if (!m) return false;
@@ -1177,64 +1039,22 @@ function spreadDiscs(root) {
 }
 
 /* ---- src/components/flags.js ---- */
-/**
- * flags — the language list, and the flag beside each row.
- *
- * ★ L15 (Damir, 2026-08-31): "Windows - Account - Language - no flags shown, just
- * country abbreviations. on phone the flags are shown."
- *
- * VERIFIED AT SOURCE. The rows were built from a REGIONAL-INDICATOR PAIR — 🇺🇸 is
- * U+1F1FA U+1F1F8, two letters a FONT is expected to substitute with one flag glyph.
- * Android and iOS ship those substitutions. Windows ships no colour flag glyph at all,
- * so WebView2 draws the two letters it was given: "US", "CO", "DE". Same shell, same
- * dictionary, same code path — the difference was never logic, it was a font.
- *
- * ★★ SO THE EMOJI STAYS WHERE IT WORKS. Damir, on seeing a drawn-SVG replacement:
- * "can we use damn emojis" · "do we keep the emojis on mobile right, as they are
- * perfect." They are, and they are the platform's own artwork — better than anything
- * we would ship, and free. The fallback is only for platforms that cannot draw one.
- *
- * ⚠ AND THE TEST IS NOT "IS THIS DESKTOP". macOS has colour flag emoji; only Windows
- * does not. `data-desktop` would have given a Mac the fallback for no reason and would
- * be wrong again the day a platform changes. `flagGlyphAvailable()` below asks the
- * question that actually matters — can this device paint one — once, on a canvas.
- *
- * ★ THE FALLBACK IS DAMIR'S OWN ASSET. `Spixi/Resources/Raw/html/img/flags/*.png` has
- * shipped with the app since the legacy build and nothing in the redesign referenced it.
- * Thirteen 40px PNGs, already in the APK, already his — no new dependency, no licence
- * question, and they are the flags this product has always used.
- * ⚠ The set had `gb.png` and no `us.png`; `us.png` was added at the same size so the
- * en-us row shows the SAME country on both paths. A row that is 🇺🇸 on a phone and a
- * Union Jack on Windows would be a worse bug than the one this row fixes.
- *
- * ★ ONE LIST. `launch-shell.js` used to carry a second copy of the same thirteen
- * languages, and its own comment admitted the hazard: "keep the two in sync BY HAND".
- * Both pickers, both demos and the welcome pill read LANGUAGES from here now, so a
- * language, a label or a flag is added once and cannot be added to only one of them.
- */
+/** The languages of the app and the flag beside each. ONE list for every picker.
+ * A flag emoji is two letters that the font turns into one picture. Windows has no such picture and shows the
+ * letters. So the page asks the device one time whether it can draw a flag: yes = the emoji of the system; no = the
+ * flag font (installFlagFont), and where that is not there, a PNG from img/flags.
+ * Ask the device, not whether it is a desktop: a Mac can draw them. */
 
-/* Where the fallback PNGs live, relative to the document. The shells are generated
- * INTO the folder that contains `img/`, so the default is right for every one of them.
- * The demos live in src/demo/ and call setFlagBase() once — they are the only reason
- * this is a variable rather than a constant. */
+/* Where the PNGs are, seen from the page. The demo pages are in another folder and set it. */
 let FLAG_BASE = 'img/flags/';
 
-/** Point the fallback at another folder (demo pages only). */
+/** For the demo pages. */
 function setFlagBase(path) {
   FLAG_BASE = String(path || '');
 }
 
-/**
- * The emoji for a two-letter country code, DERIVED rather than listed.
- *
- * A regional-indicator symbol is just the letter offset into U+1F1E6, so 'us' becomes
- * U+1F1FA U+1F1F8. ⚠ Deriving it is the point: a second hand-written table of thirteen
- * emoji would be one more place for a row to disagree with its own flag, which is the
- * defect that put the language list in two files in the first place.
- *
- * @param {string} code  'us', 'de', … (case-insensitive)
- * @returns {string} the two-code-point pair, or '' for anything that is not two letters
- */
+/** The emoji for a code of two letters ('us' → two regional letters), or '' for anything else. Worked out and not
+ * listed, so that it cannot differ from the code of its row. */
 function flagEmoji(code) {
   const c = String(code || '').toLowerCase();
   if (!/^[a-z]{2}$/.test(c)) return '';
@@ -1244,27 +1064,11 @@ function flagEmoji(code) {
 
 let glyphSupport = null;   // null = not asked yet
 
-/**
- * Can this device actually PAINT a flag emoji?
- *
- * Draws one on a 16px canvas and looks for colour. A real flag glyph paints red and
- * blue; a missing one paints two black letters in the fill colour, so every pixel is
- * neutral. That is the whole test, and it asks the device rather than guessing from a
- * user-agent string.
- *
- * ⚠ FAIL-SAFE IS THE PNG. No canvas, a blocked getImageData, a thrown anything — the
- * answer is false and the row gets the asset, which works everywhere. The failure mode
- * of a wrong `true` is Damir's original bug; the failure mode of a wrong `false` is a
- * correct flag from a slightly different set. Those are not the same size of mistake.
- *
- * Asked once and cached: it cannot change while the document is alive.
- */
-/* ★ Session Z (#46 loop, auditor B-4): the PNG's fail-safe and the FONT's fail-safe point in
- * OPPOSITE directions. For the picker a `false` the probe could not earn (no canvas, a
- * blocked getImageData, a throw) is the safe side — a PNG works everywhere. For the font it
- * is the UNSAFE side: it would replace a phone's native flags with Twemoji, the one thing
- * Damir forbade. So the probe records whether it actually RAN and ANSWERED ('yes' | 'no'),
- * or could not ('unknown'), and installFlagFont installs only on a real 'no'. */
+/** Can this device draw a flag? It paints one on a small canvas and looks for colour: two plain letters are grey.
+ * Asked one time.
+ * Any trouble (no canvas, no right to read it, a throw) means no: the PNG works everywhere. */
+/* For the FONT the safe side is the other one: it must not take the place of the flags of a phone. So this remembers
+ * whether the question was really answered, and the font goes in only after a real 'no'. */
 let probeState = 'unknown';   // 'yes' | 'no' | 'unknown' — what the canvas actually said
 function flagGlyphAvailable() {
   if (glyphSupport !== null) return glyphSupport;
@@ -1280,13 +1084,11 @@ function flagGlyphAvailable() {
     ctx.fillStyle = '#000000';
     ctx.fillText(flagEmoji('us'), 0, 0);
     const d = ctx.getImageData(0, 0, 16, 16).data;
-    /* ★ #46 loop (reviewer MINOR-5): an ANSWER needs paint. A buffer with no opaque pixel
-       at all (nothing drawn — a neutered getImageData, a font not yet resolved) is 'unknown',
-       not 'no': the letters a flagless font draws ARE opaque, so a real "no" always has ink. */
+    /* A canvas with nothing on it is no answer: the letters of a font without flags would be there. */
     let painted = false;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] > 32) painted = true;
-      // opaque AND not grey — a letter drawn in #000 can never satisfy both
+      // a colour, and not grey
       if (d[i + 3] > 32 && (Math.abs(d[i] - d[i + 1]) > 24 || Math.abs(d[i + 1] - d[i + 2]) > 24)) {
         glyphSupport = true;
         probeState = 'yes';
@@ -1295,14 +1097,13 @@ function flagGlyphAvailable() {
     }
     if (!glyphSupport) probeState = painted ? 'no' : 'unknown';
   } catch (e) {
-    glyphSupport = false;   // see the docblock: the asset is the safe answer
+    glyphSupport = false;   // the PNG is the safe answer
     probeState = 'unknown';
   }
   return glyphSupport;
 }
 
-/** Test seam — the pins drive both paths without a real canvas. `null` re-arms the probe;
- * a boolean is an ANSWERED probe ('yes'/'no'); `'unknown'` is a probe that could not run. */
+/** For tests: null asks again, true or false is an answer, 'unknown' = it could not be asked. */
 function setFlagGlyphAvailable(v) {
   if (v === null) { glyphSupport = null; probeState = 'unknown'; return; }
   if (v === 'unknown') { glyphSupport = false; probeState = 'unknown'; return; }
@@ -1310,57 +1111,19 @@ function setFlagGlyphAvailable(v) {
   probeState = glyphSupport ? 'yes' : 'no';
 }
 
-/* ★★ L15b / Session Z (Damir, Windows: "🇸🇮 renders as the letters SI, Slack shows the
- * flag" — `docs/flags-on-windows-brief.md`). THE FLAG FONT.
- *
- * Segoe UI Emoji ships NO flag glyphs (Microsoft's stance on disputed territories), and a
- * flag is two regional-indicator characters (U+1F1E6–1F1FF) a font is expected to
- * substitute with one glyph — so every Chromium app on Windows, WebView2 included, draws
- * the two letters. The picker already falls back to Damir's PNGs (createFlag); a flag in
- * a MESSAGE, a nick or a group name has no PNG to fall back to. The fix is the one Slack
- * and the TalkJS polyfill use: a flags-only subset of Twemoji as one woff2 (~78 KB,
- * CC-BY 4.0 — the notice is in docs/legal/third-party-notices.md + ASSET_CREDITS).
- *
- * ★ HOW IT STAYS OUT OF THE WAY, BY MECHANISM:
- *   · `unicode-range` is a hard filter — the browser consults this face ONLY for the 26
- *     regional-indicator code points. No face, hand, object or letter lives there, so
- *     every other emoji stays the platform's own. ⚠ The subset's cmap also carries
- *     U+1F3F4 (the black flag) and the tag characters the three sub-national flags are
- *     spelled with; they are deliberately NOT in the range (#46 loop, auditor B-2):
- *     U+1F3F4 is also the base of the pirate flag 🏴‍☠️ (U+1F3F4 ZWJ U+2620), and a face that
- *     owns the base but not the skull would split that sequence into two glyphs. England,
- *     Scotland and Wales therefore fall back WHOLE to the platform (the pre-existing
- *     behaviour), instead of half of them.
- *   · The family is prepended to the UI stack ONLY under `:root[data-flag-font]`
- *     (tokens.css), and that attribute is set ONLY when the canvas probe RAN and said this
- *     device cannot paint a flag — the SAME probe the picker's PNG fallback uses (#215: one
- *     question, one answer, two consumers), with one difference: a probe that could not
- *     run installs NOTHING (a phone keeps its native flags — the safe side for a font is
- *     the opposite of the safe side for a PNG). A phone or a Mac never carries the
- *     attribute, so the family is never in its stack and nothing is fetched.
- *   · ★★ THE PAYLOAD TRAVELS AS A SCRIPT, NOT AS A FONT URL (#46 loop, auditor B-1). The
- *     shells load from `file://` on every platform (Windows: `Documents\Spixi\html\ll_*`),
- *     and a `@font-face url()` fetch is a CORS request — Chromium serialises a file:
- *     document's origin as `null` and a file: response carries no ACAO header, so the
- *     fetch is REFUSED unless the embedder opts in (Android's `AllowFileAccessFromFileURLs`;
- *     WebView2 has no such switch in this app). A CLASSIC `<script src>` from file:// is not
- *     CORS-checked, and a `data:` URL is CORS-exempt on every engine: so build-shells emits
- *     `fonts/TwemojiCountryFlags.js` (the woff2 as `window.__spixiFlagFont = 'data:…'`),
- *     installFlagFont injects THAT script on demand, and the @font-face reads the data URL.
- *     Nothing is inlined into a shell (78 KB → 104 KB base64 would spend the #345 ceilings
- *     on two platforms that never use it) and nothing is fetched on a phone.
- *   · `font-display: swap` — a flag that lands late repaints; nothing waits on it.
- * ⚠ What a container cannot prove: that WebView2 honours a bundled @font-face for
- * regional-indicator pairs before falling back to Segoe. Chrome and Edge do (the
- * polyfill exists because they do) and WebView2 is the same engine; the walk row on
- * Damir's Windows machine is the verification (brief §5 step 1). */
+/* The flag font, for flags inside a text (a name, a message) on Windows: a small part of Twemoji with the flags
+ * only. It touches nothing else: `unicode-range` has the 26 regional letters only, and the family counts only under
+ * `:root[data-flag-font]` (tokens.css), which is set after a real 'no' of the device. The black flag U+1F3F4 is left
+ * out, because other emoji are built on it.
+ * It comes as a SCRIPT with a data: URL: the pages are loaded from file://, where the browser refuses a font file
+ * but takes a script. It is made by build-shells and loaded only on a device that needs it. */
 const FLAG_FONT_FAMILY = 'Twemoji Country Flags';
-const FLAG_FONT_SCRIPT = 'fonts/TwemojiCountryFlags.js';   // built by build-shells from src/assets/fonts/TwemojiCountryFlags.woff2
-const FLAG_FONT_GLOBAL = '__spixiFlagFont';                 // the data: URL the script assigns
-/* exactly the 26 regional indicators — see the docblock for why U+1F3F4 and the tag block are OUT */
+const FLAG_FONT_SCRIPT = 'fonts/TwemojiCountryFlags.js';   // made by build-shells from src/assets/fonts/TwemojiCountryFlags.woff2
+const FLAG_FONT_GLOBAL = '__spixiFlagFont';                 // the data: URL that the script sets
+/* the 26 regional letters, nothing else */
 const FLAG_FONT_RANGE = 'U+1F1E6-1F1FF';
 const FLAG_FONT_STYLE_ID = 'spixi-flag-font';
-let flagFontInstalled = false;   // true once the face is in the document (createFlag reads it)
+let flagFontInstalled = false;   // true when the font is in the page (createFlag reads it)
 
 function injectFlagFace(dataUrl) {
   if (!document.getElementById(FLAG_FONT_STYLE_ID)) {
@@ -1372,12 +1135,8 @@ function injectFlagFace(dataUrl) {
   }
   document.documentElement.setAttribute('data-flag-font', '');
   flagFontInstalled = true;
-  /* ★ #46 loop (reviewer MAJOR-1): ONE artwork per platform, from the FIRST screen. The
-     install resolves a few ms after the shell's first synchronous render, so a picker or the
-     welcome pill drawn in that window already holds a PNG; upgrade every one in place, so no
-     document shows Damir's flat PNG on one row and Twemoji on the next. The code is the PNG's
-     own filename (createFlag wrote `<base>/<code>.png`). Rows built after this point take the
-     emoji path in createFlag directly. */
+  /* The font comes a moment after the first drawing. Flags that stand there as PNG already are changed to the font,
+   * so that one page never shows two kinds. */
   try {
     for (const img of document.querySelectorAll('img.c-flag--img')) {
       const m = /([a-z]{2})\.png(?:[?#].*)?$/i.exec(img.getAttribute('src') || '');
@@ -1385,71 +1144,32 @@ function injectFlagFace(dataUrl) {
       const span = createFlag(m[1].toLowerCase());
       if (span && span.classList.contains('c-flag--emoji')) img.replaceWith(span);
     }
-  } catch (e) { /* an upgrade that fails leaves the PNG — never a hole */ }
+  } catch (e) { /* the PNG stays */ }
 }
 
-/**
- * Install the flag font on a device whose probe RAN and said it cannot paint a flag; a
- * no-op everywhere else (a probe that could not run installs nothing). Idempotent: one
- * script, one style element, one attribute. Resolves true when the face is in the document.
- * Called once per shell right after the bundle loads. The two shells whose FIRST screen
- * draws a flag (launch: the welcome pill · settings: the hub's language row) call it
- * synchronously, so Windows never paints a PNG that a font then replaces; every other
- * shell calls installFlagFontLater() below — see its docblock for why.
- */
+/** Puts the flag font into the page, after a real 'no' of the device; else nothing. True when it is there. It can be
+ * called more than once.
+ * The two pages with a flag on their first screen (the first start and the settings) call it at once; the others
+ * call installFlagFontLater(). */
 function installFlagFont() {
   try {
     if (typeof document === 'undefined' || !document.documentElement) return Promise.resolve(false);
     if (flagGlyphAvailable() || probeState !== 'no') return Promise.resolve(false);
     return installFlagFontNow();
   } catch (e) {
-    return Promise.resolve(false);   // a probe or DOM failure leaves the platform's own rendering — the safe side
+    return Promise.resolve(false);   // the system draws as it can
   }
 }
 
-/**
- * ★ Session AC (#917): the SAME install, scheduled OFF THE BOOT PATH on a phone.
- *
- * The canvas probe is the one place a shell's boot rasterizes an emoji — which is where the
- * engine first resolves its colour-emoji font. Measured on the built home shell in headless
- * Chromium at CPU ×4 (docs/sheets/session-ac/perf-*.txt): the probe was the single largest
- * JS self-time at boot (25–71 ms across profiles, against a ~400 ms document), and it ran on
- * all 17 bundle shells — 15 of which never draw a flag on their first screen (a conversation,
- * the lock, the scanner, a call…). #890 MINOR-6 logged it "not measured". ⚠ The `load` stamp
- * moves LESS than the probe's self time suggests: an interleaved A/B on the SHIPPED shells
- * (Android UA, ×4, 10 runs each, two runs of the harness; perf-ab-load.txt holds the second)
- * read a median 394 → 381 and 401 → 381 ms (−13 / −20), minimum −16 / −20 — the probe still
- * runs, just after `load`, and part of its cost was overlapping other work. An earlier 7-run figure (440 → 375) came from an INSTRUMENTED
- * copy of the shell and overstated the move. The phone's own numbers are the walk's.
- *
- * TWO PLATFORMS, TWO ANSWERS (the #46 reviewer's MAJOR-2):
- *   · DESKTOP (`:root[data-desktop]`, set in the head before this runs) keeps the SYNCHRONOUS
- *     install. On Windows the face is what makes a flag INSIDE TEXT — a nick, a message, a
- *     caller name — render as a glyph, through `:root[data-flag-font]` (tokens.css), and the
- *     parse-time install put that attribute in place before `load` and before C#'s first data
- *     paint. Deferring it there would paint "SI" letters and swap them a frame later. The
- *     desktop's own emoji font is not the phone's cost.
- *   · A PHONE defers: on `load` (or at once when the document is already complete) it waits
- *     one animation frame and then a macrotask, so the shell's own `load` work — including
- *     home's `requestAnimationFrame(() => bridge.ready())` — has run first. ⚠ That is the whole
- *     guarantee: "not before load, and not inside the first frame after it". Which side of
- *     `ixian:onload` the probe lands on varies by shell (chat sends the verb synchronously in
- *     `load`; contact_details in a double rAF, AFTER this macrotask) — none of those is a
- *     regression, because the baseline probe ran before every verb. A HIDDEN document (the
- *     pre-warmed chat spare, #800; a backgrounded WebView) never fires rAF, so a 300 ms timer
- *     races it: the spare probes while still hidden instead of in its first visible frame.
- *   The answer is cached, so a flag drawn later pays nothing; a PNG flag drawn before the
- *   install lands is upgraded in place (#888, `img.c-flag--img` only — the text case is why
- *   desktop stays synchronous). The two shells that draw a flag on their FIRST screen call
- *   `installFlagFont()` directly on every platform (the pin holds that set).
- *
- * Resolves with installFlagFont's own result; never throws (the DOM-less and no-window cases
- * resolve false, as the synchronous form does).
- */
+/** The same, later on a phone: to ask the device draws an emoji, which is the most costly script of a start there,
+ * and most pages show no flag at first. It waits for `load`, then one frame and a task. A page that is hidden gets
+ * no frames (the spare chat page), so a timer does it there.
+ * On a desktop it runs at once: on Windows the names in the first drawing already need the font, else letters would
+ * show and change. */
 function installFlagFontLater() {
   try {
     if (typeof document === 'undefined' || !document.documentElement) return Promise.resolve(false);
-    if (document.documentElement.hasAttribute('data-desktop')) return installFlagFont();   // desktop: the text case, synchronous
+    if (document.documentElement.hasAttribute('data-desktop')) return installFlagFont();   // flags inside a text need it at once
     const w = typeof window !== 'undefined' ? window : globalThis;
     return new Promise((resolve) => {
       let started = false;
@@ -1457,7 +1177,7 @@ function installFlagFontLater() {
       const afterFrame = () => {
         if (typeof w.requestAnimationFrame === 'function') w.requestAnimationFrame(() => setTimeout(run, 0));
         else setTimeout(run, 0);
-        setTimeout(run, HIDDEN_PROBE_MS);   // a hidden document fires no rAF (#800's spare); the timer is the belt
+        setTimeout(run, HIDDEN_PROBE_MS);   // a hidden page gets no frame
       };
       if (document.readyState === 'complete') afterFrame();
       else w.addEventListener('load', afterFrame, { once: true });
@@ -1466,10 +1186,10 @@ function installFlagFontLater() {
     return Promise.resolve(false);
   }
 }
-/** The hidden-document fallback for installFlagFontLater: longer than any visible frame, shorter than a present. */
+/** For a hidden page: longer than a frame, shorter than it takes to show it. */
 const HIDDEN_PROBE_MS = 300;
 
-/* the body of installFlagFont past its probe gate — split out so the deferred form shares it */
+/* the part after the question, for both ways to call */
 function installFlagFontNow() {
   try {
     if (flagFontInstalled) return Promise.resolve(true);
@@ -1479,9 +1199,8 @@ function installFlagFontNow() {
       return Promise.resolve(true);
     }
     return new Promise((resolve) => {
-      /* ★ #46 loop (reviewer NIT-13): a script tag left by a call that did NOT yield the payload
-         (loaded, but the global was absent/malformed) is removed and re-injected, so `load` can
-         fire again and no promise waits on an event that already happened. */
+      /* A script from a call that did not bring the font is taken out and put in again, else its `load` would never
+       * come. */
       const stale = document.querySelector('script[data-spixi-flag-font]');
       if (stale) stale.remove();
       const sc = document.createElement('script');
@@ -1494,42 +1213,25 @@ function installFlagFontNow() {
         } catch (e) { resolve(false); }
       };
       sc.addEventListener('load', done, { once: true });
-      sc.addEventListener('error', () => resolve(false), { once: true });   // a missing file leaves the platform's own rendering
+      sc.addEventListener('error', () => resolve(false), { once: true });   // no file: the system draws as it can
       (document.head || document.documentElement).append(sc);
     });
   } catch (e) {
-    return Promise.resolve(false);   // a probe or DOM failure leaves the platform's own rendering — the safe side
+    return Promise.resolve(false);   // the system draws as it can
   }
 }
 
-/** Is the flag FONT in this document? (the picker reads it — one artwork per platform) */
+/** Is the font in the page? */
 function isFlagFontInstalled() { return flagFontInstalled; }
 
-/**
- * Build the flag for one row.
- *
- * ★ ONE function, so the emoji/asset decision exists in ONE place. The picker row and
- * the welcome pill both call it; an earlier cut had the pill rendering its flag its own
- * way, which is how it kept an emoji through a batch that was removing them.
- *
- * @param {string} code  a two-letter country code, or '' for "no flag"
- * @returns {HTMLElement|null}  null means DRAW NOTHING — the honest answer for the
- *   unknown-locale fallback row, which has no country. The caller still renders the
- *   slot so the row stays aligned.
- */
+/** The flag for a row or a button, or null for a code that is not in the list. The caller keeps the place free, so
+ * that the row stays in line. */
 function createFlag(code) {
   const c = String(code || '').toLowerCase();
-  /* ⚠ Membership, NOT shape. A first cut tested /^[a-z]{2}$/ and happily built
-   * `img/flags/zz.png` for any two letters — a broken image icon in the picker for a
-   * country we do not ship an asset for. The emoji path would have drawn a real flag
-   * for the same code, so the two paths would have disagreed about whether the row has
-   * a flag at all. The list is the authority on both. */
+  /* In the list, not only two letters: for any other code there is no PNG, and a broken picture would show. */
   if (KNOWN.indexOf(c) < 0) return null;
-  /* ★ Session Z (#46 loop, auditor B-3): ONE artwork per platform. Once the flag FONT is in
-     the document (Windows), the picker draws the emoji span too, so a row in the picker and
-     the same country in a message are the same Twemoji glyph; the PNG stays the path for a
-     device with neither native flags nor the font (a probe that could not run, or a missing
-     payload). Damir's PNGs are not retired — they are the last rung. */
+  /* With the font in the page the emoji is used too, so that a flag in a picker looks like the one in a message. The
+   * PNG is the last way. */
   if (flagGlyphAvailable() || flagFontInstalled) {
     const s = document.createElement('span');
     s.className = 'c-flag c-flag--emoji';
@@ -1541,24 +1243,16 @@ function createFlag(code) {
   img.className = 'c-flag c-flag--img';
   img.setAttribute('aria-hidden', 'true');
   img.setAttribute('alt', '');
-  /* Decorative and never blocking: if the asset is missing the row still reads, because
-   * the LABEL is the name of the language, in that language. */
+  /* Decoration: without it the row still has the name of the language. */
   img.setAttribute('loading', 'lazy');
   img.src = FLAG_BASE + c + '.png';
   return img;
 }
 
-/**
- * ★ THE ONE language list. Both pickers, both demos and the welcome pill read it.
- *
- * `flag` is a two-letter COUNTRY code — which is not always the locale's second half:
- * sr-sp is written with the rs flag, and the emoji and the PNG both derive from this
- * one field so the two paths can never show different countries.
- *
- * A locale whose dictionary has not landed is not listed here at all (build-locales.mjs
- * owns that gate, N4/#379) — hiding it is what stops a tap silently moving someone off
- * their own language.
- */
+/** The languages. `flag` is the code of a COUNTRY, which is not always the second half of the language: sr-sp has the
+ * flag rs.
+ * A language without a dictionary is not in the list (build-locales.mjs): a tap on it would change only the texts of
+ * C#. */
 const LANGUAGES = [
   { code: 'en-us', label: 'English', flag: 'us' },
   { code: 'es-co', label: 'Español', flag: 'co' },
@@ -1567,20 +1261,18 @@ const LANGUAGES = [
   { code: 'pt-br', label: 'Português (Brasil)', flag: 'br' },
   { code: 'ru-ru', label: 'Русский', flag: 'ru' },
   { code: 'sl-si', label: 'Slovenščina', flag: 'si' },
-  { code: 'sr-sp', label: 'Srpski', flag: 'rs' },   // ⚠ locale sr-sp, flag rs — they differ
+  { code: 'sr-sp', label: 'Srpski', flag: 'rs' },   // the language is sr-sp, the flag rs
   { code: 'it-it', label: 'Italiano', flag: 'it' },
   { code: 'id-id', label: 'Bahasa Indonesia', flag: 'id' },
   { code: 'lt-lt', label: 'Lietuvių', flag: 'lt' },
   { code: 'cn-cn', label: '中文', flag: 'cn' },
   { code: 'ja-jp', label: '日本語', flag: 'jp' },
-  { code: 'sq-al', label: 'Shqip', flag: 'al' },   // #1368: the first release-train language
+  { code: 'sq-al', label: 'Shqip', flag: 'al' },
 ];
 
-/** Every country code the list uses — the pins enumerate this, never a hand list. */
+/** Every code that the list uses. */
 const FLAG_CODES = LANGUAGES.map((l) => l.flag);
-/* The set createFlag is allowed to draw. Derived from the ONE list, so a code we do not
- * ship an asset for cannot be requested down either path. Declared after LANGUAGES and
- * read only at call time, which is why createFlag above can close over it. */
+/* what createFlag may draw */
 const KNOWN = FLAG_CODES;
 
 /* ---- src/components/timestamp.js ---- */
@@ -1813,136 +1505,67 @@ function createAgentMark(strings = getStrings()) {
 }
 
 /* ---- src/components/avatar.js ---- */
-/**
- * c-avatar — photo, or deterministic gradient placeholder (DECISIONS.md #34).
- * The identity color comes from the address hash → a stable anchor per contact.
- * Named contacts show initials; address-only contacts show the user glyph;
- * groups show the `users` glyph (N1 — the app never draws a group as a person: no initials,
- * no person glyph) — ★ V1A-M M3: or, behind the `groupavatars` flag (v1-flags.js), the emoji
- * the group's own name starts or ends with. That emoji is the group's choice, and it may be a
- * face (👤, 🧑) — N1 is about what the APP draws; never initials for a group, #364 stays.
- *
- * createAvatar({ src, name, address, size = 48, online = false, group = false, agent = false })
- * setAvatarBadge(el, { online, agent }): the live update of the corner badge (the photo node stays)
- */
+/** The round picture of a contact or a group: a photo, or a gradient that the address picks, always the same one. On
+ * it: the first letters of a name, the glyph of a person for a contact without a name, the glyph of a group for a
+ * group, or the emoji in the name of the group (the flag `groupavatars`). A group never shows letters or a person.
+ * createAvatar({ src, name, address, size = 48, online, group, agent }); setAvatarBadge(el, { online, agent })
+ * changes the small sign in its corner in place.
+ * Also here, because many components need them: how an address is shortened and how it is told from a name. */
 
 
 
 
-/* N1 (#364): the identity wheel is QUANTIZED to 12 curated hue anchors.
- * The old continuous hue was already uniform (#38 measured), but neighbours
- * inside the 60–180° band all read as the same olive/green. Anchors give a
- * guaranteed minimum hue distance (#1001: the lime anchor now sits in the old
- * "illegible yellow band" — Damir's palette; names solve lightness per anchor).
- * avatar.css carries one hand-tuned gradient per anchor (index = data-hue).
- * ★ #1001: the #364 "≥ 4.5:1 at both stops" floor is RELAXED for avatars (Telegram's own
- * pairs run 1.7–3.1:1); initials carry a shadow instead — see avatar.css.
- * Order matters: index i = IDENTITY_HUES[i] = avatar.css [data-hue="i"]. */
-/* ★ #1001 (D-10, Damir 2026-09-28): the anchors are the TELEGRAM-CLOSE palette now (avatar.css
- * carries the hex pairs). Each hue below is the circular MIDPOINT of its new pair, so a group
- * sender's NAME (message-bubble.css, `data-idhue`) reads as the same colour as its avatar.
- * The index → family mapping is unchanged; was [0, 22, 40, 95, 135, 165, 190, 215, 245, 275, 305, 335]. */
+/* Twelve colours and no free hue: two colours close together could not be told apart. The place in this list is
+ * data-hue in avatar.css: keep the order. */
+/* Each number is the middle of the two colours of its gradient, so the name of a sender in a group
+ * (message-bubble.css) has the colour of his picture. */
 const IDENTITY_HUES = [6, 25, 41, 87, 133, 171, 192, 209, 245, 276, 322, 347];
 
 function hashRaw(str) {
   let h = 0;
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  // avalanche mix (murmur3 finalizer) — plain h%N clustered similar Latin
-  // names into one band (all-olive avatars); this scatters them (#38)
+  // mixes the bits: without it names that look alike would get the same colour
   h ^= h >>> 16;
   h = Math.imul(h, 0x45d9f3b);
   h = (h ^ (h >>> 16)) >>> 0;
   return h;
 }
 
-/** Anchor index 0..11 for an identity string (single source for avatar + label). */
+/** The place 0 to 11 for a text; one source for the picture and the name. */
 function identityIndex(str) {
   return hashRaw(String(str == null ? '' : str)) % IDENTITY_HUES.length;
 }
 
-function hashHue(str) { // exported: sender labels reuse the identity hue (single source)
+function hashHue(str) { // the colour for the name of a sender
   return IDENTITY_HUES[identityIndex(str)];
 }
 
-/* Middle-truncate a wallet address (Damir 2026-07-07 · #211 canon): 6…6 keeps
-   both ends recognisable. The ONE helper every chat surface uses — a raw address
-   is never shown in full on a chat surface (topbar title, list row, sender label);
-   the full address lives only in Contact details + payment/wallet surfaces. Lives
-   in avatar.js (the shared identity/address module) so bubbles + list rows import
-   it without a circular dependency. */
+/* An address with its middle left out. Every chat surface uses this; the whole address stands only in the contact
+ * details and in the wallet. */
 function truncateAddressMiddle(s, head = 6, tail = 6) {
   s = String(s == null ? '' : s);
   return s.length <= head + tail + 1 ? s : s.slice(0, head) + '…' + s.slice(-tail);
 }
 
-/* D-19b (#370): detect an ADDRESS-BEARING "nick" on a blind-masked roster row.
-   C# masks the address slot with '[Unknown]' but the NICK slot can still carry
-   the address in TWO encodings (loop B-1): the legacy "x" + <base58> pseudo-key
-   (SingleChatPage.loadContacts / ContactDetails.loadMembers — nameless member),
-   and the RAW base58 echo (resolveNick falls back to senderAddress.ToString();
-   ContactDetails falls back to local_fr.nickname, which IS the address for an
-   unnamed contact — the #276/#279 echo class). Rendered verbatim either one IS
-   the address a blind room hides (#369 amendment). Shells test roster names
-   with this at INGEST — on '[Unknown]'-masked rows ONLY — and blank the DISPLAY
-   name (the raw value stays usable as a key). Base58 alphabet, at or above the
-   shared ADDRESS_MIN_CHARS floor (#589 raised it from 30 — see the block below),
-   with an optional leading x: a real nick of that shape is implausible, and the
-   failure mode in a blind room is a placeholder instead of a strange name —
-   the safe direction. */
-/* ★★ #589 (Damir F5 2026-08-26): "a long nickname is middle-truncated".
- *
- * The rule he states is the canon: a NICK ellipsizes at the END, on overflow only.
- * Only an ADDRESS is ever truncated in the middle. So every shape test that can
- * route a nick into `truncateAddressMiddle` has to be tight enough that a human
- * name cannot reach it — and four of them were not:
- *
- *   isPseudoAddressNick          30+ chars   (this file, #370)
- *   home.html   looksLikeAddress 20+ chars   (excerpt canon + wallet counterparty)
- *   wallet_sent nameIsAddr       20+ chars
- *   chat.html   looksAddr        24+ chars, and not even base58-restricted
- *
- * A 20-to-30 character nickname is ordinary. An IXIAN ADDRESS of that length does
- * not exist: `Address.ToString()` base58-encodes `addressWithChecksum` (Ixian-Core
- * `Address/Address.cs:362-365`) — the address plus a 3-byte checksum — and the
- * address itself is 33 or 45 bytes (`Address.cs:34`, `addressVersionLengths`).
- *
- * ⚠ MEASURED, not estimated (the audit re-derived this over 20 000 synthetic
- * addresses per version, because my first numbers were wrong in both directions):
- * v0 encodes to 49 characters 96% of the time and 48 the rest — its leading version
- * byte is zero, and Base58Check spends only one character on a leading zero byte
- * (`Utils/Base58CheckEncoding.cs:50-53`) — and v1/v2 encode to EXACTLY 65, always.
- * So the shortest real address is 48, not the 49 I first wrote, and the long form is
- * 65, not 66.
- *
- * ONE floor, with margin on both sides: 40. Eight characters of headroom below the
- * shortest address, and far above any plausible nickname. Raising a floor can only
- * match FEWER strings, so the #370 blind-room guard cannot weaken — every address it
- * has to catch is 48+, and nothing exists in the 30-to-40 window it used to cover.
- *
- * ⚠ NOT applied to the add-contact input gate (contacts-shell 20–128). That gate
- * ACCEPTS a pasted value; being permissive there is the correct direction, and a
- * wrong answer is a validation message, not a mangled name. */
+/* Is the "name" of a member really his address? In a blind group C# hides the address, but the name can still carry
+ * it: "x" and the address, or the address itself. The pages test the names of such rows when they come in, and show
+ * none. */
+/* The shortest text that can be an address. A real one has 48 characters or more (Base58 with a checksum), so 40
+ * leaves room and no nickname gets there by chance. This matters, because a text that counts as an address is cut in
+ * its middle, and a name must be cut at its end.
+ * Not for the field "Add a contact": that one takes more and lets C# decide. */
 const ADDRESS_MIN_CHARS = 40;
 
-/* The shared #211 shape test: is this string an Ixian address rather than a name?
-   Base58 alphabet, at or above the floor, and it must contain a DIGIT — a long
-   all-letter token is a word, and every real address carries digits. Callers that
-   also accept an 'x'-prefixed pseudo-key use isPseudoAddressNick below.
-   ⚠ It shares only the FLOOR with isPseudoAddressNick below — not the rule. This one
-   adds a 128 upper bound and requires a digit; that one accepts a leading 'x' and does
-   neither. They are two predicates with one constant, not one predicate.
-   ⚠ NAMED `isAddressShaped`, not `looksLikeAddress`: contacts-shell.js already owns
-   a `looksLikeAddress`, and it is a DIFFERENT job — an INPUT-acceptance gate that is
-   deliberately charset-blind so it cannot reject a valid address it has not seen.
-   One word, one meaning; the bundle's collision gate caught the clash. */
+/* Does a text look like an address and not like a name? Base58, 40 to 128 characters, with a digit: a long word has
+ * none. isPseudoAddressNick below is another rule: it also takes an "x" in front and needs no digit. Only the limit
+ * is the same. */
 function isAddressShaped(s) {
   const v = String(s == null ? '' : s);
   return v.length >= ADDRESS_MIN_CHARS && v.length <= 128
     && /^[1-9A-HJ-NP-Za-km-z]+$/.test(v) && /\d/.test(v);
 }
 
-/* ⚠ Hoisted, not rebuilt per call: this runs once per roster row on every re-render,
-   and a module-scope literal also gets its pattern validated at parse time. */
+/* built one time: it runs for each row of a list */
 const PSEUDO_ADDRESS_RE = new RegExp('^x?[1-9A-HJ-NP-Za-km-z]{' + ADDRESS_MIN_CHARS + ',}$');
 
 function isPseudoAddressNick(name) {
@@ -1969,50 +1592,21 @@ function realNick(name, address = '') {
 
 function initials(name) {
   const trimmed = name.trim();
-  // must start with a letter (any script) — empty/whitespace-only and
-  // address-like hex "names" get the glyph instead of initials
+  // a name of letters only; anything else gets the glyph
   if (!/^\p{L}/u.test(trimmed)) return null;
-  // [...p] not p[0]: first char may be an astral-plane code point (CJK ext.)
+  // a whole character, never half of one
   return trimmed.split(/\s+/).slice(0, 2).map(p => [...p][0].toLocaleUpperCase()).join('');
 }
 
-/* ★ V1A-M M3 — THE GROUP EMOJI AVATAR ("Weekend in Bled 🏔️", "🎸 Band practice").
- *
- * groupEmojiOf(name) → the emoji GRAPHEME the name ends with, else the one it starts with,
- * else ''. LAST wins over FIRST. ★ #46 r1: before the edge test the name loses, at BOTH ends,
- * whitespace and the bidi / format controls (U+200B–200F, 202A–202E, 2060, 2066–2069, FEFF —
- * an RTL name often ends with an RLM or a PDI, C-3), and at the END only a run of punctuation
- * (\p{P}: "Party 🎉!" → 🎉, C-N1). Leading punctuation is NOT stripped: "#" is \p{P} and starts
- * a keycap ("#️⃣ fans"); a keycap ends with U+20E3, so the trailing strip cannot reach into one. One grapheme = what a reader sees as one emoji: a ZWJ
- * family, a skin-tone sequence, a VS16 sequence, a flag (regional-indicator pair, or a tag
- * sequence) and a keycap each come back whole.
- *
- * WHAT COUNTS AS AN EMOJI (one grapheme):
- *   · a regional-indicator PAIR (a flag), or a keycap ([0-9#*] + optional VS16 + U+20E3);
- *   · else its FIRST code point is an \p{Extended_Pictographic} base, and every later code point is on
- *     a WHITELIST (★ #46 r1 C-1): VS16, a skin tone (U+1F3FB–1F3FF), a tag character (U+E0020–E007F),
- *     or a ZWJ immediately followed by another pictograph. Anything else — a combining-mark stack
- *     ("🎸" + 200 × U+0336 is ONE grapheme, a peer can name a group that), VS15, a stray ZWJ — is not
- *     an avatar emoji. And the grapheme is at most AV_EMOJI_MAX_UNITS code units (the longest real
- *     sequence, a kiss with two skin tones, is 15; a subdivision flag ≤ 18).
- *   · and it must be emoji-PRESENTED: a code point at or above U+1F000 (most of them are emoji-default;
- *     a few — 🏔 🕊 🌡 — are text-default and render the platform's way), an \p{Emoji_Presentation}
- *     code point, VS16, a skin-tone modifier, or a ZWJ.
- *   ⚠ That second condition is stricter than "\p{Extended_Pictographic}" alone, on purpose: ©, ®, ™, ‼
- *     and the other TEXT-default pictographs are Extended_Pictographic too, and "Acme™" must not wear a
- *     ™ in its avatar. Typed with VS16 (❤️, ☀️) they ARE emoji. A digit, a letter or "#" alone is never one.
- *
- * GRAPHEMES: Intl.Segmenter when present — ONE instance, made at the first call (never per render).
- * Without it, a fallback splitter that keeps exactly the emoji-relevant clusters together (marks
- * incl. VS15/VS16 and U+20E3, skin tones, tag characters, ZWJ + the next code point when the cluster
- * started with a pictograph (GB11), regional indicators in pairs). It is not a full UAX #29 splitter — for non-emoji text it may cut differently,
- * which cannot matter: a non-emoji edge gives '' either way.
- * PERF (the S20F scroll budget): a pure-ASCII name returns '' before any segmenting; results are
- * cached per name in a Map capped at AV_EMOJI_CACHE_MAX (oldest out first); no DOM, no layout read.
- * A name longer than 256 code units is examined only at its two 64-unit ends. */
+/* The emoji at the edge of a group's name ("Weekend in Bled 🏔️"), whole, or ''. The last one counts before the
+ * first. Blanks and the marks of direction at both ends do not count, and neither does punctuation at the end.
+ * What counts: a flag, a keycap, or a pictogram with its usual additions, shown as an emoji. Not "™" or "©", and not
+ * an emoji with a pile of accents: the name comes from other people. AV_EMOJI_MAX_UNITS limits its length.
+ * Intl.Segmenter cuts the text, or a small cutter of our own where there is none. The results are kept,
+ * AV_EMOJI_CACHE_MAX of them; of a very long name only the two ends are looked at. */
 const AV_EMOJI_CACHE_MAX = 256;
 const AV_EMOJI_CACHE = new Map();
-let avSegmenter = null;          // the one Intl.Segmenter, or false when the runtime has none
+let avSegmenter = null;          // the one Intl.Segmenter, or false when there is none
 const AV_RI_PAIR = /^[\u{1F1E6}-\u{1F1FF}]{2}$/u;
 const AV_KEYCAP = /^[0-9#*]\uFE0F?\u20E3$/u;
 const AV_PICTO_ONE = /^\p{Extended_Pictographic}$/u;
@@ -2021,8 +1615,7 @@ const AV_EDGE_CTRL = /^[\s\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]$/
 const AV_EDGE_PUNCT = /^\p{P}$/u;
 const AV_PRESENTED = /[\u{1F000}-\u{1FFFF}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]|\p{Emoji_Presentation}/u;
 const AV_EXTEND = /^(?:\p{M}|[\u200D\uFE0E\uFE0F\u{1F3FB}-\u{1F3FF}\u{E0020}-\u{E007F}])$/u;
-/* the sizes avatar.css gives an emoji scale rule (`.c-avatar[data-size="N"] { --c-avatar-px }`); any other size
-   stamps its own px on the emoji span. Keep the two lists equal (the a-groupemoji pin checks it). */
+/* The sizes that have a rule in avatar.css; any other size is set on the element. Keep the two lists equal. */
 const AV_EMOJI_SIZES = new Set([24, 28, 32, 36, 40, 44, 48, 56, 64, 80, 96]);
 
 function avGetSegmenter() {
@@ -2035,7 +1628,7 @@ function avGetSegmenter() {
   return avSegmenter;
 }
 
-/** Fallback grapheme split (no Intl.Segmenter): emoji-correct clusters — see the block above. */
+/** Cuts a text where there is no Intl.Segmenter: right for emoji, which is all that is needed. */
 function avSplitGraphemes(s) {
   const out = [];
   let cur = '', ri = 0, afterZwj = false, curPicto = false;
@@ -2056,18 +1649,18 @@ function avIsEmojiGrapheme(g) {
   if (!g || g.length > AV_EMOJI_MAX_UNITS) return false;
   if (AV_RI_PAIR.test(g) || AV_KEYCAP.test(g)) return true;
   const cps = Array.from(g);
-  if (!AV_PICTO_ONE.test(cps[0])) return false;              // the base IS the pictograph
+  if (!AV_PICTO_ONE.test(cps[0])) return false;              // the first character must be the pictogram
   for (let i = 1; i < cps.length; i++) {
     const cp = cps[i].codePointAt(0);
     if (cp === 0xFE0F || (cp >= 0x1F3FB && cp <= 0x1F3FF) || (cp >= 0xE0020 && cp <= 0xE007F)) continue;
     if (cp === 0x200D && i + 1 < cps.length && AV_PICTO_ONE.test(cps[i + 1])) { i++; continue; }
-    return false;                                            // a mark stack, VS15 (asked-for TEXT), a stray ZWJ …
+    return false;                                            // anything else: no
   }
   return AV_PRESENTED.test(g);
 }
 
-/* whitespace + bidi/format controls off both ends; a punctuation run off the END only (see the block above).
-   Index loops, not `[…]+$` regexes: a peer-made name of 10 000 punctuation marks must stay linear. */
+/* Blanks and marks off both ends, punctuation off the end. Loops and no pattern: a name can be very long, and this
+ * must stay quick. */
 function avStripEdges(s) {
   let a = 0, b = s.length;
   while (a < b && AV_EDGE_CTRL.test(s[a])) a++;
@@ -2092,7 +1685,7 @@ function avEdgeGraphemes(s) {
 /** The emoji a GROUP name starts or ends with (LAST wins), whole grapheme; '' when neither edge is one. */
 function groupEmojiOf(name) {
   const s = typeof name === 'string' ? avStripEdges(name) : '';
-  if (!s || !/[^\x00-\x7F]/.test(s)) return '';          // every emoji (and every keycap) carries a non-ASCII code point
+  if (!s || !/[^\x00-\x7F]/.test(s)) return '';          // every emoji has a character that is not ASCII
   const hit = AV_EMOJI_CACHE.get(s);
   if (hit !== undefined) return hit;
   const [first, last] = avEdgeGraphemes(s);
@@ -2102,33 +1695,27 @@ function groupEmojiOf(name) {
   return v;
 }
 
-/** Render the deterministic gradient placeholder (anchor from address/name hash)
- *  + initials, the user glyph, or the group glyph — into `el`. Extracted so it's
- *  reusable as the fallback when a photo `src` fails to load. */
+/** The gradient with its letters, glyph or emoji; also in place of a photo that does not load. */
 function renderPlaceholder(el, { name, address, size, group }) {
-  // N1 (#364): JS supplies ONLY the deterministic anchor INDEX; the gradient
-  // colors live in avatar.css per [data-hue] (the c-disc #170 grammar). The
-  // supersedes-#37 note: one vivid palette + white ink serves BOTH themes.
+  // Only the number of the colour comes from here, the colours are in avatar.css, for both themes.
   el.dataset.placeholder = '';
   el.dataset.hue = String(identityIndex(address || name));
-  // N1: a GROUP placeholder always wears the `users` glyph — never initials,
-  // never the person glyph — so a group is recognisable at a glance.
+  // A group always has the glyph of a group, so that it is seen at once.
   const ini = group ? null : initials(realNick(name, address));   // an address has no initials
-  // ★ V1A-M M3: a group whose name starts/ends with an emoji wears THAT emoji instead of the glyph —
-  // behind v1Flag('groupavatars') (Debug ON, Release OFF = the glyph exactly as before). Groups only.
+  // The emoji in its name takes the place of the glyph, with the flag `groupavatars`.
   const emo = (group && name && v1Flag('groupavatars')) ? groupEmojiOf(name) : '';
   if (ini) {
     const t = document.createElement('span');
     t.className = 'c-avatar__initials';
-    t.setAttribute('aria-hidden', 'true'); // audit r2: SRs read "HS Han Solo"
+    t.setAttribute('aria-hidden', 'true'); // a screen reader would say "HS Han Solo"
     t.textContent = ini;
     el.append(t);
   } else if (emo) {
     const t = document.createElement('span');
     t.className = 'c-avatar__emoji';
-    t.setAttribute('aria-hidden', 'true'); // decoration: the row/heading carries the name
+    t.setAttribute('aria-hidden', 'true'); // decoration: the row has the name
     t.textContent = emo;
-    // a size with no rule in avatar.css carries its own scale input (the inline width/height precedent)
+    // a size without a rule in avatar.css
     if (!AV_EMOJI_SIZES.has(size)) t.style.setProperty('--c-avatar-px', size + 'px');
     el.append(t);
   } else {
@@ -2136,39 +1723,21 @@ function renderPlaceholder(el, { name, address, size, group }) {
   }
 }
 
-/* ★ Gate row O-13 — ONE test for an image source a component is asked to render.
- *
- * Two sinks took a URL with no host and no scheme test: the link-preview card and the
- * shared-media strip. Both are dormant — no shipped shell passes those fields — and both
- * are fed by a PEER-COMPOSED payload the moment they are wired. The test lives in the
- * component layer for that reason: a wiring pass cannot forget a rule it does not have
- * to remember.
- *
- * The rule, and it refuses on the unknown case:
- *   · a `data:image/` URI is LOCAL. It makes no request. It is always admitted.
- *   · an absolute http(s) URL is REMOTE. The fetch tells that host the reader's IP and
- *     the moment the reader opened the message, so the caller must opt in.
- *   · everything else gets NO src — a relative path, a protocol-relative '//host/x', a
- *     'javascript:' URL, 'blob:', 'file:', or a string the URL parser rejects.
- *
- * The value is parsed by the SAME WHATWG parser the browser uses for the request, so this
- * predicate cannot disagree with what the fetch would do. It mirrors the app-invite icon
- * predicate in chat.html, which asks the same question in the same order.
- *
- * The helper sits in avatar.js for the reason truncateAddressMiddle does (#212): both
- * message-bubble.js and chat-info.js already import from this file, and a new component
- * file would need scripts/build-demo-bundle.mjs.
- * ⚠ createAvatar's own <img> below does NOT run this test. Its src is a C# data: URI or a
- * local file path, it degrades to the gradient on error, and gating it is a live
- * behaviour change that belongs to its own row. */
+/* The one test for a picture whose address came from another person. Every component asks here, so that none can
+ * forget it.
+ * A data:image/ is local and always allowed. An http(s) address tells the other server the IP address and the moment
+ * of reading: only when the caller allows it. Anything else gives '': no relative path, no '//host/x', no
+ * 'javascript:', 'blob:' or 'file:'. The browser's own parser reads the address, so this test and the request cannot
+ * differ.
+ * createAvatar does not ask here: its photo comes from C#. */
 function safeImageSrc(value, { allowRemote = false } = {}) {
   const v = typeof value === 'string' ? value.trim() : '';
   if (!v) return '';
-  if (/^data:image\//i.test(v)) return v;                  // local — no request leaves the device
+  if (/^data:image\//i.test(v)) return v;                  // local, no request
   let proto = '';
-  try { proto = new URL(v).protocol; } catch (e) { return ''; }   // unparseable → refuse
-  if (proto !== 'http:' && proto !== 'https:') return '';   // only the two schemes that fetch
-  return allowRemote ? v : '';                              // remote needs the caller's opt-in
+  try { proto = new URL(v).protocol; } catch (e) { return ''; }   // cannot be read: no
+  if (proto !== 'http:' && proto !== 'https:') return '';   // no other kind
+  return allowRemote ? v : '';                              // only when the caller allows it
 }
 
 /** The one badge in the corner of an avatar: the agent mark, else the presence dot, else none. An agent never wears the dot. */
@@ -2202,8 +1771,7 @@ function createAvatar({ src = null, name = '', address = '', size = 48, online =
   el.className = 'c-avatar';
   el.dataset.size = String(size);
   if (size !== 24 && size !== 40 && size !== 48) {
-    // known sizes (24/40/48) come from --size-avatar-* tokens in avatar.css;
-    // anything else falls back to inline sizing until tokenized
+    // 24, 40 and 48 have a size in avatar.css, any other is set here
     el.style.width = size + 'px';
     el.style.height = size + 'px';
   }
@@ -2212,11 +1780,8 @@ function createAvatar({ src = null, name = '', address = '', size = 48, online =
     const img = document.createElement('img');
     img.className = 'c-avatar__img';
     img.alt = '';
-    // Graceful fallback: a C# avatar path that doesn't resolve in a
-    // self-contained shell (or a broken file) must NOT show a broken-image
-    // glyph — drop the <img> and render the deterministic gradient instead
-    // (worst case = today's behavior; best case = the real photo). Wire the
-    // handler BEFORE setting src so a synchronously-cached error still fires.
+    // A photo that does not load must not show a broken picture: it goes out and the gradient comes. The listener is
+    // set BEFORE src, because a picture from the cache can fail at once.
     img.addEventListener('error', () => {
       img.remove();
       renderPlaceholder(el, { name, address, size, group });
@@ -5502,70 +5067,26 @@ function keepInPlace(row, change) {
 }
 
 /* ---- src/components/desktop-anchors.js ---- */
-/**
- * Desktop overlay anchoring (Batch C, #256 M6) — the desktop demo's PROVEN
- * recipe (desktop.html:1127-1162 context menus · :1244-1258 attach popover)
- * promoted to a shared component so the production shells get the same
- * grammar without forking the demo layer.
- *
- * PRESENTATION-ONLY: the #56 overlay stack / host / dismissal grammar and the
- * #205 a11y wiring (focus trap, focus restore, Esc, scrim) are untouched — we
- * only TAG ([data-dt-anchor]) and inline-POSITION a sheet the moment it mounts;
- * overlay.css's :root[data-desktop] block carries the visual variants. The
- * money sheet's locks are JS-side (lightDismiss/escDismiss) and unaffected.
- *
- * Everything NO-OPS when :root[data-desktop] is absent — mobile untouched.
- *
- * attachContextMenuAnchors({ host, rows }) → detach()
- *   Right-click (contextmenu) on an element matching `rows` records the
- *   pointer; the NEXT `.c-sheet` mounting into `host` that contains a
- *   `.c-msgmenu` (message menu AND chats-row menu both use it) within 600ms is
- *   tagged [data-dt-anchor="menu"] and placed: horizontally at the pointer;
- *   vertically ABOVE the source row when it fits, else below it, so a menu does
- *   not cover what it acts on. Beside a message that is taller than the window,
- *   or has no room above and below, it stands at the height of the pointer. The
- *   source row highlights
- *   ([data-dt-ctx-source]) until the sheet leaves the DOM. A menu opened any
- *   OTHER way (long-press, keyboard) has no recent contextmenu → presents as
- *   the centered dialog, deliberately (the 600ms rule).
- *
- * anchorSheetAbove(sheet, trigger, { host, width }) → sheet
- *   Tags an already-open sheet as [data-dt-anchor="up"] — a popover rising
- *   from a trigger (the composer ⊕ attach grid), left-aligned with it.
- *
- * anchorSheetToRow(sheet, row, { host, align, width }) → sheet
- *   ★ Batch E (a) (#557, Damir 2026-08-22) — the MOBILE half of this module.
- *   The message menu and the chats-row menu present as an ANCHORED DROPDOWN
- *   near the pressed row instead of a bottom sheet. Placement prefers ABOVE
- *   the row, so the menu can never cover the message it acts on — the 4.1
- *   fix, structural. No room above → below; neither → clamped. The overlay
- *   machinery (scrim · focus trap · Esc · stack) is untouched: this only
- *   TAGS ([data-m-anchor]) and inline-positions the open sheet, exactly the
- *   desktop recipe's contract. No-ops ON desktop (the #268 grammar owns it)
- *   and when a rect cannot be measured (jsdom, detached hosts) — those keep
- *   the bottom sheet.
- */
+/** Where a menu stands. The overlay itself (the dark layer, the focus, Esc) stays what it is: here a sheet only gets
+ * a mark and a place.
+ * attachContextMenuAnchors({ host, rows }) → detach(), for a desktop: a right click on a row is remembered, and the
+ * next menu that opens within CTX_FRESH_MS stands there, above the row if it fits, else below; its row is marked
+ * ([data-dt-ctx-source]). A menu that opens another way stands in the middle.
+ * anchorSheetAbove(sheet, trigger, { host, width }), for a desktop: a sheet that rises from a button.
+ * anchorSheetToRow(sheet, row, { host, align, width }), for a phone: the menu stands at the row instead of at the
+ * foot, above it if it fits, so it never covers what it acts on. Without a measure it stays at the foot. */
 
 
 function isDesktopPresentation() {
   return document.documentElement.hasAttribute('data-desktop');
 }
 
-const CTX_FRESH_MS = 600;   // demo rule: only a just-right-clicked menu anchors
-const CTX_MENU_W = 300;     // demo dropdown width (desktop.html:1150)
+const CTX_FRESH_MS = 600;   // only a menu right after the click
+const CTX_MENU_W = 300;     // the width of a menu
 
-/* Damir 2026-07-12 (#268): desktop CONTEXTUAL menus (right-click dropdown ·
- * composer ⊕ popover) carry NO backdrop wash — the anchored menu + the source
- * highlight are the affordance; a full-viewport dim reads modal. The scrim
- * ELEMENT stays (outside-click dismissal, the #56 stack/a11y grammar, Esc —
- * all untouched): overlay.js mounts it as the sheet's previous sibling, we
- * only TAG it and overlay.css makes it transparent. Centered dialogs/modals
- * keep their wash. */
-/* ★ Session K (#757 ①, Damir on the rendered apps dropdown: "shouldn't dim at all, just the
-   menu next to the app"): exported, and the overlay.css rule is presentation-INDEPENDENT
-   now — a caller that anchors a menu to its source on mobile can clear the wash the same
-   way. Only the apps ⋯ menu asks today; the message + chats-row menus keep their mobile
-   scrim + row lift (#506②, his earlier ruling). */
+/* A menu at its row has no dark layer: the menu and the marked row say enough. The layer stays in the page, without
+ * a colour, because it catches the click outside. */
+/* The menu of a mini app uses this on a phone too. The menus of a message and of a chat keep their dark layer there. */
 function clearScrimFor(sheet) {
   const prev = sheet.previousElementSibling;
   if (prev && prev.classList && prev.classList.contains('c-scrim')) prev.dataset.dtClear = '';
@@ -5573,8 +5094,8 @@ function clearScrimFor(sheet) {
 
 function attachContextMenuAnchors({ host = document.body, rows = '.c-bubble-row, .c-chatlist-item' } = {}) {
   if (!isDesktopPresentation()) return () => {};
-  let ctx = null;    // { x, y, row, at } — recorded at contextmenu time (capture)
-  let open = null;   // { sheet, row } — the open dropdown + its highlighted source row
+  let ctx = null;    // { x, y, row, at } of the last right click
+  let open = null;   // { sheet, row } that is open
 
   const onCtx = (e) => {
     const row = e.target.closest(rows);
@@ -5593,9 +5114,9 @@ function attachContextMenuAnchors({ host = document.body, rows = '.c-bubble-row,
       for (const n of m.addedNodes) {
         if (!n.classList || !n.classList.contains('c-sheet')
           || !n.querySelector || !n.querySelector('.c-msgmenu')) continue;
-        if (!ctx || Date.now() - ctx.at > CTX_FRESH_MS) continue;   // not pointer-opened → centered dialog
+        if (!ctx || Date.now() - ctx.at > CTX_FRESH_MS) continue;   // not from a click: in the middle
         n.dataset.dtAnchor = 'menu';
-        clearScrimFor(n);                                           // #268: no backdrop wash on anchored menus
+        clearScrimFor(n);                                           // no dark layer
         const fr = host.getBoundingClientRect();
         const rr = ctx.row.getBoundingClientRect();
         n.style.width = CTX_MENU_W + 'px';
@@ -5638,9 +5159,8 @@ function buttonAt(row, x, y) {
   const r = b && b.getBoundingClientRect();
   return r && r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom ? r : null;
 }
-/* Moves the menu off what opened it (the three dots, or the point of a right click), so that a second click at the same place closes
-   the menu and runs no line of it. It goes to the side with room for it; in a pane too narrow for that, above or below, where it
-   scrolls. */
+/* Moves the menu beside what opened it, so that a second click at the same place closes it and does not hit one of
+ * its lines. To the side with room; in a narrow column above or below, where it scrolls. */
 function clearOf(menu, spot, fr, top, height) {
   const b = { l: spot.left - fr.left, r: spot.right - fr.left, t: spot.top - fr.top, b: spot.bottom - fr.top };
   const left = parseFloat(menu.style.left) || 0, w = menu.offsetWidth || CTX_MENU_W, gap = 8;
@@ -5655,60 +5175,32 @@ function clearOf(menu, spot, fr, top, height) {
   menu.style.top = Math.round(above >= below ? b.t - gap - Math.min(height, room) : b.b + gap) + 'px';
 }
 
-const M_MENU_W = 300;   // the desktop dropdown width (CTX_MENU_W) — one menu metric, two presentations
+const M_MENU_W = 300;   // the same width as on a desktop
 const M_GAP = 8;
 
 function anchorSheetToRow(sheet, row, { host = document.body, align = null, width = M_MENU_W, gap = M_GAP, address = '' } = {}) {
   if (isDesktopPresentation() || !sheet || !row) return sheet;
   const fr = host.getBoundingClientRect();
-  /* ★★ #587 (Damir): "I restored and the FIRST long press opened the bottom sheet, every
-   * next one opens the dropdown."
-   *
-   * His log explains it with no FE line in it at all: right after a restore the chats list
-   * flushes repeatedly — `[RESTOREDIAG] loadChats run 4/5/6` at 11:46:34, :36, :38, one
-   * every two seconds while the block scan advances. `renderChatsList` REBUILDS every row
-   * on each flush, so the element captured at pointerdown is DETACHED by the time the
-   * 500 ms long-press timer fires. A detached element measures all zeros and the fail-soft
-   * below correctly keeps the bottom sheet.
-   *
-   * ⚠ The fix is to find the LIVE row, not to reuse the old row's rectangle. A rect
-   * captured at press time is a VIEWPORT rect, and the same flush that detached the row
-   * also RE-SORTS the list — so the stale rect can anchor the menu over a different
-   * conversation while the menu acts on this one. The bottom sheet made no positional
-   * claim; a wrong one is worse than none. If no replacement is found we keep the sheet. */
+  /* The row can have been built again during the long press; an element that is gone measures 0. So the row of NOW
+   * is looked for, by its address. Not the old place: the list may stand in another order, and the menu would stand
+   * at another chat. Without a row the menu stays at the foot. */
   let target = row;
   if (!row.isConnected && address) {
     try {
       const live = document.querySelector('.c-chatlist-item[data-address="' + CSS.escape(String(address)) + '"]');
       if (live) target = live;
-    } catch (e) { /* no CSS.escape, or a malformed address — keep the fail-soft */ }
+    } catch (e) { /* no CSS.escape or an odd address: at the foot */ }
   }
   const rr0 = target.getBoundingClientRect();
-  if (!fr.width || !rr0.height) return sheet;   // unmeasurable → keep the bottom sheet (fail-soft)
-  /* ★ #1067: tag + place with transitions OFF (else it slides up from the bottom-sheet state) */
+  if (!fr.width || !rr0.height) return sheet;   // no measure: at the foot
+  /* without a transition, else it would slide up from the foot */
   sheet.style.transition = 'none';
   sheet.dataset.mAnchor = '';
-  /* ★ #1071: the scrim follows the menu's curves (open standard, close mirrored) — overlay.css */
+  /* the dark layer moves like the menu (overlay.css) */
   const scrimEl = sheet.previousElementSibling;
   if (scrimEl && scrimEl.classList && scrimEl.classList.contains('c-scrim')) scrimEl.dataset.mAnchorScrim = '';
-  /* ═══ ★★★ RE-ANCHOR ON A VIEWPORT CHANGE (Damir on device, Android) ═══════════
-   * *"composer is open and I long press — the composer closes, the messages get moved
-   * down, but the dropdown is somewhere top where the messages used to be."*
-   *
-   * The placement below measured the row ONCE and wrote fixed coordinates. Long-pressing
-   * blurs the composer, the soft keyboard goes, and on Android the layout viewport GROWS —
-   * every row moves, and the menu stays where the row used to be.
-   *
-   * ⚠ The residual note at the end of this function said a keyboard-covered placement
-   * "resolves on the next open" and called it accepted. That was written from iOS, where
-   * the viewport does NOT shrink for the keyboard (#303) so the geometry never moves.
-   * On Android it does, which makes the same sentence false — a platform-specific fact
-   * generalised into a platform-independent excuse.
-   *
-   * The whole placement is a function now, re-run whenever the viewport changes while the
-   * menu is on screen. It detaches when the sheet goes away — see the B4 block below for how,
-   * and for why "it detaches itself the first time it fires on a removed sheet" (what this
-   * comment used to say) was a promise the code did not keep. */
+  /* The place is worked out anew at each change of the window while the menu is open. On Android a long press can
+   * close the keyboard: the window grows, all rows move, and the menu must go along. */
   const w = Math.min(width, fr.width - 2 * M_GAP);
   sheet.style.width = w + 'px';
 
@@ -5716,24 +5208,16 @@ function anchorSheetToRow(sheet, row, { host = document.body, align = null, widt
     const host2 = host.getBoundingClientRect();
     const rr = target.getBoundingClientRect();
     if (!host2.width || !rr.height) return;
-  // horizontal: align with the pressed BUBBLE when given (sent bubbles sit right,
-  // received left — the menu follows), else the row edge; clamped into the host
+  // In line with the BUBBLE, if given, else with the row; always inside the window.
     const ar = (align && align.getBoundingClientRect) ? align.getBoundingClientRect() : rr;
     sheet.style.left = Math.round(Math.max(M_GAP, Math.min(ar.left - host2.left, host2.width - w - M_GAP))) + 'px';
-  /* ★ loop E-1 (r3, verdict R-1): the SAFE region bounds every placement — and it
-     must be MEASURED, not read. --safe-top (base.css:31) is an UNREGISTERED custom
-     property holding max(env(…), var(…)): getComputedStyle returns that token
-     stream verbatim, so parseFloat on it is NaN and the r2 read was a silent 0.
-     The repo's own prior art is home.html's probeMeasure — resolve the expression
-     through a real layout box (padding-top) and read the computed px back. When
-     the host is a framed sub-region (the demo phones) its own edges already clear
-     the viewport insets — the max(0, inset − outside-the-host) terms handle both. */
+  /* The free area without the system bars. --safe-top is an unregistered property: its computed value is the text of
+   * the formula and no number. So a hidden element takes it as its padding, and that is read back. */
   const resolvePx = (expr) => {
     try {
       const probe = document.createElement('div');
       probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;padding-top:' + expr;
-      // r3 NIT N-g: documentElement, not the host — home.html observes childList
-      // on body (the anchor nudger); the root keeps the probe out of every observer
+      // in the root element, where no observer of the page sees it
       document.documentElement.append(probe);
       const v = parseFloat(getComputedStyle(probe).paddingTop) || 0;
       probe.remove();
@@ -5745,10 +5229,8 @@ function anchorSheetToRow(sheet, row, { host = document.body, align = null, widt
     const safeBottom = Math.max(0, resolvePx('var(--safe-bottom, 0px)') - Math.max(0, winH - host2.bottom));
     const minTop = safeTop + M_GAP;
     let maxBottom = host2.height - M_GAP - safeBottom;
-    /* ★ #1065 (R.10): the message menu now opens WITH the keyboard up. Android shrinks the layout
-       viewport (the host shrinks with it); iOS does NOT (#303) — the keyboard covers the bottom of the
-       host instead. The VISUAL viewport is the truth on both: never place the menu below its bottom
-       edge. Its resize already re-runs place() (listener below). */
+    /* The keyboard can be up. Android makes the window smaller, iOS does not and covers its lower part: the visual
+     * viewport is right on both. */
     let vvCapped = false;
     try {
       const vv = window.visualViewport;
@@ -5756,29 +5238,26 @@ function anchorSheetToRow(sheet, row, { host = document.body, align = null, widt
         const vvBottom = vv.offsetTop + vv.height - host2.top - M_GAP;
         if (vvBottom < maxBottom) { maxBottom = vvBottom; vvCapped = true; }
       }
-    } catch (e) { /* no visualViewport — the host bound stands */ }
-    /* #46 r1 (B MINOR-1): a menu taller than the space above the keyboard would clamp to minTop and
-       run on UNDER it, its last rows unreachable (its box fits its content, so it never scrolls).
-       Cap its height to the visible band — it scrolls inside instead. Only while the keyboard (the
-       visual viewport) is the bound; otherwise the stylesheet cap stands. */
+    } catch (e) { /* none: the window counts */ }
+    /* A menu that is higher than the room above the keyboard gets that height and scrolls; else its last lines could
+     * not be reached. */
     if (vvCapped) sheet.style.maxHeight = Math.max(120, maxBottom - minTop) + 'px';
     else sheet.style.removeProperty('max-height');
-  // vertical: measure AFTER the width + the [data-m-anchor] max-height land
-  // (wrap + the cap change height). offsetHeight reads the layout box — the
-  // enter transform never distorts it.
+  // Measured after the width and the largest height are set, because both change how high it is. offsetHeight does not
+  // see the transform.
     const h = sheet.offsetHeight || 0;
     const above = rr.top - host2.top - gap - h;
     let top;
     if (above >= minTop) {
-      top = above;                                 // preferred: ABOVE the row (the 4.1 fix)
+      top = above;                                 // above the row, if it fits
     } else {
       top = rr.bottom - host2.top + gap;           // below
       if (top + h > maxBottom) {
-        top = Math.max(minTop, maxBottom - h);     // tall row / short host: clamp inside the safe region
+        top = Math.max(minTop, maxBottom - h);     // no room: inside the free area
       }
     }
     sheet.style.top = Math.round(top) + 'px';
-    /* ★ #1067: grow from the pressed message — origin x = anchor centre, y = the edge facing it */
+    /* it grows from the message: the origin is the middle of the bubble, at the edge that faces it */
     const sheetLeft = parseFloat(sheet.style.left) || 0;
     const originX = Math.max(16, Math.min(w - 16, (ar.left - host2.left) + ar.width / 2 - sheetLeft));
     const menuAbove = top + h <= rr.top - host2.top;
@@ -5786,27 +5265,14 @@ function anchorSheetToRow(sheet, row, { host = document.body, align = null, widt
   };
 
   place();
-  void sheet.offsetHeight;                 // ★ #1067: commit the anchored start state (scale 0.92, opacity 0) …
-  sheet.style.removeProperty('transition'); // … then give the transition back for data-open
-  /* ★★ B4 (#46 loop, NIT — but it leaks on the hottest path in the Apps tab): THE LISTENERS
-   * MUST DETACH WHEN THE SHEET GOES, NOT ON THE NEXT RESIZE. The isConnected test lives INSIDE
-   * the handler, so it can only run when a resize runs — and an open→close with no resize in
-   * between (the overwhelmingly common case: open a menu, pick or dismiss) left both listeners
-   * bound for the life of the page, each retaining the removed sheet subtree, the target row
-   * and the host through `place`. Three callers do this (message-menu.js, chats-row-menu.js,
-   * and apps-menu.js, which is tapped repeatedly), so it is fixed HERE, once.
-   * The observer watches the sheet's own parent for the childList mutation that removes it —
-   * that is what overlay.js's dismiss does after the exit transition — and detaches then,
-   * deterministically. The in-handler isConnected check STAYS as the belt: it is what covers
-   * the case the observer cannot see, an ANCESTOR removed wholesale (the sheet's parent link is
-   * untouched, so no mutation fires on it). Neither is redundant; both are cheap.
-   * REVERSAL: delete the observer and every anchored menu opened in a session leaves two live
-   * resize listeners and one retained DOM subtree behind, until some resize happens to sweep
-   * them. Delete the isConnected check instead and a removed-with-its-ancestor sheet re-places
-   * itself forever on every resize. */
+  void sheet.offsetHeight;                 // the start state must be there first
+  sheet.style.removeProperty('transition'); // then the transition comes back
+  /* The listeners must go with the sheet. An observer on its parent sees it leave. The test in the handler stays as
+   * well: it catches a sheet that goes together with a parent, which the observer does not see. Without the observer
+   * every menu would leave two listeners and its elements behind. */
   let detached = false;
   let goneObs = null;
-  const presented = isOverlayOpen(sheet);   // ★ #1071: every caller opens first, then anchors
+  const presented = isOverlayOpen(sheet);   // each caller opens first and then calls this
   const detach = () => {
     if (detached) return;
     detached = true;
@@ -5821,37 +5287,26 @@ function anchorSheetToRow(sheet, row, { host = document.body, align = null, widt
       detach();
       return;
     }
-    if (presented && !isOverlayOpen(sheet)) return;   // ★ #1071: CLOSING — a returning keyboard must not move a fading menu
+    if (presented && !isOverlayOpen(sheet)) return;   // a menu that closes does not move when the keyboard comes back
     place();
   };
   try { window.addEventListener('resize', reflow); } catch (e) {}
   try { if (window.visualViewport) window.visualViewport.addEventListener('resize', reflow); } catch (e) {}
-  try { if (window.visualViewport) window.visualViewport.addEventListener('scroll', reflow); } catch (e) {}   // #46 r1 (B NIT-3): iOS pans without resizing
+  try { if (window.visualViewport) window.visualViewport.addEventListener('scroll', reflow); } catch (e) {}   // iOS moves the page without changing its size
   try {
     goneObs = new MutationObserver(() => { if (!sheet.isConnected) detach(); });
     goneObs.observe(sheet.parentNode, { childList: true });
-  } catch (e) { goneObs = null; }   // no MutationObserver / no parent → the isConnected belt alone, as before
-  /* ⚠ Stated residual (#46 r2 pin pass): the observer watches the parent CAPTURED AT ANCHOR
-     TIME. If a caller ever RE-PARENTS the sheet and removes it from its new home, the observed
-     node sees a mutation while `sheet.isConnected` is still true (no detach), and the later
-     removal from the new parent fires nothing — the listeners leak exactly as they did before
-     this fix. No caller re-parents an anchored sheet today (message-menu, chats-row-menu and
-     apps-menu all mount and remove in place), so this is recorded rather than coded around:
-     re-observing on every mutation would cost more than the leak it closes. The `isConnected`
-     belt in `reflow` still drains it on the first subsequent resize, as it always did.
-     REVERSAL: if a caller starts re-parenting, move the observe() into a small re-arm. */
-  /* ⚠ Stated residual (loop E-6): the anchored menu keeps its measured position across a
-     LIST RE-RENDER — the action model is captured, only the affordance can go stale, and
-     the overlay dismisses on every route out. Accepted.
-     ✅ The keyboard half of that note is FIXED above rather than accepted: it was only
-     ever true on iOS, where the layout viewport does not move for the keyboard. */
+  } catch (e) { goneObs = null; }   // no observer or no parent: the test in the handler does it
+  /* The observer watches the parent of now: a caller that moves an open sheet to another parent must come here
+   * again. None does today. */
+  /* When the list is built again under an open menu, the menu keeps its place: it still acts on the right message. */
   return sheet;
 }
 
 function anchorSheetAbove(sheet, trigger, { host = document.body, width = 380 } = {}) {
   if (!isDesktopPresentation() || !sheet || !trigger) return sheet;
   sheet.dataset.dtAnchor = 'up';
-  clearScrimFor(sheet);                                             // #268: no backdrop wash on the ⊕ popover
+  clearScrimFor(sheet);                                             // no dark layer
   const fr = host.getBoundingClientRect();
   const r = trigger.getBoundingClientRect();
   sheet.style.left = Math.max(8, r.left - fr.left) + 'px';
@@ -10489,30 +9944,12 @@ function createFloatDate({ target }) {
 }
 
 /* ---- src/components/message-menu.js ---- */
-/**
- * c-msgmenu — message context menu (batch 3). Spec: DESIGN_SYSTEM.md §5b,
- * wired SHEET-BASED per CLAUDE.md batch-3 note: quick-react row + action list
- * inside c-sheet (reuses overlay stack/scrim/focus/Esc — #56). The §5b
- * anchored-panel presentation is now PARTLY built: #506② promotes the pressed
- * message above the scrim (z-42, sheet moved to z-44), the menu itself stays a
- * sheet.
- *
- * Actions ↔ bridge reality (§5b table): react/tip/delete via
- * ixian:contextAction:*; copy is JS-side; REPLY/EDIT render ONLY behind
- * capabilities — ★ #1198 / #1199 (S6): C# declares them (setCaps reply / edit);
- * report = bots only. The reply GESTURES (swipe, double-click) and the desktop
- * button with the three dots live at the end of this file: a swipe is a MOVED
- * press, so it shares the press record below and never opens the long-press menu.
- *
- * attachMessageMenu(row, opts) — long-press ~500ms (cancel >10px move =
- *   scroll intent, §5b) + desktop right-click. Keyboard path (Shift+F10 on a
- *   focusable message) lands with the chat shell — messages aren't focusable
- *   as components yet (flagged).
- * openMessageMenu({ row, host, text, detail, capabilities, onAction, strings })
- *   detail — ★★ L2 (#641): a read-only line above the actions ("3 of 4 delivered").
- *   onAction(action, arg) — 'react' (arg=emoji) | 'reply' | 'copy' | 'tip' |
- *   'delete' | 'report'. Default copy falls back to the Clipboard API.
- */
+/** The menu of a message: a row of quick reactions and the actions, in a sheet. A long press of 500 ms (stopped by a
+ * move of more than 10 px), a right click or the button with three dots opens it. Each action shows only when C# has
+ * it.
+ * openMessageMenu({ row, host, text, detail, capabilities, onAction, strings }): onAction(action, arg) with 'react'
+ * (arg = the emoji) | 'reply' | 'edit' | 'copy' | 'select' | 'tip' | 'delete' | 'report'.
+ * At the end of this file: how a reply starts without the menu (a swipe on a phone, a double click on a computer). */
 
 
 
@@ -10520,46 +9957,29 @@ function createFloatDate({ target }) {
 
 
 
-/* ★ S8 (#1232): EXPORTED — the shell sends a reaction as its INDEX in this list (ixian:contextAction:react:<id>:<i>),
-   and C# ReactionSet.Quick holds the SAME six in the SAME order. Reorder one side only and every reaction lands wrong. */
+/* The shell sends a reaction as its PLACE in this list (ixian:contextAction:react:<id>:<i>). ReactionSet.Quick in C#
+ * has the same six in the same order: change both, or every reaction is a wrong one. */
 const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
 
-/* ★ iOS-62 / #492 (Damir on device 2026-08-21, DECIDED: the cheap TINT).
- *
- * "Long-press should highlight the pressed message so it stays visible behind the
- * scrim — you cannot see what you are acting on." iMessage lifts the bubble above the
- * blur; WhatsApp tints it. Damir picked the tint, explicitly NOT auto-select: selection
- * would re-open the WKWebView native selection gesture #290 suppressed, and it puts the
- * user in a mode they then have to escape.
- *
- * ⚠ ONE resolver, used by BOTH the opener and the gesture wiring. attachMessageMenu
- * already computes this element to bind its listeners to; if the two ever disagreed the
- * tint would land on a different node than the one the user pressed. */
+/* The part of a row that is the message. The menu marks it, and the press is heard on it: both must ask here, else
+ * the mark could stand on another element than the one that was pressed. It is a mark and no selection: a selection
+ * would bring back the one of WebKit. */
 function messageMenuTarget(row) {
   if (!row) return null;
   return (row.querySelector && row.querySelector('.c-bubble, .c-tcard, .c-fbubble, .c-mbubble')) || row;
 }
-const LONG_PRESS_MS = 500;   // §5b
-/* ★ #1071: the Blink long-press focus move (X.8) does not exist in WebKit — the guard skips iOS/Mac */
+const LONG_PRESS_MS = 500;
+/* WebKit does not move the focus at a long press, so the guard below is not for iOS and Mac */
 const WEBKIT_HOST = () => /^(ios|maccatalyst)$/.test(document.documentElement.getAttribute('data-platform') || '');
-const MOVE_CANCEL_PX = 10;   // §5b: >10px move = scroll intent
+const MOVE_CANCEL_PX = 10;   // a longer way is a scroll
 
-/* ★★ #1174 (Damir, Android, the Official Group Chat: "while SCROLLING the long-press menu sometimes opens").
- * MECHANISM: a press opens the menu on TWO paths — our 500 ms timer (cancelled by a > 10 px move or pointercancel)
- * and the `contextmenu` event, which Android WebView raises from its OWN long-press detector. The contextmenu path
- * had no move / cancel / scroll test at all, so a finger that rested before the scroll took over opened the menu
- * mid-scroll. ONE press record, shared by every long-press surface (this file, shared-items.js, chats-row-menu.js):
- * a TOUCH press that moved past MOVE_CANCEL_PX, was cancelled (the scroll took the pointer) or saw a scroll of
- * anything it was pressed inside (or the document) VOIDS its contextmenu — and its timer.
- * ⚠ (#46 r1, F2) The record lives on the DOCUMENT, not on the pressed node: the chat log re-renders every row
- * (chat.html renderLogNow → box.replaceChildren) and patchChatRows replaces chats rows, so a message arriving
- * mid-press puts the finger over a REPLACEMENT node that never saw the pointerdown. A per-node record read "no
- * press" there and the Android contextmenu opened the menu mid-scroll. The ancestor path is captured at pointerdown,
- * so a scroll still matches after the pressed node was detached. Capture phase on the document: the record is
- * current before any surface's own handlers read it. Reset on the next pointerdown / keydown (the house grammar):
- * a mouse or pen right click has its own pointerdown (pointerType mouse / pen) → never voided; a keyboard
- * contextmenu (Shift+F10, the Menu key) starts with a keydown → never voided. Installed ONCE per document. */
-const pressDocs = new WeakMap();   // document → { last: the current/last press record | null }
+/* One record of the press, for every surface with a long press. Android sends `contextmenu` from its own detector,
+ * also for a finger that rested before it began to scroll: a touch that moved, was taken away or saw its list scroll
+ * opens nothing.
+ * It stands on the DOCUMENT, because a message of C# builds the rows again in the middle of a press, and the new row
+ * knows of no press. The path is taken at the start, so a scroll still counts for a row that is gone. A new
+ * pointerdown or a key starts anew, so a mouse and the menu key always work. */
+const pressDocs = new WeakMap();   // document → { last: the press of now or the last one, or null }
 function pressStateOf(doc) {
   let st = pressDocs.get(doc);
   if (st) return st;
@@ -10571,7 +9991,7 @@ function pressStateOf(doc) {
       path: typeof e.composedPath === 'function' ? e.composedPath() : [],
       moved: false, cancelled: false, scrolled: false, ended: false,
     };
-    st.byId.clear();   // a new gesture: an older finger's record is history
+    st.byId.clear();   // a new press: older fingers do not count
     st.byId.set(rec.id, rec);
     st.last = rec;
   };
@@ -10582,28 +10002,28 @@ function pressStateOf(doc) {
     if (r && !r.ended && (Math.abs(e.clientX - r.x) > MOVE_CANCEL_PX || Math.abs(e.clientY - r.y) > MOVE_CANCEL_PX)) r.moved = true;
   }, true);
   doc.addEventListener('pointercancel', (e) => { const r = recOf(e); if (r) { r.cancelled = true; r.ended = true; r.endedAt = Date.now(); } }, true);
-  doc.addEventListener('pointerup', (e) => { const r = recOf(e); if (r) { r.ended = true; r.endedAt = Date.now(); } }, true);   // kept: Windows touch sends contextmenu on release
+  doc.addEventListener('pointerup', (e) => { const r = recOf(e); if (r) { r.ended = true; r.endedAt = Date.now(); } }, true);   // kept: Windows sends contextmenu for a touch at the release
   doc.addEventListener('keydown', () => { st.last = null; st.byId.clear(); }, true);
-  doc.addEventListener('scroll', (e) => {   // scroll does not bubble — the capture listener sees the list's
+  doc.addEventListener('scroll', (e) => {   // capture, because a scroll does not bubble
     const r = st.last;
     if (!r || r.ended || r.type !== 'touch') return;
-    if (r.path.indexOf(e.target) !== -1) r.scrolled = true;   // the path ends …, document, window: a page scroll counts
+    if (r.path.indexOf(e.target) !== -1) r.scrolled = true;   // document and window stand at the end of the path, so a scroll of the page counts too
   }, true);
   return st;
 }
-const PRESS_STALE_MS = 1000;   // > Windows touch's contextmenu-on-release gap; < any deliberate second press
+const PRESS_STALE_MS = 1000;   // longer than Windows needs after the release, shorter than a second press
 function attachTouchPressGuard(node) {
   const st = pressStateOf((node && node.ownerDocument) || document);
   return {
-    /** true = the current / last press is a TOUCH press that became a scroll → its contextmenu (or timer) opens nothing. */
-    /* #46 r2 (1): an ENDED press voids only for PRESS_STALE_MS — a contextmenu with no new press (TalkBack's long-press
-       action raises one with no pointer events) must not stay blocked by an old scroll */
+    /** true = this was a touch that became a scroll: its menu does not open. */
+    /* A press that is over counts only for PRESS_STALE_MS: TalkBack opens a menu without any pointer event, and an
+     * old scroll must not stop that. */
     voids() { const r = st.last; return !!r && r.type === 'touch' && (r.moved || r.cancelled || r.scrolled) && (!r.ended || Date.now() - (r.endedAt || 0) < PRESS_STALE_MS); },
   };
 }
 
-/** The row of the quick reactions, in the message menu and over a photo in full screen. `mine` = my reaction ('' = none): one per person, and it cannot
- *  be taken back, so then ONLY that emoji is drawn, pressed and inert; no tap sends anything. */
+/** The quick reactions, here and over a photo in full screen. `mine` = my reaction, '' = none. There is one for each
+ * person and it cannot be taken back: then only that emoji shows, pressed, and a tap does nothing. */
 function createReactRow({ reactions = QUICK_REACTIONS, mine = '', onPick, strings = getStrings() } = {}) {
   const row = document.createElement('div');
   row.className = 'c-msgmenu__reacts';
@@ -10631,16 +10051,11 @@ function openMessageMenu({
   row,
   host,
   text = '',
-  /* ★★ L2 (#641): a NON-INTERACTIVE detail line, above the actions. Damir ruled that
-   * the read status leaves the bubble and the DETAIL goes here — the menu already
-   * leads with the message, and it costs no room in the bubble. Empty = no line, so
-   * a 1:1 chat and a room with no answer yet look exactly as they did. */
-  detail = '',   // string, or a function evaluated at OPEN time (see below)
+  /* A line above the actions that is only read, for example who has the message. Empty = no line. */
+  detail = '',   // a text, or a function that is called when the menu opens
   capabilities = {},
-  reactions = QUICK_REACTIONS,   // ★ S8 (#1232): the shell passes all six (C# sends each as like:<emoji>)
-  /* ★ S8 (#1232): MY reaction on this message ('' = none). One reaction per person and Core cannot remove
-     it, so once set: ONLY that emoji is rendered, PRESSED and inert (X6), and no tap sends anything.
-     A string or a FUNCTION (read at OPEN time — attachMessageMenu replays wire-time options, see `detail`). */
+  reactions = QUICK_REACTIONS,   // C# sends each as like:<emoji>
+  /* My reaction, '' = none (createReactRow). A text, or a function that is called when the menu opens. */
   reacted = '',
   onAction,
   strings = getStrings(),
@@ -10649,29 +10064,26 @@ function openMessageMenu({
   content.className = 'c-msgmenu';
 
   const act = (action, arg) => {
-    /* ★ S11 C (#1262) · ★ S11 C2 (#1263, #46 r1 R2-m1): only a quick REACTION closes it "without a field" (overlay.js
-       touchNoEditable) — Copy / Select / Tip / Delete keep today's #1065 focus; Reply / Edit focus the composer. */
+    /* Only after a reaction the field must not get the focus back (overlay.js). Copy, Select, Tip and Delete keep
+     * it, Reply and Edit give it to the field. */
     if (action === 'react') setOverlayOpts(sheet, { closedByReaction: true });
     closeSheet(sheet);
     if (action === 'copy' && !onAction) {
-      // JS-side default (§5b); shells may override via onAction
-      copyText(text);   // ★ #993: was the async API alone — a no-op on a file:// WKWebView
+      // without onAction the page copies by itself
+      copyText(text);
       return;
     }
     if (onAction) onAction(action, arg);
   };
 
-  // quick-react row (top, §5b: reactions attached above the actions)
+  // the reactions stand above the actions
   const mine = String((typeof reacted === 'function' ? (() => { try { return reacted(); } catch (e) { return ''; } })() : reacted) || '');
   const reacts = createReactRow({ reactions, mine, onPick: (emoji) => act('react', emoji), strings });
   content.append(reacts);
 
-  // ★★ L2 (#641): the delivery detail. A note, not a control — it is never focusable
-  // and never in the action list, so keyboard order is unchanged.
-  /* ★★ L2 (#641): `detail` may be a STRING or a FUNCTION. attachMessageMenu captures its
-     options once, at row-wire time, and replays them on every long-press — so a caller
-     whose value changes after the row is rendered (a delivery count that arrives later)
-     must pass a function or it will show a frozen answer that contradicts the bubble. */
+  // The line that is only read: no stop for the keyboard.
+  /* A row is wired one time, when it is drawn, and `detail` can change later: then it must be a function, else the
+   * menu would show an old answer. */
   const detailText = typeof detail === 'function' ? (() => {
     try { return detail(); } catch (e) { return ''; }
   })() : detail;
@@ -10695,40 +10107,24 @@ function openMessageMenu({
     list.append(b);
   };
 
-  // capability-gated first (#25: menu contents constrained by bridge reality)
+  // each action with its capability
   if (capabilities.reply) item('arrow-back-up', strings.reply || 'Reply', 'reply');
-  if (capabilities.edit) item('pencil', strings.edit || 'Edit', 'edit'); // own messages only — shell/caller gates
+  if (capabilities.edit) item('pencil', strings.edit || 'Edit', 'edit'); // own messages only, the caller decides
   if (text) item('copy', strings.copy || 'Copy', 'copy');
-  // multi-select entry (#139). NOT gated on `text` any more: selection now also
-  // carries bulk DELETE, which a file/payment/app card supports just as well —
-  // the copy action inside selection filters to the rows that have text.
+  // Select also for a message without text: it can be deleted too.
   if (capabilities.select) item('checks', strings.select || 'Select', 'select');
   if (capabilities.tip !== false) item('heart-handshake', strings.tip || 'Tip', 'tip');
-  // destructive group last (§5b)
-  // ★ Session AE (#934 b): Delete is CAPABILITY-gated like the rest — `false` hides it (a bot-room
-  // member on another member's message, where C# does nothing); absent keeps the old default.
+  // What destroys stands last. `delete: false` hides Delete where C# would do nothing, for example on the message of
+  // another member in a bot room.
   if (capabilities.delete !== false) item('trash', strings.deleteMessage || 'Delete', 'delete', true);
   if (capabilities.report) item('alert-square-rounded', strings.report || 'Report', 'report', true);
 
   content.append(list);
 
-  /* ★ #506② (iOS-62, Damir on device): the pressed message is PROMOTED ABOVE the
-   * scrim for as long as the menu is up, and RINGED. #492 shipped only the ring and
-   * left the node under the scrim; the device measured it at 2.01:1 against the
-   * bubble versus 5.98:1 above, so no ring colour could ever have answered "you
-   * cannot see what you are acting on". The layer was the defect, not the colour.
-   *
-   * ⚠ TWO nodes, deliberately. The RING goes on the bubble, which is the thing the
-   * user pressed and the thing that carries the radius. The LIFT goes on the ROW,
-   * because reactions overlap the bubble corner by design (#65) and the avatar and
-   * sender label belong to the same message — lifting the bubble alone would strand
-   * its own reactions behind the scrim.
-   *
-   * ⚠ Both cleared through onDismiss, which overlay.js raises on EVERY route out —
-   * an action, the scrim, Esc, and the Android back button. Clearing them only in
-   * act() would leave a permanently lifted, permanently ringed message behind any of
-   * the other three, and a lifted row is pointer-events:none — i.e. a message the
-   * user can no longer tap. */
+  /* The message stands above the dark layer while the menu is open, with a ring. The ring goes on the bubble, which
+   * has the round corners; the lift goes on the ROW, because the reactions, the photo and the name belong to it.
+   * Both go in onDismiss, which runs on every way out (an action, a tap outside, Esc, Back). A lifted row takes no
+   * pointer: one that stays could not be tapped any more. */
   const tinted = messageMenuTarget(row);
   if (tinted && tinted.dataset) tinted.dataset.menuTarget = '';
   if (row && row.dataset) row.dataset.menuLift = '';
@@ -10738,77 +10134,61 @@ function openMessageMenu({
   };
 
   const sheet = createSheet({ content, host, strings, onDismiss: untint });
-  /* ★ #1065 (R.10, Damir): a long-press while typing must not drop the keyboard — the menu opens
-     WITHOUT taking focus from the composer (overlay.js keepEditableFocus). */
-  setOverlayOpts(sheet, { keepEditableFocus: true, blurDismiss: true });   // ★ S8 (#1235): a click in another desktop pane closes it (overlay.js)
-  /* ★ S11 C (#1262, Android: the keyboard came up after a quick reaction): opened by a long-press, this menu never
-     leaves focus in the composer when a quick REACTION closes it (overlay.js touchNoEditable; ★ S11 C2 #1263: the
-     reaction only) — a keyboard / mouse open, and every other action, keep today's focus rules. */
+  /* A long press while the user types must not close the keyboard: the field keeps the focus. */
+  setOverlayOpts(sheet, { keepEditableFocus: true, blurDismiss: true });   // blurDismiss: a click in another pane of the desktop closes the menu
+  /* After a reaction that began with a touch the field gets no focus, else the keyboard of Android would open. */
   setOverlayOpts(sheet, { touchNoEditable: true });
   openSheet(sheet);
-  /* ★ Batch E (a) (#557, Damir 2026-08-22): on MOBILE the menu anchors to the
-   * pressed message — ABOVE it when there is room, so it can never cover what it
-   * acts on (the 4.1 fix, structural). Aligned with the BUBBLE (sent sits right,
-   * received left). Desktop is untouched: the helper no-ops there and the #268
-   * grammar (centered dialog / right-click dropdown) owns the presentation.
-   * The lift (#506②) and the deeper mobile scrim ((b)) ride along unchanged. */
+  /* On a phone the menu stands above the message when there is room, so that it never covers it, in line with the
+   * bubble. On a computer it stands where the click was (desktop-anchors.js). */
   anchorSheetToRow(sheet, row, { host, align: tinted });
   return sheet;
 }
 
-/** Long-press (touch) + right-click (desktop) wiring for one message row. */
+/** The long press and the right click of one message. */
 function attachMessageMenu(row, opts = {}) {
-  const target = messageMenuTarget(row);   // ★ iOS-62: ONE resolver — see the note above
-  const press = attachTouchPressGuard(target);   // ★ #1174: a touch press that became a scroll voids its contextmenu
+  const target = messageMenuTarget(row);   // the one that the menu marks
+  const press = attachTouchPressGuard(target);   // a touch that became a scroll opens nothing
   let timer = null;
   let startX = 0;
   let startY = 0;
   let fired = false;
-  let guarded = false;   // ★ #1071: this press was canceled to keep a focused field (KBDIAG reads it)
+  let guarded = false;   // this press was held back to keep the focus of a field; the log line below reads it
 
   const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
-  /* While the log is in SELECTION mode every gesture belongs to the selection:
-     a long-press or right-click must toggle the row, not open a second surface
-     over the selection bar. Evaluated at fire time (rows are re-wired on every
-     re-render, but the mode can start and end between two of them). */
+  /* In select mode every press belongs to the selection. Asked at the press, because the mode can change between two
+   * drawings of the row. */
   const selecting = () => !!(row.closest && row.closest('[data-selecting]'));
-  /* ★ #1071 [KBDIAG]: X.8 walk evidence — retire at the freeze with [M5] */
+  /* A log line about the focus and the keyboard; it goes out with the other probes */
   const kbdiag = (via) => {
     try {
       const tag = (n) => (n ? n.tagName + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : '') : 'null');
       console.log('[KBDIAG] open via=' + via + ' guarded=' + guarded + ' ae=' + tag(document.activeElement));
       setTimeout(() => { console.log('[KBDIAG] +400ms ae=' + tag(document.activeElement)); }, 400);
-    } catch (err) { /* diagnostics never break the gesture */ }
+    } catch (err) { /* never break the press */ }
   };
 
   target.addEventListener('pointerdown', (e) => {
-    // ANY new gesture resets suppression — a right-click leaves fired=true
-    // (no click event follows), which swallowed the next right-click (audit r4)
+    // Each press starts anew. After a right click no click follows, and the next one would be lost.
     fired = false;
     guarded = false;
-    if (e.button !== 0) return; // right button → contextmenu path
-    /* ★★ #1071 (X.8): Blink's long-press focuses the pressed node (HandleMouseFocus) with no DOM
-       event — the bubble is not focusable, so the composer blurred and the keyboard went. A canceled
-       touch pointerdown is Blink's one switch (suppress_mouse_events_from_gestures_); click and
-       contextmenu still fire. Only while a field holds focus; selection mode keeps its grammar;
-       WebKit (iOS/Mac) never took this path and is left alone. A TAP keeps its old blur (click). */
+    if (e.button !== 0) return; // the right button opens the menu through contextmenu
+    /* Chromium moves the focus at a long press without an event, and the keyboard would close. Only a pointerdown
+     * that is held back stops that; click and contextmenu still come. So: touch or pen only, only while a field has
+     * the focus, not in select mode, not on WebKit. A plain tap still takes the focus away, in the click below. */
     guarded = (e.pointerType === 'touch' || e.pointerType === 'pen') && !selecting() && !WEBKIT_HOST()
       && isEditableEl(document.activeElement);
     if (guarded) e.preventDefault();
-    // #265 (Damir ①): long-press is a TOUCH gesture — on desktop a held MOUSE
-    // button must not pop a menu (right-click is the one desktop path). A
-    // touch-screen desktop keeps long-press (Opus review MINOR-7: gating on the
-    // platform flag alone would strip the menu from a finger entirely).
+    // On a computer only a finger can press long; a held mouse button opens nothing.
     if (document.documentElement.hasAttribute('data-desktop') && e.pointerType !== 'touch') return;
     startX = e.clientX;
     startY = e.clientY;
     cancel();
     timer = setTimeout(() => {
       timer = null;
-      /* ★ #1174 (#46 r1, F2): a re-render detached this node mid-press (renderLogNow replaces every row) → its timer
-         opens nothing on a dead row; a press the document record saw move / cancel / scroll opens nothing either */
+      /* a row that was replaced, or a press that became a scroll, opens nothing */
       if (!target.isConnected || press.voids()) return;
-      if (selecting()) return;          // selection mode owns the gesture
+      if (selecting()) return;          // the press belongs to the selection
       fired = true;
       kbdiag('timer');
       openMessageMenu({ row, ...opts });
@@ -10819,9 +10199,8 @@ function attachMessageMenu(row, opts = {}) {
                   Math.abs(e.clientY - startY) > MOVE_CANCEL_PX)) cancel();
   });
   target.addEventListener('pointerup', cancel);
-  target.addEventListener('pointercancel', () => { cancel(); guarded = false; });   // ★ #1071 r2: a press that became a scroll
-  // long-press fired → the release click must not trigger bubble actions
-  // (file open / card buttons); capture phase swallows it once
+  target.addEventListener('pointercancel', () => { cancel(); guarded = false; });   // it became a scroll
+  // The release after a long press must not open a file or press a button in the message.
   target.addEventListener('click', (e) => {
     if (fired) {
       e.preventDefault();
@@ -10829,7 +10208,7 @@ function attachMessageMenu(row, opts = {}) {
       fired = false;
       return;
     }
-    /* ★ #1071 r1: a guarded TAP gets the focus move Blink skipped (blur first — no ring) */
+    /* a tap that was held back: take the focus away now */
     if (guarded) {
       guarded = false;
       const f = document.activeElement;
@@ -10843,11 +10222,9 @@ function attachMessageMenu(row, opts = {}) {
 
   target.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    if (press.voids()) return;          // ★ #1174: Android's own long-press fired over a press that moved / scrolled
-    if (selecting()) return;            // selection mode owns the gesture
-    // audit r3 MAJOR: Android fires contextmenu at long-press ≈ the same
-    // moment the pointer timer fires — without this guard both paths opened
-    // a sheet each (double scrim). Whichever path runs first wins.
+    if (press.voids()) return;          // Android sends it for its own long press, also for one that became a scroll
+    if (selecting()) return;            // the press belongs to the selection
+    // Android sends contextmenu at the same moment as the timer above runs out: the first one opens the menu.
     if (fired) return;
     cancel();
     fired = true;
@@ -10856,45 +10233,30 @@ function attachMessageMenu(row, opts = {}) {
   });
 }
 
-/* ═══ ★★ #1198 (S6) — THE REPLY GESTURES: the phone swipe, the desktop double-click ═══
- * Two ways to START a reply besides the menu's "Reply" item; every one of them calls the shell's ONE start
- * (onReply), so the strip, the @-mention and the focus are the same whichever way the user came in. The menu stays
- * the non-gesture equivalent for both (on the computer the three dots beside a message open it), so no gesture is the ONLY way in.
- *
- * ★ THE SWIPE IS A MOVED PRESS. It needs no new rule against the long-press menu: the 500 ms timer above is cancelled
- * by the > MOVE_CANCEL_PX move on the pressed node, and the document press record (#1174) marks the same press
- * `moved`, which voids Android's own contextmenu for it. The swipe decides at the SAME slop, so a press is either a
- * swipe, a scroll or a still press — never two of them.
- *
- * Rules (CONTRACT §3): TOUCH only (a mouse drag is a text selection) · the press starts > REPLY_SWIPE_EDGE_PX from
- * the viewport's left edge (the iOS edge-back swipe, attachEdgeBack, keeps that strip) · horizontal travel
- * ≥ REPLY_SWIPE_TRIGGER_PX AND > 2 × the vertical travel at the release = reply · the row follows the finger up to
- * REPLY_SWIPE_MAX_PX with the reply glyph, then springs back · a press that goes VERTICAL first is a scroll and the
- * swipe stands down for the whole press (pointercancel from the browser's pan ends it too) · never in selection mode
- * or under an open overlay · reduced motion → no follow, the action alone.
- * Motion: the follow is the finger (no animation); the glyph arms in on --duration-200 decelerate and the row springs
- * back on --duration-100 accelerate — the close is faster than the open (message-bubble.css). */
+/* ═══ A reply without the menu: a swipe on a phone, a double click on a computer ═══ Both call onReply, like the
+ * menu, which stays for who can do neither.
+ * The swipe is a press that MOVED: the same 10 px stop the long press, so a press is a swipe, a scroll or a long
+ * press, never two of them.
+ * Touch only, because a mouse marks text. Not within REPLY_SWIPE_EDGE_PX of the left edge, which belongs to the back
+ * swipe of iOS. It counts from REPLY_SWIPE_TRIGGER_PX sideways and more than two times the way up or down. A press
+ * that goes up or down first is a scroll. Not in select mode, not under an overlay. With reduced motion the row does
+ * not follow. */
 const REPLY_SWIPE_EDGE_PX = 24;
 const REPLY_SWIPE_TRIGGER_PX = 56;
 const REPLY_SWIPE_MAX_PX = 72;
-/* #46 r1 M13: the spring-back clear waits OUT the return transition (--duration-200 = 200 ms, message-bubble.css) —
-   a shorter wait would pull the glyph and the transform mid-return (a snap) */
+/* longer than the way back (--duration-200), else the arrow would vanish on its way */
 const REPLY_SWIPE_SETTLE_MS = 260;
-const REPLY_SWIPE_CLICK_GUARD_MS = 400;   // a click the browser raises after a swipe's release opens nothing
-const REPLY_SWIPE_ROWS_SWEEP = 200;   // ★ r2 NIT: the swipe registry is swept of detached rows above this size
+const REPLY_SWIPE_CLICK_GUARD_MS = 400;   // a click that the browser sends after a swipe does nothing
+const REPLY_SWIPE_ROWS_SWEEP = 200;   // from this many on, rows that are gone are cleared out
 const replyReduceMotion = () => {
   try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
 };
 const replyGestureBlocked = (row) => !!(row.closest && row.closest('[data-selecting]')) || !!topOverlayEl();
 
-/* ★★ #1198 r1 (B-6, B-9) — THE SWIPE STATE LIVES ON THE DOCUMENT, like the #1174 press record. The chat log REBUILDS every
- * row on a live update (renderLogNow → box.replaceChildren), so a per-node swipe died with the node it began on and left
- * the finger driving nothing. Now ONE record per document: the touch that started it (pointerId) and the MESSAGE it is
- * on (the shell's key) — every move resolves the CURRENT row for that key (the newest attachReplySwipe for it), so a
- * rebuild mid-swipe hands the follow to the replacement and the release replies through ITS onReply; a key with no
- * row any more (the message went) cancels cleanly. Also on the document: the ACTIVE TOUCH COUNT — a second finger
- * stands every swipe down (a pinch is never a reply), and no swipe starts while more than one finger is down. */
-const swipeDocs = new WeakMap();   // document → { touches: Set<pointerId>, g: the live swipe | null, rows: Map<key, {row, onReply}> }
+/* The state of a swipe stands on the document, with the KEY of its message: a message of C# builds the rows again in
+ * the middle of a swipe, and the new row goes on with it. When the message is gone, the swipe ends. The fingers are
+ * counted here too: a second one ends the swipe. */
+const swipeDocs = new WeakMap();   // document → { touches: Set<pointerId>, g: the swipe of now or null, rows: Map<key, {row, onReply}> }
 function swipeStateOf(doc) {
   let st = swipeDocs.get(doc);
   if (st) return st;
@@ -10908,38 +10270,38 @@ function swipeStateOf(doc) {
   };
   doc.addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'touch') return;
-    /* ★ r2 (MINOR-4) SELF-HEAL: a primary touch means no other finger is down — any id still in the set lost its
-       pointerup / pointercancel (a WebView that swallowed it), so the set starts clean instead of blocking every swipe */
+    /* The first finger of a touch: none other is down. An id that is still here lost its end event, and would stop
+     * every swipe. */
     if (e.isPrimary) st.touches.clear();
     st.touches.add(e.pointerId);
-    if (st.touches.size > 1) standDown();   // a second finger: a pinch, not a swipe
+    if (st.touches.size > 1) standDown();   // a second finger
   }, true);
   doc.addEventListener('pointermove', (e) => {
     const g = st.g;
     if (!g || e.pointerId !== g.id) return;
     const entry = cur();
-    if (!entry) { standDown(); return; }                          // the message's row is gone: nothing to follow
-    if (replyGestureBlocked(entry.row)) { standDown(); return; }   // (N-1) an overlay / selection opened mid-swipe (a second finger: the pointerdown above)
+    if (!entry) { standDown(); return; }                          // the message is gone
+    if (replyGestureBlocked(entry.row)) { standDown(); return; }   // an overlay or select mode came in between
     g.dx = e.clientX - g.x;
     g.dy = e.clientY - g.y;
     if (g.state === 'pending') {
       const ax = Math.abs(g.dx), ay = Math.abs(g.dy);
-      if (ay > MOVE_CANCEL_PX && ay >= ax) { st.g = null; return; }   // a scroll: the swipe stands down for this press
-      if (g.dx < -MOVE_CANCEL_PX) { st.g = null; return; }            // leftward: not ours
+      if (ay > MOVE_CANCEL_PX && ay >= ax) { st.g = null; return; }   // up or down: a scroll
+      if (g.dx < -MOVE_CANCEL_PX) { st.g = null; return; }            // to the left: nothing
       if (g.dx > MOVE_CANCEL_PX && g.dx > 2 * ay) g.state = 'swipe';
       else return;
     }
-    if (g.lastRow && g.lastRow !== entry.row) replySwipeSettle(g.lastRow, true);   // the old node (detached) drops its paint
+    if (g.lastRow && g.lastRow !== entry.row) replySwipeSettle(g.lastRow, true);   // the row before goes back to rest
     g.lastRow = entry.row;
-    replySwipePaint(entry.row, g.dx - MOVE_CANCEL_PX, g.follow);   // ★ 7b (#1219): minus the engage slop — the row starts from 0, no jump at engage
+    replySwipePaint(entry.row, g.dx - MOVE_CANCEL_PX, g.follow);   // without the first 10 px, so that the row does not jump
   }, true);
   const end = (e, cancelled) => {
     st.touches.delete(e.pointerId);
     const g = st.g;
     if (!g || e.pointerId !== g.id) return;
-    const entry = cur();   // read BEFORE the record is cleared (cur() resolves through st.g)
+    const entry = cur();   // read before g is cleared: cur() needs it
     st.g = null;
-    const fire = !cancelled && !!entry && g.state === 'swipe' && g.dx - MOVE_CANCEL_PX >= REPLY_SWIPE_TRIGGER_PX && g.dx > 2 * Math.abs(g.dy)   // ★ 7b (#1219): the painted travel decides — armed ⇔ fires
+    const fire = !cancelled && !!entry && g.state === 'swipe' && g.dx - MOVE_CANCEL_PX >= REPLY_SWIPE_TRIGGER_PX && g.dx > 2 * Math.abs(g.dy)   // what the user sees decides: the arrow is full, the reply starts
       && !replyGestureBlocked(entry.row);
     if (g.state === 'swipe') { st.swallowUntil = Date.now() + REPLY_SWIPE_CLICK_GUARD_MS; st.swallowKey = g.key; }
     if (g.lastRow) replySwipeSettle(g.lastRow);
@@ -10947,9 +10309,9 @@ function swipeStateOf(doc) {
     if (fire) entry.onReply();
   };
   doc.addEventListener('pointerup', (e) => end(e, false), true);
-  doc.addEventListener('pointercancel', (e) => end(e, true), true);   // the browser took the press (a pan): nothing
-  doc.addEventListener('click', (e) => {   // the click a browser may raise after a swipe's release opens nothing —
-    if (Date.now() >= (st.swallowUntil || 0)) return;   // ON THE SWIPED ROW only (the strip's ✕, the field… stay live)
+  doc.addEventListener('pointercancel', (e) => end(e, true), true);   // the browser took the press for a scroll
+  doc.addEventListener('click', (e) => {   // the click after a swipe does nothing,
+    if (Date.now() >= (st.swallowUntil || 0)) return;   // on the row of the swipe only
     const entry = st.rows.get(st.swallowKey);
     if (!entry || !e.target || !entry.row.contains(e.target)) return;
     e.preventDefault(); e.stopPropagation(); st.swallowUntil = 0;
@@ -10961,14 +10323,14 @@ function replySwipePaint(row, dx, follow) {
   if (!row.querySelector(':scope > .c-reply-swipe')) {
     const glyph = document.createElement('span');
     glyph.className = 'c-reply-swipe';
-    glyph.setAttribute('aria-hidden', 'true');   // decorative: the menu carries the name
+    glyph.setAttribute('aria-hidden', 'true');   // decoration: the menu has the word
     glyph.append(icon('arrow-back-up', { size: 20 }));
     row.append(glyph);
   }
   clearTimeout(row._replySettle);
   row.removeAttribute('data-reply-return');
   row.dataset.replySwipe = '';
-  if (follow) row.style.setProperty('--reply-swipe-x', x + 'px');   // sanctioned runtime geometry: the finger
+  if (follow) row.style.setProperty('--reply-swipe-x', x + 'px');   // follows the finger
   row.style.setProperty('--reply-swipe-p', String(Math.min(1, x / REPLY_SWIPE_TRIGGER_PX)));
   if (x >= REPLY_SWIPE_TRIGGER_PX) row.dataset.replyArmed = ''; else delete row.dataset.replyArmed;
 }
@@ -10985,42 +10347,40 @@ function replySwipeSettle(row, now) {
   delete row.dataset.replyArmed;
   clearTimeout(row._replySettle);
   if (now) { clear(); return; }
-  row.dataset.replyReturn = '';                 // the spring back (CSS transition on the custom property's user)
+  row.dataset.replyReturn = '';                 // the way back, as a transition in the stylesheet
   row.style.setProperty('--reply-swipe-x', '0px');
   row.style.setProperty('--reply-swipe-p', '0');
-  row._replySettle = setTimeout(clear, REPLY_SWIPE_SETTLE_MS);    // after the return (--duration-200, message-bubble.css): no glyph, no attribute left on the row
+  row._replySettle = setTimeout(clear, REPLY_SWIPE_SETTLE_MS);    // after the way back nothing stays on the row
 }
 
-/* attachReplySwipe(row, { key, onReply }) — `key` = the message id (the shell's), so a rebuilt row takes over its swipe. */
+/* attachReplySwipe(row, { key, onReply }): `key` = the id of the message, so that a row that is built again takes
+ * over its swipe. */
 function attachReplySwipe(row, { key, onReply } = {}) {
   if (!row || typeof onReply !== 'function') return;
   const doc = row.ownerDocument || document;
   const st = swipeStateOf(doc);
   const k = key != null ? String(key) : row;
-  st.rows.set(k, { row, onReply });             // the newest row for this message wins (a rebuild re-attaches)
-  row.dataset.swipeReply = '';   // message-bubble.css: touch-action pan-y — the horizontal move reaches us, a vertical one scrolls
+  st.rows.set(k, { row, onReply });             // the newest row for this message counts
+  row.dataset.swipeReply = '';   // touch-action pan-y (message-bubble.css): sideways comes to us, up and down scrolls
   row.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'touch') return;        // a mouse / pen drag is a selection, never a reply
+    if (e.pointerType !== 'touch') return;        // a mouse or a pen marks text
     if (e.button !== 0 && e.button !== undefined) return;
-    /* ★ r2 NIT: stale keys (deleted messages) are swept above ~200 — HERE, at a press, when every live row is in the
-       document (a render attaches its rows inside a detached fragment, so a sweep at attach time would drop them) */
+    /* Rows that are gone are cleared out here and not when a row is attached: at that time the new rows are not in
+     * the document yet. */
     if (st.rows.size > REPLY_SWIPE_ROWS_SWEEP) {
       for (const [kk, v] of st.rows) { if (!v.row.isConnected) st.rows.delete(kk); }
     }
-    if (st.touches.size > 1) return;              // (B-6) the document capture listener already counted this finger
-    if (e.clientX <= REPLY_SWIPE_EDGE_PX) return; // (N-3) the edge-back strip — a press AT 24 px is the edge-back's alone
+    if (st.touches.size > 1) return;              // this finger is counted already
+    if (e.clientX <= REPLY_SWIPE_EDGE_PX) return; // the strip of the back swipe
     if (replyGestureBlocked(row)) return;
     st.g = { id: e.pointerId, key: k, x: e.clientX, y: e.clientY, state: 'pending', dx: 0, dy: 0, follow: !replyReduceMotion(), lastRow: null };
   });
 }
 
-/* The button with the three dots beside a message on the computer: the way to the
- * message menu without a right click. A real <button>, shown on row hover (pointer: fine), on the #1184-style data-hover
- * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu (onOpen:
- * the shell's one way to it without a press, the same as the menu key), so there is one menu and one set of rules. From the
- * keyboard the focus is on the button and comes back to it at Escape; a mouse press leaves the focus where it was: the
- * message field keeps it, and typing goes on after the menu.
- * NOT a Tab stop per row (a log of 200 rows must not cost 200 Tabs): the shell makes the current row's one tabbable. */
+/* The button with three dots beside a message on a computer. It shows when the mouse is on the row (data-hover too,
+ * which the page sets on a row that was built again under the mouse) and with the focus. It opens the same menu.
+ * From the keyboard the focus comes back to it; a mouse press leaves the focus in the message field.
+ * Not a stop for the Tab key on each row: the page sets that for the current row only. */
 function createMoreButton({ onOpen, strings = getStrings() } = {}) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -11034,10 +10394,10 @@ function createMoreButton({ onOpen, strings = getStrings() } = {}) {
   b.addEventListener('mousedown', (e) => e.preventDefault());
   b.addEventListener('click', (e) => {
     e.stopPropagation();
-    /* the menu stands where a right click says (desktop-anchors.js), so the row hears one at the button; its bubble does not */
+    /* The menu stands where a right click was (desktop-anchors.js): the row gets one at the place of the button. */
     const r = b.getBoundingClientRect(), row = b.parentElement;
     if (row) row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
-    /* the second click of a double click never lands on a line of the menu that has just opened under it */
+    /* the second click of a double click must not hit a line of the menu that has just opened */
     const second = (ev) => { if (ev.detail > 1) { ev.preventDefault(); ev.stopPropagation(); } };
     document.addEventListener('click', second, true);
     setTimeout(() => document.removeEventListener('click', second, true), 600);
@@ -11045,8 +10405,8 @@ function createMoreButton({ onOpen, strings = getStrings() } = {}) {
   });
   return b;
 }
-/* the button sits beside the BUBBLE (messageMenuTarget — the one resolver): after it for a received row, before it
-   for a sent one (and before the Retry circle of a failed one); vertically centred on it. Geometry only — two custom properties on the row. */
+/* The button stands beside the BUBBLE: after a received one, before a sent one, and outside the Retry button of a
+ * failed one. */
 function placeMoreButton(row) {
   const b = row && row.querySelector(':scope > .c-bubble-row__more');
   const t = messageMenuTarget(row);
@@ -11056,30 +10416,26 @@ function placeMoreButton(row) {
   const size = b.offsetWidth || 32;
   const gap = 4;
   const retry = row.querySelector('.c-bubble-retry');
-  const by = retry ? retry.getBoundingClientRect() : tr;   // beside the Retry circle, on its outer side (right-to-left turns it round)
+  const by = retry ? retry.getBoundingClientRect() : tr;   // on the outer side of Retry, in a right-to-left page too
   const x = (retry ? by.left < tr.left : row.dataset.direction === 'sent') ? by.left - rr.left - size - gap : by.right - rr.left + gap;
   const y = tr.top - rr.top + Math.max(0, (tr.height - size) / 2);
-  row.style.setProperty('--more-btn-x', Math.round(x) + 'px');   // sanctioned runtime geometry (measured)
+  row.style.setProperty('--more-btn-x', Math.round(x) + 'px');   // measured
   row.style.setProperty('--more-btn-y', Math.round(y) + 'px');
 }
 
-/* ★ #1198 — the DESKTOP double-click: on the bubble's TEXT area (a text bubble, minus its links / buttons / mentions'
- * controls) or on the row's own gutter (the empty row around any bubble kind). Never on a media tile, a file card or
- * a typed card (their click opens something), never on a control. The SECOND mousedown of the pair is prevented for
- * exactly that case, so the double-click does not also select a word; every other double-click selects as before. */
+/* The double click of a computer: on a TEXT message or on the free space beside it, never on a link, a button or the
+ * photo. The second mousedown is held back there, else the browser would mark a word. */
 const REPLY_DBL_CONTROLS = 'button, a, input, textarea, select, label, [role="button"], [contenteditable], img, video, audio';
-/* ★ 7b (#1220, walk F7: "a double-click on a payment card opens details"): only a TEXT row replies on a double-click —
-   a payment / request / file / call / app card, a media tile and a voice bubble have their own click action, so the
-   double-click there is theirs (no reply; their repeatable actions carry typed-bubbles' reentryGuard — one run). */
+/* A card, a picture or a voice message has an action of its own at a click, so a double click there is no reply. */
 const textRow = (row) => { const t = messageMenuTarget(row); return !!t && t !== row && t.classList.contains('c-bubble') && !t.querySelector('.c-voice'); };
 function replyDblTarget(row, target) {
   if (!target || !target.closest) return false;
   if (!textRow(row)) return false;
-  if (target === row) return true;                                        // the row's gutter / free space
+  if (target === row) return true;                                        // the free space of the row
   if (target.closest(REPLY_DBL_CONTROLS)) return false;
-  if (target.closest('.c-bubble-row__gutter')) return true;               // beside the avatar (not the avatar button)
+  if (target.closest('.c-bubble-row__gutter')) return true;               // beside the photo, not the photo
   const bubble = target.closest('.c-bubble');
-  return !!bubble && row.contains(bubble);                                // a text bubble's body / meta
+  return !!bubble && row.contains(bubble);                                // the text or the time of a bubble
 }
 function attachReplyDoubleClick(row, { onReply } = {}) {
   if (!row || typeof onReply !== 'function') return;
@@ -11087,7 +10443,7 @@ function attachReplyDoubleClick(row, { onReply } = {}) {
     && (e.button === 0 || e.button === undefined)
     && !replyGestureBlocked(row)
     && replyDblTarget(row, e.target);
-  row.addEventListener('mousedown', (e) => { if (e.detail === 2 && eligible(e)) e.preventDefault(); });   // (N-4) the pair's second press only — a triple-click still selects the line
+  row.addEventListener('mousedown', (e) => { if (e.detail === 2 && eligible(e)) e.preventDefault(); });   // only the second press of two; a third still marks the line
   row.addEventListener('dblclick', (e) => {
     if (!eligible(e)) return;
     e.preventDefault();
@@ -11097,31 +10453,14 @@ function attachReplyDoubleClick(row, { onReply } = {}) {
 }
 
 /* ---- src/components/media-bubble.js ---- */
-/**
- * c-mbubble — media tile bubble: GIFs (Giphy keyboard/link) + images
- * (Damir 2026-07-03; #66 gap). P2P REALITY CHECK baked into the design:
- * · There is NO server to proxy media — loading a remote GIF/CDN URL reveals
- *   the reader's IP to that host. Default is therefore TAP-TO-LOAD: the tile
- *   renders from the sender-embedded `preview` (blurred) until the user opts
- *   in. `autoload: true` = future user setting ("auto-load media").
- * · Images: BE's "compress into a short message" standard (BlurHash/ThumbHash
- *   family) decodes to a tiny blurred thumb — pass the decoded data-URI as
- *   `preview`; the full image arrives via the file-transfer path, then the
- *   shell calls setMediaSrc(row, localUrl). Decoder choice = BE eval (§9).
- *
- * createMediaBubble({ direction, kind: 'gif'|'image', src, preview,
- *   width, height, alt, autoload = false, timestamp, gutter, onOpen, strings,
- *   ariaFor, sizeHint, onSrcError })   — ariaFor(state, el) (A5 #1124, #1133): the tile's accessible name
- *   when the tile is a FILE (typed-bubbles.js createImageFileBubble); default = mediaAria.
- *   sizeHint {w,h} (#46 r1 B-6): the picture's size known BEFORE it loads (a JPEG header) — the tile is sized
- *   from it at once instead of jumping from the 4:3 placeholder on load. onSrcError (#46 r1 B-1): given → a
- *   src that fails to decode is DROPPED (the tile returns to idle with no src — no retry loop) and the callback told.
- * setMediaSrc(row, src, sizeHint) — late-arriving media (file transfer completed)
- *
- * States (data-state): idle (tap to load) → loading → loaded | failed (tap
- * retries). Tap on loaded → onOpen (shell viewer). Inline aspect-ratio from
- * sender dims = sanctioned runtime geometry (like #29 morphWidth).
- */
+/** A picture or a GIF in a chat. No server stands in between: to load a picture from the web tells that server the IP
+ * address of the reader. So the tile waits for a tap, unless `autoload` is given, and shows the blurred `preview`
+ * that came with the message.
+ * createMediaBubble(opts) → row; setMediaSrc(row, src, sizeHint) when the picture comes later. States (data-state):
+ * idle (tap to load) → loading → loaded, or failed (a tap tries again). A tap on a loaded one calls onOpen.
+ * `ariaFor(state, el)` gives the words for a screen reader when the tile is a file. `sizeHint` { w, h } is the size
+ * of a picture that is not loaded yet, so the tile does not change its form. With `onSrcError` a picture that cannot
+ * be drawn is dropped and the caller told. */
 
 
 
@@ -11129,10 +10468,9 @@ function attachReplyDoubleClick(row, { onReply } = {}) {
 
 
 
-const mediaCtl = new WeakMap(); // tile el → { setSrc } (audit r3: setMediaSrc must reuse the closure state machine)
-/* #46 r3 R3-m1: the pictures this DOCUMENT has already shown (a fingerprint, not the URI — no second copy of a 60 K
-   preview): a tile RE-BUILT with one (a re-render) shows it at once, no fade from 0; the first show keeps its fade.
-   Bounded (oldest out). Only tiles that ask (instantIfShown — the image-file tile's local data: preview). */
+const mediaCtl = new WeakMap(); // tile → { setSrc }: setMediaSrc must go through the states of the tile
+/* The pictures that this page has shown already, by length and end, not the whole text. A tile that is built again
+ * with one of them shows it at once, without a fade. Only for tiles that ask (instantIfShown). */
 const shownSrcs = new Set();
 const SHOWN_KEEP = 256;
 const shownKey = (s) => { s = String(s || ''); return s.length + ':' + s.slice(-64); };
@@ -11142,18 +10480,13 @@ function noteShown(s) {
   while (shownSrcs.size > SHOWN_KEEP) shownSrcs.delete(shownSrcs.values().next().value);
 }
 
-/* ★ #1151 A-FADE (Android walk: "the photo flips from the solid ground to the photo, no fade"): a CSS transition runs
-   only from a style the element already HAD. Android's spare chat WebView makes no frame while C# holds the stage, so
-   the preview's load event landed BEFORE the tile's first style (and a rAF-queued re-render then re-built the tile
-   with the r3 "seen" mark, shown at once) → the first painted style was already opacity 1: no fade. The reveal is
-   now deferred: load → img.decode() (no fade over an undecoded picture) → the next animation frame, where the
-   loading style (opacity 0) is put on record first and the tile then flips to loaded — the transition runs from 0
-   whether the preview came before or after the row. ONE frame batch for every tile (read all, then write all: one
-   style recalc). A picture counts as SHOWN only at the END of its fade (or one frame after the flip when there is no
-   fade), on a tile still in the document (noteShown, #46 r4 M1) — a tile re-built before its picture was really on
-   screen fades in, never pops. Reduced motion: --duration-200 = 0 ms → instant. */
+/* How a picture appears. A transition runs only from a style that the element had before. So: load, then decode,
+ * then in the next frame the style of now (opacity 0) is read, and only then the tile becomes 'loaded' and fades in.
+ * This holds also when the picture was there before the row, as on the spare chat page of Android.
+ * One frame for all tiles: first read all, then write all. A picture counts as shown only when its fade has ended on
+ * a tile that is still in the page. */
 const rafOf = () => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(f, 16));
-const revealQ = new Map();   // tile el → the reveal to run in the next frame
+const revealQ = new Map();   // tile → what to do in the next frame
 let revealArmed = false;
 function queueReveal(el, run) {
   revealQ.set(el, run);
@@ -11163,7 +10496,7 @@ function queueReveal(el, run) {
     revealArmed = false;
     const due = Array.from(revealQ.entries());
     revealQ.clear();
-    for (const [el] of due) {   // read: each tile's loading style (opacity 0) is computed BEFORE any flips
+    for (const [el] of due) {   // read: the style before the change
       const im = el.querySelector('.c-mbubble__img');
       if (im && el.isConnected) { try { void getComputedStyle(im).opacity; } catch (_) {} }
     }
@@ -11171,19 +10504,18 @@ function queueReveal(el, run) {
   });
 }
 
-/* The media-origin URL: C#'s own picture handler (Android / Windows https, iOS / Mac spixi-media:) + a 128-bit token C#
-   granted to this document; nothing else. Admitted only under the `mediaOrigin` cap (chat.html mediaUrlOk). */
+/* A picture that C# serves itself: https on Android and Windows, spixi-media: on iOS and Mac, with a token that C#
+ * gave to this page. Only under the cap `mediaOrigin` (mediaUrlOk in chat.html). */
 const MEDIA_URL_RE = /^(?:https:\/\/spixi-media\.invalid\/m\/|spixi-media:\/\/m\/)[0-9a-f]{32}$/;
-function isMediaUrl(v) { return typeof v === 'string' && MEDIA_URL_RE.test(v); }   // anchored: at most 62 chars
+function isMediaUrl(v) { return typeof v === 'string' && MEDIA_URL_RE.test(v); }   // the whole text must match
 
-/* The keeper (cap `mediaKeep`): C# serves the URL `no-store`, so a re-render's new <img> would ask the handler again and
-   show an empty tile until it answers. A re-built tile ADOPTS the decoded <img> of its URL instead (moved, bitmap and
-   all): no request, no blank frame. Bounded, oldest out. One URL names one message, so one element has one tile; its
-   listeners answer the tile that holds it now (imgOwner). */
-const mediaKeepers = new Map();   // URL → its decoded <img>
+/* Pictures that are decoded already (cap `mediaKeep`). C# lets the browser keep nothing of them, so a tile that is
+ * built again would ask anew and be empty for a moment. Instead it takes over the <img> itself. One address belongs
+ * to one message, so an <img> has one tile; imgOwner says which one hears its events. */
+const mediaKeepers = new Map();   // address → its decoded <img>
 const MEDIA_KEEP_MAX = 64;
 let mediaKeepOn = false;
-/** on → keep; every call drops what was kept. */
+/** Switches it on or off, and drops what was kept. */
 function setMediaKeep(on) { mediaKeepOn = !!on; mediaKeepers.clear(); }
 function mediaKeepSize() { return mediaKeepers.size; }
 function keepMediaImg(src, im) {
@@ -11195,10 +10527,10 @@ function keepMediaImg(src, im) {
 function takeKeptImg(src) {
   if (!mediaKeepOn || !isMediaUrl(src)) return null;
   const im = mediaKeepers.get(src);
-  /* shown (its first fade ended): a picture not yet on screen fades in on its new tile */
+  /* only one that was really shown; any other fades in on its new tile */
   return im && im.complete && im.naturalWidth > 0 && im.getAttribute('src') === src && shownSrcs.has(shownKey(src)) ? im : null;
 }
-const imgOwner = new WeakMap();   // <img> → { load, error } of the tile that holds it now
+const imgOwner = new WeakMap();   // <img> → { load, error } of the tile that has it now
 function bindTileImg(im, load, error) {
   const bound = imgOwner.has(im);
   imgOwner.set(im, { load, error });
@@ -11219,25 +10551,24 @@ function createMediaBubble({
   direction = 'received',
   kind = 'image',
   src = '',
-  preview = null,          // sender-embedded thumb (data-URI) — P2P-safe
+  preview = null,          // a data: image that came with the message
   width = 0,
   height = 0,
   alt = '',
   autoload = false,
-  site = '',               // where a remote picture comes from (the host's site, never the whole address): shown while it waits
-  note = '',               // a word under the round button while it waits (a file's size)
+  site = '',               // the site of a remote picture, never its whole address: shown while it waits
+  note = '',               // a word under the round button, such as the size of a file
   timestamp = null,
-  gutter = false,          // group chats: align with gutter-indented bubbles (C8)
+  gutter = false,          // a group: leave the column for the photo free
   onOpen,
-  onLoad,                  // fired after the full media loads + the tile is sized
-                           // → the shell can scroll the log to the freshly-grown
-                           //   tile if it was near the bottom (Damir F5 2026-07-08)
+  onLoad,                  // the picture is there and the tile has its size:
+                           // the page can scroll to the end again
   strings = getStrings(),
-  ariaFor = null,          // ★ A5 #1124 (#1133): (state, el) → label — an image FILE names its file state, not "Tap to load"
-  sizeHint = null,         // #46 r1 B-6: { w, h } of a src not loaded yet (the shell read it from the JPEG header)
-  onSrcError = null,       // #46 r1 B-1: a src that fails to decode is dropped (idle, no retry) and this is told
-  instantIfShown = false,  // #46 r3 R3-m1: a src this document already showed appears at once on a re-built tile
-  lite = false,            // ★ photo1b PO-4: the overlay icon / spinner are not built (see setState); false = the old path, byte-equal
+  ariaFor = null,          // (state, el) → the words for a screen reader
+  sizeHint = null,         // { w, h } of a picture that is not loaded yet
+  onSrcError = null,       // a picture that cannot be drawn is dropped, and this is called
+  instantIfShown = false,  // a picture that this page has shown before appears at once
+  lite = false,            // builds no glyph and no ring over the picture
 } = {}) {
   const row = createBubbleRow(direction, gutter);
 
@@ -11246,36 +10577,22 @@ function createMediaBubble({
   el.className = 'c-mbubble';
   el.dataset.kind = kind;
 
-  /* iOS-17 (#283): size the tile to the MEDIA, not the rail. Two "extra space"
-   * sources (Damir): a small GIF was upscaled to the full 320 bubble rail, and
-   * height-capped media (CSS max-height min(320,45vh)) kept the full rail width
-   * → object-fit:contain letterboxed the sides. Fix: alongside the aspect,
-   * cap the tile's WIDTH at (a) the natural/sender width — never upscale past
-   * 1:1 — and (b) the width the height cap allows at this aspect, so contain
-   * fills the tile edge-to-edge. `min(100%, Npx)`: the % arm resolves against
-   * the anchor's DEFINITE width (audit r4 — no cyclic %-vs-fit-content), the px
-   * arm is the media cap. Floor at the 96px min-height's worth of width so a
-   * tiny sticker still makes a tappable tile (CSS min-height parity). */
+  /* The tile gets the size of the PICTURE: never wider than it is, and not wider than its height allows (the limit
+   * in the stylesheet), else there would be empty stripes at its sides. Not smaller than 96 px, so that it can be
+   * tapped. min(100%, …): the percent needs a parent with a width of its own. */
   const fitTile = (w, h) => {
     if (!(w > 0 && h > 0)) return;
-    const ar = Math.max(w / h, 0.75);          // portrait clamp (Damir F5 2026-07-08)
+    const ar = Math.max(w / h, 0.75);          // a very tall picture is not shown taller than 3 : 4
     el.style.aspectRatio = String(ar);
     const maxH = Math.min(320, Math.round((window.innerHeight || 640) * 0.45));
     const wPx = Math.round(Math.min(Math.max(w, 96 * ar), maxH * ar));
     el.style.width = 'min(100%, ' + wPx + 'px)';
   };
-  if (width > 0 && height > 0) fitTile(width, height); // sanctioned: runtime geometry from sender dims
-  else if (sizeHint) fitTile(sizeHint.w, sizeHint.h);  // #46 r1 B-6: the picture's own size, known before it loads
+  if (width > 0 && height > 0) fitTile(width, height); // the size that came with the message
+  else if (sizeHint) fitTile(sizeHint.w, sizeHint.h);  // the size from the header of the file
 
-  /* ★ Gate row O-13 (#46 loop B, MINOR-5) — the sender-embedded preview is the ONE sink in
-   * this file that paints on RENDER. The tile's own `src` below waits for `load()`, which
-   * the tap-to-load state machine and the shell's media-autoload preference both gate. The
-   * preview waits for nothing. A remote value here would announce the reader's IP and the
-   * moment they opened the message before they touched anything.
-   * The docblock at the head of this file already states the rule — a `preview` is a
-   * sender-embedded thumb data-URI, "P2P-safe". The rule is now enforced, not only stated
-   * (#772). Only a `data:image/` URI is admitted; a refused value leaves the tile in its
-   * idle state, which is what a message with no preview already shows. */
+  /* The preview is the one picture here that shows without a tap. So only a data:image/ is taken: a remote one would
+   * tell its server the IP address as soon as the message is read. */
   const previewSrc = safeImageSrc(preview, { allowRemote: false });
   if (previewSrc) {
     const pv = document.createElement('img');
@@ -11286,13 +10603,11 @@ function createMediaBubble({
     el.append(pv);
   }
 
-  // img lives in the DOM from creation (hidden until data-state=loaded) so its
-  // load/error listeners are ALWAYS the ones in play — audit r3: setMediaSrc
-  // used to fabricate a listener-less img → permanently dead tile
-  const adopted = instantIfShown && autoload ? takeKeptImg(src) : null;   // the keeper: this picture, decoded already
+  // The <img> is there from the start, hidden until it is loaded, so that its listeners are always the right ones.
+  const adopted = instantIfShown && autoload ? takeKeptImg(src) : null;   // this picture is decoded already
   const img = adopted || document.createElement('img');
   img.className = 'c-mbubble__img';
-  img.alt = ''; // the button carries the accessible name
+  img.alt = ''; // the button has the words
   el.append(img);
 
   const overlay = document.createElement('span');
@@ -11312,7 +10627,7 @@ function createMediaBubble({
   if (site) {
     siteEl = document.createElement('span');
     siteEl.className = 'c-mbubble__site';
-    siteEl.setAttribute('aria-hidden', 'true');   // the button's name says it
+    siteEl.setAttribute('aria-hidden', 'true');   // the name of the button says it too
     siteEl.textContent = loadCta(strings) + ' · ' + site;
     el.append(siteEl);
   }
@@ -11322,10 +10637,8 @@ function createMediaBubble({
     if (siteEl) siteEl.hidden = s !== 'idle';
     el.setAttribute('aria-label', typeof ariaFor === 'function' ? ariaFor(s, el) : mediaAria(s, kind, alt, site, strings));
     overlay.textContent = '';
-    /* ★ photo1b PO-4 (`photoTileLite`): a tile that passes `lite` is an image-FILE tile (createImageFileBubble), whose CSS hides
-       the whole overlay unless it is an offer (media-bubble.css — "the face says what a tap does"). Its
-       download / retry icon (an `icon()` innerHTML parse) and its spinner span were built for nothing: the overlay stays an
-       EMPTY span and the three states keep their data-state and aria-label. Old path (lite false): built as before. */
+    /* With `lite` the stylesheet hides what stands over the picture, so it is not built. The state and the words for
+     * a screen reader stay. */
     if (lite) return;
     if (s === 'loaded') return;
     const round = createRound({ tone: 'scrim', glyph: s === 'loading' ? '' : s === 'failed' ? 'rotate-clockwise-2' : kind === 'gif' ? 'player-play' : 'download' });
@@ -11343,49 +10656,40 @@ function createMediaBubble({
     }
   };
 
-  let currentSrc = src; // may be swapped by setMediaSrc (file-transfer path)
-  let revealGen = 0;     // ★ #1151: a newer load (or a drop) cancels a pending reveal
-  const pBorn = instantIfShown ? performance.now() : 0;   // ★ #1181 A-FADE probe — TEMPORARY
+  let currentSrc = src; // setMediaSrc can change it
+  let revealGen = 0;     // a newer picture ends a reveal that still waits
+  const pBorn = instantIfShown ? performance.now() : 0;   // for the log lines below; temporary
   const load = () => {
     if (!currentSrc) return;
     setState('loading');
-    /* a URL is fetched near the viewport only, decoded off the main thread */
+    /* loads when it comes near the screen, and decodes beside the main thread */
     if (isMediaUrl(currentSrc)) { img.setAttribute('loading', 'lazy'); img.setAttribute('decoding', 'async'); }
     else if (img.hasAttribute('loading')) { img.removeAttribute('loading'); img.removeAttribute('decoding'); }
     img.src = currentSrc;
   };
   const onImgLoad = () => {
-    // No sender dimensions (remote GIF/image URL) → the tile starts at the CSS
-    // default aspect (bubble-sized box). Once the real image loads, re-size the
-    // tile to its NATURAL aspect so the whole frame shows uncropped (object-fit:
-    // contain fills exactly, no crop; extreme portraits letterbox — the full
-    // frame is one tap away in the viewer). CLAMP the portrait extreme (min 3:4):
-    // an unbounded tall aspect-ratio can defeat the CSS max-height on device
-    // WebViews (flex-item auto-min-size vs aspect-ratio) → the tile grew half
-    // under the composer (Damir F5 2026-07-08).
+    // Without a size from the message the tile takes the one of the picture, now that it is known, so nothing is cut
+    // off. A very tall one is held at 3 : 4: some WebViews forget the largest height of the stylesheet for a free form,
+    // and the tile would reach under the message field.
     if (!(width > 0 && height > 0)) {
-      fitTile(img.naturalWidth, img.naturalHeight);   // iOS-17 (#283): natural aspect + width cap in one place
+      fitTile(img.naturalWidth, img.naturalHeight);
     }
     keepMediaImg(currentSrc, img);
-    // the tile just grew to full size — let the shell pull the log to the latest
-    // so the whole GIF comes into view (only if it was already near the bottom).
+    // The tile has grown: the page can scroll to the end.
     const landed = () => { if (onLoad) { try { onLoad(); } catch (_) {} } };
-    /* #46 r3 R3-m1: the r3 "seen" re-show is loaded already (no fade by design) — it stays as it is */
+    /* shown at once, without a fade: nothing more to do */
     if (el.dataset.state === 'loaded') { landed(); return; }
-    /* ★ #1151 A-FADE: decode, then flip in the next frame from a recorded opacity-0 style (queueReveal above) */
+    /* decode, then the change in the next frame */
     const mine = ++revealGen;
     const shown = currentSrc;
-    /* ★ #1181 A-FADE (WALK #1172, 3rd fail: "a white tile, then a sudden switch") — PROBE, not a fix (two fixes missed:
-       #1151, #1152). Dev-only [P1] lines for a preview tile: load → decoded (dec) → the flip frame (wait), the page
-       visibility at the flip, the age of the tile, then the fade's own end (or cancel / none) after the flip. Read with
-       a 60 fps screen recording: did the fade run while the picture was on screen? TEMPORARY, retire with the [P1] set. */
+    /* Log lines about the fade, only in a build with [P1]; they go out with the others. */
     let pOn = false;
-    try { pOn = instantIfShown && document.documentElement.hasAttribute('data-p1'); } catch (_) {}   // #46 r1 n1: release builds attach nothing
+    try { pOn = instantIfShown && document.documentElement.hasAttribute('data-p1'); } catch (_) {}   // in a release build nothing is measured
     const pT0 = pOn ? performance.now() : 0;
     let pT1 = 0;
     const decoded = typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
     decoded.then(() => { pT1 = pT0 ? performance.now() : 0; }).then(() => queueReveal(el, () => {
-      if (mine !== revealGen || shown !== currentSrc || el.dataset.state !== 'loading') { if (pT0) p1Log('fade drop'); return; }   // superseded / dropped
+      if (mine !== revealGen || shown !== currentSrc || el.dataset.state !== 'loading') { if (pT0) p1Log('fade drop'); return; }   // there is a newer picture, or none
       setState('loaded');
       if (pT0) {
         const pT2 = performance.now();
@@ -11399,8 +10703,8 @@ function createMediaBubble({
         img.addEventListener('transitioncancel', pC);
       }
       landed();
-      /* #46 r4 M1: "shown" at the fade's END (or the next frame with no fade) — recorded in this frame, a re-render
-         queued after it re-built the tile as seen → a pop. A tile re-built away / re-sourced first records nothing. */
+      /* Counts as shown at the END of the fade, or in the next frame when there is none. A tile that was built again
+       * in between counts for nothing. */
       if (instantIfShown && shown) {
         const rec = () => { if (el.isConnected && el.dataset.state === 'loaded' && shown === currentSrc) noteShown(shown); };
         const off = () => { img.removeEventListener('transitionend', end); img.removeEventListener('transitioncancel', cancel); };
@@ -11408,7 +10712,7 @@ function createMediaBubble({
         const cancel = (e) => { if (e.target === img && e.propertyName === 'opacity') off(); };
         img.addEventListener('transitionend', end);
         img.addEventListener('transitioncancel', cancel);
-        rafOf()(() => {   // the loaded style painted: no fade at all → shown now
+        rafOf()(() => {   // the new style is painted: is there a fade at all?
           let dur = 0;
           try { dur = Math.max(0, ...String(getComputedStyle(img).transitionDuration || '').split(',').map((v) => parseFloat(v) * (/ms\s*$/.test(v) ? 0.001 : 1)).filter((v) => v > 0)); } catch (_) {}
           if (!(dur > 0)) { off(); rec(); }
@@ -11417,17 +10721,17 @@ function createMediaBubble({
     }));
   };
   const onImgError = () => {
-    revealGen++;                     // ★ #1151: no pending reveal survives an error
+    revealGen++;                     // a reveal that waits is off
     if (typeof onSrcError !== 'function') { setState('failed'); return; }
-    currentSrc = '';                 // #46 r1 B-1: drop it — idle with no src, so a tap is the owner's (load() is a no-op)
+    currentSrc = '';                 // without a picture a tap is for the caller
     img.removeAttribute('src');
     setState('idle');
     try { onSrcError(); } catch (_) {}
   };
   bindTileImg(img, onImgLoad, onImgError);
   mediaCtl.set(el, { setSrc: (s, hint) => {
-    if (!(width > 0 && height > 0) && hint) fitTile(hint.w, hint.h);   // #46 r1 B-6
-    if (!shownSrcs.has(shownKey(s))) delete el.dataset.seen;            // #46 r3 R3-m1: a NEW picture keeps its first-show fade
+    if (!(width > 0 && height > 0) && hint) fitTile(hint.w, hint.h);
+    if (!shownSrcs.has(shownKey(s))) delete el.dataset.seen;            // a new picture fades in
     currentSrc = s; load();
   } });
 
@@ -11441,19 +10745,18 @@ function createMediaBubble({
   if (time) el.append(time);
 
   setState('idle');
-  if (adopted) {   // decoded: loaded now, no request, no fade
+  if (adopted) {   // decoded: there at once, no request, no fade
     el.dataset.seen = '';
     setState('loaded');
     keepMediaImg(src, img);
   } else if (autoload && src) {
     load();
-    /* #46 r3 R3-m1: already shown here → decoded in this document's memory: loaded NOW, no fade (data-seen drops the
-       transition). The img's own load event still lands (onLoad, sizing); a decode error still drops it (B-1). */
-    if (instantIfShown && shownSrcs.has(shownKey(src))) { el.dataset.seen = ''; setState('loaded'); p1Log('fade seen'); }   // ★ #1181 probe: built as already shown (no fade by design)
+    /* Shown on this page before, so it is decoded: there at once (data-seen takes the transition away). Its own load
+     * event still comes, and an error still drops it. */
+    if (instantIfShown && shownSrcs.has(shownKey(src))) { el.dataset.seen = ''; setState('loaded'); p1Log('fade seen'); }
   }
 
-  // reactions overlap-anchor (audit r3): pills can't live INSIDE the tile —
-  // overflow:hidden clips the -12px overhang — so the anchor wraps the tile
+  // The reactions hang over the edge of the tile, which would cut them off: so they belong to this element around it.
   const anchor = document.createElement('span');
   anchor.className = 'c-mbubble-anchor';
   anchor.append(el);
@@ -11461,9 +10764,8 @@ function createMediaBubble({
   return row;
 }
 
-/** Late-arriving media (file-transfer path completed): swap in the local
- *  source and load it through the tile's OWN state machine (audit r3 —
- *  aria-label/spinner/retry all stay correct). #44 free fn. */
+/** The picture came later (a file is there): it goes through the states of the tile, so the words, the ring and a new
+ * try stay right. */
 function setMediaSrc(row, src, sizeHint = null) {
   const el = row.querySelector('.c-mbubble');
   if (!el || !src) return;
@@ -11471,16 +10773,10 @@ function setMediaSrc(row, src, sizeHint = null) {
   if (ctl) ctl.setSrc(src, sizeHint);
 }
 
-/* ★★ #1170 (Damir, Windows: "in a GROUP a received GIF shows NO sender name and NO avatar"). Since the #82 tile
- * (2026-07-07) only TEXT rows carried the group head: the shell passed `sender` / `showAvatar` / `onSenderClick` to
- * createMessageBubble and nothing to the media / file tiles (an empty gutter only). The head nodes are NOT built here:
- * the shell builds them through createMessageBubble itself, with the SAME options a text row gets (the D-19b ladder,
- * the #99 tap, the W8 #348 blind gate, the N34 Owner chip) — one builder, so a tile's head cannot drift from a text
- * row's. This only PLACES them: the avatar in the row's gutter (made if the tile had none), the label above the tile
- * — inside the media anchor (its definite width keeps the audit-r4 rule), or in a `.c-tile-col` column around a file
- * card (a <button> card cannot hold the label's <button>). The row takes the run position (the in-run gap) and the
- * `data-gutter` inset a text row's gutter row takes (Session K) — same column as the text bubbles above it.
- * setTileHead(row, { position, label, avatar }) — label / avatar: nodes or null. Received rows only. */
+/* Puts the name and the photo of a sender on a picture or a file in a group. The page builds both with
+ * createMessageBubble, like for a text, so that they cannot differ; here they only get their place: the photo in the
+ * column, the name above the tile, for a file in a column around its card, because a button cannot hold a button.
+ * setTileHead(row, { position, label, avatar }); received rows only. */
 function setTileHead(row, { position = 'single', label = null, avatar = null } = {}) {
   if (!row || row.dataset.direction !== 'received') return row;
   row.dataset.position = position;
@@ -11508,36 +10804,29 @@ function setTileHead(row, { position = 'single', label = null, avatar = null } =
   return row;
 }
 
-/* ═══ THE ALBUM: one bubble for the photos of ONE pick (C#'s group tag, addFile arg 18), and under them, inside the same bubble, the caption (the
- * sender's text message whose id the tag names). Received: framed in the incoming ground; sent: the outgoing ground.
- * The CELLS are the shell's own photo-file rows (createImageFileBubble: every state of one photo, its tap and its own menu); this lays them out as a
- * MOSAIC of up to MOSAIC_MAX photos in rows of 1 to 4 (mosaicRows). The pattern is FIXED (mosaicGeometry): the size of a photo that is not here is not
- * known. Past MOSAIC_MAX a passive "+N" label lies over the last cell.
- * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }) → row
- *   count = the places that are drawn (1 to 10) · more = photos past them · total = every photo · caption = the text or null
- * The shell puts its cells in (addPhotoGridCell, or addPhotoGridPlace for a photo that has not come yet) AFTER its group head, so the head lands on
- * the album's column (it carries `c-mbubble-anchor`, the class that setTileHead looks for, FIRST in document order).
- * setAlbumLoad(row, load) = the one button of an album that waits, or its ring while it comes in. */
+/* ═══ An album: one bubble for the photos that were sent together, and under them their caption. ═══ The cells are
+ * the photo rows of the page (createImageFileBubble), each with its own state, tap and menu; here they get their
+ * places, up to MOSAIC_MAX in rows of one to four. The pattern is fixed, because the size of a photo that is not
+ * here yet is not known. More photos: "+N" on the last cell.
+ * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }): count = the places drawn, more
+ * = photos beyond them, total = all. The page adds the cells AFTER the name of the sender, which looks for the first
+ * `c-mbubble-anchor`. */
 const MOSAIC_MAX = 10;
 const MOSAIC_ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [2, 3, 3], 9: [3, 3, 3], 10: [3, 3, 4] };
-/** ★ S11 G (#1263 a): the row lengths of a mosaic of n photos (1–10; outside → clamped). */
+/** How many photos stand in each row, for 1 to 10. */
 function mosaicRows(n) {
   const k = Math.max(1, Math.min(MOSAIC_MAX, Math.floor(Number(n) || 1)));
   return MOSAIC_ROWS[k].slice();
 }
-/* the height of one row of k tiles as a fraction of the mosaic's width (the render's tiles: one = 4:3, two = 1 : 0.82,
-   three and four = square) */
+/* the height of a row with that many photos, as a part of the width */
 const ROW_H = { 1: 0.75, 2: 0.41, 3: 1 / 3, 4: 0.25 };
-/** ★ S11 G (#1263 a): the mosaic's geometry — the row lengths, the box's aspect ratio (width / height) and the
- *  grid-template-rows (fr per row, proportional to each row's height). Sanctioned runtime geometry (like fitTile). */
+/** The rows, the form of the whole (width / height) and the grid-template-rows. */
 function mosaicGeometry(n) {
   const rows = mosaicRows(n);
   const hs = rows.map((k) => ROW_H[k]);
   const sum = hs.reduce((a, b) => a + b, 0);
-  /* ★ S12 (Damir 20:06, a 2-photo album filled only the top 41 % of its box): CSS grid gives flex rows whose factors
-     sum to LESS THAN 1 only that fraction of the free space (css-grid-1 §12.7.1), so '0.41fr' (2 photos), '0.333fr 0.25fr'
-     (7) … left the rest of the box empty. The factors are now each row's SHARE of the height in thousandths (they sum to
-     ~1000, never < 1); the box's aspect ratio is unchanged. */
+  /* The parts are thousandths of the height: a grid gives rows whose `fr` sum is below 1 only that part of its
+   * height, and the rest would be empty. */
   return { rows, ratio: Math.round((1 / sum) * 1000) / 1000, template: hs.map((v) => Math.max(1, Math.round((v / sum) * 1000)) + 'fr').join(' ') };
 }
 function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, total = 0, caption = null, gutter = false, strings = getStrings() } = {}) {
@@ -11553,7 +10842,7 @@ function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, to
   grid.dataset.n = String(n);
   grid.dataset.more = String(Math.max(0, Number(more) || 0));
   const geo = mosaicGeometry(n);
-  grid.style.setProperty('--mosaic-ratio', String(geo.ratio));   // sanctioned runtime geometry (the row table above; css reads both)
+  grid.style.setProperty('--mosaic-ratio', String(geo.ratio));   // from the table above; the stylesheet reads both
   grid.style.setProperty('--mosaic-rows', geo.template);
   grid.setAttribute('role', 'group');
   const all = Math.max(n, Number(total) || 0);
@@ -11573,7 +10862,7 @@ function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, to
   return row;
 }
 
-/** The next cell of the mosaic takes its row length (data-row → its column span). */
+/** The next cell gets its row. */
 function placeInMosaic(grid, cell) {
   cell.classList.add('c-mgrid__cell');
   const rows = mosaicRows(Number(grid.dataset.n) || 1);
@@ -11585,8 +10874,8 @@ function placeInMosaic(grid, cell) {
   return cell;
 }
 
-/** Put one photo-file row (createImageFileBubble) into the mosaic as a cell: its own gutter, its Cancel and its fixed size go (the mosaic sizes the
- *  cell). `isLast` with photos past the mosaic lays the passive "+N" label over it: never a button, the cell's menu and tap stay live. → the cell */
+/** Puts a photo row into the album: its own column, its Cancel and its fixed size go. On the last place "+N" lies
+ * over it when there are more; it is no button, so the photo below still takes the tap. Returns the cell. */
 function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid || !cellRow) return null;
@@ -11606,7 +10895,7 @@ function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
   return placeInMosaic(grid, cellRow);
 }
 
-/** The place of a photo that C# named and that has not come yet: calm ground, nothing to tap. The last place of the mosaic says the time. */
+/** The place of a photo that C# named and that is not here yet: nothing to tap. The last place has the time. */
 function addPhotoGridPlace(groupRow, { timestamp = null } = {}) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid) return null;
@@ -11622,10 +10911,11 @@ function addPhotoGridPlace(groupRow, { timestamp = null } = {}) {
   return placeInMosaic(grid, el);
 }
 
-/** The middle of an album, made or changed in place:
- *  { count, size, onLoad } → the one button: "4 photos · 9.2 MB" (size '' = not known); a tap asks for all that wait
- *  { done, total, pct, paused } → the ring that counts the photos: "1 of 4"
- *  null → nothing: all is here, or the photos speak for themselves. */
+/** The middle of an album, in place:
+ * { count, size, onLoad } → one button, "4 photos · 9.2 MB" (without a known size only the number); it asks for all
+ * that wait
+ * { done, total, pct, paused } → a ring that counts, "1 of 4"
+ * null → nothing */
 function setAlbumLoad(groupRow, load, strings = getStrings()) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid) return;
@@ -11635,7 +10925,7 @@ function setAlbumLoad(groupRow, load, strings = getStrings()) {
     const had = !!el && el.contains(document.activeElement), first = had && grid.querySelector('.c-mgrid__cell .c-mbubble');
     if (el) el.remove();
     el = null;
-    if (first) first.focus({ preventScroll: true });   // the button is gone: the keys go on from the first photo
+    if (first) first.focus({ preventScroll: true });   // the button is gone: the focus goes to the first photo
   }
   if (!state) { delete grid.dataset.load; return; }
   grid.dataset.load = state;
@@ -11647,8 +10937,8 @@ function setAlbumLoad(groupRow, load, strings = getStrings()) {
     if (state === 'wait') {
       sign.append(icon('download', { size: 20 }));
       el.type = 'button';
-      el.addEventListener('click', () => { if (el.disabled) return; el.disabled = true; load.onLoad(); });   // one tap: the ring, or the button again when nothing came of it
-      /* the button lies over the photos: a right click or a long press on it opens the menu of the first one */
+      el.addEventListener('click', () => { if (el.disabled) return; el.disabled = true; load.onLoad(); });   // one tap; then the ring, or the button again when nothing came
+      /* the button lies over the photos: a right click or a long press opens the menu of the first one */
       el.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         const cell = grid.querySelector('.c-mgrid__cell .c-mbubble');
@@ -11659,7 +10949,7 @@ function setAlbumLoad(groupRow, load, strings = getStrings()) {
       el.setAttribute('aria-valuemin', '0');
     }
     el.append(sign, document.createElement('span'));
-    grid.prepend(el);   // first: the last CELL stays the last child, it carries the time
+    grid.prepend(el);   // in front: the last CELL must stay the last child, it has the time
   }
   let text;
   if (state === 'wait') {
@@ -11678,15 +10968,11 @@ function setAlbumLoad(groupRow, load, strings = getStrings()) {
   if (el.lastChild.textContent !== text) el.lastChild.textContent = text;
 }
 
-/* ═══ ★★ S11 G (#1258 + #1263 c = A) — THE PREVIEW IN AN OFFER. The sender (C#) fills the FileTransfer offer's `preview`
- * with a small JPEG (≤ 8 KB, ~96 px, no metadata); the receiver's C# re-encodes it through the bounded decoder and pushes
- * it (setOfferPreview) only while "Load pictures and GIFs" is on; the shell checks the same switch again. On a photo-file
- * tile that is NOT on this device yet (offer · downloading · failed) it paints under the face: today's 12 px blur
- * (.c-mbubble__preview, the one reviewed preview sink — Gate row O-13). With no preview the tile keeps its calm ground
- * (data-pv, set by createImageFileBubble); the round button and the size are the tile's own overlay either way.
- * Downloading / failed keep their face on a scrim over it. The picture, once on this device, covers it
- * (setImageFileThumb). Only a `data:image/` URI is admitted (safeImageSrc, no remote); anything else removes it.
- * setTilePreview(row, uri) → true when the tile now shows a preview. */
+/* The preview in an offer: the sender puts a small JPEG into it, C# builds it anew and sends it here
+ * (setOfferPreview), only with "Load pictures and GIFs" on, and the page asks that switch again. It shows blurred on
+ * a photo that is not on this device yet; the photo itself covers it later. Only a data:image/; anything else takes
+ * it away.
+ * setTilePreview(row, uri) → true when the tile shows one. */
 function setTilePreview(row, uri) {
   const tile = row && row.querySelector('.c-mbubble[data-file]');
   if (!tile) return false;
@@ -16608,44 +15894,14 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
 }
 
 /* ---- src/components/chats-shell.js ---- */
-/**
- * c-chats-shell — Chats flow shell scaffold: model + render pipeline. Spec:
- * docs/chats-shell-spec.md. Steps: 1 model/render · 3 c-contact-request ·
- * 4 row context menu · 5 swipe accelerator.
- *
- * Holds the chats/requests MODEL and renders the visible list — requests on top,
- * then pinned, then recency. Filter + search operate on the MODEL, not the DOM
- * (#52). Inline mock data feeds it (no bridge module yet — Damir). Reuses
- * createChatItem + createContactRequest + attachChatRowMenu + wrapChatRowSwipe.
- *
- * Model shapes:
- *   chat:    { name, address, online, pinned, muted, favorite, type,
- *              timestamp, status, unread, mention, handshaking, request,
- *              agent, agentOffline,
- *              excerpt:{type,text,sender} }
- *              // request = M5: OUR outgoing, not-yet-accepted contact request
- *              // (shell flag; rides the Requests chip beside the incoming cards)
- *   request: { name, address, avatar, timestamp }   // normalized 'pending' entry
- *   state:   { chats:[], requests:[], filter:'all', query:'' }
- *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests' | 'agents'
- *
- * #109 staged accept: acceptContactRequest turns a request into a handshaking
- * chat (excerpt "Setting up a secure connection…", typing style); it's
- * un-openable/un-swipeable/un-menuable until completeHandshake fires on the bridge
- * signal. The caller latches the Accept button first (setRequestAccepting).
- *
- * opts: { strings, host, capabilities:{pin,mute,favorites,…}, rowMenu,
- *         onOpen, onHandshakeBlocked(chat), onRequestAccept(req,row),
- *         onRequestDecline(req), onChatInfo(chat), onModelChange(state),
- *         onPersist(action,chat), onNewChat,
- *         sections, onFold(key, folded), hoverActions }   // ★ DT-1 A (desktop only; the host passes them)
- * state.fold = { pinned, chats } (★ DT-1 A): the folded sections — the host seeds it from its per-device key.
- * onNewChat = the zero-state CTA (host opens the contacts picker, the SAME
- * action as the FAB — no new bridge verb). Omit it and the CTA is not rendered.
- * capabilities gate BE-dependent features so they can be PARKED until BE ships
- * (#67/§8): pin/mute swipe + menu items render only when their flag is truthy.
- * Update APIs are FREE FUNCTIONS operating on (listEl, state, …) per #44.
- */
+/** The chats list: the model and how it is drawn. Filter and search work on the model, never on the DOM.
+ * chat: { name, address, online, pinned, muted, favorite, type, timestamp, status, unread, mention, handshaking,
+ * request, agent, agentOffline, excerpt: { type, text, sender } }; `request` = a request of ours that is not
+ * answered yet. request: { name, address, avatar, timestamp }. state: { chats, requests, filter, query, fold }.
+ * A request that the user accepts becomes a chat that still shakes hands: it cannot be opened, swiped or changed
+ * until C# says that it is ready (completeHandshake).
+ * An action that needs C# shows only with its capability. onNewChat = the button of the empty list; `sections`,
+ * `onFold` and `hoverActions` are for a desktop. */
 
 
 
@@ -16655,20 +15911,19 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
 
 
 
-/* —————————————————————— model (pure, DOM-free, testable) —————————————————————— */
+/* —————————————————————— the model (no DOM) —————————————————————— */
 
-/** An unread chat, for the "Unread" list and for the numbers on the chips: an unread message or an unread mention, muted or not. */
+/** Unread for the chip "Unread" and for the numbers on the chips: a message or a mention, muted or not. */
 function isUnreadChat(chat) { return (chat.unread || 0) > 0 || !!chat.mention; }
 
-/** Does a chat pass the active filter chip? Requests are handled separately. */
+/** Does a chat pass the chip? Requests have their own rule. */
 function chatMatchesFilter(chat, filter) {
   switch (filter) {
     case 'unread': return isUnreadChat(chat);
-    case 'favorites': return !!chat.favorite;          // ★ CH4 (Session AD): fed by C#'s setChatFavorite echo
+    case 'favorites': return !!chat.favorite;          // from C# (setChatFavorite)
     case 'groups': return chat.type === 'group';
-    // M5: OUTGOING pending-request rows ride the Requests chip beside the
-    // incoming request CARDS (orderedRequests). `chat.request` = shell flag
-    // (raw-based, survives a draft-masked excerpt); excerpt-type = demo/data path.
+    // our own open requests stand with the incoming cards; `request` stays true also when a draft takes the place of
+    // the text
     case 'requests': return !!(chat.request || (chat.excerpt && chat.excerpt.type === 'request'));
     case 'agents': return !!chat.agent;
     case 'all':
@@ -16676,8 +15931,7 @@ function chatMatchesFilter(chat, filter) {
   }
 }
 
-/** Locale-aware substring match over name (or address) + excerpt text.
- *  Empty/whitespace needle matches everything. */
+/** Searches in the name, or the address, and in the last text. An empty search finds all. */
 function chatMatchesQuery(item, needle) {
   const q = (needle || '').trim().toLocaleLowerCase();
   if (!q) return true;
@@ -16687,38 +15941,29 @@ function chatMatchesQuery(item, needle) {
   return typeof ex === 'string' && ex.toLocaleLowerCase().includes(q);
 }
 
-/** Requests appear in the 'all' and 'requests' filters; searchable. In 'all'
- *  they INTERLEAVE by arrival time (see orderedTimeline), not pinned on top —
- *  Damir 2026-07-04: a request sits at its chronological place; accepting it
- *  slides the new chat to the top (latest action). Not shown in Groups (1:1). */
+/** Requests show under All and under Requests. Under All they stand by their time between the chats, not on top: an
+ * accepted one then goes up as the newest. */
 function orderedRequests(state) {
   const f = state.filter;
   if (f !== 'all' && f !== 'requests') return [];
   return (state.requests || []).filter(Boolean).filter((r) => chatMatchesQuery(r, state.query));
 }
 
-/** Visible chats: filtered by chip + query, then pinned-first, then newest-first.
- *  Array#sort is stable (ES2019+), so equal keys keep source order.
- *  (M5: no 'requests' short-circuit — chatMatchesFilter admits outgoing
- *  pending-request ROWS there, beside the incoming cards.) */
+/** The chats that show: chip and search, pinned first, then the newest. */
 function orderedChats(state) {
   return (state.chats || [])
-    .filter(Boolean)                                    // harden against null entries from a bridge feed
+    .filter(Boolean)                                    // C# can leave a hole
     .filter((c) => chatMatchesFilter(c, state.filter) && chatMatchesQuery(c, state.query))
-    .slice()                                            // never mutate the source array
+    .slice()                                            // never change the list itself
     .sort((a, b) => {
       const pinDelta = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
-      if (pinDelta) return pinDelta;                    // pinned above the rest
-      return (b.timestamp || 0) - (a.timestamp || 0);   // newest first
+      if (pinDelta) return pinDelta;
+      return (b.timestamp || 0) - (a.timestamp || 0);
     });
 }
 
-/** Combined All-list order: **pinned chats stay on top**, then pending requests
- *  and unpinned chats **interleave by recency** (newest first). A request sits at
- *  its arrival time (not pinned to the top); an accepted chat (timestamp = now)
- *  slides to the top of the unpinned flow. In the 'requests' filter this yields
- *  the incoming request cards + outgoing "Request sent" rows (M5), newest-first.
- *  Returns a flat list of `{ kind: 'chat' | 'request', item }`. */
+/** The whole list in order: the pinned chats, then requests and the other chats by time. Under Requests: the incoming
+ * cards and our own open requests, newest first. Returns { kind: 'chat' | 'request', item } for each. */
 function orderedTimeline(state) {
   const reqs = orderedRequests(state);
   const chats = orderedChats(state);
@@ -16727,20 +15972,18 @@ function orderedTimeline(state) {
     ...chats.filter((c) => !c.pinned).map((c) => ({ ts: c.timestamp || 0, kind: 'chat', item: c })),
     ...reqs.map((r) => ({ ts: r.timestamp || 0, kind: 'request', item: r })),
   ]
-    .sort((a, b) => b.ts - a.ts)                          // newest first; stable → chat before request on a tie
+    .sort((a, b) => b.ts - a.ts)                          // newest first; with the same time the chat comes first
     .map(({ kind, item }) => ({ kind, item }));
   return [...pinned, ...flow];
 }
 
-/* ★ DT-1 A (Damir 2026-10-12, the "Spixi v1 Desktop Additions" render) — DESKTOP LIST SECTIONS. With opts.sections
- * (the host passes it on desktop only), the All chip, at least one PINNED chat in the visible timeline and no search query, the list
- * reads "Pinned · n" then "Chats · n" (requests count in Chats; the counts are rows, not unread). Each head folds; a
- * folded section's rows are not rendered. No pinned chat, a query, or mobile → today's flat list, unchanged.
- * ONE plan for the full render and the one-row patch, so the two can never disagree about what is on screen. */
+/* What is on the page, in order: one plan for the whole drawing and for the change of a single row, so that both
+ * always agree.
+ * On a desktop with `sections` and a pinned chat the list has two heads, "Pinned · n" and "Chats · n", and each can
+ * be folded: its rows are not drawn then. The numbers count rows, not unread messages. */
 function chatsRenderPlan(state, opts = {}) {
   const timeline = orderedTimeline(state);
-  /* #46 r1 (A-8): under a chip other than All the list stays flat — a folded section must never hide a filter's own
-     results (or its empty state) */
+  /* Under another chip or a search there are no heads: a folded part must never hide what was searched for. */
   if (!opts.sections || (state.query || '').trim() || (state.filter || 'all') !== 'all') return timeline;
   const isPinned = (e) => e.kind === 'chat' && !!e.item.pinned;
   const pinned = timeline.filter(isPinned);
@@ -16756,26 +15999,21 @@ function chatsRenderPlan(state, opts = {}) {
   return plan;
 }
 
-/** Unread total excluding muted; a bare mention counts as 1 (mirrors #42 / the
- *  value setUnreadIndicator should deliver). Drives the Chats nav badge. */
+/** All unread messages without the muted chats; a mention alone counts as 1. For the number on the tab Chats. */
 function chatsUnreadTotal(chats) {
   return (chats || []).filter(Boolean).reduce((n, c) => {
     if (c.muted) return n;
-    const u = Math.max(0, c.unread || 0);            // clamp: a negative/corrupt count must not drag the badge below true
+    const u = Math.max(0, c.unread || 0);            // a wrong number below 0 must not lower the sum
     return n + (u || (c.mention ? 1 : 0));
   }, 0);
 }
 
-/* ————————————————————————————— render pipeline ————————————————————————————— */
+/* ————————————————————————————— drawing ————————————————————————————— */
 
-/** Empty-state copy for the active filter/query (defaults; strings override).
- *  This is the NO-RESULTS line: a filter or a search matched nothing. The TRUE
- *  zero state (All, no query, nothing in the roster) is a different object —
- *  chatsEmptyState below hands that one to the shared c-empty block. */
+/** The line for a chip or a search that finds nothing. A list with no chat at all is another case: chatsEmptyState. */
 function chatsEmptyCopy(state, strings) {
   const q = (state.query || '').trim();
-  // split/join, not replace(): a query with $-patterns ($&, $', $1…) would be
-  // interpreted as replacement specials by String#replace and corrupt the text.
+  // split and join, not replace(): a "$&" in the search would be read as a command there.
   if (q) return (strings.chatsEmptySearch || 'No chats match “{q}”').split('{q}').join(q);
   switch (state.filter) {
     case 'unread': return strings.chatsEmptyUnread || 'No unread chats';
@@ -16788,40 +16026,28 @@ function chatsEmptyCopy(state, strings) {
   }
 }
 
-/** TRUE zero state (nothing exists yet) vs NO RESULTS (a filter/search missed).
- *  Only the former earns the illustration + CTA — an "add your first…" pitch
- *  under a search that matched nothing reads as if the data were gone. */
+/** No chat at all. Only then the drawing and the button: under a search they would look as if the chats were gone. */
 function chatsIsZero(state) {
   return (state.filter || 'all') === 'all' && !(state.query || '').trim();
 }
 
 function chatsEmptyState(state, strings, opts = {}) {
   if (chatsIsZero(state)) {
-    // ★ LOAD WINDOW GATE (shared with apps-shell/wallet-shell). "No chats yet" +
-    // the illustration + "Start a chat" is a CLAIM about the roster; an empty
-    // model during the clearChats→addChat×N flush is not that claim. The shell
-    // builds this list synchronously at boot, BEFORE the bridge has answered, so
-    // an ungated construction render paints the full zero state on every F5 and
-    // then pops the real rows in. zeroReady:false → NO empty node (a blank beat);
-    // the host opens the gate on the end-of-burst signal it already owns.
-    // A filter/search miss is about the QUERY, not the roster → never gated.
+    // "No chats yet" says something about the account, and while C# sends its list (clearChats, then addChat for each)
+    // nobody knows. With `zeroReady: false` nothing shows; the page opens it at the end of the list. A search that
+    // finds nothing always shows its line.
     if (opts.zeroReady === false) return null;
     return createEmptyState({
-      illustration: opts.emptyArt !== undefined ? opts.emptyArt : 'chatsEmpty',   // ★ S11 A2 (#1263, R2-m5): the inline art's NAME — the PNG is deleted
-      glyph: 'messages',                            // art blocked/missing → token glyph tile
+      illustration: opts.emptyArt !== undefined ? opts.emptyArt : 'chatsEmpty',   // a name in illustrations.js
+      glyph: 'messages',                            // in place of the drawing when it is missing
       title: strings.chatsEmptyAll || 'No chats yet',
       body: strings.chatsEmptyBody
         || 'Pick a contact and say hi. Messages go straight to their device, end-to-end encrypted.',
       actionLabel: strings.chatsEmptyCta || 'Start a chat',
       actionIcon: 'message-plus',
       onAction: opts.onNewChat,
-      /* ★ N76 (#391, Damir's dial): the join-the-community step left the
-         onboarding tail and lives HERE. A new user's list is empty anyway, this
-         costs no screen, and — unlike a step — it is still here tomorrow for the
-         user who skipped it. It stays OPT-IN: the host emits the existing
-         ixian:joinBot verb only on a tap, nothing is auto-added. The row
-         disappears by itself, because the moment the bot is a chat the list is
-         no longer empty. */
+      /* The way into the Spixi community. It stands here because the list of a new user is empty and it is still
+       * here tomorrow. Nothing is added before a tap (ixian:joinBot). With the first chat the whole block is gone. */
       secondaryLabel: opts.onJoinBot ? (strings.chatsEmptyJoinCta || 'Join the Spixi community') : '',
       secondaryIcon: 'users',
       onSecondary: opts.onJoinBot || null,
@@ -16834,27 +16060,11 @@ function chatsEmptyState(state, strings, opts = {}) {
   return el;
 }
 
-/* ————————————— N58: avatar-photo decode cache (the #340 BUG-2② class) ————————
- * Every render rebuilds every row from scratch (the model churns: excerpt/ts/
- * unread), and a BRAND-NEW <img> re-DECODES its data-URI even when the resource
- * is memory-cached — so on every chats-screen entry (C# re-flush → full rebuild,
- * #334 iOS-64) each photo flickered through its decode blank. Reuse the previous
- * render's avatar NODE (the decoded bitmap travels with the element) whenever
- * the photo inputs are unchanged; the presence dot is patched IN PLACE so a
- * status tick (#189, 1 Hz) never forces a re-decode. Gradient avatars are pure
- * CSS (no decode) and skip the cache. Freshness is FIELD-WISE, never a joined
- * signature (#340 lesson: joining copies the whole data-URI per row per render).
- * Per-list (WeakMap) + capped: keys unseen by the current render are pruned
- * oldest-first, and ONLY once the map outgrows the cap — under the cap a
- * filtered (search) render evicts nothing; over it, eviction is bounded and
- * the evicted photos cost one honest re-decode on their next appearance.
- * Note (#376 loop C-6/C-7): the swap happens AFTER createChatItem built a fresh
- * <img> — the throwaway element is never attached, so the DECODE (the measured
- * cost, #340: 108ms→3.4ms) is skipped, not the construction. An errored photo
- * keeps its placeholder node under the same src (the same src would error
- * again); a photo REWRITTEN under an unchanged raw-path src (the imageToDataUri
- * catch fallback, #217) stays pinned until any freshness field moves — accepted,
- * X1 makes raw paths the exception.                                           */
+/* Photos that are decoded already. Every drawing builds all rows anew, and a new <img> decodes its picture again,
+ * which flickers. So the avatar element of the last drawing is used again while photo, kind and name are the same;
+ * the dot is changed in place.
+ * The fields are compared one by one: to join them would copy the whole picture for each row. At most
+ * AVATAR_CACHE_MAX stay, and only those that the last drawing did not use go out, so a search throws nothing away. */
 const avatarCaches = new WeakMap();
 const AVATAR_CACHE_MAX = 128;
 function avatarCacheFor(listEl) {
@@ -16863,82 +16073,75 @@ function avatarCacheFor(listEl) {
   return c;
 }
 
-/* ★ #1166 P-03 — ONE row builder for the full render and the one-row patch: a patched row is the row a full
- * render builds from the same model. */
+/* One builder for the whole drawing and for the change of one row. */
 function buildChatRequestNode(r, opts, strings) {
   const node = createContactRequest({
     ...r, strings, host: opts.host,
     onAccept: opts.onRequestAccept ? (row) => opts.onRequestAccept(r, row) : undefined,
     onDecline: opts.onRequestDecline ? () => opts.onRequestDecline(r) : undefined,
   });
-  if (r && r.address) node.dataset.requestAddress = String(r.address);   // ★ #1166 P-03: the patch's order key
+  if (r && r.address) node.dataset.requestAddress = String(r.address);   // patchChatRows finds the card by it
   return node;
 }
 
-/** Build one chat row (the swipe wrapper when the row has one). `ctx` = { strings, caps, avCache, avatarSeen, liftedRow }. */
+/** One chat row, with its swipe wrapper when it has one. `ctx` = { strings, caps, avCache, avatarSeen, liftedRow }. */
 function buildChatRowNode(listEl, state, c, opts, ctx) {
   const { strings, caps, avCache, avatarSeen, liftedRow } = ctx;
-  // handshaking chats (#109) are not yet openable — tapping routes to
-  // onHandshakeBlocked, and they carry no pin/mute affordances until secured.
+  // A chat that still shakes hands cannot be opened: the tap goes to onHandshakeBlocked.
   const onClick = c.handshaking
     ? (opts.onHandshakeBlocked ? () => opts.onHandshakeBlocked(c) : undefined)
     : (opts.onOpen ? () => opts.onOpen(c) : undefined);
   const el = createChatItem({ ...c, strings, onClick });
-  // N58: swap in the cached (already-decoded) avatar node when the photo inputs
-  // match. `name` is in the freshness set only for the onerror-placeholder path
-  // (initials) — a nick change costs one honest re-decode.
+  // Takes the avatar that is decoded already. The name counts, because a photo that fails shows initials.
   if (c.address && c.avatar && !avatarSeen.has(c.address)) {
     avatarSeen.add(c.address);
     const nm = realNick(c.name, c.address);
     const fresh = el.querySelector('.c-avatar');
     const hit = avCache.get(c.address);
     if (fresh && hit && hit.src === c.avatar && hit.group === (c.type === 'group') && hit.name === nm) {
-      setAvatarBadge(hit.el, c);                                // the dot or the agent mark, patched in place: never a re-decode
+      setAvatarBadge(hit.el, c);                                // the dot or the mark changes in place
       fresh.replaceWith(hit.el);
     } else if (fresh) {
       avCache.set(c.address, { el: fresh, src: c.avatar, group: c.type === 'group', name: nm });
     }
   }
-  if (c.pinned) el.dataset.pinned = '';                // shell markers for pin/mute
+  if (c.pinned) el.dataset.pinned = '';                // for the stylesheet
   if (c.muted) el.dataset.muted = '';
-  if (c.handshaking) {                                 // #109: no open, swipe, pin or menu: the request is accepted already and nothing here can take that back
+  if (c.handshaking) {                                 // accepted already: nothing here can take that back
     el.dataset.handshaking = ''; el.setAttribute('aria-busy', 'true');
-    /* ★ DT-1 A (#46 r1): on desktop a handshaking row is wrapped too — NO action (nothing to pin or mute yet), but the same
-       hover unit as every row, so #1171 carries its hover across the frequent re-renders of the 3 s hold */
+    /* On a desktop this row gets the wrapper too, without actions, so that its hover stays like on every row. */
     if (opts.hoverActions && c.address) return wrapChatRowActions(listEl, state, c, el, el, opts, strings, caps, true);
     return el;
   }
-  if (opts.rowMenu !== false) {                        // long-press/right-click → context sheet (step 4)
+  if (opts.rowMenu !== false) {                        // a long press or a right click opens the menu
     attachChatRowMenu(el, {
       chat: c, host: opts.host, strings, capabilities: caps,
-      onLongPress: opts.onRowLongPress,                // ★ S9 D-04: the host's haptic for a TOUCH long-press
-      onNeedGroups: opts.onNeedGroups,                 // A4/A5: the remove-contact sheet asks C# for the shared groups
+      onLongPress: opts.onRowLongPress,                // a vibration, for a finger only
+      onNeedGroups: opts.onNeedGroups,                 // the sheet "Remove contact" asks C# for the groups that both are in
       onAction: (action, detail) => applyChatRowAction(listEl, state, c, action, opts, detail),
     });
   }
-  // swipe accelerator (step 5) — capability-gated; returns el unwrapped if parked
+  // the swipe; without a capability the row comes back as it is
   let node = wrapChatRowSwipe(el, {
     chat: c, capabilities: caps, strings,
     onAction: (action, detail) => applyChatRowAction(listEl, state, c, action, opts, detail),
   });
-  if (opts.hoverActions && c.address) node = wrapChatRowActions(listEl, state, c, el, node, opts, strings, caps);   // ★ DT-1 A (desktop)
-  /* ★ review MINOR-3 (#572 ③): a flush replaces every row, and a message arriving in
-     ANY chat is enough. Without this the row under an open anchored menu drops back
-     beneath the deep scrim mid-interaction — the exact symptom the lift fixes. */
+  if (opts.hoverActions && c.address) node = wrapChatRowActions(listEl, state, c, el, node, opts, strings, caps);   // on a desktop
+  /* The list is drawn again at each message, also while a menu is open: its row must stay above the dark layer. */
   if (c.address && c.address === liftedRow) {
     node.dataset.menuLift = 'row';
   }
   return node;
 }
 
-/* ★ DT-1 A: one section head — a button (Enter / Space fold it), aria-expanded = the state, the label + the row
- * count. The fold lives in state.fold; the host persists it per device through opts.onFold. */
+/* The head of a part: a button that folds it; aria-expanded says the state. state.fold holds it, and the page keeps
+ * it for this device (onFold). */
 function buildSectionHead(listEl, state, sec, opts, strings) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'c-chats-section';
   b.dataset.section = sec.key;
-  b.dataset.count = String(sec.count);   // #46 r1 (A-2): the one-row patch re-checks it (a folded section's count can move)
+  b.dataset.count = String(sec.count);   // patchChatRows compares it: the number of a folded part can change too
   b.setAttribute('aria-expanded', sec.folded ? 'false' : 'true');
   b.append(icon(sec.folded ? 'chevron-right' : 'chevron-down', { size: 16 }));
   const label = document.createElement('span');
@@ -16952,19 +16155,15 @@ function buildSectionHead(listEl, state, sec, opts, strings) {
     const fold = { ...(state.fold || {}) };
     fold[sec.key] = !fold[sec.key];
     state.fold = fold;
-    if (opts.onFold) { try { opts.onFold(sec.key, fold[sec.key]); } catch (e) { /* the host's store must not stop the fold */ } }
-    renderChatsList(listEl, state, opts);   // the head is rebuilt; renderChatsList hands the focus to its replacement
+    if (opts.onFold) { try { opts.onFold(sec.key, fold[sec.key]); } catch (e) { /* a throw of the page must not stop the fold */ } }
+    renderChatsList(listEl, state, opts);   // the head is built anew and gets the focus back there
   });
   return b;
 }
 
-/* ★ DT-1 A: the DESKTOP hover actions — pin / unpin · mute / unmute · chat info · more, on the row the pointer is on
- * (chatlist-item.css: fine pointer + :root[data-desktop] only). A row is a <button>, so the actions are its SIBLINGS
- * in a .c-chatlist-row wrapper (a button inside a button is not allowed). Each one calls the SAME applyChatRowAction
- * as the row menu (pin / mute / info — mute stays C#-owned through onPersist's ixian:mutechat and the setChatMuted
- * echo); "more" raises the row's own contextmenu, so it IS today's row menu (attachChatRowMenu + the desktop anchor,
- * placed at the button). Pointer accelerators, tabIndex -1 like the swipe actions: the keyboard path stays the row
- * menu (Shift F10 / the context-menu key on the focused row), and Tab moves row to row as before. */
+/* The actions beside a row under the mouse: pin, mute, info, more. They stand BESIDE the row in a wrapper, because a
+ * button cannot hold a button. They do the same as the menu, and "more" opens the menu itself. No stop for the Tab
+ * key: from the keyboard the menu key on the row does all of it. */
 function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, bare = false) {
   const wrap = document.createElement('div');
   wrap.className = 'c-chatlist-row';
@@ -16984,12 +16183,12 @@ function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, ba
     bar.append(b);
   };
   const act = (action) => applyChatRowAction(listEl, state, c, action, opts);
-  if (bare) {                                           // a handshaking row: the hover unit, no action
+  if (bare) {                                           // still shakes hands: the wrapper alone
     wrap.dataset.acts = '0';
     wrap.append(node, bar);
     return wrap;
   }
-  /* #46 r2 m-2: pin MOVES the row (into / out of Pinned) — the hover is not carried to its new slot */
+  /* pin moves the row, and the hover does not go along */
   if (caps.pin) add('pin', c.pinned ? 'pinned-off' : 'pin', c.pinned ? (strings.unpin || 'Unpin') : (strings.pin || 'Pin'), () => { clearRowHover(listEl); act('pin'); clearRowHover(listEl); });
   if (caps.mute) add('mute', c.muted ? 'bell' : 'bell-off', c.muted ? (strings.unmute || 'Unmute') : (strings.mute || 'Mute'), () => act('mute'));
   add('info', 'info-circle', strings.chatInfo || 'Chat info', () => act('info'));
@@ -16997,71 +16196,58 @@ function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, ba
     add('more', 'dots', strings.moreOptions || 'More options', (b) => {
       let x = 0;
       let y = 0;
-      try { const r = b.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; } catch (e) { /* unmeasured */ }
-      /* a real right click is pointerdown (button 2) → contextmenu. The pointerdown matters: attachChatRowMenu's
-         "a long press already opened it" guard is reset only by a press ON THE ROW, so after one right click the
-         next contextmenu alone would be swallowed. Button 2 is ignored by the press paint (pressable.js) and the
-         long-press timer. */
+      try { const r = b.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; } catch (e) { /* no layout */ }
+      /* Like a real right click: pointerdown first, then contextmenu. Without the pointerdown the row would still
+       * think of the click before and open nothing. Button 2 neither paints a press nor starts a long press. */
       const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
       row.dispatchEvent(new P('pointerdown', { bubbles: true, cancelable: true, button: 2, buttons: 2, clientX: x, clientY: y, pointerType: 'mouse' }));
       row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
     });
   }
-  wrap.dataset.acts = String(bar.children.length);   // the text column's reserve while the bar shows (chatlist-item.css)
+  wrap.dataset.acts = String(bar.children.length);   // how much room the text leaves for the buttons (chatlist-item.css)
   wrap.append(node, bar);
   return wrap;
 }
 
-/** (Re)render the whole list from the model. Full re-render; the row-level path is
- *  patchChatRows below (★ #1166 P-03). Returns listEl. */
+/** Draws the whole list. patchChatRows changes single rows. */
 function renderChatsList(listEl, state, opts = {}) {
   const strings = opts.strings || getStrings();
   const caps = opts.capabilities || {};
-  closeChatRowSwipe();                                   // close any open swipe drawer before detaching rows (#1: single-open + GC)
-  /* ★★ #46 loop (2026-08-29, Damir on Android): and cancel every ARMED long press before
-     the rows go. The release is delivered to the node under the finger, so a row replaced
-     mid-press never gets its own `pointerup` — its 500 ms timer survives the flush and
-     opens a menu into a shell the user has already left. See chats-row-menu.js. */
-  const hoverSnap = snapRowHover(trackChatsHover(listEl, opts)); // ★ #1171: the hovered / focused row survives the rebuild
-  /* ★ DT-1 A: a focused section head (a fold by Enter, or a flush while it has focus) hands the focus to its replacement */
+  closeChatRowSwipe();                                   // an open swipe closes before its row goes
+  /* Every long press that still waits ends: the release would go to a new row, and the timer of the old one would
+   * open a menu later (chats-row-menu.js). */
+  const hoverSnap = snapRowHover(trackChatsHover(listEl, opts)); // the row under the mouse and the focused row
+  /* a head with the focus gives it to the new one */
   let secFocus = '';
   try {
     const ae = typeof document !== 'undefined' ? document.activeElement : null;
     if (ae && ae.classList && ae.classList.contains('c-chats-section') && listEl.contains(ae)) secFocus = ae.dataset.section || '';
   } catch (e) { /* no document */ }
   clearChatRowMenuTimers();
-  listEl.textContent = '';                               // clear (detaches old rows + listeners for GC)
+  listEl.textContent = '';                               // the old rows go with their listeners
   const ctx = {
     strings, caps,
-    avCache: avatarCacheFor(listEl),                     // N58
-    avatarSeen: new Set(),                               // N58: dup-address guard (a node must never be moved twice per render)
-    liftedRow: liftedRowAddress(),                       // review MINOR-3: read ONCE per render
+    avCache: avatarCacheFor(listEl),                     // the decoded photos
+    avatarSeen: new Set(),                               // an address that comes twice: one element cannot stand at two places
+    liftedRow: liftedRowAddress(),                       // read one time for each drawing
   };
 
-  // pinned chats on top, then requests + unpinned chats interleaved by recency (★ DT-1 A: + the desktop section heads)
+  // the pinned ones, then the rest by time, with the heads on a desktop
   const plan = chatsRenderPlan(state, opts);
   for (const entry of plan) {
     if (entry.kind === 'section') { listEl.append(buildSectionHead(listEl, state, entry, opts, strings)); continue; }
     const { kind, item } = entry;
     if (kind === 'request') { listEl.append(buildChatRequestNode(item, opts, strings)); continue; }
     const node = buildChatRowNode(listEl, state, item, opts, ctx);
-    carryRowHover(listEl, node, hoverSnap);              // ★ #1171: before the append — its first style is already the hover paint
+    carryRowHover(listEl, node, hoverSnap);              // before it goes in, so that its first picture has the hover already
     listEl.append(node);
-    /* ★ #606 r2 (adversarial review): the GHOST follows the re-render too. It is a
-       snapshot pinned to a viewport rectangle, and the flush that replaced this row
-       also re-sorted the list — left alone it strands an opaque copy of this chat over
-       whatever row now occupies the old slot.
-       ★★ #46 loop (2026-08-29): AND IT RUNS AFTER THE APPEND. The repaint removes the old
-       ghost unconditionally and then re-paints from `getBoundingClientRect()`, which is
-       all zeros on a DETACHED node — so `paintRowGhost`'s own measurement guard declined
-       and the ghost was deleted and never rebuilt. Every flush killed it. The hazard is
-       named in paintRowGhost's own comment and this call site reproduced it. */
+    /* The copy of a lifted row follows too: it stands at a fixed place, and another chat can be there now. AFTER the
+     * row is in the list, because an element outside the page measures 0 and the copy would be gone. */
     if (!item.handshaking && item.address && item.address === ctx.liftedRow) {
-      try { repaintRowGhost(node); } catch (e) { /* ghost is an enhancement */ }
+      try { repaintRowGhost(node); } catch (e) { /* only for the look */ }
     }
   }
-  // N58: bound the decode cache — prune only when over the cap, and only keys the
-  // CURRENT render did not use (a search render must not evict the full list).
+  // Above the limit, the photos that this drawing did not use go out.
   const { avCache, avatarSeen } = ctx;
   if (avCache.size > AVATAR_CACHE_MAX) {
     for (const k of avCache.keys()) {
@@ -17072,11 +16258,11 @@ function renderChatsList(listEl, state, opts = {}) {
 
   if (!plan.length) {
     const emptyEl = chatsEmptyState(state, strings, opts);
-    if (emptyEl) listEl.append(emptyEl);           // null = gated load window (★)
+    if (emptyEl) listEl.append(emptyEl);           // null: still loading
   }
-  restoreRowFocus(listEl, hoverSnap);                    // ★ #1171: a focused row's replacement takes the focus back
-  /* #46 r1 (A-1 MAJOR): the restoreRowFocus rules — a document WITHOUT focus (desktop: the user types in the chat pane's
-     own WebView2) never takes it back, and focus that already went somewhere on purpose stays there */
+  restoreRowFocus(listEl, hoverSnap);                    // a focused row gets its focus back
+  /* The same rule as for a row: a page without the focus never takes it (on a desktop the user types in the chat
+   * pane), and a focus that went elsewhere stays there. */
   if (secFocus) {
     let mayFocus = true;
     try {
@@ -17085,38 +16271,35 @@ function renderChatsList(listEl, state, opts = {}) {
       if (ae && ae !== document.body && ae.isConnected) mayFocus = false;
     } catch (e) { mayFocus = false; }
     const head = mayFocus ? Array.from(listEl.querySelectorAll('.c-chats-section')).find((h) => h.dataset.section === secFocus) : null;
-    if (head) { try { head.focus({ preventScroll: true }); } catch (e) { /* detached */ } }
+    if (head) { try { head.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
   }
   return listEl;
 }
 
-/* ★ #1171 — the chats list's hover tracker (chatlist-item.js trackRowHover): the hoverable element is the row
- * button, keyed by the address it already wears (#587). Idempotent; installed by the first render. */
+/* Which element counts as "under the mouse", and its key, the address. */
 function trackChatsHover(listEl, opts = {}) {
-  /* ★ DT-1 A: with the desktop hover actions the hoverable unit is the .c-chatlist-row wrapper (the row button AND
-     its action bar), keyed by the address it wears as data-row-address — the pointer on an action is still "on" it */
-  /* #46 r1 (A-5): a handshaking row is wrapped too (no actions), so every desktop row is one .c-chatlist-row unit */
+  /* With the actions on a desktop it is the wrapper of the row and its buttons: on a button the mouse is still on
+   * the row. */
   if (opts.hoverActions) trackRowHover(listEl, '.c-chatlist-row', (row) => row.dataset.rowAddress || '');
   else trackRowHover(listEl, '.c-chatlist-item', (row) => row.dataset.address || '');
   return listEl;
 }
 
-/* ★ #1166 P-03 — PATCH ROWS IN PLACE (a status tick, a typing edge, a reaction, a new avatar). Replaces ONLY the
- * named rows, and only when the list on screen shows exactly the model's timeline in order (chat rows keyed by
- * data-address, request cards by data-request-address). A reorder, a filter/search change, a row not shown yet,
- * the empty state, a request card or a row under an open anchored menu → false: the caller renders in full.
- * Other rows keep their nodes (an open swipe drawer, an armed long press). Returns true when patched. */
+/* Changes single rows in place: a state, "is typing", a reaction, a photo. Only when the page shows exactly what the
+ * plan says, in the same order. Anything else (another order, a row that is not there, a request card, a row under
+ * an open menu) returns false, and the caller draws the whole list. All other rows keep their elements, so an open
+ * swipe or a long press goes on. */
 function chatRowNodeKey(node) {
   if (!node || node.nodeType !== 1) return null;
   if (node.classList.contains('c-contact-request')) return 'r:' + (node.dataset.requestAddress || '');
-  if (node.classList.contains('c-chats-section')) return 's:' + (node.dataset.section || '');   // ★ DT-1 A
+  if (node.classList.contains('c-chats-section')) return 's:' + (node.dataset.section || '');   // a head
   const btn = node.classList.contains('c-chatlist-item') ? node : node.querySelector('.c-chatlist-item');
   return btn && btn.dataset.address ? 'c:' + btn.dataset.address : null;
 }
 
 function patchChatRows(listEl, state, addresses, opts = {}) {
   const want = new Set((addresses || []).filter(Boolean).map(String));
-  const timeline = chatsRenderPlan(state, opts);   // ★ DT-1 A: the render's own plan (section heads, folded sections out)
+  const timeline = chatsRenderPlan(state, opts);   // the same plan as the whole drawing
   const kids = Array.from(listEl.children);
   if (!timeline.length || kids.length !== timeline.length) return false;
   const targets = [];
@@ -17125,21 +16308,21 @@ function patchChatRows(listEl, state, addresses, opts = {}) {
     if (timeline[i].kind === 'section') {
       const skey = 's:' + timeline[i].key;
       if (keys.has(skey) || chatRowNodeKey(kids[i]) !== skey) return false;
-      if (kids[i].dataset.count !== String(timeline[i].count)) return false;   // #46 r1 (A-2): a stale count → the full render
+      if (kids[i].dataset.count !== String(timeline[i].count)) return false;   // another number in a head: draw all
       keys.add(skey);
       continue;
     }
     const { kind, item } = timeline[i];
-    if (!item || !item.address) return false;              // no stable key → full render
+    if (!item || !item.address) return false;              // no key: draw all
     const key = (kind === 'request' ? 'r:' : 'c:') + item.address;
     if (keys.has(key) || chatRowNodeKey(kids[i]) !== key) return false;
     keys.add(key);
     if (want.has(String(item.address))) {
-      if (kind === 'request') return false;                // request cards stay on the full path
+      if (kind === 'request') return false;                // a request card: draw all
       targets.push(i);
     }
   }
-  if (!targets.length) return true;                        // nothing named is on screen, and the screen is current
+  if (!targets.length) return true;                        // nothing of it is on the page, and the page is right
   const liftedRow = liftedRowAddress();
   if (targets.some((i) => timeline[i].item.address === liftedRow)) return false;
   const ctx = {
@@ -17149,8 +16332,7 @@ function patchChatRows(listEl, state, addresses, opts = {}) {
     avatarSeen: new Set(),
     liftedRow,
   };
-  // ★ #1171: a replaced row is a NEW node, never `:hover` until WebView2 re-hit-tests — carry the hover (and the
-  // keyboard focus) across. Snapped from the rows being replaced; the tracker knows the hovered key.
+  // A new element has no :hover until the mouse moves, so the hover and the focus are carried over.
   const hoverSnap = snapRowHover(trackChatsHover(listEl, opts), targets.map((i) => kids[i]));
   for (const i of targets) {
     const node = buildChatRowNode(listEl, state, timeline[i].item, opts, ctx);
@@ -17161,43 +16343,32 @@ function patchChatRows(listEl, state, addresses, opts = {}) {
   return true;
 }
 
-/** Apply a row action (menu or swipe) to the model, then re-render (#44). Pin and
- *  mute toggle. delete/deleteContact remove the chat row (deleteContact = the CH3
- *  step-2 escalation, which ALSO intends contact removal — distinguished only by
- *  the onPersist intent); info is a stub (no model
- *  change) → opts.onChatInfo. `detail` carries the delete options ({ media }). On a
- *  model change: fire opts.onPersist(action, chat, detail) — the bridge intent (mock
- *  no-op now; a real `ixian:` command when BE ships, §8) — then re-render + onModelChange. */
+/** An action from the menu, the swipe or the buttons: changes the model, tells the page (onPersist, which sends the
+ * command to C#) and draws again. 'deleteContact' removes the same row as 'delete'; only the command is another one.
+ * 'info' changes nothing. `detail` has the choices of the delete question. */
 function applyChatRowAction(listEl, state, chat, action, opts = {}, detail = {}) {
   switch (action) {
     case 'pin': chat.pinned = !chat.pinned; break;
     case 'mute': chat.muted = !chat.muted; break;
-    case 'favorite': chat.favorite = !chat.favorite; break;   // ★ CH4 (Session AD): C# persists, echoes setChatFavorite
-    /* 'markRead' is REMOVED (Damir, #46 loop 2026-08-27). The chats row menu no
-       longer offers it. There is no backend verb, so the badge came back on the next
-       flush and the counterpart got no read receipt. Do not add this case back. */
-    // delete + deleteContact both remove the row; the wipe granularity (media,
-    // contact) rides `detail`/`action` to the bridge intent (onPersist → BE).
+    case 'favorite': chat.favorite = !chat.favorite; break;   // C# keeps it and answers with setChatFavorite
+    /* There is no 'markRead': C# has no command for it, the number would come back, and the other person would get
+     * no receipt. */
+    // What goes besides the row (media, the contact) stands in `detail` and `action`.
     case 'delete':
     case 'deleteContact':
-    case 'revokeRequest': state.chats = (state.chats || []).filter((c) => c !== chat); break;   // B1: a revoked request row goes too
-    case 'info': if (opts.onChatInfo) opts.onChatInfo(chat); return;   // stub — no model change
+    case 'revokeRequest': state.chats = (state.chats || []).filter((c) => c !== chat); break;   // a hidden request goes too
+    case 'info': if (opts.onChatInfo) opts.onChatInfo(chat); return;   // no change of the model
     default: return;
   }
-  if (opts.onPersist) opts.onPersist(action, chat, detail);      // bridge intent → C# persists (mock no-op)
+  if (opts.onPersist) opts.onPersist(action, chat, detail);      // C# keeps it
   renderChatsList(listEl, state, opts);
   if (opts.onModelChange) opts.onModelChange(state);
 }
 
-/* ————————————————————— #109 staged accept handshake ————————————————————— */
+/* ————————————————————— a request that was accepted ————————————————————— */
 
-/** Accept a pending request → transition it into a HANDSHAKING chat. Removes the
- *  request, prepends a chat with handshaking:true + the "Setting up a
- *  secure connection…" excerpt (typing style), re-renders, and returns the
- *  new chat so the caller can settle it via completeHandshake on the bridge's
- *  handshake-complete signal (§9). No-op (returns null) if the request is already
- *  gone — guards double-accept from a double-tap before re-render. Opening the
- *  handshaking chat is blocked (onHandshakeBlocked) until it completes. */
+/** Accepts a request: it leaves the list, and a chat that shakes hands comes in ("Setting up a secure connection…").
+ * Returns that chat for completeHandshake, or null when the request is gone already (a double tap). */
 function acceptContactRequest(listEl, state, req, opts = {}) {
   if (!req || (state.requests || []).indexOf(req) === -1) return null;
   const strings = opts.strings || getStrings();
@@ -17213,21 +16384,19 @@ function acceptContactRequest(listEl, state, req, opts = {}) {
   return chat;
 }
 
-/** The bridge handshake-complete signal landed — unblock entry. Clears the
- *  handshaking flag + the establishing excerpt, re-renders. Bumping the timestamp
- *  surfaces the just-secured contact at the top (you likely want to message them).
- *  No-op if the chat was deleted/never-handshaking meanwhile (guards a late signal). */
+/** C# says that the connection is ready: the chat can be opened and goes to the top. Nothing happens for a chat that
+ * was deleted in the meantime. */
 function completeHandshake(listEl, state, chat, opts = {}) {
   if (!chat || (state.chats || []).indexOf(chat) === -1 || !chat.handshaking) return;
   const strings = opts.strings || getStrings();
   chat.handshaking = false;
-  chat.excerpt = { type: 'text', text: strings.handshakeReady || '' };   // empty until a real message arrives
+  chat.excerpt = { type: 'text', text: strings.handshakeReady || '' };   // empty until a message comes
   chat.timestamp = Date.now();
   renderChatsList(listEl, state, opts);
   if (opts.onModelChange) opts.onModelChange(state);
 }
 
-/** Build the list container and render it. */
+/** Builds the list and draws it. */
 function createChatsList(state, opts = {}) {
   const el = document.createElement('div');
   el.className = 'c-chats-list';
@@ -17235,7 +16404,7 @@ function createChatsList(state, opts = {}) {
   return el;
 }
 
-/* update APIs — free functions (#44): mutate state, re-render, return listEl */
+/* change the state, draw, return the list */
 
 function setChatsFilter(listEl, state, filter, opts) {
   state.filter = filter;
@@ -23025,58 +22194,13 @@ function setQrValue(svg, text, { ecc = 'M', quiet = 4, label } = {}) {
 }
 
 /* ---- src/components/wallet-receive.js ---- */
-/**
- * c-wallet-receive — Receive/Request (spec §4, #133; shape per Damir 2026-07-05: ONE
- * surface, matching the send screen's grammar).
- *
- * ★ #1263 (Damir's pick A, 2026-10-08) — the SAME TWO STEPS as Send, over today's
- * request flow:
- *   STEP 1 — who: "Show my address" (the #527 sheet, unchanged: the any-amount QR, no
- *     amount in it, #303) on top, then the W9 multi-select (search, the shared rows, the
- *     rule/count line) and ONE "Continue (n)".
- *   STEP 2 — how much: a "From" chip (stacked avatars + names; tap = back to step 1),
- *     the big amount + the keypad (amount-pad.js — the SAME module Send uses), a one-line
- *     note ("A request is a message…"), and the W9 CTA "Request {a} IXI ({n})". No fee,
- *     no Max, no balance gate: a request is a message, not a spend.
- * UNCHANGED BY #1263 (pins-s11/h-receive.mjs): the send loop — onSendRequest({ contact,
- * amount }) ONCE PER PICK, in roster order, with the CANONICAL amount; partial failure
- * never navigates (the failures stay ticked, the CTA retries exactly the remainder);
- * onRequestsSent({ amount, contacts, text }) only on an all-clear run. The shell's verb
- * stays `ixian:sendrequest:<addr>:<amount>`.
- *
- * The code, the address, Copy and Share are in `openAddressSheet` (after the component).
- *
- * ★ W9 (Damir, Windows F5 2026-08-13): "when I sent a request to someone I still
- * remain in the same screen with input active and I can add more … perhaps we can
- * have a multiselect as for group creation and then 1 SEND REQUEST button that then
- * confirms it was sent, and we return to wallet screen."
- *   · The rows are the GROUP-CREATION grammar, verbatim (contacts-shell pickerRow):
- *     role=checkbox + aria-checked + the trailing check circle; the rule/count line
- *     under the heading is the c-contacts__minhint pattern (SAME element, same
- *     height, text swapped — it must never reflow the list under a finger).
- *   · Double-fire protection on the CTA (#72④): `state.sending` latches for the
- *     length of the loop and the CTA is disabled with it.
- *   · The bridge verb stays PER CONTACT (`ixian:sendrequest:<addr>:<amount>`, one
- *     at a time) — this loops the existing verb, it does not invent a batch one.
- *     onSendRequest is called once per selected contact; returning `false` (or
- *     throwing) marks THAT recipient as not sent.
- *   · onRequestsSent({ amount, contacts, text }) fires only on an ALL-CLEAR run;
- *     the shell toasts `text` and closes the takeover ("we return to wallet
- *     screen"). Without it the component keeps its own inline success line (and
- *     returns to step 1), so a standalone mount still confirms.
- * Amount is CANONICALIZED before it leaves ('12.'→'12'; audit M1 — what leaves this
- * surface is what a legacy parser must read).
- *
- * No FE money math here beyond the keypad rules — a request is a message, not a spend;
- * the bridge re-validates when the payer acts on it.
- *
- * createWalletReceive({ address, contacts, strings, host, fiatPrice, onShare,
- *                       onSendRequest, onRequestsSent }) → view
- *   view._stepBack() — ★ #1263: the host's Back on step 2 returns to step 1.
- * Free fn (#44): setRequestAmount(el, amount) — programmatic amount (tests/bridge);
- *   Numbers are expanded to plain decimals first (audit C1: String(1e-7) → '1e-7'
- *   would sanitize into '17' — a silent magnitude change).
- */
+/** Ask for IXI, in two steps like Send. Step 1: "Show my address" and the contacts to ask, several at once. Step 2:
+ * the amount on the keypad, and one button that sends. There is no fee and no test of the balance: a request is a
+ * message. The address itself stands in the sheet openAddressSheet, further down.
+ * onSendRequest({ contact, amount }) runs ONE TIME FOR EACH contact (ixian:sendrequest:<address>:<amount>), with the
+ * plain amount; false or a throw means that this one did not go. Those stay ticked, and the button tries them again.
+ * Only when all went out comes onRequestsSent({ amount, contacts, text }), and the page closes this view.
+ * view._stepBack(): Back from step 2 to step 1. setRequestAmount(el, amount) sets the amount from outside. */
 
 
 
@@ -23089,30 +22213,27 @@ function setQrValue(svg, text, { ecc = 'M', quiet = 4, label } = {}) {
 
 
 
-// F5-5 ③ (#556): the discGrad import is gone with the explainer disc — one glyph level now
 
-/** '0', '0.', '' → not a requestable amount. */
+/** '', '0' and '0.' cannot be asked for */
 function requestable(amount) {
   return !!amount && /[1-9]/.test(amount);
 }
 
 function createWalletReceive({
   address = '', contacts = [], strings = getStrings(), host,
-  fiatPrice = null,          // ★ #1263: IXI → fiat, RAW decimal from C#; absent/zero → no line (#1041)
+  fiatPrice = null,          // the price from C#, as a plain decimal; without it no fiat line
   onShare, onSendRequest, onRequestsSent,
 } = {}) {
   const el = document.createElement('div');
   el.className = 'c-wallet-receive';
-  /* ★ #46 r3 NIT-4: the last input modality inside this view (toStep1's focus rule) */
+  /* what was used last in this view: it decides where the focus goes in toStep1 */
   let modality = null;
   el.addEventListener('pointerdown', (e) => { modality = e.pointerType || 'mouse'; }, true);
   el.addEventListener('keydown', () => { modality = 'keyboard'; }, true);
-  /* W9: `selected` = the addresses ticked in the multi-select; `sending` = the
-     one-at-a-time latch (#72④ double-fire guard). ★ #1263: `step` 1 = who, 2 = how much. */
+  /* selected = the addresses that are ticked; sending = one run at a time; step 1 = who, 2 = how much */
   const state = { amount: '', contactQuery: '', selected: new Set(), sending: false, step: 1, done: false };
 
-  /* guard (audit m2): a receive surface without an address must not present a
-     confidently scannable garbage QR */
+  /* Without an address there is no code: one that looks right and holds nothing would be worse. */
   if (!String(address).trim()) {
     const none = document.createElement('p');
     none.className = 'c-wallet-receive__none';
@@ -23122,18 +22243,16 @@ function createWalletReceive({
     return el;
   }
 
-  /* hidden live region (audit m3/M3): announces the request-sent confirmation —
-     not every keystroke (the caption used to be aria-live and spammed) */
+  /* For a screen reader: the result of a request, not each key. */
   const live = document.createElement('p');
   live.className = 'c-wallet-receive__live';
   live.setAttribute('aria-live', 'polite');
   el.append(live);
 
-  /* ——— STEP 1 ——— */
+  /* ——— step 1 ——— */
   const step1 = document.createElement('section');
   step1.className = 'c-wallet-receive__step c-wallet-receive__step--who';
-  /* "Show my address" (#527, behaviour unchanged: the address sheet, the any-amount QR).
-     ★ #1263 render A: a directory row on top of the list, "QR for any amount" under it. */
+  /* Opens the sheet with the address. Its code holds no amount. */
   const addrCard = document.createElement('div');
   addrCard.className = 'c-wallet-receive__addrcard';
   const addrBtn = createGlyphRow({
@@ -23150,10 +22269,8 @@ function createWalletReceive({
   step1.append(addrCard);
   el.append(step1);
 
-  /* contact strip — request-as-message (legacy ixian:sendrequest → chat payment
-   * bubble). ONLY rendered when onSendRequest is wired — omitting the callback HIDES
-   * the strip (and step 2) rather than showing a dead action that would falsely
-   * confirm "sent" (audit MAJOR, Batch 6). */
+  /* The contacts to ask. Without onSendRequest they are not there at all: a button that does nothing would claim
+   * that a request went out. */
   let rows = null;
   let hint = null;
   let result = null;
@@ -23170,37 +22287,32 @@ function createWalletReceive({
   if (onSendRequest) {
     const askBox = document.createElement('div');
     askBox.className = 'c-wallet-receive__ask';
-    // W6/W9: the list is never gated as a whole and its rows are never disabled —
-    // ticking a name is not a send. The rule/count line states what is still missing.
+    // The list is never off: a tick sends nothing. The line above it says what is missing.
     const askLabel = document.createElement('h2');
     askLabel.className = 'c-wallet-receive__asklabel';
     askLabel.textContent = strings.requestFromWho || 'Who to request from';
-    askLabel.tabIndex = -1;                                // ★ #46 r3 NIT-4: step 1's focus target after a touch
+    askLabel.tabIndex = -1;                                // takes the focus after a tap, so that no keyboard opens
     hint = document.createElement('p');
     hint.className = 'c-wallet-receive__hint';
-    // role=status (not note): the line SWAPS between the rule and the live count in
-    // place, and that swap is the only feedback a SR user gets for a tick.
+    // The line changes between the rule and the count, which is all that a screen reader hears of a tick.
     hint.setAttribute('role', 'status');
     askBox.append(askLabel, hint);
     const search = createSearchField({
       placeholder: strings.searchContacts || 'Search contacts',
       onInput: (v) => renderContacts(v),
-      /* NO onSubmit. Enter in a search box is a filter/dismiss gesture; wiring it to
-         "send to whoever is currently first" fires real money-request messages at an
-         arbitrary contact with no confirm step. (#46 audit) */
+      /* No onSubmit: Enter in a search must not send a request to whoever stands first. */
       strings,
     });
     askBox.append(search);
     rows = document.createElement('div');
     rows.className = 'c-wallet-receive__contacts';
-    /* W9: an independent multi-select roster — the container role group creation's
-       checkbox list carries. */
+    /* a group of checkboxes */
     rows.setAttribute('role', 'group');
     rows.setAttribute('aria-label', strings.requestFromWho || 'Who to request from');
     askBox.append(rows);
     step1.append(askBox);
 
-    /* ——— STEP 2 ——— */
+    /* ——— step 2 ——— */
     step2 = document.createElement('section');
     step2.className = 'c-wallet-receive__step c-wallet-receive__step--amount';
     step2.hidden = true;
@@ -23224,17 +22336,15 @@ function createWalletReceive({
     step2.append(note);
     el.append(step2);
 
-    /* W9 result line — the VISIBLE half of the send outcome (success or partial
-       failure). aria-hidden: the hidden live region above is the single announcer.
-       At the root, above the bar: a partial failure shows it on step 2, a standalone
-       all-clear on step 1. */
+    /* The result, to be seen: all went, or some did not. Hidden for a screen reader, which hears it from the region
+     * above. */
     result = document.createElement('p');
     result.className = 'c-wallet-receive__result';
     result.setAttribute('aria-hidden', 'true');
     result.hidden = true;
     el.append(result);
 
-    /* step 1's ONE action: Continue (n) — disabled until someone is ticked */
+    /* the one button of step 1, off until someone is ticked */
     next = createButton({
       label: strings.requestContinue || 'Continue ({n})',
       type: 'fill', size: 56, width: 'full', disabled: true,
@@ -23242,9 +22352,7 @@ function createWalletReceive({
     });
     next.classList.add('c-wallet-receive__next');
     nextLabel = next.querySelector('.c-button__label');
-    /* W9 CTA — ONE primary action carrying BOTH levers it commits: the amount and how
-       many people it goes to. "(3)" keeps it one short line in every locale; the full
-       sentence lives in aria-label. ★ size 56 = Send's Review (one money control). */
+    /* The button says how much and to how many; its label has the whole sentence. */
     cta = createButton({
       label: strings.sendRequest || 'Send request',
       type: 'fill', size: 56, width: 'full',
@@ -23257,13 +22365,12 @@ function createWalletReceive({
       display, strings, decimals: 8,
       onChange: (raw) => {
         state.amount = raw;
-        // W9: a new amount invalidates a stale outcome line; the SELECTION survives
-        // (who you are asking is a different axis from how much).
+        // another amount: the old result goes, the ticks stay
         if (result && !result.hidden) showResult('', 'ok');
         sync();
       },
     });
-    /* the shared sticky money bar (base.css), the one Send uses */
+    /* the bar at the foot, as in Send */
     ctaWrap = document.createElement('div');
     ctaWrap.className = 'c-money-cta c-wallet-receive__bar';
     ctaWrap.append(next, pad, cta);
@@ -23271,8 +22378,7 @@ function createWalletReceive({
   }
 
   function selectedContacts() {
-    // filtered from the FULL roster, not the rendered rows: a selection made
-    // before a search must not be silently dropped by the search that follows.
+    // From ALL contacts, not from the rows on screen: a search must not lose what was ticked before it.
     return contacts.filter((c) => c && c.address && state.selected.has(c.address));
   }
 
@@ -23285,7 +22391,7 @@ function createWalletReceive({
     next.hidden = n !== 1;
     pad.hidden = n !== 2;
     cta.hidden = n !== 2;
-    if (n === 2) pad._keysOn(() => state.step === 2, { primary: () => cta });   // Enter = Send request when armed (★ #46 r3 MAJOR-1)
+    if (n === 2) pad._keysOn(() => state.step === 2, { primary: () => cta });   // Enter = send, when it is on
     else pad._keysOff();
   }
   function renderChip() {
@@ -23317,16 +22423,15 @@ function createWalletReceive({
     if (state.step !== 2 || state.sending) return false;
     showStep(1);
     syncCta();
-    // ★ #46 r3 NIT-4: the search (OS keyboard) only for a keyboard user / desktop;
-    // after a touch tap or the Android Back the heading takes focus instead.
+    // The search takes the focus only from a keyboard or on a desktop: on a phone the keyboard would open. Else the
+    // heading takes it.
     const si = step1.querySelector('.c-wallet-receive__ask input');
     const kb = modality === 'keyboard' || document.documentElement.hasAttribute('data-desktop');
     if (si && kb) si.focus();
     else { const hd = step1.querySelector('.c-wallet-receive__asklabel'); if (hd) { try { hd.focus(); } catch (e) { /* jsdom */ } } }
     return true;
   }
-  /* the host's Back: step 2 → step 1. After an all-clear handed to the host
-     (onRequestsSent) the screen is leaving — Back is the host's own close then. */
+  /* Back of the host: step 2 → step 1. After all went out the view closes, so Back is for the host. */
   el._stepBack = () => (state.done ? false : toStep1());
 
   function syncCta() {
@@ -23334,8 +22439,7 @@ function createWalletReceive({
     const amount = requestable(state.amount) ? canonicalAmount(state.amount) : '';
     const ready = !!amount && n > 0;
     if (hint) {
-      // Damir F5 2026-07-29 (contacts-shell precedent): the line STAYS and only
-      // changes what it says — hiding it collapses its box and jumps the list.
+      // The line stays and only changes its words: without it the list would jump.
       hint.textContent = n ? (strings.selectedCount || '{n} selected').split('{n}').join(String(n))
         : (strings.requestPickContacts || 'Pick at least one contact.');
     }
@@ -23357,7 +22461,7 @@ function createWalletReceive({
       : (strings.sendRequest || 'Send request'));
   }
 
-  /** W9: outcome line + the single SR announcement. tone 'ok' | 'error'. */
+  /** The result on screen and for a screen reader; tone 'ok' | 'error'. */
   function showResult(text, tone) {
     live.textContent = text || '';
     if (!result) return;
@@ -23366,13 +22470,11 @@ function createWalletReceive({
     result.hidden = !text;
   }
 
-  /* W9 — the ONE send path. Loops the per-contact legacy verb; never navigates on
-   * a partial failure (see docblock). #72④: `state.sending` latches for the loop so
-   * a double-tap (or a synthetic click) cannot re-enter it. */
+  /* The one way to send. It sends one after the other and does not leave the page when one failed. `state.sending`
+   * keeps a double tap out. */
   function sendRequests() {
-    if (state.sending) return;                             // #72④: a request is a message — no double fire
-    // Explicit guard, not just the disabled attribute: a programmatic/synthetic
-    // click must never get a request for "" (or for nobody) off this surface.
+    if (state.sending) return;                             // one run at a time
+    // Tested here too: a click made by code must not ask for nothing, or nobody.
     if (!requestable(state.amount)) return;
     const targets = selectedContacts();
     if (!targets.length) return;
@@ -23383,18 +22485,16 @@ function createWalletReceive({
     const failed = [];
     for (const c of targets) {
       let sent = true;
-      // One send per contact. A throw (or an explicit `false`) means THIS
-      // recipient did not go — the rest of the loop still runs.
+      // One that fails does not stop the others.
       try { sent = onSendRequest({ contact: c, amount }) !== false; }
       catch (e) { sent = false; }
       if (sent) state.selected.delete(c.address); else failed.push(c);
     }
     state.sending = false;
     const sentCount = targets.length - failed.length;
-    renderContacts(state.contactQuery);                    // repaint the ticks (the sent ones cleared)
+    renderContacts(state.contactQuery);                    // those that went lose their tick
     if (failed.length) {
-      // Stay put (step 2). The failures are still ticked, so the CTA now retries
-      // exactly the remainder — and the chip and the count say who that is.
+      // Stay here: the ones that failed are still ticked, and the button tries exactly them again.
       renderChip();
       showResult(sentCount
         ? (strings.requestSentPartly || 'Sent to {n}. The rest are still selected. Try again.')
@@ -23409,52 +22509,46 @@ function createWalletReceive({
         .split('{a}').join(groupAmountDisplay(amount)).split('{name}').join(contactDisplayName(targets[0]))
       : (strings.requestSentToMany || 'Request for {a} IXI sent to {n} contacts')
         .split('{a}').join(groupAmountDisplay(amount)).split('{n}').join(String(sentCount));
-    // All clear → the request is spent: clear the amount too, so a surface that
-    // stays mounted can never re-fire the same request against a stale number.
+    // All went out: the amount goes too, so that nothing can be sent twice.
     if (pad) pad._set('', { silent: true });
     state.amount = '';
     if (onRequestsSent) {
-      // "and we return to wallet screen" — the shell confirms (toast) and closes the
-      // takeover; this surface is leaving, so its Back is the host's close now.
+      // the page shows a message and closes this view, so Back is for the host now
       state.done = true;
       sync();
       showResult(text, 'ok');
       onRequestsSent({ amount, contacts: targets, text });
       return;
     }
-    // standalone mount: the inline line IS the confirmation; back to a fresh step 1
+    // without that callback the line here is the answer, and step 1 starts anew
     showStep(1);
     sync();
     showResult(text, 'ok');
   }
 
   function renderContacts(q) {
-    if (!rows) return;                                   // contact strip omitted (no onSendRequest)
+    if (!rows) return;                                   // no onSendRequest, no contacts
     state.contactQuery = q || '';
     const needle = state.contactQuery.trim().toLocaleLowerCase();
     rows.textContent = '';
     const list = contacts.filter((c) => !needle
       || realNick(c.name, c.address).toLocaleLowerCase().includes(needle)
       || (c.address || '').toLocaleLowerCase().includes(needle));
-    // Damir F5 2026-07-29: the cap is purely a DOM-size guard for very large rosters —
-    // high enough that scrolling reaches everyone in practice, with the "keep typing"
-    // note below still covering the tail.
+    // Only 50 rows at once, for a very long list; a line below says to type more.
     const cap = 50;
     for (const c of list.slice(0, cap)) {
-      /* ★ W-j: the shared c-contact-row in its W9 CHECKBOX form — role=checkbox +
-         aria-checked + the trailing circle (contacts-shell pickerRow grammar). */
+      /* The shared row as a checkbox. */
       const b = createContactRow({
         contact: c, strings, select: 'checkbox', checked: state.selected.has(c.address),
         className: 'c-wallet-receive__contact',
       });
-      if (b.disabled) { rows.append(b); continue; }        // loop r1 m4/m10: blocked rows never tick
+      if (b.disabled) { rows.append(b); continue; }        // a row that is off cannot be ticked
       b.addEventListener('click', () => {
-        // A tick is not a send — no gate here, and no latch. Patched in place so the
-        // tapped row keeps keyboard focus (contacts-shell rule).
+        // A tick sends nothing. It changes in place, so the row keeps the focus.
         const on = !state.selected.has(c.address);
         if (on) state.selected.add(c.address); else state.selected.delete(c.address);
         setContactRowChecked(b, on);
-        if (result && !result.hidden) showResult('', 'ok');   // a new pick retires a stale outcome line
+        if (result && !result.hidden) showResult('', 'ok');   // another tick: the old result goes
         syncCta();
       });
       rows.append(b);
@@ -23474,10 +22568,10 @@ function createWalletReceive({
       none.textContent = (strings.noContactMatchRequest || 'No one in this list matches “{q}”.').split('{q}').join(q);
       rows.append(none);
     }
-    syncCta();                                             // freshly built rows inherit the current rule/count line
+    syncCta();                                             // the line above the list is right again
   }
 
-  /* ★ #1263: the read-only fiat line — only with a price C# gave (none today). */
+  /* The fiat line, only with a price from C#. */
   const priceU = (() => {
     const t = String(fiatPrice == null ? '' : fiatPrice).trim();
     if (!/^\d+(\.\d+)?$/.test(t)) return null;
@@ -23493,7 +22587,7 @@ function createWalletReceive({
     }
     syncCta();
   }
-  el._setAmount = (v) => { if (pad) pad._set(v); };      // setRequestAmount's seam
+  el._setAmount = (v) => { if (pad) pad._set(v); };      // for setRequestAmount
 
   showStep(1);
   sync();
@@ -23503,7 +22597,7 @@ function createWalletReceive({
 
 /* ————————————————————————— the address sheet ————————————————————————— */
 
-let addrSheetLive = null;   // one address sheet at a time
+let addrSheetLive = null;   // one at a time
 
 /**
  * The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
@@ -23518,7 +22612,7 @@ let addrSheetLive = null;   // one address sheet at a time
 function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
   const full = String(address);
   if (!full.trim()) return null;
-  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;   // its screen went away with it
+  if (addrSheetLive && !addrSheetLive.isConnected) addrSheetLive = null;   // it went together with its page
   if (addrSheetLive) return addrSheetLive;
 
   const peer = subject === 'peer';
@@ -23588,12 +22682,12 @@ function openAddressSheet({ address = '', strings = getStrings(), host, onShare,
   let copyTimer = null;
   copy.addEventListener('click', () => copyText(full).then((copied) => {
     clearTimeout(copyTimer);
-    if (!copied) {   // the whole address is on the screen then, and the line says what to do
+    if (!copied) {   // the whole address is on screen then, and the line says what to do
       showCopy('copy', copyIdle);
       setWhole(true);
       line.textContent = status.textContent = strings.copyFailed || 'Couldn’t copy. Select the address text instead';
       line.dataset.state = 'fail';
-      if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });   // on a small phone it is under the buttons
+      if (line.scrollIntoView) line.scrollIntoView({ block: 'nearest' });   // on a small phone it stands under the buttons
       return;
     }
     line.textContent = lineText;
@@ -23612,24 +22706,21 @@ function openAddressSheet({ address = '', strings = getStrings(), host, onShare,
   return addrSheetLive;
 }
 
-/** The screen that opened the address sheet closes it on its way out. Safe when none is open. */
+/** The page that opened the address sheet closes it when it goes. Without one, nothing happens. */
 function closeAddressSheet() {
   const live = addrSheetLive;
   addrSheetLive = null;
-  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* already closing */ } }
+  if (live && live.isConnected) { try { closeSheet(live); } catch (e) { /* it closes already */ } }
 }
 
-/** Free fn (#44): set the request amount programmatically (tests / bridge deep-link).
- *  Numbers are expanded to plain decimal first — String(1e-7) is '1e-7', which the
- *  shared sanitizer would strip into '17': a silent magnitude change (audit C1).
- *  ★ #1263: it lands on the keypad (step 2 shows it; step 1 keeps it for later). */
+/** Sets the amount from outside. A Number is written out first: String(1e-7) is '1e-7', and the signs taken out would
+ * make 17 of it. */
 function setRequestAmount(el, amount) {
   if (!el || typeof el._setAmount !== 'function') return el;
   const plain = typeof amount === 'number'
     ? amount.toFixed(8).replace(/\.?0+$/, '')              // 1e-7 → '0.0000001', 17 → '17'
     : String(amount == null ? '' : amount);
-  // ★ #1263: the KEYPAD takes it — its state is the canonical '.'-decimal string, so
-  // there is no display form to round-trip and no locale to misread.
+  // It goes to the keypad, which holds the plain form with a '.'.
   el._setAmount(plain);
   return el;
 }
@@ -27255,129 +26346,47 @@ function createAddContactSheet({
 }
 
 /* ---- src/bridge/contacts-page.js ---- */
-/**
- * contacts-page.js — the Contacts DIRECTORY / picker takeover, wired to the
- * frozen HomePage bridge (bridge-audit-A.md §5 HomePage + §3 ContactNewPage).
- *
- * Clean boundary (DECISIONS #167): the home shell owns the roster model (fed by
- * clearContacts/addContact/noContacts) and hands this module a bridge + a roster
- * accessor. This builds the full-viewport contacts takeover — createContactsPicker
- * — and translates its callbacks into EXISTING ixian: verbs. Nothing about
- * home.html's internals leaks in beyond { host, bridge, strings, getRoster,
- * onClose }, so a later standalone Contacts shell mounts the same call unchanged.
- *
- * Bridge mapping (HomePage):
- *   Add contact   → ixian:newcontact        (push ContactNewPage; audit :248/:529)
- *   Create group  → IN-SHELL (#265, Damir ⑤): the picker flips to multi-select
- *                   (confirm = the TOPBAR action) → createGroupSetup (name / photo /
- *                   blind) → `ixian:creategroup:<blind><name>:|addr|addr…` + the
- *                   photo pick via `ixian:groupavatar`. Both are NEW HomePage verbs
- *                   (#265, small C#) feeding the SAME HandlePickSucceeded core the
- *                   legacy picker used — so the redesign NEVER drops a shell over
- *                   wallet_recipient.html (the page shared with the MONEY recipient
- *                   picker, #232/#256). The legacy multi-picker is no longer used
- *                   for groups; `ixian:newchat` stays available but unwired here.
- *   Open chat     → ixian:chat:<address>     (start; audit :259)
- *   View contact  → ixian:details:<address>  (directory; audit :260 → ContactDetails)
- *   Launch app    → ixian:startappwith:<appId>:|<addr>   (purpose 'app')
- *
- * purpose 'start'  (FAB): Add contact + Create group actions; tap = open chat.
- * purpose 'directory' (topbar Contacts): Add contact only; tap = contact details.
- * purpose 'app' + appId (mini-app launch target): the picker opens straight into
- *   the SAME select grammar group creation uses, but SINGLE-select (exactly one
- *   target, groups allowed), and the topbar ✓ emits
- *   `ixian:startappwith:<appId>:|<addr>`.
- *
- *   Why a NEW verb and not the shipped `ixian:startAppMulti:<appId>`: that verb
- *   carries NO target — HomePage.onStartAppMulti (HomePage.xaml.cs:2775) answers it
- *   by pushing the LEGACY WalletRecipientPage(false, false) and picking the target
- *   natively, which is exactly the screen Damir is complaining about. Its handler is
- *   also matched with StartsWith("ixian:startAppMulti") but sliced at
- *   "ixian:startAppMulti:".Length, so appending a target to it would land the whole
- *   "<appId>:<address>" tail in appId. The payload grammar mirrors
- *   `ixian:creategroup:` (HomePage.xaml.cs:447) 1:1 minus the blind+name prefix, and
- *   feeds the SAME HandlePickAppMultiUserSucceeded core (HomePage.xaml.cs:2789):
- *   onJoinApp + StreamProcessor.sendAppRequest for the target. That core consumes
- *   addresses.First() only — ONE target — which is also all MiniAppPage supports
- *   today (its session id is sha3(appId) and it relays to a single peer), so the
- *   payload carries exactly one address: a byte-for-byte behaviour match with the
- *   legacy page, with the redesigned picker in front of it. The list grammar is
- *   kept so a future multi-user MiniAppPage needs no new verb.
- *
- * Takeover, not a page nav: the overlay is a fixed inset:0 panel (z below sheets)
- * mounted OVER the home shell and closed via its OWN back button — it NEVER emits
- * a navigation verb for back (the .chat-info-takeover pattern from chat.html).
- * Open chat AND create group close the takeover (C# opens the conversation over
- * home; leaving the setup panel mounted underneath let a user back out onto a
- * re-armed Create → duplicate group, Opus review of #265). Add contact AND view contact (directory) leave it open
- * UNDERNEATH the pushed C# page: back-from-ContactNewPage lands on the picker, and
- * back-from-ContactDetails lands on the DIRECTORY — not the chats list. Closing the
- * directory overlay before ixian:details would drop the user on tab1 on pop (the
- * bug this fixes). A successful add-request has C# chain pickSucceeded → the
- * conversation over the top.
- */
-// ⚠ build-demo-bundle strips imports with a SINGLE-LINE regex (/^import .*$/gm)
-// and has no alias support — so every import here must be ONE line with plain
-// names (a multi-line import leaves its tail behind; an `x as y` alias survives
-// into the bundle → "Unexpected identifier 'as'"). Both fail the syntax gate.
+/** Contacts over the home page: the picker with its callbacks as commands for C#. The home page gives { host, bridge,
+ * strings, getRoster, onClose }; nothing else of it is known here.
+ * Open a chat → ixian:chat:<address> · details → ixian:details:<address> · make a group, in this page →
+ * ixian:creategroup:<1|0 for blind><name>:|address|address… and ixian:groupavatar for the photo · mini app →
+ * ixian:startappwith:<appId>:|<address>, with one address, because C# starts a session with one friend or group.
+ * It is a layer over the page, not a page of its own: Back never sends a command. To open a chat or make a group
+ * closes it. Contact details and the page for a new contact leave it open below, so the user comes back to it. */
+// The bundler (build-demo-bundle) takes an import out by its one line and knows no `as`: each import here must stand on
+// ONE line with plain names, or the build stops.
 
 
 
 
 
 
-// local handle so the returned controller can expose its own `setGroupAvatar`
-// method without shadowing the component fn it delegates to.
+// so that the object that is returned can have a method of the same name
 const paintGroupAvatar = setGroupAvatar;
 
 function mountContacts({
   host = document.body, bridge, strings, purpose = 'start', appId = '', getRoster, onClose, onExitSettled,
-  /* #836: a GETTER, not a value. The window can be resized (or the divider dragged)
-     while this takeover is open, so the pane state is read at the moment Add contact is
-     tapped rather than snapshotted at mount. Absent → the #827 in-shell takeover, which
-     is the behaviour every host had before this option existed. */
+  /* A function, not a value: the window can change its size while this is open. true = there is a second column, and
+   * C# opens the page for a new contact in it. Without it the form opens here. */
   paneAvailable,
-  /* ★ #1080 F1 (#1077 option a, Damir's pick): the Account → Contacts hand-off mounts the
-     takeover with NO entry slide. The L14 handshake sends `ixian:coverpainted` two frames
-     after this mount and HomePage then pops the Account page; with the 300 ms slide the
-     cover was still mostly off-screen at that moment, so the release uncovered the chats
-     list under it for ~0.2 s (Damir's video, frame by frame). On that path the Account page
-     IS the visual cover — the swap is one frame, Account → Contacts. Every other opener
-     (FAB, topbar Contacts, app picker) keeps the slide. */
+  /* From the Account page: no slide. C# takes that page away two frames after this one is on screen, and in a slide
+   * the chats list would be seen for a moment. */
   enterInstant = false,
-  /* ★★ B7 (office walk #1084, Mac: "back from Contacts flashes the previous screen"). A Back that
-     hands off to a NATIVE page (the Account hop: onClose sends `ixian:settings`) must not slide this
-     takeover off before that page is on glass — on desktop Account is never parked (#315 is narrow-
-     only), so it boots cold and the tab under the takeover (Wallet) showed for the whole gap.
-     `holdBackExit(release)`: this takeover STAYS until the host calls release() (the host's C#
-     "Account shown" signal, with its own backstop); release() then removes it at once, because the
-     native page already covers it. Absent → the Session H slide, as before. */
+  /* Back to a page of C#: holdBackExit(release) keeps this layer until that page is on screen, and release() then
+   * takes it away. Without it the page below would be seen in between. Without holdBackExit it slides away. */
   holdBackExit = null,
-  /* ★ #1093 (Damir, Android recording: FAB → pick a contact showed the chats list for ~2 frames before
-     the conversation). Opening a chat from the 'start' picker removed this takeover AT ONCE while the
-     conversation was still loading natively, so the list under it was on glass in between.
-     `holdChatExit(release)`: the same hold as holdBackExit, for the chat open — the takeover STAYS until
-     the host's C# "chat shown" signal (onChatShown, with its own backstop). Absent → removed at once. */
+  /* The same for a chat that is opened from here: it stays until C# says that the chat is on screen. */
   holdChatExit = null,
 } = {}) {
-  /* ★ #589 (Damir F5 2026-08-26): "a mini app that opens the contacts picker leaves
-     a pressed-row rectangle over the new screen." A takeover COVERS the list, it does
-     not hide the document — so neither `pagehide` nor `visibilitychange` fires, the
-     pressed row stays connected, and its fill/fade timers keep running underneath
-     this screen. Clearing here, in the screen being opened, covers every host that
-     opens the picker — including a host written later. See pressable.js. */
+  /* This layer covers the list and does not hide the page, so no event ends a press below: it is ended here. */
   clearPressFeedback();
 
   const overlay = document.createElement('div');
   overlay.className = 'contacts-takeover';
 
   let closed = false;
-  /* ★ C4 (#547): onClose carries the REASON — 'back' when the user pressed the
-     takeover's own Back (the return-to-Account hop keys on it), anything else when
-     the shell closed it programmatically (a tab tap, an app launch, a chat open). */
-  /* ★ #863: the add-contact chooser sheet sits on the SHARED stack (host), above this
-     takeover — so a programmatic close of the takeover must take it down too, or a tab
-     tap under an open chooser leaves a sheet over nothing. Declared here, above close(). */
+  /* onClose gets the reason: 'back' = the user went back, anything else = the page closed it. */
+  /* The sheet "Add contact" stands on the page and not in this layer, so closing the layer must close it too. */
   let addSheet = null;
   const closeAddSheet = (opts) => { if (addSheet) { const s = addSheet; addSheet = null; closeSheet(s, opts); } };
 
@@ -27385,23 +26394,15 @@ function mountContacts({
     if (closed) return;
     closed = true;
     closeAddSheet();
-    /* ★ Session H (walk row 31): the user's OWN Back — arrow, hardware back, the edge
-       swipe, all of which arrive here as 'back' — slides the takeover off the list it
-       covered (the native pop grammar, #707). A programmatic close ('auto': a tab tap,
-       an app launch, a chat open) removes it at once, because the thing replacing it
-       brings its own transition and a second one underneath would only fight it.
-       The shell's state changes (onClose: handle nulled, C# told) run NOW, not after
-       the slide — only the pixels linger, and the `closed` latch is the second-exit guard. */
+    /* Back slides the layer away. Closed by the page it goes at once, because what comes next has a motion of its
+     * own. onClose runs now and not after the slide; `closed` keeps it from running twice. */
     const settled = () => { if (onExitSettled) { try { onExitSettled(); } catch (e) {} } };
-    const hold = reason === 'back' ? holdBackExit : (reason === 'chat' ? holdChatExit : null);   // ★ #1093
+    const hold = reason === 'back' ? holdBackExit : (reason === 'chat' ? holdChatExit : null);
     if (typeof hold === 'function') {
       let released = false;
       const release = () => { if (released) return; released = true; overlay.remove(); settled(); };
-      /* #46 r1 + r2 M1: a held cover takes no taps and no focus — but the COVER itself must stay hit-testable: an
-         inert node is hit-tested as if it had pointer-events:none, so an inert cover passed clicks to the hidden page
-         under it. Its CHILDREN go inert (out of the tab order and the a11y tree); the cover's own box absorbs the
-         click, and it takes the focus itself (r3 n1) so the focus does not stay on a control of the hidden shell
-         (Shift+Tab can still leave it — the hold lasts ≤ 900 ms for Account, ≤ 1500 ms for a chat open (#1093), and the native page covers the WebView). */
+      /* A layer that is held takes no tap and no focus, but it must still catch the clicks: an inert element lets
+       * them through to the page below. So its CHILDREN are inert, and the layer itself takes the focus. */
       for (const c of overlay.children) c.inert = true;
       overlay.tabIndex = -1;
       try { overlay.focus({ preventScroll: true }); } catch (e) {}
@@ -27411,72 +26412,56 @@ function mountContacts({
     if (onClose) onClose(reason === 'back' ? 'back' : 'auto');
   };
 
-  /* #265 ⑤ — step 2: group setup (name / photo / blind) over the picker. The
-   * avatar pick round-trips through C# (ixian:groupavatar → native picker →
-   * loadGroupAvatar push, resolved by the shell's pending ctrl). Create emits
-   * ixian:creategroup:… — C# builds the group and opens the conversation, which
-   * tears this takeover down anyway; we close on the C# ack path via done(). */
-  let groupCtrl = null;         // pending avatar-pick ctrl (one at a time)
+  /* The second step for a group: name, photo, blind. The photo goes through C# (ixian:groupavatar →
+   * loadGroupAvatar). */
+  let groupCtrl = null;         // waits for the photo; one at a time
   let groupPanel = null;
   const openGroupSetup = (members) => {
-    // Opus MAJOR-6: a group needs ≥2 members — C# rejects a 1-member payload and
-    // only LOGS, so Create would silently do nothing forever. Guard at the gate.
+    // C# refuses a group with fewer, and only logs it
     if (!members || members.length < 2) return;
-    bridge.send('ixian:groupreset');          // MAJOR-3: drop any abandoned temp photo
+    bridge.send('ixian:groupreset');          // C# drops a photo of a group that was not made
     groupPanel = createGroupSetup({
       members,
       strings,
-      onBack: () => {                         // back to the multi-select, selection intact
+      onBack: () => {                         // back to the picker; what was picked stays
         groupPanel.remove();
         groupPanel = null;
-        if (groupCtrl) { groupCtrl.fail(); groupCtrl = null; }   // release a pending pick
+        if (groupCtrl) { groupCtrl.fail(); groupCtrl = null; }   // a photo that still waits
         picker.hidden = false;
       },
       onPickAvatar: (ctrl) => { groupCtrl = ctrl; bridge.send('ixian:groupavatar'); },
       onCreate: ({ name, blind, addresses }, ctrl) => {
         if (addresses.length < 2) { ctrl.fail(strings.groupNeedsTwo || 'Select at least 2 people to create a group.'); return; }
-        // grammar mirrors the legacy ixian:select payload 1:1 (HomePage parses it)
+        // C# reads it in HomePage
         bridge.send('ixian:creategroup:' + (blind ? '1' : '0') + encodeURIComponent(name) + ':|' + addresses.join('|'));
         ctrl.done();
-        // Opus MAJOR-5: close the takeover — C# opens the new conversation over the
-        // home shell; leaving the setup panel mounted underneath let a user back out
-        // of the chat onto a re-armed Create button (duplicate group).
+        // Close: C# opens the chat of the group over this page, and a setup that stays below could make the same group
+        // again.
         close();
       },
     });
-    picker.hidden = true;                     // keep it mounted: back restores the selection
+    picker.hidden = true;                     // it stays, with what was picked
     overlay.append(groupPanel);
     coverPage(groupPanel);
   };
 
-  /* purpose 'app' — confirm the multi-user launch targets. Close FIRST, then send:
-   * C# pushes the MiniAppPage over the home shell (onJoinApp), and leaving this
-   * takeover mounted underneath would let a user back out of the app onto a
-   * re-armed ✓ → a duplicate session (the same MAJOR-5 hazard as group create). */
+  /* The target of a mini app. Close first, then send: a picker that stays below could start the app a second time. */
   const startAppWith = (selected) => {
-    // ONE target — the picker is single-select on this path and C# opens a single
-    // session against a single friend/group; slice() is the belt-and-braces.
+    // One target: C# starts one session.
     const addresses = (selected || []).map((c) => c && c.address).filter(Boolean).slice(0, 1);
-    // no appId = a mis-wired mount; no target = C# would only log and drop it.
+    // without an app or a target C# would only log it
     if (!appId || addresses.length < 1) return;
     close();
     bridge.send('ixian:startappwith:' + appId + ':|' + addresses.join('|'));
   };
 
-  /* ★★ Session T — ADD CONTACT IN THIS WEBVIEW (Damir, twice: "it still stutters").
-   * `ixian:newcontact` pushed ContactNewPage, which boots its own WebView — the cold
-   * Chromium boot #803 measured at 130–230 ms on the main thread. This takeover is
-   * already open, so the add screen mounts over the picker exactly the way group setup
-   * does above: hide the picker (keep it MOUNTED so back restores it untouched), append
-   * the panel, and drop it on the way out.
-   * ⚠ The page is NOT deleted and its verbs are unchanged — `processQRResult` still
-   * constructs it, and so does the mini-app pick path. Only this entry point moved.
-   * ★ The verbs are the SAME ones contact_new.html sends, answered by HomePage against
-   * ContactNewPage's own core, so the two screens cannot disagree. */
+  /* Add a contact, in this page: a page of C# would need a WebView of its own, which takes long to start. The form
+   * lies over the picker, which stays as it is. C# answers the same commands in HomePage as in ContactNewPage, and
+   * that page still exists for a scan and for a desktop with two columns. */
   let addPanel = null;
-  let addValidCtrl = null;     // the in-flight live-validation ctrl (checkAddress)
-  let addValidFor = '';        // ★ CO4: the address that ctrl asked about
-  let addSendCtrl = null;      // the in-flight send ctrl (request)
+  let addValidCtrl = null;     // waits for the answer about an address
+  let addValidFor = '';        // the address that it asked for
+  let addSendCtrl = null;      // waits for the answer to a request
 
   const closeAddContact = () => {
     if (addSendCtrl) { try { addSendCtrl.fail(); } catch (e) {} addSendCtrl = null; }
@@ -27485,37 +26470,24 @@ function mountContacts({
     picker.hidden = false;
   };
 
-  /* ★★ #863 — THE CHOOSER COMES FIRST (Figma 11751:1401; Damir: "add the Add contact
-   * sheet rather than screen, since UX is not good in screen"). Add contact no longer
-   * lands on the whole form: a c-sheet asks WHICH way in, and the form above mounts on
-   * the answer. Scan mounts the form AND opens the scanner, so the address the scanner
-   * hands back (addScanResult → setAddContactAddress) has a field to land in and the
-   * user reviews it before Send — the same round trip the form's own scan button already
-   * made, minus the tap that reached it. Enter mounts the form with the field focused.
-   * ⚠ The desktop fork above is untouched: with a detail pane on screen the form lands
-   * in the other column, and a chooser over THIS column would answer the wrong question.
-   * ⚠ The sheet is on the shared overlay stack, so the iOS back signal and Esc close it
-   * first (dismissTopOverlay, #706) — nothing here has to know. */
+  /* First a sheet asks HOW to add: scan or type. Scan opens the form and the scanner, so the result has a field to
+   * land in and the user sees it before he sends. Type opens the form with the focus in the field. With a second
+   * column there is no sheet, see openAddContact. */
   const mountAddContact = () => {
     if (addPanel) return addPanel;
     addPanel = createAddContact({
       strings,
       onBack: closeAddContact,
-      // live validity — HomePage answers with onValidAddress / onKnownAddress.
+      // C# answers with onValidAddress or onKnownAddress
       onCheckAddress: (addr, ctrl) => { addValidCtrl = ctrl; addValidFor = addr; bridge.send('ixian:checkAddress:' + addr); },
-      /* ★ NO 6-SECOND GUESS. The standalone page has to arm one, because a rejection
-       * there is a native alert with no push back and the button would latch in loading
-       * for ever. HomePage answers this host with `onRequestResult`, so the ctrl is
-       * resolved by the actual verdict. */
+      /* C# answers each request here (onRequestResult), so no time limit is needed. */
       onSendRequest: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },
-      // "Add again" (only when C# offered it): the SAME verb and the same answer as Send; "" = a quiet un-latch.
+      // "Add again": the same command and the same answer; an empty text only frees the button
       onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },
       onScan: () => bridge.send('ixian:contactscan'),
-      /* "View contact" (#435(b)): close this panel and the takeover, then let HomePage
-       * open the contact's own page — the shell has no business rendering it. */
+      /* Close the form and this layer; C# opens the details. */
       onViewContact: (addr) => { if (addr) { closeAddContact(); close(); bridge.send('ixian:details:' + addr); } },
-      /* ★ #1360: the known row's avatar — the photo the roster this takeover already holds carries for that
-       * address (read at answer time, so a re-flushed roster is the one asked), else null → the placeholder. */
+      /* The photo from the contacts that the page holds, read at the answer; null = the placeholder. */
       avatarFor: (addr) => {
         const roster = getRoster ? getRoster() : [];
         const hit = (roster || []).find((c) => c && c.address === addr);
@@ -27529,31 +26501,25 @@ function mountContacts({
   };
 
   const openAddContact = () => {
-    /* ★★ #836 / AND-41 — THE FORK (see home.html openAppsAdd for the full reasoning).
-       A detail pane on screen means the C# page push is the right answer: it is the #256
-       M7 routing that opens ContactNewPage BESIDE this picker, which is what Damir lost
-       when #827 removed the push. The picker deliberately stays open and nothing closes —
-       that is exactly the pre-#827 behaviour (`onAddContact: () => bridge.send(...)`),
-       because the form lands in a different column, not over this one. */
+    /* With a second column C# opens the form beside this list, which stays open. */
     if (paneAvailable && paneAvailable()) { bridge.send('ixian:newcontact'); return; }
     if (addPanel) return;
-    /* re-entrancy is read off the overlay STACK, not off the handle: onDismiss only fires
-       after the exit transition, so a handle-only guard would make Add contact dead for
-       the 200–400 ms a dismissed sheet is still sliding out (harness (e) caught it) */
+    /* Asked of the overlays and not of the variable: a sheet that slides out is still in the variable and would
+     * block the next tap. */
     if (addSheet && isOverlayOpen(addSheet)) return;
     const sheet = createAddContactSheet({
       strings, host,
       onScan: () => { closeAddSheet(); mountAddContact(); bridge.send('ixian:contactscan'); },
       onEnter: () => {
-        /* ★ S19 F2 (#1371, Android): the sheet goes INSTANTLY (no exit slide) — it is bottom:0, and the keyboard the
-           focus below raises shrinks the viewport mid-slide, so a sliding sheet jumped up. Scan keeps today's close. */
+        /* The sheet goes without a slide: the keyboard makes the window smaller, and a sheet that slides at its foot
+         * would jump up. */
         closeAddSheet({ instant: true });
         const panel = mountAddContact();
-        // inside the tap that chose it, so the soft keyboard is allowed to come up with the field
+        // inside the tap, or the system does not open the keyboard
         const input = panel.querySelector('.c-contacts-add__input');
         if (input) { try { input.focus({ preventScroll: true }); } catch (e) {} }
       },
-      onDismiss: () => { if (addSheet === sheet) addSheet = null; },   // an older chooser's removal must not clear the newer handle
+      onDismiss: () => { if (addSheet === sheet) addSheet = null; },   // an older sheet must not clear the newer one
     });
     addSheet = sheet;
     openSheet(sheet);
@@ -27563,49 +26529,41 @@ function mountContacts({
     contacts: getRoster ? getRoster() : [],
     purpose,
     strings,
-    onBack: () => close('back'),           // close the takeover — never an ixian: nav verb (C4: the user's own Back)
-    // Add contact → ContactNewPage. Leave the takeover OPEN underneath (see docblock).
-    onAddContact: openAddContact,     // ★ Session T: in-shell, no page push (was ixian:newcontact)
-    // Create group → IN-SHELL multi-select (the picker flips itself; the topbar
-    // action confirms) → onNext → the group setup panel above (#265).
+    onBack: () => close('back'),           // the user's own Back; no command
+    onAddContact: openAddContact,
+    // The picker goes into select mode by itself, then onNext.
     onCreateGroup: () => {},
     onNext: (selected) => {
       if (purpose === 'app') { startAppWith(selected); return; }
       openGroupSetup(selected);
     },
-    // start: tap opens the 1:1 conversation.
-    onOpenChat: (c) => { if (c && c.address) { close('chat'); bridge.send('ixian:chat:' + c.address); } },   // ★ #1093: held until the chat is shown (holdChatExit)
-    // directory: tap opens contact details (accepted → chat-info; pending → minimal).
-    // Do NOT close first — leave the directory overlay mounted UNDER the pushed
-    // ContactDetails page so back (C# pop → home) returns to the DIRECTORY, not the
-    // chats list. (home.js openContacts closes any prior overlay before a new open,
-    // so returning + tapping another contact can't double-stack the takeover.)
+    // opens the chat
+    onOpenChat: (c) => { if (c && c.address) { close('chat'); bridge.send('ixian:chat:' + c.address); } },   // held until the chat is on screen
+    // Opens the details and leaves this list open below, so that Back comes back to it.
     onViewContact: (c) => { if (c && c.address) bridge.send('ixian:details:' + c.address); },
   });
   overlay.append(picker);
   host.append(overlay);
-  if (!enterInstant) slideSubscreenIn(host, overlay, null, { positioned: false, append: false });   // ★ Session H: slides in over the list (instant on desktop / reduced motion — the stylesheet decides)
+  if (!enterInstant) slideSubscreenIn(host, overlay, null, { positioned: false, append: false });   // the stylesheet decides whether it slides
   coverPage(overlay);
 
   return {
     el: overlay,
     close,
-    /** Refresh the roster while the takeover is open (bridge clearContacts/addContact re-flush). */
+    /** The contacts came again from C#. */
     setContacts(contacts) { setPickerContacts(picker, contacts); },
-    /** C# loadGroupAvatar push (#265): resolve the pending avatar-pick ctrl. */
+    /** loadGroupAvatar: the photo for the group is there. */
     setGroupAvatar(src) {
       if (groupPanel && src) paintGroupAvatar(groupPanel, src);
       if (groupCtrl) { groupCtrl.done(src); groupCtrl = null; }
     },
-    /** Reset to browse mode (defensive; used if a flow is abandoned). */
+    /** Back to the plain list. */
     resetMode() { setPickerMode(picker, 'browse'); },
 
-    /* ★ Session T — the add-contact screen's four C# answers, forwarded by the host
-     * shell. Each is a no-op when the panel is not open, so a late push after the user
-     * backed out cannot throw or resurrect anything. */
-    /* ★ CO4 (Session AD): C# echoes the address it validated. Resolve ONLY the ctrl
-       that asked about it — a slow answer for A must not show ✓ on B. An old exe
-       sends no argument; that form resolves the current ctrl as before. */
+    /* The answers of C# for the form. Without an open form they do nothing, so an answer that comes late does no
+     * harm. */
+    /* C# sends the address back that it looked at: an answer for another one does not count. An older app sends
+     * none, which counts for now. */
     addValidAddress(checked) {
       if (!addValidCtrl) return;
       if (checked != null && String(checked) !== '' && String(checked) !== addValidFor) return;
@@ -27614,12 +26572,11 @@ function mountContacts({
     },
     addKnownAddress(kind, address, nick, checked, offer) {
       if (!addPanel) return;
-      // 'contact' and 'self' are NOT failures — they never resolve the ✓ ctrl (#435(b));
-      // the panel itself is the answer. Drop the ctrl so a later stale reply can't.
+      // 'contact' and 'self' are answers and no failure: the form shows them, and the question is over.
       addValidCtrl = null;
       setAddContactKnown(addPanel, kind, address, nick, checked, offer);
     },
-    /** → true when the request went out for the user who still waits here (the host then shows the Chats list). */
+    /** True when the request of a user who still waits here went out: the page then shows the chats list. */
     addRequestResult(ok, message) {
       if (!addSendCtrl) return false;
       const ctrl = addSendCtrl;
@@ -35253,70 +34210,31 @@ function installExecuteUiCommand(win) {
 }
 
 /* ---- src/bridge/scan-page.js ---- */
-/**
- * scan-page.js — real-bridge adapter for the Scan shell (Phase 3 item 2;
- * FIRST C# repoint target, Damir 2026-07-06). Mirrors legacy scan.html
- * (bridge-audit-B.md §5): decode happens IN the WebView (html5-qrcode,
- * vendored at Resources/Raw/html/js/html5-qrcode.min.js), success emits
- * `ixian:qrresult:<text>` (C# allowScanning one-shot → pops the page → raises
- * scanSucceeded to the parent), cancel emits `ixian:back` (pop + GC.Collect).
- *
- * mountScanPage({ host, bridge, strings, camera })
- *   host    — mount target (default document.body)
- *   bridge  — createNativeBridge() instance (injectable for tests/demos)
- *   strings — SL dictionary (default window.SL — ARCHITECTURE §7)
- *   camera  — provider { start(feedEl, onText, ctrl), stop(), setTorch? } —
- *             default wraps the vendored Html5Qrcode global; null/absent
- *             library → permission CTA lands on 'denied' with honest copy
- *             (integration gap is visible, never silent — spec §4).
- * Returns { el, bridge } (tests introspect both).
- */
+/** The scan page: the scan view (scan-shell.js) with the camera and C#. The code is read HERE, by html5-qrcode
+ * (Resources/Raw/html/js). A result goes out as ixian:qrresult:<text>, and C# closes the page; Cancel sends
+ * ixian:back.
+ * mountScanPage({ host, bridge, strings, camera }) → { el, bridge }. camera = { start(feedEl, onText, ctrl), stop(),
+ * setTorch? }; without one, or without the library, the page says that the camera is not there. */
 
 
 
-/* #305: remember that the camera was granted once, so the shell's consent card
- * doesn't gate EVERY visit (Damir F5: "allow camera doesn't persist"). A boolean
- * only — no addresses, no content (the #254 storage rule); the OS permission is
- * still the real authority (our C# WKUIDelegate mirrors AVFoundation, which only
- * shows its sheet once). Cleared whenever a start fails, so a user who revokes
- * camera access in Settings falls back to the honest prompt/denied cards. */
+/* Remembers that the camera was allowed once, so that the card with the question does not come back at each visit.
+ * Only a yes, nothing else; the system decides in the end. It goes at each failed start, so a user who took the
+ * permission away sees the card again. */
 const SCAN_GRANT_KEY = 'spixi.scan.granted';
 
-/* ————————————————————————————————————————————————————————————————————————————
- * D1 (#307) — ASPECT-LOCKED FEED: why the r4 full-bleed feed decoded NOTHING.
- * Verified in the vendored min.js BEFORE touching layout (#215 gate; #306 order).
- *
- * With no qrbox, html5-qrcode latches qrRegion = {0,0,clientW,clientH} from the
- * feed box at the video's FIRST 'playing' event (setupUi), then every frame maps
- * it through PER-AXIS ratios videoWidth/clientWidth and videoHeight/clientHeight
- * and draws into a clientW×clientH canvas (foreverScan). The sampled frame is
- * therefore undistorted ⇔ the feed box has the stream's intrinsic aspect:
- *   · r4 full-bleed 393×737 over the 480×640 stream → every frame stretched
- *     1.41× taller than wide → finder squares became rectangles → ZERO decode.
- *   · r3's accidental 262×349 (0.751 vs the stream's 0.750) was uniform → it
- *     scanned. Both device measurements fit; only layout changed between them.
- * (An explicit qrbox would NOT have fixed this: getShadedRegionBounds returns
- * CLIENT coords and foreverScan applies the same per-axis ratios, so the sample
- * distorts identically under a full-bleed feed — and stops matching the visible
- * cutout. The handoff's fallback (b) is unsound alone; (a) is the fix.)
- *
- * So the feed box is SIZED to the stream aspect: contain-fit, centered in the
- * camera bed, the bed's dark ground as letterbox — the classic scanner look,
- * and exactly the geometry the library assumes. Ordering guarantee: the default
- * box (3:4 mobile / 4:3 desktop picks) is applied BEFORE start(), and the real
- * aspect lands on 'loadedmetadata', which ALWAYS precedes the 'playing' event
- * where the library measures. A late correction (exotic race) keeps decode
- * sound — per-frame ratios stay uniform whenever box aspect == stream aspect —
- * at worst the sampled region anchors top-left of the resized box (logged NIT).
- * Fail-soft everywhere: if this sizer never runs, the stylesheet inset:0 keeps
- * the r4 full-bleed feed (camera visible, decode degraded, probe box names it).
- * ———————————————————————————————————————————————————————————————————————————— */
+/* The box of the camera picture must have the form of the stream. html5-qrcode takes the size of the box at the
+ * first 'playing' and scales width and height apart: in a box of another form the squares of a code become
+ * rectangles and nothing is read. Its own `qrbox` has the same fault.
+ * So the box is fitted into the dark bed with the form of the stream: a default before start(), the real one at
+ * 'loadedmetadata', which always comes before 'playing'. Without this the picture fills the page (inset:0 in the
+ * stylesheet), is seen, and reads badly. */
 function fitFeedBox(feedEl, aspect) {
   try {
     const bed = feedEl.parentElement;
     if (!bed) return;
     const bw = bed.clientWidth, bh = bed.clientHeight;
-    if (!(bw > 0) || !(bh > 0) || !(aspect > 0)) return;   // unlaid-out bed → keep the fail-soft inset
+    if (!(bw > 0) || !(bh > 0) || !(aspect > 0)) return;   // no layout yet: the stylesheet decides
     let w = bw, h = bw / aspect;
     if (h > bh) { h = bh; w = bh * aspect; }
     const s = feedEl.style;
@@ -35324,20 +34242,15 @@ function fitFeedBox(feedEl, aspect) {
     s.top = Math.round((bh - h) / 2) + 'px';
     s.width = Math.round(w) + 'px';
     s.height = Math.round(h) + 'px';
-  } catch (e) { /* stylesheet inset:0 fallback — never break scanning over layout */ }
+  } catch (e) { /* the stylesheet decides; the layout must never stop the scan */ }
 }
 
 function attachFeedSizer(feedEl, desktop, onGrow) {
-  // Default until metadata: mobile rear cameras stream portrait 3:4 (the device-
-  // measured 480×640); the #263 desktop path picks a landscape 4:3 webcam.
+  // Until the stream tells its own form: a phone gives 3:4, the camera of a computer 4:3.
   let aspect = desktop ? 4 / 3 : 3 / 4;
-  /* #309b: `playedBox` = the feed box at the video's 'playing' event — the box the
-   * LIBRARY latched its decode region from (its own 'playing' listener registers
-   * first, in setupSurface, so ours reads post-latch). When a later re-fit GROWS
-   * the box significantly past it, the latched region samples only the top-left
-   * corner of the frame (r3 reviewer math: a bracket-filling QR's finder falls
-   * outside) → report it ONCE via onGrow (debounced — present-growth is a single
-   * reflow, but let it settle) so the provider can silently re-latch. */
+  /* The box at the moment of 'playing', from which the library took its size (its listener was added first). When
+   * the box gets much larger later, the library reads only the upper left part of the picture: that is told one time
+   * through onGrow, and the camera starts again. */
   let playedBox = null;
   let growTimer = null;
   let growFired = false;
@@ -35354,68 +34267,55 @@ function attachFeedSizer(feedEl, desktop, onGrow) {
             growFired = true;
             onGrow();
           }
-        } catch (e) { /* fail soft */ }
+        } catch (e) { /* never break the scan */ }
       }, 150);
-    } catch (e) { /* fail soft */ }
+    } catch (e) { /* never break the scan */ }
   };
   const apply = () => { fitFeedBox(feedEl, aspect); maybeGrow(); };
-  apply();                                       // box is right BEFORE the ctor/start() ever measures
-  let video = null;                              // the found surface — re-read on resize (#46 r1 MINOR-2)
+  apply();                                       // before the library measures
+  let video = null;                              // the video of now; read again at each resize
   const fromVideo = (v) => {
     try {
       video = v;
       if (!(v.videoWidth > 0) || !(v.videoHeight > 0)) return;
       aspect = v.videoWidth / v.videoHeight;
-      // #309: ALWAYS re-fit here — the first device round proved the BED can be wrong
-      // while the aspect is right (auto-enter starts the camera on a STAGED page, bed
-      // ~393×370 pre-present; the old aspect-changed-only short-circuit let that
-      // mis-measured box stick: top-anchored 279×370 feed, frame half on black).
+      // Always fit again here: the bed can be wrong while the form is right, because C# loads the page in a smaller
+      // layout before it shows it.
       apply();
-    } catch (e) { /* fail soft */ }
+    } catch (e) { /* never break the scan */ }
   };
   const hook = () => {
     const v = feedEl.querySelector('video');
     if (!v) return false;
     video = v;
-    if (v.readyState >= 1) fromVideo(v);         // metadata already in (late attach)
+    if (v.readyState >= 1) fromVideo(v);         // it has its size already
     else v.addEventListener('loadedmetadata', () => fromVideo(v), { once: true });
-    // #309b: record the region-latch box (see playedBox above). Also covers the
-    // late-attach case: if 'playing' already fired, latch the CURRENT box now.
+    // The box at 'playing'; when that has been, the box of now.
     const recordPlayed = () => {
-      try { const r = feedEl.getBoundingClientRect(); if (r.width > 0) playedBox = { w: r.width, h: r.height }; } catch (e) { /* fail soft */ }
+      try { const r = feedEl.getBoundingClientRect(); if (r.width > 0) playedBox = { w: r.width, h: r.height }; } catch (e) { /* never break the scan */ }
     };
     if (v.readyState >= 3 && !v.paused) recordPlayed();
     else v.addEventListener('playing', recordPlayed, { once: true });
     return true;
   };
   let mo = null;
-  if (!hook()) {                                 // video appears async (post-getUserMedia)
+  if (!hook()) {                                 // the video comes later, after the permission
     try {
       mo = new MutationObserver(() => { if (hook() && mo) { mo.disconnect(); mo = null; } });
       mo.observe(feedEl, { childList: true });
-    } catch (e) { /* no MO → default aspect holds; mobile default == mobile reality */ }
+    } catch (e) { /* no MutationObserver: the default form stays */ }
   }
-  // #46 r1 MINOR-2: rotation SWAPS videoWidth/videoHeight — a resize re-fit with the
-  // boot-time aspect would re-open the exact distortion this file exists to close. So
-  // the aspect is RE-READ from the live surface on every resize before the re-fit.
-  // Known residue (lib limitation, logged): qrRegion stays latched to the client dims
-  // it measured at 'playing', so a mid-scan resize can still leave the sampled region
-  // anchored top-left of the new box — the floor is r4 (never worse), and re-entering
-  // the page re-latches everything.
+  // A turn of the phone swaps width and height of the stream, so its form is read again before the box is fitted. The
+  // library keeps the size that it took at 'playing': after a turn in the middle of a scan it can read only a part,
+  // until the page is opened again.
   const onResize = () => {
-    try { if (video && video.videoWidth > 0 && video.videoHeight > 0) aspect = video.videoWidth / video.videoHeight; } catch (e) { /* keep last */ }
+    try { if (video && video.videoWidth > 0 && video.videoHeight > 0) aspect = video.videoWidth / video.videoHeight; } catch (e) { /* keep the last one */ }
     apply();
   };
   window.addEventListener('resize', onResize);
-  // #309 — the structural fix for the staged-mount trap: C# loads this page while it is
-  // STAGED (pre-present, smaller layout) and presents it later WITHOUT a window resize
-  // event, so on the auto-enter path (#305 grant → camera starts at mount) the bed grows
-  // under a box measured too small. A ResizeObserver on the BED re-fits on ANY bed-size
-  // change — present-growth, rotation, desktop pane drags. Re-fitting a child's absolute
-  // geometry cannot resize the bed itself, so no observer feedback loop. If the camera
-  // reached 'playing' before the growth, the re-fit alone is NOT enough — the library's
-  // latched region would sample only the top-left corner (r3 reviewer math) — which is
-  // what the playedBox/onGrow re-latch above exists for (#309b).
+  // C# loads this page in a smaller layout and shows it later WITHOUT a resize event, and with a remembered permission
+  // the camera starts at once. So the bed itself is watched. The box inside it cannot change the bed, so there is no
+  // loop. When the camera played already, the library must take its size again: onGrow above.
   let ro = null;
   try {
     const bed = feedEl.parentElement;
@@ -35423,98 +34323,69 @@ function attachFeedSizer(feedEl, desktop, onGrow) {
       ro = new ResizeObserver(() => apply());
       ro.observe(bed);
     }
-  } catch (e) { ro = null; /* window-resize belt still covers the common cases */ }
+  } catch (e) { ro = null; /* the resize event still covers the usual cases */ }
   return {
     off() {
-      try { if (mo) mo.disconnect(); } catch (e) { /* already gone */ }
+      try { if (mo) mo.disconnect(); } catch (e) { /* gone already */ }
       mo = null;
-      try { if (ro) ro.disconnect(); } catch (e) { /* already gone */ }
+      try { if (ro) ro.disconnect(); } catch (e) { /* gone already */ }
       ro = null;
       if (growTimer) { try { clearTimeout(growTimer); } catch (e) { /* gone */ } growTimer = null; }
-      growFired = true;                          // a detached sizer must never restart anything
+      growFired = true;                          // after this nothing may start the camera again
       video = null;
       window.removeEventListener('resize', onResize);
     },
   };
 }
 
-/** Default camera provider over the vendored html5-qrcode library. */
+/** The camera of html5-qrcode. */
 function html5QrcodeCamera(win) {
   const w = win || window;
   if (!w.Html5Qrcode) return null;
   let instance = null;
-  let feedSizer = null;                          // #307: active aspect-lock for the running start
+  let feedSizer = null;                          // keeps the form of the box while this start runs
 
-  /* ————————————————————————————————————————————————————————————————————————
-   * A8 (#302) — camera track state (zoom + torch).
-   *
-   * Both zoom and torch are applied through track.applyConstraints({advanced:[…]}),
-   * which REPLACES the constraint set rather than merging into it. Applied
-   * separately (as torch was), a torch toggle can silently reset the zoom and a
-   * zoom retry can kill the torch. So both live in one object and are always
-   * written together.
-   *
-   * Legacy parity note: legacy set `showZoomSliderIfSupported: true` AND
-   * `showTorchButtonIfSupported: true` (scan.html:70-76) but passed them to
-   * Html5Qrcode.start(), whose config surface is {fps,qrbox,aspectRatio,disableFlip,
-   * videoConstraints} — both keys are read only by the Html5QrcodeSCANNER render
-   * path. So legacy rendered NEITHER a slider nor a torch button. The only zoom
-   * behaviour legacy actually had was the auto-applied 2× at :79-84, and that is
-   * what is restored here. (Torch is a redesign addition, not a survivor.)
-   * ———————————————————————————————————————————————————————————————————————— */
+  /* Zoom and light. applyConstraints REPLACES all that was set before, so the two are always written together:
+   * alone, a change of the light would lose the zoom. */
   const track = { zoom: null, torch: false };
 
   function applyTrackState(inst) {
     const adv = {};
     if (track.zoom != null) adv.zoom = track.zoom;
-    // Always WRITE torch, never omit it: an absent key leaves the engine's current
-    // photo setting untouched, so omitting it on "off" left the LED burning while the
-    // button reported off (audit MAJOR). Advanced sets are best-effort, so an explicit
-    // torch:false on a torch-less track is ignored exactly as before.
+    // The light is always written, also as false: a key that is left out changes nothing, and the light would stay on
+    // while the button says off. A camera without a light ignores it.
     adv.torch = !!track.torch;
-    // applyVideoConstraints THROWS SYNCHRONOUSLY when the camera isn't running
-    // (getRenderedCameraOrFail) — a bare .catch() would not catch that, hence try.
+    // This throws at once, and not as a promise, when the camera does not run: so the try.
     try { return inst.applyVideoConstraints({ advanced: [adv] }); }
     catch (e) { return Promise.reject(e); }
   }
 
-  /* Legacy applied a LITERAL zoom of 2.0 after a 1 s setTimeout. Both details are
-     wrong and are deliberately not copied:
-       • the literal — `zoom` is a device-defined MediaSettingsRange. Plenty of
-         Android stacks report {min:1,max:10}, others report percent-like
-         {min:100,max:400} where 2.0 is BELOW min and is silently ignored or
-         clamped. Advanced constraints are best-effort, so the fix would look
-         applied and do nothing. Compute min×2 instead: scale-agnostic, 1→2 and
-         100→200 both mean "2×".
-       • the 1 s timer — legacy called start() fire-and-forget with no .then, so it
-         had no completion anchor and guessed. We have one. */
+  /* Two times the smallest zoom, not the number 2: each device has a scale of its own (1 to 10, or 100 to 400), and
+   * a number under its minimum does nothing. */
   function applyPreferredZoom(inst, retry) {
     try {
-      if (instance !== inst) return;                  // stopped / restarted since
-      // Never on desktop: a webcam's FOV is already narrow, so 2× just forces the
-      // user to hold the code further away. Also keeps the #263 device-pick path
-      // completely untouched.
+      if (instance !== inst) return;                  // stopped or started again since
+      // Not on a desktop: its camera is narrow already, and the code would have to be held further away.
       if ((w.document || document).documentElement.hasAttribute('data-desktop')) return;
       const caps = inst.getRunningTrackCameraCapabilities();
       const zoom = caps && caps.zoomFeature && caps.zoomFeature();
       if (!zoom || !zoom.isSupported()) {
-        // some Android stacks populate capabilities a tick after play — one retry
+        // some Android devices know their abilities a moment later: once more
         if (retry) setTimeout(() => applyPreferredZoom(inst, false), 700);
         return;
       }
       const min = zoom.min(), max = zoom.max(), step = zoom.step();
-      // min>0 first: {min:0,max:10} would make max/min Infinity, pass the ratio test,
-      // and then pin zoom to 0 — the widest setting, the opposite of the intent.
+      // a minimum of 0 would end in the widest picture, the opposite of what is wanted
       if (!(min > 0) || !(max > min) || (max / min) < 1.5) return;
       let z = Math.min(min * 2, max);
       if (step > 0) z = Math.min(min + Math.round((z - min) / step) * step, max);
       track.zoom = z;
-      applyTrackState(inst).catch(() => { track.zoom = null; });   // fail soft, always
-    } catch (_) { /* capability probing must never break scanning */ }
+      applyTrackState(inst).catch(() => { track.zoom = null; });   // never break the scan
+    } catch (_) { /* never break the scan */ }
   }
 
-  /* Does this camera have a light? A constraint for a light that is not there is ignored in silence, so the capabilities decide.
-     Some Android stacks fill them some time after play, so no light is asked again. */
+  /* Whether this camera has a light: a light that is not there is ignored without an error, so only its abilities
+   * tell. Some Android devices know them later, so a "no" is asked again. */
   function tellTorch(inst, again = [700, 1000, 2000, 4000]) {
     if (instance !== inst) return;
     let has = false;
@@ -35524,33 +34395,22 @@ function html5QrcodeCamera(win) {
   }
 
   const provider = {
-    onTorchKnown: null,            // (has) — the page shows the torch button or not
+    onTorchKnown: null,            // (has): the page shows the button for the light or not
     start(feedEl, onText, ctrl) {
-      if (!feedEl.id) feedEl.id = 'spixi-scan-feed'; // Html5Qrcode mounts by element id
+      if (!feedEl.id) feedEl.id = 'spixi-scan-feed'; // the library finds its element by the id
       const desktop = (w.document || document).documentElement.hasAttribute('data-desktop');
-      /* launch() = one camera bring-up. Factored out of start() (#309b) so the
-       * grow re-latch below can run it AGAIN silently: the first run reports to
-       * the page ctrl (consent card → scanning); a re-latch run must not — the
-       * page is already scanning and onceCtrl is one-shot anyway. */
+      /* One start of the camera. It runs a second time when the box has grown: then the page must not hear of it,
+       * because it scans already. */
       const launch = (onUp, onFail) => {
-        instance = new w.Html5Qrcode(feedEl.id, { formatsToSupport: [0] }); // 0 = QR_CODE
-        /* iOS-49 ROOT CAUSE (#304, device-measured 2026-08-04): html5-qrcode
-         * stamps `style.position = "relative"` INLINE on its container —
-         * overriding scan-shell.css's absolute — collapsing the feed to 0×0
-         * (BLACK preview, 0px video, 0×0 decode canvas, live torch). The
-         * stylesheet !important (#305) is the war-ender; this removeProperty
-         * stays as the belt, re-run on every launch (each ctor re-stamps). */
+        instance = new w.Html5Qrcode(feedEl.id, { formatsToSupport: [0] }); // 0 = QR code
+        /* The library writes `position: relative` on its element at each start, which would make the box 0 × 0 and
+         * the picture black. The stylesheet has !important against it; this removes it as well. */
         feedEl.style.removeProperty('position');
         const inst = instance;
         const go = (source) => inst.start(source, { fps: 10 }, (decodedText) => onText(decodedText));
-        // #263 (Damir F5: desktop "Allow" → BLACK feed): a bare
-        // { facingMode: 'environment' } on a LAPTOP can rank a virtual/IR/depth
-        // device first (Windows Hello etc.) — permission succeeds, the stream
-        // renders black. On desktop ENUMERATE and pick the first real-looking
-        // camera by deviceId (getCameras() itself raises the permission prompt);
-        // fall back to facingMode 'user' (laptop webcams are user-facing).
-        // Mobile keeps environment-first with a user fallback (front-only
-        // devices). Every failure logs the REAL error (F12-diagnosable).
+        // On a computer { facingMode: 'environment' } can give a virtual or infrared camera first, with a black
+        // picture. So the cameras are listed (that asks for the permission too) and the first real one is taken by its
+        // id; else the one that faces the user. Each failure logs the real error.
         const up = () => onUp(inst);
         if (desktop) {
           w.Html5Qrcode.getCameras()
@@ -35561,23 +34421,19 @@ function html5QrcodeCamera(win) {
             })
             .then(up)
             .catch((e1) => {
-              // enumerate/deviceId path failed → last-resort plain user-facing ask
+              // the list did not help: any camera that faces the user
               go({ facingMode: 'user' }).then(up).catch(onFail('desktop user-facing fallback; first error: ' + e1));
             });
         } else if (/Android/i.test(((w.navigator || navigator).userAgent) || '')) {
-          /* #334 AND-22 (Damir Samsung walk: "fisheye" preview + poor decode): a
-           * bare facingMode:'environment' on a multi-lens Android can rank the
-           * ULTRA-WIDE first. Enumerate like #263 and prefer the MAIN back
-           * camera: back-facing only → drop named non-main lenses → lowest
-           * camera index ("camera2 0, facing back" = main on Samsung/Pixel).
-           * Every failure steps down to the pre-#334 behavior. iOS deliberately
-           * keeps the bare environment ask — its scan is device-verified (#313). */
+          /* A phone with more than one camera can give the widest one first, which bends the picture. So of the
+           * cameras at the back the main one is taken: no wide, tele, macro or depth in its name, and the lowest
+           * number. Each failure falls back to the plain question. Not on iOS, where the plain question gives the
+           * right one. */
           w.Html5Qrcode.getCameras()
             .then((cams) => {
               const backs = (cams || []).filter((c) => /back|rear|environment/i.test(c.label || ''));
               const mains = backs.filter((c) => !/ultra|tele|macro|depth|infrared|fisheye|virtual/i.test(c.label || ''));
-              // loop MINOR-3: take the LAST digit run — "camera2 0, facing back"
-              // leads with the API level's 2, which ranked every lens equal.
+              // the LAST number in the name: "camera2 0, facing back" starts with the 2 of the interface
               const rank = (c) => { const m = (c.label || '').match(/\d+/g); return m ? parseInt(m[m.length - 1], 10) : 99; };
               const pick = (mains.length ? mains : backs).sort((a, b) => rank(a) - rank(b))[0];
               return go(pick ? { deviceId: { exact: pick.id } } : { facingMode: 'environment' });
@@ -35598,114 +34454,74 @@ function html5QrcodeCamera(win) {
             });
         }
       };
-      /* #309b — the staged-latch RE-LATCH (r3 reviewer MAJOR: the residue math was
-       * wrong). If the camera reaches 'playing' while C# still has the page STAGED
-       * (the #305 auto-enter runs at mount), the library latches its decode region
-       * to the small box; after present-growth the sampled region covers only the
-       * top-left ~70% of the frame — a BRACKET-FILLING QR's top-right finder falls
-       * outside it and can never decode (uniform ratios, so it LOOKS healthy).
-       * The sizer reports a significant post-'playing' box GROW exactly once →
-       * silently stop + relaunch: the fresh start latches the full-size box.
-       * ~300ms feed blip, once, only when the race armed; permission cannot
-       * re-prompt (granted this session — and #309's delegate fix auto-grants).
-       * Torch/zoom re-derive via applyPreferredZoom→applyTrackState on the new
-       * track (a lit torch comes back on with the zoom write). */
-      let restarted = false;                       // one re-latch per start
+      /* The camera can play while C# still holds the page in the small layout. After the page is shown, the library
+       * reads only the upper left part of the picture: a code that fills the frame would never be read, though all
+       * looks well. So at a large change after 'playing' the camera stops and starts once more, without a word to
+       * the page. Zoom and light are set again. */
+      let restarted = false;                       // once for each start
       const requestRestart = () => {
         if (restarted) return;
         const inst = instance;
-        if (!inst) return;                         // page stopped meanwhile (cancel/decode)
+        if (!inst) return;                         // the page has stopped it
         restarted = true;
-        // the old sizer dies NOW (no stale grow timers over the teardown) …
-        if (feedSizer) { try { feedSizer.off(); } catch (e) { /* stale */ } }
+        // the old box goes now
+        if (feedSizer) { try { feedSizer.off(); } catch (e) { /* old */ } }
         const relaunch = () => {
-          if (instance !== inst) return;           // stop() ran during teardown — stay down
-          // … and the FRESH sizer attaches only AFTER stop() resolved (r4 reviewer
-          // MINOR): the library's close() has removed the old <video> by now, so
-          // hook() finds an empty feed, the MutationObserver installs, and the
-          // RELAUNCHED video gets hooked — metadata/aspect for a possibly DIFFERENT
-          // camera + the rotation re-read. A pre-stop attach would hook the DYING
-          // video synchronously and never see the new one (a different-aspect
-          // fallback camera would then scan distorted with no recovery). No onGrow —
-          // one re-latch per start is the contract.
+          if (instance !== inst) return;           // stop() came in between: stay off
+          // The new box only after stop() has ended: then the old <video> is gone and the observer finds the new one.
+          // Earlier it would hold on to the old one, and another camera could show a bent picture. No onGrow here: one
+          // new start is enough.
           feedSizer = attachFeedSizer(feedEl, desktop, null);
           launch(
             (ni) => { applyPreferredZoom(ni, true); tellTorch(ni); },
-            (label) => (err) => { try { console.error('scan re-latch failed (' + label + ')', err); } catch (e2) { /* console gone */ } },
+            (label) => (err) => { try { console.error('scan re-latch failed (' + label + ')', err); } catch (e2) { /* no console */ } },
           );
         };
         try { inst.stop().then(relaunch, relaunch); } catch (e) { relaunch(); }
       };
-      /* #307: aspect-lock the feed BEFORE the library measures anything (see the
-       * block comment above). Re-attached per start — Try-again gets a fresh one.
-       * The lambda defers the requestRestart reference (declared above via const —
-       * evaluated only when a grow actually fires). */
-      if (feedSizer) { try { feedSizer.off(); } catch (e) { /* stale */ } }
+      /* The box gets its form before the library measures anything, anew at each start. */
+      if (feedSizer) { try { feedSizer.off(); } catch (e) { /* old */ } }
       feedSizer = attachFeedSizer(feedEl, desktop, () => requestRestart());
       const fail = (label) => (err) => {
-        try { console.error('scan camera start failed (' + label + ')', err); } catch (e2) { /* console gone */ }
+        try { console.error('scan camera start failed (' + label + ')', err); } catch (e2) { /* no console */ }
         ctrl.fail();
       };
-      /* A8: the real completion anchor legacy never had. Every successful start
-         path routes through here instead of calling ctrl.done() directly. */
+      /* Every successful start comes through here. */
       launch((inst) => { ctrl.done(); applyPreferredZoom(inst, true); tellTorch(inst); }, fail);
     },
     stop() {
       const inst = instance;
       instance = null;
-      track.zoom = null;                         // A8: next start re-probes from scratch
+      track.zoom = null;                         // the next start looks anew
       track.torch = false;
-      if (feedSizer) { try { feedSizer.off(); } catch (e) { /* stale */ } feedSizer = null; }  // #307
-      if (inst) { try { inst.stop().catch(() => {}); } catch { /* already stopped */ } }
+      if (feedSizer) { try { feedSizer.off(); } catch (e) { /* old */ } feedSizer = null; }
+      if (inst) { try { inst.stop().catch(() => {}); } catch { /* stopped already */ } }
     },
     setTorch(on, ctrl) {
       const inst = instance;
       if (!inst) { ctrl.fail(); return; }
-      // A8: route through the shared track state so toggling the torch cannot
-      // silently drop the applied zoom (advanced constraints REPLACE, not merge).
+      // With the zoom, in one: what is set replaces all.
       const prev = track.torch;
       track.torch = !!on;
       applyTrackState(inst)
         .then(() => ctrl.done())
-        .catch(() => { track.torch = prev; ctrl.fail(); });   // unsupported track → button reverts
+        .catch(() => { track.torch = prev; ctrl.fail(); });   // no light: the button goes back
     },
   };
   return provider;
 }
 
-/* ————————————————————————————————————————————————————————————————————————————
- * F1 (#301) — iOS-49 scan diagnostics + best-effort re-kick. ZERO-C# BY DESIGN.
- *
- * The 2026-08-04 iPhone F5: torch works (track LIVE) while nothing ever scans.
- * The prescribed fix — set AllowsInlineMediaPlayback at WKWebView construction —
- * was verified a NO-OP before building: MAUI's own MauiWKWebView.CreateConfiguration
- * (dotnet/maui release/10.0.1xx) already sets AllowsInlineMediaPlayback = true and
- * MediaTypesRequiringUserActionForPlayback = None on every WKWebView it constructs
- * (iOSWebViewHandler → base.CreatePlatformView → MauiWKWebView), and the vendored
- * html5-qrcode already sets playsInline + muted on its <video>. Both halves of
- * iOS-49's "remaining half" are therefore ALREADY in place, and the real failing
- * layer is unknown: #293's own "verify with Inspector before building (#215)" was
- * never run. So this probe IS that verification, on-screen (no Mac tether needed):
- *
- *   · ~1.2 s after a successful start: log full video/track/frame state to the
- *     console AND, if the <video> is stalled (0×0 or paused), re-call play() —
- *     a known, free WebKit nudge that may fix rendering outright.
- *   · ~2.8 s: re-probe. Still dead → paint a compact readout into the scan hint
- *     (role=status): video WxH/ready/paused · track live/muted · frame black?.
- *     track.muted=true ⇒ WebKit suspended capture natively (C#/WebKit-side);
- *     video 0×0 ⇒ inline rendering refused; healthy video + black frames ⇒
- *     a dark picture (console only); NO line shown but still no scans ⇒ decode-side (console).
- *
- * Healthy platforms never show the line (probe logs one line and stops), so this
- * ships everywhere (Android bring-up gets it free). Fail-soft: nothing here can
- * break scanning — every step is try/wrapped and read-only except video.play().
- * ———————————————————————————————————————————————————————————————————————————— */
+/* Looks at the picture after a start, because a camera can run (the light works) while nothing is seen or read.
+ * After 1.2 s it logs the state of the video; when that stands still, play() is called once more, which wakes some
+ * WebKit versions. After another 1.6 s, and still nothing, one line on the page says so.
+ * On a healthy device it logs one line and shows nothing. It only reads, apart from play(), and never breaks the
+ * scan. */
 function probeScanFeed(feedEl) {
   try {
     const v = feedEl && feedEl.querySelector('video');
     const s = v && v.srcObject;
     const t = s && s.getVideoTracks ? s.getVideoTracks()[0] : null;
-    let frame = 'n/a';                           // black-frame sample — only meaningful with pixels
+    let frame = 'n/a';                           // is the picture black? only with a size
     if (v && v.videoWidth > 0) {
       try {
         const c = document.createElement('canvas');
@@ -35716,11 +34532,9 @@ function probeScanFeed(feedEl) {
         let max = 0;
         for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
         frame = max < 16 ? 'black' : 'live';
-      } catch (e) { frame = 'readback-' + (e && e.name); }  // SecurityError etc. — itself diagnostic
+      } catch (e) { frame = 'readback-' + (e && e.name); }  // what stopped the reading is an answer too
     }
-    // #304: the box the video RENDERS in — the failure this probe originally
-    // missed was a 0×0 feed (library inline-style collapse), which reads as a
-    // perfectly healthy video. Layout is part of the diagnosis now.
+    // The box on the page belongs to the answer: 0 × 0 looks healthy from the video alone.
     const fr = feedEl && feedEl.getBoundingClientRect ? feedEl.getBoundingClientRect() : null;
     const box = fr ? { w: Math.round(fr.width), h: Math.round(fr.height) } : null;
     return {
@@ -35728,9 +34542,9 @@ function probeScanFeed(feedEl) {
       track: t ? { state: t.readyState, muted: t.muted, enabled: t.enabled } : null,
       frame,
       box,
-      dead: !v || v.videoWidth === 0 || v.paused || (t ? t.muted : false)   // a dark frame is no fault: a covered lens or a dark room (the console line still names it)
-        || String(frame).indexOf('readback-') === 0        // a blocked readback ALSO blocks the decoder — that is dead, not healthy (#304 blind spot)
-        || !box || box.w === 0 || box.h === 0,             // frames nobody can see or scan
+      dead: !v || v.videoWidth === 0 || v.paused || (t ? t.muted : false)   // a dark picture is no fault: a covered lens or a dark room
+        || String(frame).indexOf('readback-') === 0        // what blocks this reading blocks the reader of codes too
+        || !box || box.w === 0 || box.h === 0,             // a picture that nobody can see
     };
   } catch (e) { return { video: null, track: null, frame: 'probe-' + (e && e.name), dead: true }; }
 }
@@ -35743,29 +34557,27 @@ function scanProbeLine(p) {
 }
 
 function scheduleScanProbe(el, feedEl, isDone) {
-  const say = (msg, p) => { try { console.error('[scan-probe] ' + msg, JSON.stringify(p)); } catch (e) { /* console gone */ } };
-  // isDone() = the mount's terminal latch (decode/cancel). Both timers bail on it:
-  // after a decode stopCamera() pauses the video, so a late probe would read the
-  // torn-down feed as "dead" and overwrite the "Code scanned" hint (role=status —
-  // an SR would announce the diagnostic) on a scanner that just WORKED (#46 audit).
+  const say = (msg, p) => { try { console.error('[scan-probe] ' + msg, JSON.stringify(p)); } catch (e) { /* no console */ } };
+  // isDone(): a code was read or the page was left. The camera is off then, and a late look would call that a fault and
+  // write over "Code scanned".
   setTimeout(() => {
-    if (isDone && isDone()) return;              // scanned/cancelled — probing torn-down state
+    if (isDone && isDone()) return;              // over
     const p1 = probeScanFeed(feedEl);
     say('t+1.2s', p1);
-    if (!p1.dead) return;                        // healthy — one console line, no UI
-    try {                                        // the free nudge: WebKit sometimes starts
-      const v = feedEl && feedEl.querySelector('video');   // rendering on a second play()
+    if (!p1.dead) return;                        // healthy: one line in the console
+    try {                                        // some WebKit versions show the picture
+      const v = feedEl && feedEl.querySelector('video');   // only at a second play()
       if (v && (v.paused || v.videoWidth === 0)) { const r = v.play(); if (r && r.catch) r.catch(() => {}); }
-    } catch (e) { /* fail soft */ }
+    } catch (e) { /* never break the scan */ }
     setTimeout(() => {
-      if (isDone && isDone()) return;            // decode landed between probes — stay silent
+      if (isDone && isDone()) return;            // a code was read in between
       const p2 = probeScanFeed(feedEl);
       say('t+2.8s (after re-kick)', p2);
-      if (!p2.dead) return;                      // re-kick fixed it — say nothing on screen
+      if (!p2.dead) return;                      // it runs now: nothing on the page
       try {
         const hint = el.querySelector('.c-scan__hint');
         if (hint && !hint.hidden) hint.textContent = scanProbeLine(p2);
-      } catch (e) { /* fail soft */ }
+      } catch (e) { /* never break the scan */ }
     }, 1600);
   }, 1200);
 }
@@ -35775,71 +34587,58 @@ function mountScanPage({ host, bridge, strings, camera } = {}) {
   const sl = strings || (typeof window !== 'undefined' && window.SL) || {};
   const cam = camera !== undefined ? camera : html5QrcodeCamera();
   let el = null;
-  let finished = false;                          // decode/cancel are terminal (C# pops the page)
+  let finished = false;                          // a code or Cancel ends the page
 
-  const stopCamera = () => { if (cam) { try { cam.stop(); } catch { /* fail soft */ } } };
+  const stopCamera = () => { if (cam) { try { cam.stop(); } catch { /* never break the page */ } } };
 
-  // #305: a previously granted camera skips the consent-card tap — the view opens with
-  // NO card ('starting') and enters the SAME request path below (latched, honest:
-  // failure lands on the denied card and clears the flag; no answer in time → the
-  // card). First-ever visit still shows the card; nothing is captured unbidden.
+  // With a remembered permission the camera starts without the card. It takes the same way as a tap: a failure shows
+  // the card "no permission" and forgets the permission. At the first visit the card is always there first.
   let wasGranted = false;
-  try { wasGranted = !!cam && !!localStorage.getItem(SCAN_GRANT_KEY); } catch (e) { /* private mode → card, as before */ }
+  try { wasGranted = !!cam && !!localStorage.getItem(SCAN_GRANT_KEY); } catch (e) { /* no storage: the card */ }
 
   el = createScanView({
     state: wasGranted ? 'starting' : 'prompt',
     strings: sl,
     onRequestPermission(ctrl) {
-      if (!cam) { ctrl.fail(); return; }         // library missing — visible, honest (spec §4)
+      if (!cam) { ctrl.fail(); return; }         // no library: the page says so
       const feed = el.querySelector('.c-scan__feed');
-      // F1 (#301): wrap done() so a SUCCESSFUL start schedules the probe; fail()
-      // passes through untouched (denied state needs no probe). One-shot semantics
-      // live in the underlying onceCtrl — this wrapper adds no state.
+      // A start that worked plans the look at the picture.
       const probed = {
         done: (payload) => {
           ctrl.done(payload);
-          try { localStorage.setItem(SCAN_GRANT_KEY, '1'); } catch (e) { /* private mode */ }
+          try { localStorage.setItem(SCAN_GRANT_KEY, '1'); } catch (e) { /* no storage */ }
           scheduleScanProbe(el, feed, () => finished);
         },
         fail: (msg) => {
-          try { localStorage.removeItem(SCAN_GRANT_KEY); } catch (e) { /* private mode */ }
+          try { localStorage.removeItem(SCAN_GRANT_KEY); } catch (e) { /* no storage */ }
           ctrl.fail(msg);
         },
       };
       cam.start(feed, (text) => deliverScanResult(el, text), probed);
     },
-    onDecode(text) {                             // one-shot upstream (scan-shell gate)
+    onDecode(text) {                             // the view calls this one time
       if (finished) return;
       finished = true;
       stopCamera();
-      // ★ #46 r2 NIT-1: the composition is unchanged, but C# no longer splits on the
-      // literal — it matches the prefix with StartsWith + Ordinal and takes ONE Substring
-      // after it, so everything past the first prefix is the payload verbatim.
+      // C# takes all after the prefix as the text, as it is.
       br.send('ixian:qrresult:' + text);
     },
     onCancel() {
       if (finished) return;
       finished = true;
       stopCamera();
-      br.send('ixian:back');                     // C# pops + GC.Collect()
+      br.send('ixian:back');                     // C# closes the page
     },
-    // torch affordance only when the provider can drive it (capability-gated UI)
+    // the button for the light only when the camera can do it
     onTorch: cam && cam.setTorch ? (on, ctrl) => cam.setTorch(on, ctrl) : undefined,
-    hasTorch: false,                             // until the running camera says that it has a light
+    hasTorch: false,                             // until the camera that runs says that it has one
   });
   if (cam) cam.onTorchKnown = (has) => setScanTorch(el, has);
 
   (host || document.body).append(el);
-  br.ready();                                    // ixian:onload — C# flushes queued pushes
-  /* #308 STORAGE PROBE RETIRED — gate row O-07. Its own docblock set the condition:
-   * "Retire/gate with the consent fix once C-9 has its verdict". #311 recorded that
-   * verdict from the device — grant:1 · probe:23 · appearance:1 — so file:// localStorage
-   * persists AND it crosses ll_* files. Both C-9 legs are closed. The probe, its paint and
-   * its key are gone. A device that already ran the probe still holds the counter, so the
-   * key is removed here. The removal is the last reference to that key in the tree.
-   * ⚠ Do not add a user-visible diagnostic to this surface again. It painted an English
-   * line over the consent card on every shipping build, with no build symbol. */
-  try { localStorage.removeItem('spixi.probe.scan'); } catch (e) { /* private mode — nothing to clear */ }
+  br.ready();                                    // ixian:onload: C# sends what it has for this page
+  /* Removes a counter that an older version left in the storage. */
+  try { localStorage.removeItem('spixi.probe.scan'); } catch (e) { /* no storage */ }
   if (wasGranted) startScanRequest(el);
   return { el, bridge: br };
 }

@@ -1,39 +1,21 @@
-/**
- * c-mbubble — media tile bubble: GIFs (Giphy keyboard/link) + images
- * (Damir 2026-07-03; #66 gap). P2P REALITY CHECK baked into the design:
- * · There is NO server to proxy media — loading a remote GIF/CDN URL reveals
- *   the reader's IP to that host. Default is therefore TAP-TO-LOAD: the tile
- *   renders from the sender-embedded `preview` (blurred) until the user opts
- *   in. `autoload: true` = future user setting ("auto-load media").
- * · Images: BE's "compress into a short message" standard (BlurHash/ThumbHash
- *   family) decodes to a tiny blurred thumb — pass the decoded data-URI as
- *   `preview`; the full image arrives via the file-transfer path, then the
- *   shell calls setMediaSrc(row, localUrl). Decoder choice = BE eval (§9).
- *
- * createMediaBubble({ direction, kind: 'gif'|'image', src, preview,
- *   width, height, alt, autoload = false, timestamp, gutter, onOpen, strings,
- *   ariaFor, sizeHint, onSrcError })   — ariaFor(state, el) (A5 #1124, #1133): the tile's accessible name
- *   when the tile is a FILE (typed-bubbles.js createImageFileBubble); default = mediaAria.
- *   sizeHint {w,h} (#46 r1 B-6): the picture's size known BEFORE it loads (a JPEG header) — the tile is sized
- *   from it at once instead of jumping from the 4:3 placeholder on load. onSrcError (#46 r1 B-1): given → a
- *   src that fails to decode is DROPPED (the tile returns to idle with no src — no retry loop) and the callback told.
- * setMediaSrc(row, src, sizeHint) — late-arriving media (file transfer completed)
- *
- * States (data-state): idle (tap to load) → loading → loaded | failed (tap
- * retries). Tap on loaded → onOpen (shell viewer). Inline aspect-ratio from
- * sender dims = sanctioned runtime geometry (like #29 morphWidth).
- */
+/** A picture or a GIF in a chat. No server stands in between: to load a picture from the web tells that server the IP
+ * address of the reader. So the tile waits for a tap, unless `autoload` is given, and shows the blurred `preview`
+ * that came with the message.
+ * createMediaBubble(opts) → row; setMediaSrc(row, src, sizeHint) when the picture comes later. States (data-state):
+ * idle (tap to load) → loading → loaded, or failed (a tap tries again). A tap on a loaded one calls onOpen.
+ * `ariaFor(state, el)` gives the words for a screen reader when the tile is a file. `sizeHint` { w, h } is the size
+ * of a picture that is not loaded yet, so the tile does not change its form. With `onSrcError` a picture that cannot
+ * be drawn is dropped and the caller told. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { safeImageSrc } from './avatar.js';
 import { createBubbleRow, createClock, createRound, loadCta, paintRing } from './bubble-parts.js';
 import { docLocale, timeOpts } from './timestamp.js';
-import { p1Log } from './p1.js';   // ★ #1181 A-FADE probe — TEMPORARY, retire with the [P1] set
+import { p1Log } from './p1.js';   // temporary, goes out with the other [P1] log lines
 
-const mediaCtl = new WeakMap(); // tile el → { setSrc } (audit r3: setMediaSrc must reuse the closure state machine)
-/* #46 r3 R3-m1: the pictures this DOCUMENT has already shown (a fingerprint, not the URI — no second copy of a 60 K
-   preview): a tile RE-BUILT with one (a re-render) shows it at once, no fade from 0; the first show keeps its fade.
-   Bounded (oldest out). Only tiles that ask (instantIfShown — the image-file tile's local data: preview). */
+const mediaCtl = new WeakMap(); // tile → { setSrc }: setMediaSrc must go through the states of the tile
+/* The pictures that this page has shown already, by length and end, not the whole text. A tile that is built again
+ * with one of them shows it at once, without a fade. Only for tiles that ask (instantIfShown). */
 const shownSrcs = new Set();
 const SHOWN_KEEP = 256;
 const shownKey = (s) => { s = String(s || ''); return s.length + ':' + s.slice(-64); };
@@ -43,18 +25,13 @@ function noteShown(s) {
   while (shownSrcs.size > SHOWN_KEEP) shownSrcs.delete(shownSrcs.values().next().value);
 }
 
-/* ★ #1151 A-FADE (Android walk: "the photo flips from the solid ground to the photo, no fade"): a CSS transition runs
-   only from a style the element already HAD. Android's spare chat WebView makes no frame while C# holds the stage, so
-   the preview's load event landed BEFORE the tile's first style (and a rAF-queued re-render then re-built the tile
-   with the r3 "seen" mark, shown at once) → the first painted style was already opacity 1: no fade. The reveal is
-   now deferred: load → img.decode() (no fade over an undecoded picture) → the next animation frame, where the
-   loading style (opacity 0) is put on record first and the tile then flips to loaded — the transition runs from 0
-   whether the preview came before or after the row. ONE frame batch for every tile (read all, then write all: one
-   style recalc). A picture counts as SHOWN only at the END of its fade (or one frame after the flip when there is no
-   fade), on a tile still in the document (noteShown, #46 r4 M1) — a tile re-built before its picture was really on
-   screen fades in, never pops. Reduced motion: --duration-200 = 0 ms → instant. */
+/* How a picture appears. A transition runs only from a style that the element had before. So: load, then decode,
+ * then in the next frame the style of now (opacity 0) is read, and only then the tile becomes 'loaded' and fades in.
+ * This holds also when the picture was there before the row, as on the spare chat page of Android.
+ * One frame for all tiles: first read all, then write all. A picture counts as shown only when its fade has ended on
+ * a tile that is still in the page. */
 const rafOf = () => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f) => setTimeout(f, 16));
-const revealQ = new Map();   // tile el → the reveal to run in the next frame
+const revealQ = new Map();   // tile → what to do in the next frame
 let revealArmed = false;
 function queueReveal(el, run) {
   revealQ.set(el, run);
@@ -64,7 +41,7 @@ function queueReveal(el, run) {
     revealArmed = false;
     const due = Array.from(revealQ.entries());
     revealQ.clear();
-    for (const [el] of due) {   // read: each tile's loading style (opacity 0) is computed BEFORE any flips
+    for (const [el] of due) {   // read: the style before the change
       const im = el.querySelector('.c-mbubble__img');
       if (im && el.isConnected) { try { void getComputedStyle(im).opacity; } catch (_) {} }
     }
@@ -72,19 +49,18 @@ function queueReveal(el, run) {
   });
 }
 
-/* The media-origin URL: C#'s own picture handler (Android / Windows https, iOS / Mac spixi-media:) + a 128-bit token C#
-   granted to this document; nothing else. Admitted only under the `mediaOrigin` cap (chat.html mediaUrlOk). */
+/* A picture that C# serves itself: https on Android and Windows, spixi-media: on iOS and Mac, with a token that C#
+ * gave to this page. Only under the cap `mediaOrigin` (mediaUrlOk in chat.html). */
 export const MEDIA_URL_RE = /^(?:https:\/\/spixi-media\.invalid\/m\/|spixi-media:\/\/m\/)[0-9a-f]{32}$/;
-export function isMediaUrl(v) { return typeof v === 'string' && MEDIA_URL_RE.test(v); }   // anchored: at most 62 chars
+export function isMediaUrl(v) { return typeof v === 'string' && MEDIA_URL_RE.test(v); }   // the whole text must match
 
-/* The keeper (cap `mediaKeep`): C# serves the URL `no-store`, so a re-render's new <img> would ask the handler again and
-   show an empty tile until it answers. A re-built tile ADOPTS the decoded <img> of its URL instead (moved, bitmap and
-   all): no request, no blank frame. Bounded, oldest out. One URL names one message, so one element has one tile; its
-   listeners answer the tile that holds it now (imgOwner). */
-const mediaKeepers = new Map();   // URL → its decoded <img>
+/* Pictures that are decoded already (cap `mediaKeep`). C# lets the browser keep nothing of them, so a tile that is
+ * built again would ask anew and be empty for a moment. Instead it takes over the <img> itself. One address belongs
+ * to one message, so an <img> has one tile; imgOwner says which one hears its events. */
+const mediaKeepers = new Map();   // address → its decoded <img>
 export const MEDIA_KEEP_MAX = 64;
 let mediaKeepOn = false;
-/** on → keep; every call drops what was kept. */
+/** Switches it on or off, and drops what was kept. */
 export function setMediaKeep(on) { mediaKeepOn = !!on; mediaKeepers.clear(); }
 export function mediaKeepSize() { return mediaKeepers.size; }
 function keepMediaImg(src, im) {
@@ -96,10 +72,10 @@ function keepMediaImg(src, im) {
 function takeKeptImg(src) {
   if (!mediaKeepOn || !isMediaUrl(src)) return null;
   const im = mediaKeepers.get(src);
-  /* shown (its first fade ended): a picture not yet on screen fades in on its new tile */
+  /* only one that was really shown; any other fades in on its new tile */
   return im && im.complete && im.naturalWidth > 0 && im.getAttribute('src') === src && shownSrcs.has(shownKey(src)) ? im : null;
 }
-const imgOwner = new WeakMap();   // <img> → { load, error } of the tile that holds it now
+const imgOwner = new WeakMap();   // <img> → { load, error } of the tile that has it now
 function bindTileImg(im, load, error) {
   const bound = imgOwner.has(im);
   imgOwner.set(im, { load, error });
@@ -120,25 +96,24 @@ export function createMediaBubble({
   direction = 'received',
   kind = 'image',
   src = '',
-  preview = null,          // sender-embedded thumb (data-URI) — P2P-safe
+  preview = null,          // a data: image that came with the message
   width = 0,
   height = 0,
   alt = '',
   autoload = false,
-  site = '',               // where a remote picture comes from (the host's site, never the whole address): shown while it waits
-  note = '',               // a word under the round button while it waits (a file's size)
+  site = '',               // the site of a remote picture, never its whole address: shown while it waits
+  note = '',               // a word under the round button, such as the size of a file
   timestamp = null,
-  gutter = false,          // group chats: align with gutter-indented bubbles (C8)
+  gutter = false,          // a group: leave the column for the photo free
   onOpen,
-  onLoad,                  // fired after the full media loads + the tile is sized
-                           // → the shell can scroll the log to the freshly-grown
-                           //   tile if it was near the bottom (Damir F5 2026-07-08)
+  onLoad,                  // the picture is there and the tile has its size:
+                           // the page can scroll to the end again
   strings = getStrings(),
-  ariaFor = null,          // ★ A5 #1124 (#1133): (state, el) → label — an image FILE names its file state, not "Tap to load"
-  sizeHint = null,         // #46 r1 B-6: { w, h } of a src not loaded yet (the shell read it from the JPEG header)
-  onSrcError = null,       // #46 r1 B-1: a src that fails to decode is dropped (idle, no retry) and this is told
-  instantIfShown = false,  // #46 r3 R3-m1: a src this document already showed appears at once on a re-built tile
-  lite = false,            // ★ photo1b PO-4: the overlay icon / spinner are not built (see setState); false = the old path, byte-equal
+  ariaFor = null,          // (state, el) → the words for a screen reader
+  sizeHint = null,         // { w, h } of a picture that is not loaded yet
+  onSrcError = null,       // a picture that cannot be drawn is dropped, and this is called
+  instantIfShown = false,  // a picture that this page has shown before appears at once
+  lite = false,            // builds no glyph and no ring over the picture
 } = {}) {
   const row = createBubbleRow(direction, gutter);
 
@@ -147,36 +122,22 @@ export function createMediaBubble({
   el.className = 'c-mbubble';
   el.dataset.kind = kind;
 
-  /* iOS-17 (#283): size the tile to the MEDIA, not the rail. Two "extra space"
-   * sources (Damir): a small GIF was upscaled to the full 320 bubble rail, and
-   * height-capped media (CSS max-height min(320,45vh)) kept the full rail width
-   * → object-fit:contain letterboxed the sides. Fix: alongside the aspect,
-   * cap the tile's WIDTH at (a) the natural/sender width — never upscale past
-   * 1:1 — and (b) the width the height cap allows at this aspect, so contain
-   * fills the tile edge-to-edge. `min(100%, Npx)`: the % arm resolves against
-   * the anchor's DEFINITE width (audit r4 — no cyclic %-vs-fit-content), the px
-   * arm is the media cap. Floor at the 96px min-height's worth of width so a
-   * tiny sticker still makes a tappable tile (CSS min-height parity). */
+  /* The tile gets the size of the PICTURE: never wider than it is, and not wider than its height allows (the limit
+   * in the stylesheet), else there would be empty stripes at its sides. Not smaller than 96 px, so that it can be
+   * tapped. min(100%, …): the percent needs a parent with a width of its own. */
   const fitTile = (w, h) => {
     if (!(w > 0 && h > 0)) return;
-    const ar = Math.max(w / h, 0.75);          // portrait clamp (Damir F5 2026-07-08)
+    const ar = Math.max(w / h, 0.75);          // a very tall picture is not shown taller than 3 : 4
     el.style.aspectRatio = String(ar);
     const maxH = Math.min(320, Math.round((window.innerHeight || 640) * 0.45));
     const wPx = Math.round(Math.min(Math.max(w, 96 * ar), maxH * ar));
     el.style.width = 'min(100%, ' + wPx + 'px)';
   };
-  if (width > 0 && height > 0) fitTile(width, height); // sanctioned: runtime geometry from sender dims
-  else if (sizeHint) fitTile(sizeHint.w, sizeHint.h);  // #46 r1 B-6: the picture's own size, known before it loads
+  if (width > 0 && height > 0) fitTile(width, height); // the size that came with the message
+  else if (sizeHint) fitTile(sizeHint.w, sizeHint.h);  // the size from the header of the file
 
-  /* ★ Gate row O-13 (#46 loop B, MINOR-5) — the sender-embedded preview is the ONE sink in
-   * this file that paints on RENDER. The tile's own `src` below waits for `load()`, which
-   * the tap-to-load state machine and the shell's media-autoload preference both gate. The
-   * preview waits for nothing. A remote value here would announce the reader's IP and the
-   * moment they opened the message before they touched anything.
-   * The docblock at the head of this file already states the rule — a `preview` is a
-   * sender-embedded thumb data-URI, "P2P-safe". The rule is now enforced, not only stated
-   * (#772). Only a `data:image/` URI is admitted; a refused value leaves the tile in its
-   * idle state, which is what a message with no preview already shows. */
+  /* The preview is the one picture here that shows without a tap. So only a data:image/ is taken: a remote one would
+   * tell its server the IP address as soon as the message is read. */
   const previewSrc = safeImageSrc(preview, { allowRemote: false });
   if (previewSrc) {
     const pv = document.createElement('img');
@@ -187,13 +148,11 @@ export function createMediaBubble({
     el.append(pv);
   }
 
-  // img lives in the DOM from creation (hidden until data-state=loaded) so its
-  // load/error listeners are ALWAYS the ones in play — audit r3: setMediaSrc
-  // used to fabricate a listener-less img → permanently dead tile
-  const adopted = instantIfShown && autoload ? takeKeptImg(src) : null;   // the keeper: this picture, decoded already
+  // The <img> is there from the start, hidden until it is loaded, so that its listeners are always the right ones.
+  const adopted = instantIfShown && autoload ? takeKeptImg(src) : null;   // this picture is decoded already
   const img = adopted || document.createElement('img');
   img.className = 'c-mbubble__img';
-  img.alt = ''; // the button carries the accessible name
+  img.alt = ''; // the button has the words
   el.append(img);
 
   const overlay = document.createElement('span');
@@ -213,7 +172,7 @@ export function createMediaBubble({
   if (site) {
     siteEl = document.createElement('span');
     siteEl.className = 'c-mbubble__site';
-    siteEl.setAttribute('aria-hidden', 'true');   // the button's name says it
+    siteEl.setAttribute('aria-hidden', 'true');   // the name of the button says it too
     siteEl.textContent = loadCta(strings) + ' · ' + site;
     el.append(siteEl);
   }
@@ -223,10 +182,8 @@ export function createMediaBubble({
     if (siteEl) siteEl.hidden = s !== 'idle';
     el.setAttribute('aria-label', typeof ariaFor === 'function' ? ariaFor(s, el) : mediaAria(s, kind, alt, site, strings));
     overlay.textContent = '';
-    /* ★ photo1b PO-4 (`photoTileLite`): a tile that passes `lite` is an image-FILE tile (createImageFileBubble), whose CSS hides
-       the whole overlay unless it is an offer (media-bubble.css — "the face says what a tap does"). Its
-       download / retry icon (an `icon()` innerHTML parse) and its spinner span were built for nothing: the overlay stays an
-       EMPTY span and the three states keep their data-state and aria-label. Old path (lite false): built as before. */
+    /* With `lite` the stylesheet hides what stands over the picture, so it is not built. The state and the words for
+     * a screen reader stay. */
     if (lite) return;
     if (s === 'loaded') return;
     const round = createRound({ tone: 'scrim', glyph: s === 'loading' ? '' : s === 'failed' ? 'rotate-clockwise-2' : kind === 'gif' ? 'player-play' : 'download' });
@@ -244,49 +201,40 @@ export function createMediaBubble({
     }
   };
 
-  let currentSrc = src; // may be swapped by setMediaSrc (file-transfer path)
-  let revealGen = 0;     // ★ #1151: a newer load (or a drop) cancels a pending reveal
-  const pBorn = instantIfShown ? performance.now() : 0;   // ★ #1181 A-FADE probe — TEMPORARY
+  let currentSrc = src; // setMediaSrc can change it
+  let revealGen = 0;     // a newer picture ends a reveal that still waits
+  const pBorn = instantIfShown ? performance.now() : 0;   // for the log lines below; temporary
   const load = () => {
     if (!currentSrc) return;
     setState('loading');
-    /* a URL is fetched near the viewport only, decoded off the main thread */
+    /* loads when it comes near the screen, and decodes beside the main thread */
     if (isMediaUrl(currentSrc)) { img.setAttribute('loading', 'lazy'); img.setAttribute('decoding', 'async'); }
     else if (img.hasAttribute('loading')) { img.removeAttribute('loading'); img.removeAttribute('decoding'); }
     img.src = currentSrc;
   };
   const onImgLoad = () => {
-    // No sender dimensions (remote GIF/image URL) → the tile starts at the CSS
-    // default aspect (bubble-sized box). Once the real image loads, re-size the
-    // tile to its NATURAL aspect so the whole frame shows uncropped (object-fit:
-    // contain fills exactly, no crop; extreme portraits letterbox — the full
-    // frame is one tap away in the viewer). CLAMP the portrait extreme (min 3:4):
-    // an unbounded tall aspect-ratio can defeat the CSS max-height on device
-    // WebViews (flex-item auto-min-size vs aspect-ratio) → the tile grew half
-    // under the composer (Damir F5 2026-07-08).
+    // Without a size from the message the tile takes the one of the picture, now that it is known, so nothing is cut
+    // off. A very tall one is held at 3 : 4: some WebViews forget the largest height of the stylesheet for a free form,
+    // and the tile would reach under the message field.
     if (!(width > 0 && height > 0)) {
-      fitTile(img.naturalWidth, img.naturalHeight);   // iOS-17 (#283): natural aspect + width cap in one place
+      fitTile(img.naturalWidth, img.naturalHeight);
     }
     keepMediaImg(currentSrc, img);
-    // the tile just grew to full size — let the shell pull the log to the latest
-    // so the whole GIF comes into view (only if it was already near the bottom).
+    // The tile has grown: the page can scroll to the end.
     const landed = () => { if (onLoad) { try { onLoad(); } catch (_) {} } };
-    /* #46 r3 R3-m1: the r3 "seen" re-show is loaded already (no fade by design) — it stays as it is */
+    /* shown at once, without a fade: nothing more to do */
     if (el.dataset.state === 'loaded') { landed(); return; }
-    /* ★ #1151 A-FADE: decode, then flip in the next frame from a recorded opacity-0 style (queueReveal above) */
+    /* decode, then the change in the next frame */
     const mine = ++revealGen;
     const shown = currentSrc;
-    /* ★ #1181 A-FADE (WALK #1172, 3rd fail: "a white tile, then a sudden switch") — PROBE, not a fix (two fixes missed:
-       #1151, #1152). Dev-only [P1] lines for a preview tile: load → decoded (dec) → the flip frame (wait), the page
-       visibility at the flip, the age of the tile, then the fade's own end (or cancel / none) after the flip. Read with
-       a 60 fps screen recording: did the fade run while the picture was on screen? TEMPORARY, retire with the [P1] set. */
+    /* Log lines about the fade, only in a build with [P1]; they go out with the others. */
     let pOn = false;
-    try { pOn = instantIfShown && document.documentElement.hasAttribute('data-p1'); } catch (_) {}   // #46 r1 n1: release builds attach nothing
+    try { pOn = instantIfShown && document.documentElement.hasAttribute('data-p1'); } catch (_) {}   // in a release build nothing is measured
     const pT0 = pOn ? performance.now() : 0;
     let pT1 = 0;
     const decoded = typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
     decoded.then(() => { pT1 = pT0 ? performance.now() : 0; }).then(() => queueReveal(el, () => {
-      if (mine !== revealGen || shown !== currentSrc || el.dataset.state !== 'loading') { if (pT0) p1Log('fade drop'); return; }   // superseded / dropped
+      if (mine !== revealGen || shown !== currentSrc || el.dataset.state !== 'loading') { if (pT0) p1Log('fade drop'); return; }   // there is a newer picture, or none
       setState('loaded');
       if (pT0) {
         const pT2 = performance.now();
@@ -300,8 +248,8 @@ export function createMediaBubble({
         img.addEventListener('transitioncancel', pC);
       }
       landed();
-      /* #46 r4 M1: "shown" at the fade's END (or the next frame with no fade) — recorded in this frame, a re-render
-         queued after it re-built the tile as seen → a pop. A tile re-built away / re-sourced first records nothing. */
+      /* Counts as shown at the END of the fade, or in the next frame when there is none. A tile that was built again
+       * in between counts for nothing. */
       if (instantIfShown && shown) {
         const rec = () => { if (el.isConnected && el.dataset.state === 'loaded' && shown === currentSrc) noteShown(shown); };
         const off = () => { img.removeEventListener('transitionend', end); img.removeEventListener('transitioncancel', cancel); };
@@ -309,7 +257,7 @@ export function createMediaBubble({
         const cancel = (e) => { if (e.target === img && e.propertyName === 'opacity') off(); };
         img.addEventListener('transitionend', end);
         img.addEventListener('transitioncancel', cancel);
-        rafOf()(() => {   // the loaded style painted: no fade at all → shown now
+        rafOf()(() => {   // the new style is painted: is there a fade at all?
           let dur = 0;
           try { dur = Math.max(0, ...String(getComputedStyle(img).transitionDuration || '').split(',').map((v) => parseFloat(v) * (/ms\s*$/.test(v) ? 0.001 : 1)).filter((v) => v > 0)); } catch (_) {}
           if (!(dur > 0)) { off(); rec(); }
@@ -318,17 +266,17 @@ export function createMediaBubble({
     }));
   };
   const onImgError = () => {
-    revealGen++;                     // ★ #1151: no pending reveal survives an error
+    revealGen++;                     // a reveal that waits is off
     if (typeof onSrcError !== 'function') { setState('failed'); return; }
-    currentSrc = '';                 // #46 r1 B-1: drop it — idle with no src, so a tap is the owner's (load() is a no-op)
+    currentSrc = '';                 // without a picture a tap is for the caller
     img.removeAttribute('src');
     setState('idle');
     try { onSrcError(); } catch (_) {}
   };
   bindTileImg(img, onImgLoad, onImgError);
   mediaCtl.set(el, { setSrc: (s, hint) => {
-    if (!(width > 0 && height > 0) && hint) fitTile(hint.w, hint.h);   // #46 r1 B-6
-    if (!shownSrcs.has(shownKey(s))) delete el.dataset.seen;            // #46 r3 R3-m1: a NEW picture keeps its first-show fade
+    if (!(width > 0 && height > 0) && hint) fitTile(hint.w, hint.h);
+    if (!shownSrcs.has(shownKey(s))) delete el.dataset.seen;            // a new picture fades in
     currentSrc = s; load();
   } });
 
@@ -342,19 +290,18 @@ export function createMediaBubble({
   if (time) el.append(time);
 
   setState('idle');
-  if (adopted) {   // decoded: loaded now, no request, no fade
+  if (adopted) {   // decoded: there at once, no request, no fade
     el.dataset.seen = '';
     setState('loaded');
     keepMediaImg(src, img);
   } else if (autoload && src) {
     load();
-    /* #46 r3 R3-m1: already shown here → decoded in this document's memory: loaded NOW, no fade (data-seen drops the
-       transition). The img's own load event still lands (onLoad, sizing); a decode error still drops it (B-1). */
-    if (instantIfShown && shownSrcs.has(shownKey(src))) { el.dataset.seen = ''; setState('loaded'); p1Log('fade seen'); }   // ★ #1181 probe: built as already shown (no fade by design)
+    /* Shown on this page before, so it is decoded: there at once (data-seen takes the transition away). Its own load
+     * event still comes, and an error still drops it. */
+    if (instantIfShown && shownSrcs.has(shownKey(src))) { el.dataset.seen = ''; setState('loaded'); p1Log('fade seen'); }
   }
 
-  // reactions overlap-anchor (audit r3): pills can't live INSIDE the tile —
-  // overflow:hidden clips the -12px overhang — so the anchor wraps the tile
+  // The reactions hang over the edge of the tile, which would cut them off: so they belong to this element around it.
   const anchor = document.createElement('span');
   anchor.className = 'c-mbubble-anchor';
   anchor.append(el);
@@ -362,9 +309,8 @@ export function createMediaBubble({
   return row;
 }
 
-/** Late-arriving media (file-transfer path completed): swap in the local
- *  source and load it through the tile's OWN state machine (audit r3 —
- *  aria-label/spinner/retry all stay correct). #44 free fn. */
+/** The picture came later (a file is there): it goes through the states of the tile, so the words, the ring and a new
+ * try stay right. */
 export function setMediaSrc(row, src, sizeHint = null) {
   const el = row.querySelector('.c-mbubble');
   if (!el || !src) return;
@@ -372,16 +318,10 @@ export function setMediaSrc(row, src, sizeHint = null) {
   if (ctl) ctl.setSrc(src, sizeHint);
 }
 
-/* ★★ #1170 (Damir, Windows: "in a GROUP a received GIF shows NO sender name and NO avatar"). Since the #82 tile
- * (2026-07-07) only TEXT rows carried the group head: the shell passed `sender` / `showAvatar` / `onSenderClick` to
- * createMessageBubble and nothing to the media / file tiles (an empty gutter only). The head nodes are NOT built here:
- * the shell builds them through createMessageBubble itself, with the SAME options a text row gets (the D-19b ladder,
- * the #99 tap, the W8 #348 blind gate, the N34 Owner chip) — one builder, so a tile's head cannot drift from a text
- * row's. This only PLACES them: the avatar in the row's gutter (made if the tile had none), the label above the tile
- * — inside the media anchor (its definite width keeps the audit-r4 rule), or in a `.c-tile-col` column around a file
- * card (a <button> card cannot hold the label's <button>). The row takes the run position (the in-run gap) and the
- * `data-gutter` inset a text row's gutter row takes (Session K) — same column as the text bubbles above it.
- * setTileHead(row, { position, label, avatar }) — label / avatar: nodes or null. Received rows only. */
+/* Puts the name and the photo of a sender on a picture or a file in a group. The page builds both with
+ * createMessageBubble, like for a text, so that they cannot differ; here they only get their place: the photo in the
+ * column, the name above the tile, for a file in a column around its card, because a button cannot hold a button.
+ * setTileHead(row, { position, label, avatar }); received rows only. */
 export function setTileHead(row, { position = 'single', label = null, avatar = null } = {}) {
   if (!row || row.dataset.direction !== 'received') return row;
   row.dataset.position = position;
@@ -409,36 +349,29 @@ export function setTileHead(row, { position = 'single', label = null, avatar = n
   return row;
 }
 
-/* ═══ THE ALBUM: one bubble for the photos of ONE pick (C#'s group tag, addFile arg 18), and under them, inside the same bubble, the caption (the
- * sender's text message whose id the tag names). Received: framed in the incoming ground; sent: the outgoing ground.
- * The CELLS are the shell's own photo-file rows (createImageFileBubble: every state of one photo, its tap and its own menu); this lays them out as a
- * MOSAIC of up to MOSAIC_MAX photos in rows of 1 to 4 (mosaicRows). The pattern is FIXED (mosaicGeometry): the size of a photo that is not here is not
- * known. Past MOSAIC_MAX a passive "+N" label lies over the last cell.
- * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }) → row
- *   count = the places that are drawn (1 to 10) · more = photos past them · total = every photo · caption = the text or null
- * The shell puts its cells in (addPhotoGridCell, or addPhotoGridPlace for a photo that has not come yet) AFTER its group head, so the head lands on
- * the album's column (it carries `c-mbubble-anchor`, the class that setTileHead looks for, FIRST in document order).
- * setAlbumLoad(row, load) = the one button of an album that waits, or its ring while it comes in. */
+/* ═══ An album: one bubble for the photos that were sent together, and under them their caption. ═══ The cells are
+ * the photo rows of the page (createImageFileBubble), each with its own state, tap and menu; here they get their
+ * places, up to MOSAIC_MAX in rows of one to four. The pattern is fixed, because the size of a photo that is not
+ * here yet is not known. More photos: "+N" on the last cell.
+ * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }): count = the places drawn, more
+ * = photos beyond them, total = all. The page adds the cells AFTER the name of the sender, which looks for the first
+ * `c-mbubble-anchor`. */
 export const MOSAIC_MAX = 10;
 const MOSAIC_ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [2, 3, 3], 9: [3, 3, 3], 10: [3, 3, 4] };
-/** ★ S11 G (#1263 a): the row lengths of a mosaic of n photos (1–10; outside → clamped). */
+/** How many photos stand in each row, for 1 to 10. */
 export function mosaicRows(n) {
   const k = Math.max(1, Math.min(MOSAIC_MAX, Math.floor(Number(n) || 1)));
   return MOSAIC_ROWS[k].slice();
 }
-/* the height of one row of k tiles as a fraction of the mosaic's width (the render's tiles: one = 4:3, two = 1 : 0.82,
-   three and four = square) */
+/* the height of a row with that many photos, as a part of the width */
 const ROW_H = { 1: 0.75, 2: 0.41, 3: 1 / 3, 4: 0.25 };
-/** ★ S11 G (#1263 a): the mosaic's geometry — the row lengths, the box's aspect ratio (width / height) and the
- *  grid-template-rows (fr per row, proportional to each row's height). Sanctioned runtime geometry (like fitTile). */
+/** The rows, the form of the whole (width / height) and the grid-template-rows. */
 export function mosaicGeometry(n) {
   const rows = mosaicRows(n);
   const hs = rows.map((k) => ROW_H[k]);
   const sum = hs.reduce((a, b) => a + b, 0);
-  /* ★ S12 (Damir 20:06, a 2-photo album filled only the top 41 % of its box): CSS grid gives flex rows whose factors
-     sum to LESS THAN 1 only that fraction of the free space (css-grid-1 §12.7.1), so '0.41fr' (2 photos), '0.333fr 0.25fr'
-     (7) … left the rest of the box empty. The factors are now each row's SHARE of the height in thousandths (they sum to
-     ~1000, never < 1); the box's aspect ratio is unchanged. */
+  /* The parts are thousandths of the height: a grid gives rows whose `fr` sum is below 1 only that part of its
+   * height, and the rest would be empty. */
   return { rows, ratio: Math.round((1 / sum) * 1000) / 1000, template: hs.map((v) => Math.max(1, Math.round((v / sum) * 1000)) + 'fr').join(' ') };
 }
 export function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, total = 0, caption = null, gutter = false, strings = getStrings() } = {}) {
@@ -454,7 +387,7 @@ export function createPhotoGridBubble({ direction = 'received', count = 1, more 
   grid.dataset.n = String(n);
   grid.dataset.more = String(Math.max(0, Number(more) || 0));
   const geo = mosaicGeometry(n);
-  grid.style.setProperty('--mosaic-ratio', String(geo.ratio));   // sanctioned runtime geometry (the row table above; css reads both)
+  grid.style.setProperty('--mosaic-ratio', String(geo.ratio));   // from the table above; the stylesheet reads both
   grid.style.setProperty('--mosaic-rows', geo.template);
   grid.setAttribute('role', 'group');
   const all = Math.max(n, Number(total) || 0);
@@ -474,7 +407,7 @@ export function createPhotoGridBubble({ direction = 'received', count = 1, more 
   return row;
 }
 
-/** The next cell of the mosaic takes its row length (data-row → its column span). */
+/** The next cell gets its row. */
 function placeInMosaic(grid, cell) {
   cell.classList.add('c-mgrid__cell');
   const rows = mosaicRows(Number(grid.dataset.n) || 1);
@@ -486,8 +419,8 @@ function placeInMosaic(grid, cell) {
   return cell;
 }
 
-/** Put one photo-file row (createImageFileBubble) into the mosaic as a cell: its own gutter, its Cancel and its fixed size go (the mosaic sizes the
- *  cell). `isLast` with photos past the mosaic lays the passive "+N" label over it: never a button, the cell's menu and tap stay live. → the cell */
+/** Puts a photo row into the album: its own column, its Cancel and its fixed size go. On the last place "+N" lies
+ * over it when there are more; it is no button, so the photo below still takes the tap. Returns the cell. */
 export function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid || !cellRow) return null;
@@ -507,7 +440,7 @@ export function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
   return placeInMosaic(grid, cellRow);
 }
 
-/** The place of a photo that C# named and that has not come yet: calm ground, nothing to tap. The last place of the mosaic says the time. */
+/** The place of a photo that C# named and that is not here yet: nothing to tap. The last place has the time. */
 export function addPhotoGridPlace(groupRow, { timestamp = null } = {}) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid) return null;
@@ -523,10 +456,11 @@ export function addPhotoGridPlace(groupRow, { timestamp = null } = {}) {
   return placeInMosaic(grid, el);
 }
 
-/** The middle of an album, made or changed in place:
- *  { count, size, onLoad } → the one button: "4 photos · 9.2 MB" (size '' = not known); a tap asks for all that wait
- *  { done, total, pct, paused } → the ring that counts the photos: "1 of 4"
- *  null → nothing: all is here, or the photos speak for themselves. */
+/** The middle of an album, in place:
+ * { count, size, onLoad } → one button, "4 photos · 9.2 MB" (without a known size only the number); it asks for all
+ * that wait
+ * { done, total, pct, paused } → a ring that counts, "1 of 4"
+ * null → nothing */
 export function setAlbumLoad(groupRow, load, strings = getStrings()) {
   const grid = groupRow && groupRow.querySelector('.c-mgrid');
   if (!grid) return;
@@ -536,7 +470,7 @@ export function setAlbumLoad(groupRow, load, strings = getStrings()) {
     const had = !!el && el.contains(document.activeElement), first = had && grid.querySelector('.c-mgrid__cell .c-mbubble');
     if (el) el.remove();
     el = null;
-    if (first) first.focus({ preventScroll: true });   // the button is gone: the keys go on from the first photo
+    if (first) first.focus({ preventScroll: true });   // the button is gone: the focus goes to the first photo
   }
   if (!state) { delete grid.dataset.load; return; }
   grid.dataset.load = state;
@@ -548,8 +482,8 @@ export function setAlbumLoad(groupRow, load, strings = getStrings()) {
     if (state === 'wait') {
       sign.append(icon('download', { size: 20 }));
       el.type = 'button';
-      el.addEventListener('click', () => { if (el.disabled) return; el.disabled = true; load.onLoad(); });   // one tap: the ring, or the button again when nothing came of it
-      /* the button lies over the photos: a right click or a long press on it opens the menu of the first one */
+      el.addEventListener('click', () => { if (el.disabled) return; el.disabled = true; load.onLoad(); });   // one tap; then the ring, or the button again when nothing came
+      /* the button lies over the photos: a right click or a long press opens the menu of the first one */
       el.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         const cell = grid.querySelector('.c-mgrid__cell .c-mbubble');
@@ -560,7 +494,7 @@ export function setAlbumLoad(groupRow, load, strings = getStrings()) {
       el.setAttribute('aria-valuemin', '0');
     }
     el.append(sign, document.createElement('span'));
-    grid.prepend(el);   // first: the last CELL stays the last child, it carries the time
+    grid.prepend(el);   // in front: the last CELL must stay the last child, it has the time
   }
   let text;
   if (state === 'wait') {
@@ -579,15 +513,11 @@ export function setAlbumLoad(groupRow, load, strings = getStrings()) {
   if (el.lastChild.textContent !== text) el.lastChild.textContent = text;
 }
 
-/* ═══ ★★ S11 G (#1258 + #1263 c = A) — THE PREVIEW IN AN OFFER. The sender (C#) fills the FileTransfer offer's `preview`
- * with a small JPEG (≤ 8 KB, ~96 px, no metadata); the receiver's C# re-encodes it through the bounded decoder and pushes
- * it (setOfferPreview) only while "Load pictures and GIFs" is on; the shell checks the same switch again. On a photo-file
- * tile that is NOT on this device yet (offer · downloading · failed) it paints under the face: today's 12 px blur
- * (.c-mbubble__preview, the one reviewed preview sink — Gate row O-13). With no preview the tile keeps its calm ground
- * (data-pv, set by createImageFileBubble); the round button and the size are the tile's own overlay either way.
- * Downloading / failed keep their face on a scrim over it. The picture, once on this device, covers it
- * (setImageFileThumb). Only a `data:image/` URI is admitted (safeImageSrc, no remote); anything else removes it.
- * setTilePreview(row, uri) → true when the tile now shows a preview. */
+/* The preview in an offer: the sender puts a small JPEG into it, C# builds it anew and sends it here
+ * (setOfferPreview), only with "Load pictures and GIFs" on, and the page asks that switch again. It shows blurred on
+ * a photo that is not on this device yet; the photo itself covers it later. Only a data:image/; anything else takes
+ * it away.
+ * setTilePreview(row, uri) → true when the tile shows one. */
 export function setTilePreview(row, uri) {
   const tile = row && row.querySelector('.c-mbubble[data-file]');
   if (!tile) return false;

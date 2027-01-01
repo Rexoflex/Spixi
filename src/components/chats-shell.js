@@ -1,64 +1,33 @@
-/**
- * c-chats-shell — Chats flow shell scaffold: model + render pipeline. Spec:
- * docs/chats-shell-spec.md. Steps: 1 model/render · 3 c-contact-request ·
- * 4 row context menu · 5 swipe accelerator.
- *
- * Holds the chats/requests MODEL and renders the visible list — requests on top,
- * then pinned, then recency. Filter + search operate on the MODEL, not the DOM
- * (#52). Inline mock data feeds it (no bridge module yet — Damir). Reuses
- * createChatItem + createContactRequest + attachChatRowMenu + wrapChatRowSwipe.
- *
- * Model shapes:
- *   chat:    { name, address, online, pinned, muted, favorite, type,
- *              timestamp, status, unread, mention, handshaking, request,
- *              agent, agentOffline,
- *              excerpt:{type,text,sender} }
- *              // request = M5: OUR outgoing, not-yet-accepted contact request
- *              // (shell flag; rides the Requests chip beside the incoming cards)
- *   request: { name, address, avatar, timestamp }   // normalized 'pending' entry
- *   state:   { chats:[], requests:[], filter:'all', query:'' }
- *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests' | 'agents'
- *
- * #109 staged accept: acceptContactRequest turns a request into a handshaking
- * chat (excerpt "Setting up a secure connection…", typing style); it's
- * un-openable/un-swipeable/un-menuable until completeHandshake fires on the bridge
- * signal. The caller latches the Accept button first (setRequestAccepting).
- *
- * opts: { strings, host, capabilities:{pin,mute,favorites,…}, rowMenu,
- *         onOpen, onHandshakeBlocked(chat), onRequestAccept(req,row),
- *         onRequestDecline(req), onChatInfo(chat), onModelChange(state),
- *         onPersist(action,chat), onNewChat,
- *         sections, onFold(key, folded), hoverActions }   // ★ DT-1 A (desktop only; the host passes them)
- * state.fold = { pinned, chats } (★ DT-1 A): the folded sections — the host seeds it from its per-device key.
- * onNewChat = the zero-state CTA (host opens the contacts picker, the SAME
- * action as the FAB — no new bridge verb). Omit it and the CTA is not rendered.
- * capabilities gate BE-dependent features so they can be PARKED until BE ships
- * (#67/§8): pin/mute swipe + menu items render only when their flag is truthy.
- * Update APIs are FREE FUNCTIONS operating on (listEl, state, …) per #44.
- */
+/** The chats list: the model and how it is drawn. Filter and search work on the model, never on the DOM.
+ * chat: { name, address, online, pinned, muted, favorite, type, timestamp, status, unread, mention, handshaking,
+ * request, agent, agentOffline, excerpt: { type, text, sender } }; `request` = a request of ours that is not
+ * answered yet. request: { name, address, avatar, timestamp }. state: { chats, requests, filter, query, fold }.
+ * A request that the user accepts becomes a chat that still shakes hands: it cannot be opened, swiped or changed
+ * until C# says that it is ready (completeHandshake).
+ * An action that needs C# shows only with its capability. onNewChat = the button of the empty list; `sections`,
+ * `onFold` and `hoverActions` are for a desktop. */
 import { getStrings } from './strings-runtime.js';
-import { createChatItem, trackRowHover, snapRowHover, carryRowHover, restoreRowFocus, clearRowHover } from './chatlist-item.js';   // ★ #1171: hover + focus across a row replace
+import { createChatItem, trackRowHover, snapRowHover, carryRowHover, restoreRowFocus, clearRowHover } from './chatlist-item.js';   // the hover and the focus stay on their row when it is replaced
 import { realNick, setAvatarBadge } from './avatar.js';
 import { createContactRequest } from './contact-request.js';
-import { attachChatRowMenu, liftedRowAddress, repaintRowGhost, clearChatRowMenuTimers } from './chats-row-menu.js';   // ★ review MINOR-3: a flush must not drop the pressed-row lift
+import { attachChatRowMenu, liftedRowAddress, repaintRowGhost, clearChatRowMenuTimers } from './chats-row-menu.js';   // a menu that is open keeps its row lifted when the list is drawn again
 import { wrapChatRowSwipe, closeChatRowSwipe } from './chats-swipe.js';
 import { createEmptyState } from './empty-state.js';
-import { icon } from './icons.js';   // ★ DT-1 A: the section chevrons + the desktop hover actions
+import { icon } from './icons.js';
 
-/* —————————————————————— model (pure, DOM-free, testable) —————————————————————— */
+/* —————————————————————— the model (no DOM) —————————————————————— */
 
-/** An unread chat, for the "Unread" list and for the numbers on the chips: an unread message or an unread mention, muted or not. */
+/** Unread for the chip "Unread" and for the numbers on the chips: a message or a mention, muted or not. */
 export function isUnreadChat(chat) { return (chat.unread || 0) > 0 || !!chat.mention; }
 
-/** Does a chat pass the active filter chip? Requests are handled separately. */
+/** Does a chat pass the chip? Requests have their own rule. */
 export function chatMatchesFilter(chat, filter) {
   switch (filter) {
     case 'unread': return isUnreadChat(chat);
-    case 'favorites': return !!chat.favorite;          // ★ CH4 (Session AD): fed by C#'s setChatFavorite echo
+    case 'favorites': return !!chat.favorite;          // from C# (setChatFavorite)
     case 'groups': return chat.type === 'group';
-    // M5: OUTGOING pending-request rows ride the Requests chip beside the
-    // incoming request CARDS (orderedRequests). `chat.request` = shell flag
-    // (raw-based, survives a draft-masked excerpt); excerpt-type = demo/data path.
+    // our own open requests stand with the incoming cards; `request` stays true also when a draft takes the place of
+    // the text
     case 'requests': return !!(chat.request || (chat.excerpt && chat.excerpt.type === 'request'));
     case 'agents': return !!chat.agent;
     case 'all':
@@ -66,8 +35,7 @@ export function chatMatchesFilter(chat, filter) {
   }
 }
 
-/** Locale-aware substring match over name (or address) + excerpt text.
- *  Empty/whitespace needle matches everything. */
+/** Searches in the name, or the address, and in the last text. An empty search finds all. */
 export function chatMatchesQuery(item, needle) {
   const q = (needle || '').trim().toLocaleLowerCase();
   if (!q) return true;
@@ -77,38 +45,29 @@ export function chatMatchesQuery(item, needle) {
   return typeof ex === 'string' && ex.toLocaleLowerCase().includes(q);
 }
 
-/** Requests appear in the 'all' and 'requests' filters; searchable. In 'all'
- *  they INTERLEAVE by arrival time (see orderedTimeline), not pinned on top —
- *  Damir 2026-07-04: a request sits at its chronological place; accepting it
- *  slides the new chat to the top (latest action). Not shown in Groups (1:1). */
+/** Requests show under All and under Requests. Under All they stand by their time between the chats, not on top: an
+ * accepted one then goes up as the newest. */
 export function orderedRequests(state) {
   const f = state.filter;
   if (f !== 'all' && f !== 'requests') return [];
   return (state.requests || []).filter(Boolean).filter((r) => chatMatchesQuery(r, state.query));
 }
 
-/** Visible chats: filtered by chip + query, then pinned-first, then newest-first.
- *  Array#sort is stable (ES2019+), so equal keys keep source order.
- *  (M5: no 'requests' short-circuit — chatMatchesFilter admits outgoing
- *  pending-request ROWS there, beside the incoming cards.) */
+/** The chats that show: chip and search, pinned first, then the newest. */
 export function orderedChats(state) {
   return (state.chats || [])
-    .filter(Boolean)                                    // harden against null entries from a bridge feed
+    .filter(Boolean)                                    // C# can leave a hole
     .filter((c) => chatMatchesFilter(c, state.filter) && chatMatchesQuery(c, state.query))
-    .slice()                                            // never mutate the source array
+    .slice()                                            // never change the list itself
     .sort((a, b) => {
       const pinDelta = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
-      if (pinDelta) return pinDelta;                    // pinned above the rest
-      return (b.timestamp || 0) - (a.timestamp || 0);   // newest first
+      if (pinDelta) return pinDelta;
+      return (b.timestamp || 0) - (a.timestamp || 0);
     });
 }
 
-/** Combined All-list order: **pinned chats stay on top**, then pending requests
- *  and unpinned chats **interleave by recency** (newest first). A request sits at
- *  its arrival time (not pinned to the top); an accepted chat (timestamp = now)
- *  slides to the top of the unpinned flow. In the 'requests' filter this yields
- *  the incoming request cards + outgoing "Request sent" rows (M5), newest-first.
- *  Returns a flat list of `{ kind: 'chat' | 'request', item }`. */
+/** The whole list in order: the pinned chats, then requests and the other chats by time. Under Requests: the incoming
+ * cards and our own open requests, newest first. Returns { kind: 'chat' | 'request', item } for each. */
 export function orderedTimeline(state) {
   const reqs = orderedRequests(state);
   const chats = orderedChats(state);
@@ -117,20 +76,18 @@ export function orderedTimeline(state) {
     ...chats.filter((c) => !c.pinned).map((c) => ({ ts: c.timestamp || 0, kind: 'chat', item: c })),
     ...reqs.map((r) => ({ ts: r.timestamp || 0, kind: 'request', item: r })),
   ]
-    .sort((a, b) => b.ts - a.ts)                          // newest first; stable → chat before request on a tie
+    .sort((a, b) => b.ts - a.ts)                          // newest first; with the same time the chat comes first
     .map(({ kind, item }) => ({ kind, item }));
   return [...pinned, ...flow];
 }
 
-/* ★ DT-1 A (Damir 2026-10-12, the "Spixi v1 Desktop Additions" render) — DESKTOP LIST SECTIONS. With opts.sections
- * (the host passes it on desktop only), the All chip, at least one PINNED chat in the visible timeline and no search query, the list
- * reads "Pinned · n" then "Chats · n" (requests count in Chats; the counts are rows, not unread). Each head folds; a
- * folded section's rows are not rendered. No pinned chat, a query, or mobile → today's flat list, unchanged.
- * ONE plan for the full render and the one-row patch, so the two can never disagree about what is on screen. */
+/* What is on the page, in order: one plan for the whole drawing and for the change of a single row, so that both
+ * always agree.
+ * On a desktop with `sections` and a pinned chat the list has two heads, "Pinned · n" and "Chats · n", and each can
+ * be folded: its rows are not drawn then. The numbers count rows, not unread messages. */
 export function chatsRenderPlan(state, opts = {}) {
   const timeline = orderedTimeline(state);
-  /* #46 r1 (A-8): under a chip other than All the list stays flat — a folded section must never hide a filter's own
-     results (or its empty state) */
+  /* Under another chip or a search there are no heads: a folded part must never hide what was searched for. */
   if (!opts.sections || (state.query || '').trim() || (state.filter || 'all') !== 'all') return timeline;
   const isPinned = (e) => e.kind === 'chat' && !!e.item.pinned;
   const pinned = timeline.filter(isPinned);
@@ -146,26 +103,21 @@ export function chatsRenderPlan(state, opts = {}) {
   return plan;
 }
 
-/** Unread total excluding muted; a bare mention counts as 1 (mirrors #42 / the
- *  value setUnreadIndicator should deliver). Drives the Chats nav badge. */
+/** All unread messages without the muted chats; a mention alone counts as 1. For the number on the tab Chats. */
 export function chatsUnreadTotal(chats) {
   return (chats || []).filter(Boolean).reduce((n, c) => {
     if (c.muted) return n;
-    const u = Math.max(0, c.unread || 0);            // clamp: a negative/corrupt count must not drag the badge below true
+    const u = Math.max(0, c.unread || 0);            // a wrong number below 0 must not lower the sum
     return n + (u || (c.mention ? 1 : 0));
   }, 0);
 }
 
-/* ————————————————————————————— render pipeline ————————————————————————————— */
+/* ————————————————————————————— drawing ————————————————————————————— */
 
-/** Empty-state copy for the active filter/query (defaults; strings override).
- *  This is the NO-RESULTS line: a filter or a search matched nothing. The TRUE
- *  zero state (All, no query, nothing in the roster) is a different object —
- *  chatsEmptyState below hands that one to the shared c-empty block. */
+/** The line for a chip or a search that finds nothing. A list with no chat at all is another case: chatsEmptyState. */
 function chatsEmptyCopy(state, strings) {
   const q = (state.query || '').trim();
-  // split/join, not replace(): a query with $-patterns ($&, $', $1…) would be
-  // interpreted as replacement specials by String#replace and corrupt the text.
+  // split and join, not replace(): a "$&" in the search would be read as a command there.
   if (q) return (strings.chatsEmptySearch || 'No chats match “{q}”').split('{q}').join(q);
   switch (state.filter) {
     case 'unread': return strings.chatsEmptyUnread || 'No unread chats';
@@ -178,40 +130,28 @@ function chatsEmptyCopy(state, strings) {
   }
 }
 
-/** TRUE zero state (nothing exists yet) vs NO RESULTS (a filter/search missed).
- *  Only the former earns the illustration + CTA — an "add your first…" pitch
- *  under a search that matched nothing reads as if the data were gone. */
+/** No chat at all. Only then the drawing and the button: under a search they would look as if the chats were gone. */
 function chatsIsZero(state) {
   return (state.filter || 'all') === 'all' && !(state.query || '').trim();
 }
 
 function chatsEmptyState(state, strings, opts = {}) {
   if (chatsIsZero(state)) {
-    // ★ LOAD WINDOW GATE (shared with apps-shell/wallet-shell). "No chats yet" +
-    // the illustration + "Start a chat" is a CLAIM about the roster; an empty
-    // model during the clearChats→addChat×N flush is not that claim. The shell
-    // builds this list synchronously at boot, BEFORE the bridge has answered, so
-    // an ungated construction render paints the full zero state on every F5 and
-    // then pops the real rows in. zeroReady:false → NO empty node (a blank beat);
-    // the host opens the gate on the end-of-burst signal it already owns.
-    // A filter/search miss is about the QUERY, not the roster → never gated.
+    // "No chats yet" says something about the account, and while C# sends its list (clearChats, then addChat for each)
+    // nobody knows. With `zeroReady: false` nothing shows; the page opens it at the end of the list. A search that
+    // finds nothing always shows its line.
     if (opts.zeroReady === false) return null;
     return createEmptyState({
-      illustration: opts.emptyArt !== undefined ? opts.emptyArt : 'chatsEmpty',   // ★ S11 A2 (#1263, R2-m5): the inline art's NAME — the PNG is deleted
-      glyph: 'messages',                            // art blocked/missing → token glyph tile
+      illustration: opts.emptyArt !== undefined ? opts.emptyArt : 'chatsEmpty',   // a name in illustrations.js
+      glyph: 'messages',                            // in place of the drawing when it is missing
       title: strings.chatsEmptyAll || 'No chats yet',
       body: strings.chatsEmptyBody
         || 'Pick a contact and say hi. Messages go straight to their device, end-to-end encrypted.',
       actionLabel: strings.chatsEmptyCta || 'Start a chat',
       actionIcon: 'message-plus',
       onAction: opts.onNewChat,
-      /* ★ N76 (#391, Damir's dial): the join-the-community step left the
-         onboarding tail and lives HERE. A new user's list is empty anyway, this
-         costs no screen, and — unlike a step — it is still here tomorrow for the
-         user who skipped it. It stays OPT-IN: the host emits the existing
-         ixian:joinBot verb only on a tap, nothing is auto-added. The row
-         disappears by itself, because the moment the bot is a chat the list is
-         no longer empty. */
+      /* The way into the Spixi community. It stands here because the list of a new user is empty and it is still
+       * here tomorrow. Nothing is added before a tap (ixian:joinBot). With the first chat the whole block is gone. */
       secondaryLabel: opts.onJoinBot ? (strings.chatsEmptyJoinCta || 'Join the Spixi community') : '',
       secondaryIcon: 'users',
       onSecondary: opts.onJoinBot || null,
@@ -224,27 +164,11 @@ function chatsEmptyState(state, strings, opts = {}) {
   return el;
 }
 
-/* ————————————— N58: avatar-photo decode cache (the #340 BUG-2② class) ————————
- * Every render rebuilds every row from scratch (the model churns: excerpt/ts/
- * unread), and a BRAND-NEW <img> re-DECODES its data-URI even when the resource
- * is memory-cached — so on every chats-screen entry (C# re-flush → full rebuild,
- * #334 iOS-64) each photo flickered through its decode blank. Reuse the previous
- * render's avatar NODE (the decoded bitmap travels with the element) whenever
- * the photo inputs are unchanged; the presence dot is patched IN PLACE so a
- * status tick (#189, 1 Hz) never forces a re-decode. Gradient avatars are pure
- * CSS (no decode) and skip the cache. Freshness is FIELD-WISE, never a joined
- * signature (#340 lesson: joining copies the whole data-URI per row per render).
- * Per-list (WeakMap) + capped: keys unseen by the current render are pruned
- * oldest-first, and ONLY once the map outgrows the cap — under the cap a
- * filtered (search) render evicts nothing; over it, eviction is bounded and
- * the evicted photos cost one honest re-decode on their next appearance.
- * Note (#376 loop C-6/C-7): the swap happens AFTER createChatItem built a fresh
- * <img> — the throwaway element is never attached, so the DECODE (the measured
- * cost, #340: 108ms→3.4ms) is skipped, not the construction. An errored photo
- * keeps its placeholder node under the same src (the same src would error
- * again); a photo REWRITTEN under an unchanged raw-path src (the imageToDataUri
- * catch fallback, #217) stays pinned until any freshness field moves — accepted,
- * X1 makes raw paths the exception.                                           */
+/* Photos that are decoded already. Every drawing builds all rows anew, and a new <img> decodes its picture again,
+ * which flickers. So the avatar element of the last drawing is used again while photo, kind and name are the same;
+ * the dot is changed in place.
+ * The fields are compared one by one: to join them would copy the whole picture for each row. At most
+ * AVATAR_CACHE_MAX stay, and only those that the last drawing did not use go out, so a search throws nothing away. */
 const avatarCaches = new WeakMap();
 const AVATAR_CACHE_MAX = 128;
 function avatarCacheFor(listEl) {
@@ -253,82 +177,75 @@ function avatarCacheFor(listEl) {
   return c;
 }
 
-/* ★ #1166 P-03 — ONE row builder for the full render and the one-row patch: a patched row is the row a full
- * render builds from the same model. */
+/* One builder for the whole drawing and for the change of one row. */
 function buildChatRequestNode(r, opts, strings) {
   const node = createContactRequest({
     ...r, strings, host: opts.host,
     onAccept: opts.onRequestAccept ? (row) => opts.onRequestAccept(r, row) : undefined,
     onDecline: opts.onRequestDecline ? () => opts.onRequestDecline(r) : undefined,
   });
-  if (r && r.address) node.dataset.requestAddress = String(r.address);   // ★ #1166 P-03: the patch's order key
+  if (r && r.address) node.dataset.requestAddress = String(r.address);   // patchChatRows finds the card by it
   return node;
 }
 
-/** Build one chat row (the swipe wrapper when the row has one). `ctx` = { strings, caps, avCache, avatarSeen, liftedRow }. */
+/** One chat row, with its swipe wrapper when it has one. `ctx` = { strings, caps, avCache, avatarSeen, liftedRow }. */
 function buildChatRowNode(listEl, state, c, opts, ctx) {
   const { strings, caps, avCache, avatarSeen, liftedRow } = ctx;
-  // handshaking chats (#109) are not yet openable — tapping routes to
-  // onHandshakeBlocked, and they carry no pin/mute affordances until secured.
+  // A chat that still shakes hands cannot be opened: the tap goes to onHandshakeBlocked.
   const onClick = c.handshaking
     ? (opts.onHandshakeBlocked ? () => opts.onHandshakeBlocked(c) : undefined)
     : (opts.onOpen ? () => opts.onOpen(c) : undefined);
   const el = createChatItem({ ...c, strings, onClick });
-  // N58: swap in the cached (already-decoded) avatar node when the photo inputs
-  // match. `name` is in the freshness set only for the onerror-placeholder path
-  // (initials) — a nick change costs one honest re-decode.
+  // Takes the avatar that is decoded already. The name counts, because a photo that fails shows initials.
   if (c.address && c.avatar && !avatarSeen.has(c.address)) {
     avatarSeen.add(c.address);
     const nm = realNick(c.name, c.address);
     const fresh = el.querySelector('.c-avatar');
     const hit = avCache.get(c.address);
     if (fresh && hit && hit.src === c.avatar && hit.group === (c.type === 'group') && hit.name === nm) {
-      setAvatarBadge(hit.el, c);                                // the dot or the agent mark, patched in place: never a re-decode
+      setAvatarBadge(hit.el, c);                                // the dot or the mark changes in place
       fresh.replaceWith(hit.el);
     } else if (fresh) {
       avCache.set(c.address, { el: fresh, src: c.avatar, group: c.type === 'group', name: nm });
     }
   }
-  if (c.pinned) el.dataset.pinned = '';                // shell markers for pin/mute
+  if (c.pinned) el.dataset.pinned = '';                // for the stylesheet
   if (c.muted) el.dataset.muted = '';
-  if (c.handshaking) {                                 // #109: no open, swipe, pin or menu: the request is accepted already and nothing here can take that back
+  if (c.handshaking) {                                 // accepted already: nothing here can take that back
     el.dataset.handshaking = ''; el.setAttribute('aria-busy', 'true');
-    /* ★ DT-1 A (#46 r1): on desktop a handshaking row is wrapped too — NO action (nothing to pin or mute yet), but the same
-       hover unit as every row, so #1171 carries its hover across the frequent re-renders of the 3 s hold */
+    /* On a desktop this row gets the wrapper too, without actions, so that its hover stays like on every row. */
     if (opts.hoverActions && c.address) return wrapChatRowActions(listEl, state, c, el, el, opts, strings, caps, true);
     return el;
   }
-  if (opts.rowMenu !== false) {                        // long-press/right-click → context sheet (step 4)
+  if (opts.rowMenu !== false) {                        // a long press or a right click opens the menu
     attachChatRowMenu(el, {
       chat: c, host: opts.host, strings, capabilities: caps,
-      onLongPress: opts.onRowLongPress,                // ★ S9 D-04: the host's haptic for a TOUCH long-press
-      onNeedGroups: opts.onNeedGroups,                 // A4/A5: the remove-contact sheet asks C# for the shared groups
+      onLongPress: opts.onRowLongPress,                // a vibration, for a finger only
+      onNeedGroups: opts.onNeedGroups,                 // the sheet "Remove contact" asks C# for the groups that both are in
       onAction: (action, detail) => applyChatRowAction(listEl, state, c, action, opts, detail),
     });
   }
-  // swipe accelerator (step 5) — capability-gated; returns el unwrapped if parked
+  // the swipe; without a capability the row comes back as it is
   let node = wrapChatRowSwipe(el, {
     chat: c, capabilities: caps, strings,
     onAction: (action, detail) => applyChatRowAction(listEl, state, c, action, opts, detail),
   });
-  if (opts.hoverActions && c.address) node = wrapChatRowActions(listEl, state, c, el, node, opts, strings, caps);   // ★ DT-1 A (desktop)
-  /* ★ review MINOR-3 (#572 ③): a flush replaces every row, and a message arriving in
-     ANY chat is enough. Without this the row under an open anchored menu drops back
-     beneath the deep scrim mid-interaction — the exact symptom the lift fixes. */
+  if (opts.hoverActions && c.address) node = wrapChatRowActions(listEl, state, c, el, node, opts, strings, caps);   // on a desktop
+  /* The list is drawn again at each message, also while a menu is open: its row must stay above the dark layer. */
   if (c.address && c.address === liftedRow) {
     node.dataset.menuLift = 'row';
   }
   return node;
 }
 
-/* ★ DT-1 A: one section head — a button (Enter / Space fold it), aria-expanded = the state, the label + the row
- * count. The fold lives in state.fold; the host persists it per device through opts.onFold. */
+/* The head of a part: a button that folds it; aria-expanded says the state. state.fold holds it, and the page keeps
+ * it for this device (onFold). */
 function buildSectionHead(listEl, state, sec, opts, strings) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'c-chats-section';
   b.dataset.section = sec.key;
-  b.dataset.count = String(sec.count);   // #46 r1 (A-2): the one-row patch re-checks it (a folded section's count can move)
+  b.dataset.count = String(sec.count);   // patchChatRows compares it: the number of a folded part can change too
   b.setAttribute('aria-expanded', sec.folded ? 'false' : 'true');
   b.append(icon(sec.folded ? 'chevron-right' : 'chevron-down', { size: 16 }));
   const label = document.createElement('span');
@@ -342,19 +259,15 @@ function buildSectionHead(listEl, state, sec, opts, strings) {
     const fold = { ...(state.fold || {}) };
     fold[sec.key] = !fold[sec.key];
     state.fold = fold;
-    if (opts.onFold) { try { opts.onFold(sec.key, fold[sec.key]); } catch (e) { /* the host's store must not stop the fold */ } }
-    renderChatsList(listEl, state, opts);   // the head is rebuilt; renderChatsList hands the focus to its replacement
+    if (opts.onFold) { try { opts.onFold(sec.key, fold[sec.key]); } catch (e) { /* a throw of the page must not stop the fold */ } }
+    renderChatsList(listEl, state, opts);   // the head is built anew and gets the focus back there
   });
   return b;
 }
 
-/* ★ DT-1 A: the DESKTOP hover actions — pin / unpin · mute / unmute · chat info · more, on the row the pointer is on
- * (chatlist-item.css: fine pointer + :root[data-desktop] only). A row is a <button>, so the actions are its SIBLINGS
- * in a .c-chatlist-row wrapper (a button inside a button is not allowed). Each one calls the SAME applyChatRowAction
- * as the row menu (pin / mute / info — mute stays C#-owned through onPersist's ixian:mutechat and the setChatMuted
- * echo); "more" raises the row's own contextmenu, so it IS today's row menu (attachChatRowMenu + the desktop anchor,
- * placed at the button). Pointer accelerators, tabIndex -1 like the swipe actions: the keyboard path stays the row
- * menu (Shift F10 / the context-menu key on the focused row), and Tab moves row to row as before. */
+/* The actions beside a row under the mouse: pin, mute, info, more. They stand BESIDE the row in a wrapper, because a
+ * button cannot hold a button. They do the same as the menu, and "more" opens the menu itself. No stop for the Tab
+ * key: from the keyboard the menu key on the row does all of it. */
 function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, bare = false) {
   const wrap = document.createElement('div');
   wrap.className = 'c-chatlist-row';
@@ -374,12 +287,12 @@ function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, ba
     bar.append(b);
   };
   const act = (action) => applyChatRowAction(listEl, state, c, action, opts);
-  if (bare) {                                           // a handshaking row: the hover unit, no action
+  if (bare) {                                           // still shakes hands: the wrapper alone
     wrap.dataset.acts = '0';
     wrap.append(node, bar);
     return wrap;
   }
-  /* #46 r2 m-2: pin MOVES the row (into / out of Pinned) — the hover is not carried to its new slot */
+  /* pin moves the row, and the hover does not go along */
   if (caps.pin) add('pin', c.pinned ? 'pinned-off' : 'pin', c.pinned ? (strings.unpin || 'Unpin') : (strings.pin || 'Pin'), () => { clearRowHover(listEl); act('pin'); clearRowHover(listEl); });
   if (caps.mute) add('mute', c.muted ? 'bell' : 'bell-off', c.muted ? (strings.unmute || 'Unmute') : (strings.mute || 'Mute'), () => act('mute'));
   add('info', 'info-circle', strings.chatInfo || 'Chat info', () => act('info'));
@@ -387,71 +300,58 @@ function wrapChatRowActions(listEl, state, c, row, node, opts, strings, caps, ba
     add('more', 'dots', strings.moreOptions || 'More options', (b) => {
       let x = 0;
       let y = 0;
-      try { const r = b.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; } catch (e) { /* unmeasured */ }
-      /* a real right click is pointerdown (button 2) → contextmenu. The pointerdown matters: attachChatRowMenu's
-         "a long press already opened it" guard is reset only by a press ON THE ROW, so after one right click the
-         next contextmenu alone would be swallowed. Button 2 is ignored by the press paint (pressable.js) and the
-         long-press timer. */
+      try { const r = b.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; } catch (e) { /* no layout */ }
+      /* Like a real right click: pointerdown first, then contextmenu. Without the pointerdown the row would still
+       * think of the click before and open nothing. Button 2 neither paints a press nor starts a long press. */
       const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
       row.dispatchEvent(new P('pointerdown', { bubbles: true, cancelable: true, button: 2, buttons: 2, clientX: x, clientY: y, pointerType: 'mouse' }));
       row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
     });
   }
-  wrap.dataset.acts = String(bar.children.length);   // the text column's reserve while the bar shows (chatlist-item.css)
+  wrap.dataset.acts = String(bar.children.length);   // how much room the text leaves for the buttons (chatlist-item.css)
   wrap.append(node, bar);
   return wrap;
 }
 
-/** (Re)render the whole list from the model. Full re-render; the row-level path is
- *  patchChatRows below (★ #1166 P-03). Returns listEl. */
+/** Draws the whole list. patchChatRows changes single rows. */
 export function renderChatsList(listEl, state, opts = {}) {
   const strings = opts.strings || getStrings();
   const caps = opts.capabilities || {};
-  closeChatRowSwipe();                                   // close any open swipe drawer before detaching rows (#1: single-open + GC)
-  /* ★★ #46 loop (2026-08-29, Damir on Android): and cancel every ARMED long press before
-     the rows go. The release is delivered to the node under the finger, so a row replaced
-     mid-press never gets its own `pointerup` — its 500 ms timer survives the flush and
-     opens a menu into a shell the user has already left. See chats-row-menu.js. */
-  const hoverSnap = snapRowHover(trackChatsHover(listEl, opts)); // ★ #1171: the hovered / focused row survives the rebuild
-  /* ★ DT-1 A: a focused section head (a fold by Enter, or a flush while it has focus) hands the focus to its replacement */
+  closeChatRowSwipe();                                   // an open swipe closes before its row goes
+  /* Every long press that still waits ends: the release would go to a new row, and the timer of the old one would
+   * open a menu later (chats-row-menu.js). */
+  const hoverSnap = snapRowHover(trackChatsHover(listEl, opts)); // the row under the mouse and the focused row
+  /* a head with the focus gives it to the new one */
   let secFocus = '';
   try {
     const ae = typeof document !== 'undefined' ? document.activeElement : null;
     if (ae && ae.classList && ae.classList.contains('c-chats-section') && listEl.contains(ae)) secFocus = ae.dataset.section || '';
   } catch (e) { /* no document */ }
   clearChatRowMenuTimers();
-  listEl.textContent = '';                               // clear (detaches old rows + listeners for GC)
+  listEl.textContent = '';                               // the old rows go with their listeners
   const ctx = {
     strings, caps,
-    avCache: avatarCacheFor(listEl),                     // N58
-    avatarSeen: new Set(),                               // N58: dup-address guard (a node must never be moved twice per render)
-    liftedRow: liftedRowAddress(),                       // review MINOR-3: read ONCE per render
+    avCache: avatarCacheFor(listEl),                     // the decoded photos
+    avatarSeen: new Set(),                               // an address that comes twice: one element cannot stand at two places
+    liftedRow: liftedRowAddress(),                       // read one time for each drawing
   };
 
-  // pinned chats on top, then requests + unpinned chats interleaved by recency (★ DT-1 A: + the desktop section heads)
+  // the pinned ones, then the rest by time, with the heads on a desktop
   const plan = chatsRenderPlan(state, opts);
   for (const entry of plan) {
     if (entry.kind === 'section') { listEl.append(buildSectionHead(listEl, state, entry, opts, strings)); continue; }
     const { kind, item } = entry;
     if (kind === 'request') { listEl.append(buildChatRequestNode(item, opts, strings)); continue; }
     const node = buildChatRowNode(listEl, state, item, opts, ctx);
-    carryRowHover(listEl, node, hoverSnap);              // ★ #1171: before the append — its first style is already the hover paint
+    carryRowHover(listEl, node, hoverSnap);              // before it goes in, so that its first picture has the hover already
     listEl.append(node);
-    /* ★ #606 r2 (adversarial review): the GHOST follows the re-render too. It is a
-       snapshot pinned to a viewport rectangle, and the flush that replaced this row
-       also re-sorted the list — left alone it strands an opaque copy of this chat over
-       whatever row now occupies the old slot.
-       ★★ #46 loop (2026-08-29): AND IT RUNS AFTER THE APPEND. The repaint removes the old
-       ghost unconditionally and then re-paints from `getBoundingClientRect()`, which is
-       all zeros on a DETACHED node — so `paintRowGhost`'s own measurement guard declined
-       and the ghost was deleted and never rebuilt. Every flush killed it. The hazard is
-       named in paintRowGhost's own comment and this call site reproduced it. */
+    /* The copy of a lifted row follows too: it stands at a fixed place, and another chat can be there now. AFTER the
+     * row is in the list, because an element outside the page measures 0 and the copy would be gone. */
     if (!item.handshaking && item.address && item.address === ctx.liftedRow) {
-      try { repaintRowGhost(node); } catch (e) { /* ghost is an enhancement */ }
+      try { repaintRowGhost(node); } catch (e) { /* only for the look */ }
     }
   }
-  // N58: bound the decode cache — prune only when over the cap, and only keys the
-  // CURRENT render did not use (a search render must not evict the full list).
+  // Above the limit, the photos that this drawing did not use go out.
   const { avCache, avatarSeen } = ctx;
   if (avCache.size > AVATAR_CACHE_MAX) {
     for (const k of avCache.keys()) {
@@ -462,11 +362,11 @@ export function renderChatsList(listEl, state, opts = {}) {
 
   if (!plan.length) {
     const emptyEl = chatsEmptyState(state, strings, opts);
-    if (emptyEl) listEl.append(emptyEl);           // null = gated load window (★)
+    if (emptyEl) listEl.append(emptyEl);           // null: still loading
   }
-  restoreRowFocus(listEl, hoverSnap);                    // ★ #1171: a focused row's replacement takes the focus back
-  /* #46 r1 (A-1 MAJOR): the restoreRowFocus rules — a document WITHOUT focus (desktop: the user types in the chat pane's
-     own WebView2) never takes it back, and focus that already went somewhere on purpose stays there */
+  restoreRowFocus(listEl, hoverSnap);                    // a focused row gets its focus back
+  /* The same rule as for a row: a page without the focus never takes it (on a desktop the user types in the chat
+   * pane), and a focus that went elsewhere stays there. */
   if (secFocus) {
     let mayFocus = true;
     try {
@@ -475,38 +375,35 @@ export function renderChatsList(listEl, state, opts = {}) {
       if (ae && ae !== document.body && ae.isConnected) mayFocus = false;
     } catch (e) { mayFocus = false; }
     const head = mayFocus ? Array.from(listEl.querySelectorAll('.c-chats-section')).find((h) => h.dataset.section === secFocus) : null;
-    if (head) { try { head.focus({ preventScroll: true }); } catch (e) { /* detached */ } }
+    if (head) { try { head.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
   }
   return listEl;
 }
 
-/* ★ #1171 — the chats list's hover tracker (chatlist-item.js trackRowHover): the hoverable element is the row
- * button, keyed by the address it already wears (#587). Idempotent; installed by the first render. */
+/* Which element counts as "under the mouse", and its key, the address. */
 function trackChatsHover(listEl, opts = {}) {
-  /* ★ DT-1 A: with the desktop hover actions the hoverable unit is the .c-chatlist-row wrapper (the row button AND
-     its action bar), keyed by the address it wears as data-row-address — the pointer on an action is still "on" it */
-  /* #46 r1 (A-5): a handshaking row is wrapped too (no actions), so every desktop row is one .c-chatlist-row unit */
+  /* With the actions on a desktop it is the wrapper of the row and its buttons: on a button the mouse is still on
+   * the row. */
   if (opts.hoverActions) trackRowHover(listEl, '.c-chatlist-row', (row) => row.dataset.rowAddress || '');
   else trackRowHover(listEl, '.c-chatlist-item', (row) => row.dataset.address || '');
   return listEl;
 }
 
-/* ★ #1166 P-03 — PATCH ROWS IN PLACE (a status tick, a typing edge, a reaction, a new avatar). Replaces ONLY the
- * named rows, and only when the list on screen shows exactly the model's timeline in order (chat rows keyed by
- * data-address, request cards by data-request-address). A reorder, a filter/search change, a row not shown yet,
- * the empty state, a request card or a row under an open anchored menu → false: the caller renders in full.
- * Other rows keep their nodes (an open swipe drawer, an armed long press). Returns true when patched. */
+/* Changes single rows in place: a state, "is typing", a reaction, a photo. Only when the page shows exactly what the
+ * plan says, in the same order. Anything else (another order, a row that is not there, a request card, a row under
+ * an open menu) returns false, and the caller draws the whole list. All other rows keep their elements, so an open
+ * swipe or a long press goes on. */
 function chatRowNodeKey(node) {
   if (!node || node.nodeType !== 1) return null;
   if (node.classList.contains('c-contact-request')) return 'r:' + (node.dataset.requestAddress || '');
-  if (node.classList.contains('c-chats-section')) return 's:' + (node.dataset.section || '');   // ★ DT-1 A
+  if (node.classList.contains('c-chats-section')) return 's:' + (node.dataset.section || '');   // a head
   const btn = node.classList.contains('c-chatlist-item') ? node : node.querySelector('.c-chatlist-item');
   return btn && btn.dataset.address ? 'c:' + btn.dataset.address : null;
 }
 
 export function patchChatRows(listEl, state, addresses, opts = {}) {
   const want = new Set((addresses || []).filter(Boolean).map(String));
-  const timeline = chatsRenderPlan(state, opts);   // ★ DT-1 A: the render's own plan (section heads, folded sections out)
+  const timeline = chatsRenderPlan(state, opts);   // the same plan as the whole drawing
   const kids = Array.from(listEl.children);
   if (!timeline.length || kids.length !== timeline.length) return false;
   const targets = [];
@@ -515,21 +412,21 @@ export function patchChatRows(listEl, state, addresses, opts = {}) {
     if (timeline[i].kind === 'section') {
       const skey = 's:' + timeline[i].key;
       if (keys.has(skey) || chatRowNodeKey(kids[i]) !== skey) return false;
-      if (kids[i].dataset.count !== String(timeline[i].count)) return false;   // #46 r1 (A-2): a stale count → the full render
+      if (kids[i].dataset.count !== String(timeline[i].count)) return false;   // another number in a head: draw all
       keys.add(skey);
       continue;
     }
     const { kind, item } = timeline[i];
-    if (!item || !item.address) return false;              // no stable key → full render
+    if (!item || !item.address) return false;              // no key: draw all
     const key = (kind === 'request' ? 'r:' : 'c:') + item.address;
     if (keys.has(key) || chatRowNodeKey(kids[i]) !== key) return false;
     keys.add(key);
     if (want.has(String(item.address))) {
-      if (kind === 'request') return false;                // request cards stay on the full path
+      if (kind === 'request') return false;                // a request card: draw all
       targets.push(i);
     }
   }
-  if (!targets.length) return true;                        // nothing named is on screen, and the screen is current
+  if (!targets.length) return true;                        // nothing of it is on the page, and the page is right
   const liftedRow = liftedRowAddress();
   if (targets.some((i) => timeline[i].item.address === liftedRow)) return false;
   const ctx = {
@@ -539,8 +436,7 @@ export function patchChatRows(listEl, state, addresses, opts = {}) {
     avatarSeen: new Set(),
     liftedRow,
   };
-  // ★ #1171: a replaced row is a NEW node, never `:hover` until WebView2 re-hit-tests — carry the hover (and the
-  // keyboard focus) across. Snapped from the rows being replaced; the tracker knows the hovered key.
+  // A new element has no :hover until the mouse moves, so the hover and the focus are carried over.
   const hoverSnap = snapRowHover(trackChatsHover(listEl, opts), targets.map((i) => kids[i]));
   for (const i of targets) {
     const node = buildChatRowNode(listEl, state, timeline[i].item, opts, ctx);
@@ -551,43 +447,32 @@ export function patchChatRows(listEl, state, addresses, opts = {}) {
   return true;
 }
 
-/** Apply a row action (menu or swipe) to the model, then re-render (#44). Pin and
- *  mute toggle. delete/deleteContact remove the chat row (deleteContact = the CH3
- *  step-2 escalation, which ALSO intends contact removal — distinguished only by
- *  the onPersist intent); info is a stub (no model
- *  change) → opts.onChatInfo. `detail` carries the delete options ({ media }). On a
- *  model change: fire opts.onPersist(action, chat, detail) — the bridge intent (mock
- *  no-op now; a real `ixian:` command when BE ships, §8) — then re-render + onModelChange. */
+/** An action from the menu, the swipe or the buttons: changes the model, tells the page (onPersist, which sends the
+ * command to C#) and draws again. 'deleteContact' removes the same row as 'delete'; only the command is another one.
+ * 'info' changes nothing. `detail` has the choices of the delete question. */
 export function applyChatRowAction(listEl, state, chat, action, opts = {}, detail = {}) {
   switch (action) {
     case 'pin': chat.pinned = !chat.pinned; break;
     case 'mute': chat.muted = !chat.muted; break;
-    case 'favorite': chat.favorite = !chat.favorite; break;   // ★ CH4 (Session AD): C# persists, echoes setChatFavorite
-    /* 'markRead' is REMOVED (Damir, #46 loop 2026-08-27). The chats row menu no
-       longer offers it. There is no backend verb, so the badge came back on the next
-       flush and the counterpart got no read receipt. Do not add this case back. */
-    // delete + deleteContact both remove the row; the wipe granularity (media,
-    // contact) rides `detail`/`action` to the bridge intent (onPersist → BE).
+    case 'favorite': chat.favorite = !chat.favorite; break;   // C# keeps it and answers with setChatFavorite
+    /* There is no 'markRead': C# has no command for it, the number would come back, and the other person would get
+     * no receipt. */
+    // What goes besides the row (media, the contact) stands in `detail` and `action`.
     case 'delete':
     case 'deleteContact':
-    case 'revokeRequest': state.chats = (state.chats || []).filter((c) => c !== chat); break;   // B1: a revoked request row goes too
-    case 'info': if (opts.onChatInfo) opts.onChatInfo(chat); return;   // stub — no model change
+    case 'revokeRequest': state.chats = (state.chats || []).filter((c) => c !== chat); break;   // a hidden request goes too
+    case 'info': if (opts.onChatInfo) opts.onChatInfo(chat); return;   // no change of the model
     default: return;
   }
-  if (opts.onPersist) opts.onPersist(action, chat, detail);      // bridge intent → C# persists (mock no-op)
+  if (opts.onPersist) opts.onPersist(action, chat, detail);      // C# keeps it
   renderChatsList(listEl, state, opts);
   if (opts.onModelChange) opts.onModelChange(state);
 }
 
-/* ————————————————————— #109 staged accept handshake ————————————————————— */
+/* ————————————————————— a request that was accepted ————————————————————— */
 
-/** Accept a pending request → transition it into a HANDSHAKING chat. Removes the
- *  request, prepends a chat with handshaking:true + the "Setting up a
- *  secure connection…" excerpt (typing style), re-renders, and returns the
- *  new chat so the caller can settle it via completeHandshake on the bridge's
- *  handshake-complete signal (§9). No-op (returns null) if the request is already
- *  gone — guards double-accept from a double-tap before re-render. Opening the
- *  handshaking chat is blocked (onHandshakeBlocked) until it completes. */
+/** Accepts a request: it leaves the list, and a chat that shakes hands comes in ("Setting up a secure connection…").
+ * Returns that chat for completeHandshake, or null when the request is gone already (a double tap). */
 export function acceptContactRequest(listEl, state, req, opts = {}) {
   if (!req || (state.requests || []).indexOf(req) === -1) return null;
   const strings = opts.strings || getStrings();
@@ -603,21 +488,19 @@ export function acceptContactRequest(listEl, state, req, opts = {}) {
   return chat;
 }
 
-/** The bridge handshake-complete signal landed — unblock entry. Clears the
- *  handshaking flag + the establishing excerpt, re-renders. Bumping the timestamp
- *  surfaces the just-secured contact at the top (you likely want to message them).
- *  No-op if the chat was deleted/never-handshaking meanwhile (guards a late signal). */
+/** C# says that the connection is ready: the chat can be opened and goes to the top. Nothing happens for a chat that
+ * was deleted in the meantime. */
 export function completeHandshake(listEl, state, chat, opts = {}) {
   if (!chat || (state.chats || []).indexOf(chat) === -1 || !chat.handshaking) return;
   const strings = opts.strings || getStrings();
   chat.handshaking = false;
-  chat.excerpt = { type: 'text', text: strings.handshakeReady || '' };   // empty until a real message arrives
+  chat.excerpt = { type: 'text', text: strings.handshakeReady || '' };   // empty until a message comes
   chat.timestamp = Date.now();
   renderChatsList(listEl, state, opts);
   if (opts.onModelChange) opts.onModelChange(state);
 }
 
-/** Build the list container and render it. */
+/** Builds the list and draws it. */
 export function createChatsList(state, opts = {}) {
   const el = document.createElement('div');
   el.className = 'c-chats-list';
@@ -625,7 +508,7 @@ export function createChatsList(state, opts = {}) {
   return el;
 }
 
-/* update APIs — free functions (#44): mutate state, re-render, return listEl */
+/* change the state, draw, return the list */
 
 export function setChatsFilter(listEl, state, filter, opts) {
   state.filter = filter;

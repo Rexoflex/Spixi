@@ -79,19 +79,12 @@ import { LANGUAGES, createFlag } from './flags.js';
 import { slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide } from './subscreen-slide.js';
 import { LEGAL_DOCS } from './legal-docs.js';   // ★ #733: GENERATED from docs/legal at build time — the full documents
 import { illoWelcomeLayer, illoRestore } from './illustrations.js';   // ★ S11 B (#1262): the approved set, inline; the welcome's own layer
+import { onceCtrl } from './once-ctrl.js';
 
 const launchState = new WeakMap(); // el → st
 
 const LAUNCH_VIEWS = ['welcome', 'create', 'restore', 'retry'];
 let legalSeq = 0;                                // ★ #46 r2: a unique id per shell for the welcome legal line
-
-function launchCtrl(onDone, onFail) {            // one-shot (lockCtrl grammar)
-  let used = false;
-  return {
-    done: (payload) => { if (used) return; used = true; onDone(payload); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
 
 /* —— view plumbing ———————————————————————————————————————————— */
 
@@ -1462,7 +1455,7 @@ function buildCreate(st) {
     };
     // NO auto-release (spec §2.2): C# navigates on success and pushes removeLoadingOverlay
     // (→ fail('')) behind its own native alert on failure.
-    const ctrl = launchCtrl(
+    const ctrl = onceCtrl(
       () => {
         /* ★ N76: C# navigates to Home from here. Hold the success morph and leave the form
            disabled — the only thing that follows is the native page change. */
@@ -1612,7 +1605,7 @@ function buildRestore(st) {
        UNDER a native alert that already said what went wrong — that path used to paint
        "That password didn't open the backup" beneath an alert saying something else. Now
        it re-enables the form silently. The staged file stays either way (C# keeps it). */
-    const ctrl = launchCtrl(
+    const ctrl = onceCtrl(
       () => {                                      // C# navigates to Home
         settle();
         cta.disabled = true;
@@ -1713,7 +1706,7 @@ function buildRetry(st) {
     inFlight = true;
     pw.input.disabled = true;
     setLoading(cta, true);
-    const ctrl = launchCtrl(
+    const ctrl = onceCtrl(
       () => {                                    // C# loads the wallet + navigates
         inFlight = false;
         setLoading(cta, false);

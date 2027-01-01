@@ -80,6 +80,7 @@ import { openMediaViewer } from './media-viewer.js';
 import { formatLastSeen } from './timestamp.js';
 import { createSharedSection } from './shared-items.js';
 import { p1Shown } from './p1.js';   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+import { onceCtrl } from './once-ctrl.js';
 
 const SEARCH_FROM = 8;         // search = a filter from 8 members (#142 — no caps)
 /* ★ S8 (#1204 b): a room of up to 11 members lists them ABOVE the shared section (#1141: the roster of a small
@@ -93,14 +94,6 @@ const SELF_DESTRUCT_OPTIONS = [        // seconds; 0 = off (§9 — no bridge co
   { value: 86400, key: 'sdDay', label: '1 day' },
   { value: 604800, key: 'sdWeek', label: '1 week' },
 ];
-
-function ctrlFor(onDone, onFail) {
-  let used = false;            // one-shot per attempt (#138 m1)
-  return {
-    done: () => { if (used) return; used = true; onDone(); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
 
 function sectionLabel(text) {
   const l = document.createElement('h3');
@@ -492,7 +485,7 @@ export function createChatInfo({
         if (nick === start) { closeEdit(); return; }
         committing = true;
         input.disabled = true;                        // locked until resolve (spec)
-        onNickname(nick, ctrlFor(
+        onNickname(nick, onceCtrl(
           () => {
             nickname = nick;
             nameEl.textContent = shownName();
@@ -615,7 +608,7 @@ export function createChatInfo({
         muted = !muted;
         paint();                                       // optimistic (the switch's spec)
         // the switch's contract was `next` = notifications ON; a muted tile is OFF
-        onNotifications(!muted, ctrlFor(
+        onNotifications(!muted, onceCtrl(
           () => { inFlight = false; },
           () => {                                      // revert on fail
             muted = !muted;
@@ -706,7 +699,7 @@ export function createChatInfo({
           spinner.className = 'c-button__spinner';       // reuse the button spinner; inherits the success ink from the slot
           spinner.setAttribute('aria-hidden', 'true');
           status.append(spinner);                        // lands in the check slot, not before the label
-          onSelfDestruct(o.value, ctrlFor(
+          onSelfDestruct(o.value, onceCtrl(
             () => {
               selfDestruct = o.value;
               sdVal.textContent = sdLabelFor(o.value);
@@ -1287,7 +1280,7 @@ export function createChatInfo({
             // audit m4: a synchronous throw in the shell callback would wedge
             // a fully-locked modal (Esc/scrim/Cancel all dead) — route it to fail
             try {
-              run(ctrlFor(
+              run(onceCtrl(
                 () => { dismissOverlay(modal); if (onDone) onDone(); },
                 fail,
               ));

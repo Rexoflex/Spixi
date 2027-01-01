@@ -38,21 +38,13 @@ import { createModal, openModal } from './modal.js';
 import { setOverlayOpts, dismissOverlay } from './overlay.js';
 import { openAddressSheet } from './wallet-receive.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
+import { onceCtrl } from './once-ctrl.js';
 
 export const THEME_OPTIONS = [           // legacy enum ThemeAppearance (ThemeManager.cs:9)
   { value: 0, key: 'themeSystem', label: 'System' },
   { value: 1, key: 'themeLight', label: 'Light' },
   { value: 2, key: 'themeDark', label: 'Dark' },
 ];
-
-// one-shot ctrl (#138 m1) — named uniquely: chat-info owns `ctrlFor` at module scope
-function settingsCtrl(onDone, onFail) {
-  let used = false;
-  return {
-    done: (payload) => { if (used) return; used = true; onDone(payload); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
 
 function settingsLabel(text) {
   const l = document.createElement('h3');
@@ -238,7 +230,7 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
       spinner.className = 'c-button__spinner';
       spinner.setAttribute('aria-hidden', 'true');
       status.append(spinner);
-      const ctrl = settingsCtrl(
+      const ctrl = onceCtrl(
         () => {
           if (inline) {
             // #242: no sheet to close — release the latch, move the check
@@ -457,7 +449,7 @@ export function createThemePicker({ current, strings = getStrings(), commit, onP
         delete tile.dataset.loading;
         spinner.remove();
       };
-      const ctrl = settingsCtrl(
+      const ctrl = onceCtrl(
         () => { settle(); current = o.value; paint(); if (onPicked) onPicked(o); },
         (msg) => { settle(); if (onPicked) onPicked(null, msg); },
       );
@@ -628,7 +620,7 @@ export function createSettingsHub({
           if (inFlight) return;
           inFlight = true;
           b.setAttribute('aria-busy', 'true');
-          const ctrl = settingsCtrl(
+          const ctrl = onceCtrl(
             (payload) => {
               if (payload && 'src' in payload) { avatarSrc = payload.src; hasCustomAvatar = !!payload.src; }
               else { avatarSrc = null; hasCustomAvatar = false; }
@@ -740,7 +732,7 @@ export function createSettingsHub({
         }
         committing = true;
         input.disabled = true;
-        const ctrl = settingsCtrl(
+        const ctrl = onceCtrl(
           () => {
             name = nick;
             nameEl.textContent = name;
@@ -871,7 +863,7 @@ export function createSettingsHub({
       let ctrl;
       if (next) {
         toggle.setAttribute('aria-checked', 'true');         // optimistic ON
-        ctrl = settingsCtrl(
+        ctrl = onceCtrl(
           () => { inFlight = false; },
           (msg) => {
             toggle.setAttribute('aria-checked', 'false');    // revert
@@ -881,7 +873,7 @@ export function createSettingsHub({
         );
       } else {
         toggle.setAttribute('aria-busy', 'true');            // pending — auth decides
-        ctrl = settingsCtrl(
+        ctrl = onceCtrl(
           () => {
             toggle.removeAttribute('aria-busy');
             toggle.setAttribute('aria-checked', 'false');    // setLockEnabled("False") landed
@@ -1229,7 +1221,7 @@ export function settingsConfirm({ title, bodyText, confirmLabel, host, strings =
             confirmBtn.focus();
           };
           try {
-            run(settingsCtrl(() => dismissOverlay(modal), fail));
+            run(onceCtrl(() => dismissOverlay(modal), fail));
           } catch (ex) {
             fail();
           }

@@ -39,15 +39,7 @@ import { unfold, keepInPlace } from './unfold.js';
 import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the file type tile, shared with chat info › Files (its CSS: file-tile.css)
 import { createAvatar, safeImageSrc } from './avatar.js';                 // ★ S10 F7 (#1254): the From sheet's sender avatars
 import { illoChatsEmpty, illoAddContact, illoSendIxi, illoAppsEmpty, illoBackup, illoPriv, illoAboutGlass, illoContribHeart } from './illustrations.js';   // ★ S12 B (#1267): the How-to step art (the S11 set)
-
-// one-shot ctrl (#138 m1) — module-local unique name (house collision rule)
-function appCtrl(onDone, onFail) {
-  let used = false;
-  return {
-    done: () => { if (used) return; used = true; onDone(); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
+import { onceCtrl } from './once-ctrl.js';
 
 /**
  * ★ #502 (Damir, 2026-08-25) — THIRD-PARTY ASSET CREDITS, kept SEPARATE from the names.
@@ -910,7 +902,7 @@ export function createSettingsDev({
         if (sending || !pane.textContent) return;
         sending = true;
         setLoading(sendBtn, true);
-        const ctrl = appCtrl(
+        const ctrl = onceCtrl(
           () => setTimeout(() => { sending = false; setLoading(sendBtn, false); }, 1000),
           (msg) => {
             sending = false;

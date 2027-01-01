@@ -47,7 +47,7 @@ export const ENC_DELIM = '--1ec4ce59e0535704d4--';
 export const ENC_MIN = 10;         // §6① resolved (Damir 2026-07-06): matches the BE wallet-password minimum. SHARED with launch-shell (one truth)
 const UNLOCK_RELEASE_MS = 1600;    // spec §3 auto-release window (flag ③)
 
-function lockCtrl(onDone, onFail) {              // one-shot (settingsCtrl grammar)
+function lockCtrl(onDone, onFail) {              // one-shot, as onceCtrl
   let used = false;
   return {
     done: (payload) => { if (used) return; used = true; onDone(payload); },

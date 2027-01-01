@@ -24,6 +24,7 @@ import { icon } from './icons.js';
 import { discGrad } from './disc.js';
 import { createTopbar } from './topbar.js';
 import { settingsOptionSheet, createThemePicker, radioArrows } from './settings-shell.js';   // the Privacy screen's photo auto-download picker; ★ #1353 THE theme picker + the shared radio keyboard
+import { onceCtrl } from './once-ctrl.js';
 /* ★ Session M (#774): the Colour control is a VALUE ROW that opens the house option sheet,
    not a third tile pair — see createChatAppearance. The direction is safe and already
    travelled: build-demo-bundle.mjs orders settings-shell BEFORE settings-screens, and
@@ -222,15 +223,6 @@ export const SECURITY_TIERS = [        // §9 proposal — see spec §8 translat
     descKey: 'tierCustomDesc', desc: 'Your individual Security & privacy settings apply as-is.' },
 ];
 
-// one-shot ctrl (#138 m1) — module-local unique name (house collision rule)
-function screensCtrl(onDone, onFail) {
-  let used = false;
-  return {
-    done: () => { if (used) return; used = true; onDone(); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
-
 /* ★★ Session M (#774): `swatchGroup` — the INTENSITY row's builder — is DELETED here.
    It lost its only caller when Background absorbed Opacity, and an unreachable builder for
    a retired control is the same hazard as the retired card itself: it reads as live code,
@@ -382,7 +374,7 @@ function switchRow({ glyph, grad, hue, label, sub, checked, live, failText, onTo
     inFlight = true;
     const next = toggle.getAttribute('aria-checked') !== 'true';
     toggle.setAttribute('aria-checked', String(next));       // optimistic
-    const ctrl = screensCtrl(
+    const ctrl = onceCtrl(
       () => { inFlight = false; },
       (msg) => {
         toggle.setAttribute('aria-checked', String(!next));  // revert
@@ -1290,7 +1282,7 @@ export function createSecurityLevel({
       spinner.className = 'c-button__spinner';
       spinner.setAttribute('aria-hidden', 'true');
       status.append(spinner);
-      const ctrl = screensCtrl(
+      const ctrl = onceCtrl(
         () => {
           inFlight = false;
           delete card.dataset.loading;

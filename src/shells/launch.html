@@ -328,7 +328,7 @@
    * what lets the three removeLoadingOverlay paths share one release. */
   const baseName = (p) => String(p || '').replace(/\\/g, '/').split('/').pop();
 
-  // the ONE in-flight submit control (create | restore | retry). launchCtrl is
+  // the ONE in-flight submit control (create | restore | retry). Its control is
   // one-shot, so a late release after showPasswordError is a no-op, not a bug.
   let activeCtrl = null;
 

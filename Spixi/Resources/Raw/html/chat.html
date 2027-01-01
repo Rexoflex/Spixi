@@ -7441,14 +7441,15 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* ★ S10 #46 m-3: the last ✕ and Escape leave focus in the composer field (never on the body) */
   function focusComposerInput() {
     const inp = composerEl && composerEl.querySelector('.c-composer__input');
-    if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
+    if (inp) focusField(inp);
   }
+  function focusField(inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }   // the log does not move with it
   /* ★ S10 P1: the composer text is the CAPTION — over MEDIA_CAPTION_MAX it does not send (composer.js) and says so */
   const mediaCaptionCap = {
     maxLength: MEDIA_CAPTION_MAX,
     onTooLong: () => {
       const sl = window.SL || {};
-      try { showToast({ text: sl.mediaCaptionTooLong || 'This caption is too long.', tone: 'error', host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(sl.mediaCaptionTooLong || 'This caption is too long.', 'error');
     },
   };
   /* ★ S10 P1: the composer's Send with the strip open → ONE ixian:mediaSend:<id>:<keys in strip order>:<b64url caption>;
@@ -7985,7 +7986,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     quoteJumpWait = setTimeout(() => {
       quoteJumpWait = 0;
       const sl = window.SL || {};
-      try { showToast({ text: sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.', host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.');
     }, QUOTE_JUMP_WAIT_MS);
   }
   function cancelQuoteJumpWait() { if (quoteJumpWait) { clearTimeout(quoteJumpWait); quoteJumpWait = 0; } }
@@ -8097,11 +8098,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* ★ #1166 #1151 (W-A2): a "show in chat" jump is SMOOTH only for a LOADED row within SMOOTH_JUMP_SCREENS log heights;
      far, unmeasurable, reduced motion or a fresh open → instant (R3-3). Re-pins stand down for SMOOTH_JUMP_HOLD_MS. */
   const SMOOTH_JUMP = true;           // false = every jump instant again (the R3-3 behaviour): one token
+  function reducedMotion() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   const SMOOTH_JUMP_SCREENS = 3;
   const SMOOTH_JUMP_HOLD_MS = 900;    // > a browser smooth scroll of ≤ 3 screens; nearBottom() reads false until then
   function smoothJumpFits(row) {
     if (!SMOOTH_JUMP || !row) return false;
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (reducedMotion()) return false;
     const h = box.clientHeight;
     if (!(h > 0)) return false;       // no layout to measure → instant (the safe direction)
     const b = box.getBoundingClientRect();
@@ -8150,7 +8152,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   });
   function jumpToRow(id, onArrive, instant) {
     const first = rows.get(id); if (!first) return false;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = reducedMotion();
     /* ★ #1106 (#46 r2 R2-3): `instant` for a fresh "show in chat" open — the log starts at the bottom, and a SMOOTH scroll
        leaves frames in which every "at the bottom → stay at the bottom" re-pin (media load, re-render, composer height)
        still sees the bottom and snaps back */
@@ -8921,7 +8923,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      picture that could not be decoded) keeps `ixian:openfile`: decided at the TAP, so a tile that completed in place takes the view. */
   const VIEWER_URI_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
   const VIEWER_URI_MAX = 1700000;   // ≥ the base64 of C#'s ViewerImage.MaxJpegBytes (1 200 000 → 1 600 000) + the prefix
-  const sayToast = (text, tone) => { try { showToast({ text, tone, host: overlayHost, strings: window.SL || {} }); } catch (e) {} };
+  function sayToast(text, tone) { try { showToast({ text, tone, host: overlayHost, strings: window.SL || {} }); } catch (e) {} }   // a toast that fails stops nothing
   function viewerFailedToast() { sayToast((window.SL || {}).viewerFailed || 'This image could not be opened.'); }
   const viewThumbOf = (rec) => (photoPreviews && rec.kind === 'file' && rec.fstate === 'complete' && !rec.localGone && isPhotoFileName(rec.name) ? fileThumbOf(rec.id) : undefined);
   const albumOf = (rec) => gridGroups.get(gridMembers.get(String(rec.id))) || null;
@@ -9890,7 +9892,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function focusStripInput(kind) {
     const inp = composerEl && composerEl.querySelector('.c-composer__input');
     if (!inp) return;
-    try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+    focusField(inp);
     const desk = document.documentElement.hasAttribute('data-desktop');
     growProbe(kind, inp, desk);
     if (!desk) return;
@@ -9906,7 +9908,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (moved || !inp.isConnected || sig(getComposerContext(composerEl)) !== want || document.activeElement === inp) return;
       const ae = document.activeElement;
       if (ae && ae !== document.body && (isEditableTarget(ae) || (ae.closest && ae.closest('.c-sheet, .c-modal, .c-mviewer, [role="dialog"]')))) return;
-      try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+      focusField(inp);
     };
     requestAnimationFrame(again);
     setTimeout(again, 100);
@@ -9992,7 +9994,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const inp = putBack(String(text || ''));
     if (inp) {
       saveDraft(inp.value);
-      try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+      focusField(inp);
     }
     showToast({ text: sl.editNoLonger || 'This message can no longer be edited. Your text stays in the message field.', host: overlayHost, strings: sl });
   }
@@ -11442,9 +11444,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   let riseH = 0;
   let riseAt = 0;
   let riseClear = 0;
-  const enterReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function armSendEnter(multi) {
-    sendEnterUntil = enterReduced() ? 0 : performance.now() + SEND_ENTER_WINDOW_MS;
+    sendEnterUntil = reducedMotion() ? 0 : performance.now() + SEND_ENTER_WINDOW_MS;
     sendEnterMulti = !!multi && sendEnterUntil > 0;
   }
   function sendRowPending() { return risePending || performance.now() < sendEnterUntil; }
@@ -12176,7 +12177,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   let olderPageTimerRows = 0;    // ★ photo1b fix r3 (R3-4): the rows of a page the burst safety timer painted before its messagesDone
   const LAZY_HISTORY_MIN_PX = 160;   // the trigger band: one screen from the top, never less than this
   function olderPillMode() {
-    return olderFailed || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return olderFailed || reducedMotion();
   }
   function settleOlder(n) {      // the lazy trigger's promise ends here (n = rows that landed; 0 = no auto re-check)
     const r = olderResolve;
@@ -13333,7 +13334,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       /* ★ #46 r1 (§7): sendfail = a refused / failed SEND — the clip is kept, the bar stays (C# pushes stopped next) */
       if (st === 'sendfail') {
         releaseComposerRecording(composerEl);   // ★ #46 r2 (MINOR-2): ✕ / ➤ answer at once — the `stopped` that follows does not change the state
-        try { showToast({ text: sl.voiceSendFailed || 'The voice message could not be sent.', tone: 'error', host: overlayHost, strings: sl }); } catch (e) {}
+        sayToast(sl.voiceSendFailed || 'The voice message could not be sent.', 'error');
         return;
       }
       setComposerRecording(composerEl, 'idle', 0);
@@ -13342,7 +13343,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         : st === 'error' ? (sl.voiceRecError || 'The voice message could not be recorded.')
         : '';
       if (text) {
-        try { showToast({ text, tone: st === 'error' ? 'error' : undefined, host: overlayHost, strings: sl }); } catch (e) {}
+        sayToast(text, st === 'error' ? 'error' : undefined);
       }
     },
     /* ★★ S8 (#1239, NEW push): voiceRecLevel(level) — the mic level 0..100 (C#: ~every 100 ms (10/s, #46 picks r1) while recording; a number
@@ -13593,11 +13594,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         // toast waits for it — an optimistic green toast beside a red failure was the
         // exact contradiction that rule exists for. The toast is also the announcement
         // (r1 m-3): the modal's opener was re-rendered away, focus context is gone.
-        try { showToast({ text: (window.SL && window.SL.inviteCanceled) || 'Invite canceled', tone: 'success', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+        sayToast((window.SL && window.SL.inviteCanceled) || 'Invite canceled', 'success');
         return;
       }
       if (canceledApps.delete(lid)) { saveCanceledApps(); renderLog(); }
-      try { showToast({ text: (window.SL && window.SL.cancelInviteFailed) || 'The invite could not be canceled.', tone: 'error', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+      sayToast((window.SL && window.SL.cancelInviteFailed) || 'The invite could not be canceled.', 'error');
     },
     // payRequest outcome (request-in card). 'ok' needs nothing — the status pushes
     // flip the card. 'cancel'/'fail' re-render to release the Pay oneShot latch.
@@ -13621,11 +13622,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (st === 'ok') return;
       renderLog();
       if (st === 'gone') {
-        try { showToast({ text: msg || (window.SL && window.SL.payRequestGone) || 'This request can no longer be paid.', tone: 'error', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+        sayToast(msg || (window.SL && window.SL.payRequestGone) || 'This request can no longer be paid.', 'error');
         return;
       }
       if (st === 'fail' && msg) {
-        try { showToast({ text: msg, tone: 'error', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+        sayToast(msg, 'error');
       }
     },
 
@@ -13717,7 +13718,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       requestAnimationFrame(() => {
         if (tryJump()) return;
         const sl = window.SL || {};
-        try { showToast({ text: sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.', host: overlayHost, strings: sl }); } catch (e) {}
+        sayToast(sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.');
       });
     },
 
@@ -13968,14 +13969,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         fileTooBig: sl.fileTooBig50 || 'This file is over 50 MB and can’t be sent.',   // ★ S10 P2 (#1254): the free send cap is 50 MB (C# PhotoRules.maxFileBytes(Free))
       })[c];
       if (!text || !Object.prototype.hasOwnProperty.call(MEDIA_ERROR_TONE, c)) return;
-      try { showToast({ text, tone: MEDIA_ERROR_TONE[c] || undefined, host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(text, MEDIA_ERROR_TONE[c] || undefined);
     },
     /* ★ S9 (#1244 / #1138 (16), 🟡 NEW push): fileNotice(kind) — "videoLocation" after a VIDEO went out through Send file:
      * one toast. Any other kind is ignored. */
     fileNotice(kind) {
       if (String(kind) !== 'videoLocation') return;
       const sl = window.SL || {};
-      try { showToast({ text: sl.videoLocationNote || 'Videos are sent as they are, with any location data inside.', host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(sl.videoLocationNote || 'Videos are sent as they are, with any location data inside.');
     },
 
     // CALL event (chat.js addCall:1496): (id, text, declined, time) + C4 trailing
@@ -14947,7 +14948,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (ctx && ctx.kind === 'edit') {   // ★ S10 #46 m-5: a picture cannot go into an EDIT — refused (a text paste is unchanged)
         /* ★ S11 C (#1262): the refusal says so */
         const sl = window.SL || {};
-        try { showToast({ text: sl.editPastePhotoRefused || 'Finish editing to add photos.', host: overlayHost, strings: sl }); } catch (err) {}
+        sayToast(sl.editPastePhotoRefused || 'Finish editing to add photos.');
         return;
       }
       bridge.send('ixian:pasteImage');
@@ -15312,7 +15313,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     let stickRaf = 0, stickEnd = 0;
     function stickDuring(ms) {
       // #328 loop fix: reduced-motion has no transition to track — one write.
-      if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reducedMotion()) {
         pinLogEnd();   // ★ 7b (#1219): the three keyboard sticks (vv apply, Android resize, __setKbInset) honour the reply hold
         return;
       }

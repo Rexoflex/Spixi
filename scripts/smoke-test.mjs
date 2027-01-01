@@ -18675,7 +18675,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   ok(/onCancel: \(!incoming && !canceled && rec\.astate === 'invited'\) \? \(\) => confirmCancelInvite\(rec\) : undefined,/.test(chatB)
     && /bridge\.send\('ixian:contextAction:cancelInvite:' \+ rec\.id\);/.test(chatB) && /const CANCELED_APP_PREFIX = 'spixi\.app\.canceled\.';/.test(chatB)
     && /cancelInviteResult\(id, status\) \{[\s\S]{0,900}?canceledApps\.delete\(lid\)/.test(chatB)
-    && /if \(String\(status \|\| ''\) === 'ok'\) \{[\s\S]{0,700}?inviteCanceled\) \|\| 'Invite canceled', tone: 'success'/.test(chatB),
+    && /if \(String\(status \|\| ''\) === 'ok'\) \{[\s\S]{0,700}?sayToast\(\(window\.SL && window\.SL\.inviteCanceled\) \|\| 'Invite canceled', 'success'\)/.test(chatB),
     '★ B2 SHELL: Cancel on MY invite → confirm → the canceled tombstone persists per peer (spixi.app.canceled.<addr>) + the verb; the success toast waits for the OK answer (r2 R2-5 — the verb HAS an ack, the #376 B-2 rule) and a "fail" answer undoes the tombstone');
   {
     const dom = await load('chat.html');

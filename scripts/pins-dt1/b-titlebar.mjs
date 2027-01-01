@@ -13,6 +13,7 @@
  * Deliberate breaks (S20 S report): the ThemeManager apply call put back → `left` fails; window.Title set from a
  * hard-coded "Spixi IM" in DtTitleBar → `wire` fails; the setTitleBarDev handler put back in dev.html → `devShell` fails. */
 import { aKit } from '../pins-s11/a-kit.mjs';
+import { EDITION, editionConsts } from '../lib/app-edition.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, readdirSync, join, stripCode, sleep } = h;
   const K = aKit(h);
@@ -26,7 +27,7 @@ export default async function (h) {
     const rules = stripCode(rd('Spixi/Utils/DtTitleBarRules.cs'));
     n.wire = {
       create: /protected override Window CreateWindow[\s\S]*?#if WINDOWS\s*SPIXI\.DtTitleBar\.onCreateWindow\(window\);\s*window\.Activated \+= [^\n]*\n\s*window\.ModalPopped \+= [^\n]*\n\s*#endif/.test(app)   /* revfix15: the two moments of the key focus stand behind it (pins-revfix15 k2) */,
-      title: /public const string Title = "Spixi";/.test(rules),
+      title: /public const string Title = SPIXI\.Meta\.AppEdition\.Name;/.test(rules) && editionConsts(rd(EDITION), ['WINDOWS']).Name === 'Spixi',
       onlyTitle: /public static void onCreateWindow\(Microsoft\.Maui\.Controls\.Window window\)\s*\{\s*try\s*\{\s*window\.Title = DtTitleBarRules\.Title;\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\("\[DT\] titlebar create failed: " \+ ex\.GetType\(\)\.Name\);\s*\}\s*\}/.test(dt)
         && (dt.match(/public static void/g) || []).length === 1,
       nothingPainted: !/TitleBar\(\)|AppWindow|ExtendsContentIntoTitleBar|UISettings|BackgroundColor|ForegroundColor|\.Background\s*=|WindowRootViewContainer|applyWindowGround|SystemBackdrop/.test(dt),

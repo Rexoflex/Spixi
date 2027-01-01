@@ -19,7 +19,7 @@ namespace SPIXI.Meta
 
         public static string walletFile = "wallet.ixi";
 
-        public static string spixiUserFolder = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Personal), "Spixi");
+        public static string spixiUserFolder = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.Personal), AppEdition.DataFolder);
 
         public static string activityFolderPath = "";
         public static string headersFolderPath = "";

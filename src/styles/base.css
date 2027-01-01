@@ -300,6 +300,17 @@ html:root .c-contact-row::before {
      once and never runs backwards. The opacity only hides the last remains. */
   transition: opacity var(--duration-100) var(--easing-standard, ease-out);
 }
+/* The start of a page on its own: a turning ring in the middle, from the first paint until the script puts the page in its place. */
+.c-page-boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
+.c-page-boot__spinner {
+  width: 28px; height: 28px; border-radius: var(--radius-full);
+  border: 3px solid var(--outline-neutral-02);
+  border-top-color: var(--icon-action-default, var(--surface-action-default));
+  animation: c-page-boot-spin var(--duration-700, 700ms) linear infinite;
+}
+@keyframes c-page-boot-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .c-page-boot__spinner { animation: none; } }
+
 /* The release transition for the families that declare none of their own. `transition` is a shorthand and never
    merges, so a component that declares one carries its own. */
 html:root .c-contacts__row, html:root .c-apps-recents__item,
@@ -431,14 +442,3 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
 
 /* the text only a screen reader gets (components/live-region.js) */
 .c-live-region, .c-chat-canvas > .c-live-region { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-/* The start of a page on its own: a turning ring in the middle, from the first paint until the script puts the page in its place. */
-.c-page-boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
-.c-page-boot__spinner {
-  width: 28px; height: 28px; border-radius: var(--radius-full);
-  border: 3px solid var(--outline-neutral-02);
-  border-top-color: var(--icon-action-default, var(--surface-action-default));
-  animation: c-page-boot-spin var(--duration-700, 700ms) linear infinite;
-}
-@keyframes c-page-boot-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .c-page-boot__spinner { animation: none; } }

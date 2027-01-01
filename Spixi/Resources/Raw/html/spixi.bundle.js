@@ -32135,7 +32135,7 @@ function switchRow({ glyph, grad, hue, label, sub, checked, live, failText, onTo
   return section;
 }
 
-/* the frame of every settings screen: the bar with Back, the body that scrolls, and a line that only a screen reader gets */
+/* the frame of a settings screen: the bar with Back, the body that scrolls, and a line that only a screen reader gets */
 function screenShell(className, title, onBack) {
   const el = document.createElement('div');
   el.className = className;
@@ -38023,7 +38023,7 @@ function html5QrcodeCamera(win) {
       /* launch() = one camera bring-up. Factored out of start() (#309b) so the
        * grow re-latch below can run it AGAIN silently: the first run reports to
        * the page ctrl (consent card → scanning); a re-latch run must not — the
-       * page is already scanning and scanCtrl is one-shot anyway. */
+       * page is already scanning and onceCtrl is one-shot anyway. */
       const launch = (onUp, onFail) => {
         instance = new w.Html5Qrcode(feedEl.id, { formatsToSupport: [0] }); // 0 = QR_CODE
         /* iOS-49 ROOT CAUSE (#304, device-measured 2026-08-04): html5-qrcode
@@ -38286,7 +38286,7 @@ function mountScanPage({ host, bridge, strings, camera } = {}) {
       const feed = el.querySelector('.c-scan__feed');
       // F1 (#301): wrap done() so a SUCCESSFUL start schedules the probe; fail()
       // passes through untouched (denied state needs no probe). One-shot semantics
-      // live in the underlying scanCtrl — this wrapper adds no state.
+      // live in the underlying onceCtrl — this wrapper adds no state.
       const probed = {
         done: (payload) => {
           ctrl.done(payload);

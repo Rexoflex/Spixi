@@ -6431,7 +6431,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
     'A2: a paid FLIP escapes the surgical status path — transactionId can land after send, and the tick-only updater would never paint the glyph');
   ok(/paid = false,/.test(bubbleJs) && /c-bubble__paid/.test(bubbleJs),
     'A2: the bubble takes a paid opt and renders a marker');
-  ok(bubbleJs.indexOf("meta.append(pg)") > bubbleJs.indexOf("meta.append(st)"),
+  ok(/meta\.append\(tick\);[\s\S]*meta\.append\(pg\);/.test(bubbleJs),
     'A2: the paid glyph is appended AFTER the status icon — setMessageStatus finds the tick by `.c-bubble__meta .c-status-icon` and replaceWith()s it');
 
   /* —— A3: unread-elsewhere DOT (not a count) —— */

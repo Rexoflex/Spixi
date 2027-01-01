@@ -51,7 +51,7 @@
  *   typed-bubbles.js  lazyFace `|| el.dataset.state === 'loaded'` → `'loadedX'` ................ (6)
  *   typed-bubbles.js  setImageFileProgress `|| tile.dataset.file === finalState` dropped ......... (5f)
  *   typed-bubbles.js  setImageFileProgress `fileFace(finalState, …)` → `fileFace(ctl.lite ? 'offer' : finalState, …)` ... (5e)
- *   typed-bubbles.js  the image tile's stamp class `c-mbubble__stamp` → `c-mbubble__stampX` (the OLD path) ... (7)
+ *   typed-bubbles.js  the image tile's stamp class `c-mbubble__stamp` → `c-mbubble__stampX` (both paths) ... (3g) (7)
  *   ★ #46 r1 fix round (O1-2 / O1-3): `ensureFace`'s insertBefore → `tileEl.append(f)` → (3g) red · the O1-3 ensureFace call in
  *   setImageFileThumb removed → (6b) red · its quiet guard dropped → (2b) (2d) (3f) (6c) red.
  * Keys (1b) is also reddened by the cap-ignored break above; (2d) by every break that makes ON = absent. */

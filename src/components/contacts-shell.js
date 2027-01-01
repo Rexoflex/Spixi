@@ -79,17 +79,6 @@ function displayName(c) {
   return c.address ? truncateAddressMiddle(c.address, 9, 6) : (c.name || '');
 }
 
-// List-row identity subline (spec §7①: no usernames in Spixi — a named row shows
-// the Ixian address beneath the nickname). Middle-truncate so it reads as an
-// identity token, not a name, and both ends stay visible (CSS end-ellipsis would
-// hide the tail). Full address lives in the profile. §9: to show the contact's
-// ORIGINAL nick under a user-set custom name, the roster must send both names —
-// today addContact() carries one resolved nickname only (bridge-audit-A.md:540).
-function shortAddress(a) {
-  const s = String(a || '');
-  return s.length > 17 ? s.slice(0, 9) + '…' + s.slice(-6) : s;
-}
-
 function sortedContacts(contacts) {
   // named A–Z first, address-only (no name) after, by address (spec §3a)
   // #279: "named" = hasNick, NOT truthy c.name — an echo contact (name === address,
@@ -139,10 +128,11 @@ function pickerRow(c, st) {
       : (c.pending ? (strings.noGroupPending || 'Can’t be added until they accept') : ''));
   const sub = document.createElement('span');
   sub.className = 'c-contacts__sub';
+  // a named row shows its address cut in the middle under the name, with both ends in sight
   sub.textContent = blockedReason
     // #276: name === address (C# echo) is NOT a nick — those rows title as the
     // truncated address, so the sub must not repeat it; they read "Address-only".
-    || (hasNick(c) ? shortAddress(c.address) : (strings.addressOnly || 'Address-only contact'));
+    || (hasNick(c) ? truncateAddressMiddle(c.address, 9, 6) : (strings.addressOnly || 'Address-only contact'));
   col.append(sub);
   row.append(col);
 

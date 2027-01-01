@@ -55,10 +55,10 @@
 <script>
   /* The page to change the password (EncryptionPassword.xaml.cs, through mountEncPassPage in src/bridge/lock-page.js).
      It sends ixian:changepass: with the old and the new one behind a separator (ENC_DELIM), so that a password may have
-     a ':' in it. C# sends no answer: after a wrong old password the form is free again after 1.6 s, after a success C#
-     closes the page.
-     ⚠ The passwords stand only in their fields; the component empties them on Back, after a success and when the page
-     goes. Never store or log them. */
+     a ':' in it. C# sends no answer: after a wrong old password or a failed write the form is free again after 1.6 s,
+     after a success C# closes the page.
+     ⚠ The passwords stand only in their fields; the component empties them on Back and when the page goes. Never store
+     or log them. */
   const {
     mountEncPassPage,
     createNativeBridge, installExecuteUiCommand,

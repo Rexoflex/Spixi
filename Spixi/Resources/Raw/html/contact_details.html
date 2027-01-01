@@ -4678,9 +4678,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 <script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
   /* The page of a contact, a group or a room (ContactDetails.xaml.cs). C# sends name, photo, presence and all payments
-     again every second. So the pushes are collected (scheduleCommit), and the panel is made anew only when something
-     that it shows has changed (stateSig), never while the name is being edited: otherwise the edit, an open list and
-     the scroll position would be lost. Presence changes in place (setChatInfoPresence).
+     again with each tick (2 s). So the pushes are collected (scheduleCommit), and the panel is made anew only when
+     something that it shows has changed (stateSig), never while the name is being edited: otherwise the edit, an open
+     list and the scroll position would be lost. Presence changes in place (setChatInfoPresence).
      ⚠ No key here: Pay only proposes, C# asks natively and signs. */
   const {
     createChatInfo, setChatInfoPresence, setChatInfoAgent, formatIxiAmount,
@@ -4708,13 +4708,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   const strings = window.SL || {};
   let cdSharedTab = '';   // the chosen kind of what was shared; not stored
 
-  /* Forget a person: the keys of this page that end with `.<address>`, whatever their first part is. So a new kind of
-     key is covered too, as long as its name has the form spixi.<name>.<address>. C# reports a removal only to the page
-     that asked, so home.html does not hear of this one; it reads the list of pins again when it changes. ⚠ The
-     functions in home.html and chat.html must do the same; the one in chat.html stays equal letter by letter, comments
-     too, because a check compares them.
-     'contact': the contact is gone, everything goes, the pin too. 'history': only the messages are gone; the two keys
-     about the contact itself and the pin stay. */
+  /* Forget a person: every key with the name spixi.<name>.<address>, so a new kind of key is covered too. C# reports a
+     removal only to the page that asked; home.html reads the list of pins again when it changes. ⚠ The functions in
+     home.html and chat.html must do the same; the one in chat.html stays equal letter by letter, comments too, because
+     a check compares them.
+     'contact': everything goes, the pin too. 'history': only the messages are gone; the two keys about the contact
+     itself and the pin stay. */
   const PEER_KEYS_KEPT_ON_HISTORY = ['spixi.hidereq.', 'spixi.hsstage.'];
   function forgetPeerStorage(addr, scope) {
     const a = String(addr || '');
@@ -4986,7 +4985,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // the page of the payment
       onTx: (tx) => { if (tx && tx.txid) bridge.send('ixian:txdetails:' + tx.txid); },
 
-      // after the question here C# deletes the messages
+      // after the question here C# asks natively and deletes the messages
       onDeleteHistory: (ctrl) => { bridge.send('ixian:removehistory'); ctrl.done(); },
       // the sheet itself asks, so no other question before it
       removeContactOwnsConfirm: true,
@@ -5020,8 +5019,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     }));
   }
 
-  /* After a reset the page waits for the name that C# pushes each second. The first push can still carry the old name
-     (it was on its way), so an equal name counts from the second push on. Without a push the editor closes by itself. */
+  /* After a reset the page waits for the name that C# pushes with each tick (2 s). The first push can still carry the
+     old name (it was on its way), so an equal name counts from the second push on. Without a push the editor closes by
+     itself. */
   const OWN_NAME_WAIT_MS = 2500;
   let ownName = null;   // { was, pushes, timer, ctrl }
   function awaitOwnName(ctrl) {
@@ -5103,7 +5103,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     rebuildPanel();
   }
 
-  /* The pushes of one second come one by one: wait until 120 ms after the last one, so that no half list of payments is
+  /* The pushes of one tick come one by one: wait until 120 ms after the last one, so that no half list of payments is
      shown. */
   let commitTimer = 0;
   let firstGroupPaint = 0;   // used once
@@ -5315,8 +5315,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         const r = (payload.recipients && payload.recipients[0]) || {};
         cdSendCtrl = ctrl;
         cdClearSendWait();
-        /* Without an answer the sheet is released after 125 s, longer than the 120 s that C# waits for its own question
-           (SPayments). ⚠ The text must not say that the payment failed: it may have been sent. */
+        /* Without an answer the sheet is released after 125 s, longer than the 120 s after which C# lets another
+           payment ask (SPayments). ⚠ The text must not say that the payment failed: it may have been sent. */
         cdSendWait = setTimeout(() => {
           cdSendWait = 0;
           const c = cdSendCtrl;
@@ -5463,8 +5463,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         : (strings.removeFailedToast || 'The contact could not be removed. Please try again.');
       try { showToast({ text, tone: 'error', host: document.body, strings }); } catch (e) {}
     },
-    /* The ends of "Leave" and "Delete chat history", sent only when they worked: what this device keeps for the address
-       goes too. No message here, because C# shows its own. */
+    /* The ends of "Leave" and "Delete chat history": 'left' or 'ok' = it is done, and what this device keeps for the
+       address goes too. ⚠ 'cancelled' = the user said no to C#'s question: nothing may go. No message here, because C#
+       shows its own. */
     leaveGroupResult(address, status) {
       if (String(status || '') === 'left') forgetPeerStorage(String(address || ''), 'contact');
     },
@@ -5493,7 +5494,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     setThreads(on) { state.threads = on === '1'; },
     setAgentChat(on) { applyAgentChat(on === '1' || on === '0' ? on : ''); },
 
-    // the payments come again every second: collect them, so that no half list shows
+    // the payments come again with each tick: collect them, so that no half list shows
     clearRecentActivity() { state.txsBuf = []; scheduleCommit(); },
     // One payment: id, word for the direction, time, amount, state ("true", "false", "unknown", "error"), direction
     // ('in' or 'out'). An older app sends no direction and has only two states.

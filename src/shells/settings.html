@@ -158,7 +158,7 @@
   }
   body[data-pane] .c-settings-about--hdr .c-settings-about__band { background: linear-gradient(to right, var(--ab-band-from), var(--ab-band-to) 50%, var(--ab-band-deep)); }
   body[data-pane] .c-settings-contrib--hdr .c-settings-contrib__band {
-    background: linear-gradient(to bottom, rgba(11, 6, 48, .25), transparent),   /* sanctioned: the shade at the top of this drawing (illustrations-s17.js) */
+    background: linear-gradient(to bottom, rgba(11, 6, 48, .25), transparent),   /* sanctioned: the heart art's own top shade (illustrations-s17.js htBs) */
       linear-gradient(to right, var(--dc-a), var(--dc-b) 50%, var(--dc-c));
   }
   /* the other side before a row is chosen */
@@ -189,8 +189,8 @@
 <script>
   /* The Account page (SettingsPage.xaml.cs). C# pushes with executeUiCommand(name, arguments…) to the functions
      registered below; the page answers with `ixian:` words. A row whose word C# does not handle is not shown.
-     ⚠ No key here. To delete the account or the wallet this page only sends the wish (ixian:deletea, ixian:delete); C#
-     asks for the lock and does it. */
+     ⚠ No key here. To delete the account this page only sends the wish (ixian:deletea); C# asks for the lock and
+     deletes everything, the wallet too. */
   const {
     createSettingsHub, createSettingsDanger,
     createSettingsAbout, createSettingsHowTo,
@@ -593,7 +593,8 @@
       if (dirty) { state.dirtyNick = false; state.dirtyAvatar = false; state.dirtyLock = false; }
       return;
     }
-    // no tab, but the Back of the phone: store and close when something has changed, else only close
+    // no tab: the Back of the phone, or C# asks the pane to close. Store and close when something has changed, else
+    // only close
     bridge.send(dirty ? 'ixian:save:' + state.name : (reason === 'handoff' ? 'ixian:handoff' : 'ixian:back'));
   }
   // "Save" in the top bar: only for an app that does not store each change at once
@@ -864,7 +865,7 @@
       // empty one.
       onNickname: (nick, ctrl) => { state.name = nick; state.dirtyNick = nick !== state.savedName; ctrl.done(); autoSave(); },
 
-      // C# opens its picker and sends the picture with loadAvatar; until it is stored the old one stays.
+      // C# opens its picker and sends the picture with loadAvatar; until then the old one stays.
       onAvatarChange: (ctrl) => { avatarPickPending = true; bridge.send('ixian:avatar'); ctrl.done({ src: state.avatarSrc || null }); },
       // C# removes the photo at once. ⚠ Clear dirtyAvatar: a photo that was picked before still lies in a file, and the
       // next save would bring it back. No save here either, because there is nothing left to store.
@@ -1110,8 +1111,8 @@
     return el;
   }
 
-  /* The screens, made anew at each visit. The four deletions only send the wish: C# asks for what it needs and does it.
-     After the account was deleted it sends the state again; after the wallet the page is gone. */
+  /* The screens, made anew at each visit. The three deletions only send the wish: C# asks for what it needs and does
+     it. After the account was deleted this page is gone and the start page opens. */
   function buildScreen(view) {
     switch (view) {
       case 'danger': return createSettingsDanger({
@@ -1184,7 +1185,7 @@
       });
       /* Privacy. "Load pictures and GIFs": chat.html loads from other servers only when the stored key and C#'s value
          both allow it. A change here is stored at once and told to C# with the cap `photoAutoDl`. The row shows C#'s
-         value. It counts in each chat that is opened after that. */
+         value. C# tells the open chats too. */
       case 'privacy': return createPrivacy({
         mediaAutoload: mediaRowOn(),   // C#'s value; the stored key only when C# sent none
         photoPreviews: state.photoPreviews,
@@ -1307,8 +1308,9 @@
           onDeleteFile: (name, ctrl) => { bridge.send('ixian:deleteDownload:' + encodeURIComponent(name)); ctrl.done(); },  // C# sends the new list
           // only the name, encoded as above; C# tests it and finds the chat itself
           onShowInChat: (name) => bridge.send('ixian:showDownloadInChat:' + encodeURIComponent(name)),
-          /* The same word as in Delete data, after the same question. C# sends no new list after it, so ask for one;
-             the bridge sends the two words one after the other. */
+          /* The same word as in Delete data, after the same question. Ask for the list too: when C# asks for the lock
+             first it sends the new list itself after the deletion, without the lock it sends none. The bridge sends the
+             two words one after the other. */
           onClearAll: (ctrl) => { bridge.send('ixian:deleted'); bridge.send('ixian:loadDownloads'); ctrl.done(); },
         });
         bridge.send('ixian:loadDownloads');   // ask for the list
@@ -1442,8 +1444,9 @@
     // the choice: 0, 1 or 2
     setAppearance(idx) { const n = parseInt(idx, 10); state.theme = isNaN(n) ? 0 : n; applyTheme(state.theme); repaintThemePickers(); scheduleRebuild(); },   // and every open picker
 
-    // The app lock as C# has it: at the start, and after the user wanted it off. Here is the only place that stores a
-    // change of it, because only now the value is sure. The first push just sets lockSaved.
+    // The app lock as C# has it: at the start and after each change of the switch (off: after the lock page). Here is
+    // the only place that stores a change of it, because only now the value is sure. The first push just sets
+    // lockSaved.
     setLockEnabled(s) {
       const v = (s === 'True' || s === 'true' || s === true);
       state.lockEnabled = v;
@@ -1543,8 +1546,8 @@
         avatarPickPending = false;
         pickLanded = true;
       } else {
-        // No pick was waiting, or the user left the picker without one: forget the pick, otherwise a later push would
-        // count as a new photo.
+        // No pick was waiting, or the photo is gone: forget the pick, otherwise a later push would count as a new
+        // photo.
         avatarPickPending = false;
         state.dirtyAvatar = !!p && /avatar-tmp/i.test(p);
       }
@@ -1691,8 +1694,8 @@
     },
 
     // The list of Downloads: clearFiles, then addFile for each file; drawn a moment after the last one (dlSettle). The
-    // time is a finished text. The senders stay until their own push, otherwise they would vanish and come back with
-    // each deletion.
+    // time comes in seconds, and the component writes it in the form of the language. The senders stay until their own
+    // push, otherwise they would vanish and come back with each deletion.
     clearFiles() { dlBuf = []; dlSettle(); },   // the only start of a new list
     // the third argument is the size in bytes; without it none is shown
     addFile(name, ctime, size) {
@@ -1737,8 +1740,8 @@
       if (downloadsEl) setDownloadsAvatars(downloadsEl, dlAvatars);
     },
 
-    // The answer to the change of the password: '1' = changed, '2' = the new one cannot be used, else the present one
-    // was wrong. It carries no password.
+    // The answer to the change of the password: '1' = changed, '2' = not changed: the new one cannot be used, or the
+    // file could not be written; else the present one was wrong. It carries no password.
     setEncPassResult(ok) {
       const c = encpassCtrl;
       // an answer to an earlier try must not end this one

@@ -6446,8 +6446,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   }
   @media (hover: hover) and (pointer: fine) { .fab:hover { background: var(--surface-action-hover); } }
   .fab:active { background: var(--surface-action-pressed); }
-  /* Developer mode: a strip with the network counters that C# pushes every second (updateDebugInfo). Above the bar at
-     the bottom, beside the round button, takes no touch, English only, hidden from a screen reader. */
+  /* Developer mode: a strip with the network counters that C# pushes every 2 seconds (updateDebugInfo). Above the bar
+     at the bottom, beside the round button, takes no touch, English only, hidden from a screen reader. */
   .dev-hud {
     position: fixed; left: var(--spacing-8); right: 80px;
     bottom: calc(var(--layout-bar-bottom) + var(--safe-bottom, 0px) + var(--spacing-8));
@@ -6462,8 +6462,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   /* on desktop beside the rail; there is no round button */
   :root[data-desktop] .dev-hud { left: calc(var(--layout-rail-width) + var(--spacing-8)); right: var(--spacing-8); }
   .dev-hud__cell { white-space: nowrap; }
-  /* Two parts: the counters of C#, which are made anew each second, and the line of this page (insets and the times of
-     the start), which must stay. */
+  /* Two parts: the counters of C#, which are made anew with each push, and the line of this page (insets and the times
+     of the start), which must stay. */
   .dev-hud__native { display: flex; gap: var(--spacing-12); flex-wrap: wrap; }
   .dev-hud__probe { display: block; width: 100%; white-space: nowrap; opacity: 0.9; }
   /* The contacts over the whole page, as a list to pick from and as a directory. Above the bars and below every sheet
@@ -6615,7 +6615,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   /* The home page: Chats (tab1), Wallet (tab2) and Apps (tab3) are views of this one page; Account (tab4) opens
      SettingsPage. C# (HomePage.xaml.cs) pushes with executeUiCommand(name, arguments…) to the functions registered
      below; the page answers with `ixian:` words through bridge.send.
-     At `ixian:tab:tab2` C# pushes the payments, at `ixian:tab:tab3` the apps.
+     At `ixian:tab:tab2` C# pushes the payments, at `ixian:tab:tab3` the apps, and each of them once soon after the
+     start.
      ⚠ No key and no signing here: Send only proposes, C# asks natively and signs. */
   const {
     createTopbar, createBottomNav, setNavBadge, setNavActive, attachLandscapeRail, attachPhoneLandscape,
@@ -6678,7 +6679,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   const strings = window.SL || {};
 
   /* When an empty list may say that it is empty. "No chats yet" is a claim about the account, and the three lists are
-     built before C# has sent anything, each row in a push of its own. So `opts.zeroReady` is false until the data is
+     built before C# has sent anything, and the rows can come one by one. So `opts.zeroReady` is false until the data is
      there, and the list stays blank.
      It opens with the signal at the end of a flush: clearChatsDone, clearAppsDone, clearPaymentActivityDone. For an app
      that sends none of the last two a timer opens it ZERO_SETTLE_MS after the last push.
@@ -6854,8 +6855,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     devModeOn = () => devMode;
     const actionsWrap = chatsTopbarEl.querySelector('.c-topbar__actions');
     let devBtn = null;
-    /* The counters that C# pushes every second come as markup. Never put into the page as markup: parsed with
-       DOMParser, and only the texts are shown. */
+    /* The counters of C# come as markup. Never put into the page as markup: parsed with DOMParser, and only the texts
+       are shown. */
     const hud = document.createElement('div');
     hud.className = 'dev-hud';
     hud.hidden = true;
@@ -7290,14 +7291,14 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   function leaveSurfaceSearch(keepWithin) {
     try { return resetSearchFields({ keepWithin: keepWithin || null }); } catch (e) { return 0; }
   }
-  /* The addresses of groups and bot rooms. addContact does not say it, so there are two signs: the kind of a chat row
-     (addChat) and the default picture of a group. A group with a picture of its own and without a message is missed. */
+  /* The addresses of groups and bot rooms. addContact says it with its last argument. Two more signs help with an app
+     that does not send it: the kind of a chat row (addChat) and the default picture of a group. */
   const groupAddrs = new Set();
   /* The addresses whose chat row is my own contact request that waits, for the mark "pending" in the list of contacts.
      Taken from what C# sent, not from a draft in the row. */
   const requestAddrs = new Set();
   /* Groups are in both lists of contacts, behind the chips People and Groups (contacts-shell.js): a group whose history
-     was deleted could not be found otherwise. isGroup is set here from both signs. */
+     was deleted could not be found otherwise. isGroup is set here from all the signs above. */
   const isGroupContact = (c) => !!(c && (c.isGroup || groupAddrs.has(c.address)));
   const directoryRoster = () => contactsRoster
     .filter((c) => !!c)
@@ -7312,7 +7313,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   /* ⚠ For payments: people only. The address of a group cannot be paid, and it must never stand in a list of
      recipients. */
   const peopleRoster = () => directoryRoster().filter((c) => !c.isGroup);
-  // Each contact comes in a push of its own, and nothing says when the list is complete. A timer that starts again with
+  // The contacts can come one by one, and then nothing says when the list is complete. A timer that starts again with
   // each push draws it once at the end; the next frame would be too early and show an empty list.
   let rosterFaceSig = '';
   function scheduleContactsRender() {
@@ -7528,7 +7529,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   }
 
   /* The chats. Empty at first; after ixian:onload C# sends clearChats, addChat for each row, clearChatsDone. `requests`
-     is filled from the same rows (addChat). */
+     is filled by addRequest in the same flush. */
   const state = { chats: [], requests: [], filter: 'all', query: '' };
   /* The chats that were deleted here. The deletion is a word to C#, and a flush that is already on its way still has
      the row; so the address is kept for this page and its row is left out.
@@ -8258,9 +8259,9 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     } catch (err) { /* a broken value changes nothing */ }
   });
 
-  /* The Wallet (tab2): balance and payments. When the tab opens, C# sends clearPaymentActivity(filter),
-     addPaymentActivity for each payment and clearPaymentActivityDone; setBalance comes with its tick. The filter is
-     done by C#, the search here in the payments that are loaded. */
+  /* The Wallet (tab2): balance and payments. When the tab opens, and once soon after the start, C# sends
+     clearPaymentActivity(filter), addPaymentActivity for each payment and clearPaymentActivityDone; setBalance comes
+     with its tick. The filter is done by C#, the search here in the payments that are loaded. */
   const walletState = { txs: [], filter: 'all', query: '' };
 
   /* Hiding the balance hides everything about money: amounts, currency values, names and addresses of every payment.
@@ -8559,8 +8560,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
         // After 125 s without an answer the sheet is released. ⚠ The text must not say that the payment failed: it may
         // have been sent.
         clearWalletSendWait();
-        // Longer than the 120 s that C# waits for its own question (SPayments): otherwise the answer would come when
-        // nobody waits any more.
+        // Longer than the 120 s after which C# lets another payment ask (SPayments): its answer should still find the
+        // sheet.
         walletSendWait = setTimeout(() => {
           walletSendWait = 0;
           const c = walletSendCtrl;
@@ -9591,8 +9592,9 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       const dirIn = String(received) === '1';
       const status = walletStatus(confirmed);
       const sign = dirIn ? '+' : '-';
-      // Amount and value come without sign and separators. The amount is cut after two decimals and never rounded up;
-      // the sign follows the direction, and a failed payment has none.
+      // Amount and value come without sign and separators. The amount is cut after two decimals and never rounded up
+      // (below 0.01 it keeps all of them, so that it never shows as 0); the sign follows the direction, and a failed
+      // payment has none.
       const amtN = amount ? formatIxiAmount(amount) : '';
       const amt = amtN ? (status === 'failed' ? amtN : sign + amtN) : '';
       // the value by its one rule: two decimals, less than a cent is "<$0.01"
@@ -9942,7 +9944,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       if (String(id || '') !== 'backup-prompt') { dbg('toggleAnimatedSlider', id); return; }
       enqueueNudge('backup');
     },
-    // the counters of developer mode, once a second; renderDevHud tests the mode again
+    // the counters of developer mode, every 2 seconds; renderDevHud tests the mode again
     updateDebugInfo(info) { renderDevHud(info); },
   };
 

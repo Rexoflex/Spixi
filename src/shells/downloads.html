@@ -36,16 +36,16 @@
 <link rel="stylesheet" href="../styles/components/file-tile.css"><!-- the file tile, name and details of a row -->
 <link rel="stylesheet" href="../styles/components/typed-bubbles.css"><!-- the tile of a file type, as in a chat -->
 <style>
-  /* The page fills the WebView. DownloadsPage loads it, beside the list on desktop and over the page on a phone; the
-     component has its own top bar with Back. */
+  /* The page fills the WebView. DownloadsPage loads it, in a window in the middle on desktop and over the page on a
+     phone; the component has its own top bar with Back. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #downloads-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #downloads-root > * { flex: 1; min-height: 0; }
   /* "Show in Downloads" marks one row by its ground, without movement. */
   .c-settings-dl__row[data-highlight] { background-color: var(--surface-action-tonal-default); }
-  /* On desktop "Show in Downloads" opens this page in a window in the middle (setPresentation). The window is C#'s;
-     here the arrow at the left becomes a ✕ at the right, and the title moves to the edge. */
+  /* On desktop this page opens in a window in the middle (setPresentation). The window is C#'s; here the arrow at the
+     left becomes a ✕ at the right, and the title moves to the edge. */
   :root[data-presentation="dialog"] .c-settings-dl .c-topbar[data-variant="view"] { padding-inline-start: var(--spacing-16); }
   :root[data-presentation="dialog"] .c-settings-dl .c-topbar[data-variant="view"] > [data-dl-close] { order: 2; margin-inline-start: auto; }
 </style>
@@ -64,7 +64,7 @@
 <script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
   /* The received files (DownloadsPage.xaml.cs). C# sends clearFiles, then addFile(name, time) for each one, and all
-     again after a deletion; this can come before ixian:onload. The time is a finished text.
+     again after a deletion; this can come before ixian:onload. The time comes in seconds.
      The page sends ixian:open:<name>, ixian:delete:<name> and ixian:back, which also closes the window on desktop.
      ⚠ A file name comes from the other side: the component shows it with textContent only. */
   const {
@@ -191,7 +191,7 @@
     },
     addFile(name, ctime) {
       if (buf === null) buf = [];
-      buf.push({ name: name || '', time: ctime || '' });   // a finished text
+      buf.push({ name: name || '', time: ctime || '' });   // in seconds since 1970
       settle();
     },
   };

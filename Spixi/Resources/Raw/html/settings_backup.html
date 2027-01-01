@@ -2028,9 +2028,9 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 <script src="spixi.bundle.js"></script>
 <script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* The page to make a backup (BackupPage.xaml.cs). It sends ixian:backupAccount and ixian:backupWallet; C# writes the
-     file and opens the share window. The answer is setLastBackup(seconds), after each end: a newer date = a backup was
-     made, the same date = it was cancelled or failed. */
+  /* The page to make a backup (BackupPage.xaml.cs). It sends ixian:backupAccount and ixian:backupWallet, with no
+     password; C# writes the file and opens the share window. The answer is setLastBackup(seconds), after each end: a
+     newer date = a backup was made, the same date = it was cancelled or failed, empty = there is no backup any more. */
   const {
     createSettingsBackup, setBackupScreenStatus,
     createNativeBridge, installExecuteUiCommand,
@@ -2056,7 +2056,8 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 
   const root = document.getElementById('backup-root');
 
-  /* the date of the last backup, in seconds; C# stores it when a file was handed over */
+  /* the date of the last backup, in seconds; C# stores it only when the file was saved, or when the user says that it
+     was */
   let backupLastSecs = 0;
   function backupStatus() {
     const t = Number(backupLastSecs) || 0;

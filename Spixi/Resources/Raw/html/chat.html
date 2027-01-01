@@ -24,10 +24,11 @@
 <!-- Preview in a plain browser: ?desktop=1 and ?mobile=1 force the desktop flag. The app passes no query. -->
 <script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('desktop')==='1')document.documentElement.setAttribute('data-desktop','');else if(p.get('mobile')==='1')document.documentElement.removeAttribute('data-desktop');}catch(e){}})();</script>
 <!-- The choices of Chat appearance, from localStorage, set before the first paint. Each value is checked against its
-     own list or range; anything else falls to the default: pattern shown, style 'dunes' (the other is 'rings'), ground
-     'flat', text scale 0.75 to 1.5, corners 4 to 22 px, no attribute for the sent colour. A pattern level above 0
-     counts as 1. ⚠ The same rules stand in readPatternPrefs below, in settings.html readChatPrefs and in
-     settings-screens.js readPatternLevel: this copy runs before the bundle loads. Keep them in step. -->
+     own list, and a number goes to the limit of its range; anything else falls to the default: pattern shown, style
+     'dunes' (the other is 'rings'), ground 'flat', text scale 0.75 to 1.5, corners 4 to 22 px, no attribute for the
+     sent colour. A pattern level above 0 counts as 1. ⚠ The same rules stand in readPatternPrefs below, in
+     settings.html readChatPrefs and in settings-screens.js readPatternLevel: this copy runs before the bundle loads.
+     Keep them in step. -->
 <script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='rings')s='dunes';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
 <style>
   /* Paint the ground of the screen before tokens.css and the bundle load, so that entering a chat shows no empty pane.
@@ -7112,8 +7113,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   function invalidateMentions() { _mentionObj = null; }
   /* The members that the list of @ offers, in a group or a bot room only. The senders of the loaded messages count too,
-     because the member list comes later. I am not in it: C# says who I am with each of my own messages (address and
-     nick), and the entry goes by its address, or by the name when it has none. */
+     because the member list comes later. My own entry goes out by selfAddress, or by the name when it has no address. */
   let selfAddress = '';
   let selfNick = '';
   function mentionMembers() {
@@ -7682,8 +7682,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       avatar: recAvatar(rec),   // the picture of this sender, or the colour avatar
 
       // In a group or a bot room a tap on the name or the avatar opens the sheet of the member: the only way to the
-      // full address of a member with a name. ⚠ Never where addresses are hidden (mode.blind): a bot room can hide them
-      // too, and its type alone does not say so.
+      // full address of a member with a name. ⚠ Not in a group that hides its addresses (mode.blind). A bot room is
+      // public, so the sheet opens there.
       onSenderClick: (!isSent && !mode.blind && (mode.type === 1 || mode.type === 3) && (rec.senderAddress || rec.senderNick))
         ? () => openMember(rec) : null,
       // The "Owner" mark. mode.blind must be tested here: a message carries the real address, only the member list
@@ -7926,11 +7926,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      cannot fetch one. */
   const MEDIA_EXT = /\.(gif|png|jpe?g|webp|bmp|avif)(\?|#|$)/i;
   /* ⚠ The list of permitted hosts. A tile fetches its bytes, and the host in a received message is the choice of its
-     sender. This is the rule of Utils.IsAllowedURL (Spixi/Utils/Utils.cs), which Android and Windows apply to the
-     request too: one label before tenor or giphy, the same letters in the path, https in lower case, and apps.spixi.io.
-     A check compares the two: change both together.
-     The GIF keyboard of Android (WebViewRenderer.OnCommitContent) may send more hosts than that. Such an address is a
-     link here, so that no tile is shown whose bytes the platform refuses. */
+     sender. The rule of Utils.IsAllowedURL (Utils.cs): one label before tenor or giphy, the same letters in the path,
+     https in lower case, and apps.spixi.io. Each platform applies it to the request too: Android and Windows call it,
+     iPhone and Mac have the same list as content rules (iOSWebViewHandler.cs). Change all of them together.
+     The GIF keyboard of Android may send more hosts. Such an address is a link here, so no tile is shown whose bytes
+     are refused. */
   const ALLOWED_MEDIA_URL = /^https:\/\/[A-Za-z0-9]+\.(?:tenor|giphy)\.com\/[A-Za-z0-9_/=%?\-.&]+$/;
   const ALLOWED_MEDIA_PREFIX = 'https://apps.spixi.io/';
   function isAllowedMediaUrl(url) {
@@ -8860,9 +8860,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     return true;
   }
   /* Who may delete which message, for the menu and for the selection bar. In a 1:1 chat and in a group every message.
-     In a bot room the bot decides: an admin any message, a member only an own one; C# does nothing for the rest. Until
-     setChatMode has answered for this room only the own messages, which every room allows. mode.admin is the bot's
-     answer. */
+     In a bot room the bot decides: an admin any message, a member only an own one; C# sends the wish to the bot, and
+     the row goes only when the bot answers. Until setChatMode has answered for this room only the own messages, which
+     every room allows. mode.admin is the bot's answer. */
   function canDeleteRec(rec) {
     if (!rec) return false;
     if (rec.direction === 'sent') return true;
@@ -8938,8 +8938,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      Reply: C# declares `reply`, and the row has a menu. C# writes the quote, and sends a plain message when it cannot
      quote the target.
      Edit: C# declares `edit` (1:1 chats and private groups); my own text, not the address of a picture; at most 24 h
-     old, counted from the last edit, because C# moves the time; sent, and not failed; the chat is not locked. C# tests
-     it again (EditRules.canEdit) and pushes the row again when it refuses. */
+     after it was sent, and an edit does not change that time; sent, and not failed; the chat is not locked. C# tests it
+     again (EditRules.canEdit) and pushes the row again when it refuses. */
   const EDIT_WINDOW_MS = 24 * 3600 * 1000;
   const EDIT_NEWER_MAX = 25;
   function newerMessageCount(id, cap) {
@@ -9594,7 +9594,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     openTipSheet({
       message: { id: rec.id, excerpt: (!isVoiceRec(rec) && stripFormat(rec.text || '')) || undefined },   // a voice message has no text to quote
       recipient: {
-        // The nick on the row, else the member list in a group or a bot room (identity.name is the room there) or the
+        // The nick on the row, else the member list in a group (a bot room has none; identity.name is the room) or the
         // name of the chat in a 1:1, else the names that C# resolved. Without a name '' and the sheet shows the short
         // address.
         name: (senderHasNick(rec) ? rec.senderNick : '')
@@ -9870,7 +9870,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         // An answer that never comes must not leave a locked sheet. The text does not say that it failed: the payment
         // may be on its way.
         clearSendWait();
-        // longer than the 120 s after which C# gives up its own question (SPayments.acquireConfirm)
+        // longer than the 120 s after which C# lets another payment ask (SPayments.acquireConfirm)
         chatSendWait = setTimeout(() => {
           chatSendWait = 0;
           const c = chatSendCtrl;
@@ -9939,8 +9939,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       onConfirm: (payload, ctrl) => {
         chatPayCtrl = ctrl;
         clearPayWait();
-        // No answer: free the sheet and do not say that it failed. Longer than C#'s own 120 s
-        // (SPayments.acquireConfirm), because its question can stand that long.
+        // No answer: free the sheet and do not say that it failed, because C#'s own question can still be open. Longer
+        // than the 120 s after which C# lets another payment ask (SPayments.acquireConfirm).
         chatPayWait = setTimeout(() => {
           chatPayWait = 0;
           const c = chatPayCtrl;
@@ -10063,14 +10063,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
 
   /* The pane of a contact request that came in (C#: showContactRequest("1"); the name comes from the top bar). Accept
-     sends ixian:accept, Decline ixian:undorequest, which removes the contact and leaves the chat. C# pushes nothing
-     after Accept, so the page takes the pane away itself (markRequestResolved): a pane that stays would offer Decline
-     for a contact that was just accepted. */
+     sends ixian:accept, Decline ixian:undorequest, which removes the contact and leaves the chat. C#'s
+     showRequestSentModal("0") comes only with its next tick, so the page takes the pane away at once
+     (markRequestResolved): a pane that stays would offer Decline for a contact that was just accepted. */
   let requestPane = null;
   let requestResolved = false;   // the request of this person is settled, for as long as the page is open
   function removeRequestPane() { if (requestPane) { requestPane.remove(); requestPane = null; } }
   /* The request is settled: accepted here, in the chats list or by the other person (showRequestSentModal("0")). It
-     stays so: the "Waiting for response" that C# still sends and a late showContactRequest must not lock the composer
+     stays so: a "Waiting for response" or a showContactRequest that was already on its way must not lock the composer
      again. Not after Cancel or Decline, which leave the page. Set back for a new person in onChatScreenReady. */
   function markRequestResolved() {
     requestResolved = true;
@@ -11227,7 +11227,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       mode.isBot = (t === 3);
       /* One value from C#, two questions. The type alone cannot answer them, because a bot room is 3 in both cases.
          `hidesAddresses`, C#'s word as it came: may a member of this room be paid or added as a contact? Everything
-         that spends money or makes a contact must ask this, or a button shows that C# refuses.
+         that spends money must ask this, or a button shows that C# refuses.
          `blind`: must the members be shown without who they are? That is a matter of groups only: a bot room is public
          and shows its names. */
       mode.hidesAddresses = asBool(blindString);
@@ -11327,7 +11327,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // The text also says if the contact waits. "Waiting for response" comes before the rows of the chat: the composer
       // is locked at once. Any other text ends the lock 'incoming', for example after the request was accepted in the
       // chats list. Never the lock 'outgoing': showRequestSentModal("0") ends that one.
-      // Not after the request was settled here, because C# sends the old text for a while. Not in a group: it has no
+      // Not after the request was settled here, because an old text can still be on its way. Not in a group: it has no
       // strip and no pane, and the chat would be locked without a way out.
       if ((status || '') === WAITING_RESPONSE_TEXT) {
         if (!composerLock && !requestResolved && !mode.isMulti) setComposerLock('incoming');
@@ -11480,7 +11480,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
     // addMe: my own message
     addMe(id, address, nick, avatar, text, time, sent, confirmed, read, paid, errorSending, relation, replyTo, edited, quoteName, quoteText, voice, played) {
-      if (address) selfAddress = String(address);   // who I am, for the list of @
+      if (address) selfAddress = String(address);   // the address and nick arguments of my own rows, for the list of @
       if (nick) selfNick = String(nick);
       // relation, replyTo, edited ("1" or ""), quoteName and quoteText can be missing: then there is no mark and no
       // quote
@@ -11656,7 +11656,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       tipCtrl = null; tipFor = ''; tipAmt = '';
       if (!c) return;
       /* 'pending' = C#'s native question is open. The user may read it for a while, so the limit of 12 s is set again
-         to 120 s, the time after which C# gives up its question (SPayments). 'cancel' = the user said no there: the
+         to 120 s, the time after which C# lets another payment ask (SPayments). 'cancel' = the user said no there: the
          button is free again without a text, because that is no failure. */
       if (status === 'pending') {
         tipCtrl = c; tipFor = msgId || tipFor; tipAmt = amt;   // it still waits
@@ -11865,10 +11865,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     hideBackButton() { dbg('hideBackButton'); },     // two panes: the frame around the page has the Back button
 
     /* setUnreadIndicator(n): another chat has unread messages. A dot and no number: C# pushes only when it changes
-       between none and some, so a number would be wrong after the next message, and the first one counts the chat that
-       is just opening. */
+       between none and some, so a number would be wrong after the next message. */
     setUnreadIndicator(n) {
-      /* Not while the chat loads: that push still counts the unread messages of this chat. */
+      /* Not while the chat loads: that push can still count messages of this chat (another thread or channel). */
       if (loadPhase) return;
       const next = (Number(n) || 0) > 0;
       if (next === unreadElsewhere) return;
@@ -12752,13 +12751,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     return inp ? inp.value : '';
   }
 
-  /* A text that was sent is held until C# answers: the field is empty at the tap, and C# pushes the row (addMe) and
-     then clearInput, or refuses and pushes nothing. After SEND_ASK_MS the page asks with `ixian:cdping:<number>`. C#
-     takes the words of a page one after the other, so a cdpong(<number>) without an answer to the send means: refused,
-     and only then the text goes back into the field.
-     Until the answer the held text stands in the draft, in front of the user's own words, with its time and SENT_END in
-     signs without width (home.html, getDraft, leaves them out). At the next opening a row with this text, not older
-     than the tap, means that it was sent. */
+  /* A sent text is held until C# answers: the row (addMe) and then clearInput, or nothing when it refuses. After
+     SEND_ASK_MS the page asks with `ixian:cdping:<number>`. C# takes the words of a page in order, so a
+     cdpong(<number>) without an answer to the send means: refused, and only then the text goes back into the field.
+     Until then the held text stands in the draft, in front of the user's own words, with its time and SENT_END in signs
+     without width (home.html, getDraft, leaves them out). At the next opening a row with this text, not older than the
+     tap, means: sent. */
   const SEND_ASK_MS = 1000, SEND_ASK_AGAIN_MS = 5000;
   const SENT_END = '\u2063';
   const HELD_DIGITS = '\u2060\u2061\u2062\u2064';   // to the base 4: the second of the tap (AT_SIGNS of them), then the channel
@@ -13183,8 +13181,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
 
   /* The iOS keyboard. WKWebView does not make the page smaller for it but moves the document up. So its height goes
-     into --kb-inset, which lifts the composer, and the movement is taken back with scrollTo(0, 0). Where the window
-     gets smaller (Android, WebView2) the value stays 0. 60 px separate a keyboard from a small change.
+     into --kb-inset, which lifts the composer, and the movement is taken back with scrollTo(0, 0). ⚠ Do not give the
+     body the height of visualViewport instead: WebKit moves the document at the same time, and the top bar shows twice.
+     Where the window gets smaller (Android, WebView2) the value stays 0. 60 px separate a keyboard from a small change.
      The attach tray has the same height (--kb-slot-h): measured from the keyboard, 160 to 600 px, and stored with the
      width that it belongs to. ⚠ A rotation and a divided screen change the window too: see kbEditableFocused. */
   const KB_SLOT_KEY = 'spixi.kb.slot';
@@ -13369,9 +13368,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         if (shrank && wasAtBottom) stickDuring(500);   // longer than the keyboard takes
       });
     }
-    /* iOS: C# (SpixiContentPage, for chat.html only) pushes the final height of the keyboard, in points, which are CSS
-       px here; 0 when it closes. Better than the events of the browser, which can come too early. From the first push
-       on they no longer write the height, but still take WebKit's movement back. */
+    /* iOS: C# (SpixiContentPage, KEYBOARD_INSET_SHELLS) pushes the final height of the keyboard, in points, which are
+       CSS px here; 0 when it closes. Better than the events of the browser, which can come too early. From the first
+       push on they no longer write the height, but still take WebKit's movement back. */
     window.__setKbInset = function (h) {
       if (document.documentElement.hasAttribute('data-desktop')) return;
       const px = Math.max(0, Math.round(Number(h) || 0));

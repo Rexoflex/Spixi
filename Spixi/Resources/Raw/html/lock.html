@@ -16,7 +16,7 @@
      property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <!-- The theme of the app, set before the first paint. The lock itself is always dark: #lock-root carries
-     data-theme="dark". But the question "Use a different wallet?" opens on the body, outside of it, and follows this
+     data-theme="dark". But the sheet of "Use a different wallet…" opens on the body, outside of it, and follows this
      one. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <style>
@@ -452,7 +452,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- the question before another wallet is used -->
+</style><!-- the sheet of "Use a different wallet…", which only explains the way -->
 <style data-src="../styles/components/lock-shell.css">
 /* c-lock / c-encpass — unlock · confirm-action · change-encryption-password
    (docs/lock-spec.md, Phase 1 #4). Token surfaces throughout; the unlock
@@ -760,11 +760,11 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 <script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
   /* The lock (LockPage.xaml.cs, through mountLockPage in src/bridge/lock-page.js). It sends ixian:unlock:<password>,
-     ixian:onload, which also starts the fingerprint again, and ixian:change = another wallet, or Cancel when C# only
-     wants a confirmation (setJustConfirm). After a wrong password C# shows its own message and sends nothing, so the
-     form is free again after 1.6 s.
-     ⚠ The password stands only in its field; the component empties it after a success, before another wallet and when
-     the page goes. Never store or log it. */
+     ixian:onload (ready; C# then asks for the fingerprint, once for each lock) and ixian:change = Cancel, only on a
+     lock that confirms an action (setJustConfirm): C# refuses it on every other lock. After a wrong password C# shows
+     its own message and sends nothing, so the form is free again after 1.6 s.
+     ⚠ The password stands only in its field; the component empties it on Cancel, when the page goes and when the app
+     goes to the background; after a wrong one it stays. Never store or log it. */
   const {
     mountLockPage,
     createNativeBridge, installExecuteUiCommand,

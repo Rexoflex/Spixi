@@ -165,9 +165,9 @@
 <script>
   /* The start pages in one page: welcome, create, restore and retry (LaunchPage.xaml.cs). They change in place, without
      a new WebView; C# hears of each change (ixian:view) and can choose a view itself (setLaunchView).
-     ⚠ A password stands only in its input field; the component empties it on Back, after the answer and when the page
-     goes. This page only sends the wish, C# makes or opens the wallet. The component keeps out a name that would break
-     `ixian:create:<nick>:<password>`. */
+     ⚠ A password stands only in its input field; the component empties it when the form is left (not from step 2 to
+     step 1) and when the page goes; after a failure it stays. This page only sends the wish, C# makes or opens the
+     wallet. The component keeps out a name that would break `ixian:create:<nick>:<password>`. */
   const {
     createLaunchShell, setLaunchVersion, setLaunchAvatar, setLaunchFile, launchShellBack,
     setLaunchTerms,   // showTerms: consent is still missing
@@ -250,9 +250,9 @@
     setVersion: (v) => setLaunchVersion(el, v),
     showTerms: () => setLaunchTerms(el, true),       // consent is missing: ask for it once
     showOnboardingSection: () => {},                 // nothing to do: the welcome page always shows its buttons
-    /* C# sends this only when there is no wallet on the device: then everything that is stored belongs to an account
-       that is gone, and a new one must not get it. The same keys as in settings.html (wipeLocalState). ⚠ Never for a
-       wallet that exists, as on the view 'retry'. */
+    /* C# sends this at the load when there is no wallet on the device, and after a create or a restore that replaced an
+       old account: what is stored then belongs to an account that is gone, and a new one must not get it. The same keys
+       as in settings.html (wipeLocalState). ⚠ Never for the wallet that stays in use, as on the view 'retry'. */
     wipeLocalState() {
       try {
         const keys = [];
@@ -269,11 +269,12 @@
       if (media === '1') { try { localStorage.setItem('spixi.media.autoload', 'off'); } catch (e) { /* no storage */ } }
       if (density === '1') { try { localStorage.setItem('spixi.chat.listdensity', 'compact'); } catch (e) { /* no storage */ } }
     },
-    // C# chooses a view: on Back, or when 'retry' is locked. An unknown one changes nothing.
+    // C# chooses a view: on Back, or after too many wrong passwords on 'retry'. An unknown one changes nothing.
     setLaunchView: (v) => setLaunchViewOf(el, String(v || '')),
     // the photo from C#'s picker
     loadAvatar: (path) => setLaunchAvatar(el, path || null),
-    // C# sends the whole path; only the name of the file is shown. It also unlocks the button.
+    // C# sends the name of the file, or its path when it has no name; only the name is shown. It also unlocks the
+    // button.
     setUploadedFileName: (path) => setLaunchFile(el, baseName(path)),
     // restore: a wrong password. C# sends removeLoadingOverlay after it, which does nothing then. ⚠ Only this push may
     // say "wrong password"; the component has the words.

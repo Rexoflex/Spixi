@@ -78,8 +78,8 @@
 
   const root = document.getElementById('add-root');
 
-  // The last question for an address. The component can ask several times before an answer comes, and C# only answers
-  // for a good one; the component tests if the field still has the same text.
+  // The last question for an address. The component can ask several times before an answer comes, and C# gives no
+  // answer for a text that is no address; the component tests if the field still has the same text.
   let pendingValidCtrl = null;
   let pendingValidFor = '';   // the address of that question
   let sendCtrl = null, sendGuard = null;   // the button "Send" that waits, and its time limit

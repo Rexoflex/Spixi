@@ -84,7 +84,7 @@
   /* The details of one payment (WalletSentPage.xaml.cs); only to look at, nothing is paid or signed here.
      C# sends for each pass: clearEntries, setReceivedMode for a received payment, addEntry(address, name, photo,
      amount, value, time, type, confirmed), setData(amount, fee, time, id, confirmed), which draws. confirmed = 'true',
-     'false', 'unknown' or 'error'. Until the payment is final C# looks again every second and sends again when its
+     'false', 'unknown' or 'error'. Until the payment is final C# looks again every 2 seconds and sends again when its
      state has changed.
      The page sends ixian:onload, ixian:dismiss (Back) and ixian:viewexplorer (this payment). */
   const {
@@ -94,7 +94,7 @@
     safeImageSrc,
     createButton,                        // the button "Show amounts"
     formatTxTimestamp,                   // the time in the form of the language
-    groupAmountDisplay,                  // for the fee: with all its decimals, because it is less than a cent
+    groupAmountDisplay,                  // for the fee: with all its decimals, because it is less than 0.01 IXI
     formatIxiAmount,                     // for the amount, by the same rule as in the sheet
     fiatLine,                            // the one rule for a value in the user's currency
     applyPushedTheme,
@@ -118,7 +118,8 @@
   }
   buildTopbar(true);
 
-  /* The amount has two decimals at most, cut and not rounded; the fee has all of them. */
+  /* The amount has two decimals at most, cut and not rounded; below 0.01 it keeps all of them, so that it never shows
+     as 0. The fee has all of them. */
   const amountWithCommas = (n) => formatIxiAmount(n);
   const feeWithCommas = (n) => groupAmountDisplay(n);
   // 'true' → confirmed, 'false' → pending, 'unknown' → unknown, anything else → failed, as in the Wallet
@@ -146,7 +147,7 @@
 
   /* what is shown; changed only by setData */
   const model = { entries: [], received: false, data: null };
-  /* What is coming in. ⚠ C# sends clearEntries every second and nothing after it when the state is the same. So it
+  /* What is coming in. ⚠ C# sends clearEntries every 2 seconds and nothing after it when the state is the same. So it
      empties only this, and setData takes it over: the card can be drawn again at any time, as "Show amounts" does, and
      still has its data. */
   const staging = { entries: [], received: false };

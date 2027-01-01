@@ -59,8 +59,8 @@
     box-shadow: none;
     transform: none;
   }
-  /* On desktop the card draws its corners and its shadow itself, because the window cannot cut a WebView2. So C# leaves
-     --call-card-pad free on every side (CallPage.cardShadowPadDip). ⚠ Keep the two equal. */
+  /* The shadow of the card stands inside the page. On the Mac C# leaves --call-card-pad free on every side for it
+     (CallPage.cardShadowPadDip). ⚠ Keep the two equal. On Windows both are 0, see below. */
   :root[data-desktop] { --call-card-pad: 8px; }   /* small, because nothing can be clicked in it */
   :root[data-desktop] body[data-mode="bar"] .c-callbar {
     top: var(--call-card-pad); left: var(--call-card-pad); right: var(--call-card-pad); bottom: auto;
@@ -442,8 +442,8 @@
       };
       render();
     },
-    /* What this platform can do. It changes only with the first push; then the views are made anew, but not a ring that
-       was answered. */
+    /* What this platform can do. It rarely changes after the first push. When it does, the views are made anew, but not
+       a ring that was answered. */
     setCallCaps(mute, speaker, silence, declineMsg) {
       const next = { mute: flag(mute), speaker: flag(speaker), silence: flag(silence), declineMsg: flag(declineMsg) };
       const changed = Object.keys(next).some((k) => next[k] !== caps[k]);
@@ -455,7 +455,8 @@
         render();
       }
     },
-    /* How the buttons stand in C#. ⚠ It only changes what is on the screen; only setCallUi makes a view. */
+    /* How the buttons stand in C#. ⚠ It never makes a ring, only setCallUi does. In a call it draws the view again and
+       can exchange the card and the large view. */
     setCallAudio(muted, speaker, silenced, expanded, ringGen) {
       audio.muted = flag(muted);
       audio.speaker = flag(speaker);

@@ -252,7 +252,7 @@ export default async function (h) {
 
   /* ── e1 · src/shells/launch.html ── */
   const L = raw('src/shells/launch.html');
-  const H_WANT = "setNewAccountDefaults(media, density) { if (media === '1') { try { localStorage.setItem('spixi.media.autoload', 'off'); } catch (e) { /* storage unavailable */ } } if (density === '1') { try { localStorage.setItem('spixi.chat.listdensity', 'compact'); } catch (e) { /* storage unavailable */ } } },";
+  const H_WANT = "setNewAccountDefaults(media, density) { if (media === '1') { try { localStorage.setItem('spixi.media.autoload', 'off'); } catch (e) { /* no storage */ } } if (density === '1') { try { localStorage.setItem('spixi.chat.listdensity', 'compact'); } catch (e) { /* no storage */ } } },";
   const e1 = {
     handler: norm(L).split(H_WANT).length - 1 === 1,
     oneName: (L.match(/setNewAccountDefaults\(/g) || []).length === 1,   // the handler

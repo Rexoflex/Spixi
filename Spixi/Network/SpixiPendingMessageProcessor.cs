@@ -31,7 +31,6 @@ namespace SPIXI.Network
             channel = SPIXI.Meta.SThreads.holding(friend, msg.id, channel);   // Core names 0 for each message of a 1:1 chat
             friend.setMessageSent(channel, msg.id);
             CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), channel);   // "sent" survives a quick re-open
-            UIHelpers.shouldRefreshContacts = true;
             var fm = friend.getMessage(channel, msg.id);
             if (fm != null)
             {
@@ -73,7 +72,6 @@ namespace SPIXI.Network
                 }
                 f.setMessageSent(ch, msgId);
                 CoreMessageWriter.arrivals.markDirty(f.walletAddress.ToString(), ch);
-                UIHelpers.shouldRefreshContacts = true;
                 var fresh = f.getMessage(ch, msgId) ?? gm;
                 UIHelpers.updateMessage(f, ch, fresh);
             });
@@ -170,7 +168,6 @@ namespace SPIXI.Network
             int ch = SPIXI.StreamProcessor.resolveChannelForMessage(friend, msg.id, channel);
             removeMessage(friend, msg.id);
             friend.setMessageError(ch, msg.id);
-            UIHelpers.shouldRefreshContacts = true;
             var fm = friend.getMessage(ch, msg.id);
             if (fm != null)
             {
@@ -235,7 +232,6 @@ namespace SPIXI.Network
                     return;
                 }
                 f.setMessageError(ch, msgId);
-                UIHelpers.shouldRefreshContacts = true;
                 var fresh = f.getMessage(ch, msgId) ?? gm;
                 UIHelpers.updateMessage(f, ch, fresh);
             });

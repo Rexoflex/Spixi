@@ -1,76 +1,36 @@
-/**
- * c-settings "App" screens — Downloads · Developer (log) · Contributors
- * (docs/settings-shell-spec.md §9b, slice 2 — interview-locked 2026-07-05).
- *
- * Bridge honesty (bridge-audit-B §6–§8, all commands EXIST):
- * - Downloads: list arrives WHOLESALE (clearFiles + addFile(name, ctime) per
- *   file, re-pushed after any change) → setDownloads(el, files) mirrors that.
- *   ctime is DateTime.ToString() — LOCALE-DEPENDENT OPAQUE STRING: display
- *   as-is, never parse. Row tap → ixian:open:<name> (fire-and-forget, C# owns
- *   the result). Trash → ixian:delete:<name> behind the house locked confirm;
- *   C# deletes then re-pushes the list. "Delete all" → ixian:deleted (the
- *   danger-screen command reused).
- * - Dev: setLog(text) pushes the WHOLE ixian.log as one string, possibly
- *   twice (OnAppearing + onload) → setDevLog is an idempotent replace. No
- *   export/tail command exists — this screen is viewer + copy ONLY (Damir).
- * - Contributors: fully static (legacy contributors.html); names ship as opts
- *   with the legacy 12 as default.
- *
- * SECURITY: file names and log text come from the bridge → textContent ONLY
- * (the legacy page concatenated names into innerHTML — NOT ported). The
- * `..` traversal gap on ixian:open/delete is C#-side (§9 flag 5).
- *
- * Async callbacks use the house (payload, ctrl) contract, one-shot; every
- * shell callback is try/catch-guarded to the fail path (#141-m4).
- */
+/** The settings screens Downloads, Developer (log), Contributors, About and How to use.
+ * The names of files and senders and the text of the log are not ours: textContent only, never markup, never a
+ * selector.
+ * An async callback gets (payload, ctrl) with a one-shot ctrl, and a throw of the host counts as its fail. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad } from './disc.js';
-import { formatTxTimestamp, dayBucketLabel, docLocale, timeOpts } from './timestamp.js';   // iOS-55/#328: epoch ctimes → localized display
-import { openLegalDoc } from './launch-shell.js';   // iOS-23: ONE source for the legal copy (#169)
+import { formatTxTimestamp, dayBucketLabel, docLocale, timeOpts } from './timestamp.js';   // a time in seconds becomes a date in the language of the page
+import { openLegalDoc } from './launch-shell.js';   // the one source of the legal documents
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createSearchField } from './search-field.js';
 import { settingsConfirm, settingsOptionSheet } from './settings-shell.js';
-import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
-import { fillFileName, fileKind } from './typed-bubbles.js';   // ★ #1005: one file-name truncation, the extension kept
-import { formatFileSize } from './timestamp.js';            // ★★ #1107: one size format (chat info + Downloads) — ★ S11 F4 (#1263): its home is timestamp.js
+import { copyText } from './clipboard.js';
+import { fillFileName, fileKind } from './typed-bubbles.js';   // a long file name keeps its extension
+import { formatFileSize } from './timestamp.js';            // one form of a file size for the whole app
 import { unfold, keepInPlace } from './unfold.js';
-import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the file type tile, shared with chat info › Files (its CSS: file-tile.css)
-import { createAvatar, safeImageSrc } from './avatar.js';                 // ★ S10 F7 (#1254): the From sheet's sender avatars
-import { illoChatsEmpty, illoAddContact, illoSendIxi, illoAppsEmpty, illoBackup, illoPriv, illoAboutGlass, illoContribHeart } from './illustrations.js';   // ★ S12 B (#1267): the How-to step art (the S11 set)
+import { createKindTile } from './file-tile.js';   // the tile for a kind of file, also in chat info
+import { createAvatar, safeImageSrc } from './avatar.js';                 // the photos in the sheet "From"
+import { illoChatsEmpty, illoAddContact, illoSendIxi, illoAppsEmpty, illoBackup, illoPriv, illoAboutGlass, illoContribHeart } from './illustrations.js';   // the drawings of How to use and of the two headers
 import { screenShell } from './settings-screens.js';
 import { onceCtrl } from './once-ctrl.js';
 
-/**
- * ★ #502 (Damir, 2026-08-25) — THIRD-PARTY ASSET CREDITS, kept SEPARATE from the names.
- *
- * The four in-app effect sounds are CC0, which requires no attribution at all. This is
- * here because it is the decent answer and because someone who wonders where a sound in
- * the app came from should be able to find out — not because anything is owed.
- *
- * ⚠ NOT merged into CONTRIBUTORS. Those are people who worked on Spixi; a licence credit
- * is a different kind of fact, and folding one into the other makes both harder to read
- * and quietly implies the wrong thing about both.
- *
- * ⚠ The LABEL is localized and the rest is not: a product name, a domain and an SPDX
- * identifier are proper nouns and must read identically in every language. `source` and
- * `licence` are curated in-code and rendered as textContent — never a link, because no
- * bridge verb opens one and a dead link is worse than selectable text (the About-screen
- * ruling, `linkRow` below).
- *
- * ⚠ AND THE LABEL IS RESOLVED BY A SWITCH, NOT BY `strings[c.key]`. `extract-strings` is a
- * STATIC sweep — it reads `strings.someKey || 'fallback'` out of the source and cannot see
- * a computed property. A dynamic lookup here compiled and linted clean and would have
- * shipped an English-only label in all thirteen locales, silently, because the fallback
- * would win every time. Adding a credit is therefore two lines: the entry below and its
- * case in `creditLabel`.
- */
+/** What the app uses of others. They stand apart from CONTRIBUTORS: a licence is another fact than a person who
+ * worked on Spixi. The source and the licence are names and stay the same in every language. They are text and no
+ * link: C# has no command that opens one from here.
+ * The label comes from a switch and not from `strings[c.key]`: extract-strings reads the source, and a computed key
+ * would never reach the translators. A new credit needs its entry and its case here. */
 function creditLabel(credit, strings) {
   switch (credit.key) {
     case 'creditSounds': return strings.creditSounds || 'Interface sounds';
     case 'creditIcons': return strings.creditIcons || 'Interface icons';
     case 'creditFlags': return strings.creditFlags || 'Country flags';
-    default: return credit.fallback;   // a credit added without its case still renders
+    default: return credit.fallback;   // a credit without a case still shows
   }
 }
 
@@ -81,69 +41,45 @@ export const ASSET_CREDITS = [
     source: 'UI SFX — uisfx.com',
     licence: 'CC0 1.0',
   },
-  /* ★ #710 (Damir, 2026-08-30): the icon set is Tabler Icons (Paweł Kuna), exported
-     through Figma as filled outlines. MIT requires the copyright notice and the licence
-     text to travel with the software; a credit row here plus the notice in
-     docs/legal/third-party-notices.md satisfies it. Attribution in the UI is not
-     required by MIT but is the house courtesy. */
+  /* MIT asks for the copyright notice and the licence text with the software: docs/legal/third-party-notices.md has
+   * them, this row names them. */
   {
     key: 'creditIcons',
     fallback: 'Interface icons',
     source: 'Tabler Icons — tabler.io/icons, © Paweł Kuna',
     licence: 'MIT',
   },
-  /* ★ L15b (Session Z): the flags-only Twemoji face used on Windows, where the system
-     emoji font draws no flags (flags.js installFlagFont). Twemoji artwork is CC-BY 4.0 —
-     attribution is REQUIRED, so this row and the notice in
-     docs/legal/third-party-notices.md are the licence's ask, not courtesy. */
+  /* The flag font for Windows, where the system font has no flags (flags.js). CC-BY 4.0 asks for this attribution. */
   {
     key: 'creditFlags',
     fallback: 'Country flags',
-    /* ★ #46 loop (B-8): CC-BY asks for the licence LINK and a statement of CHANGES on the
-       shipped artifact, not only in a repo doc the device never receives — so both ride here. */
+    /* CC-BY also asks for the link to the licence and a word about changes, where the user gets the work. */
     source: 'Twemoji — © Twitter, Inc. and other contributors; the Mozilla twemoji-colr build, subset to country flags by TalkJS — creativecommons.org/licenses/by/4.0',
     licence: 'CC-BY 4.0 (subset)',
   },
 ];
 
-// legacy contributors.html list (static; localizable via opts)
+// the names of the contributors page
 export const CONTRIBUTORS = [
   'Lex Scalp', 'w4r3z4s', '#Zinsi', '¥0_brkz', 'YT', 'Serg',
   'hau Nguyen Dinh', 'Spoony', 'Sam', 'Chris45', 'Ayze LYC', 'Dilaks',
 ];
 
-const SEARCH_MIN = 8;            // search appears once the list needs scanning
-const SENDER_SEARCH_MIN = 8;     // ★★ #1107: the From sheet gets a search field past this many entries
+const SEARCH_MIN = 8;            // the search shows from this many files
+const SENDER_SEARCH_MIN = 8;     // the same in the sheet "From"
 
-/**
- * Downloads — createSettingsDownloads({ files, host, onBack, onOpenFile,
- * onDeleteFile, onClearAll, onShowInChat, strings }).
- * files: [{ name, time, size?, sender?, senderKey? }] (time = epoch seconds, or an old exe's opaque ctime string).
- * Free fn: setDownloads(el, files, { sendersKnown }) — the clearFiles/addFile wholesale mirror.
- * ★ S20F W-12 (#1409): `waiting` = no empty state until the first setDownloads (the host's quiet window decides
- *   "empty"); `awaitSenders` = the From row is RESERVED (laid out, invisible, inert) from the first non-empty paint
- *   until a setDownloads with sendersKnown — so phase 2 moves no row. Without a sender then, the row STAYS reserved for
- *   this screen (★ S20G R-5; was the #46 r1 C-3 move, −52 px); a phase 2 that never comes releases it DL_SENDERS_BACKSTOP_MS after the
- *   first non-empty paint (C-4, the #326 completes-never grammar; 12 s — a phase 2 slower than that moves the list twice,
- *   −52 then +52: the recorded trade, #46 r2 MINOR-3).
- *
- * ★ S17 E (#1336, downloads-contributors-render.html, LOCKED): the premium screen —
- *   · a SUMMARY card: "{n} files · {total}", a storage bar by kind (one colour per kind, grows in once), a legend with
- *     each kind's size, and — only where the host passes onClearAll — the red "Delete all downloads" action
- *   · FILTERS: All · Photos · Files (only when both kinds are listed) + today's "From: <who> ▾" (only when a sender is
- *     known; the #1107 sheet, unchanged)
- *   · the list GROUPED BY DAY with each day's size; photos as a 3-column grid of TYPE tiles with a size badge (the real
- *     thumbnail is the pickup — it needs the media handler, Session 16 lever #1); other files as rows with a coloured
- *     type tile + format tag, the name, "from {name} · size · time"
- *   · the per-row chat + trash buttons are gone: actions live in SELECT mode ("Select" / "Cancel" in the bar, or a
- *     long-press / right-click on a file) — check marks, a floating bar with "{n} selected", "Show in chat" (exactly one
- *     file with a known sender) and Delete (confirm, then onDeleteFile per name)
- * Untrusted: a file name and a sender name are PEER-chosen — textContent only, never markup, never a selector.
- */
+/** Downloads. files: [{ name, time, size?, sender?, senderKey? }], time in seconds (an older app sends a text, shown
+ * as it is). The list always comes whole: setDownloads(el, files, { sendersKnown }).
+ * It comes in two parts: the files, then the same files with their senders. `waiting` holds back "no files" until
+ * the first part. `awaitSenders` keeps a free row for the filter "From", so that the second part moves nothing; if
+ * it never comes, the row goes after DL_SENDERS_BACKSTOP_MS.
+ * A file opens at a tap. Delete and "Show in chat" stand in select mode: the button in the bar, a long press or a
+ * right click. */
 const DL_LONG_PRESS_MS = 500;
-const DL_LEGEND_MAX = 4;          // kinds named in the bar + legend; the rest is "Other"
-const DL_SENDERS_BACKSTOP_MS = 12000;   // ★ S20F W-12 (#46 r2 MINOR-3): a phase 2 slower than this is a scan failure in practice
-/* the family's name in the legend when its files carry more than one format (one format = the format itself: PDF, ZIP) */
+const DL_LEGEND_MAX = 4;          // the kinds with a name of their own in the legend; the rest is "Other"
+const DL_SENDERS_BACKSTOP_MS = 12000;   // by then the senders will not come any more
+/* the name of a kind in the legend when its files have more than one format; with one format it is that format (PDF,
+ * ZIP) */
 function dlKindLabel(family, strings) {
   switch (family) {
     case 'image': return strings.photos || 'Photos';
@@ -156,16 +92,15 @@ function dlKindLabel(family, strings) {
     default: return strings.downloadsKindOther || 'Other';
   }
 }
-/* a calm, stable tone for a photo's type tile (the name picks it — the same file keeps its colour) */
+/* a quiet colour for the tile of a photo; the name picks it, so a file keeps its colour */
 function dlTone(name) {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
   return String(h % 8);
 }
-/* ★ S20G R-5 (the Downloads scroll jitter, Android): the list's Intl work, cached at MODULE level — one time-of-day
-   formatter per locale + hour cycle (toLocaleTimeString built a formatter per row: the profile's top self time), and the
-   size / day labels memoised per value. The key also carries the strings that feed them (Today, Yesterday, the units),
-   so a language switch can never read a stale label. timestamp.js's own sizeNumber / dayBucketLabel stay as they are. */
+/* The formatters and labels of the list, kept between calls: a new one for each row costs too much while the list
+ * scrolls. The key holds the language, the hour form and the words that go in, so a change of the language never
+ * reads an old label. */
 const dlFmt = { key: '', clock: null, size: new Map(), day: new Map() };
 function dlFormats(strings) {
   const loc = docLocale() || '';
@@ -176,7 +111,7 @@ function dlFormats(strings) {
 function dlClock(ms, strings) {
   const F = dlFormats(strings);
   if (!F.clock) {
-    try { F.clock = new Intl.DateTimeFormat(docLocale(), timeOpts()); }   // = toLocaleTimeString(docLocale(), timeOpts()), built once
+    try { F.clock = new Intl.DateTimeFormat(docLocale(), timeOpts()); }   // the same as toLocaleTimeString, built one time
     catch (e) { F.clock = { format: (d) => d.toLocaleTimeString(docLocale(), timeOpts()) }; }
   }
   return F.clock.format(new Date(ms));
@@ -188,7 +123,7 @@ function dlSize(bytes, strings) {
   if (v === undefined) { v = formatFileSize(k, strings); F.size.set(k, v); }
   return v;
 }
-/* a day group's label — once per GROUP (not per file), memoised per calendar day + today's date (Today / Yesterday move) */
+/* The name of a day, made once for a group. The date of today is in the key, because "Today" and "Yesterday" move. */
 function dlDayLabel(ep, dayKey, now, strings) {
   const F = dlFormats(strings);
   const n = new Date(now);
@@ -204,28 +139,28 @@ export function createSettingsDownloads({
   files = [],
   host,
   onBack,
-  onOpenFile,                    // (name) — ixian:open:<name>, fire-and-forget
-  onDeleteFile,                  // (name, ctrl) — ixian:delete:<name>; C# re-pushes the list
-  onClearAll,                    // (ctrl) — ixian:deleted; the host re-asks the list
-  onShowInChat,                  // ★★ #1107 (name) — ixian:showDownloadInChat:<name>; only for a file with a known sender
-  waiting = false,               // ★ W-12: the list is on its way — no empty state before the first setDownloads
-  awaitSenders = false,          // ★ W-12: phase 2 will answer — reserve the From row until it does
+  onOpenFile,                    // (name) → ixian:open:<name>, no answer
+  onDeleteFile,                  // (name, ctrl) → ixian:delete:<name>; C# sends the list again
+  onClearAll,                    // (ctrl) → ixian:deleted; the host asks for the list again
+  onShowInChat,                  // (name) → ixian:showDownloadInChat:<name>; only for a file with a known sender
+  waiting = false,               // the list is on its way: no "no files" before the first setDownloads
+  awaitSenders = false,          // the senders come later: keep their row free
   strings = getStrings(),
 } = {}) {
   const { el, body, live } = screenShell(
     'c-settings-dl', strings.downloads || 'Downloads', onBack);
   let sendersPending = !!awaitSenders;
   let sendersBackstop = 0;
-  let senderKey = '';                  // '' = all senders
+  let senderKey = '';                  // '' = all
   let kindFilter = 'all';              // 'all' | 'photo' | 'file'
   let current = [];
   let query = '';
   let selecting = false;
-  const sel = new Set();               // selected file NAMES (a name is the list's own key)
+  const sel = new Set();               // the names of the picked files; a name stands for one file in this list
   const hostFor = () => host || el.closest('.demo-phone') || undefined;
   const canSelect = !!(onDeleteFile || onShowInChat);
 
-  /* —— the bar's Select / Cancel (a plain accent text button, render "tbtn") —— */
+  /* —— Select and Cancel in the bar —— */
   const bar = el.querySelector('.c-topbar');
   const selBtn = document.createElement('button');
   selBtn.type = 'button';
@@ -233,12 +168,12 @@ export function createSettingsDownloads({
   selBtn.addEventListener('click', () => setSelecting(!selecting));
   if (bar && canSelect) {
     const acts = document.createElement('div');
-    acts.className = 'c-topbar__actions';   // the bar's trailing-action slot (topbar.js grammar)
+    acts.className = 'c-topbar__actions';   // the place for actions in a top bar
     acts.append(selBtn);
     bar.append(acts);
   }
 
-  /* search — frontend name filter (#67 chat-list precedent, no bridge) */
+  /* a filter over the names, in the page only */
   const search = createSearchField({
     placeholder: strings.searchDownloads || 'Search files',
     ariaLabel: strings.searchDownloads || 'Search files',
@@ -262,26 +197,26 @@ export function createSettingsDownloads({
   sumTop.append(countEl, totalEl);
   const barEl = document.createElement('div');
   barEl.className = 'c-settings-dl__bar';
-  barEl.setAttribute('aria-hidden', 'true');   // the legend below says the same in words
+  barEl.setAttribute('aria-hidden', 'true');   // the legend says the same in words
   const legend = document.createElement('div');
   legend.className = 'c-settings-dl__legend';
   sum.append(sumTop, barEl, legend);
   if (onClearAll) {
     const clear = document.createElement('button');
     clear.type = 'button';
-    clear.className = 'c-settings-dl__clear u-hover';   // the ONE error-hue destructive action on this surface (#147⑤ reservation)
+    clear.className = 'c-settings-dl__clear u-hover';   // the one red action of this screen
     clear.textContent = strings.clearDownloads || 'Delete all downloads';
     clear.addEventListener('click', () => settingsConfirm({
       title: strings.clearDownloadsTitle || 'Delete all downloads?',
       bodyText: strings.deleteDownloadsBody || 'Received files are removed from this device. Senders keep theirs.',
       confirmLabel: strings.deleteConfirm || 'Delete',
       host: hostFor(), strings,
-      run: (ctrl) => onClearAll(ctrl),     // sync throw handled inside settingsConfirm
+      run: (ctrl) => onClearAll(ctrl),     // settingsConfirm takes a throw
     }));
     sum.append(clear);
   }
   body.append(sum);
-  let barGrown = false;                  // the bar grows in ONCE per screen, never on a re-push
+  let barGrown = false;                  // the bar grows one time, not at each new list
   function paintSummary() {
     const n = current.length;
     countEl.textContent = n === 1 ? (strings.downloadsCountOne || '1 file')
@@ -289,7 +224,7 @@ export function createSettingsDownloads({
     const total = current.reduce((a, f) => a + dlBytes(f.size), 0);
     const tsz = formatFileSize(total);
     totalEl.textContent = tsz ? '· ' + tsz : '';
-    /* by kind: the family, labelled by its one format (PDF, ZIP) or by the family's name when it mixes formats */
+    /* The name of a kind is its format when it has only one (PDF, ZIP), else the name of the kind. */
     const by = new Map();
     for (const f of current) {
       const { family, label } = fileKind(f.name);
@@ -298,7 +233,7 @@ export function createSettingsDownloads({
       k.labels.add(label || '');
       by.set(family, k);
     }
-    let kinds = [...by.values()].filter((k) => k.bytes > 0).sort((a, b) => (b.family === 'image') - (a.family === 'image') || b.bytes - a.bytes);   // photos first (the render), then by size
+    let kinds = [...by.values()].filter((k) => k.bytes > 0).sort((a, b) => (b.family === 'image') - (a.family === 'image') || b.bytes - a.bytes);   // photos first, then by size
     if (kinds.length > DL_LEGEND_MAX) {
       const rest = kinds.slice(DL_LEGEND_MAX - 1);
       kinds = kinds.slice(0, DL_LEGEND_MAX - 1).concat([{ family: 'other', bytes: rest.reduce((a, k) => a + k.bytes, 0), labels: new Set(['', '?']) }]);
@@ -319,13 +254,13 @@ export function createSettingsDownloads({
       items.push(it);
     });
     barEl.replaceChildren(...segs);
-    barEl.hidden = segs.length === 0;   // an old exe pushes no sizes: no bar, no legend — the count stays
+    barEl.hidden = segs.length === 0;   // no sizes from an older app: no bar and no legend, the count stays
     legend.replaceChildren(...items);
     legend.hidden = items.length === 0;
-    if (segs.length) { if (barGrown) barEl.dataset.grown = ''; barGrown = true; }   // a re-push never replays the growth
+    if (segs.length) { if (barGrown) barEl.dataset.grown = ''; barGrown = true; }   // a new list does not play it again
   }
 
-  /* —— filters: All · Photos · Files + the From chip (#1107 sheet) —— */
+  /* —— the filters: All, Photos, Files, and "From" —— */
   const controls = document.createElement('div');
   controls.className = 'c-settings-dl__controls';
   const kindWrap = document.createElement('div');
@@ -340,8 +275,8 @@ export function createSettingsDownloads({
     kindWrap.append(c);
     return [id, c];
   });
-  let senders = new Map();             // key → label, from the current list
-  let avatars = new Map();             // ★ S10 F7: key → data:image URI (setDownloadsAvatars; validated by the shell)
+  let senders = new Map();             // key → name, from the list
+  let avatars = new Map();             // key → data:image; the host has tested it
   const fromChip = document.createElement('button');
   fromChip.type = 'button';
   fromChip.className = 'c-settings-dl__chip c-settings-dl__from-btn';
@@ -356,11 +291,11 @@ export function createSettingsDownloads({
     senderKey ? (senders.get(senderKey) || '') : (strings.downloadsAllSenders || 'Everyone'));
   function paintFromChip() {
     fromLab.textContent = fromLabel();
-    fromChip.title = fromLab.textContent;   // ★ S18 D1 (DL-SCREEN): the label ellipsizes; the FULL "From: <name>" stays in the tooltip + the name (the text content)
+    fromChip.title = fromLab.textContent;   // the label can be cut, the title has the whole text
     if (senderKey) fromChip.dataset.active = ''; else delete fromChip.dataset.active;
   }
-  /* ★ S10 F7 (#1254, Damir pick C): each sheet row = a 40 px avatar + "{n} files · last {when}" — counted from the
-     whole list (`current`). {when} = the sender's newest epoch time; an old exe's opaque time gives no "last" part. */
+  /* Each row of the sheet says how many files and when the last one came, from the whole list. A time that is only a
+   * text gives no "last". */
   const filesLabel = (n) => (n === 1 ? (strings.downloadsSenderFilesOne || '1 file')
     : (strings.downloadsSenderFiles || '{n} files').split('{n}').join(String(n)));
   function senderStats() {
@@ -413,12 +348,12 @@ export function createSettingsDownloads({
     }
   }
 
-  /* —— the list (day groups) —— */
+  /* —— the list, in days —— */
   const listEl = document.createElement('div');
   listEl.className = 'c-settings-dl__list';
   body.append(listEl);
 
-  /* empty state — also what a clearFiles push renders */
+  /* no files */
   const empty = document.createElement('div');
   empty.className = 'c-settings-dl__empty';
   const emptyDisc = document.createElement('span');
@@ -432,14 +367,14 @@ export function createSettingsDownloads({
   empty.append(emptyDisc, emptyText);
   body.append(empty);
 
-  /* no-matches note (a search or a filter left nothing) */
+  /* a search or a filter that finds nothing */
   const noMatch = document.createElement('p');
   noMatch.className = 'c-settings__note c-settings-dl__nomatch';
   noMatch.textContent = strings.downloadsNoMatch || 'No files match your search.';
   noMatch.hidden = true;
   body.append(noMatch);
 
-  /* —— select mode: the floating bar —— */
+  /* —— select mode: the bar that floats at the foot —— */
   const selbar = document.createElement('div');
   selbar.className = 'c-settings-dl__selbar';
   const selN = document.createElement('b');
@@ -477,7 +412,7 @@ export function createSettingsDownloads({
       confirmLabel: strings.deleteConfirm || 'Delete',
       host: hostFor(), strings,
       run: (ctrl) => {
-        /* one verb per file (the frozen ixian:delete…:<name>); the confirm closes once every file answered */
+        /* one command for each file; the confirm closes when every one has its answer */
         let left = names.length;
         const sub = { done: () => { if (--left === 0) { setSelecting(false); ctrl.done(); } }, fail: (m) => ctrl.fail(m) };
         for (const n of names) onDeleteFile(n, sub);
@@ -488,7 +423,8 @@ export function createSettingsDownloads({
   if (onDeleteFile) selbar.append(delBtn);
   if (canSelect) el.append(selbar);
 
-  /* select mode repaints the marks in place — never the list, so a long-press never pulls the row from under the finger */
+  /* Select mode changes the marks in place and never builds the list, so a long press does not take the row away
+   * from under the finger. */
   function paintMarks() {
     for (const b of listEl.querySelectorAll('.c-settings-dl__open')) {
       const row = b.closest('.c-settings-dl__row');
@@ -521,8 +457,8 @@ export function createSettingsDownloads({
     else goBtn.removeAttribute('aria-label');
   }
 
-  /* a tap opens (or, in select mode, toggles); a long-press or a right-click selects */
-  let firedAt = 0;                       // the last long-press (screen-wide: its release must not count as a tap)
+  /* A tap opens, or picks in select mode. A long press or a right click picks. */
+  let firedAt = 0;                       // the last long press on this screen: its release is no tap
   function wirePress(btn, name) {
     let timer = 0, x0 = 0, y0 = 0;
     const clear = () => { if (timer) { clearTimeout(timer); timer = 0; } };
@@ -536,12 +472,12 @@ export function createSettingsDownloads({
     for (const t of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(t, clear);
     btn.addEventListener('contextmenu', (e) => {
       if (!canSelect) return;
-      e.preventDefault();                                       // no callout / menu over a file
-      if (Date.now() - firedAt < 900) return;                  // the long-press already took it (Android sends both)
+      e.preventDefault();                                       // no menu of the browser over a file
+      if (Date.now() - firedAt < 900) return;                  // the long press did it already; Android sends both
       toggle(name);
     });
     btn.addEventListener('click', (e) => {
-      if (Date.now() - firedAt < 900) { e.preventDefault(); return; }   // the release after a long-press is not a tap
+      if (Date.now() - firedAt < 900) { e.preventDefault(); return; }   // the release after a long press
       if (selecting) { toggle(name); return; }
       if (onOpenFile) onOpenFile(name);
     });
@@ -558,18 +494,18 @@ export function createSettingsDownloads({
     else btn.removeAttribute('aria-pressed');
   }
 
-  /* a photo: a cell of the 3-column grid — the type tile at cell size (the thumbnail is the pickup) + a size badge */
+  /* a photo: a cell in the grid of three, with a tile for its kind and its size */
   function photoCell(f) {
     const row = document.createElement('div');
     row.className = 'c-settings-dl__row c-settings-dl__row--th';
     row.dataset.name = f.name;
-    if (f.senderKey) row.dataset.sender = f.senderKey;   // ★★ #1107: the From filter's key
+    if (f.senderKey) row.dataset.sender = f.senderKey;   // for the filter "From"
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'c-settings-dl__open c-settings-dl__th';
     const sz = dlSize(f.size, strings);
-    b.setAttribute('aria-label', sz ? f.name + ', ' + sz : f.name);   // peer-chosen — an attribute VALUE, never markup
-    /* the picture layer (a tone + the photo glyph today; the thumbnail later) — it shrinks into the cell when picked */
+    b.setAttribute('aria-label', sz ? f.name + ', ' + sz : f.name);   // a name from outside: as an attribute value, never as markup
+    /* the picture is a layer of its own: it gets smaller when the photo is picked */
     const img = document.createElement('span');
     img.className = 'c-settings-dl__th-img';
     img.dataset.tone = dlTone(f.name);
@@ -598,7 +534,7 @@ export function createSettingsDownloads({
     row.append(b);
     return row;
   }
-  /* any other file: a row — the coloured type tile + its format tag, the name, "from {name} · size · time" */
+  /* another file: a row with its tile, its name and "from {name} · size · time" */
   function fileRow(f, timeOfDay) {
     const row = document.createElement('div');
     row.className = 'c-settings-dl__row';
@@ -607,14 +543,14 @@ export function createSettingsDownloads({
     const open = document.createElement('button');
     open.type = 'button';
     open.className = 'c-settings-dl__open';
-    const tile = createKindTile(f.name);   // ★ S20G Q-1: the shared type tile (file-tile.js); (#46 r1 B-1) aria-hidden decoration
+    const tile = createKindTile(f.name);   // decoration, hidden for a screen reader
     const meta = document.createElement('span');
     meta.className = 'c-settings-dl__meta';
     const nm = document.createElement('span');
-    nm.className = 'c-settings-dl__name c-file-name';   // ★ S20G Q-1: the shared name type (file-tile.css)
-    fillFileName(nm, f.name);              // UNTRUSTED — textContent only (★ #1005: keeps the extension)
+    nm.className = 'c-settings-dl__name c-file-name';
+    fillFileName(nm, f.name);              // text only; the end of the name stays in sight
     meta.append(nm);
-    row._dlParts = rowParts(f, timeOfDay);   // ★ S20G R-5: kept on the row — a phase-2 patch re-derives it (B-6) and rewrites only what changed
+    row._dlParts = rowParts(f, timeOfDay);   // kept on the row: when the senders come, only what changed is written
     fillTimeLine(row, meta, f.sender || '');
     open.append(check(), tile, meta);
     markSelected(open, f.name);
@@ -623,7 +559,7 @@ export function createSettingsDownloads({
     return row;
   }
 
-  /* the "size · time" part of a row's line (cached formatters) — the build and the phase-2 patch both read it (★ S20G B-6) */
+  /* "size · time", for a new row and for the change when the senders come */
   function rowParts(f, timeOfDay) {
     const parts = [];
     const sz = dlSize(f.size, strings);
@@ -632,40 +568,40 @@ export function createSettingsDownloads({
     if (ep) {
       parts.push(timeOfDay ? dlClock(ep * 1000, strings) : formatTxTimestamp(ep * 1000));
     } else if (f.time) {
-      parts.push(String(f.time));          // an old exe's opaque locale string — never parsed
+      parts.push(String(f.time));          // a text of an older app, never parsed
     }
     return parts.join(' · ');
   }
-  /* the "from {name} · size · time" line — built with the row, and PATCHED in place by phase 2 (★ S20G R-5) */
+  /* "from {name} · size · time": built with the row, changed in place when the senders come */
   function fillTimeLine(row, meta, sender) {
     row._dlSender = sender;
     let tm = meta.querySelector(':scope > .c-settings-dl__time');
     if (!sender && !row._dlParts) { if (tm) tm.remove(); return; }
-    if (!tm) { tm = document.createElement('span'); tm.className = 'c-settings-dl__time c-file-meta'; meta.append(tm); }   // ★ S20G Q-1: the shared meta type
+    if (!tm) { tm = document.createElement('span'); tm.className = 'c-settings-dl__time c-file-meta'; meta.append(tm); }
     tm.textContent = '';
     if (sender) {
       const from = document.createElement('span');
       from.className = 'c-settings-dl__from';
-      from.textContent = (strings.downloadsFrom || 'from {name}').split('{name}').join(sender);   // peer-chosen name — textContent only
+      from.textContent = (strings.downloadsFrom || 'from {name}').split('{name}').join(sender);   // a name from outside: text only
       tm.append(from);
     }
     if (row._dlParts) tm.append(document.createTextNode((sender ? ' · ' : '') + row._dlParts));
   }
 
   const isPhoto = (f) => fileKind(f.name).family === 'image';
-  /* the controls row: the kind chips (a mixed list) + the From chip (reserved until phase 2 — W-12) */
-  let fromKept = false;                  // ★ S20G R-5: this screen laid the From row out — it is never collapsed under the list
+  /* the filters: the kinds when the list has both, and "From" */
+  let fromKept = false;                  // once its row was on screen it stays, so that the list does not jump
   function paintControls() {
     const hasPhoto = current.some(isPhoto);
     const hasFile = current.some((f) => !isPhoto(f));
     const mixed = hasPhoto && hasFile;
-    if (!mixed) kindFilter = 'all';        // a filter on a kind no longer listed is cleared — its chips hide with it
+    if (!mixed) kindFilter = 'all';        // a kind that is not in the list now: its filter goes with the chips
     kindWrap.hidden = !mixed;
-    const pending = sendersPending && senders.size === 0 && current.length > 0;   // ★ W-12: the row phase 2 fills
+    const pending = sendersPending && senders.size === 0 && current.length > 0;   // the free row that the senders will fill
     if (pending && !sendersBackstop) sendersBackstop = setTimeout(() => { sendersPending = false; fromKept = false; if (el.isConnected) paintList(); }, DL_SENDERS_BACKSTOP_MS);
     if (pending) fromKept = true;
-    /* ★ S20G R-5 (was #46 r1 C-3, "the one remaining move"): phase 2 naming NO sender keeps the reserved row (laid out,
-       invisible, inert) — the list under it never jumps 52 px up. The backstop (C-4) still releases it. */
+    /* The senders came and no file has one: the row stays free, else the list would jump up. Only the time limit
+     * takes it away. */
     const reserve = (pending || fromKept) && senders.size === 0 && current.length > 0;
     controls.hidden = !mixed && senders.size === 0 && !reserve;
     fromChip.hidden = senders.size === 0 && !reserve;
@@ -674,16 +610,16 @@ export function createSettingsDownloads({
     for (const [id, c] of kindChips) c.setAttribute('aria-pressed', String(id === kindFilter));
   }
   function paintList() {
-    for (const n of [...sel]) if (!current.some((f) => f.name === n)) sel.delete(n);   // a re-push drops what went
+    for (const n of [...sel]) if (!current.some((f) => f.name === n)) sel.delete(n);   // a picked file that is gone
     if (selecting && current.length === 0) selecting = false;
     paintControls();
 
-    /* newest first (stable: an old exe's opaque time sorts as 0 and keeps C#'s order) */
+    /* newest first; files without a time in seconds keep the order of C# */
     const shown = current.slice().sort((a, b) => dlEpoch(b.time) - dlEpoch(a.time)).filter((f) =>
       (!query || f.name.toLowerCase().includes(query))
-      && (!senderKey || f.senderKey === senderKey)                                       // ★★ #1107
+      && (!senderKey || f.senderKey === senderKey)
       && (kindFilter === 'all' || (kindFilter === 'photo' ? isPhoto(f) : !isPhoto(f))));
-    /* day groups, in list order; a file without an epoch time joins one group with no day label */
+    /* The days in the order of the list. Files without a time in seconds stand together without a label. */
     const now = Date.now();
     const groups = [];
     const byKey = new Map();
@@ -692,7 +628,7 @@ export function createSettingsDownloads({
       let key = '~';
       if (ep) { const d = new Date(ep * 1000); key = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
       let g = byKey.get(key);
-      if (!g) { g = { ep, key, label: ep ? dlDayLabel(ep, key, now, strings) : '', files: [] }; byKey.set(key, g); groups.push(g); }   // ★ S20G R-5: the label once per group
+      if (!g) { g = { ep, key, label: ep ? dlDayLabel(ep, key, now, strings) : '', files: [] }; byKey.set(key, g); groups.push(g); }   // the label once for a group
       g.files.push(f);
     }
     const out = [];
@@ -704,7 +640,7 @@ export function createSettingsDownloads({
       const hl = document.createElement('span');
       hl.className = 'c-settings-dl__day-label';
       hl.textContent = g.label;
-      sec._dlTod = !!g.label;              // ★ S20G B-6: the patch path re-labels the group (Today → Yesterday) + re-clocks its rows
+      sec._dlTod = !!g.label;              // for the change in place: "Today" can become "Yesterday"
       if (g.ep) { sec._dlEp = g.ep; sec._dlKey = g.key; }
       const hs = document.createElement('span');
       hs.className = 'c-settings-dl__day-size';
@@ -740,20 +676,17 @@ export function createSettingsDownloads({
   function renderSenders(list) {
     senders = new Map();
     for (const f of list) if (f.senderKey && f.sender && !senders.has(f.senderKey)) senders.set(f.senderKey, f.sender);
-    if (senderKey && !senders.has(senderKey)) senderKey = '';   // (#46 r2 R2-1) a filter on a sender no longer listed is cleared
+    if (senderKey && !senders.has(senderKey)) senderKey = '';   // a sender who is not in the list now
     paintFromChip();
   }
 
-  /* ★ S20G R-5: phase 2 (setDownloadSenders) re-pushes the SAME files with senders added. It used to rebuild the whole
-     list (60 rows, every Intl call again: 120–430 ms at CPU × 4, landing mid-scroll). Now a push whose row set is
-     unchanged (name · time · size, in order) and no From filter in force PATCHES the rows in place — each row's sender key
-     and its "from" line, only where they changed — and repaints the controls row; a full paint only when the row set
-     changes (or a From filter makes the shown set depend on the senders). */
+  /* When the senders come, the list has the same rows. Then only the sender and the line of a row change in place;
+   * to build everything again would cost most in the middle of a scroll. With other rows, or with a filter "From",
+   * the list is built anew. */
   let rowSig = null;
   const sigOf = (list) => list.map((f) => f.name + '\u0000' + f.time + '\u0000' + f.size).join('\u0001');
-  /* ★ S20G B-6 (#46 r1): the patch also re-derives each group's day label and each row's clock / date text from the
-     cached formatters (a Map hit each) and writes only what changed — a same-rows re-push after midnight (Today →
-     Yesterday) or an hour-cycle / language change is never left stale. */
+  /* The labels of the days and the times are made again too, and only what differs is written: after midnight, or
+   * with another language or hour form, nothing old stays. */
   function patchSenders() {
     const by = new Map(current.map((f) => [f.name, f]));
     const now = Date.now();
@@ -769,7 +702,7 @@ export function createSettingsDownloads({
       if (f.senderKey) { if (row.dataset.sender !== f.senderKey) row.dataset.sender = f.senderKey; }
       else if ('sender' in row.dataset) delete row.dataset.sender;
       const meta = row.querySelector('.c-settings-dl__meta');
-      if (!meta) continue;                 // a photo cell: no time line (its size is in the row signature)
+      if (!meta) continue;                 // a photo has no such line
       const sec = row.closest('.c-settings-dl__group');
       const parts = rowParts(f, !!(sec && sec._dlTod));
       if (row._dlSender !== (f.sender || '') || row._dlParts !== parts) { row._dlParts = parts; fillTimeLine(row, meta, f.sender || ''); }
@@ -786,7 +719,7 @@ export function createSettingsDownloads({
     empty.hidden = has || waitingFirst;
     waitingFirst = false;
     searchWrap.hidden = current.length < SEARCH_MIN;
-    if (sig === rowSig && !was && !senderKey) {   // the same rows, no From filter: patch, never rebuild
+    if (sig === rowSig && !was && !senderKey) {   // the same rows and no filter "From": change in place
       paintControls();
       patchSenders();
       paintSelbar();
@@ -796,12 +729,12 @@ export function createSettingsDownloads({
     paintSummary();
     paintList();
   }
-  let waitingFirst = !!waiting;            // ★ W-12: the build paint is not the list's answer
+  let waitingFirst = !!waiting;            // the first drawing is not an answer of C#
   render(files);
 
-  el._dlRender = render;                   // setDownloads hook
-  /* ★ S10 F7: the avatars arrive in their own push right after the senders; they are read when the sheet opens. A
-     value that is not a local data:image URI is dropped here too (safeImageSrc without allowRemote). */
+  el._dlRender = render;                   // for setDownloads
+  /* The photos come by themselves after the senders and are read when the sheet opens. Only a local data:image
+   * passes here too. */
   el._dlAvatars = (entries) => {
     avatars = new Map();
     for (const [k, v] of entries || []) {
@@ -812,30 +745,24 @@ export function createSettingsDownloads({
   return el;
 }
 
-/** ★ S10 F7 (#1254): the From sheet's avatars — entries = [[senderKey, dataUri], …] (the shell validated them). */
+/** The photos for the sheet "From": [[senderKey, dataUri], …]. */
 export function setDownloadsAvatars(el, entries = []) {
   if (el && el._dlAvatars) el._dlAvatars(entries);
 }
 
-/** Wholesale list update — mirrors the clearFiles + addFile(name, ctime[, size]) push. */
+/** The whole list again, as C# sends it. */
 export function setDownloads(el, files = [], opts) {
   if (el._dlRender) el._dlRender(files, opts);
 }
 
-/**
- * Developer — createSettingsDev({ log, onBack, onSendLog, strings }).
- * Read-only log viewer + Copy + Send (Damir). The log lands as ONE text node
- * (unbounded legacy dumps — no per-line DOM).
- * Send log is §9-GATED by callback presence: NO bridge command exists — the
- * proposal is C# opening the OS email/share sheet with ixian.log attached
- * (target e.g. info@ixian.io; spec §9b ask ⑦). A mailto: fallback is NOT
- * honest here — the log dwarfs URL limits.
- * Free fn: setDevLog(el, text) — idempotent (the push may arrive twice).
- */
+/** Developer: the log to read, to copy and to send. setDevLog(el, text) puts the whole text in again; C# can send it
+ * two times. The log is ONE text node, because it can be very long.
+ * Send shows only with onSendLog: C# opens the share sheet of the system with the log. A mailto: link could not hold
+ * it. */
 export function createSettingsDev({
   log = '',
   onBack,
-  onSendLog,                     // (ctrl) — §9: OS email/share with the log attached
+  onSendLog,                     // (ctrl); C# opens the share sheet
   strings = getStrings(),
 } = {}) {
   const { el, body, live } = screenShell(
@@ -848,7 +775,7 @@ export function createSettingsDev({
 
   const pane = document.createElement('pre');
   pane.className = 'c-settings-dev__log u-scroll';
-  pane.setAttribute('tabindex', '0');      // keyboard-scrollable region
+  pane.setAttribute('tabindex', '0');      // the keyboard can scroll it
   pane.setAttribute('aria-label', strings.devLog || 'Application log');
   body.append(pane);
 
@@ -866,8 +793,8 @@ export function createSettingsDev({
     onClick: () => {
       const text = pane.textContent;
       if (!text) return;
-      // fail-soft: clipboard can be absent/denied in the WebView (address-copy grammar)
-      copyText(text).then((copied) => {   // ★ #993: + the file:// fallback
+      // The copy can fail: then the line says to select the text.
+      copyText(text).then((copied) => {
         if (copied) setSuccess(copyBtn, { label: strings.copied || 'Copied' });
         else live.textContent = strings.copyLogFailed || 'Couldn’t copy. Select the log text instead.';
       });
@@ -876,10 +803,10 @@ export function createSettingsDev({
   copyBtn.classList.add('c-settings-dev__copy');
   actions.append(copyBtn);
 
-  /* Send log (Damir) — latched, sync throw → fail path (#141-m4). The share itself is C#'s (§9b ask ⑦) and has no answer: the button
-     shows for a second that it works on it, and never says "Sent" — the share or the Save-as can be cancelled. */
+  /* C# does not say how the share ended, so the button shows for a second that it works and never says "Sent": the
+   * user can cancel it. */
   if (onSendLog) {
-    let sending = false;                   // latched (one share at a time)
+    let sending = false;                   // one at a time
     const sendBtn = createButton({
       label: strings.sendLog || 'Send log', type: 'outline', size: 44,
       icon: icon('share-3', { size: 18 }),
@@ -898,7 +825,7 @@ export function createSettingsDev({
         try {
           onSendLog(ctrl);
         } catch (ex) {
-          ctrl.fail();                     // sync throw → unlatch + clear spinner (#141-m4)
+          ctrl.fail();                     // a throw of the host counts as a fail
         }
       },
     });
@@ -908,30 +835,30 @@ export function createSettingsDev({
   body.append(actions);
 
   const apply = (text) => {
-    pane.textContent = text || '';         // UNTRUSTED — textContent only
+    pane.textContent = text || '';         // text only
     const has = !!text;
     pane.hidden = !has;
     waiting.hidden = has;
     actions.hidden = !has;
-    if (has) pane.scrollTop = pane.scrollHeight;   // newest entries at the end
+    if (has) pane.scrollTop = pane.scrollHeight;   // the newest lines stand at the end
   };
   apply(log);
 
-  el._devApply = apply;                    // setDevLog hook
+  el._devApply = apply;                    // for setDevLog
   return el;
 }
 
-/** Idempotent whole-log replace — the legacy setLog(text) mirror. */
+/** Puts the whole log in again. */
 export function setDevLog(el, text) {
   if (el._devApply) el._devApply(text);
 }
 
-/* A screen with a coloured header under its top bar: the bar turns solid once most of the header has scrolled away, and onHeader(over) hears
-   each change, the start included. */
+/* A screen with a coloured header under its top bar: the bar turns solid once most of the header is scrolled away.
+ * onHeader(over) hears each change and the start. */
 function watchHeader(el, body, onHeader) {
   const bar = el.querySelector('.c-topbar');
   let over = null;
-  const say = (v) => { if (onHeader && over !== v) { over = v; try { onHeader(v); } catch (e) { /* presentation only */ } } };
+  const say = (v) => { if (onHeader && over !== v) { over = v; try { onHeader(v); } catch (e) { /* only the look */ } } };
   body.addEventListener('scroll', () => {
     const solid = body.scrollTop > Math.max(0, (body.firstElementChild ? body.firstElementChild.offsetHeight : 0) * 0.55);
     if (bar) bar.toggleAttribute('data-solid', solid);
@@ -940,25 +867,15 @@ function watchHeader(el, body, onHeader) {
   say(true);
 }
 
-/**
- * Contributors — createSettingsContributors({ contributors, credits, onBack, strings }).
- * ★ S17 E (#1336, downloads-contributors-render.html, LOCKED): the thank-you screen —
- *   · a warm FULL-BLEED header (the About band's grammar in a violet → pink key, --dc-a/b/c): a glass heart with the
- *     heart-handshake glyph etched, coloured bokeh, twinkles, a slow float (illoContribHeart, two decorative layers);
- *     the top bar floats over it with white ink and turns solid once the header has scrolled under it (About's rule)
- *   · "Thank you" + contributorsLead
- *   · each name a chip with a coloured initial disc; the chips pop in one by one; a tap bounces the chip and throws
- *     eight small sparkles (decoration — reduced motion: none)
- *   · the credits: one row per credit — a type tile, the label, the FULL source text (CC-BY asks for the attribution and
- *     the licence link on the shipped artifact: never shortened), a licence pill. No external-link mark: no verb opens
- *     a link from here (the About ruling), so the source stays selectable text.
- */
+/** Contributors: a header with a glass heart, the thanks, a chip for each name, and the credits. A tap on a chip
+ * throws small sparkles, with reduced motion none.
+ * The text of a credit is never cut: CC-BY asks for the whole attribution where the user gets the work. */
 const CONTRIB_SPARKS = 8;
 const CREDIT_GLYPH = { creditSounds: 'volume', creditIcons: 'icons', creditFlags: 'flag' };
 export function createSettingsContributors({
   contributors = CONTRIBUTORS,
-  credits = ASSET_CREDITS,        // ★ #502 — overridable, same shape as contributors
-  onHeader,                       // ★ S17 (#1339): OPTIONAL (over) — as About's: the header under the status bar, or not
+  credits = ASSET_CREDITS,        // another list, for a demo
+  onHeader,                       // (over): whether the coloured header stands under the status bar
   onBack,
   strings = getStrings(),
 } = {}) {
@@ -967,7 +884,7 @@ export function createSettingsContributors({
   el.classList.add('c-settings-contrib--hdr');
   watchHeader(el, body, onHeader);
 
-  /* the header — decoration (aria-hidden); "Thank you" below is the heading */
+  /* the header is decoration; "Thank you" below is the heading */
   const band = document.createElement('div');
   band.className = 'c-settings-contrib__band';
   band.setAttribute('aria-hidden', 'true');
@@ -995,21 +912,21 @@ export function createSettingsContributors({
   contributors.forEach((name, k) => {
     const li = document.createElement('li');
     li.className = 'c-settings-contrib__chip';
-    li.style.setProperty('--d', (0.25 + Math.min(k, 12) * 0.05).toFixed(2) + 's');   // the pop-in, one by one (≤ .85 s)
+    li.style.setProperty('--d', (0.25 + Math.min(k, 12) * 0.05).toFixed(2) + 's');   // one after the other, .85 s at most
     const disc = document.createElement('i');
     disc.className = 'c-settings-contrib__initial';
     disc.dataset.tone = String(k % 6);
     disc.setAttribute('aria-hidden', 'true');
-    const letter = [...String(name).replace(/[^\p{L}\p{N}]/gu, '')][0] || [...String(name)][0] || '?';   // a code point, never half a pair
+    const letter = [...String(name).replace(/[^\p{L}\p{N}]/gu, '')][0] || [...String(name)][0] || '?';   // a whole character, never half of a pair
     disc.textContent = letter.toLocaleUpperCase();
     const nm = document.createElement('span');
     nm.className = 'c-settings-contrib__name';
     nm.textContent = name;
     li.append(disc, nm);
-    /* a tap: the chip bounces and throws sparkles — pure decoration, no verb */
+    /* only for the look */
     li.addEventListener('click', () => {
       li.classList.remove('is-burst');
-      void li.offsetWidth;                 // restart the bounce
+      void li.offsetWidth;                 // starts the animation again
       li.classList.add('is-burst');
       if (reduce()) return;
       for (let i = 0; i < CONTRIB_SPARKS; i++) {
@@ -1021,7 +938,7 @@ export function createSettingsContributors({
         s.style.setProperty('--x', (Math.cos(an) * 34).toFixed(1) + 'px');
         s.style.setProperty('--y', (Math.sin(an) * 24).toFixed(1) + 'px');
         s.addEventListener('animationend', () => s.remove());
-        setTimeout(() => s.remove(), 900);   // backstop: no animation (jsdom, a hidden pane) never piles them up
+        setTimeout(() => s.remove(), 900);   // without an animation they would stay
         li.append(s);
       }
     });
@@ -1030,10 +947,10 @@ export function createSettingsContributors({
   card.append(list);
   body.append(card);
 
-  /* ★ #502: the asset credits, under their own heading and their own card. */
+  /* the credits, with a heading and a card of their own */
   if (credits.length) {
     const h = document.createElement('h3');
-    h.className = 'c-settings__label c-settings-contrib__credits-title';   // ★ #1040: the hub's section-label grammar ("Preferences"), not a centred note
+    h.className = 'c-settings__label c-settings-contrib__credits-title';   // the look of a section label
     h.textContent = strings.creditsTitle || 'Credits';
     body.append(h);
     const creditsCard = document.createElement('div');
@@ -1071,13 +988,10 @@ export function createSettingsContributors({
   return el;
 }
 
-/* Shared link renderer for About / How-to. A link OPENS via the optional
-   onOpenLink(url, id) callback (★ S14 #1285: settings.html sends the fixed `id` as
-   `ixian:aboutLink:<id>` — C# owns the URL; `url` is for display / the demo); when
-   absent the URL renders as SELECTABLE TEXT rather than trying to navigate the
-   WebView away). Untrusted-safe: labels/urls are curated in-code, textContent only.
-   ★ S12 B (#1267): an optional leading icon tile (`glyph` + `grad`, the hub's squircle grammar) and an
-   optional second line (`sub`); without them the row is the one it always was. */
+/* A row with a link. With onOpenLink(url, id) a tap tells the host, which sends the `id` (ixian:aboutLink:<id>): C#
+ * has the address and opens it. Without it the address is text that can be selected, because the WebView must not
+ * leave the page.
+ * `glyph` and `grad` put a tile in front, `sub` a second line. */
 function linkRow({ id, label, url, sub, glyph, grad, onOpenLink, strings }) {
   if (onOpenLink) {
     const b = document.createElement('button');
@@ -1085,7 +999,7 @@ function linkRow({ id, label, url, sub, glyph, grad, onOpenLink, strings }) {
     b.className = 'c-settings-links__row';
     if (glyph) b.append(aboutTile(glyph, grad));
     const lab = rowText(label, sub);
-    b.append(lab, icon('external-link', { size: 18 }));   // #710: "opens outside the app" — arrow-up-right is money (#709)
+    b.append(lab, icon('external-link', { size: 18 }));   // this glyph means "opens outside the app"; the arrow up right stands for money
     b.addEventListener('click', () => onOpenLink(url, id));
     return b;
   }
@@ -1096,14 +1010,13 @@ function linkRow({ id, label, url, sub, glyph, grad, onOpenLink, strings }) {
   lab.textContent = label;
   const u = document.createElement('span');
   u.className = 'c-settings-links__url';
-  u.textContent = url;                       // selectable text (no WebView navigation)
+  u.textContent = url;                       // text, no navigation
   wrap.append(lab, u);
   return wrap;
 }
 
-/* ★ S12 B (#1267) — the row parts About B and How to use A share. */
-/* the coloured icon tile: the hub's .c-disc squircle (settings-shell.css `.c-account .c-disc`), its colour picked per
-   row from the hub ramp (--disc-hub-N) so the screens match the reference rather than the hash */
+/* The parts that About and How to use share. */
+/* A tile with a colour of the settings (--disc-hub-N), chosen for each row. */
 function aboutTile(glyph, grad) {
   const t = document.createElement('span');
   t.className = 'c-disc c-settings-links__tile';
@@ -1112,7 +1025,7 @@ function aboutTile(glyph, grad) {
   t.append(icon(glyph, { size: 20 }));
   return t;
 }
-/* the label column: a title and an optional second line */
+/* a title and, if given, a second line */
 function rowText(label, sub) {
   const col = document.createElement('span');
   col.className = 'c-settings-links__text';
@@ -1128,7 +1041,7 @@ function rowText(label, sub) {
   }
   return col;
 }
-/* a labelled group: "Why Spixi" over its card (the hub's section-label grammar) */
+/* a heading over its card */
 function aboutGroup(body, title, cls) {
   const wrap = document.createElement('section');
   wrap.className = 'c-settings__groupwrap c-settings-about__group' + (cls ? ' ' + cls : '');
@@ -1142,19 +1055,14 @@ function aboutGroup(body, title, cls) {
   return card;
 }
 
-/* ★ S12 B (#1267): the version chip shows what C# pushes (`Config.version` = "spixi-0.9.22") without the
-   `spixi-` prefix, and only a plain version string — anything else gets NO chip rather than a strange one. */
+/* C# sends "spixi-0.9.22"; the chip shows "0.9.22". Anything that is not a plain version gives no chip. */
 export function aboutVersionText(version) {
   const v = String(version == null ? '' : version).trim().replace(/^spixi-/i, '');
   return /^[0-9A-Za-z.+-]{1,32}$/.test(v) ? v : '';
 }
 
-/* ★ S17 B (#1332): the S12–S14 hand-built band art (aboutHeroArt: orbit, heart, bubble, star) is RETIRED — the band is
-   the full-bleed Glass header now (illustrations.js illoAboutGlass). Recover it from git (S14, #1279) if ever wanted. */
-
-/* ★ S13 B (About "Banner hero"): ONE entrance (the band's gradient drift + the app icon settling .92 → 1), then
-   `data-held` (settings-app.css: animation none) — the glass-card precedent (glass-card.js holdEntrance): the first
-   animationend of the icon's own entrance, or the backstop when no animation runs (reduced motion, a hidden pane). */
+/* The header plays its entrance one time; `data-held` then stops it (settings-app.css): at the end of the icon's
+ * animation, or after this time when none runs. */
 const ABOUT_HOLD_MS = 2500;
 function holdAboutEntrance(hero, target) {
   let t = 0;
@@ -1168,58 +1076,45 @@ function holdAboutEntrance(hero, target) {
   t = setTimeout(hold, ABOUT_HOLD_MS);
 }
 
-/**
- * About — createSettingsAbout({ appName, version, tagline, links, onOpenLink, host, onLicences, onRate, devSeed,
- * onBack, strings }). STATIC in-hub takeover.
- * ★ S12 B (#1267, design "B, hero card-led"): a hero card (art · name · tagline · version chip), "Why Spixi" (three
- * facts), "Links" (the three external rows — ★ S14 #1285: ixian:aboutLink:<id>), "Legal and support" (Privacy · Terms as
- * the in-app doc sheets · Licences → the host's Contributors credits · Rate Spixi, ONLY with `onRate`), "© Ixian".
- * Optional rows (Licences, Rate) render only when the host can act on them.
- */
+/** About: a header with name, line and version · What's new · Why Spixi · Links · Legal and support · © Ixian. The
+ * rows What's new, Licences and Rate show only when the host passes their handler. */
 export function createSettingsAbout({
   appName = 'Spixi',
   version = '',
   tagline,
   links,
-  onOpenLink,                    // OPTIONAL (url, id) — wired since iOS-21; ★ S14 (#1285): the shell sends the id (ixian:aboutLink:<id>)
-  host,                          // iOS-23: sheet host for the legal doc sheets
-  onLicences,                    // ★ S12 B (#1267): OPTIONAL — opens the Contributors credits (the host's own screen)
-  onRate,                        // ★ S12 B (#1267): OPTIONAL — settings.html passes it only with bridge.cap('rate')
-  devSeed,                       // ★ Session I: OPTIONAL { onSeed, onUnseed, status } — the DEV-BUILD seed harness (see below); absent = no card
-  whatsNew,                      // ★ S17 (#1333): OPTIONAL { version, isNew, onOpen } — the "What's new" row (badge "New" while isNew); absent = no row
-  onHeader,                      // ★ S17 (#1339): OPTIONAL (over) — true while the full-bleed header is under the status bar (the host tells C# the bar ink)
+  onOpenLink,                    // (url, id) → ixian:aboutLink:<id>
+  host,                          // where the legal documents open
+  onLicences,                    // opens the page of the contributors
+  onRate,                        // only when C# has the command (the cap 'rate')
+  devSeed,                       // { onSeed, onUnseed, status }: test contacts, in a development build only
+  whatsNew,                      // { version, isNew, onOpen }; without it no row
+  onHeader,                      // (over): true while the coloured header stands under the status bar; the host tells C# the colour of the bar
   onBack,
   strings = getStrings(),
 } = {}) {
   const { el, body } = screenShell(
     'c-settings-about', strings.about || 'About', onBack);
-  /* ★ S17 B (#1332, kit-render.html "About · full-bleed header", art = Glass, LOCKED): the band grew into a FULL-BLEED
-     header under the status bar and the top bar. The top bar floats over it with white ink (the region tokens are
-     re-assigned in scope) and turns SOLID again once the header has scrolled under
-     it, so the title never sits white-on-white over the cards. */
+  /* The header fills the top of the page, under the status bar and the top bar. The bar is white on it and turns
+   * solid when the header is scrolled away, else white words would stand on white cards. */
   el.classList.add('c-settings-about--hdr');
   watchHeader(el, body, onHeader);
 
   /* hero card */
   const hero = document.createElement('div');
-  hero.className = 'c-settings__group c-settings-about__hero';   // the settings card (surface + shadow), restyled by its own rule
+  hero.className = 'c-settings__group c-settings-about__hero';   // the card of the settings, with a look of its own
   const nameEl = document.createElement('h2');
   nameEl.className = 'c-settings-about__app-name';
   nameEl.textContent = appName;
   const tag = document.createElement('p');
   tag.className = 'c-settings-about__tagline';
-  /* ★ S12 B (#1267): a NEW key — the line changed meaning (messaging AND payments) */
   tag.textContent = tagline || strings.aboutTagline2
     || 'Private messaging and payments on the Ixian network.';
-  /* ★ S13 B (Damir's pick, "Banner hero"): a decorative band in the hint-art gradient carrying the art's orbit,
-     satellites and sparkles (the tile-less art), and the app icon — the registry's own `logo` — overlapping the band's
-     lower edge. Both are decoration (aria-hidden): the name below is the heading. */
+  /* A band with the icon of the app over its lower edge. Both are decoration: the name below is the heading. */
   const band = document.createElement('div');
   band.className = 'c-settings-about__band';
   band.setAttribute('aria-hidden', 'true');
-  /* ★ S17 B (#1332): the band = the Glass header — a ground layer (the deeper launcher-blue pair + a deep stop, three
-     drifting light fields, a sheen, a top scrim) and the art layer (three frosted objects on one arc round the icon:
-     the chat bubble, the app tile, the coin; no specular streak, no padlock; a slow float). Static art, one entrance. */
+  /* Two layers: the ground with its light, and the glass objects in front. */
   const glass = illoAboutGlass({ className: 'c-settings-about__art' });
   band.append(glass.bg, glass.fg);
   const appIcon = document.createElement('div');
@@ -1242,9 +1137,8 @@ export function createSettingsAbout({
   }
   body.append(hero);
 
-  /* ★ S17 A/B (#1333): "What's new" — opens the What's new card (the host's own component, in this trusted shell). The
-     "New" badge stays until the user has opened it in this version (the host decides `isNew`; C# owns the seen
-     version). The sub line names the version and the count, like the card's own eyebrow. */
+  /* Opens the card What's new. "New" stays until the user has opened it in this version; C# keeps which version was
+   * seen. */
   if (whatsNew && typeof whatsNew.onOpen === 'function') {
     const card = document.createElement('div');
     card.className = 'c-settings__group c-settings-links c-settings-about__wn';
@@ -1263,22 +1157,21 @@ export function createSettingsAbout({
     b.append(icon('chevron-right', { size: 18 }));
     b.addEventListener('click', () => {
       const nb = b.querySelector('.c-settings-about__new');
-      if (nb) nb.remove();   // opened in this version: the badge goes at once (C# records the seen version)
-      try { whatsNew.onOpen(); } catch { /* the row must not throw out of the screen */ }
+      if (nb) nb.remove();   // C# notes it, the badge goes at once
+      try { whatsNew.onOpen(); } catch { /* a throw stays in here */ }
     });
     card.append(b);
     body.append(card);
   }
 
-  /* Why Spixi — three facts (no rows to tap). No post-quantum line, no "server" wording (#1267). */
+  /* Three facts, no rows to tap. The words say nothing about servers. */
   const why = aboutGroup(body, strings.aboutWhy || 'Why Spixi', 'c-settings-about__why');
   for (const f of [
     { glyph: 'topology-star', grad: 5, title: strings.aboutWhyNetworkTitle || 'Decentralized',
       text: strings.aboutWhyNetworkBody || 'Runs on the Ixian network, peer to peer.' },
-    /* ★ S13 (#1269 (1), Damir): the E2E row is the title alone — the old second line ("Only the person you write to…",
-       singular, wrong for groups and bot rooms) is DROPPED and its key retired; no neutral line (the row reads clean). */
+    /* one line only: a second one about "the person you write to" would be wrong for a group */
     { glyph: 'lock', grad: 8, title: strings.aboutWhyE2eTitle || 'End-to-end encrypted' },
-    /* ★ S12 B (r1 R2-m4): platform-neutral ("device", not "phone") — a NEW key, the old aboutWhyKeysTitle is retired */
+    /* "device": the text is for phones and computers */
     { glyph: 'key', grad: 2, title: strings.aboutWhyKeysTitle2 || 'Your keys, your device',
       text: strings.aboutWhyKeysBody || 'Keys are made and kept on this device.' },
   ]) {
@@ -1288,9 +1181,7 @@ export function createSettingsAbout({
     why.append(r);
   }
 
-  /* Links — website / network / source (degrade to text without onOpenLink). Today's three URLs, unchanged.
-     ★ S14 (#1285): each row carries a FIXED id — the verb sends the id, C# maps it to its own Config URL
-     (SettingsPage.aboutLinkUrl: website → aboutUrl · network → aboutNetworkUrl · source → sourceCodeUrl). */
+  /* Each row has a fixed id. C# turns it into its own address (SettingsPage.aboutLinkUrl). */
   const list = links || [
     { id: 'website', label: strings.aboutLinkWebsite || 'Website', url: 'https://www.spixi.io', glyph: 'world', grad: 8 },
     { id: 'network', label: strings.aboutLinkNetwork || 'Ixian network', url: 'https://www.ixian.io', glyph: 'topology-star', grad: 5 },
@@ -1301,8 +1192,7 @@ export function createSettingsAbout({
     for (const l of list) card.append(linkRow({ ...l, onOpenLink, strings }));
   }
 
-  /* Legal and support. iOS-23: Terms + Privacy open as the SAME in-app doc sheets onboarding uses (openLegalDoc →
-     launch-shell.js), NOT as external links: app-controlled copy, works with no network, English-only by #169. */
+  /* The legal documents open inside the app, as in the first start (openLegalDoc): they work without a network. */
   const legalCard = aboutGroup(body, strings.aboutLegalSupport || 'Legal and support');
   const navRow = (glyph, grad, label, onClick, cls) => {
     const b = document.createElement('button');
@@ -1318,42 +1208,35 @@ export function createSettingsAbout({
   );
   if (onLicences) {
     legalCard.append(navRow('heart-handshake', 2, strings.aboutLicences || 'Licenses',
-      () => { try { onLicences(); } catch { /* the row must not throw out of the screen */ } }, 'c-settings-about__licences'));
+      () => { try { onLicences(); } catch { /* a throw stays in here */ } }, 'c-settings-about__licences'));
   }
-  /* Rate Spixi — a voluntary visit: intent only (ixian:rating:yes from the host); C# owns the store URL. */
+  /* Rate Spixi: ixian:rating:yes; C# knows the address of the store. */
   if (onRate) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'c-settings-links__row c-settings-about__rate';
     b.append(aboutTile('star', 9), rowText(strings.aboutRate || 'Rate Spixi', strings.aboutRateBody || 'Tell others what you think'),
       icon('external-link', { size: 18 }));
-    b.addEventListener('click', () => { try { onRate(); } catch { /* the row must not throw out of the screen */ } });
+    b.addEventListener('click', () => { try { onRate(); } catch { /* a throw stays in here */ } });
     legalCard.append(b);
   }
 
   const legal = document.createElement('p');
   legal.className = 'c-settings__note c-settings-about__legal';
-  /* ★ S11 A (#1262, Damir): the licence name leaves the app copy — the line is the copyright alone. A NEW key (a
-     changed meaning is a new key): `aboutLegal` (the old line that named the licence) is retired. The Source code row above
-     stays (the code stays public); the Contributors/licences credits are untouched. */
+  /* the copyright alone; the licence stands with the source code */
   legal.textContent = strings.aboutLegal2 || '© Ixian';
   body.append(legal);
 
-  /* ★ Session I ② — THE SEED HARNESS CARD (DEV BUILDS ONLY, Damir: "button in About").
-     Rendered ONLY when the host passes `devSeed`, and settings.html passes it ONLY after
-     C# pushed `setDevSeed` — which SettingsPage sends under `#if SPIXI_DEV_COEXIST`, the
-     compile symbol Spixi.csproj defines for a SpixiDevCoexist build (#732). A store build
-     has no symbol, no push, no card, no verbs. Fifty deterministic contacts with history
-     go through the REAL message store (FriendList.addFriend + addMessageWithType), so the
-     [CDPERF] chat-open stamps and the chats-list rows are measured at 50, not at 3.
-     English-only by the #301 precedent: an engineering instrument that cannot ship. The
-     `i18n-lint-ok:dev` marks are counted by a smoke pin (#420's cap, now two sites). */
+  /* Test contacts, for development builds only. settings.html passes `devSeed` only after C# sent setDevSeed, and
+   * SettingsPage sends that only under `#if SPIXI_DEV_COEXIST`: a store build has no such card and no such commands.
+   * The contacts and messages go through the real storage, so the lists can be measured with many of them. English
+   * only. */
   if (devSeed && (devSeed.onSeed || devSeed.onSeedHeavy || devSeed.onUnseed)) {
     const wrap = document.createElement('div');
     wrap.className = 'c-settings__groupwrap c-settings-about__devseed';
     const head = document.createElement('p');
     head.className = 'c-settings__note';
-    head.textContent = 'Dev build (SpixiDevCoexist) — seed harness. Fifty test contacts with history, through the real message store. Light = 2–40 messages each (Seed 12 has 40). Heavy = Seed 01–10 with 1000 each, the rest 40; heavy tops light up in place. Remove before measuring anything else.';   // i18n-lint-ok:dev — dev-build instrument, compiled out of release (#732)
+    head.textContent = 'Dev build (SpixiDevCoexist) — seed harness. Fifty test contacts with history, through the real message store. Light = 2–40 messages each (Seed 12 has 40). Heavy = Seed 01–10 with 1000 each, the rest 40; heavy tops light up in place. Remove before measuring anything else.';   // i18n-lint-ok:dev (a development build only)
     wrap.append(head);
     const card = document.createElement('div');
     card.className = 'c-settings__group c-settings-links';
@@ -1368,9 +1251,9 @@ export function createSettingsAbout({
       b.addEventListener('click', () => { if (onClick) onClick(); });
       return b;
     };
-    if (devSeed.onSeed) card.append(row('Seed 50 · light (2–40 messages)', devSeed.onSeed));         // i18n-lint-ok:dev — dev-build instrument (#732)
-    if (devSeed.onSeedHeavy) card.append(row('Seed 50 · heavy (10 × 1000 + 40 × 40)', devSeed.onSeedHeavy));   // i18n-lint-ok:dev — ★ Session J count dial (#747)
-    if (devSeed.onUnseed) card.append(row('Remove seeded contacts', devSeed.onUnseed));   // i18n-lint-ok:dev — dev-build instrument (#732)
+    if (devSeed.onSeed) card.append(row('Seed 50 · light (2–40 messages)', devSeed.onSeed));         // i18n-lint-ok:dev (a development build only)
+    if (devSeed.onSeedHeavy) card.append(row('Seed 50 · heavy (10 × 1000 + 40 × 40)', devSeed.onSeedHeavy));   // i18n-lint-ok:dev (a development build only)
+    if (devSeed.onUnseed) card.append(row('Remove seeded contacts', devSeed.onUnseed));   // i18n-lint-ok:dev (a development build only)
     wrap.append(card);
     const status = document.createElement('p');
     status.className = 'c-settings__note c-settings-about__devseed-status';
@@ -1382,9 +1265,8 @@ export function createSettingsAbout({
   return el;
 }
 
-/* ★ S12 B (#1267) — How to use: which steps this device has opened. `spixi.howtoSeen` holds a JSON array of step
-   numbers 1–6 and nothing else; anything that is not exactly that reads as "none seen" (validated on read), and
-   every access is fenced (private mode / a full store throws). Not personal: six small integers. */
+/* Which steps of How to use were opened on this device: a JSON list of the numbers 1 to 6. Anything else counts as
+ * none. Each access is fenced, because the storage can be closed or full. */
 export const HOWTO_SEEN_KEY = 'spixi.howtoSeen';
 export const HOWTO_STEPS = 6;
 export function readHowToSeen(storage) {
@@ -1398,31 +1280,23 @@ export function readHowToSeen(storage) {
   } catch { return []; }
 }
 function writeHowToSeen(storage, seen) {
-  try { if (storage) storage.setItem(HOWTO_SEEN_KEY, JSON.stringify([...seen].sort((x, y) => x - y))); } catch { /* not kept — the screen still works */ }
+  try { if (storage) storage.setItem(HOWTO_SEEN_KEY, JSON.stringify([...seen].sort((x, y) => x - y))); } catch { /* not kept; the screen still works */ }
 }
 function howToStorage() {
   try { return window.localStorage; } catch { return null; }
 }
 let howToSeq = 0;
 
-/**
- * How to use — createSettingsHowTo({ steps, links, onOpenLink, onJoinCommunity, storage, onBack, strings }).
- * STATIC in-hub takeover, zero-C#.
- * ★ S12 B (#1267, design "A, calm expandable list"): an intro, a "{0} of 6 seen" line + bar, six rows that each open
- * (one at a time; a button with aria-expanded over its region) to the approved illustration and two lines of text —
- * no "Show me" in v1 — then "Need more help?": the community row (unchanged behaviour) and Help centre.
- */
+/** How to use: an intro, "2 of 6 seen" with a bar, six rows that open one at a time (aria-expanded) to a drawing and
+ * two lines, then "Need more help?" with the community and the help centre. It needs no C#. */
 export function createSettingsHowTo({
   steps,
   links,
   onOpenLink,
-  /* ★ Item 6 (#397/#400): the PERMANENT door into the Spixi community. The chat-list
-     empty-state CTA is the right first impression, but it disappears the moment the
-     user adds any ordinary contact — after that there was no way in at all. Optional:
-     without the hook the row is not rendered, so every other caller (demo, tests) is
-     unchanged. Opt-in by construction — nothing is added until it is tapped. */
+  /* Optional: the way into the Spixi community that is always there. The empty chats list offers it too, but only
+   * until the user has a contact. Without the hook there is no row; nothing is added before a tap. */
   onJoinCommunity,
-  storage = howToStorage(),      // ★ S12 B: the seen-state store (localStorage); null = nothing kept
+  storage = howToStorage(),      // where the opened steps are kept; null = nowhere
   onBack,
   strings = getStrings(),
 } = {}) {
@@ -1451,12 +1325,12 @@ export function createSettingsHowTo({
   const total = list.length;
   const seen = new Set(readHowToSeen(storage).filter((n) => n <= total));
 
-  /* progress: "2 of 6 seen" + a thin bar (the bar is decoration; the line carries the number) */
+  /* the line has the number, the bar is decoration */
   const prog = document.createElement('div');
   prog.className = 'c-settings-howto__progress';
   const progText = document.createElement('span');
   progText.className = 'c-settings-howto__seen';
-  /* ★ S12 B (r1 R2 a11y): the count is announced when a row is opened for the first time (the badges are aria-hidden) */
+  /* a screen reader hears the number when a step opens for the first time */
   progText.setAttribute('aria-live', 'polite');
   progText.setAttribute('aria-atomic', 'true');
   const bar = document.createElement('span');
@@ -1483,7 +1357,7 @@ export function createSettingsHowTo({
     it.head.setAttribute('aria-expanded', String(open));
     if (open) it.item.setAttribute('data-open', '');
     if (open && !it.region.firstChild) {
-      /* the art is drawn when the row opens (six drawings at once is wasted work), and dropped when it is shut */
+      /* the drawing is made when its row opens and goes when it closes */
       if (typeof it.s.art === 'function') it.region.append(it.s.art({ className: 'c-settings-howto__art' }));
       const t = document.createElement('p');
       t.className = 'c-settings-howto__text';
@@ -1541,21 +1415,16 @@ export function createSettingsHowTo({
   groupWrap.append(card);
   body.append(groupWrap);
 
-  /* Need more help? — the community row (Item 6, unchanged behaviour) + Help centre (the existing guide link). */
+  /* the community and the help centre */
   const linkList = links || [
-    // iOS-21: the help centre, not the marketing home page — this is the
-    // "how to use Spixi" destination (mirrors Config.guideUrl, Meta/Config.cs:32). ★ S14 (#1285): id 'help' → Config.guideUrl.
+    // The page for "how to use", not the home page of the website; C# has its address as Config.guideUrl (the id
+    // 'help').
     { id: 'help', label: strings.howToHelpCentre || 'Help Center', url: 'https://www.spixi.io/help-center.html', glyph: 'world', grad: 8 },
   ];
   if (onJoinCommunity || linkList.length) {
     const more = aboutGroup(body, strings.howToMoreHelp || 'Need more help?', 'c-settings-howto__more');
-    /* ★ Item 6: the community row. One-shot in the DOCUMENT (this takeover is rebuilt
-       on every open, so the latch does not persist — deliberately: the host knows
-       nothing about the roster, and the honest failure is a second request, which
-       addFriend absorbs). It reports done in place rather than through a toast, because
-       the user is looking straight at the control they pressed.
-       ★ S12 B (#1267): the row joins the "Need more help?" card with an icon tile and its explanation as the second
-       line (the same howToJoinBody copy that sat under the card); the behaviour is unchanged. */
+    /* One tap for each time the screen is open. The row says that it is done in its own place. A second request in
+     * another visit does no harm: addFriend finds the contact that is there. */
     if (onJoinCommunity) {
       const jb = document.createElement('button');
       jb.type = 'button';
@@ -1568,12 +1437,9 @@ export function createSettingsHowTo({
       jb.addEventListener('click', () => {
         if (jb.disabled) return;
         jb.disabled = true;
-        try { onJoinCommunity(); } catch { /* the row must not throw out of the screen */ }
-        /* ★ audit MINOR: NOT "Added". FriendList.addFriend returns NULL when the address is
-           already in the list (Ixian-Core FriendList.cs:366-370), so a repeat tap adds
-           nothing — and this row is PERMANENT, aimed exactly at users who are past their
-           first contact and most likely to hold the bot already. The confirmation has to be
-           true in both cases, so it states where the chat IS rather than what just happened. */
+        try { onJoinCommunity(); } catch { /* a throw stays in here */ }
+        /* Not "Added": for a user who has the chat already nothing is added. The words say where the chat is, and
+         * that is true in both cases. */
         jlab.textContent = strings.howToJoinDone || 'Spixi group chat is in your chats';
         jglyph.replaceWith(icon('check', { size: 18 }));
       });

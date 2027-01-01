@@ -1,54 +1,17 @@
-/**
- * c-bubble — chat message bubble (Figma message-bubble 11288:4442; DECISIONS
- * #63 grouping, #14 width rule). Core text variant; typed bubbles (payment/
- * file/app/call), reactions and reply rendering arrive in later batches —
- * markup is extension-ready. Bridge: addMe/addThem 11-arg contract (§4).
- *
- * createMessageBubble({
- *   direction: 'sent' | 'received',
- *   position: 'single' | 'first' | 'middle' | 'last',   // grouping (#63)
- *   text, timestamp,
- *   status: 'sending'|'sent'|'delivered'|'read'|'failed',// sent only
- *   sender,                   // group chats: name label on first-of-group
- *   showAvatar, name, address, avatar,                   // received groups: on last-of-group
- *   onSenderClick,            // group chats (#99): label + avatar become BUTTONS
- *                             // → member sheet (identity verification; blind
- *                             // groups simply don't pass it)
- *   onRetry,                  // failed sent messages: retry circle + caption tap
- *   reply: { sender, address, text,    // quoted strip (★ #1198: rendered whenever the
- *            kind, thumb },   // shell resolves a quote — the loaded target, or C#'s
- *                             // quoteName/quoteText fallback; text only, never HTML).
- *                             // kind: 'gif'|'image'|'file'|'payment'|'call'|'voice'
- *                             // → glyph chip in the quote; thumb (data-URI,
- *                             // shell-composed) replaces the glyph for media
- *   onReplyClick,             // tap on the quote → shell scrolls to original
- *   edited: false,            // ★ #1199: the "edited" marker in the meta — shown
- *                             // whenever C# says the message was edited
- *   onLinkClick(url),         // URLs in text render as link BUTTONS (never
- *                             // real <a> — no default-nav/middle-click bypass
- *                             // of the shell's external-link warning)
- *   linkPreview: { url, title, domain, image }, // §8-GATED: P2P has no server
- *                             // to unfurl — the SENDER composes the preview
- *                             // into the message (Signal-style), bridge carries it
- *   voice: { durMs, peaks, state, posMs, onPlay,     // ★ #1208 (S7): a VOICE bubble —
- *            who, heard, sending, sendPct, sendStill,    // ★ S8 (#1239 / #1240): the face + mic badge, the send ring
- *            lite },                                     // ★ photo1b PO-6: true = only changed bars are written (voiceWaveLite); absent / false = old path
- *                             // play / pause + a 40-bar waveform + the time replace
- *                             // the text body (`text` is ignored); live updates via
- *                             // setVoiceBubble(row, voice). No audio here: onPlay
- *                             // asks C# (ixian:voiceplay:), C# pushes the state.
- *   strings
- * })
- */
+/** A chat message: text, quote, link preview or voice, with its time and state.
+ * createMessageBubble(opts) → the row. Most options stand with their comment below. `position` ('single' | 'first' |
+ * 'middle' | 'last') is the place in a run of one sender. `onSenderClick` makes the name and the photo of a sender
+ * buttons. `reply` = { sender, address, text, kind, thumb | tile } comes ready from the page. `linkPreview` = { url,
+ * title, domain, image } is made by the SENDER: there is no server that could do it.
+ * Everything in a message is text of another person: textContent only, never markup. A link is a button and never an
+ * <a>, so that no click gets past the question of the page. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, markFace, hashHue, identityIndex, truncateAddressMiddle, safeImageSrc } from './avatar.js';
 import { createClock, createTick, createCodeCopy, createRound, loadCta, paintRing } from './bubble-parts.js';
 
-/* ★ Session K (walk J2 T1): the group-sender avatar's size is the `--bubble-avatar-size`
-   token (tokens.css) — read once from :root and cached; 24 when unreadable (jsdom, a stale
-   tokens file), which is exactly the pre-K literal. The gutter's CSS width reads the same
-   token, so the disc and its column cannot drift. */
+/* The size of the photo beside a message, the token --bubble-avatar-size, read one time; 24 when it cannot be read.
+ * The column beside the bubble uses the same token. */
 let bubbleAvatarSizeCache = 0;
 function bubbleAvatarSize() {
   if (bubbleAvatarSizeCache) return bubbleAvatarSizeCache;
@@ -60,58 +23,35 @@ function bubbleAvatarSize() {
 import { createStatusIcon } from './chatlist-item.js';
 import { createBadge } from './badge.js';
 import { dayBucketLabel, formatFileSize } from './timestamp.js';
-import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
-import { fileNameAria, createFileTile } from './typed-bubbles.js';   // ★ #1166 r5 NIT-1: the ONE file-name rule (build + live)
-import { renderFormat } from './msg-format.js';   // ★ S20 F (#1378): *bold* _italic_ ~strike~ `code` ``` blocks
-import { LINKIFY_MAX, urlSpans } from './link-rule.js';   // ★ S20 F (#46 r1): the one link rule (linkify + the format pass)
-import { isMediaUrl } from './media-bubble.js';   // the media-origin URL the shell admitted under its cap
+import { copyText } from './clipboard.js';
+import { fileNameAria, createFileTile } from './typed-bubbles.js';   // the one rule for the name of a file to a screen reader
+import { renderFormat } from './msg-format.js';   // *bold* _italic_ ~strike~ `code` ``` blocks
+import { LINKIFY_MAX, urlSpans } from './link-rule.js';   // the one rule for what is a link
+import { isMediaUrl } from './media-bubble.js';   // a picture that C# serves by itself
 
-/* linkify (Damir 2026-07-03; EXTENDED 2026-07-10 #231c): URLs become BUTTONS
-   routed through onLinkClick (the shell's existing external-link warning) —
-   XSS-safe, DOM-built, no innerHTML; trailing sentence punctuation stays text.
-   #231c: also matches `www.`-prefixed hosts AND bare domains on a common-TLD
-   whitelist (Damir F5: "github.com" must link without https://) — the
-   whitelist keeps file.txt / node.js / version tokens plain text. An email
-   guard in linkifyInto keeps a@b.com plain. Scheme-less matches get https://
-   prefixed for the CLICK; the display stays as the user typed it. OG/thumbnail
-   link previews remain §8/BE-gated (sender-composed card, be-cutover §82) —
-   client-side unfurl is CORS-blocked + an IP-leak (#232 human-BE-review class). */
-/* ★ S20 F (#46 r1 MINOR-1): BARE_TLDS + URL_RE + the #231c guard / trims + LINKIFY_MAX moved to link-rule.js — the ONE link
-   rule, read by linkify here AND by the format pass (msg-format.js), which must never split a URL it would link. */
-/* #231c: a long URL used to wrap across 3+ bubble lines with a dangling tail
-   (Damir screenshot) — display is truncated past 64 chars; the button carries
-   the FULL url on click/title and the shell's confirm modal shows it in full
-   (never navigate on a hidden target).
-   #235 HARDENING: the label must always SURFACE THE REAL HOST. Two spoofs the
-   old middle-truncate allowed: (1) userinfo — "https://paypal.com@evil.com"
-   reads paypal-leading but navigates to evil.com; (2) a crafted long URL
-   pushing "…@evil.com" out of the elided middle. Now: any URL carrying
-   userinfo is REBUILT host-first (userinfo dropped from the label), and long
-   labels are END-truncated (host is always fully visible at the start; the
-   tail — where a path "@domain" could masquerade as a host — is never shown).
-   Unparseable input (URL_RE makes this near-impossible) also end-truncates. */
+/* A link in a text becomes a button that asks the page first (onLinkClick). `www.` and plain names with a common
+ * ending count too; the click gets https:// in front, the text stays as it was typed. The app loads no preview of
+ * its own: it would tell the other server the IP address. */
+/* The words on a link button. They must always show the real host, whatever the sender made of the address. User
+ * data in front of an "@" is left out. A long label is cut at its END: an "@name" in a path could look like a host.
+ * The button has the whole address as its title, and the question of the page shows it. */
 function displayUrl(url) {
   const MAX = 64;
   let u = null;
   try { u = new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url); } catch (_) { u = null; }
   if (!u || !u.host) return url.length <= MAX ? url : url.slice(0, MAX - 1) + '…';
   const hasUserinfo = !!(u.username || u.password);
-  if (!hasUserinfo && url.length <= MAX) return url;      // short + honest: as typed
-  // rebuild host-first: userinfo stripped, scheme dropped, END-truncated — the
-  // real host is always fully visible at the start of the label
+  if (!hasUserinfo && url.length <= MAX) return url;      // short and plain: as typed
+  // The host first, without scheme and user data.
   const host = u.host;
-  // #235b (Opus review F1): a host LONGER than the budget must NOT end-truncate —
-  // that hides the registrable domain ("paypal.com.<64-char-pad>.evil.com" would
-  // render "paypal.com.…", eliding the true evil.com). Middle-truncate the HOST so
-  // both the leading label AND the trailing registrable domain stay visible.
+  // A host that is too long is cut in the MIDDLE: its end names who owns it, and must stay in sight.
   if (host.length > MAX) return host.slice(0, MAX - 25) + '…' + host.slice(-24);
   const rest = (u.pathname === '/' && !u.search && !u.hash) ? '' : u.pathname + u.search + u.hash;
   const label = host + rest;
   return label.length <= MAX ? label : label.slice(0, MAX - 1) + '…';
 }
 
-/* reply-quote kind identifiers (Damir 2026-07-03): glyph per original type,
-   label fallback when the shell sends no excerpt text */
+/* the glyph for the kind of a quoted message, and the word when the page sends no text */
 const REPLY_KIND_GLYPHS = {
   gif: 'photo', image: 'photo', file: 'file-isr',
   payment: 'wallet', call: 'phone', voice: 'microphone', app: 'rocket',
@@ -128,20 +68,19 @@ function REPLY_KIND_LABELS(kind, strings = getStrings()) {
   }[kind] || '';
 }
 
-/* ★ 7b (#1215): the quote's right-hand tile. An image takes a data: URI or a media-origin URL ONLY (a src set as a
-   property — never a remote fetch, never markup); a file shows its extension on the file card's family tile
-   (createFileTile); voice = the mic. */
+/* The picture at the right of a quote: only a data: image or a picture that C# serves, set as a property. A file
+ * shows its tile, a voice message the microphone. */
 const QUOTE_TILE_SRC_RE = /^data:image\/(?:jpeg|png|gif|webp);base64,[A-Za-z0-9+/]+=*$/i;
 function replyTileEl(tile) {
   if (!tile || typeof tile !== 'object') return null;
   if (tile.type === 'image') {
-    const originSrc = isMediaUrl(tile.src) ? tile.src : '';   // C#'s own handler (the shell checked the cap): only this src property
-    const tileSrc = safeImageSrc(String(tile.src || ''));   // ★ O-13 gate: local only (no allowRemote) — then the raster test
+    const originSrc = isMediaUrl(tile.src) ? tile.src : '';   // served by C#; only this property takes it
+    const tileSrc = safeImageSrc(String(tile.src || ''));   // a local image only
     if (!originSrc && (!tileSrc || !QUOTE_TILE_SRC_RE.test(tileSrc))) return null;
     const th = document.createElement('img');
     th.className = 'c-bubble__reply-thumb';
     th.alt = '';
-    if (originSrc) {   // a URL that does not load → the picture glyph, never a broken picture
+    if (originSrc) {   // a picture that does not load becomes the glyph
       th.decoding = 'async';
       th.addEventListener('error', () => { const g = replyGlyphEl('image'); if (g && th.parentNode) th.replaceWith(g); else th.remove(); }, { once: true });
       th.src = originSrc;
@@ -165,7 +104,7 @@ function replyGlyphEl(kind) {
   g.append(icon(REPLY_KIND_GLYPHS[kind], { size: 16 }));
   return g;
 }
-/** ★ 7b (#1215): swap a built quote's right-hand tile (a preview that landed after the quote was drawn). */
+/** Changes the picture of a quote that is on screen: it can come later. */
 export function setReplyQuoteTile(quoteEl, tile) {
   if (!quoteEl) return;
   const next = replyTileEl(tile);
@@ -175,35 +114,20 @@ export function setReplyQuoteTile(quoteEl, tile) {
   if (old) old.replaceWith(next); else quoteEl.append(next);
 }
 
-/* emoji-only detection (Damir 2026-07-03): 1–3 emoji and nothing else render
-   BIG with the meta dropped below. Covers ZWJ sequences, skin tones, VS16. */
-/* ★ Session I (#731/#735): FLAGS were missed — a flag is a PAIR of Regional Indicator
-   symbols (🇸🇮 = U+1F1F8 U+1F1EE), which \p{Extended_Pictographic} does not match, so
-   "🇸🇮" rendered as ordinary text in a bubble. One glyph = a pictographic run (with its
-   modifiers / ZWJ chain / an optional tag sequence, the subdivision flags 🏴󠁧󠁢󠁥󠁮󠁧󠁿) OR a regional
-   pair OR a keycap. Same 1–3 cap. */
+/* One to three emoji and nothing else are shown large. */
+/* One sign is a pictogram with its modifiers, or a flag (a PAIR of regional letters, or a tag sequence), or a
+ * keycap. */
 const EMOJI_GLYPH = '(?:\\p{Extended_Pictographic}(?:️|\\p{Emoji_Modifier})*(?:‍\\p{Extended_Pictographic}(?:️|\\p{Emoji_Modifier})*)*(?:[\\u{E0020}-\\u{E007F}]+)?|\\p{Regional_Indicator}{2}|[0-9#*]️?⃣)';
 const EMOJI_ONLY_RE = new RegExp('^(?:' + EMOJI_GLYPH + '\\s*){1,3}$', 'u');
-/* @-mention highlighting (Damir 2026-07-09, premium mentions, DECISIONS #210).
-   A mention token = "@" + a name; rendered as a styled span (color + bold, theme-
-   aware, XSS-safe textContent — never innerHTML). When the shell supplies the known
-   member `names`, matching is name-anchored + word-boundary-gated so "@bob" never
-   lights up inside "@bobby" and an email like "a@b.com" is left alone; otherwise a
-   generic `@word` fallback keeps mentions visible in 1:1 chats with no roster.
-   `self` keys (lowercased) get the stronger self-mention treatment (`data-self`). */
+/* Names with "@". With the `names` of the members the whole name must match, so "@bob" does not light up in "@bobby"
+ * and an e-mail address stays as it is; without them each @word counts. `self` names the user himself and gets a
+ * stronger look. Built as spans with textContent. */
 function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-/* #314 (Damir F5 2026-08-07, repro'd before fixing per #215): a URL-looking nick
-   with NO roster entry ("@bob.com" in a 1:1) split at the dot — the generic term
-   forbade dots, so the pill wrapped only "@bob". Interior dotted segments are now
-   allowed (each dot must be FOLLOWED by a word run, so a sentence-ending "@bob."
-   still pills only "@bob"). Bounded repetition ({0,3}) keeps the term linear —
-   no nested quantifiers, no backtracking blowup (the #235 DoS review class). */
+/* Dots inside a word are allowed when another word follows, so "@bob.com" is one name and the dot after "@bob." is
+ * not. The limit {0,3} keeps the pattern fast for any text. */
 const GENERIC_TERM = '[\\p{L}\\p{N}_]{1,48}(?:\\.[\\p{L}\\p{N}_]{1,48}){0,3}';
 const GENERIC_MENTION_RE = () => new RegExp('@(' + GENERIC_TERM + ')(?![\\p{L}\\p{N}_])', 'giu');
-/* Match ANY @word (so a mention of the local user highlights even before we know
-   their nick — Damir F5 2026-07-09), with known member names as LEADING, longest-
-   first alternatives so multi-word nicks ("@John Doe") match fully instead of just
-   "@John". The generic term is always the last alternative. */
+/* The known names come first, longest first, so that "@John Doe" wins over "@John"; then any word. */
 function buildMentionRe(names) {
   const alts = [];
   if (names && names.length) {
@@ -212,38 +136,23 @@ function buildMentionRe(names) {
     }
   }
   alts.push(GENERIC_TERM);
-  // a pathological name (e.g. a lone surrogate) can throw under the `u` flag →
-  // fall back to the plain generic matcher rather than aborting the log render (review m2)
+  // a strange name can make the pattern invalid: then only the general one
   try { return new RegExp('@(' + alts.join('|') + ')(?![\\p{L}\\p{N}_])', 'giu'); }
   catch (_) { return GENERIC_MENTION_RE(); }
 }
-/* #314: the ONE mention-matching pass, split-callback form. onPlain(run) receives
-   every non-mention text run (contiguous — splitting happens ONLY at accepted
-   mention matches, so an email guard reading run-internal context stays sound);
-   onMention(span) receives a built .c-bubble__mention span. */
+/* The one pass that finds names. onPlain gets each piece between two names, never cut elsewhere, so a later test for
+ * an e-mail address still sees its context. onMention gets the finished span. */
 function forEachMentionSplit(text, mention, onPlain, onMention) {
   const re = mention._re || (mention._re = buildMentionRe(mention.names));
   const selfSet = mention._self || (mention._self = new Set((mention.self || []).map((s) => String(s).toLowerCase())));
   re.lastIndex = 0;
-  // #46 r1 MAJOR-2 (mentions now run BEFORE linkify): the boundary class must also
-  // reject an "@" glued to URL-STRUCTURAL chars (/ : = ? & % #), or the mention
-  // pass steals "@handle" out of the middle of a profile URL
-  // ("mastodon.social/@user", "youtube.com/@channel", "?ref=@bob") — splitting the
-  // run so linkifyPlain links only the stump and the real target becomes
-  // unreachable. A rejected "@" stays inside its contiguous run, so linkifyPlain
-  // still sees (and links) the FULL URL, path-handle included.
-  // #46 r2 ACCEPTED RESIDUAL: chars legal in URL paths but NOT in this class
-  // (- . ~ + , ; parens) can still let a mention split a link ("site.com/a-b-@user")
-  // — closing them would kill natural pills ("ok.@bob", "hi,@bob"). The natural
-  // profile-URL grammar is fully covered; the residual needs a path that GLUES
-  // one of those chars to an @handle — contrived, accepted (#315 row).
+  // No name starts after a letter or after a sign that belongs to an address (/ : = ? & % #): the "@" in
+  // "youtube.com/@channel" is a part of the link and stays in the plain piece. After "-", "." or "," a name may start,
+  // as in "hi,@bob"; a link with such a sign before its "@" is cut there.
   const WORD_BEFORE = /[\p{L}\p{N}_@\/:=?&%#]/u;
   let last = 0, m;
   while ((m = re.exec(text))) {
-    // boundary-BEFORE the "@": if the char preceding it is a word char, another
-    // "@" or a URL-structural char, this is not a mention (e.g. an email
-    // "a@bob.com" or a profile-URL "/@user") — leave it as plain text (it stays
-    // in the run flushed by the next match / the tail append).
+    // part of an e-mail address or of a link
     const prev = m.index > 0 ? text[m.index - 1] : '';
     if (prev && WORD_BEFORE.test(prev)) {
       if (re.lastIndex === m.index) re.lastIndex++;
@@ -252,11 +161,11 @@ function forEachMentionSplit(text, mention, onPlain, onMention) {
     if (m.index > last) onPlain(text.slice(last, m.index));
     const span = document.createElement('span');
     span.className = 'c-bubble__mention';
-    span.textContent = m[0];                 // "@Name" verbatim (safe)
+    span.textContent = m[0];                 // as typed, text only
     if (selfSet.has(String(m[1]).toLowerCase())) span.dataset.self = '';
     onMention(span);
     last = m.index + m[0].length;
-    if (re.lastIndex === m.index) re.lastIndex++;   // zero-width guard (defensive)
+    if (re.lastIndex === m.index) re.lastIndex++;   // never stand still on an empty match
   }
   if (last < text.length) onPlain(text.slice(last));
 }
@@ -264,15 +173,8 @@ function appendWithMentions(parent, text, mention) {
   if (!mention || !text || text.indexOf('@') === -1) { parent.append(text); return; }
   forEachMentionSplit(text, mention, (run) => parent.append(run), (span) => parent.append(span));
 }
-/* #235 DoS guard: LINKIFY_MAX lives in link-rule.js (oversized text skips linkify; mentions still work). */
-/* #314 ORDERING (Damir F5 2026-08-07, repro'd first per #215): linkify used to run
-   OUTER and mentions only in its gaps — a multi-word roster nick with a URL-looking
-   word ("@Bob site.com") had "site.com" consumed as a LINK BUTTON before the
-   mention regex ever saw it, splitting the pill at the text-node boundary. Mentions
-   now split FIRST (roster names beat URL detection — a mention is the more specific
-   read of the same characters) and each remaining plain run is linkified alone.
-   The #231c email guard is unaffected: a rejected "@…" after a word char stays
-   INSIDE its plain run, so linkifyPlain still sees "a@bob.com" contiguous. */
+/* Names first, then links in the pieces between them: in "@Bob site.com" the whole may be the name of a member. An
+ * e-mail address stays in one piece. */
 function linkifyInto(parent, text, onLinkClick, mention = null) {
   if (text.length > LINKIFY_MAX) { appendWithMentions(parent, text, mention); return; }
   if (mention && text.indexOf('@') !== -1) {
@@ -285,13 +187,13 @@ function linkifyInto(parent, text, onLinkClick, mention = null) {
 }
 function linkifyPlain(parent, text, onLinkClick) {
   let last = 0;
-  for (const { start, url } of urlSpans(text)) {   // link-rule.js: the #231c glued-token guard + the punctuation / paren trims
+  for (const { start, url } of urlSpans(text)) {   // link-rule.js has the rules for what is a link and where it ends
     if (start > last) parent.append(text.slice(last, start));
-    const href = /^https?:\/\//i.test(url) ? url : 'https://' + url;  // #231c: click target for scheme-less links
+    const href = /^https?:\/\//i.test(url) ? url : 'https://' + url;  // the address for the click
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'c-bubble__link';
-    b.textContent = displayUrl(url);   // #235: host-first label; long labels truncated for display only (full url on title/click)
+    b.textContent = displayUrl(url);   // the label is cut, title and click have the whole address
     b.title = url;
     if (onLinkClick) b.addEventListener('click', () => onLinkClick(href));
     parent.append(b);
@@ -300,17 +202,15 @@ function linkifyPlain(parent, text, onLinkClick) {
   if (last < text.length) parent.append(text.slice(last));
 }
 
-/* Copy the FULL address to the clipboard + brief inline "Copied" feedback.
-   truncateAddressMiddle now lives in avatar.js (#211 canon — shared, no cycle). */
+/* Copies the whole address and says "Copied" in its place for a moment. */
 function copySenderAddress(btn, address, strings) {
   const revert = truncateAddressMiddle(address);
   const flash = () => {
     btn.textContent = strings.copied || 'Copied';
     setTimeout(() => { if (btn.isConnected) btn.textContent = revert; }, 1200);
   };
-  // flash "Copied" ONLY on a real success — never claim a copy that didn't happen
-  // (honest-failure parity with wallet-receive). No clipboard API → do nothing.
-  copyText(address).then((copied) => { if (copied) flash(); });   // ★ #993: + the file:// fallback
+  // Only when the copy worked.
+  copyText(address).then((copied) => { if (copied) flash(); });
 }
 
 export function createMessageBubble({
@@ -320,7 +220,7 @@ export function createMessageBubble({
   timestamp = null,
   status = null,
   sender = null,
-  senderIsAddress = false,     // nameless group/bot sender → sender IS a raw address
+  senderIsAddress = false,     // the sender has no name: `sender` is his address
   showAvatar = false,
   name = '',
   address = '',
@@ -330,19 +230,19 @@ export function createMessageBubble({
   reply = null,
   onReplyClick = null,
   edited = false,
-  paid = false,                // A2 (#302): this message cost IXI (C# `paid` = transactionId != "")
+  paid = false,                // the message cost IXI (C# sends `paid`)
   onLinkClick = null,
   linkPreview = null,
-  allowRemoteImages = false,   // ★ O-13: a REMOTE http(s) thumb needs the shell's opt-in; a
-                               // data:image/ thumb never does. Default = no remote request.
-  mention = null,              // { names:[…], self:[…] } → @-mention highlight (#210); null = off
-  roleBadge = null,            // N34 (#365): 'Owner' chip label, top-right of the sender row; null = off
-  voice = null,                // ★ #1208 (S7): { durMs, peaks, state, posMs, onPlay } → a voice bubble (see the header)
-  onCopyFail = null,           // the Copy button of a code block could not copy
-  renderText = null,           // (text, { onText(run, parent, whole) }) → a node: another renderer of the text (an agent's answer); null = renderFormat
+  allowRemoteImages = false,   // a remote http(s) picture loads only when the page allows it;
+                               // a data:image/ always may
+  mention = null,              // { names:[…], self:[…] } → names with "@" are marked; null = not
+  roleBadge = null,            // the word of a chip in the line of the sender, such as 'Owner'; null = none
+  voice = null,                // { durMs, peaks, state, posMs, onPlay, who, heard, sending, sendPct, sendStill, lite } → a voice message in the place of the text
+  onCopyFail = null,           // the copy button of a code block could not copy
+  renderText = null,           // (text, { onText(run, parent, whole) }) → a node: another way to draw the text, for the answer of an agent; null = renderFormat
   strings = getStrings(),
 } = {}) {
-  // row wrapper: aligns bubble + optional avatar gutter (received groups)
+  // The row: the bubble, and in a group the column for the photo.
   const row = document.createElement('div');
   row.className = 'c-bubble-row';
   row.dataset.direction = direction;
@@ -351,15 +251,11 @@ export function createMessageBubble({
   if (direction === 'received' && (showAvatar || sender !== null)) {
     const gutter = document.createElement('span');
     gutter.className = 'c-bubble-row__gutter';
-    // avatar renders once per group — ★ Session J (#756, Damir's pick D on the tail sheet:
-    // "avatars are not aligned with the tail"): on the FIRST bubble, TOP-aligned beside the
-    // tail (WhatsApp's group grammar); it sat bottom-aligned on the LAST bubble while the tail
-    // rode the first. Other rows keep the gutter width so bubbles align.
-    /* ★ S8 (#1240): a VOICE row that carries its sender's avatar INSIDE the bubble (voice.who) draws none in the gutter —
-       one face per row; the gutter keeps its width so the run stays aligned */
+    // One photo for a run, at its first bubble, in line with the tail. The other rows keep the width of the column.
+    /* a voice message that shows its sender inside has no second photo here */
     if (showAvatar && (position === 'first' || position === 'single') && !(voice && voice.who)) {
-      const av = createAvatar({ src: avatar, name, address, size: bubbleAvatarSize() });   // ★ Session K: the --bubble-avatar-size token, not a literal 24
-      if (onSenderClick) { // #99: avatar opens the member sheet too
+      const av = createAvatar({ src: avatar, name, address, size: bubbleAvatarSize() });
+      if (onSenderClick) { // the photo opens the member sheet too
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'c-bubble-row__avatar-btn';
@@ -372,67 +268,57 @@ export function createMessageBubble({
       }
     }
     row.append(gutter);
-    row.dataset.gutter = '';   // ★ Session K (walk J2 T1): the row takes the composer's inset — message-bubble.css
+    row.dataset.gutter = '';   // the row has the inset of the message field (message-bubble.css)
   }
 
   const el = document.createElement('div');
   el.className = 'c-bubble';
-  if (!voice && text && EMOJI_ONLY_RE.test(text.trim())) el.dataset.emojiOnly = ''; // big emoji, meta below (Damir 2026-07-03)
+  if (!voice && text && EMOJI_ONLY_RE.test(text.trim())) el.dataset.emojiOnly = ''; // large emoji, the time below
 
-  // sender label: group chats, first bubble of a group, identity-hued (premium).
-  // Hash key mirrors createAvatar's (address || name) so label + avatar agree.
+  // The name of the sender, in a group, on the first bubble of a run. The colour comes from the same key as the one of
+  // the photo.
   if (sender && (position === 'first' || position === 'single')) {
-    // A nameless sender (no nick — bots / some group members) shows its ADDRESS
-    // middle-truncated. Its TAP now opens the member sheet — the SAME pattern as a
-    // named sender (Damir F5 2026-07-08): the sheet holds the full address + copy
-    // action, so identity/copy is consistent for named and nameless alike. Direct
-    // clipboard copy stays ONLY as a fallback when no member sheet is wired (e.g.
-    // blind groups). Otherwise a plain span.
-    const copyable = senderIsAddress && !!address;             // → truncated + monospace display
+    // A sender without a name shows his address, cut in the middle. A tap opens the member sheet, which has the whole
+    // address. Only where there is no such sheet (a blind group) the tap copies it.
+    const copyable = senderIsAddress && !!address;             // cut, in a monospace font
     const interactive = copyable || !!onSenderClick;
     const s = document.createElement(interactive ? 'button' : 'span');
     s.className = 'c-bubble__sender';
-    if (copyable) s.dataset.address = '';                       // style hook (monospace/copy affordance)
+    if (copyable) s.dataset.address = '';                       // for the stylesheet
     if (interactive) {
       s.type = 'button';
       if (onSenderClick) {
-        // named OR nameless → member sheet (full address + copy live there)
+        // with or without a name: the member sheet
         if (copyable) {
-          s.title = address;                                    // full address on hover
+          s.title = address;                                    // the whole address
           s.setAttribute('aria-label', (strings.viewMember || 'View member') + ', ' + address);
         }
         s.addEventListener('click', onSenderClick);
       } else {
-        // no member sheet wired (e.g. blind group) → direct clipboard copy fallback
-        s.title = address;                                       // full address on hover
+        // no member sheet: copy it
+        s.title = address;                                       // the whole address
         s.setAttribute('aria-label', (strings.copyAddress || 'Copy address') + ': ' + address);
         s.addEventListener('click', () => copySenderAddress(s, address, strings));
       }
     }
     s.textContent = copyable ? truncateAddressMiddle(sender) : sender;
     s.style.setProperty('--sender-h', hashHue(address || name || sender));
-    s.dataset.idhue = String(identityIndex(address || name || sender));   // ★ #1001: per-anchor lightness (≥ 4.5:1)
-    /* N34 (#365): Owner chip rides INSIDE the sender label so the grouping
-       repair (removeMessage moves the label to the run heir) carries it for
-       free. data-has-role flips the label to flex → chip lands top-right. */
+    s.dataset.idhue = String(identityIndex(address || name || sender));   // how light the colour must be to stay readable
+    /* The chip stands INSIDE the name, so it moves along when removeMessage gives the name to the next bubble. */
     if (roleBadge) {
       s.dataset.hasRole = '';
       const chip = createBadge({ type: 'info', weight: 'tonal', label: roleBadge });
       chip.classList.add('c-bubble__role');
       s.append(chip);
-      // the copyable variant sets an explicit aria-label (overrides content) —
-      // keep the role audible there too
+      // the label for a screen reader takes the place of the content: the role must be in it
       if (copyable && s.hasAttribute('aria-label')) {
-        s.setAttribute('aria-label', s.getAttribute('aria-label') + ', ' + roleBadge);   // R2 (#371): spoken-punctuation canon
+        s.setAttribute('aria-label', s.getAttribute('aria-label') + ', ' + roleBadge);
       }
     }
     el.append(s);
   }
 
-  // reply quote (batch 3b; ★ #1198 live): identity-hued strip above the text; the
-  // quote itself is shell-supplied (sender + excerpt + kind/thumb) and rendered with
-  // textContent ONLY (a peer-composed excerpt is never markup), tap = scroll-to-original
-  // or ask C# for it (shell duty via onReplyClick)
+  // The quote above the text, as text only. A tap scrolls to the message, or asks C# for it (onReplyClick).
   if (reply && (reply.text || reply.sender || reply.kind)) {
     const q = document.createElement(onReplyClick ? 'button' : 'div');
     q.className = onReplyClick ? 'c-bubble__reply u-hover' : 'c-bubble__reply';
@@ -443,7 +329,7 @@ export function createMessageBubble({
         (strings.replyTo || 'Show replied message') + (reply.sender ? ', ' + reply.sender : ''));
     }
     q.style.setProperty('--reply-h', hashHue(reply.address || reply.sender || ''));
-    q.dataset.idhue = String(identityIndex(reply.address || reply.sender || ''));   // ★ #1001
+    q.dataset.idhue = String(identityIndex(reply.address || reply.sender || ''));
     const info = document.createElement('span');
     info.className = 'c-bubble__reply-info';
     if (reply.sender) {
@@ -457,8 +343,8 @@ export function createMessageBubble({
     qt.textContent = reply.text || REPLY_KIND_LABELS(reply.kind, strings);
     info.append(qt);
     q.append(info);
-    /* ★ 7b (#1215): the identifier sits on the RIGHT — the target's picture, its file-type tile, the mic, or (not loaded /
-       no picture) the kind glyph. reply.thumb is the older name of an image tile. */
+    /* At the right of the quote: its picture, the tile of its file, the microphone, or the glyph of its kind.
+     * `reply.thumb` is the older name for a picture. */
     const tile = reply.tile || (reply.thumb ? { type: 'image', src: reply.thumb } : null);
     const tileEl = replyTileEl(tile) || replyGlyphEl(reply.kind);
     if (tileEl) q.append(tileEl);
@@ -466,23 +352,22 @@ export function createMessageBubble({
   }
 
   if (voice) {
-    /* ★ #1208: the voice body REPLACES the text — the row's own text (C#'s readable first line for an old app,
-       "🎤 0:12 (voice message — update Spixi to play)") is never shown in a voice bubble */
+    /* The voice message takes the place of the text. The text of such a row is for an app that cannot play it and is
+     * not shown. */
     el.dataset.voice = '';
-    el.append(buildVoiceBody({ ...voice, dir: direction }, strings));   // ★ S8 (#1240): the badge reads the direction
+    el.append(buildVoiceBody({ ...voice, dir: direction }, strings));   // the small mark depends on the direction
   } else {
     const body = document.createElement('span');
     body.className = 'c-bubble__text';
-    /* ★ S20 F (#1378): the formatting pass runs FIRST and hands every plain run (never code) to the mention + linkify
-       pass, so a mention or a link inside *bold* still works and nothing inside `code` is touched. DOM-built (msg-format.js). */
-    /* #235 DoS guard, decided ONCE per message (S20 #46 F2): the format pass splits the text into runs, so a per-run
-       check let a 61 KB message of runs just under LINKIFY_MAX linkify every run. Over the cap: mentions only, no links. */
-    const onText = (run, parent, whole = text) => (whole.length > LINKIFY_MAX ? appendWithMentions(parent, run, mention) : linkifyInto(parent, run, onLinkClick, mention));   // whole = the text of the message now: another renderer keeps this function while an answer grows
-    body.append((el.dataset.emojiOnly === undefined && renderText || renderFormat)(text, { onText, codeTools: (code) => createCodeCopy(() => code, onCopyFail) })); // URLs → link buttons, @names → mention spans, rest plain
+    /* The marks of the format are read first. Each piece that is not code goes on to the names and the links: both
+     * work inside *bold*, and nothing changes inside `code`. */
+    /* The limit for links is taken from the WHOLE message, not from a piece: many short pieces would get past it. */
+    const onText = (run, parent, whole = text) => (whole.length > LINKIFY_MAX ? appendWithMentions(parent, run, mention) : linkifyInto(parent, run, onLinkClick, mention));   // whole = the text of the message now; an answer that still grows calls this again
+    body.append((el.dataset.emojiOnly === undefined && renderText || renderFormat)(text, { onText, codeTools: (code) => createCodeCopy(() => code, onCopyFail) })); // links → buttons, names → spans, the rest text
     el.append(body);
   }
 
-  // link preview card (§8-GATED — sender-composed payload, P2P can't unfurl)
+  // the preview that the sender made
   if (linkPreview && (linkPreview.title || linkPreview.domain)) {
     const lp = document.createElement(onLinkClick ? 'button' : 'div');
     lp.className = onLinkClick ? 'c-bubble__linkpreview u-hover' : 'c-bubble__linkpreview';
@@ -490,9 +375,7 @@ export function createMessageBubble({
       lp.type = 'button';
       lp.addEventListener('click', () => onLinkClick(linkPreview.url));
     }
-    // ★ O-13: the card's image is peer-composed (the SENDER builds the preview — there
-    // is no server to unfurl it). A refused value leaves the card as title + domain,
-    // which is text the bubble already renders safely.
+    // The picture comes from the other person. When it is refused, title and domain stay.
     const previewSrc = safeImageSrc(linkPreview.image, { allowRemote: allowRemoteImages });
     if (previewSrc) {
       const img = document.createElement('img');
@@ -521,7 +404,7 @@ export function createMessageBubble({
 
   const meta = document.createElement('span');
   meta.className = 'c-bubble__meta';
-  if (edited) { // ★ #1199: C# says edited (addMe/addThem arg 14, updateMessage arg 8) — "edited" precedes the time, WhatsApp-style
+  if (edited) { // C# says so; the word stands before the time
     const ed = document.createElement('span');
     ed.className = 'c-bubble__edited';
     ed.textContent = strings.edited || 'edited';
@@ -531,14 +414,8 @@ export function createMessageBubble({
   if (clock) meta.append(clock);
   const tick = direction === 'sent' && status ? createTick(status, strings) : null;
   if (tick) meta.append(tick);
-  /* A2 (#302): paid marker. AFTER the status icon deliberately — setMessageStatus
-     finds the tick via `.c-bubble__meta .c-status-icon` and replaceWith()s it, so a
-     glyph appended before it would break that lookup; appended after, both survive.
-     Legacy's CSS REPLACED the delivery tick with the wallet glyph
-     (spixiui-light.css:2544-2550 `.paid .statusIndicator{display:none!important}`) —
-     deliberately not copied: that lost delivery state to show cost state.
-     Rendered for both directions; legacy only ever set `paid` on own messages, so
-     the received case simply never fires today rather than being gated out. */
+  /* The mark for a message that cost IXI. AFTER the state: setMessageStatus looks for the first glyph in this line
+   * and replaces it. Both stay in sight, because the state still matters. */
   if (paid) {
     const pg = icon('wallet', { size: 14 });
     if (pg) {
@@ -549,14 +426,11 @@ export function createMessageBubble({
       meta.append(pg);
     }
   }
-  /* ★ S8 (#1240): a voice bubble carries its time + ticks on the line UNDER the wave (beside the clip time, WhatsApp) — not
-     on a line of their own under the face; every meta lookup is a descendant query, so the move is invisible to them */
+  /* a voice message has its time and state in the line under the wave */
   const voiceFoot = voice ? el.querySelector('.c-voice__foot') : null;
   if (meta.childNodes.length) (voiceFoot || el).append(meta);
 
-  // failed sent message (Damir 2026-07-03, r2): clean bubble — retry circle
-  // hugging it + red "Not delivered" caption carry the error (both retry-able).
-  // data-failed drives the width rule in css.
+  // A message that did not go out: a round button beside the bubble and a red line under it. Both send it again.
   if (direction === 'sent' && status === 'failed') {
     row.dataset.failed = '';
     const stack = document.createElement('div');
@@ -564,9 +438,7 @@ export function createMessageBubble({
     const note = document.createElement('span');
     note.className = 'c-bubble-failnote';
     if (onRetry) {
-      // audit r2: double-activation re-emitted the resend before the shell could
-      // swap the row — resend stays repeatable, so guard re-entry (no hard latch);
-      // circle + caption share one guard so tapping both can't double-fire either
+      // Two taps in a row, on either of them, count once; later it can be sent again.
       let lastRetry = 0;
       const retryGuarded = (e) => {
         const t = Date.now();
@@ -581,14 +453,14 @@ export function createMessageBubble({
       retry.append(icon('rotate-clockwise-2', { size: 16 }));
       retry.addEventListener('click', retryGuarded);
       const line = document.createElement('div');
-      line.className = 'c-bubble-line'; // retry hugs the bubble (Damir 2026-07-03)
+      line.className = 'c-bubble-line'; // the button stands close to the bubble
       line.append(retry, el);
       stack.append(line);
       note.textContent = strings.notDelivered || 'Not delivered · Tap to retry';
       note.className = 'c-bubble-failnote u-hover';
       note.addEventListener('click', retryGuarded);
     } else {
-      // no resend path (BE-gated) — clean bubble + honest caption, no dead affordance
+      // it cannot be sent again: only the line, no button that does nothing
       stack.append(el);
       note.textContent = strings.notDeliveredNoRetry || 'Not delivered';
     }
@@ -599,63 +471,46 @@ export function createMessageBubble({
 
   row.append(el);
   return row;
-  // NOTE: mount messages inside a container with role="log" (chat shell duty)
+  // The list around the messages needs role="log"; the page gives it.
 }
 
-/* —— IN-PLACE UPDATERS (DECISIONS #86: bridge updateMessage/deleteMessage get
-   surgical DOM updates — no full re-render, no flicker, scroll stays put).
-   #44 free-fn convention. —— */
+/* —— changes in place: one row, no new list, so the scroll position stays —— */
 
-/** Bridge updateMessage → status tick (sending/sent/delivered/read) on a SENT
- *  row. 'failed' restructures the row (retry circle + caption) — the shell
- *  re-creates via createMessageBubble({status:'failed'}) and replaces. */
-/* ★ #1010 (item 10b, Damir 2026-09-28): `opts.animate` — a LIVE status change
- * (clock → sent → delivered → read) fades the new glyph in over 160ms instead of snapping.
- * The shell passes it only outside the load burst; history renders never animate. CSS
- * zeroes it under reduced motion. */
+/** The state of a sent message: sending, sent, delivered, read. 'failed' gives the row another build: the page makes
+ * it new with createMessageBubble and replaces it. */
+/* `opts.animate`: the new glyph fades in. Only for a change that the user sees, not while a chat loads. */
 export function setMessageStatus(row, status, strings = getStrings(), opts = {}) {
   if (status === 'failed') {
     console.warn('setMessageStatus: "failed" restructures the row — re-create it via createMessageBubble and replace');
     return;
   }
   const st = row.querySelector(TICK_HOST_SEL);
-  if (!st) return; // received rows / no meta — nothing to tick
+  if (!st) return; // a received message has no state
   const next = createTick(status, strings);
   if (!next) return;
   const changed = st.getAttribute('aria-label') !== next.getAttribute('aria-label');
-  /* ★ #1035 (#46 auditor B, M1): an UNCHANGED status is a no-op. It used to swap the glyph for an identical
-     one and drop the ghost — so in a group, where every member's receipt re-pushes the same `delivered`, the
-     second push cut the running crossfade within 160 ms (the walk's "the icon swaps, no fade"). */
+  /* The same state again changes nothing: in a group each member's receipt sends it, and a second one would cut the
+   * fade. */
   if (!changed) return;
   if (opts && opts.animate) crossfadeTick(st, next);
   else { dropTickGhosts(row); st.replaceWith(next); }
   syncFileTickAria(row, next);
 }
 
-/* ★ #1035 (#46 auditor B, M3): a sent FILE's tick lives inside the card's <button>, whose explicit
-   aria-label replaces its content — the tick's own role=img label was never announced. The card keeps its
-   base label in data-aria-base (typed-bubbles.js) and the tick's state is appended here, so a screen reader
-   hears "…, Delivered" like a text bubble. No-op for a text bubble. */
+/* A sent file has its state inside the button of its card, and the label of a button hides its content for a screen
+ * reader. So the state is added to the label here; data-aria-base holds the label without it. */
 function syncFileTickAria(row, tick) {
-  const fb = row.querySelector('.c-fbubble[data-aria-base], .c-mbubble[data-aria-base]');   // ★ A5 #1124: …or an image file's tile
+  const fb = row.querySelector('.c-fbubble[data-aria-base], .c-mbubble[data-aria-base]');   // a file, or a picture
   if (!fb) return;
-  /* ★ #1166 r5 NIT-1: the build and this live path name the file by ONE rule — typed-bubbles.js fileNameAria (a SENDING
-     file of mine is "Sending IMG.jpg" alone; a delivered / read tick joins at once; a final file takes its tick). The new
-     tick is already in place here (the crossfade put it after the ghost; the plain swap replaced the old one). */
+  /* The same rule as when the card is built (fileNameAria). The new glyph is in place already. */
   void tick;
   fb.setAttribute('aria-label', fileNameAria(fb));
 }
 
-/* ★★ #1028 (walk P.13, "the icon swaps, no fade"): a TRUE crossfade. #1010 only faded the NEW glyph in
-   from 0 while the old one vanished in the same frame — at 160 ms that reads as a swap (a ✓ disappears,
-   then a ✓✓ fades up). Now the OLD glyph stays in place, overlapped by the new one (a negative inline
-   margin of its own width + the meta gap, so the layout never shifts), and fades OUT while the new one
-   fades IN. The ghost is aria-hidden and removed on animationend, with a timer belt. Reduced motion: no
-   ghost, no animation — a plain swap (CSS alone cannot drop a ghost that is already in the DOM). */
-const TICK_FADE_MS = 300;   // ★ B10 (#1084): = --duration-300 (message-bubble.css c-tick-in/out)
-/* ★ #1028 (P.22): a tick lives in a text bubble's meta OR a sent file card's stamp — ONE selector, so the
-   same setMessageStatus / replay path drives both (a second copy would drift, #251/#288). */
-/* ★ A5 #1124 (#1133): …or an image file's media tile (typed-bubbles.js createImageFileBubble) — the same tick. */
+/* The old glyph fades out while the new one fades in, one over the other, so nothing moves. The old one is hidden
+ * for a screen reader and goes at the end. With reduced motion it is a plain change. */
+const TICK_FADE_MS = 300;   // = --duration-300 (c-tick-in and c-tick-out in message-bubble.css)
+/* The glyph of the state stands in the line of a text, on the card of a file or on a picture: one selector for all. */
 const TICK_HOST_SEL = '.c-bubble__meta .c-status-icon:not([data-exit]), .c-fbubble__stamp .c-status-icon:not([data-exit]), .c-mbubble__stamp .c-status-icon:not([data-exit])';
 function reducedMotion() {
   try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
@@ -665,18 +520,16 @@ function dropTickGhosts(scope) {
 }
 function crossfadeTick(oldEl, newEl, elapsedMs = 0) {
   const meta = oldEl.parentNode;
-  if (meta) dropTickGhosts(meta);   // a second change inside the fade: only ONE ghost, ever
+  if (meta) dropTickGhosts(meta);   // never two old ones
   if (reducedMotion()) { oldEl.replaceWith(newEl); return; }
-  newEl.dataset.enter = '';   // a STATE attribute, not a --tone class (#877's tone-rule sweep)
+  newEl.dataset.enter = '';   // an attribute for a state, not a class
   oldEl.dataset.exit = '';
   oldEl.removeAttribute('role');
   oldEl.removeAttribute('aria-label');
   oldEl.setAttribute('aria-hidden', 'true');
-  /* ★ #1035 (#46 auditor B, M2): a REPLAY continues the fade where it was — a negative delay starts both
-     animations `elapsedMs` in — instead of restarting a ghost at full opacity (a blink on a late rebuild). */
+  /* A replay goes on where the fade was: a negative delay starts both animations in the middle. */
   const e = Math.max(0, Math.min(TICK_FADE_MS, Math.round(elapsedMs)));
-  /* ALWAYS written (#1036, r2 n1): a replayed glyph that later becomes a ghost must not keep its old
-     negative delay and fade out already part-way done */
+  /* Always written: a glyph that is old later must not keep the delay of before. */
   const delay = e > 0 ? -e + 'ms' : '';
   oldEl.style.animationDelay = delay; newEl.style.animationDelay = delay;
   oldEl.after(newEl);
@@ -685,11 +538,8 @@ function crossfadeTick(oldEl, newEl, elapsedMs = 0) {
   setTimeout(drop, TICK_FADE_MS * 3 - e);
 }
 
-/** ★ #1028 (P.13): REPLAY a live tick change on a freshly REBUILT row. renderLogNow rebuilds every row
- *  from the model, so a status push that lands next to any full render (the own message's first paint,
- *  a reaction, a re-flush) lost its fade — the new row simply had the new glyph. The shell records the
- *  change (from, at) on the record and calls this for a row built inside the fade window: a ghost of the
- *  PREVIOUS status goes in before the current glyph and the pair crossfades exactly like the live path. */
+/** The fade again, on a row that was built anew in the middle of it: the page draws the whole list at many events. It
+ * remembers the old state and the time, and calls this. */
 export function replayStatusChange(row, fromStatus, elapsedMs = 0) {
   const cur = row.querySelector(TICK_HOST_SEL);
   if (!cur || !fromStatus) return;
@@ -702,9 +552,8 @@ export function replayStatusChange(row, fromStatus, elapsedMs = 0) {
   crossfadeTick(ghost, cur, elapsedMs);
 }
 
-/** Bridge deleteMessage → remove the row AND repair #63 grouping around it:
- *  the group's head passes its sender label down, the tail passes its avatar
- *  up, and neighbor corner radii re-derive from data-position. */
+/** Removes a message and mends the run around it: the name and the photo go to the next bubble, and the corners
+ * follow from data-position. */
 export function removeMessage(row) {
   const pos = row.dataset.position;
   const dir = row.dataset.direction;
@@ -716,30 +565,27 @@ export function removeMessage(row) {
     const next = row.nextElementSibling;
     if (isGroupRow(next, ['middle', 'last'])) {
       next.dataset.position = next.dataset.position === 'middle' ? 'first' : 'single';
-      // heir inherits the group head: sender label (group chats) moves down,
-      // keeping its identity hue (--sender-h travels with the element)
+      // The next one is the first now: it gets the name, with its colour.
       const label = row.querySelector('.c-bubble__sender');
       const heir = next.querySelector('.c-bubble');
       if (label && heir && !heir.querySelector('.c-bubble__sender')) heir.prepend(label);
-      // ★ Session J (#756): the avatar rides the FIRST bubble now — it moves DOWN to the heir
-      // with the label (firstElementChild: may be the bare avatar OR its #99 button wrap)
+      // the photo stands at the first bubble too; it can be in a button
       const av = row.querySelector('.c-bubble-row__gutter')?.firstElementChild;
       const nextGutter = next.querySelector('.c-bubble-row__gutter');
-      if (av && nextGutter && !nextGutter.childNodes.length && !next.querySelector('.c-voice__who')) nextGutter.append(av);   // ★ S8 (#1240): a voice heir already shows its face
+      if (av && nextGutter && !nextGutter.childNodes.length && !next.querySelector('.c-voice__who')) nextGutter.append(av);   // a voice message shows its sender inside
     }
   } else if (pos === 'last') {
     const prev = row.previousElementSibling;
     if (isGroupRow(prev, ['first', 'middle'])) {
       prev.dataset.position = prev.dataset.position === 'middle' ? 'last' : 'single';
-      // (the avatar lives on the group's FIRST row since #756 — nothing to move here)
+      // (the photo stands at the first row, nothing to move)
     }
   }
-  // middle: [first, middle*, last] stays contiguous — no repair needed
+  // the run stays whole
   row.remove();
 }
 
-/** Day separator (design: centered pill). Shares the day-bucket ladder with
- *  the chat list (timestamp.js) — today → strings.today. */
+/** The line between two days; the names of the days are the ones of the chats list (timestamp.js). */
 export function createDateSeparator(ts, strings = getStrings(), now = Date.now()) {
   const el = document.createElement('div');
   el.className = 'c-datesep';
@@ -751,47 +597,42 @@ export function createDateSeparator(ts, strings = getStrings(), now = Date.now()
   return el;
 }
 
-/* —— ★★ #1208 (S7) — THE VOICE BUBBLE ————————————————————————————————————————————————————————————————
- * Damir's picks: a play / pause button, a WAVEFORM of 40 bars (C# decodes the clip once and pushes the peaks —
- * voiceInfo; flat placeholder bars until then), the time (the duration; the position while playing or paused),
- * the states loading / error, 1× only. There is NO audio in this WebView: the button asks C# (the shell sends
- * ixian:voiceplay:<id>) and every state comes back as a voiceState push. The same bubble serves an inline voice
- * row (addMe / addThem arg 17 = durMs) and a voice FILE row (addFile arg 17 = "1", duration unknown until
- * voiceInfo). The waveform is decoration (aria-hidden); the button carries the name ("Play voice message, 0:12" /
- * "Pause voice message"), the time is plain text. Live updates go through setVoiceBubble — in place, so the button
- * keeps keyboard focus across a playing tick. */
+/* —— A VOICE MESSAGE ——
+ * Play or pause, 40 bars, the time (its length, or the position while it plays). No sound runs in this page: the
+ * button asks C# (ixian:voiceplay:<id>), and each state comes back (voiceState); the bars come from C# too
+ * (voiceInfo). A short message comes inside the chat message, a longer one as a file.
+ * The bars are decoration, the name is on the button. setVoiceBubble changes the row in place, so the button keeps
+ * the focus. */
 export const VOICE_BARS = 40;          // = VoiceCodec.PeakCount
 const VOICE_STATES = new Set(['idle', 'loading', 'playing', 'paused', 'stopped', 'error']);
-const voiceBodyState = new WeakMap();   // .c-voice → what it shows (merged by setVoiceBubble)
-const VOICE_TAP_GUARD_MS = 400;         // #46 r1 (B m-7): a double tap is ONE play / pause
-const VOICE_RETAP_LOADING_MS = 2000;    // #46 r1 (B MAJOR-1): a tap on `loading` is ignored this long, then C# re-evaluates (§7)
+const voiceBodyState = new WeakMap();   // what each .c-voice shows; setVoiceBubble merges into it
+const VOICE_TAP_GUARD_MS = 400;         // a double tap counts once
+const VOICE_RETAP_LOADING_MS = 2000;    // a tap while it loads waits this long, then C# looks again
 
-/** "{0} … {1}" → the values, in order. ★ #46 r1 NIT: a voice line's punctuation lives IN the translated template
- *  ("Voice message ({0})", "Play voice message, {0}", "{0} / {1}") — never a hardcoded ", " or " (" in code. */
+/** "{0} … {1}" → the values. The punctuation stands in the text that is translated, never in the code. */
 export function fillVoiceSlots(template, ...vals) {
   return String(template).replace(/\{(\d)\}/g, (m, i) => (vals[+i] === undefined ? m : String(vals[+i])));
 }
-/** The ONE quote rendering of a voice message (#46 r1 B m-8): "Voice message (0:12)" with a known length, else the
- *  label — the bubble's quote of a loaded or an unloaded target and the composer's reply strip all call this. */
+/** A voice message in words, "Voice message (0:12)": for a quote in a bubble and above the message field. */
 export function voiceQuoteText(durMs, strings = getStrings()) {
   const label = strings.voiceMessage || 'Voice message';
   return Number(durMs) > 0 ? fillVoiceSlots(strings.voiceMessageLength || 'Voice message ({0})', formatVoiceDuration(durMs)) : label;
 }
 
-/** m:ss of a millisecond count, FLOORED — a running clock (the recording timer, the playing position). */
+/** m:ss, rounded down: for a clock that runs */
 export function formatVoiceClock(ms) {
   const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
   return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }
-/** m:ss of a clip's LENGTH — VoiceCodec.formatDuration's rule: the nearest second (half up), at least 0:01 when
- *  there is any audio, 0:00 for none. The bubble, C#'s readable first line and the chats-list excerpt agree. */
+/** m:ss for the length of a clip, as VoiceCodec.formatDuration does: the nearest second, at least 0:01. So the
+ * bubble, the text of C# and the chats list say the same. */
 export function formatVoiceDuration(ms) {
   const n = Math.max(0, Number(ms) || 0);
   if (n <= 0) return '0:00';
   return formatVoiceClock(Math.max(1000, Math.floor(n / 1000 + 0.5) * 1000));
 }
 
-/* 40 heights 0..100 from whatever C# sent (bounded by the shell); any other count is resampled, none = flat */
+/* 40 heights, 0 to 100, from any number of values; none = flat */
 function voiceBarHeights(peaks) {
   const out = new Array(VOICE_BARS).fill(0);
   if (!Array.isArray(peaks) || !peaks.length) return out;
@@ -802,14 +643,9 @@ function voiceBarHeights(peaks) {
   return out;
 }
 
-/* ★ photo1b PO-6 (`voiceWaveLite`) — what a LITE wave last wrote: the heights (0 = nothing written: `.c-voice__bar` reads
-   `var(--voice-h, 0)`, so an unwritten bar IS a height-0 bar, the flat 2 px dot) and how many leading bars carry data-played.
-   WHY the 40 bars stay 40 spans (the "one element instead of 40" question, decided here): the played progress marks bars ONE
-   BY ONE (data-played, a colour step each) and the bar heights are the clip's own peaks — one element would have to paint 40
-   different heights and a played / unplayed colour split by a gradient or a mask, which is NOT what the 40 round-ended 2 px
-   spans paint (the gap rhythm, the rounded tips, the 1.5 px floor on a narrow box, the sent / received inks, the forced-colours
-   branch), and the pins of S7 / S7b / S8p / S17 hold the 40 bars (their count, --voice-h, data-played). So the DOM keeps its 40
-   bars and the saving is in the WRITES: none for a flat placeholder, only the changed bars on a repaint. */
+/* What the last drawing wrote: the height of each bar and how many are played. With `lite` only what changed is
+ * written, because a playing clip draws many times. A bar without a value counts as 0.
+ * The 40 bars stay 40 elements: each has its own height, round ends and a colour that changes one by one. */
 const voiceWaveMemo = new WeakMap();   // .c-voice__wave → { hs: number[40], played: number }
 
 function buildVoiceBody(voice, strings) {
@@ -820,16 +656,15 @@ function buildVoiceBody(voice, strings) {
     const v = voiceBodyState.get(wrap);
     if (!v || v.gone || typeof v.onPlay !== 'function') return;
     const t = Date.now();
-    if (t - lastTap < VOICE_TAP_GUARD_MS) return;   // a double tap = one toggle
-    /* loading = C# is fetching / decoding: a quick second tap would toggle a clip that is not playing yet — but a
-       loading that LASTS is never a dead button: after VOICE_RETAP_LOADING_MS the tap goes to C#, which re-evaluates */
+    if (t - lastTap < VOICE_TAP_GUARD_MS) return;   // a double tap counts once
+    /* A quick second tap would stop a clip that does not play yet. If it loads for long, the tap goes to C#, which
+     * looks again: the button is never dead. */
     if (v.state === 'loading' && t - (v.loadingAt || 0) < VOICE_RETAP_LOADING_MS) return;
     lastTap = t;
     v.onPlay();
   } });
   play.classList.add('c-voice__play');
-  /* ★ S8 (#1240): the wave and the time share a column — the time sits UNDER the wave's start (Telegram), so the row
-     keeps room for the face at the trailing end */
+  /* the time stands under the wave, so the photo has its room at the end */
   const main = document.createElement('span');
   main.className = 'c-voice__main';
   const wave = document.createElement('span');
@@ -842,7 +677,7 @@ function buildVoiceBody(voice, strings) {
   }
   const time = document.createElement('span');
   time.className = 'c-voice__time';
-  time.addEventListener('click', () => { if (wrap.dataset.away !== undefined) play.click(); });   // "Tap to load" is true on the words too
+  time.addEventListener('click', () => { if (wrap.dataset.away !== undefined) play.click(); });   // the words "Tap to load" can be tapped too
   const foot = document.createElement('span');
   foot.className = 'c-voice__foot';
   foot.append(time);
@@ -852,11 +687,9 @@ function buildVoiceBody(voice, strings) {
   return wrap;
 }
 
-/* ★★ S8 (#1240, Damir's WhatsApp reference) — THE FACE: a round 40 avatar at the trailing end of the voice bubble (the
-   sender's; MY own on a sent one) with a small MIC badge over its bottom-start edge. `who` = { src, name, address } —
-   no picture = the initials / gradient disc (createAvatar). Decorative (aria-hidden): the row already names its sender
-   (the group label, the 1:1 header). Rebuilt only when the face CHANGES (a playing tick never touches it). Badge tone:
-   accent = a received clip not played in this document yet; neutral = played, or mine. */
+/* The photo of the sender at the end of the bubble, with a small microphone. Decoration: the row names its sender
+ * already. It is built again only when it changes. The microphone has the accent colour for a clip that was not
+ * played yet. */
 function paintVoiceWho(wrap, v) {
   let whoEl = wrap.querySelector(':scope > .c-voice__who');
   const who = v.who && typeof v.who === 'object' ? v.who : null;
@@ -871,34 +704,32 @@ function paintVoiceWho(wrap, v) {
     if (whoEl) whoEl.replaceWith(fresh); else wrap.append(fresh);
     whoEl = fresh;
   }
-  whoEl.dataset.tone = v.dir === 'received' && !v.heard && !v.gone ? 'accent' : 'neutral';   // a clip not on this device has nothing to hear
+  whoEl.dataset.tone = v.dir === 'received' && !v.heard && !v.gone ? 'accent' : 'neutral';   // a clip that is not on this device cannot be heard
 }
 
-/* ★★ S8 (#1239 S-A) — SENDING: the ring round the glyph of the play disc (bubble-parts.js paintRing). `sending` = 'file' (a
-   voice FILE upload: `sendPct` 0..100 from updateFile) | 'inline' (an inline voice before its sent tick: an arc that turns;
-   ★ #46 r1 m-6: `sendStill` = its tick is long overdue, a still, full ring) | '' = none. */
+/* While a clip goes out, a ring stands around the button. `sending`: 'file' = it follows `sendPct` · 'inline' = it
+ * turns until the message is sent, and with `sendStill`, when that takes too long, it stands still · '' = none. */
 
 function paintVoice(wrap, voice, strings = getStrings()) {
   const v = Object.assign({ durMs: null, peaks: null, state: 'idle', posMs: 0, onPlay: null }, voiceBodyState.get(wrap) || {});
   const was = v.state;
-  for (const k of Object.keys(voice || {})) if (voice[k] !== undefined) v[k] = voice[k];   // an absent key keeps what is shown
+  for (const k of Object.keys(voice || {})) if (voice[k] !== undefined) v[k] = voice[k];   // a key that is not there keeps what is shown
   if (!VOICE_STATES.has(v.state)) v.state = 'idle';
   if (v.state === 'loading' && was !== 'loading' && !(voice && voice.loadingAt)) v.loadingAt = Date.now();
   voiceBodyState.set(wrap, v);
-  /* ★ #46 r1 (B m-9): `gone` = the file is not on this device — a disabled bubble with the caller's words, no tap */
+  /* `gone`: the file is not on this device any more. The bubble is off and shows the words of the caller */
   if (v.gone) wrap.dataset.gone = ''; else delete wrap.dataset.gone;
   wrap.dataset.state = v.state;
-  const sending = !v.gone && (v.sending === 'file' || v.sending === 'inline') ? v.sending : '';   // ★ S8 (#1239)
+  const sending = !v.gone && (v.sending === 'file' || v.sending === 'inline') ? v.sending : '';
   if (sending) wrap.dataset.sending = sending; else delete wrap.dataset.sending;
   const dur = Number(v.durMs) > 0 ? Number(v.durMs) : 0;
   const live = v.state === 'playing' || v.state === 'paused';
   const pos = live ? Math.max(0, Math.min(dur || Infinity, Number(v.posMs) || 0)) : 0;
 
   const play = wrap.querySelector('.c-voice__play');
-  /* ★ S8 (#1239): while SENDING the disc keeps the play glyph (quieted by CSS) and the ring carries the progress — never
-     the loading spinner, so the upload and a play's decode never look alike */
+  /* while it goes out the button keeps its glyph, so that sending and loading never look the same */
   const spin = v.state === 'loading' && !sending;
-  /* a voice FILE that is not on this device: the disc loads it (C# plays it when it is here), the line says how large it is */
+  /* a file that is not loaded yet: the button loads it and C# then plays it; the line says its size */
   const away = !!v.away && !v.gone && (v.state === 'idle' || v.state === 'stopped');
   if (away) wrap.dataset.away = ''; else delete wrap.dataset.away;
   const awayText = away ? [loadCta(strings), formatFileSize(v.size, strings)].filter(Boolean).join(' · ') : '';
@@ -935,10 +766,8 @@ function paintVoice(wrap, voice, strings = getStrings()) {
   const played = live && dur ? Math.round(pos / dur * VOICE_BARS) : 0;
   const bars = wave.children;
   if (v.lite) {
-    /* ★ photo1b PO-6 (`voiceWaveLite`): write only what CHANGED since this wave's last paint (see voiceWaveMemo). A flat
-       placeholder writes nothing (an unwritten bar already reads --voice-h 0); a played tick writes the bars between the old
-       and the new played count; a repaint with the same peaks and position writes nothing. The painted result equals the old
-       loop's. Old path (lite false): the loop below, 40 setProperty + 40 data-played writes at every paint. */
+    /* Writes only what changed since the last drawing. Without `lite` the loop below writes all bars each time; both
+     * look the same. */
     let m = voiceWaveMemo.get(wave);
     if (!m) { m = { hs: new Array(bars.length).fill(0), played: 0 }; voiceWaveMemo.set(wave, m); }
     for (let i = 0; i < bars.length; i++) {
@@ -961,8 +790,8 @@ function paintVoice(wrap, voice, strings = getStrings()) {
   paintVoiceWho(wrap, v);
 }
 
-/** setVoiceBubble(row, patch) — the in-place update (voiceInfo / voiceState). `patch` merges into what the row
- *  shows: { durMs, peaks, state, posMs, onPlay, who, heard, sending, sendPct, sendStill, away, size } (★ S8 #1239 / #1240). A row without a voice body is left alone. */
+/** Changes a voice message in place: the keys of `patch` go into what the row shows. A row without a voice message
+ * stays as it is. */
 export function setVoiceBubble(row, patch, strings = getStrings()) {
   const wrap = row && row.querySelector ? row.querySelector('.c-voice') : null;
   if (!wrap) return false;

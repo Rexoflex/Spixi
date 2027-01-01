@@ -19,7 +19,7 @@ You need: Windows. Your Windows Spixi can stay open.
 1. **Windows:** Close Visual Studio. Get the branch `work/next1`.
    Run these lines.
    ```
-   cd "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin; git switch work/next1; git pull --ff-only; git status --short --branch --untracked-files=no
+   cd "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin; git switch work/next1; git pull --ff-only; git status --short --branch -- Spixi scripts
    ```
    You should see: The last line is `## work/next1...origin/work/next1`, and nothing under it.
    If it is different: Stop and tell the main chat.
@@ -29,7 +29,7 @@ You need: Windows. Your Windows Spixi can stay open.
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\spixi-next.ps1" -Step windows
    ```
    Hint: It takes some minutes and shows no text while it works.
-   You should see: `RESULT=PASS Spixi-Next-` … `-Win.zip`.
+   You should see: `RESULT=PASS Spixi-Next-` … `-Win.zip`. A NOTE about Ixian-Core can stand behind it: that is right on your PC.
    If it is different: Red text: stop. The main chat reads `spixi-next-windows.txt` and `spixi-next-windows-build.txt`.
 3. **Windows:** Start your Windows Spixi as you always do and unlock it. Leave it open. Then run this line.
    ```
@@ -57,7 +57,7 @@ You need: Windows, both windows open.
    You should see: Two folders, **Spixi** and **Spixi Next**.
 6. **Windows:** In your Spixi go to **Account** › **My address** and copy the address. **Spixi Next:** **Account** › **Contacts** › **Add contact**, paste it, **Send request**. Accept it in your Spixi. Send one message in each direction.
    You should see: Both messages arrive, each in the other window.
-7. **Windows:** Close both windows. Start your Spixi as always, then Spixi Next with the line of NX-WIN 3.
+7. **Windows:** Close both windows. Wait 5 seconds. Start your Spixi as always, then Spixi Next with the line of NX-WIN 3.
    You should see: Each app opens with its own account. Neither asks for a new account.
 
 Result: Pass / Fail / N/A · note:
@@ -71,7 +71,7 @@ You need: Windows, both windows open. ★ Only in the window with the title **Sp
    If it is different: Another name than Next PC: STOP, do not delete.
 2. **Windows:** Look at your Spixi: open two chats and the wallet.
    You should see: All as before: the chats, the balance, your name.
-3. **Windows:** Close your Spixi and start it again.
+3. **Windows:** Close your Spixi, wait 5 seconds and start it again.
    You should see: It opens as it always does, with your account: no welcome of a new user, and no page that asks for the password of the wallet when it did not ask before.
    If it is different: STOP, mark Fail, start neither app again, tell the main chat.
 
@@ -99,7 +99,7 @@ You need: Windows, the A52s.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\spixi-next.ps1" -Step android
    ```
-   You should see: `RESULT=PASS Spixi-Next-` … `.apk`.
+   You should see: `RESULT=PASS Spixi-Next-` … `.apk`, and the same NOTE as on Windows.
    If it is different: `NO KEY` or `the key did not open`: do what the text says. Other red text: stop, the main chat reads `spixi-next-android.txt`.
 4. **Windows:** Connect the A52s.
    Run this line.

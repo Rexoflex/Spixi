@@ -33,7 +33,10 @@ $script:facts = @()
 $script:bad = @()
 $script:hide = @()
 $script:note = ''
-if ($Step -in @('windows', 'android', 'android-aab')) { Remove-Item $res, $log -Force -ErrorAction SilentlyContinue }   # a step that stops early leaves no result of the run before
+# Each build step writes its own result, also when it stops early: nothing of the run before stays.
+$building = $Step -in @('windows', 'android', 'android-aab')
+if ($building) { Remove-Item $res, $log -Force -ErrorAction SilentlyContinue }
+trap { if ($building -and -not (Test-Path $res)) { 'RESULT=STOP ' + (Hide $_.Exception.Message) | Out-File -Encoding utf8 $res }; break }
 
 function Fact([string]$name, $value) { $script:facts += ($name + '=' + $value) }
 function Need([bool]$good, [string]$what) { if (-not $good) { $script:bad += $what } }
@@ -43,37 +46,42 @@ function Wipe([string]$dir) {
   if (Test-Path $dir) { cmd /c rd /s /q ('\\?\' + $dir) }
   if (Test-Path $dir) { throw ('NOT wiped: ' + $dir + ' (close Spixi Next and Visual Studio, then run this line again)') }
 }
-# The result: one line on the screen, all facts in the file. With a failed check the package is gone, so that nobody gives it away.
+# The result: one line on the screen, all facts in the file. A package is made under another name and gets its own one only here, when every check passed.
 function Finish([string]$package) {
   $ok = -not $script:bad.Count
-  if (-not $ok -and $package -and (Test-Path $package)) { Remove-Item -LiteralPath $package -Force }
+  if ($package -and (Test-Path ($package + '.part'))) { if ($ok) { Move-Item -LiteralPath ($package + '.part') $package -Force } else { Remove-Item -LiteralPath ($package + '.part') -Force } }
   $line = $(if ($ok) { 'RESULT=PASS ' + $(if ($package) { Split-Path $package -Leaf } else { '' }) } else { 'RESULT=FAIL ' + ($script:bad -join '; ') })
   @(('time_utc=' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss'))) + $script:facts + @($line) | ForEach-Object { Hide $_ } | Out-File -Encoding utf8 $res
   if (-not $ok) { throw (Hide $line) }
   $line + $script:note
 }
-# The name of the package holds the commit, so the app is built from exactly that commit: no changed and no new file in Spixi or scripts.
+# The name of the package holds the commit, so the app is built from exactly that commit: no changed and no new file in what the build reads, and no
+# ignored file in Resources, which is packed whole.
 # Ixian-Core is compiled into the app from its own folder. Its state goes into the result, and a change there is said on the screen.
 function Git-Facts {
   Fact 'branch' ("$(git -C $repo rev-parse --abbrev-ref HEAD)".Trim())
   Fact 'head' ("$(git -C $repo rev-parse HEAD)".Trim())
-  $mine = @(git -C $repo status --porcelain -- Spixi scripts)
+  $mine = @(git -C $repo status --porcelain -- Spixi scripts nuget.config local-nuget); $code = $LASTEXITCODE
+  $mine += @(git -C $repo status --porcelain --ignored -- Spixi/Resources | Where-Object { $_.StartsWith('!!') }); $code += $LASTEXITCODE
+  if ($code) { throw 'git did not read the state of the folder. Nothing was built.' }
   if ($mine.Count) { throw ('the folder has ' + $mine.Count + ' changed or new files that are in no commit, the first: ' + $mine[0].Trim() + '. Nothing was built.') }
   $core = Join-Path (Split-Path $repo -Parent) 'Ixian-Core'
   $changed = @(git -C $core status --porcelain --untracked-files=no | ForEach-Object { $_.Trim() })
+  if ($LASTEXITCODE) { throw 'git did not read the folder Ixian-Core. Nothing was built.' }
   Fact 'coreHead' ("$(git -C $core rev-parse HEAD)".Trim())
   Fact 'coreChanged' ($changed.Count.ToString() + $(if ($changed.Count) { ' (' + ($changed -join ', ') + ')' } else { '' }))
   if ($changed.Count) { $script:note = ' - NOTE: Ixian-Core has ' + $changed.Count + ' changed files on this PC. For your own test only: ask the main chat before you give this package away.' }
 }
 function Package-Name([string]$end) {
   $v = ([regex]'<ApplicationDisplayVersion>([0-9.]+)<').Match([IO.File]::ReadAllText($csproj)).Groups[1].Value
-  'Spixi-Next-' + $v + '-' + (Build-Number) + '-' + ("$(git -C $repo rev-parse --short=8 HEAD)".Trim()) + $end
+  'Spixi-Next-' + $v + '-' + (Build-Number) + '-' + (Commit) + $end
 }
+function Commit { "$(git -C $repo rev-parse --short=8 HEAD)".Trim() }
 function Build-Number { if ($Build) { $Build } else { [int]([regex]'<SpixiNextBuild [^>]*>([0-9]+)<').Match([IO.File]::ReadAllText((Join-Path $proj 'SpixiNext.targets'))).Groups[1].Value } }
 
 # One build; $end is the end of the package name. The path of the key is taken out of the text before it goes to the file.
 function Build-It([string]$end, [string[]]$more) {
-  Get-ChildItem $out -Filter (Package-Name $end) -File | Remove-Item -Force   # a package of the same commit and number: a failed build leaves none
+  Get-ChildItem $out -Filter ('Spixi-Next-*-' + (Commit) + $end + '*') -File | Remove-Item -Force   # the packages of this commit: a failed build leaves none
   $all = @('build', $csproj, '-c', 'Release', '-p:SpixiStoreRelease=true', '-p:SpixiNext=true', ('-p:SpixiNextBuild=' + (Build-Number)), '-nodeReuse:false', '--disable-build-servers') + $more
   $was = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   Push-Location $repo
@@ -216,8 +224,8 @@ function Android-Package([string]$kind) {
     Fact 'signedBy' $signed
     Need ($signed -and $signed -eq $print) 'the package is not signed with this key'
     if (-not $script:bad.Count) {
-      $target = Join-Path $out (Package-Name ('.' + $kind)); Copy-Item -LiteralPath $made $target -Force
-      Fact 'bytes' (Get-Item $target).Length; Fact 'sha256' (Sha $target)
+      $target = Join-Path $out (Package-Name ('.' + $kind)); Copy-Item -LiteralPath $made ($target + '.part') -Force
+      Fact 'bytes' (Get-Item ($target + '.part')).Length; Fact 'sha256' (Sha ($target + '.part'))
     }
   }
   Finish $target
@@ -225,7 +233,7 @@ function Android-Package([string]$kind) {
 
 # The newest package of the commit that the folder stands on, never one of an older commit.
 function Newest([string]$end) {
-  $f = @(Get-ChildItem $out -Filter ('Spixi-Next-*-' + "$(git -C $repo rev-parse --short=8 HEAD)".Trim() + $end) -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
+  $f = @(Get-ChildItem $out -Filter ('Spixi-Next-*-' + (Commit) + $end) -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
   if (-not $f.Count) { throw 'there is no package of this commit: run the build step first' }
   $f[0].FullName
 }
@@ -259,18 +267,17 @@ switch ($Step) {
     if (-not $script:bad.Count) {
       Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem
       $zip = Join-Path $out (Package-Name '-Win.zip')
-      if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }
-      $z = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+      $z = [IO.Compression.ZipFile]::Open($zip + '.part', [IO.Compression.ZipArchiveMode]::Create)
       try {
         foreach ($f in Get-ChildItem $binWin -Recurse -File -Force | Where-Object { $_.Extension -ne '.pdb' }) {
           [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, ('Spixi Next/' + $f.FullName.Substring($binWin.Length + 1).Replace('\', '/')), [IO.Compression.CompressionLevel]::Optimal)
         }
       } finally { $z.Dispose() }
-      $z = [IO.Compression.ZipFile]::OpenRead($zip); $n = @($z.Entries | ForEach-Object { $_.FullName }); $z.Dispose()
+      $z = [IO.Compression.ZipFile]::OpenRead($zip + '.part'); $n = @($z.Entries | ForEach-Object { $_.FullName }); $z.Dispose()
       Fact 'zipFiles' $n.Count
       Need (-not @($n | Where-Object { $_ -like '*.pdb' -or -not $_.StartsWith('Spixi Next/') }).Count) 'the zip holds a .pdb or a file outside its folder'
       Need (($n -contains 'Spixi Next/Spixi.exe') -and ($n -contains 'Spixi Next/html/chat.html')) 'the zip has no app or no pages'
-      Fact 'bytes' (Get-Item $zip).Length; Fact 'sha256' (Sha $zip)
+      Fact 'bytes' (Get-Item ($zip + '.part')).Length; Fact 'sha256' (Sha ($zip + '.part'))
     }
     Finish $zip
   }

@@ -3462,3 +3462,13 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `float-date.js` | none: one more look in the frame after a skipped one, for at most 200 ms | **ours, safe:** `pins-lean1/c-float` F4, F5 |
 
 Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session lean4 (`lean4`, #3641–#3642) — double blocks of the pages became one (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `money.js` `fromUnits`, `strictUnits` (Send, the review, Request) | none: the page still hands over an intent, and C# asks and signs; a text that is no plain decimal is still no number | **ours, safe:** 1,200,000 numbers and texts, and the review with what it hands over, old against new, 0 different |
+| `chat.html` `peerSet` | none: the same two keys, `spixi.app.canceled.<peer>` and `spixi.mentions.seen.<peer>`, with the same content; the wipe list of `settings.html` names both prefixes | **ours, safe:** a run with a filled, a broken and an empty store |
+| `bubble-parts.js`, `once-ctrl.js`, `base.css`, `screenClear`, `screenShell`, `watchHeader` | none: text goes in as text, as before | **ours, safe:** markup, styles and answers, old against new |
+| `SMemberName.orContact` for the chats list, the notice of a file and the typing line | none: the name of the list of the room, else the nickname of the own contact; the typing line is still not named in a room that hides its members, and a nickname in the shape of an address no longer goes to the page as text | **ours, safe:** pins `pins-avatarheal/a-cs` n1, n2; breaks n4, n4b |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

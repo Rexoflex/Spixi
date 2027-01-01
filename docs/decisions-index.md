@@ -1646,3 +1646,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3632 | The pages link the stylesheet of the soft sheets themselves (#3604 ends); style rules without a user are out; the floating date looks once more behind the last event. |
 | #3633 | The walk is a draft: 10 cards, about 40 minutes. |
 | #3634 | The review. |
+
+### Lean 4 (`lean4`, 2027-01-01, #3641–#3644, L504, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3641 | Blocks that the pages had two or more times are one: money, one-shot control, bubble parts, the start ring, `chat.html`, `home.html`, settings; C# `SMemberName.orContact`. |
+| #3642 | No new row in the smoke; the checks follow the code with the same rule. |
+| #3643 | Train 15: one walk, 12 cards, about 52 minutes, and a spare measurement of a call with a locked phone. |
+| #3644 | The review. |

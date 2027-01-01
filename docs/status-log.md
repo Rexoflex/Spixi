@@ -1259,3 +1259,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: smoke `CLEAN`, 8884 pass (one full run to its end, alone, on the last code and tests) · CSH `pass=1629 fail=0` · app C# code lines 68,381 · switches 78 · verbs 202.
   - NEXT SESSION: `lean4`, from this branch. Owed: the compile of the joined tree, then one walk (`docs/walk-train15.md` is a draft).
   - Out of `CLAUDE.md`: `work/train14` (#3561) = train 13 (merged: 64) + `walkfix13`, `revfix15`, `scanfix`, `lean2`, `lean5`, three `clean`. Walk owed: `docs/walk-train14.md`. Smoke 8880 · CSH 1628 · C# code lines 68,465. Last: `31-feefix` · `31-train14` · `30-scanfix`.
+- **2027-01-01 · lean 4** (MC `lean4`; `work/lean4` on `work/join15` @ `f9d7b877`; #3641–#3644, L504, no packet). Blocks that the pages had two or more times are one, and one of C#; the behaviour is the same. The walk of train 15 is one page: 12 cards, about 52 minutes.
+  - Baselines on the branch: smoke `CLEAN — 8884 pass` · CSH `pass=1629 fail=0` · app C# code lines 68,356 · `src/` code lines 59,609 · switches 78 · verbs 202.
+  - NEXT SESSION: by Mission Control. Owed: the compile of `work/lean4` (it is the head of train 15), then the walk `docs/walk-train15.md`.
+  - Out of `CLAUDE.md`: `work/join15` (#3631) = `work/train14` (#3561, pull request 65) + `feefix`, `lean3`, `lean1`, `lastpolish`; `lean4` starts from it. C# code lines 68,381. Last: `31-lean1`.

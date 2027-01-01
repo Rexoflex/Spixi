@@ -180,7 +180,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* The sender in a group ("George:"), one step darker than the excerpt. A short name is always whole; a long one
+/* The sender in a group ("George:"), one step darker than the excerpt of a read chat. A short name is always whole; a long one
    stops at 40 % of the line, so that the message keeps the rest. The colon stands outside the part that is cut. */
 .c-excerpt__sender {
   display: flex;

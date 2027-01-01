@@ -56,7 +56,7 @@ import { createSearchField } from './search-field.js';
 import { createQrSvg } from './qr.js';                     // #303: setQrValue import dropped — the QR never re-encodes
 import { closeSheet } from './sheet.js';
 import { openSoftSheet, createSheetStatus, sheetPart } from './soft-sheet.js';   // the look of the address sheet
-import { canonicalAmount, groupAmountDisplay, toUnits, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
+import { canonicalAmount, groupAmountDisplay, toUnits, fromUnits, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
 import { icon } from './icons.js';
 import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
 import { createAvatar, realNick } from './avatar.js';
@@ -460,7 +460,7 @@ export function createWalletReceive({
   function sync() {
     if (fiat) {
       const a = toUnits(canonicalAmount(state.amount) || '0');
-      const line = (priceU !== null && a > 0n) ? fiatLine(requestUnitsToDecimal((a * priceU) / 100000000n), '', requestUnitsToDecimal(a)) : '';
+      const line = (priceU !== null && a > 0n) ? fiatLine(fromUnits((a * priceU) / 100000000n), '', fromUnits(a)) : '';
       fiat.hidden = !line;
       fiat.textContent = line ? (strings.fiatApprox || '≈ {f}').split('{f}').join(line) : '';
     }
@@ -472,13 +472,6 @@ export function createWalletReceive({
   sync();
   renderContacts('');
   return el;
-}
-
-/* exact 1e-8 units → a plain decimal (display math only: the fiat line) */
-function requestUnitsToDecimal(u) {
-  const i = (u / 100000000n).toString();
-  const d = (u % 100000000n).toString().padStart(8, '0').replace(/0+$/, '');
-  return i + (d ? '.' + d : '');
 }
 
 /* ————————————————————————— the address sheet ————————————————————————— */

@@ -10761,10 +10761,10 @@ console.log('zero-state load gate — no illustrated empty state during the load
     && /gateOpts\.zeroReady = false;/.test(homeSrc),
     'GATE shell: one gate factory, and it starts CLOSED — the construction render can never claim an empty account');
   ok(/const chatsZero = createZeroGate\(opts, \(\) => renderChatsNow\(\), 0\)/.test(homeSrc)
-    && /chatsZero\.open\(\);\s+\/\/ the roster is authoritative/.test(homeSrc)
+    && /chatsZero\.open\(\);\s+\/\/ the list is complete/.test(homeSrc)
     && /chatsZero\.push\(/.test(homeSrc),
     'GATE shell: chats opens on its REAL end-of-burst verb (clearChatsDone) — no timer where a signal already exists');
-  ok(/chatsZero\.open\(\);\s+\/\/ degrade to "render what the model holds"/.test(homeSrc),
+  ok(/chatsZero\.open\(\);\s+\/\/ draw what is there/.test(homeSrc),
     'GATE shell: the iOS-28 stall watchdog also opens the gate — a half-run flush must not leave the surface mute forever');
   ok(/const appsZero = createZeroGate\(appsOpts, \(\) => scheduleAppsRender\(\), ZERO_SETTLE_MS\)/.test(homeSrc)
     && /const walletZero = createZeroGate\(walletOpts, \(\) => scheduleWalletRender\(\), ZERO_SETTLE_MS\)/.test(homeSrc)
@@ -10773,7 +10773,7 @@ console.log('zero-state load gate — no illustrated empty state during the load
   ok(/appsZero\.push\(\(appsState\.apps \|\| \[\]\)\.length > 0\)/.test(homeSrc)
     && /walletZero\.push\(\(walletState\.txs \|\| \[\]\)\.length > 0\)/.test(homeSrc),
     'GATE shell: a clear() over a surface that HELD ROWS shuts the gate (refill) — over an already-empty one it does not (no blink)');
-  ok(/appsZero\.push\(false\);\s+\/\/ re-arm/.test(homeSrc) && /walletZero\.push\(false\);\s+\/\/ re-arm/.test(homeSrc),
+  ok(/appsZero\.push\(false\);\s+\/\/ the flush is still running/.test(homeSrc) && /walletZero\.push\(false\);\s+\/\/ the flush is still running/.test(homeSrc),
     'GATE shell: every row push RE-ARMS the window, so the settle is bounded by the GAP between pushes, not the burst length');
   ok(/setAppsHeaderEmpty\(appsHeader, !\(appsState\.apps \|\| \[\]\)\.length && appsOpts\.zeroReady !== false\)/.test(homeSrc),
     'GATE shell: the Apps header collapse rides the SAME flag — otherwise the search row folds and re-expands = a visible layout jump');
@@ -10960,7 +10960,7 @@ console.log('multi-user app launch — new picker end to end');
     'apps tab: a multi-user launch opens the in-shell picker (purpose "app") — the ixian:startAppMulti verb that pushed WalletRecipientPage is gone from both launch paths');
   ok(/function openContacts\(purpose, appId, opts\)/.test(home) && /appId: appId \|\| ''/.test(home),   // C4 (#547) added the opts bag
     'home shell: openContacts threads the appId into mountContacts (the launch verb needs it)');
-  const pat = home.slice(home.indexOf('pickAppTargets(appId) {'), home.indexOf('/* ——— chats (wired)'));
+  const pat = home.slice(home.indexOf('pickAppTargets(appId) {'), home.indexOf('clearChats() {'));
   ok(/openContacts\('app', String\(appId\)\)/.test(pat) && /if \(!appId\) return;/.test(pat),
     'home shell: exposes pickAppTargets — AppDetailsPage has no roster, so C# hands ITS launch pick back to this one picker');
   /* ★ W9-③ (Damir: "the selection from app details closes the app details pane and
@@ -11622,7 +11622,7 @@ console.log('BUG-3 — search reset (static)');
   ok(/function leaveSurfaceSearch\(keepWithin\)/.test(home)
     && /resetSearchFields\(\{ keepWithin: keepWithin \|\| null \}\)/.test(home),
     'BUG-3: the home shell has ONE surface-exit chokepoint, so a new exit path has one thing to call');
-  const show = home.slice(home.indexOf('function showView(navId)'), home.indexOf('NUDGE QUEUE'));
+  const show = home.slice(home.indexOf('function showView(navId)'), home.indexOf('const nudgeQueue = [];'));
   ok(/leaveSurfaceSearch\(isChats \? chatsView : isWallet \? walletView : isApps \? appsView : null\)/.test(show),
     'BUG-3: a TAB SWITCH drops the query of the tab being left and KEEPS the one being entered (the field the user can actually see)');
   /* ⚠ This read a FIXED 240-char window and L6's comment pushed the call past it —
@@ -11630,7 +11630,7 @@ console.log('BUG-3 — search reset (static)');
    * the closing `];`, never a fixed window"). Sliced to the function and asserted as
    * an ORDER, which is also the stronger claim: the query must be dropped BEFORE the
    * takeover mounts, not merely somewhere nearby. */
-  const ocBody = home.slice(home.indexOf('function openContacts('), home.indexOf('/* —— bottom nav'));
+  const ocBody = home.slice(home.indexOf('function openContacts('), home.indexOf('const NAV_ITEMS = ['));
   ok(ocBody.indexOf('leaveSurfaceSearch();') > 0
     && ocBody.indexOf('leaveSurfaceSearch();') < ocBody.indexOf('mountContacts('),
     'BUG-3: opening the contacts takeover drops the query, and drops it BEFORE the takeover mounts — that is Damir\'s exact path (chats → FAB → create group → back)');
@@ -11651,7 +11651,7 @@ console.log('BUG-3 — search reset (static)');
   ok(/#wallet-scroll > \.c-wallet-tools\.is-pinned/.test(home) && /position: sticky/.test(home)
     && /walletTools\.classList\.toggle\('is-pinned'/.test(home),
     'BUG-3: the wallet tools row is the one long-lived home field INSIDE its scroller — while filtering it pins, so an active filter cannot scroll out of sight');
-  ok(!/:has\(/.test(home.slice(home.indexOf('BUG-3: an ACTIVE search filter'), home.indexOf('</style>'))),
+  ok(!/:has\(/.test(home.slice(home.indexOf('#wallet-scroll > .c-wallet-tools.is-pinned'), home.indexOf('</style>'))),
     'BUG-3: the pin is class-toggled, not :has() — the WebView floor is Chromium 102 (#4) and :has() lands at 105');
 }
 
@@ -24129,7 +24129,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       .map((m) => m[0]).filter((m) => !/=\s*false\s*;$/.test(m));
     ok(onWrites.length === 1 && /returnTo === 'account'/.test(onWrites[0]),
       '★★ L6, THE WIRE: exactly ONE statement can turn contactsFromAccount on, and it DERIVES it from returnTo — the same expression that decides where Back goes, so the rail highlight and the back target cannot disagree. Found: ' + JSON.stringify(onWrites));
-    const oc = home.slice(home.indexOf('function openContacts('), home.indexOf('/* —— bottom nav'));
+    const oc = home.slice(home.indexOf('function openContacts('), home.indexOf('const NAV_ITEMS = ['));
     ok(/catch \(e\) \{[\s\S]{0,500}?contactsFromAccount = false;/.test(oc)
       && oc.indexOf('catch (e)') < oc.indexOf("bridge.send('ixian:cleardetail')"),
       '★ L6: a THROWING mount resets the flag, and the detail column is cleared only after the mount succeeded. Nothing else can turn the flag off, so a failed open would have left the rail claiming Account over a screen with no directory on it — for the life of the document');

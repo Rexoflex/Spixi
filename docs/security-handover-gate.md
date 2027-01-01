@@ -3472,3 +3472,10 @@ Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** 
 | `SMemberName.orContact` for the chats list, the notice of a file and the typing line | none: the name of the list of the room, else the nickname of the own contact; the typing line is still not named in a room that hides its members, and a nickname in the shape of an address no longer goes to the page as text | **ours, safe:** pins `pins-avatarheal/a-cs` n1, n2; breaks n4, n4b |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session calm1 (`calm1`, #3671–#3674) — weights of texts and one ink (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `src/styles/**`, five style lines in three pages | none: style rules only, no script and no C# | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

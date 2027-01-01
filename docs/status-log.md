@@ -1263,3 +1263,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: smoke `CLEAN — 8884 pass` · CSH `pass=1629 fail=0` · app C# code lines 68,356 · `src/` code lines 59,609 · switches 78 · verbs 202.
   - NEXT SESSION: by Mission Control. Owed: the compile of `work/lean4` (it is the head of train 15), then the walk `docs/walk-train15.md`.
   - Out of `CLAUDE.md`: `work/join15` (#3631) = `work/train14` (#3561, pull request 65) + `feefix`, `lean3`, `lean1`, `lastpolish`; `lean4` starts from it. C# code lines 68,381. Last: `31-lean1`.
+- **2027-01-01 · calm 1** (MC `calm1`; `work/calm1` on `work/lean4` @ `7931538f`; #3671–#3674, L507, no packet). Every text has weight 400 or 500; only the word Spixi and bold that a person or an agent wrote are heavier; an unread chat shows by the full ink of its message line. Styles only, no C#.
+  - Baselines on the branch: smoke `CLEAN — 8890 pass` · CSH `pass=1629 fail=0`, app C# code lines 68,356 as the base (no C# changed) · switches 78 · verbs 202.
+  - NEXT SESSION: by Mission Control. Owed: the join, then the walk `docs/walk-calm1.md` (3 cards, about 8 minutes).
+  - Out of `CLAUDE.md`: last `2026-12-31-lastpolish`. Smoke 8884.

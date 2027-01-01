@@ -237,7 +237,7 @@ export default async function (h) {
     const src = readFileSync(join(root, 'src/shells/lock.html'), 'utf8');
     const built = readFileSync(file, 'utf8');
     const ms = LAST_SCRIPT.exec(src);
-    const hasPush = !!ms && /window\.setAuthPending = function/.test(ms[1]) && /lockb \(#1825 \(1\)\)/.test(ms[1]);
+    const hasPush = !!ms && /window\.setAuthPending = function \(pending\) \{/.test(ms[1]);
     ok(hasPush && built.includes(ms[1]),
       'lockb a9 the BUILT lock.html holds the last inline script of src/shells/lock.html byte for byte (and that script carries the lockb push) — built=' + file.replace(root, '.') + ' srcScript=' + (ms ? ms[1].length : 'none'));
   }

@@ -2,30 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Add contact</title>
 <style>
-  /* Paint the screen surface IMMEDIATELY (mirrors --surface-screen light/dark)
-     so the page doesn't flash white while tokens.css + the bundle load. */
+  /* Paint the ground of the screen before tokens.css and the bundle load. The values are those of --surface-screen. */
   html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
 </style>
@@ -35,49 +29,17 @@
 <link rel="stylesheet" href="../styles/components/button.css">
 <link rel="stylesheet" href="../styles/components/topbar.css">
 <link rel="stylesheet" href="../styles/components/contacts-shell.css">
-<link rel="stylesheet" href="../styles/components/overlay.css"><!-- overlay stack (scrim) for the incoming-call overlay -->
-<link rel="stylesheet" href="../styles/components/avatar.css"><!-- caller avatar in the incoming-call overlay -->
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
+<link rel="stylesheet" href="../styles/components/overlay.css"><!-- for the sheets -->
+<link rel="stylesheet" href="../styles/components/avatar.css"><!-- photos in them -->
 <style>
-  /* Production shell: fill the WebView. contact_new.html is loaded by the C#
-     ContactNewPage (PUSHED, not a home tab) — the c-contacts-add panel provides
-     its own topbar (variant 'view') with a back button, so no separate chrome. */
-  /* ★ #1360: the page ground is the settings ground the add-contact screen now sits on, so the boot frame and any
-     overscroll match it (dark: the same value as --surface-screen) */
+  /* The page fills the WebView. ContactNewPage loads it; the panel has its own top bar with Back. The grey ground is
+     that of the panel, also where the page is pulled beyond its end. */
   html, body { margin: 0; height: 100%; background: var(--surface-settings-ground); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #add-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #add-root > * { flex: 1; min-height: 0; }
-  /* ★ I2 (#347, Damir): DESKTOP FORMPANE GRAMMAR — the content was full-width.
-     ixian:newcontact pins this page to the detail column on a wide window
-     (HomePage.xaml.cs:502-511, the shared "formpane" tag), so on desktop it is a pane
-     and must read like every other pane sublevel: the TITLE BAR spans the full width,
-     and the CONTENT below it locks at the 640px cap, centered. This is the same rule
-     the Account pane applies to Change password (settings.html:105), which is the
-     reference Damir named. The CTA stays width:'full' and therefore fills the cap, not
-     the pane — again matching Change password.
-     W11 (#348, Damir): 640 for BOTH add-screens — app_new.html:38 moves up from 560
-     to match, and both now use this identical rule.
-     ★ W10 (#348) — THE GATE CHANGED, and that is the fix. The rule, the DOM and the
-     ancestor chain were all verified correct against the BUILT artifact with a real
-     CSS engine, and the live packaged copy on the test machine (ll_contact_new.html)
-     carries this block — so the cap was never missing, it simply never matched. Its
-     ONE precondition was `:root[data-desktop]`, a UA sniff in the WebView, and this
-     was the only one of the three add-screens that depended on it (Change password
-     caps on `body[data-pane]`, a C# PUSH; app_new capped with no gate at all).
-     Rather than bet on a signal we cannot confirm, the gate is now a WIDTH test —
-     the same signal C# already uses for the pane breakpoint
-     (HomePage.OnPageSizeChanged — `Width < 700`), and it needs nothing from the UA.
-     Mobile portrait is below 700 and keeps the full-bleed takeover (A8 = correct by
-     design). 🟡 DIAL: a landscape PHONE is above 700 and now gets the cap too. That
-     reads better than a full-bleed form on a 900px-wide phone, but it is a visible
-     change on Android landscape.
-     ★ review MINOR-8/9: the WIDTH GATE IS GONE TOO. A media query only moved the problem
-     — it abandoned the cap in the 640-700 band (a small landscape phone, a resized
-     desktop window, a detail column between 640 and 700), so the two add-screens still
-     disagreed across the device range. An UNCONDITIONAL cap is what app_new.html always
-     had, it needs no signal at all, and it changes nothing on a phone in portrait: a
-     393px viewport is already narrower than 640. */
+  /* The title bar goes over the whole width, and what is below it has at most 640 px in the middle, as in app_new.html.
+     Without a condition: on a phone the page is narrower anyway. */
   .c-contacts-add > :not(.c-topbar) {
     width: 100%;
     max-width: 640px;
@@ -90,69 +52,40 @@
 
 <script src="../components/icons.iife.js"></script>
 <script src="../demo/strings.iife.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. Before this, production resolved
-     'en-us' in EVERY locale. ?lang= still overrides (demos/tests); in a plain-browser
-     preview the marker stays un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="../demo/spixi.iife.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Add-contact shell — the redesigned ContactNewPage, wired to the
-   * REAL C# MAUI bridge (native.js in the bundle). Reached from the home shell's
-   * contacts takeover (Add contact → ixian:newcontact → C# pushes ContactNewPage,
-   * which loads this file). ZERO C# change, frozen bridge.
-   *
-   * Contract (bridge-audit-A.md §3, ContactNewPage.xaml.cs):
-   *   JS→C#: ixian:onload · ixian:checkAddress:<addr> · ixian:request:<addr> ·
-   *          ixian:quickscan · ixian:back.
-   *   C#→JS: setAddress(address)   [constructor preset (wal_id) + QR-scan result]
-   *          onValidAddress()      [checkAddress success — SILENT on failure]
-   *
-   * TWO deliberate divergences from legacy contact_new.html (flagged in the report):
-   *   1. NO ixian:error. Legacy emitted it to trigger a native alert on a bad
-   *      address; createAddContact gates length/format locally (20–128, the QR
-   *      accept window) and shows an INLINE error before ever reaching the bridge
-   *      — honest copy, no alert (native-bridge divergence #2 precedent).
-   *   2. Send request is INDEFINITE loading, resolved by NAVIGATION, not a push.
-   *      C# onRequest validates + rejects self/existing, adds RequestSent, sends
-   *      the request, then fires pickSucceeded OR POPS (bridge-audit-A.md:198) —
-   *      success destroys this WebView, so we never call ctrl.done(). On FAILURE
-   *      (self / already-a-contact) C# shows a NATIVE ALERT and does NOT navigate
-   *      or push anything back → the button stays latched in "loading" forever.
-   *      This is the known wedge (launch create parity, #185 L1). BE ask: a
-   *      failure push (e.g. onRequestFailed(msg)) so the shell can restore the
-   *      button + show inline copy.
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The page to add a contact (ContactNewPage.xaml.cs).
+     It sends ixian:checkAddress:<address>, ixian:request:<address>, ixian:viewcontact:<address> and ixian:quickscan. C#
+     sends setAddress (from the start or from a scan), onValidAddress(address) or onKnownAddress, and onRequestResult.
+     The length and the form of an address are tested here first, with the message below the field. After a request was
+     sent C# closes the page. */
   const {
-    createAddContact, setAddContactAddress, setAddContactKnown,   // #435(b)
+    createAddContact, setAddContactAddress, setAddContactKnown,   // for an address that is known already
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack, dismissTopOverlay,   // ★ L3 (#706): the iOS back signal + the one-level chain
+    attachEdgeBack, dismissTopOverlay,   // Back from the edge on iOS
     applyPushedTheme,
     } = window.Spixi;
   const strings = window.SL || {};
 
-  /* —— bridge transport ———————————————————————————————————————————————————— */
-  const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'
-  installExecuteUiCommand();                     // defines window.executeUiCommand for C#
+  const bridge = createNativeBridge();          // sends by location.href = 'ixian:…'
+  installExecuteUiCommand();                     // defines window.executeUiCommand, which C# calls
 
   const root = document.getElementById('add-root');
 
-  // Latest live-validation ctrl — checkAddress is async + debounced (the component
-  // may issue several before a reply). C# answers ONLY on success via onValidAddress()
-  // (silent on failure), so we keep the most recent ctrl and resolve it there; the
-  // component's own stale-reply guard (input value unchanged, not in-flight) decides
-  // whether the ✓ actually shows.
+  // The last question for an address. The component can ask several times before an answer comes, and C# only answers
+  // for a good one; the component tests if the field still has the same text.
   let pendingValidCtrl = null;
-  let pendingValidFor = '';   // ★ CO4: the address that ctrl asked about
-  let sendCtrl = null, sendGuard = null;   // ★ CO3: the Send ctrl + its old-exe belt timer
-  let againCtrl = null;   // the "Add again" ctrl while it is the send ctrl: its "" answer is a quiet un-latch
-  /* The known row's photo: this page holds no roster, so C# hands the contact row's own data URI (the setAvatarFor
-     grammar) to onKnownAddress as a 5th argument; each answer replaces it, and the card takes it only for that address. */
+  let pendingValidFor = '';   // the address of that question
+  let sendCtrl = null, sendGuard = null;   // the button "Send" that waits, and its time limit
+  let againCtrl = null;   // the same button for "Add again": an empty answer frees it without a text
+  /* The photo for the card of a known contact: this page has no contacts, so C# sends it along. ⚠ Only a base64 picture
+     of these four kinds is taken, and only for that address. */
   const AVATAR_URI_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/]+=*$/;
   let knownPhoto = null;
 
@@ -161,76 +94,52 @@
     avatarFor: (addr) => (knownPhoto && knownPhoto.address === addr ? knownPhoto.src : null),
     onBack: () => bridge.send('ixian:back'),
 
-    // live validity — ixian:checkAddress:<addr>. Success → onValidAddress() → ✓.
+    // is this a good address? onValidAddress shows the tick
     onCheckAddress: (addr, ctrl) => { pendingValidCtrl = ctrl; pendingValidFor = addr; bridge.send('ixian:checkAddress:' + addr); },
 
-    // send request — ixian:request:<addr>. Success = C# pops this page (WebView torn
-    // down → the guard timer below never fires). A C# rejection (self / already a
-    // contact) shows a native alert with NO push back, which would otherwise leave
-    // Send latched in loading forever (the wedge). So arm a grace-period fallback
-    // that restores the button with soft copy. (A proper onRequestFailed(msg) push
-    // is the clean BE fix — be-cutover.)
+    // Send the request. After a success C# closes the page; else onRequestResult says why not. The time limit frees the
+    // button when an app sends no answer.
     onSendRequest: (addr, ctrl) => {
-      sendCtrl = ctrl;   // ★ CO3: resolved by onRequestResult; the timer below is the old-exe belt
+      sendCtrl = ctrl;   // answered by onRequestResult
       bridge.send('ixian:request:' + addr);
-      // N55 → #376 loop B-2 (MAJOR): NO optimistic toast on THIS surface. C#
-      // returns WITHOUT sending on three paths (malformed / own address /
-      // already a contact — ContactNewPage alerts and does NOT pop), and
-      // checkAddress validates format only, so a green "sent" toast fired
-      // exactly when it was false and stayed on screen beside the alert. On
-      // the SUCCESS path C# pops this page — the pop itself is the feedback.
-      // Post-pop landing feedback = a logged Damir dial (C# push or a storage
-      // handshake; neither built).
+      // ⚠ No message "sent" here: C# can refuse the request, and when it was sent the page closes, which is the answer.
       sendGuard = setTimeout(() => {
         sendGuard = null;
-        if (sendCtrl !== ctrl) return;     // already answered by onRequestResult
+        if (sendCtrl !== ctrl) return;     // answered already
         sendCtrl = null;
         try { ctrl.fail(strings.requestMaybeFailed
           || 'If nothing happened, that address may already be a contact or invalid.'); } catch (_) {}
       }, 6000);
     },
 
-    // scan → native ScanPage (ixian:quickscan); the result returns via setAddress.
+    // C#'s scan; the answer is setAddress
     onScan: () => bridge.send('ixian:quickscan'),
 
-    // #435(b): "View contact" — C# replaces this form with the contact's own page.
+    // "View contact": C# opens that page in the place of this one
     onViewContact: (addr) => bridge.send('ixian:viewcontact:' + addr),
 
-    // "Add again" (shown only when C# offered it): the SAME request verb for the address C# gave. No 6 s guard: the exe that
-    // offers the button answers every outcome (the pop on a sent request, onRequestResult otherwise; "" = the user said no).
+    // "Add again", only when C# offers it: the same request, for the address that C# gave. No time limit: such an app
+    // always answers, "" = the user said no.
     onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); },
 
-    // onOpened never fires here (success navigates away before ctrl.done()); kept
-    // for the standalone/demo path where a request resolves in-page.
+    // no onOpened: the page is gone after a success
   });
-  root.replaceChildren(addEl);   // replaces the boot spinner on first render
+  root.replaceChildren(addEl);   // takes the place of the turning ring
 
-  /* —————————————————————————————————————————————————————————————————————————
-   * C#→JS handlers — page globals (executeUiCommand resolves bare fnRefs).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The functions that C# calls by name; bridge.exposeAll makes each one a global of the page. */
   const handlers = {
-    /* ★ N71 (#421): the live re-theme push. C# used to RELOAD every page on an OS
-     * theme flip, which threw the user back to Chats (N78) and discarded unsaved
-     * input; it pushes now, so this shell must be able to receive one. Shared body
-     * (theme-runtime.js) — never re-derive 'auto' from matchMedia here, the
-     * WebView's prefers-color-scheme can disagree with the app theme. */
+    /* C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change. */
     setTheme(name) { applyPushedTheme(name); },
-    // Q4-③ (#270): call-ui wiring GONE — calls present on the native CallPage.
-    // constructor preset (ContactNewPage(wal_id)) + QR-scan result → prefill +
-    // re-run live validation (setAddContactAddress no-ops during an in-flight send).
+    // the address from the start or from a scan: into the field, and tested; not while a request is on its way
     setAddress(address) { setAddContactAddress(addEl, address || ''); },
-    // checkAddress success — reveal the ✓ affordance via the pending ctrl, then
-    // NULL it so a second (stale) onValidAddress can't re-resolve a consumed ctrl.
-    // ★ CO4 (Session AD): C# echoes the address it validated — resolve ONLY when it is
-    // the one this ctrl asked about (an old exe sends none → resolve as before).
+    // a good address: show the tick, once, and only when it is the one that was asked about (an older app does not say
+    // which)
     onValidAddress(checked) {
       if (!pendingValidCtrl) return;
       if (checked != null && String(checked) !== '' && String(checked) !== pendingValidFor) return;
       pendingValidCtrl.done(); pendingValidCtrl = null;
     },
-    /* ★ CO3 (Session AD): ContactNewPage answers every refusal with the verdict now
-       (`onRequestResult("0", msg)`, the in-shell host's push), so the Send button
-       un-latches on the real reason. The 6 s timer below is the old-exe belt only. */
+    /* The end of a request: "1" = sent, else the reason as a text. It frees the button. */
     onRequestResult(ok, message) {
       if (sendGuard) { clearTimeout(sendGuard); sendGuard = null; }
       if (!sendCtrl) return;
@@ -242,35 +151,25 @@
           || (strings.requestMaybeFailed || 'If nothing happened, that address may already be a contact or invalid.'));
       } catch (_) {}
     },
-    /* #435(b): checkAddress now answers WHICH outcome an address has. 'contact' and
-       'self' are not failures, so they never resolve pendingValidCtrl (which would
-       show the ✓) — they are consumed and dropped, and the panel is the answer.
-       An old exe never sends this and the screen behaves exactly as before. */
+    /* The address is known already: a contact, or my own. That is no failure and no tick: the card shows it. */
     onKnownAddress(kind, address, nick, checked, photo, offer) {
-      // `checked` = the address C# was asked about. Only consume the pending ✓ ctrl when
-      // the answer is about what the field still holds (audit MINOR-5) — otherwise a
-      // stale answer for an earlier address would swallow the tick for the current one.
-      // Only consume the pending ✓ ctrl when the answer was actually APPLIED — a stale
-      // answer for an earlier address must not swallow the tick for the current one.
-      // `photo` (optional; an older exe sends four arguments → the initials).
+      // `checked` is the address of the question: only an answer that the card has taken ends the question for the
+      // tick. `photo` can be missing (an older app): then the letters of the name.
       const src = typeof photo === 'string' && AVATAR_URI_RE.test(photo) ? photo : null;
       knownPhoto = src && kind === 'contact' ? { address: String(address || ''), src } : null;
-      // `offer` (optional 6th argument): "addagain" = the card shows "Add again"; an older exe sends none.
+      // `offer` "addagain" = the card shows "Add again"; missing in an older app
       if (setAddContactKnown(addEl, kind, address, nick, checked, offer)) pendingValidCtrl = null;
     },
   };
 
-  /* ★ L3 (#706): the iOS back signal. One level per gesture — a sheet on the shared
-     stack closes first (the level this shell never had before, docs/swipe-back-spec.md
-     §3.2), otherwise the same verb the topbar arrow sends. Desktop never attaches. */
+  /* Back from the edge on iOS: first an open sheet, then the page. */
   attachEdgeBack({ onBack: () => {
     if (dismissTopOverlay()) return;
     bridge.send('ixian:back');
   } });
   bridge.exposeAll(handlers);
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177 load-timing
-   *    invariant): firing during parse races C#'s preset setAddress push. ——————— */
+  /* ixian:onload goes out after the load event, because C# begins to send at once. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

@@ -2,30 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Backup</title>
 <style>
-  /* Paint the screen surface IMMEDIATELY (mirrors --surface-screen light/dark)
-     so the page doesn't flash white while tokens.css + the bundle load. */
+  /* Paint the ground of the screen before tokens.css and the bundle load. The values are those of --surface-screen. */
   html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
 </style>
@@ -694,7 +688,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 [data-overlay-root]:focus { outline: none; }
 [data-cover]:focus { outline: none; }
 
-</style><!-- c-modal (password confirm) -->
+</style><!-- for a question -->
 <style data-src="../styles/components/settings-shell.css">
 /* c-settings: the Account page and the "Delete data" page (docs/settings-shell-spec.md): the head with the
    avatar and the name, the icon discs, the group cards, the theme tiles. The subscreens (settings-screens.js)
@@ -1525,7 +1519,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 /* A switch that is off has a clear edge. */
 .c-settings__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 
-</style><!-- ★ #1080 F2 (#46 r1): the .c-account dials live here — without it the body class reached nothing -->
+</style><!-- the looks of Account (.c-account) -->
 <style data-src="../styles/components/settings-backup.css">
 /* c-settings-backup: the backup page (docs/backup-ux-spec.md). */
 
@@ -1845,7 +1839,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 @keyframes ilLid { 0%, 25% { opacity: 0; } 40%, 62% { opacity: 1; } 78%, 100% { opacity: 0; } }
 /* ART PACK: end */
 
-</style><!-- ★ S11 B (#1262): the inline illustration set's one-entrance motion (the art renders static without it) -->
+</style><!-- the movement of the drawing; without it it stands still -->
 <style data-src="../styles/components/avatar.css">
 /* c-avatar: a photo, or a gradient with the initials. avatar.js writes the index of the colour (data-hue 0 to
    11), and one pair of colours serves both themes. White initials read only about 2.3 to 3.3:1 on these pairs;
@@ -2011,12 +2005,9 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 }
 .c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
 
-</style><!-- caller avatar in the incoming-call overlay -->
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
+</style><!-- photos in a sheet -->
 <style>
-  /* Production shell: fill the WebView. settings_backup.html is loaded by the C#
-     BackupPage (PUSHED). The c-settings-backup panel provides its own topbar
-     (variant 'view') with a back button — no separate chrome. */
+  /* The page fills the WebView. BackupPage loads it; the component has its own top bar with Back. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #backup-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -2024,69 +2015,38 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 </style>
 <style data-device>html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important}html:not([data-device-bg="own"]),html:not([data-device-bg="own"]) body{background:var(--surface-screen)!important}.demo-toolbar,.demo-caption,.statusbar{display:none!important}.demo-frames{display:block!important;margin:0!important;gap:0!important;flex-wrap:nowrap!important}.demo-phone{width:100vw!important;height:100vh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style>
 </head>
-<body class="c-account"><!-- ★ #1080 F2: this shell IS Account — the Account disc + row dials (settings-shell.css) reach every sublevel and sheet -->
+<body class="c-account"><!-- this page belongs to Account: its looks (settings-shell.css) -->
   <div id="backup-root"><div class="c-page-boot"><div class="c-page-boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. Before this, production resolved
-     'en-us' in EVERY locale. ?lang= still overrides (demos/tests); in a plain-browser
-     preview the marker stays un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="spixi.bundle.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production Backup shell — the redesigned backup screen wired to the REAL C#
-   * MAUI bridge (native.js in the bundle). Loaded by BackupPage, reached from the
-   * Account hub's Backup row (ixian:backup → C# PushAsync(BackupPage)).
-   * ZERO C# change, frozen bridge (bridge-audit-B §2).
-   *
-   * Contract (BackupPage.xaml.cs):
-   *   JS→C#: ixian:onload · ixian:back · ixian:backupAccount · ixian:backupWallet
-   *          (ixian:error exists for a native invalid-password alert — the redesign
-   *          renders errors INLINE instead, so it is deliberately unused).
-   *   C#→JS: NONE (pure command sink; results = OS share sheet, no callback).
-   *
-   * IMPORTANT bridge realities (documented, BE asks carried):
-   *   1. ixian:backupAccount carries NO password — C# encrypts with the STORED
-   *      `walletpass` preference (bridge-audit-B §2 Unusual). The password-confirm
-   *      modal was REMOVED (DECISIONS #199 / be-cutover S12): the entered value was
-   *      never transmitted, a wrong entry was uncatchable JS-side, and the wallet-
-   *      only export never prompted — so it was theater + inconsistent. Backup now
-   *      fires DIRECTLY (consistent with the Advanced wallet export). Real password-
-   *      protected backup = BE ask S12 (send + validate a password arg).
-   *   2. ★ S2 (Session AD): the answer is `setLastBackup(<unix seconds>)`, pushed after each
-   *      end of a backup: a newer date = a backup was made, the same date = cancelled or failed.
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The page to make a backup (BackupPage.xaml.cs). It sends ixian:backupAccount and ixian:backupWallet; C# writes the
+     file and opens the share window. The answer is setLastBackup(seconds), after each end: a newer date = a backup was
+     made, the same date = it was cancelled or failed. */
   const {
     createSettingsBackup, setBackupScreenStatus,
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack, dismissTopOverlay,   // ★ L3 (#706): the iOS back signal + the one-level chain
+    attachEdgeBack, dismissTopOverlay,   // Back from the edge on iOS
     applyPushedTheme,
   } = window.Spixi;
   const strings = window.SL || {};
 
-  /* —— bridge transport ———————————————————————————————————————————————————— */
-  const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'
-  installExecuteUiCommand();                     // defines window.executeUiCommand for C# (no pushes today)
+  const bridge = createNativeBridge();          // sends by location.href = 'ixian:…'
+  installExecuteUiCommand();                     // defines window.executeUiCommand, which C# calls
 
-  /* ★ N71 (#421): the live re-theme push. C# used to RELOAD every page on an OS
-   * theme flip — which threw the user back to Chats (N78) and discarded unsaved
-   * input — and it PUSHES now, so this shell must be able to receive one. This
-   * shell exposes no handler map, so the global is defined directly; it MUST
-   * exist either way, because C# emits `executeUiCommand(setTheme, …)` with
-   * setTheme as a bare identifier, and an undefined one throws a ReferenceError
-   * while the arguments are evaluated — before the dispatcher's own try/catch can
-   * run (the #258 addAppRequest lesson). Shared body: theme-runtime.js. */
+  /* C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change. ⚠ This function must exist: C# calls it
+     by its bare name, and a missing one fails before the dispatcher can catch it. */
   window.setTheme = function (name) { applyPushedTheme(name); };
-  /* ★ S2 (Session AD): the C#-owned last-backup stamp — a bare global for the same
-     reason as setTheme above (this shell exposes no handler map). BackupPage pushes it
-     after each end of a backup; a newer date is the answer to the tapped button. */
+  /* The date of the last backup; a newer one is also the answer to the button. It must exist for the same reason as
+     setTheme. */
   window.setLastBackup = function (ts) {
     const t = Number(ts) || 0;
     if (t === backupLastSecs) return;
@@ -2094,14 +2054,9 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
     setBackupScreenStatus(screen, backupStatus());
   };
 
-  // Q4-③ (#270): the Batch-A call-ui wiring is GONE — calls present on the ONE
-  // native CallPage surface; no shell receives call pushes anymore.
-
   const root = document.getElementById('backup-root');
 
-  /* ★ S2 (Session AD): the status is a C# PUSH — `setLastBackup(<unix seconds>)`,
-   * sent by BackupPage after each backup (the stamp is recorded when the file is handed
-   * to the OS sheet). The iOS-19 localStorage stamp this shell used to write is gone. */
+  /* the date of the last backup, in seconds; C# stores it when a file was handed over */
   let backupLastSecs = 0;
   function backupStatus() {
     const t = Number(backupLastSecs) || 0;
@@ -2111,23 +2066,19 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
     return {};
   }
   const screen = createSettingsBackup({
-    status: backupStatus(),                      // ★ S2: from the push
-    illustration: 'backup',                     // ★ S11 A2 (#1263, R2-m5): the inline art's NAME (illustrations.js) — the PNG is deleted
+    status: backupStatus(),
+    illustration: 'backup',                     // a drawing, by its name in illustrations.js
     host: document.body,
     strings,
-    onBack: () => bridge.send('ixian:back'),     // BackupPage.popPageAsync()
-    // C# zips + encrypts (stored walletpass, no password arg) + saves or shares; it answers with setLastBackup
+    onBack: () => bridge.send('ixian:back'),     // closes the page
+    // the whole account in one encrypted file
     onBackup: () => bridge.send('ixian:backupAccount'),
-    // raw wallet.ixi, the same answer
+    // only the file of the wallet
     onExportWallet: () => bridge.send('ixian:backupWallet'),
   });
   root.replaceChildren(screen);
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177 load-timing
-   *    invariant): firing during parse races C#'s first push. ————————————————— */
-  /* ★ L3 (#706): the iOS back signal. One level per gesture — a sheet on the shared
-     stack closes first (the level this shell never had before, docs/swipe-back-spec.md
-     §3.2), otherwise the same verb the topbar arrow sends. Desktop never attaches. */
+  /* Back from the edge on iOS: first an open sheet, then the page. ixian:onload goes out after the load event. */
   attachEdgeBack({ onBack: () => {
     if (dismissTopOverlay()) return;
     bridge.send('ixian:back');

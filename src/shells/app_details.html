@@ -2,30 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). -->
+<!-- Resolve the theme before any style or paint: the value of C# when it is there, else the stored choice, else the
+     system. Otherwise a dark screen flashes light first. -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
-     :root[data-desktop]); set BEFORE first paint, constant across window resize
-     (TG/Discord behavior). iPad (Macintosh UA + touch) counts as mobile. -->
+<!-- The desktop flag (compact type and density, tokens.css), set before the first paint; a window resize does not
+     change it. An iPad reports a Macintosh user agent with touch: it counts as mobile. -->
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
-<!-- ★ #1028 (walk R.6): the platform CONVENTION flag (#922 carrier) in every shell — base.css draws the Mac title-bar hairline from it -->
+<!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
 <script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
-<!-- ★ AND-7 (#396/#401) FULL BLEED: the Android top system-bar inset, in CSS px, set
-     BEFORE first paint. MainActivity no longer pads the root view down by the status
-     bar, so this page reaches y=0 and its own chrome pads itself from --safe-top
-     (base.css). Android's env(safe-area-inset-top) cannot carry this — it reports the
-     display CUTOUT only. Off Android the carrier resolves to the seeded "0"
-     (SpixiLocalization), so --safe-top collapses to env() exactly as before; an
-     UNRESOLVED marker also fails the numeric test and leaves the variable unset.
-     The value is validated as a plain number before it reaches a style property. -->
+<!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
+     and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
+     On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
+     property, also a marker that was not replaced. -->
 <script>(function(){function a(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-top',v+'px');}a('*SL{AndroidInsetTop}');window.setInsetTop=a;function b(v){if(/^\d{1,3}(\.\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;function c(l,r){var n=/^\d{1,3}(\.\d{1,2})?$/,d=document.documentElement.style;if(n.test(String(l)))d.setProperty('--android-inset-left',l+'px');if(n.test(String(r)))d.setProperty('--android-inset-right',r+'px');}c('*SL{AndroidInsetLeft}','*SL{AndroidInsetRight}');window.setInsetSides=c;})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — App</title>
 <style>
-  /* Paint the screen surface IMMEDIATELY (mirrors --surface-screen light/dark)
-     so the page doesn't flash white while tokens.css + the bundle load. */
+  /* Paint the ground of the screen before tokens.css and the bundle load. The values are those of --surface-screen. */
   html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
 </style>
@@ -35,20 +29,17 @@
 <link rel="stylesheet" href="../styles/components/button.css">
 <link rel="stylesheet" href="../styles/components/topbar.css">
 <link rel="stylesheet" href="../styles/components/avatar.css">
-<link rel="stylesheet" href="../styles/components/chip.css"><!-- capability chips -->
-<link rel="stylesheet" href="../styles/components/badge.css"><!-- verified badge (unused today — always false) -->
-<link rel="stylesheet" href="../styles/components/overlay.css"><!-- c-modal (install confirm / uninstall / removed) -->
-<link rel="stylesheet" href="../styles/components/toast.css"><!-- copy-URL toast -->
+<link rel="stylesheet" href="../styles/components/chip.css"><!-- what the app may do -->
+<link rel="stylesheet" href="../styles/components/badge.css"><!-- the mark for a verified app; C# never sends one today -->
+<link rel="stylesheet" href="../styles/components/overlay.css"><!-- the questions before an install and a removal -->
+<link rel="stylesheet" href="../styles/components/toast.css"><!-- the message after a copy -->
 <link rel="stylesheet" href="../styles/components/apps-icon.css">
 <link rel="stylesheet" href="../styles/components/apps-details.css">
-<link rel="stylesheet" href="../styles/components/illo.css"><!-- ★ S19 F5: the app moment's art motion -->
-<link rel="stylesheet" href="../styles/components/moment-sheet.css"><!-- ★ S19 F5 (MO-APP at Install): the app moment before Install / the first Open -->
-<!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
+<link rel="stylesheet" href="../styles/components/illo.css"><!-- the movement of the drawing in the explanation sheet -->
+<link rel="stylesheet" href="../styles/components/moment-sheet.css"><!-- the explanation sheet before an install or the first start -->
 <style>
-  /* Production shell: fill the WebView. app_details.html is loaded by the C#
-     AppDetailsPage (PUSHED). A back-only topbar sits above a scrolling details
-     region; the app name lives in the details hero right below (no vertical
-     repeat, per Damir). The sticky Install bar sticks to the scroll region. */
+  /* The page fills the WebView. AppDetailsPage loads it: a top bar with Back only, because the name stands at the top
+     of the details, and below it the details, which scroll. The bar with Install stays at the bottom. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   #topbar-slot { flex: none; }
@@ -62,110 +53,66 @@
 
 <script src="../components/icons.iife.js"></script>
 <script src="../demo/strings.iife.js"></script>
-<!-- A4: the SL carrier below is C#-substituted with the ACTIVE locale on every page
-     load (SpixiLocalization.localizeHtml — every lang file carries the key), so the
-     dictionary follows the Settings language pick. Before this, production resolved
-     'en-us' in EVERY locale. ?lang= still overrides (demos/tests); in a plain-browser
-     preview the marker stays un-substituted → SpixiStrings.get() falls back to en-us. -->
+<!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
+     a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
-<script>/* M13 (2026-09-08): the STATIC a11y labels below the boot line. They are in the markup so a screen reader has them on the FIRST paint, which is exactly why they could not be written as getStrings() calls — and so they were English in every locale. One walk over [data-sl-aria] relabels them from the dictionary as soon as the DOM exists; the English in the attribute stays as the fallback for a key the dictionary lacks. */
+<script>/* The labels for a screen reader that stand in the markup are English until this script replaces them from the dictionary, as soon as the elements exist. The English word stays when the dictionary has no such key. */
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="../demo/spixi.iife.js"></script>
-<script>/* ★ L15b (Session Z): the flag font — a device that cannot paint a flag emoji (Windows) gets the flags-only Twemoji face for the regional-indicator block, injected at runtime so the 78 KB is never inlined and never fetched on a phone; flags.js holds the mechanism. Unguarded on purpose: a missing export must fail loudly at boot, not fall silent. ★ #917: the deferred form — no flag on this shell's first screen; a phone probes after load + one frame, desktop stays synchronous (flags.js). */window.Spixi.installFlagFontLater();</script>
+<script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
 <script>
-  /* —————————————————————————————————————————————————————————————————————————
-   * Production App-details / installer shell — the redesigned AppDetailsPage,
-   * wired to the REAL C# MAUI bridge (native.js in the bundle). Reached by
-   * tapping a mini-app (HomePage apps tab / AppsPage → ixian:appDetails|details
-   * → C# pushes AppDetailsPage, which loads this file), or by the add-app flow
-   * navigating here in "installing" mode. ZERO C# change, frozen bridge.
-   *
-   * Contract (verified bridge-audit-B §10, AppDetailsPage.xaml.cs):
-   *   C#→JS: init(name, icon, publisher, description, version, url, humanSize,
-   *            capabilities, appId, hasSingleUser("True"/"False"), hasMultiUser,
-   *            installed ("false" while installing, else bool-string — MIXED
-   *            casing), verified (always "False"), <hardcoded "True">)  [14 args]
-   *          · showInstalling · showInstallSuccess · showInstallFailed
-   *          · showAppRemoved
-   *   JS→C#: ixian:onload · ixian:back · ixian:install · ixian:uninstall
-   *          · ixian:details (reload — NOT wired; no component reload hook)
-   *          · ixian:startApp:<appId>      (single-user launch)
-   *          · ixian:startAppMulti:<appId> (multi-user launch → contact picker)
-   *
-   * DESIGN NOTES / deviations (flagged in the handoff):
-   *   - Icon path won't resolve inside the self-contained shell (repo-wide flag)
-   *     → app.icon left null → c-app-icon renders its deterministic gradient
-   *     tile (same hue as the list). Raw path stored for a future image slot.
-   *   - `verified` is hardcoded "False" in C# → asBool() → false → NO bogus
-   *     verified badge shown. (BE ask: a real signed-app flag — logged.)
-   *   - `installed` mixes casing ("false" while installing vs Bool.ToString());
-   *     asBool() treats "true"/"True" as true, everything else false.
-   *   - Install = inline button morph (loading → success check → re-render as
-   *     installed), driven by C#'s showInstalling/Success/Failed pushes resolving
-   *     the component's install ctrl. We do NOT also open the modal variants
-   *     (showAppInstalling/Installed) — that would double-signal the inline morph.
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The page of a mini app (AppDetailsPage.xaml.cs), for an installed one and for one that is about to be installed.
+     C# sends init(name, picture, maker, description, version, address, size, abilities, id, for one person, for
+     several, installed, verified), then showInstalling, showInstallSuccess or showInstallFailed, and showAppRemoved.
+     "True" and "true" both mean yes, everything else no.
+     The page sends ixian:install, ixian:uninstall, ixian:startApp:<id> and ixian:startAppMulti:<id>. The button for the
+     install shows its course itself, so no second sheet opens for it. */
   const {
-    // ALIAS the modal import — a bare `showAppRemoved` const would SHADOW the
-    // same-named bridge handler in identifier resolution (declarative record wins
-    // over the global object), so C#'s executeUiCommand(showAppRemoved) would call
-    // the modal fn and skip the handler's re-render (audit MAJOR, Batch 4).
+    // ⚠ Keep the other name: in a classic script a `const showAppRemoved` would hide the function of that name below,
+    // and C# would reach this one.
     createAppDetails, showAppRemoved: showAppRemovedModal,
     createTopbar,
     createNativeBridge, installExecuteUiCommand,
-    attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
-    dismissTopOverlay,                   // ★ L3 (Session F): hardware back closes an open confirm first
+    attachEdgeBack,   // Back from the edge on iOS
+    dismissTopOverlay,                   // Back closes an open question first
     applyPushedTheme,
-    copyText,                            // ★ #993: the shared copy with the file:// fallback
-    createMomentClient, momentBeforeAction,   // ★ S19 F5: the app moment before Install / the first Open
+    copyText,                            // copies text, through C# first
+    createMomentClient, momentBeforeAction,   // the explanation sheet
     } = window.Spixi;
   const strings = window.SL || {};
 
-  /* —— bridge transport ———————————————————————————————————————————————————— */
-  const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'
-  installExecuteUiCommand();                     // defines window.executeUiCommand for C#
-  /* ★ S19 F5 (MO-APP at Install, P28 · flag SpixiFlags.S17Moments, cap `moments`): the app moment on THIS page — BEFORE
-     `ixian:install` and before the Open pill of an app that was never opened. The SAME moment as the Apps tab (id `app`,
-     arg = this page's app id; C# accepts it from AppDetailsPage for this app only and marks it seen by that id, so the
-     Apps tab does not ask again). No cap / no state / no answer within ASK_WAIT_MS = the action goes on (today). */
+  const bridge = createNativeBridge();          // sends by location.href = 'ixian:…'
+  installExecuteUiCommand();                     // defines window.executeUiCommand, which C# calls
+  /* The explanation sheet before the install, and before the first start of an app that was never started: the same one
+     as in Apps, so C# counts it once (cap `moments`). Without an answer the action goes on. */
   const moments = createMomentClient({ bridge });
 
   const asBool = (v) => v === 'True' || v === 'true' || v === true;
-  // Thread the icon path like the apps tab (home.html resolveIcon): normalize the
-  // Windows separator; c-app-icon's onerror falls back to the gradient. Shows the
-  // gradient until X1 (C# data-URI push) lands, then the real image — parity with
-  // the tab (Damir F5 2026-07-08: details showed initials, tab showed the same).
+  // Backslashes of Windows become slashes; without a picture that loads there is a tile with a letter.
   const resolveIcon = (pth) => { const t = (pth || '').replace(/\\/g, '/'); return t || null; };
 
   const topbarSlot = document.getElementById('topbar-slot');
   const scroll = document.getElementById('app-scroll');
 
-  // populated by init(); until then the page is intentionally blank (C# queues
-  // init until ixian:onload, then pushes it as the very first frame).
+  // set by init(); until then nothing is drawn
   let app = null;
-  // the live install ctrl (component's { done, fail }) — resolved by C#'s
-  // showInstallSuccess / showInstallFailed pushes.
+  // the button that waits for showInstallSuccess or showInstallFailed
   let pendingInstallCtrl = null;
 
-  /** Choose the launch verb from the app's user-mode flags. Single-user apps →
-   *  ixian:startApp; multi-user-only apps → ixian:startAppMulti (C# then opens a
-   *  contact picker + sends the chat app-invite). An app declaring BOTH launches
-   *  SOLO from the Open pill — A9 (#302) adds a second, explicitly labelled
-   *  "Invite a contact" pill beside it rather than overloading Open or reviving
-   *  legacy's per-tap choice modal. One pill → one verb, still. */
+  /** Starts the app: for one person ixian:startApp, for several only ixian:startAppMulti, where C# lets the user pick
+      the contacts. An app that can do both starts alone; "Invite a contact" is a button of its own. */
   function launch(a) {
     if (!a || a.id == null || a.id === '') return;
     if (a.hasSingleUser || !a.hasMultiUser) bridge.send('ixian:startApp:' + a.id);
     else bridge.send('ixian:startAppMulti:' + a.id);
   }
-  /** A9 (#302): the explicit multi-user launch for a dual-capability app. */
+  /** "Invite a contact" for an app that can do both */
   function launchMulti(a) {
     if (!a || a.id == null || a.id === '') return;
     bridge.send('ixian:startAppMulti:' + a.id);
   }
-  /** ★ S19 F5: the app moment, then go(). Install = its own title ("Before you install {app}") and the Install label on the
-   *  fill button; the body is the app moment's (the trust line) with the app's capability rows. A quiet close = stop().
-   *  ★ #46 S19 M4: `otherwise` = what runs when NO sheet shows (Install: the component's install confirm). */
+  /** Shows the explanation sheet and then calls go(). For an install it has its own title and the button "Install".
+      Closed without a choice = stop(). `otherwise` runs when no sheet is shown. */
   function appMoment(a, { install = false, go, stop = null, otherwise = null, shown = null }) {
     if (!a || a.id == null || a.id === '') { if (otherwise) otherwise(); else if (stop) stop(); return; }
     const s = install
@@ -176,14 +123,14 @@
       : strings;
     momentBeforeAction(moments, {
       id: 'app', arg: String(a.id), host: document.body, strings: s,
-      // ★ S20 G (#1379): ctxFor runs the moment the yes lands, right before the sheet shows → `shown` ends the Install wait
+      // called just before the sheet shows: it ends the wait state of the button
       ctxFor: (caps) => { if (shown) { try { shown(); } catch (e) {} } return { app: a.name || '', caps }; },
       go, stop, otherwise,
     });
   }
 
   function buildTopbar() {
-    // back-only bar — the app name lives in the details hero right below (Damir).
+    // only Back: the name stands at the top of the details
     topbarSlot.replaceChildren(createTopbar({
       variant: 'view', title: '', backLabel: strings.back || 'Back',
       onBack: () => bridge.send('ixian:back'),
@@ -195,75 +142,57 @@
     scroll.replaceChildren(createAppDetails({
       app, strings, host: document.body,
 
-      // launch (Open pill on installed apps, or related tiles → their details)
-      // ★ S19 F5: the app moment first (asked only while this app was never opened; then straight on)
+      // the explanation sheet first, when this app was never started
       onLaunch: (a) => appMoment(a, { go: () => launch(a) }),
-      onLaunchMulti: (a) => appMoment(a, { go: () => launchMulti(a) }),   // A9 (#302): dual-capability apps only
-      onOpen: () => {},                          // no related-app data over this bridge → no-op
+      onLaunchMulti: (a) => appMoment(a, { go: () => launchMulti(a) }),   // only for an app that can do both
+      onOpen: () => {},                          // C# sends no other apps here
 
-      // ★ S19 F5 + #46 S19 M4: ONE question before ixian:install — the app moment, asked FIRST, REPLACES the install
-      // confirm when it shows (its Install = the install; Cancel / back / scrim = nothing); when it does not show (seen,
-      // refused, no cap, no answer within ASK_WAIT_MS) the component's install confirm runs as before
-      // ★ S20 G (#1379): the Install button morphs to loading while the ask is on its way (≤ ASK_WAIT_MS); `settle` ends it when
-      // the sheet shows (shown) and on a quiet close (stop — still no install, as before)
+      // One question before an install: the explanation sheet, or, when none is shown, the component's own. Install
+      // goes on, everything else leaves it. The button shows that it waits until then.
       beforeInstall: (a, { install, confirm, settle }) => appMoment(a, { install: true, go: install, stop: settle || null, otherwise: confirm, shown: settle || null }),
-      // install — fire the intent, stash the ctrl; C#'s showInstall* resolves it.
+      // tell C# and keep the button for its answer
       onInstall: (a, ctrl) => { pendingInstallCtrl = ctrl; bridge.send('ixian:install'); },
-      // after the success morph the component calls onInstalled → re-render as installed
+      // after the picture of success: draw it as installed
       onInstalled: () => { if (app) { app.installed = true; render(); } },
 
-      // uninstall — fire-and-forget INTENT after the component's confirm modal.
-      // C# runs MiniAppManager.remove then pushes showAppRemoved (page stays).
+      // after the question; C# removes the app and sends showAppRemoved
       onUninstall: () => bridge.send('ixian:uninstall'),
 
-      // copy the dev install URL — no bridge verb; best-effort Clipboard API
-      // (the component shows its own "Copied" toast regardless).
-      onCopyUrl: (url) => copyText(url),   // ★ #993: + the file:// fallback
+      // copies the address of the app; the component shows "Copied"
+      onCopyUrl: (url) => copyText(url),
     }));
     scroll.scrollTop = 0;
-    /* ★★ Session M — THE PRESENT SIGNAL (the #766 generalisation to the DATA pages).
-       This page held for a flat 120 ms so `init(...)` could land and this render could
-       run; it presents HERE now. The guard is the first line of this function — `render`
-       returns early while `app` is null, so the signal cannot fire on an empty page.
-       Latched inside bridge.painted: the install/uninstall re-renders cost nothing. */
+    /* Tells C# that the page can be shown, now that the details are there. Never for an empty page, because of the
+       first line of this function. bridge.painted sends it once. */
     bridge.painted();
   }
 
-  /* —————————————————————————————————————————————————————————————————————————
-   * C#→JS handlers — page globals (executeUiCommand resolves bare fnRefs).
-   * ————————————————————————————————————————————————————————————————————————— */
+  /* The functions that C# calls by name; bridge.exposeAll makes each one a global of the page. */
   const handlers = {
-    /* ★ N71 (#421): the live re-theme push. C# used to RELOAD every page on an OS
-     * theme flip, which threw the user back to Chats (N78) and discarded unsaved
-     * input; it pushes now, so this shell must be able to receive one. Shared body
-     * (theme-runtime.js) — never re-derive 'auto' from matchMedia here, the
-     * WebView's prefers-color-scheme can disagree with the app theme. */
+    /* C# sends the theme as 'light' or 'dark'; theme-runtime.js does the change. */
     setTheme(name) { applyPushedTheme(name); },
-    /* ★★ L3 (Session F) — THE BACK LEVEL THIS SHELL NEVER HAD.
-       createAppDetails opens two confirm modals (openModal), so hardware back could pop
-       the page out from under one. Same grammar as ContactDetails' cdBack (N50 #370) and
-       home's homeBack (#336). Self-heals a stale mirror by re-syncing, so back never wedges. */
+    /* Back of the phone: close an open question. When none is open, tell C# so again, and the next Back closes the
+       page. */
     appDetailsBack() {
       if (typeof dismissTopOverlay === 'function' && dismissTopOverlay()) return;
       syncAppDetailsOverlay();
     },
-    // Q4-③ (#270): call-ui wiring GONE — calls present on the native CallPage.
-    // init(...) — 14 positional args → the `app` model consumed by createAppDetails.
+    // see the order of the arguments above
     init(name, iconPath, publisher, description, version, url, humanSize,
          capabilities, appId, hasSingleUser, hasMultiUser, installed, verified /*, _hardcodedTrue */) {
       app = {
         id: appId || '',
         name: name || '',
-        icon: resolveIcon(iconPath), // parity with the apps tab; gradient until X1, then real image
-        _iconPath: iconPath || '',  // raw path kept for reference
+        icon: resolveIcon(iconPath), // a letter until it loads
+        _iconPath: iconPath || '',  // the path as it came
         publisher: publisher || '',
         description: description || '',
         version: version || '',
-        size: humanSize || '',      // component reads app.size (metaRow "Size")
+        size: humanSize || '',      // the row "Size"
         url: url || '',
-        capabilities: capabilities || '',   // string; normalizeCaps() splits on comma
+        capabilities: capabilities || '',   // a text with commas
         installed: asBool(installed),
-        verified: asBool(verified),          // always false today → no badge
+        verified: asBool(verified),          // false today
         hasSingleUser: asBool(hasSingleUser),
         hasMultiUser: asBool(hasMultiUser),
       };
@@ -271,28 +200,25 @@
       render();
     },
 
-    // install lifecycle — resolve the component's inline install morph.
-    // showInstalling: button is already in the loading morph (onInstall set it) —
-    // no extra modal, so this is a no-op ack.
+    // The course of an install. The button shows already that it runs, so showInstalling has nothing to do.
     showInstalling() {},
     showInstallSuccess() {
       if (pendingInstallCtrl) { pendingInstallCtrl.done(); pendingInstallCtrl = null; }
-      else if (app) { app.installed = true; render(); }   // resolved without a live ctrl
+      else if (app) { app.installed = true; render(); }   // no button waits
     },
     showInstallFailed() {
-      // component's fail() restores the button + opens the "Install failed" modal
+      // fail() frees the button and opens "Install failed"
       if (pendingInstallCtrl) { pendingInstallCtrl.fail(); pendingInstallCtrl = null; }
     },
 
-    // uninstall done — C# pushes this on success. Show the "removed" modal and
-    // re-render the page as not-installed (Install CTA returns).
+    // removed: say so, and show the page with Install again
     showAppRemoved() {
       showAppRemovedModal({ host: document.body, strings });
       if (app) { app.installed = false; render(); }
     },
 
-    /* ★ S19 F5 (🟡 P28 · flag S17Moments): the capability list (AppDetailsPage pushes "moments" after init), the moment
-       state (only THIS app's id can be in `apps`; no other id, no language) and C#'s answer to ixian:moment:app:<id> */
+    /* what this app can do, the state of the explanation sheets (for this app only), and the answer to
+       ixian:moment:app:<id> */
     setCaps(list) {
       String(list || '').split(',').forEach((c) => { c = c.trim(); if (c) bridge.capabilities[c] = true; });
     },
@@ -306,17 +232,15 @@
     },
   };
 
-  /* ★ L3 (#706): the iOS back signal — a confirm on the stack closes first (the level
-     Session F gave hardware back), then the verb the topbar arrow sends. */
+  /* Back from the edge on iOS: first an open sheet, then the page. */
   attachEdgeBack({ onBack: () => {
     if (typeof dismissTopOverlay === 'function' && dismissTopOverlay()) return;
     bridge.send('ixian:back');
   } });
   bridge.exposeAll(handlers);
 
-  /* ★ L3 (Session F): mirror body[data-overlay-open] to C#. Deferred + coalesced (#337):
-     bridge.send is a raw location.href assignment with no queue, so a state push must
-     never share a navigation slot with a verb; state is read at FIRE time. */
+  /* C# hears when a question is open, so that Back closes it first. Sent once after the task, with the state of that
+     moment. */
   let adOverlaySyncT = 0;
   function syncAppDetailsOverlay() {
     if (adOverlaySyncT) return;
@@ -329,8 +253,7 @@
     new MutationObserver(syncAppDetailsOverlay).observe(document.body, { attributes: true, attributeFilter: ['data-overlay-open'] });
   } catch (e) {}
 
-  /* —— page ready — fire ixian:onload on the window LOAD event (#177 load-timing
-   *    invariant): firing during parse races C#'s first init push. ——————————— */
+  /* ixian:onload goes out after the load event, because C# begins to send at once. */
   function signalReady() { bridge.ready(); }
   if (document.readyState === 'complete') signalReady();
   else window.addEventListener('load', signalReady, { once: true });

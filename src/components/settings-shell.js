@@ -1,29 +1,10 @@
-/**
- * c-settings — Account hub + danger screen (docs/settings-shell-spec.md,
- * DECISIONS #146 build · #147 premium round).
- *
- * #147 (Damir, reference-driven): identity hero CENTERED + QR-FORWARD (P2P —
- * "add me" is THE account action: avatar/name, QR card immediately visible,
- * full address chip under it, no reveal step) · rows carry TINTED ICON DISCS
- * (--disc-* token pairs; error hue reserved for destructive) · hub groups sit
- * on CARD surfaces (--surface-card) · theme picker = VISUAL PREVIEW TILES
- * (fixed --preview-* paints; System splits diagonally) · danger screen split:
- * quiet "free up space" rows vs heavy account/wallet cards.
- *
- * Commit grammar (#146): PER-ROW, no Save button. nickname/avatar → immediate
- * ixian:save:<nick> (side-effect persists lang/lock — already committed
- * per-row); theme/language ride their legacy immediate commands
- * (ixian:appearance:<int> — automatic=0/light=1/dark=2, ThemeManager.cs:9 —
- * and ixian:language:<code>). Lock OFF is PENDING, not optimistic (C# LockPage
- * auth → setLockEnabled("False")).
- *
- * Sub-screens (chat appearance / privacy / notifications / security level)
- * live in settings-screens.js — the hub only navs to them, capability-gated.
- *
- * Async callbacks use the house (payload, ctrl) contract, one-shot (#138 m1).
- * Icon stand-ins (#146 gaps): language 'at' (world pending), lock
- * 'square-asterisk' (lock pending).
- */
+/** The Account page: the photo and the name, the rows of the settings, and the page "Delete data". The pages behind
+ * the rows are in settings-screens.js and settings-app.js; a row that needs a command of C# shows only with its
+ * capability.
+ * Each row saves by itself, there is no need for Save: a name or a photo → ixian:save:<nickname> · the theme →
+ * ixian:appearance:<0 system | 1 light | 2 dark> · the language → ixian:language:<code>. To switch the lock off
+ * takes the password: the switch waits until C# has asked for it.
+ * An async callback gets (payload, ctrl) with a one-shot ctrl. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad, spreadDiscs } from './disc.js';
@@ -32,15 +13,14 @@ import { createAvatar } from './avatar.js';
 import { createButton, setLoading } from './button.js';
 import { createTopbar } from './topbar.js';
 import { createBadge } from './badge.js';
-// ★ Batch E (d) (#557): createQrSvg + overlayId left with the inline QR reveal —
-// the hub renders no code of its own now; openAddressSheet owns the surface
+// The code and the address are drawn by openAddressSheet, not here.
 import { createModal, openModal } from './modal.js';
 import { setOverlayOpts, dismissOverlay } from './overlay.js';
 import { openAddressSheet } from './wallet-receive.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 import { onceCtrl } from './once-ctrl.js';
 
-export const THEME_OPTIONS = [           // legacy enum ThemeAppearance (ThemeManager.cs:9)
+export const THEME_OPTIONS = [           // the numbers of ThemeAppearance (ThemeManager.cs)
   { value: 0, key: 'themeSystem', label: 'System' },
   { value: 1, key: 'themeLight', label: 'Light' },
   { value: 2, key: 'themeDark', label: 'Dark' },
@@ -53,24 +33,23 @@ function settingsLabel(text) {
   return l;
 }
 
-/* tinted icon disc (#147) — data-hue rides the --disc-* token pairs */
+/* the coloured tile of a row */
 function settingsDisc(glyph, hue, grad) {
   const d = document.createElement('span');
   d.className = 'c-disc';
-  /* ★ S20H F-C (#1454): the hub's colours come from the row ORDER (spreadDiscs) or a pin; a `hue` is set only where it
-     means something — 'error' (Delete data: red, outside the spread). The dead per-row hue names were removed. */
+  /* The colours come from the order of the rows (spreadDiscs) or are set by hand; `hue` only where it means
+   * something, 'error' for Delete data. */
   if (hue) d.dataset.hue = hue;
-  d.dataset.glyph = glyph;   // ★ S20H F-C: the per-glyph optical fixes in settings-shell.css (wallet size, user-cancel centre)
+  d.dataset.glyph = glyph;   // small corrections for some glyphs (settings-shell.css)
   d.dataset.grad = String(grad || discGrad(glyph));
-  /* ★ #1352 (Damir 2026-10-12 12:24): a row may PIN its slot — spreadDiscs keeps it (and still counts it, so the other
-     rows keep their colours); About and Contributors take the colour of their own header */
+  /* A colour that is set by hand stays; spreadDiscs counts it and gives the others around it. */
   if (grad) d.dataset.gradPin = String(grad);
   d.append(icon(glyph, { size: 16 }));
   return d;
 }
 
-/* backup row/screen share one status vocabulary (backup-ux-spec §3.1/§4):
-   { last: string|null (pre-formatted date label), dirtyCount: number } */
+/* The state of the backup in words, for the row and for its page: { last: a finished date or null, dirtyCount:
+ * number }. */
 export function backupStatusParts(status = {}, strings = getStrings()) {
   const { last = null, dirtyCount = 0 } = status;
   if (!last) {
@@ -92,15 +71,11 @@ export function backupStatusParts(status = {}, strings = getStrings()) {
   };
 }
 
-/* ★ S9 L (#1246 L = A, #1143): the language note — every non-English language is a mix of
-   community (legacy .txt) and AI (shell dictionary) text, so EVERY language picker says so at
-   its top, in the CURRENT language, with a report link. Returns the `note` arg for
-   settingsOptionSheet, or undefined when the note must not show:
-   · the current language is English (en-us) or unknown/empty;
-   · `hidden` — the A4 fallback row: that UI is still English and its hint already says so.
-   `onReport(code)` is the host's verb (`ixian:reportTranslation:<code>`, C# builds the mailto);
-   without it the note keeps its text and drops the link. The code is the language the shell
-   already holds — never user text. */
+/* The note over a list of languages: the translations are partly made by machine, with a link to report a fault.
+ * Returns the `note` for settingsOptionSheet, or undefined for English, for no known language, and with `hidden` (a
+ * language whose pages are still English says that already).
+ * onReport(code) → ixian:reportTranslation:<code>; without it there is no link. The code is the one that the page
+ * holds, never text of a user. */
 export const ENGLISH_LANG = 'en-us';
 export function languageNote({ code, hidden = false, strings = getStrings(), onReport } = {}) {
   const c = String(code || '');
@@ -126,31 +101,25 @@ function buildOptsNote(note) {
     a.type = 'button';
     a.className = 'c-settings__opts-note-link';
     a.textContent = note.linkLabel;
-    let busy = false;                             // one verb per tap burst (a double tap = one mail draft)
+    let busy = false;                             // two quick taps = one mail
     a.addEventListener('click', () => {
       if (busy) return;
       busy = true;
       setTimeout(() => { busy = false; }, 800);
-      try { note.onLink(); } catch { /* host verb */ }
+      try { note.onLink(); } catch { /* a throw of the host stays in here */ }
     });
     box.append(a);
   }
   return box;
 }
 
-/* shared radio option sheet (language & friends) — sd-sheet grammar (#142):
-   commit-per-pick, latched; spinner in the fixed status slot (#145③).
-   EXPORTED: the launch welcome reuses it for its language pill (one picker
-   grammar app-wide — launch premium rework, Damir 2026-07-06). */
+/* A sheet with one choice out of a list, used for the language also in the first start. Each pick is committed at
+ * once, one at a time; a ring shows in the place of the check. */
 export function settingsOptionSheet({ title, hint, note, options, current, host, strings = getStrings(), commit, onPicked, inline = false }) {
   const wrap = document.createElement('div');
   wrap.className = 'c-settings__opts';
-  // #148⑥: long pickers (language) — in the SHEET the list scrolls inside a
-  // TALLER capped sheet (56vh/480px). #274: INLINE (pane detail screen) that
-  // sheet cap CLIPPED the list mid-column with an invisible-until-hover thumb
-  // (Damir F5: languages cut off) — inline, the pickerScreen body
-  // (.c-settings__body.u-scroll) owns the scrolling, so the list just flows.
-  // #965: a long picker gets a drawn scroll indicator and opens TALL on a phone.
+  // A long list scrolls inside a sheet of limited height, with an indicator that is always seen. `inline` in a page it
+  // does not scroll by itself: the page does.
   const longList = !inline && options.length > 6;
   if (longList) wrap.classList.add('c-settings__opts--scroll');
   wrap.setAttribute('role', 'radiogroup');
@@ -162,8 +131,7 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
     wrap.append(h);
   }
   let inFlight = false;
-  // #242 inline mode (pane detail screen): the list stays mounted after a pick,
-  // so the check has to MOVE — track the option nodes and repaint on commit.
+  // `inline` stays on screen after a pick, so the check has to move.
   const optEls = new Map();
   const paintChecks = () => {
     for (const [v, el] of optEls) el.setAttribute('aria-checked', String(v === current));
@@ -174,14 +142,9 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
     opt.className = 'c-settings__opt';
     opt.setAttribute('role', 'radio');
     opt.setAttribute('aria-checked', String(o.value === current));
-    /* #148⑥ leading flag slot. ★ L15 (2026-08-31): createFlag decides emoji vs asset —
-     * the emoji stays on every platform that can paint one (Damir: "they are perfect"),
-     * and Windows, which ships no colour flag glyph, gets the PNG the app has always
-     * carried. The SLOT is built whenever this option set uses flags at all, even when
-     * nothing is drawn: `.c-settings__opt` is a flex row with a gap, so a missing 28px
-     * slot took the gap with it and the fallback row's label sat 36px left of every
-     * other — and that is the row that is pre-selected and carries the hint.
-     * `o.flag === undefined` (the theme and security pickers) still gets no slot. */
+    /* The place for a flag. createFlag decides between the emoji and a picture, because Windows has no flags in its
+     * font. The place is there also when the flag is missing, else this one label would stand further left. A list
+     * without flags (`o.flag` undefined) has no such place. */
     if (o.flag !== undefined && o.flag !== null) {
       const fl = document.createElement('span');
       fl.className = 'c-settings__opt-flag';
@@ -190,9 +153,7 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
       if (flagEl) fl.append(flagEl);
       opt.append(fl);
     }
-    /* ★ S10 F7 (#1254): optional leading `o.avatar` (an Element the caller built) + a `o.sub` line under the label
-       (the Downloads From sheet, option C). Either one makes the row "rich" (taller, the selected row tinted); a
-       caller with neither gets the exact row it always had. */
+    /* `o.avatar` (an element) in front and `o.sub` (a second line) are optional; with one of them the row is higher. */
     const rich = o.avatar instanceof Element || (typeof o.sub === 'string' && o.sub !== '');
     if (rich) opt.classList.add('c-settings__opt--rich');
     if (o.avatar instanceof Element) {
@@ -215,7 +176,7 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
       text.className = 'c-settings__opt-text';
       const sub = document.createElement('span');
       sub.className = 'c-settings__opt-sub';
-      sub.textContent = o.sub;                // caller text (counts + a date) — textContent only
+      sub.textContent = o.sub;                // text only
       text.append(lab, sub);
       opt.append(text, status);
     } else {
@@ -233,8 +194,7 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
       const ctrl = onceCtrl(
         () => {
           if (inline) {
-            // #242: no sheet to close — release the latch, move the check
-            // (the theme-tiles stay-open grammar) and report.
+            // no sheet to close: move the check
             inFlight = false;
             opt.removeAttribute('aria-busy');
             delete opt.dataset.loading;
@@ -257,15 +217,14 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
       try {
         commit(o.value, ctrl);
       } catch (ex) {
-        ctrl.fail();                          // sync throw → clear spinner/latch (#141-m4)
+        ctrl.fail();                          // a throw of the host counts as a fail: the ring and the latch go
       }
     });
     optEls.set(o.value, opt);
     wrap.append(opt);
   }
-  /* ★ S9 L: the note sits ABOVE the radiogroup, outside it (a link is not a radio, and the
-     list's scroll + indicator stay the list's own). A keyboard open still lands on the
-     CHECKED row, not on the link (overlay.js [data-autofocus]). */
+  /* The note stands above the list and not in it: a link is no radio button. The focus still goes to the chosen row
+   * ([data-autofocus] in overlay.js). */
   const noteEl = note && note.text ? buildOptsNote(note) : null;
   if (noteEl) {
     const cur = optEls.get(current);
@@ -278,7 +237,7 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
     box.append(noteEl, el);
     return box;
   };
-  if (inline) return withNote(wrap);          // #242: a pane detail screen hosts the list
+  if (inline) return withNote(wrap);          // inside a page
   let content = wrap;
   if (longList) {
     content = document.createElement('div');
@@ -293,8 +252,8 @@ export function settingsOptionSheet({ title, hint, note, options, current, host,
   return sheet;
 }
 
-/* #965: an always-visible, draggable scroll indicator for a long list (touch bars
-   show only while scrolling; the desktop thumb only on hover). */
+/* An indicator for a long list that is always seen and can be dragged: a browser shows its own only while it
+ * scrolls. */
 export function attachScrollIndicator(frame, scroller) {
   const track = document.createElement('span');
   track.className = 'c-scrollind';
@@ -328,7 +287,7 @@ export function attachScrollIndicator(frame, scroller) {
   let drag = null;
   thumb.addEventListener('pointerdown', (e) => {
     drag = { y: e.clientY, top: scroller.scrollTop };
-    try { thumb.setPointerCapture(e.pointerId); } catch { /* old engine */ }
+    try { thumb.setPointerCapture(e.pointerId); } catch { /* an older engine */ }
     thumb.setAttribute('data-drag', '');
     e.preventDefault();
   });
@@ -344,16 +303,8 @@ export function attachScrollIndicator(frame, scroller) {
   return { paint };
 }
 
-/* theme sheet (#147): VISUAL PREVIEW TILES — light/dark painted with the FIXED
-   --preview-* pairs (a preview must show its own mode regardless of the active
-   theme; the --surface-qr precedent), System = diagonal split. Same latch +
-   commit-per-pick contract as the option sheet.
-   EXPORTED: the launch welcome reuses it for its appearance control (preview
-   tiles keep the pick visible on the pinned-dark welcome — launch premium
-   rework, Damir 2026-07-06). */
-/* ★ #1035 → ★ S17 C (#46 r1 M1) → ★ #1353: ONE radio-group keyboard for every picture group in settings (canvas tiles,
-   theme phones, chat-list tiles) — arrows move AND select, Home / End, wrap, RTL mirrored. Only the checked option is in
-   the tab order. (Moved here from settings-screens.js so the shared theme picker uses the same keyboard.) */
+/* The keyboard of a group of pictures to choose from: the arrows move and select, Home and End, round the end,
+ * mirrored in RTL. Only the chosen one is in the order of the Tab key. */
 export function radioArrows(group) {
   group.addEventListener('keydown', (e) => {
     const kids = [...group.children];
@@ -373,14 +324,10 @@ export function radioArrows(group) {
   });
 }
 
-/* ★ #1353 (Damir 2026-10-12 12:57, picked A on the theme-picker render): THE theme picker — ONE component for
-   Account › Theme (the sheet, and the desktop pane's inline screen) and Chat appearance › Theme. Each option is a portrait
-   mini phone with a real chat in it (header, two received bubbles, two sent bubbles, a composer); System is the light chat
-   with the dark one clipped over it on the DIAGONAL, so both halves read as a chat. Picked = the blue rim + a white check
-   in a blue disc on the phone's corner (the Chat appearance mark, #1342) and the name in the action ink.
-   The faces are FIXED paints (a preview shows its OWN mode — the --preview-* precedent, #147).
-   Commit grammar = the old sheet's: commit(value, ctrl) per pick, latched while in flight (a spinner on the name row),
-   the check moves on ctrl.done, the picker STAYS (#148② — keep trying themes). */
+/* The theme picker, one for Account → Theme and for Chat appearance: three small phones with a chat in them; System
+ * shows light and dark along a diagonal. Their colours are fixed (--preview-*), because a picture of "dark" must be
+ * dark in the light theme too.
+ * commit(value, ctrl) at each pick, one at a time; the check moves on done(), and the picker stays open. */
 function themeFace(mode) {
   const f = document.createElement('span');
   f.className = 'c-theme-pick__face';
@@ -456,7 +403,7 @@ export function createThemePicker({ current, strings = getStrings(), commit, onP
       try {
         commit(o.value, ctrl);
       } catch (ex) {
-        ctrl.fail();                           // sync throw → settle spinner/latch (#141-m4)
+        ctrl.fail();                           // a throw of the host counts as a fail
       }
     });
     tiles.push(tile);
@@ -464,23 +411,21 @@ export function createThemePicker({ current, strings = getStrings(), commit, onP
   }
   paint();
   radioArrows(wrap);
-  /* a host repaints the picker without a commit — ★ S18 D2 (TH-PICKER-A): settings.html does, on EVERY commit and every
-     setAppearance push (repaintThemePickers), so the sheet, the pane's Theme screen and Chat appearance's card always show
-     the ONE value (state.theme). Was unused (#1353 r1 n2), which is how the two pickers came to disagree. */
+  /* The host sets the value without a commit: settings.html does it at each change of the theme, so that all pickers
+   * show the same. */
   wrap.setThemeValue = (v) => { current = Number(v) === 1 || Number(v) === 2 ? Number(v) : 0; paint(); };
   return wrap;
 }
 
 export function settingsThemeSheet({ current, host, strings = getStrings(), commit, onPicked, inline = false }) {
-  /* ★ #1353: the sheet / pane body = a one-line explanation + THE picker (createThemePicker); the sheet stands taller
-     because the phones are portrait (Damir 12:57: "the bottom sheet … should be taller, now it sits awkwardly low") */
+  /* One line of explanation and the picker. The sheet is higher, because the phones are. */
   const wrap = document.createElement('div');
   wrap.className = 'c-theme-sheet';
   const lead = document.createElement('p');
   lead.className = 'c-theme-sheet__lead';
-  lead.textContent = strings.themeLead || 'System follows your device’s light or dark setting.';   // r1 m3: the desktop pane shows it too
+  lead.textContent = strings.themeLead || 'System follows your device’s light or dark setting.';   // shown on desktop too
   wrap.append(lead, createThemePicker({ current, strings, commit, onPicked }));
-  if (inline) return wrap;                    // #242: pane detail screen hosts the tiles (already stay-open)
+  if (inline) return wrap;                    // inside a page
   const sheet = createSheet({ content: wrap, host, title: strings.theme || 'Theme', strings });
   sheet.classList.add('c-sheet--theme');
   openSheet(sheet);
@@ -488,77 +433,67 @@ export function settingsThemeSheet({ current, host, strings = getStrings(), comm
 }
 
 export function createSettingsHub({
-  name = '',                     // account nickname (legacy setNickname push)
-  address = '',                  // own address — identity truth
-  avatarSrc = null,              // custom avatar path (legacy loadAvatar push)
-  hasCustomAvatar = false,       // legacy showRemoveAvatar flag
-  theme = 0,                     // ThemeAppearance index
-  languages = [],                // [{ code, label }] — §9 ask: list source
-  language = '',                 // current code
+  name = '',                     // from C# (setNickname)
+  address = '',                  // the own address
+  avatarSrc = null,              // the own photo, from C# (loadAvatar)
+  hasCustomAvatar = false,       // whether there is one to remove
+  theme = 0,                     // a value of THEME_OPTIONS
+  languages = [],                // [{ code, label, flag }]
+  language = '',                 // the code of now
   lockEnabled = false,
-  paymentAuth = false,           // #150⑤: confirm-payments preference (§9-gated)
+  paymentAuth = false,           // "Confirm payments"; only with its capability
   backup = {},                   // { last, dirtyCount } — see backupStatusParts
-  version = '',                  // About row value (§9 ask: no bridge push exists)
+  version = '',                  // for the row About
   capabilities = {},             // { dev, downloads, contributors, changePassword, globalNotifications, securityTiers, readReceipts, typing, paymentAuth }
   host,
-  onNickname,                    // (nick, ctrl) — shell fires ixian:save:<nick>
-  onShare,                       // ({ address }) — NO legacy share command (§9, wallet-receive precedent); shell can navigator.share
-  onAddressInfo,                 // #443: ⓘ beside copy/share — explains what the address IS
-  onContacts,                    // ★ N42 (#443): open the contacts directory from Account
+  onNickname,                    // (nick, ctrl) → ixian:save:<nick>
+  onShare,                       // ({ address }): the host opens the share sheet
+  onAddressInfo,                 // not used; some hosts still pass it
+  onContacts,                    // opens the contacts
   onAvatarChange,                // (ctrl) — ixian:avatar picker; ctrl.done({ src })
   onAvatarRemove,                // (ctrl) — ixian:remove
-  onTheme,                       // (index, ctrl) — ixian:appearance:<int>
+  onTheme,                       // (index, ctrl) → ixian:appearance:<index>
   onLanguage,                    // (code, ctrl) — ixian:language:<code>
-  onThemeNav,                    // (#242) optional — return true to TAKE the Theme row tap
-                                 // (pane master-detail: detail screen instead of the sheet)
-  onLanguageNav,                 // (#242) same for the Language row
-  onReportTranslation,           // (code) — ★ S9 L (#1246): the language note's report link (host sends ixian:reportTranslation:<code>)
-  onLock,                        // (next, ctrl) — ON optimistic; OFF pending (auth)
-  onPaymentAuth,                 // (next, ctrl) — #150⑤ §9; same ON/OFF asymmetry as lock
-  onChangePassword,              // nav → the encpass screen (#804: a sublevel in the shell; ixian:encpass is the no-cap fallback — bridge-audit-A:258)
-  onChatAppearance,              // nav → chat-appearance screen (FE-only, #147)
-  onNotifications,               // nav → notifications screen (§9-gated)
-  onSecurity,                    // nav → security-level screen (§9-gated, #147 tiers)
-  onPrivacy,                     // nav → privacy screen (§9-gated)
-  onIgnored,                     // nav → Declined requests (★ #978, cap ignoredRequests): the un-block path for #970's ignore list
-  onBackup,                      // nav → backup screen
-  onDownloads, onContributors, onDev,   // nav (screens) — capability-gated: no SettingsPage open-verb exists
-  onAbout,                       // nav → About takeover (static, zero-C#, ungated)
-  onHowTo,                       // nav → How-to-use takeover (static, zero-C#, ungated)
-  onDanger,                      // nav → danger screen
-  onSave,                        // OPTIONAL explicit Save affordance (Damir, legacy parity): a topbar
-                                 // check action → the shell commits everything + pops (ixian:save).
-                                 // Absent = the #146 per-row / on-exit commit only (backward-compatible).
-  onBack,                        // OPTIONAL back affordance — the hub is a root tab in
-                                 // the home-integrated design (no back), but a STANDALONE
-                                 // pushed page (legacy SettingsPage) needs one, esp. on
-                                 // desktop where there's no hardware back. Absent = no
-                                 // back button (root-tab behavior preserved).
+  onThemeNav,                    // optional; returns true when the host opens the theme itself,
+                                 // as a page beside the list instead of a sheet
+  onLanguageNav,                 // the same for the language
+  onReportTranslation,           // (code) → ixian:reportTranslation:<code>
+  onLock,                        // (next, ctrl); on = at once, off = after the password
+  onPaymentAuth,                 // (next, ctrl); as the lock
+  onChangePassword,              // opens the page for the password
+  onChatAppearance,              // opens Chat appearance
+  onNotifications,               // opens Notifications
+  onSecurity,                    // opens Security level; no row uses it today
+  onPrivacy,                     // opens Privacy
+  onIgnored,                     // opens Declined requests, where a user can allow a person again
+  onBackup,                      // opens Backup
+  onDownloads, onContributors, onDev,   // open their pages; each with its capability
+  onAbout,                       // opens About
+  onHowTo,                       // opens How to use
+  onDanger,                      // opens Delete data
+  onSave,                        // optional: a check in the top bar that saves all and leaves
+                                 // (ixian:save). Without it each row saves by itself,
+  onBack,                        // optional: the way back. As a tab the page has none; as a page
+                                 // of its own it needs one, above all on a desktop, which has no back button. Without a
+                                 // handler there is no button.
   strings = getStrings(),
 } = {}) {
   const el = document.createElement('div');
-  el.className = 'c-settings c-settings--hub c-account';   // ★ #1076 → #1080 F2: the Account disc + row dials (.c-account — the settings shells' <body> carries it too, so the sublevels match)
+  el.className = 'c-settings c-settings--hub c-account';   // .c-account sets the sizes of tiles and rows; the pages behind the rows have it too
 
   const topbar = createTopbar({
-    // #320 (Damir F5 of #315): NO onBack = the hub is a PEER TAB (iOS-46) — its
-    // topbar must read exactly like the other tabs' ROOT bars (bold action ink,
-    // 16px inline padding, no view hairline; heading-sm is shared per #58).
-    // 'view' stays for a legacy standalone-pushed presentation that supplies onBack.
+    // Without onBack the page is a tab, and its bar must look like the ones of the other tabs; 'view' is for a page
+    // with a way back.
     variant: onBack ? 'view' : 'root', title: strings.account || 'Account', onBack,
-    // Save button (Damir, legacy parity): the #146 model commits per-row / on-exit
-    // with NO Save button — this OPTIONAL trailing action adds an explicit commit
-    // (the shell fires ixian:save → persist nick/lang/lock/avatar + pop). Topbar
-    // actions are icon-buttons, so it's a `check` glyph with a labeled aria-name.
+    // An action of the bar is a glyph, so the word Save is its label.
     actions: onSave ? [{ icon: 'check', label: strings.save || 'Save', onClick: () => onSave() }] : [],
   });
   el.append(topbar);
-  // Tag the Save action so setSettingsSaveVisible can address it structurally
-  // (Damir F5 r2: Save shows only while there are unsaved changes).
+  // setSettingsSaveVisible finds it by this mark
   const saveAct = topbar.querySelector('.c-topbar__actions button');
   if (saveAct) saveAct.dataset.save = '';
 
-  // Save-without-pop confirmation (S14, gated OFF today): the shell calls this after
-  // an ixian:apply — morph the topbar check to a brief "Saved" state + announce it.
+  // After a save that does not leave the page: the check says "Saved" for a moment and the live region tells it.
   el.showSaved = () => {
     live.textContent = strings.saved || 'Saved';
     const act = topbar.querySelector('.c-topbar__actions button');
@@ -584,7 +519,7 @@ export function createSettingsHub({
 
   const hostFor = () => host || el.closest('.demo-phone') || undefined;
 
-  /* ——— identity hero: CENTERED, QR-FORWARD (#147) ——— */
+  /* ——— the photo and the name ——— */
   const hero = document.createElement('div');
   hero.className = 'c-settings__hero';
 
@@ -636,13 +571,13 @@ export function createSettingsHub({
           try {
             run(ctrl);
           } catch (ex) {
-            ctrl.fail();                       // sync throw → unlatch + inline error (#141-m4)
+            ctrl.fail();                       // a throw of the host counts as a fail
           }
         });
         wrap.append(b);
       };
       if (onAvatarChange) option(strings.choosePhoto || 'Choose photo', 'photo', false, onAvatarChange);
-      // remove only when a CUSTOM avatar exists (legacy showRemoveAvatar honesty)
+      // only when there is an own photo
       if (onAvatarRemove && hasCustomAvatar) option(strings.removePhoto || 'Remove photo', 'trash', true, onAvatarRemove);
       const sheet = createSheet({
         content: wrap, host: hostFor(),
@@ -663,23 +598,16 @@ export function createSettingsHub({
   nameRow.append(nameEl);
   hero.append(nameRow);
 
-  /* nickname edit — chat-info grammar (#141-M1 committing latch); EMPTY nick =
-     inline error, no commit (legacy validates non-empty via ixian:error) */
+  /* The nickname: an empty one gives an error and is not sent. */
   if (onNickname) {
-    /* ★ Session K (#756 ⑤, the `icon-only button requires ariaLabel` warning): the label
-       is passed AT CREATION — setting it a line later left the warning in every boot log. */
     const pencil = createButton({
       type: 'text', size: 44, icon: icon('pencil', { size: 18 }),
       ariaLabel: strings.editNickname || 'Edit nickname',
       onClick: startNickEdit,
     });
     pencil.classList.add('c-settings__nick-edit');
-    /* ★ Session Z (#884 ⑥, Damir on the Y walk: the pencil pushes the name off centre):
-       the row is `justify-content: center` and the pencil is a flex SIBLING, so the PAIR
-       was centred and the name sat half a pencil (22 px) left of the axis. A symmetric
-       GHOST — the pencil's width, inert, hidden from readers — before the name puts the
-       NAME on the axis. It hides and shows WITH the pencil (an open editor centres its
-       input alone), which is why both toggles below touch it. */
+    /* An empty block as wide as the pencil stands before the name, so that the name is in the middle and not the
+     * pair. It shows and hides with the pencil. */
     const ghost = document.createElement('span');
     ghost.className = 'c-settings__nick-ghost';
     ghost.setAttribute('aria-hidden', 'true');
@@ -706,7 +634,7 @@ export function createSettingsHub({
       nameRow.insertBefore(input, nameEl);
       input.focus();
       let closed = false;
-      let committing = false;                 // #141-M1: Enter→disable→blur double-commit latch
+      let committing = false;                 // Enter disables the field, blur follows and would save again
       const closeEdit = () => {
         if (closed) return;
         closed = true;
@@ -726,7 +654,7 @@ export function createSettingsHub({
         if (closed || committing) return;
         const nick = input.value.trim();
         if (nick === name) { closeEdit(); return; }
-        if (!nick) {                          // legacy: empty nickname is invalid
+        if (!nick) {                          // a nickname cannot be empty
           showErr(strings.nicknameEmpty || 'Enter a nickname. It’s how contacts see you.');
           return;
         }
@@ -737,21 +665,21 @@ export function createSettingsHub({
             name = nick;
             nameEl.textContent = name;
             closeEdit();
-            pencil.focus();                   // #137 M3: never drop focus
+            pencil.focus();                   // the focus stays in the page
           },
           (msg) => showErr(msg || strings.nicknameFailed || 'Couldn’t save the nickname.'),
         );
         try {
           onNickname(nick, ctrl);
         } catch (ex) {
-          ctrl.fail();                        // sync throw → re-enable input + inline error (#141-m4)
+          ctrl.fail();                        // a throw of the host counts as a fail
         }
       };
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); commit(); }
         else if (e.key === 'Escape') {
           e.stopPropagation();
-          if (committing) return;             // no escape hatch mid-flight
+          if (committing) return;             // no way out while the answer is open
           closeEdit();
           pencil.focus();
         }
@@ -760,12 +688,11 @@ export function createSettingsHub({
     }
   }
 
-  /* The header shows the photo and the name only, on a phone and on a computer. The address has its own row below, "My address",
-   * which opens `openAddressSheet` with the code, the address, Copy and Share; `onShare` goes into that sheet.
-   * `onAddressInfo` has no reader here: it stays in the options so that a host that still passes it does not break. */
+  /* The header has the photo and the name only. The address stands in its own row below, "My address", which opens
+   * the sheet with the code, the address, Copy and Share. */
   body.append(hero);
 
-  /* ——— row builders (disc + label · value · chevron; #142 grammar) ——— */
+  /* ——— a row: tile and label · value · chevron ——— */
   const settingRow = ({ glyph, hue, grad, label, value = '', sub = '', badgeSlot = false, onClick, cls, key }) => {
     const section = document.createElement('div');
     section.className = 'c-settings__section';
@@ -773,11 +700,8 @@ export function createSettingsHub({
     if (onClick) row.type = 'button';
     row.className = 'c-settings__row' + (onClick ? '' : ' c-settings__row--static') + (cls ? ' ' + cls : '');
     if (key) row.dataset.settingKey = key;
-    /* ★ Session J (Damir's walk, #747 "too tight within sections, too dense"): a nav row
-       that carries a SUB-LINE is the THIRD height of the canon — `data-row="stacked"`
-       → --row-h-stacked (tokens.css). The 48 nav height was measured on single-line
-       rows; two lines of text inside it left ~4px of air. The backup row keeps its own
-       class (it is 56 by --row-h-switch already, and the attribute would be redundant). */
+    /* A row with a second line is higher (data-row="stacked", --row-h-stacked). The row for the backup has a class
+     * with its own height. */
     if (sub && !cls) row.dataset.row = 'stacked';
     const lab = document.createElement('span');
     lab.className = 'c-settings__row-label' + (sub ? ' c-settings__row-label--stack' : '');
@@ -821,18 +745,16 @@ export function createSettingsHub({
     return { wrap, card };
   };
 
-  /* app-lock / confirm-payments share ONE switch grammar (#146⑦/#150⑤):
-     turning ON = optimistic + revert-on-fail; turning OFF = PENDING (stays
-     checked + aria-busy until the LockPage auth round-trips — weakening a
-     security setting must cost an auth). A SYNCHRONOUS throw in the shell
-     callback routes to the fail path (#141-m4) so the switch never wedges. */
+  /* A switch that guards something: the lock, and "Confirm payments". On counts at once and goes back on fail. Off
+   * waits, still on and aria-busy, until C# has asked for the password: nobody may weaken the protection without it.
+   * A throw of the host counts as a fail. */
   const authSwitchRow = ({ glyph, hue, label, sub, checked, failMsg, onToggle }) => {
     const section = document.createElement('div');
     section.className = 'c-settings__section';
     const row = document.createElement('div');
     row.className = 'c-settings__row c-settings__row--static';
-    row.dataset.row = 'switch';   // ★ Session I canon: switch rows are 56, nav rows 48
-    if (sub) row.dataset.stack = '';   // ★ S20G R-1: a switch row WITH a description = the stacked height (settings-shell.css; an attribute, never :has())
+    row.dataset.row = 'switch';   // a row with a switch is 56 px high, one that opens a page 48 px
+    if (sub) row.dataset.stack = '';   // a second line makes it higher (settings-shell.css)
     const lab = document.createElement('span');
     lab.className = 'c-settings__row-label' + (sub ? ' c-settings__row-label--stack' : '');
     if (sub) {
@@ -862,25 +784,25 @@ export function createSettingsHub({
       const next = toggle.getAttribute('aria-checked') !== 'true';
       let ctrl;
       if (next) {
-        toggle.setAttribute('aria-checked', 'true');         // optimistic ON
+        toggle.setAttribute('aria-checked', 'true');         // on at once
         ctrl = onceCtrl(
           () => { inFlight = false; },
           (msg) => {
-            toggle.setAttribute('aria-checked', 'false');    // revert
+            toggle.setAttribute('aria-checked', 'false');    // back
             live.textContent = msg || failMsg;
             inFlight = false;
           },
         );
       } else {
-        toggle.setAttribute('aria-busy', 'true');            // pending — auth decides
+        toggle.setAttribute('aria-busy', 'true');            // waits for the password
         ctrl = onceCtrl(
           () => {
             toggle.removeAttribute('aria-busy');
-            toggle.setAttribute('aria-checked', 'false');    // setLockEnabled("False") landed
+            toggle.setAttribute('aria-checked', 'false');    // C# says that the lock is off
             inFlight = false;
           },
           (msg) => {
-            toggle.removeAttribute('aria-busy');             // auth canceled/failed → stays ON
+            toggle.removeAttribute('aria-busy');             // no password: it stays on
             if (msg) live.textContent = msg;
             inFlight = false;
           },
@@ -889,7 +811,7 @@ export function createSettingsHub({
       try {
         onToggle(next, ctrl);
       } catch (ex) {
-        ctrl.fail();                                         // sync throw → revert/clear (#141-m4)
+        ctrl.fail();                                         // a throw of the host counts as a fail
       }
     });
     row.append(lab, toggle);
@@ -897,24 +819,17 @@ export function createSettingsHub({
     return section;
   };
 
-  /* ——— the UNTITLED first section (#575) — about my people. It sits first, above
-     "Preferences", and carries no label because Contacts is not a setting. The My address
-     row opens it (S20I; the header carries no address since fixb1 item 5). ——— */
+  /* ——— the first group, without a title: my address and my contacts are no settings ——— */
   const me = group();
-  /* ★ #1007 (D-08c): a subtitle that only restates its title is DROPPED — Contacts, Declined
-     requests and Downloads lost theirs; Chat appearance, App lock and Backup keep theirs
-     because they add information. No row may wrap to three lines in the 360px pane. */
+  /* A second line only where it says more than the title. No row may need three lines in a column of 360 px. */
 
-  /* ★★ S20I (Damir 2026-10-15 23:25, user testing): "return the my address to be a row above the contacts in the
-     account hub — user testing showed current solution is not visible / understandable". SUPERSEDES the #1007
-     retirement of the row: ONE "My address" row, above Contacts, with a line that says what it is FOR, opening the
-     same ONE address sheet (#527 — code, full address, copy, Share, explainer). ★ fixb1 item 5 (#1539, #1647): the
-     header address went (the dial S20I left open); this row is now the ONLY way in from the hub. */
+  /* "My address" stands above Contacts and says what it is for. It is the only way from this page to the sheet with
+   * the address. */
   if (address) {
     const ar = settingRow({
       glyph: 'qrcode',
       label: strings.myAddressRow || 'My address',
-      sub: strings.myAddressRowSub || 'How people add you',   // #46 r2 M2: ONE line in the 360px pane (#1007: never three lines)
+      sub: strings.myAddressRowSub || 'How people add you',   // short enough for one line
       key: 'address',
       onClick: () => openAddressSheet({
         address, strings, host: hostFor(),
@@ -923,14 +838,11 @@ export function createSettingsHub({
       }),
     });
     const arBtn = ar.section.querySelector('.c-settings__row');
-    if (arBtn) arBtn.setAttribute('aria-haspopup', 'dialog');   // #46 r1 N4: it opens the address sheet
+    if (arBtn) arBtn.setAttribute('aria-haspopup', 'dialog');   // it opens a dialog
     me.card.append(ar.section);
   }
 
-  /* ★ N42 (#443, Damir): a way to REACH the contact list from Account. It was only
-     ever reachable from the chats topbar, which is not where someone looks for "my
-     people". Opt-in: a host that cannot route there passes no handler and no row
-     appears. ★ #575 moved it out of "Preferences" into this section. */
+  /* The contacts, also from here. Without a handler there is no row. */
   if (onContacts) me.card.append(settingRow({
     glyph: 'users',
     label: strings.contacts || 'Contacts', key: 'contacts',
@@ -967,12 +879,12 @@ export function createSettingsHub({
   if (onLanguage && languages.length) {
     const langLabelFor = (code) => (languages.find((l) => l.code === code) || {}).label || code;
     const lg = settingRow({
-      glyph: 'world',             // #146 icon gap resolved — 'world' exported
+      glyph: 'world',
       label: strings.language || 'Language', key: 'language',
       value: langLabelFor(language),
       onClick: () => { if (onLanguageNav && onLanguageNav()) return; settingsOptionSheet({
         title: strings.language || 'Language',
-        note: languageNote({ code: language, strings, onReport: onReportTranslation }),   // ★ S9 L
+        note: languageNote({ code: language, strings, onReport: onReportTranslation }),
         options: languages.map((l) => ({ value: l.code, label: l.label, flag: l.flag })),
         current: language, host: hostFor(), strings,
         commit: (code, ctrl) => onLanguage(code, ctrl),
@@ -990,9 +902,8 @@ export function createSettingsHub({
   if (onChatAppearance) prefs.card.append(settingRow({
     glyph: 'palette',
     label: strings.chatAppearance || 'Chat appearance', key: 'chatappearance',
-    // I-11 (#371): subs on SOME rows only — where the label alone does not say
-    // what is inside (15c A14: one line, truncates; write to the width).
-    sub: strings.chatAppearanceSub || 'Background and text size',   // ★ #1040/#1041: no opacity control since #774; the Canvas row exists in LIGHT only, so the sub names what both themes show
+    // A second line only where the title does not say what is inside.
+    sub: strings.chatAppearanceSub || 'Background and text size',   // says what both themes have
     onClick: () => onChatAppearance(),
   }).section);
 
@@ -1008,22 +919,18 @@ export function createSettingsHub({
   /* ——— security & privacy (lock · tiers · privacy · backup nudge) ——— */
   const sec = group(strings.securityPrivacy || 'Security & privacy');
 
-  /* app lock — switch row (#146⑦). ON optimistic, OFF pending-auth. */
+  /* The lock: on at once, off after the password. */
   if (onLock) sec.card.append(authSwitchRow({
-    glyph: 'lock',              // #146 icon gap resolved — 'lock' exported
+    glyph: 'lock',
     label: strings.appLock || 'App lock',
-    sub: strings.appLockSub || 'Password on app open',   // I-11 (#371)
+    sub: strings.appLockSub || 'Password on app open',
     checked: lockEnabled,
     failMsg: strings.lockFailed || 'Couldn’t turn on the app lock.',
     onToggle: onLock,
   }));
 
-  /* confirm payments (#150⑤, Damir): require PIN/biometric before a payment
-     leaves the review step. §9-GATED (no bridge command; C# LockPage is the
-     plausible plumbing). SECURITY.md note: the toggle is a PREFERENCE — the
-     enforcement lives C#-side, shells still emit intent only. Lock-row
-     asymmetry applies: ON optimistic, OFF = auth round-trip (weakening a
-     security setting must cost an auth). Cascades from the #147 tiers. */
+  /* "Confirm payments": ask for the password or the finger before a payment goes out. Only with its capability. The
+   * switch is a wish of the user; C# must hold to it, the page only sends an intent. */
   if (capabilities.paymentAuth && onPaymentAuth) sec.card.append(authSwitchRow({
     glyph: 'wallet',
     label: strings.paymentAuth || 'Confirm payments',
@@ -1033,15 +940,8 @@ export function createSettingsHub({
     onToggle: onPaymentAuth,
   }));
 
-  /* Change Spixi password — the lock-shell encpass screen (Phase 1 #4, docs/lock-spec.md).
-     Still CAPABILITY-GATED on `capabilities.changePassword`, but the capability is LIVE
-     now: S7 landed in #283 (SettingsPage dispatches ixian:encpass → EncryptionPassword),
-     #341 added the in-shell sublevel route beside it, and #804 made that route the one
-     every form factor takes. The gate now only hides the row on an old exe that pushes
-     no caps, and the pushed page is what such an exe still gets. */
-  // #341: `key` lets the pane mark this row as the current one (aria-current + the
-  // tonal tint) while its sublevel is open, exactly like backup/downloads/theme/
-  // language. Without it the row was the only sublevel opener that announced nothing.
+  /* The password of Spixi. An app that does not know the command sends no capability, and the row is not there. */
+  // `key` lets the page mark the row whose page stands beside the list.
   if (capabilities.changePassword && onChangePassword) sec.card.append(settingRow({
     glyph: 'key', key: 'encpass',
     label: strings.changePassword || 'Change Spixi password',
@@ -1055,29 +955,24 @@ export function createSettingsHub({
     onClick: () => onSecurity(),
   }).section);
 
-  /* ★ `mediaAutoload` is a FRONTEND capability (security sweep, row E-1b): the media
-     switch writes localStorage and needs no verb, so the shell declares it. The gate
-     still names every row the screen can draw, so the hub cannot offer an empty
-     Privacy screen — which is what it would have done before this row existed, since
-     both §9 capabilities are unreachable today. */
+  /* `mediaAutoload` is a capability of the page itself: that switch needs no C#. The test names every row that the
+   * Privacy page can have, so that it never opens empty. */
   if ((capabilities.readReceipts || capabilities.typing || capabilities.mediaAutoload) && onPrivacy) sec.card.append(settingRow({
     glyph: 'eye-off', key: 'privacy',
     label: strings.privacy || 'Privacy',
-    sub: strings.privacySub || 'Read receipts, typing, online status and media',   // ★ S8 r1 (#1234): names the screen, not 1 of its 5 rows
+    sub: strings.privacySub || 'Read receipts, typing, online status and media',
     onClick: () => onPrivacy(),
   }).section);
 
-  /* ★ #978 (#970, Damir 2026-09-24): Declined requests — the UN-BLOCK path for the app-side
-     ignore list. A request the user declined is dropped when it comes back (C#
-     SRequestIgnore); this row is where it is undone. CAP-GATED so an old exe (no list, no
-     verb) never shows a screen whose button nothing handles. */
+  /* Declined requests: C# drops a request from a person whom the user declined (SRequestIgnore), and here he can
+   * allow it again. Without the capability no row. */
   if (capabilities.ignoredRequests && onIgnored) sec.card.append(settingRow({
     glyph: 'user-cancel', key: 'ignored',
     label: strings.declinedRequests || 'Declined requests',
     onClick: () => onIgnored(),
   }).section);
 
-  /* backup row — the STANDING NUDGE (backup-ux-spec §3.1) */
+  /* the backup: its second line and its badge remind the user */
   if (onBackup) {
     const b = settingRow({
       glyph: 'file-export',
@@ -1085,11 +980,10 @@ export function createSettingsHub({
       sub: ' ', badgeSlot: true, cls: 'c-settings__row--backup', key: 'backup',
       onClick: () => onBackup(),
     });
-    // the status line keeps its own identity — setBackupStatus/smoke/css hook
-    // onto it (the #147 settingRow refactor silently dropped this class; smoke caught it)
+    // setBackupStatus and the stylesheet find the line by this class
     b.sub.classList.add('c-settings__backup-sub');
     sec.card.append(b.section);
-    el._backupBits = { subEl: b.sub, badgeSlot: b.badge, strings };   // setBackupStatus hook
+    el._backupBits = { subEl: b.sub, badgeSlot: b.badge, strings };   // for setBackupStatus
     setBackupStatus(el, backup);
   }
 
@@ -1097,28 +991,24 @@ export function createSettingsHub({
 
   /* ——— app ——— */
   const app = group(strings.app || 'App');
-  /* How to use + About — STATIC in-hub takeovers, zero-C# (no bridge verb),
-     always available (ungated). */
+  /* How to use and About need no C#, so they are always there. */
   if (onHowTo) app.card.append(settingRow({
-    glyph: 'book', grad: 2, label: strings.howToUse || 'How to use Spixi',   /* ★ #1352: swapped with About (Damir 12:24) — the orange */
+    glyph: 'book', grad: 2, label: strings.howToUse || 'How to use Spixi',   /* colour set by hand */
     key: 'howto', sub: strings.howToUseSub || 'Chats, payments and apps',
     onClick: () => onHowTo(),
   }).section);
   if (onAbout) app.card.append(settingRow({
-    glyph: 'info-circle', grad: 7, label: strings.about || 'About', key: 'about',   /* ★ #1352: the blue of About's own header (Damir 12:24) */
+    glyph: 'info-circle', grad: 7, label: strings.about || 'About', key: 'about',   /* the blue of its own header */
     sub: strings.aboutSub || 'Links and legal',
     onClick: () => onAbout(),
   }).section);
-  /* Downloads — CAPABILITY-GATED: HomePage-driven separate page, no SettingsPage
-     open-verb (bridge-audit-B §6/§8). Built + ready, gated OFF until BE adds a
-     SettingsPage nav verb (be-cutover S8). Contributors is STATIC (component data,
-     no verb needed) — un-gated by the shell since #240 (S10 verb obsolete). */
+  /* Downloads and Contributors: each with its capability, which the page sets for Contributors itself. */
   if (capabilities.downloads && onDownloads) app.card.append(settingRow({
-    glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* ★ #1352: swapped with Contributors (Damir 12:24) — the green */
+    glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* colour set by hand */
     onClick: () => onDownloads(),
   }).section);
   if (capabilities.contributors && onContributors) app.card.append(settingRow({
-    glyph: 'award', grad: 9, label: strings.contributors || 'Contributors',   /* ★ #1352: the violet of Contributors' own header (Damir 12:24) */
+    glyph: 'award', grad: 9, label: strings.contributors || 'Contributors',   /* the violet of its own header */
     key: 'contributors',
     onClick: () => onContributors(),
   }).section);
@@ -1131,7 +1021,7 @@ export function createSettingsHub({
   }).section);
   if (app.card.childElementCount) body.append(app.wrap);
 
-  /* ——— danger nav — ONE calm row (error disc reserved for exactly this) ——— */
+  /* ——— Delete data: the one row with a red tile ——— */
   if (onDanger) {
     const dz = group();
     dz.card.append(settingRow({
@@ -1142,20 +1032,18 @@ export function createSettingsHub({
     body.append(dz.wrap);
   }
 
-  spreadDiscs(el);   // ★ #1017: no two neighbouring discs share a colour
+  spreadDiscs(el);   // two tiles side by side never have the same colour
   return el;
 }
 
-/* free fn (#44): Save action visibility — Damir F5 r2: the topbar check shows
-   ONLY while there are unsaved changes (nickname edit / picked avatar); a clean
-   hub has no Save. The shell owns dirty-tracking and calls this on every flip.
-   No-op when the hub was built without onSave. */
+/* Shows Save only while something is not saved. The page knows when, and calls this at each change. Nothing happens
+ * without onSave. */
 export function setSettingsSaveVisible(hub, visible) {
   const b = hub.querySelector('.c-topbar__actions button[data-save]');
   if (b) b.hidden = !visible;
 }
 
-/* free fn (#44): live backup-row state — the badge IS the standing nudge */
+/* The state of the backup in its row; the badge is the reminder. */
 export function setBackupStatus(hub, status = {}) {
   const bits = hub._backupBits;
   if (!bits) return;
@@ -1167,27 +1055,15 @@ export function setBackupStatus(hub, status = {}) {
   }
 }
 
-/**
- * Danger screen (#147 tone split): "Free up space" = QUIET rows (history,
- * downloads — reversible-ish, device-local) · "Danger zone" = HEAVY bordered
- * cards (account data, wallet). Every action behind the house LOCKED
- * alertdialog confirm (#135-C1: Cancel autofocus, Esc/scrim/Cancel dead in
- * flight via live setOverlayOpts, confirm latched). The LockPage auth on
- * account/wallet is C#-SIDE — the FE confirm is deliberateness, not the
- * security boundary.
- */
-/**
- * Shared LOCKED destructive confirm (#135-C1 + #150⑥) — the house alertdialog
- * for every account-shell delete: Cancel autofocus, Esc/scrim/Cancel dead in
- * flight (live setOverlayOpts), confirm latched, sync throw → fail path
- * (#141-m4), standing cannot-undo warning strip. Used by the danger screen
- * AND the downloads screen (slice 2) — exported so the contract lives once.
- */
+/** Delete data. "Free up space" has quiet rows (the chats, the downloads), "Danger zone" a card with a red edge (the
+ * whole account). Each asks in a dialog that locks while it works. The password for the account is asked by C#: the
+ * dialog here only keeps the user from doing it by accident. */
+/** The question before something is deleted: Cancel has the focus, nothing closes the dialog while it works, Confirm
+ * works once, a throw of the host counts as a fail. Downloads uses it too. */
 export function settingsConfirm({ title, bodyText, confirmLabel, host, strings = getStrings(), run }) {
   let inFlight = false;
   const extra = document.createElement('div');
-  // #150⑥ (Damir): EVERY account-shell delete confirm carries the standing
-  // irreversibility warning as its own strip — not buried in body copy
+  // Each such question says in a line of its own that it cannot be undone.
   const warn = document.createElement('p');
   warn.className = 'c-settings-danger__confirm-warn';
   warn.append(icon('alert-square-rounded', { size: 18 }),
@@ -1225,7 +1101,7 @@ export function settingsConfirm({ title, bodyText, confirmLabel, host, strings =
           } catch (ex) {
             fail();
           }
-          return false;                    // closes on ctrl.done only
+          return false;                    // only ctrl.done closes it
         },
       },
     ],
@@ -1238,10 +1114,10 @@ export function settingsConfirm({ title, bodyText, confirmLabel, host, strings =
 export function createSettingsDanger({
   host,
   onBack,
-  onDeleteHistory,               // (ctrl) — ixian:deleteh (C# LockPage gate, Session Safety S-6)
+  onDeleteHistory,               // (ctrl) → ixian:deleteh; C# asks for the password
   onDeleteDownloads,             // (ctrl) — ixian:deleted
-  onDeleteAccount,               // (ctrl) — ixian:deletea (C# LockPage gate)
-  onDeleteWallet,                // (ctrl) — ixian:delete (C# LockPage gate → Launch)
+  onDeleteAccount,               // (ctrl) → ixian:deletea; C# asks for the password
+  onDeleteWallet,                // (ctrl) → ixian:delete; no card uses it today, see below
   strings = getStrings(),
 } = {}) {
   const el = document.createElement('div');
@@ -1256,17 +1132,15 @@ export function createSettingsDanger({
 
   const confirmAction = (opts) => settingsConfirm({ ...opts, host: hostFor(), strings });
 
-  /* quiet tier — plain rows on a group card */
+  /* the quiet rows */
   const quietWrap = document.createElement('div');
   quietWrap.className = 'c-settings__groupwrap';
   quietWrap.append(settingsLabel(strings.freeUpSpace || 'Free up space'));
   const quiet = document.createElement('div');
   quiet.className = 'c-settings__group';
   quietWrap.append(quiet);
-  /* ★★ S17 E (#1337, Damir 15:34 "option A — show the thing", deletedata-render.html): the icon names WHAT goes (the title
-     already says "Delete"): chat history = `messages` on a blue tile, downloads = `download` on a green tile — the iOS /
-     Android storage pattern. REVERSES #1018 ("a trash row on the danger screen is the calm slate"): Damir picked the
-     coloured tiles over the slate from the rendered three-way. Tiles are tokens (--dd-tile-*), no literals. */
+  /* The glyph says WHAT goes, the title says "Delete": messages on blue for the chats, an arrow on green for the
+   * downloads (--dd-tile-*). */
   const quietRow = (label, sub, buildOpts, glyph = 'trash', tile = '') => {
     const section = document.createElement('div');
     section.className = 'c-settings__section';
@@ -1279,8 +1153,8 @@ export function createSettingsDanger({
     top.className = 'c-settings__row-top';
     const disc = document.createElement('span');
     disc.className = 'c-disc';
-    if (tile) disc.dataset.ddTile = tile;   // ★ S17 E: the tile names the KIND of data (settings-shell.css)
-    else disc.dataset.hue = 'neutral';      // the #1018 slate, kept for a row with no named kind
+    if (tile) disc.dataset.ddTile = tile;   // the colour for this kind of data
+    else disc.dataset.hue = 'neutral';      // a row without a kind
     disc.append(icon(glyph, { size: 16 }));
     top.append(disc, document.createTextNode(label));
     const s = document.createElement('span');
@@ -1317,7 +1191,7 @@ export function createSettingsDanger({
   );
   if (quiet.childElementCount) body.append(quietWrap);
 
-  /* heavy tier — bordered destructive cards */
+  /* the card with the red edge */
   const heavyWrap = document.createElement('div');
   heavyWrap.className = 'c-settings__groupwrap';
   heavyWrap.append(settingsLabel(strings.dangerZone || 'Danger zone'));
@@ -1331,7 +1205,7 @@ export function createSettingsDanger({
     b.className = 'c-settings-danger__card';
     const t = document.createElement('span');
     t.className = 'c-settings-danger__card-title';
-    /* ★ S17 E (#1337, option A): the account card names what goes — `user-circle` in the card's error ink, no tile (as today) */
+    /* what goes: the account */
     t.append(icon('user-circle', { size: 20 }), document.createTextNode(title));
     const s = document.createElement('span');
     s.className = 'c-settings-danger__card-sub';
@@ -1341,11 +1215,9 @@ export function createSettingsDanger({
     heavy.append(b);
   };
 
-  /* ★ Batch C (#545, Damir #532): ONE destructive door. "Delete account" is the FULL
-     wipe — wallet included — and lands on welcome; the separate "Delete wallet" card is
-     GONE (redundant). The copy states the whole list and the one thing that matters:
-     without the backup file AND the password nobody can recover it. onDeleteWallet is
-     still accepted as an opt for older callers but renders nothing. */
+  /* One way to delete everything: "Delete account" also removes the wallet and opens the first page. The words list
+   * what goes, and say that without the backup file AND the password nobody can bring it back. onDeleteWallet has no
+   * card; older callers still pass it. */
   if (onDeleteAccount) card(
     strings.deleteAccount || 'Delete account',
     strings.deleteAccountSub || 'Removes everything from this device: wallet, contacts, chats, files and settings.',

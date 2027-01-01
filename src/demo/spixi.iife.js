@@ -8011,36 +8011,14 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
 }
 
 /* ---- src/components/composer.js ---- */
-/**
- * c-composer — chat input bar (Figma `input` 11306:7242 + `send` 11306:7223;
- * DECISIONS #64). ⊕ attach OUTSIDE the field on the leading side (#705 —
- * Damir, Session G; it lived inside the pill until then), auto-grow textarea,
- * trailing 44px circle: voice OFF → send always visible, and it KEEPS
- * the action colour when empty (#705: "livelier than the disabled grey" — the
- * disabled state is still real, only its paint changed); voice ON → mic when
- * empty and no reply / edit context ⇄ send when text (★ #1208 S7: the #64 slot ON,
- * switched live by setComposerVoice; the recording bar = setComposerRecording).
- * Bridge: ixian:chat / ixian:typing / clearInput (§4); sendfile/sendmedia via attach.
- *
- * createComposer({ placeholder, voice = false, onSend(text), onAttach,
- *                  onTyping, onRecord, onVoiceCancel, onVoiceSend, maxLength, onTooLong, strings }) → el
- * setComposerVoice(el, on) · setComposerRecording(el, state, ms) · getComposerRecording(el) — ★ #1208
- * setComposerRecLevel(el, level) — ★ S8 (#1239): one live-wave bar per C# voiceRecLevel push
- * setComposerStop(el, state, onStop) — an agent works in this chat: with an empty field the button is Stop (agent-work.js)
- * setComposerForm(el, form) · shrinkComposer(el) — which kind of field this is (agent-field.js has the other one)
- * setComposerMedia(el, n, { maxLength, onTooLong }) — ★ S10 P1 (#1254): the media strip's photo count
- *
- * maxLength (A7, #302 — legacy parity for the 64 000-char guard, legacy
- *   js/chat.js:401-409): 0 = off (default, byte-for-byte today's behaviour).
- *   When set, send() returns BEFORE onSend and WITHOUT clearing the field, the
- *   action button disables, and a counter appears once the text passes 90% of the
- *   limit. The guard MUST live here and not in the shell: send() clears the
- *   textarea unconditionally after onSend, so a shell-side `return` would block the
- *   send AND destroy what the user typed or pasted. Legacy alerted and kept the
- *   text; a guard that loses 64 000 characters is worse than no guard.
- * onTooLong(len, max) — fired on a blocked send attempt (Enter or the button), so
- *   the shell can toast. The over-limit state is otherwise silent and visual.
- */
+/** The message field: attach, the text that grows to five lines, and one round button at the end. That button is
+ * Send, or Save while a message is edited, the microphone with an empty field (when the page allows voice), Stop
+ * while an agent works, or Send of a recording.
+ * No sound runs here: C# records, and the recording bar shows what C# says. The setters below change the field from
+ * outside.
+ * maxLength (0 = no limit) is held HERE and not in the page: send() empties the field after onSend, so a page that
+ * says no would lose the text. Over the limit nothing is sent, the text stays, and onTooLong(length, max) tells the
+ * page. */
 
 
 
@@ -8049,9 +8027,8 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
 
 
 
-/* ★ #1065 r2 (break-my-verdict MINOR-3): the message menu can now be open WHILE the composer keeps
-   focus (overlay.js keepEditableFocus stamps data-keep-editable on its root, removed synchronously at
-   dismiss). Keys typed then belong to the menu, not to the draft. */
+/* The menu of a message can be open while the field keeps the focus (overlay.js sets data-keep-editable). Keys then
+ * belong to the menu and not to the text. */
 const menuOverField = () => !!(typeof document !== 'undefined' && document.querySelector('[data-keep-editable]'));
 
 /* WHICH KIND OF FIELD a chat has is ONE answer, its form. fit(input) sets the height of the text field for the text in it;
@@ -8062,9 +8039,9 @@ const CHAT_FORM = {
     input.style.height = 'auto';
     const cs = getComputedStyle(input);
     const line = parseInt(cs.lineHeight, 10) || 24;
-    // border-box: cap must include block padding (audit: 5th line was clipped)
+    // border-box: the padding belongs to the limit, else the fifth line would be cut
     const pad = (parseInt(cs.paddingTop, 10) || 0) + (parseInt(cs.paddingBottom, 10) || 0);
-    if (input.scrollHeight) input.style.height = Math.min(input.scrollHeight, line * 5 + pad) + 'px';   // 0 = not displayed now
+    if (input.scrollHeight) input.style.height = Math.min(input.scrollHeight, line * 5 + pad) + 'px';   // 0 = it is not on screen now
   },
   shrink: () => false,
 };
@@ -8078,7 +8055,7 @@ function setComposerForm(el, form) {
 /** shrinkComposer(el) → true when a large field became small. */
 function shrinkComposer(el) { return !!el && formOf(el).shrink(); }
 
-const MENTION_MAX = 8;   // rows shown in the @-autocomplete
+const MENTION_MAX = 8;   // rows in the list for "@"
 
 function createComposer({
   placeholder = 'Message',
@@ -8087,11 +8064,11 @@ function createComposer({
   onAttach,
   onTyping,
   onRecord,
-  onVoiceCancel = null,   // ★ #1208 (S7): the recording bar's ✕ — the shell sends ixian:voicerec:cancel
-  onVoiceSend = null,     // ★ #1208 (S7): the recording bar's ➤ (the trailing disc) — the shell sends ixian:voicerec:send
-  mentionSource = null,   // () => [{ name, address, avatar }] → enables @-autocomplete (#210); null = off
-  maxLength = 0,          // A7: 0 = off. Counted on the TRIMMED text, raw UTF-16 units.
-  onTooLong = null,       // (len, max) → shell toasts; the visual state is handled here
+  onVoiceCancel = null,   // the cross of the recording bar → ixian:voicerec:cancel
+  onVoiceSend = null,     // Send of the recording bar → ixian:voicerec:send
+  mentionSource = null,   // () => [{ name, address, avatar }]: the members for "@"; null = no list
+  maxLength = 0,          // counted on the text without the spaces around it, in UTF-16 units
+  onTooLong = null,       // (length, max); the field itself shows that it is too long
   strings = getStrings(),
 } = {}) {
   const el = document.createElement('div');
@@ -8100,11 +8077,8 @@ function createComposer({
   const field = document.createElement('div');
   field.className = 'c-composer__field';
 
-  /* ★ #705 (Session G) put the ⊕ BESIDE the pill; ★ Session I (#735, sheet 5, Damir on
-     device: "more premium") puts it back INSIDE, bottom-left of the field, as a 36 disc
-     with a 44 hit area (composer.css). The tray/✕ behaviour is untouched: `aria-expanded`
-     is the tray's open state (attach-sheet.js writes it) and the glyph still rotates to a
-     ✕ through that attribute. Only the housing moved — it is a child of the FIELD now. */
+  /* Attach stands inside the field. aria-expanded says that its tray is open (attach-sheet.js sets it), and the
+   * glyph then turns into a cross. */
   const attach = document.createElement('button');
   attach.type = 'button';
   attach.className = 'c-composer__attach';
@@ -8131,14 +8105,11 @@ function createComposer({
 
   const hasText = () => input.value.trim().length > 0;
 
-  /* A7 length guard. Count the TRIMMED text: C# trims before it prices and sends
-     (SingleChatPage.xaml.cs:747), so a 64 001-char message whose last 5 chars are
-     newlines should go through. Legacy counted untrimmed innerText — this is the
-     same rule, minus that off-by-whitespace. */
+  /* Without the spaces around it, because C# cuts them before it sends and counts the price. */
   const textLen = () => input.value.trim().length;
-  /* ★ S10 P1 (#1254): while the media strip holds photos the text is the CAPTION — its own (smaller) cap wins */
+  /* with photos ready to send the text is their caption, which has a limit of its own */
   const mediaN = () => (composerMedia.get(el) || { n: 0 }).n;
-  /* ★ S15 F (#1302, Damir 2026-10-10): a strip tile is still being prepared by C# → Send is blocked (disabled + aria-busy) */
+  /* C# still prepares a photo: Send waits */
   const mediaBusy = () => !!(composerMedia.get(el) || {}).busy;
   const capMax = () => {
     const m = composerMedia.get(el);
@@ -8146,10 +8117,8 @@ function createComposer({
   };
   const overLimit = () => capMax() > 0 && textLen() > capMax();
 
-  /* The counter is the honest way to communicate the limit: it says the number in
-     every locale for free, and it appears BEFORE the user commits — the realistic
-     trigger here is pasting a large blob, and a toast fired after the tap is the
-     bad path. Hidden below 90% so it costs nothing in normal use. */
+  /* The number of letters, from 90 % of the limit on: the user sees it before he tries to send, for example after a
+   * long paste. */
   let counter = null;
   const syncCounter = () => {
     const max = capMax();
@@ -8160,7 +8129,7 @@ function createComposer({
     if (!counter) {
       counter = document.createElement('span');
       counter.className = 'c-composer__counter t-body-xs';
-      counter.setAttribute('aria-hidden', 'true');   // the blocked-send toast carries this for SRs
+      counter.setAttribute('aria-hidden', 'true');   // a screen reader hears it from the page when the send is refused
       field.append(counter);
     }
     const over = len > max;
@@ -8180,10 +8149,10 @@ function createComposer({
   };
   const release = () => { if (pressed) { pressed = false; syncAction(); } };
   const paintAction = (stopNext) => {
-    action.removeAttribute('aria-busy');   // ★ S15 F: only the strip's send branch below sets it
+    action.removeAttribute('aria-busy');   // only the branch for photos below sets it
     action.removeAttribute('aria-disabled');
     if (stopNext) {
-      const busy = composerStop.get(el).state === '2';   // the tap is out, the agent has not answered yet
+      const busy = composerStop.get(el).state === '2';   // stopping: the tap went out, the agent has not answered yet
       delete action.dataset.ctx;
       action.replaceChildren(icon('player-stop-filled', { size: 24 }));
       action.dataset.mode = 'stop';
@@ -8194,9 +8163,8 @@ function createComposer({
       return;
     }
     action.removeAttribute('data-stopping');
-    /* ★ #1208 (S7): while the RECORDING BAR is up (C# pushed voiceRec recording / stopped) the trailing disc is
-       "Send voice message" — the same 44 disc in the same place, so the bar swap moves nothing. It wins over every
-       other mode: the bar hides the field, so neither a draft nor a reply / edit context can be sent from here. */
+    /* While the recording bar is up, this button sends the recording, in the same place. It counts before every
+     * other state: the bar hides the field. */
     if (composerRec.has(el)) {
       delete action.dataset.ctx;
       action.textContent = '';
@@ -8206,28 +8174,25 @@ function createComposer({
       action.setAttribute('aria-label', strings.sendVoice || 'Send voice message');
       return;
     }
-    /* ★ #1199 (S6 edit): while an EDIT context is up the trailing button is SAVE — the check glyph and the
-       "Save" name (strings.saveEdit), still disabled on an empty (or over-limit) field. Read at every sync
-       from the ONE context map, so a context set or cleared from outside re-labels it (setComposerContext
-       calls this through composerSync). The click path is unchanged: Save is a send, the shell's onSend
-       reads the context and routes it to ixian:chatedit:. */
+    /* While a message is edited the button is Save, off for an empty or too long text. The context is read each
+     * time, so a change from outside gives the button another name. The page sees the context in onSend and sends
+     * ixian:chatedit:. */
     const ctxNow = composerCtx.get(el);
     if (ctxNow && ctxNow.kind === 'edit') {
       action.textContent = '';
       action.append(icon('check', { size: 20 }));
       action.dataset.mode = 'send';
       action.dataset.ctx = 'edit';
-      /* ★ #1199 r1 (N-6): an UNCHANGED body is not a save — Save stays disabled until the text differs from the original */
+      /* the same text as before is no edit */
       const unchanged = ctxNow.prefillText != null && input.value.trim() === String(ctxNow.prefillText).trim();
       action.disabled = !hasText() || overLimit() || unchanged;
       action.setAttribute('aria-label', strings.saveEdit || 'Save');
       return;
     }
     delete action.dataset.ctx;
-    /* ★ #1208 (S7, the #64 slot ON): the mic shows only when the shell says voice is on (setComposerVoice — setCaps
-       `voice`), the field is EMPTY and NO reply / edit context is up (a voice message is never a reply and never an
-       edit; with a context up the disc stays Send, disabled on an empty field). */
-    if (composerVoice.get(el) && !ctxNow && !hasText() && !mediaN()) {   // ★ S10 P1: photos in the strip → the disc is SEND
+    /* The microphone only when the page allows voice, the field is empty and there is no reply and no edit: a voice
+     * message is neither. */
+    if (composerVoice.get(el) && !ctxNow && !hasText() && !mediaN()) {   // with photos the button is Send
       micIcon();
       action.dataset.mode = 'mic';
       action.disabled = false;
@@ -8235,8 +8200,8 @@ function createComposer({
     } else {
       sendIcon();
       action.dataset.mode = 'send';
-      action.disabled = (!hasText() && !mediaN()) || overLimit() || mediaBusy();   // ★ S10 P1: ≥ 1 photo in the strip sends with no text
-      if (mediaBusy()) action.setAttribute('aria-busy', 'true');   // ★ S15 F: photos still preparing
+      action.disabled = (!hasText() && !mediaN()) || overLimit() || mediaBusy();   // photos can go without a text
+      if (mediaBusy()) action.setAttribute('aria-busy', 'true');   // C# still prepares a photo
       action.setAttribute('aria-label', strings.send || 'Send');
     }
   };
@@ -8245,13 +8210,11 @@ function createComposer({
 
   const send = (byTouch) => {
     const text = input.value.trim();
-    if (!text && !mediaN()) return;   // ★ S10 P1: the strip's photos go with an empty caption
-    // A7: bail BEFORE onSend and BEFORE the clear — the text stays on screen, the
-    // caret stays, the draft stays. Both entry paths (Enter and the action button)
-    // funnel through here, so this one return covers them.
-    /* ★ S10 P1: a CAPTION over the strip's cap (MEDIA_CAPTION_MAX) bails the same way, with the shell's caption toast */
+    if (!text && !mediaN()) return;   // photos can go without a text
+    // Leave before onSend and before the field is emptied: the text stays. Enter and the button both come through here.
+    /* the same for a caption that is too long, with its own message */
     const media = composerMedia.get(el);
-    if (media && media.n > 0 && media.busy) return;   // ★ S15 F: Enter while a photo is still preparing — nothing (the caption stays)
+    if (media && media.n > 0 && media.busy) return;   // a photo is not ready: nothing happens, the caption stays
     if (media && media.n > 0 && media.maxLength > 0 && text.length > media.maxLength) {
       const cb = media.onTooLong || onTooLong;
       if (cb) { try { cb(text.length, media.maxLength); } catch (_) {} }
@@ -8265,57 +8228,53 @@ function createComposer({
       syncAction();
       return;
     }
-    /* ★ #1199: an EDIT send ends its context inside onSend, and ending an edit context RESTORES the draft that was in
-       the field before the edit (setComposerContext). Clearing the field after that would throw the restored draft
-       away — so the clear runs only when the send did not just close an edit. */
+    /* An edit ends inside onSend, and that puts the text from before the edit back into the field. So the field is
+     * not emptied after an edit. */
     const ctxBefore = composerCtx.get(el);
-    // ★ #1199 r1 (N-6): Enter on an unchanged edit does what the disabled Save does — nothing (the edit stays open)
+    // Enter on a text without a change does nothing, like Save
     if (ctxBefore && ctxBefore.kind === 'edit' && ctxBefore.prefillText != null && text === String(ctxBefore.prefillText).trim()) return;
-    const hadMedia = mediaN() > 0;   // ★ S20G R-6: read BEFORE onSend — the shell's strip send clears the count (setComposerMedia 0)
+    const hadMedia = mediaN() > 0;   // read before onSend, which sets the number of photos to 0
     if (onSend) onSend(text);
     const editClosed = !!ctxBefore && ctxBefore.kind === 'edit' && composerCtx.get(el) !== ctxBefore;
     if (!editClosed) input.value = '';
-    shrinkComposer(el);   // after the text is out: the log moves once, from large to empty
+    shrinkComposer(el);   // after the text is out, so that the messages move one time
     grow();
     syncCounter();
     syncAction();
-    /* ★ S20G R-6: a send that carried the strip's photos leaves the field unfocused — the Send tap already took focus off it,
-       and focusing it again raised the Android keyboard over the photos just sent. A text-only send keeps the focus (type on).
-       r1 B-2: ONLY a touch / pen tap skips it — after a mouse click or a keyboard press (or Enter in the field) the focus
-       would stay on the action button, now the mic, and Space would start a recording. */
+    /* After photos and a tap the field gets no focus: on Android the keyboard would open over them. After a mouse
+     * click or a key it does, else the focus would stay on this button, which is the microphone now, and the space
+     * bar would start a recording. */
     if (!(hadMedia && byTouch)) input.focus();
-    else if (document.activeElement === action) action.blur();   // r2 M-1: a tapped disc keeps the focus — it is the mic now (a hardware keyboard's Space)
+    else if (document.activeElement === action) action.blur();   // the button is the microphone now: a space bar must not reach it
   };
 
   input.addEventListener('input', (e) => {
     grow();
-    syncCounter();     // fires after paste too — the `input` event covers it
+    syncCounter();     // a paste comes here too
     syncAction();
-    // a synthetic event must not emit a spurious ixian:typing
-    if (onTyping && e.isTrusted) onTyping(); // shell throttles → ixian:typing
+    // an event made by code is no typing
+    if (onTyping && e.isTrusted) onTyping(); // the page limits how often ixian:typing goes out
   });
-  // Enter sends on keyboard-first devices; Shift+Enter = newline.
-  // Touch keyboards keep Enter as newline (send via the button).
+  // Enter sends with a real keyboard, Shift+Enter is a new line. On a touch keyboard Enter is a new line.
   input.addEventListener('keydown', (e) => {
-    // IME guard (audit MAJOR): Enter that confirms a CJK composition must not send
+    // an Enter that ends an IME composition does not send
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey && matchMedia('(hover: hover)').matches) {
       e.preventDefault();
-      if (menuOverField()) return;   // ★ #1065 r2: never send from under the message menu
+      if (menuOverField()) return;   // not under an open message menu
       send();
     }
   });
-  /* ★ #1208: one mic tap = one start. C# answers with voiceRec (recording / denied / busy / error); a second tap
-     before that answer (a double tap, a slow bridge) would otherwise send a second start — MIC_GUARD_MS holds it. */
+  /* One tap, one start: C# needs a moment to answer, and a second tap in it would start again. */
   let micAt = 0;
-  /* ★ S20G r1 B-2: the pointer of the press that led to this click — a keyboard click has no pointerdown (and detail 0),
-     so a stale touch press (pressed, dragged off, no click) older than 1.5 s never counts; consumed by the click. */
+  /* What the press before this click was. A click from the keyboard has no pointerdown, so an old press counts only
+   * for 1.5 s. */
   let downType = '', downAt = 0;
   action.addEventListener('pointerdown', (e) => {
     downType = e.pointerType || ''; downAt = performance.now();
     pressed = true;
     for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => setTimeout(release, STOP_RELEASE_MS), { once: true });   // the click comes first
-  });   // ★ S20H ⑪ (#1423): a monotonic clock — a wall-clock step back stretched the window
+  });   // performance.now: the clock of the device can jump
   action.addEventListener('click', (e) => { onAction(e); release(); });
   function onAction(e) {
     const byTouch = e.detail > 0 && (downType === 'touch' || downType === 'pen') && performance.now() - downAt < 1500;
@@ -8326,7 +8285,7 @@ function createComposer({
       const s = composerStop.get(el);
       if (!s || s.state !== '1') return;
       s.onStop();
-      if (!byTouch && matchMedia('(hover: hover)').matches) input.focus(); else action.blur();   // this button is the mic next, and Space would start a recording
+      if (!byTouch && matchMedia('(hover: hover)').matches) input.focus(); else action.blur();   // this button is the microphone next, and a space bar would start a recording
       return;
     }
     if (mode === 'mic') {
@@ -8338,8 +8297,8 @@ function createComposer({
     }
     if (mode === 'voicesend') {
       const rec = composerRec.get(el);
-      /* the tap that opened the bar must not also send it: a double tap on the mic lands its second tap on this
-         same disc, now ➤ — a send inside SEND_GUARD_MS of the bar opening is ignored */
+      /* A double tap on the microphone ends on this same button, which now sends: a tap right after the bar opened
+       * does not count. */
       if (!rec || rec.pending || Date.now() - rec.openedAt < SEND_GUARD_MS) return;
       markRecPending(el);
       if (onVoiceSend) onVoiceSend();
@@ -8349,9 +8308,9 @@ function createComposer({
   }
 
   if (mentionSource) wireMentions(el, input, mentionSource, strings);
-  mountFormatBar(el, { field, input, strings });   // the Aa toggle + the bar, a row of the composer
+  mountFormatBar(el, { field, input, strings });   // the button Aa and its bar
 
-  /* ★ #46 r1 NIT: Escape in the composer area (the bar's ✕, the ➤ disc) cancels a recording — the ✕'s own path */
+  /* Escape in this area ends a recording, like its cross */
   el.addEventListener('keydown', (e) => {
     const r = composerRec.get(el);
     if (e.key !== 'Escape' || !r || menuOverField()) return;
@@ -8362,17 +8321,15 @@ function createComposer({
 
   composerVoice.set(el, !!voice);
   composerParts.set(el, { field, input, action, strings, onVoiceCancel });
-  composerSync.set(el, () => { syncCounter(); syncAction(); });   // ★ #1199: setComposerContext re-labels the button
+  composerSync.set(el, () => { syncCounter(); syncAction(); });   // setComposerContext gives the button its name through this
   syncCounter();
   syncAction();
   return el;
 }
 
-/* —— @-mention autocomplete (Damir 2026-07-09, premium mentions #210). Typing
-   "@" (at line start or after whitespace) opens an anchored member picker sourced
-   from `mentionSource()`; filters as you type, keyboard (↑/↓/Enter/Tab/Esc) + tap,
-   inserts "@Name ". Blind-group-safe (the shell simply supplies no members).
-   Caret-aware on the textarea; XSS-safe (textContent). */
+/* —— "@" opens a list of members ——
+ * At the start of a line or after a space. It gets shorter while the user types; arrows, Enter, Tab, Esc or a tap;
+ * "@Name " goes in. A blind group gives no members. Names as text only. */
 const MENTION_FRAG_RE = /(?:^|[\s\n])@([\p{L}\p{N}_]*)$/u;
 function wireMentions(el, input, mentionSource, strings) {
   let box = null, options = [], active = -1;
@@ -8384,20 +8341,20 @@ function wireMentions(el, input, mentionSource, strings) {
     input.removeAttribute('aria-expanded');
   };
 
-  // the active "@fragment" ending at the caret, or null
+  // the "@word" that ends at the cursor, or null
   const fragment = () => {
     const pos = input.selectionStart;
-    if (pos == null || pos !== input.selectionEnd) return null;   // no fragment while a range is selected
+    if (pos == null || pos !== input.selectionEnd) return null;   // none while text is marked
     const m = MENTION_FRAG_RE.exec(input.value.slice(0, pos));
     if (!m) return null;
-    return { query: m[1], at: pos - m[1].length - 1 };            // index of '@'
+    return { query: m[1], at: pos - m[1].length - 1 };            // where the "@" stands
   };
 
   const matches = (query) => {
     let list = [];
     try { list = mentionSource() || []; } catch (_) { list = []; }
     const seen = new Set(); const uniq = [];
-    for (const m of list) {                                       // dedupe by name, drop nameless
+    for (const m of list) {                                       // each name once, none without a name
       if (!m || !m.name) continue;
       const k = m.name.toLowerCase();
       if (seen.has(k)) continue; seen.add(k); uniq.push(m);
@@ -8428,7 +8385,7 @@ function wireMentions(el, input, mentionSource, strings) {
     input.value = before + ins + after;
     const caret = (before + ins).length;
     close();
-    input.dispatchEvent(new Event('input'));       // grow + syncAction (isTrusted=false → no ixian:typing)
+    input.dispatchEvent(new Event('input'));       // grows and sets the button; an event made by code sends no ixian:typing
     input.focus();
     try { input.setSelectionRange(caret, caret); } catch (_) {}
   };
@@ -8436,10 +8393,10 @@ function wireMentions(el, input, mentionSource, strings) {
   const open = (list) => {
     if (!box) {
       box = document.createElement('div');
-      box.className = 'c-composer__mentions u-scroll';   // Q15: #41 scrollbar grammar
+      box.className = 'c-composer__mentions u-scroll';
       box.setAttribute('role', 'listbox');
       box.setAttribute('aria-label', strings.mentionMembers || 'Members');
-      el.append(box);                              // el is position:relative; box anchors bottom:100%
+      el.append(box);                              // stands over the field (bottom: 100% of el)
       input.setAttribute('aria-expanded', 'true');
     }
     box.textContent = '';
@@ -8455,7 +8412,7 @@ function wireMentions(el, input, mentionSource, strings) {
       nm.className = 'c-composer__mention-name';
       nm.textContent = m.name;
       row.append(nm);
-      // mousedown (not click) so the textarea doesn't blur before we insert
+      // mousedown, so that the field keeps the focus until the name is in
       row.addEventListener('mousedown', (e) => { e.preventDefault(); insert(m); });
       box.append(row);
     });
@@ -8472,59 +8429,53 @@ function wireMentions(el, input, mentionSource, strings) {
 
   input.addEventListener('input', refresh);
   input.addEventListener('click', refresh);
-  // capture phase → runs BEFORE the send/Enter + ctx-Esc handlers so the picker
-  // consumes navigation keys while open (stopImmediatePropagation blocks them).
+  // In the capture phase, so before Enter sends and Esc ends a reply: while the list is open the keys belong to it.
   input.addEventListener('keydown', (e) => {
     if (!box) return;
-    // IME guard (mirror the send handler): an Enter/arrow confirming a CJK
-    // composition must not select/navigate the picker (review MAJOR M1).
+    // a key that belongs to an IME composition does not pick
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); e.stopImmediatePropagation(); setActive((active + 1) % options.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); setActive((active - 1 + options.length) % options.length); }
     else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); if (options[active]) insert(options[active]); }
     else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
   }, true);
-  input.addEventListener('blur', () => { setTimeout(close, 120); });   // allow row mousedown to land first
+  input.addEventListener('blur', () => { setTimeout(close, 120); });   // a tap on a row comes first
 }
 
-/* —— batch 3b: context strip above the field for reply/edit modes. #44 free fns.
-   ★ #1198 / #1199 (S6): LIVE — the shell opens it behind bridge.cap('reply') / cap('edit') (setCaps). —— */
-const composerCtx = new WeakMap(); // composer el → active ctx
-const composerSync = new WeakMap(); // ★ #1199: composer el → its button/counter re-sync (Save while editing)
+/* —— the strip over the text: the message that is answered or edited —— */
+const composerCtx = new WeakMap(); // composer el → what is answered or edited now
+const composerSync = new WeakMap(); // composer el → sets its button and its counter again
 const resyncComposer = (el) => { const f = composerSync.get(el); if (f) f(); };
 
-/* cancel = restore: an edit ctx prefilled the field, so cancelling must bring
-   the user's pre-edit draft back (audit r3: one stray Send re-posted the OLD
-   message text as a new message) */
-/* ★ 7b (#1219): exported — the shell's Back (chatBack / the edge swipe) closes the strip through THIS path with
-   refocus:false and blurs the field, so a Back never raises the keyboard. Returns true when a context was open. */
+/* An edit has put the old message into the field: to cancel it must bring back what the user had typed before, else
+ * the old text would be sent once more. */
+/* The Back of the page calls this with refocus: false, so that no keyboard opens. True when there was a strip. */
 function cancelComposerContext(el, { refocus = true } = {}) {
   const c = el ? composerCtx.get(el) : null;
   if (!c) return false;
-  setComposerContext(el, null); // draft restore happens inside (edit ctx)
+  setComposerContext(el, null); // an edit brings the text back in there
   if (c.onCancel) c.onCancel();
-  /* ★ #1198 r1 (B-8): the ✕ was the focused control and it just left the DOM — focus goes back to the field */
+  /* the cross had the focus and is gone: the field takes it */
   const input = el.querySelector('.c-composer__input');
   if (input && refocus) { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
   if (input && !refocus && document.activeElement === input) input.blur();
   return true;
 }
 
-/* ★ 7b (#1214 / the S1⇄S2 contract): the tile at the strip's end — a photo / GIF preview (a data: image URI or a
-   media-origin URL ONLY, set as a property; anything else = no tile), a file's extension tile (the file card's family
-   colours), a mic for a voice row. null / unknown = none. Decorative: the excerpt names the message. */
+/* The picture at the end of the strip: a data: image or a picture that C# serves, the tile of a file, a microphone.
+ * Anything else = none. Decoration: the words name the message. */
 const CTX_TILE_SRC_RE = /^data:image\/(?:jpeg|jpg|png|gif|webp);base64,[A-Za-z0-9+/]+=*$/i;
 function ctxTile(tile) {
   if (!tile || typeof tile !== 'object') return null;
   let t = null;
   if (tile.type === 'image') {
-    const originSrc = isMediaUrl(tile.src) ? tile.src : '';   // C#'s own handler (the shell checked the cap): only this src property
-    const src = safeImageSrc(String(tile.src || ''));   // ★ O-13: local only (no allowRemote), then the raster test
+    const originSrc = isMediaUrl(tile.src) ? tile.src : '';   // served by C#; only this property takes it
+    const src = safeImageSrc(String(tile.src || ''));   // a local image only
     if (!originSrc && (!src || !CTX_TILE_SRC_RE.test(src))) return null;
     t = document.createElement('img');
     t.alt = '';
     t.decoding = 'async';
-    if (originSrc) {   // a URL that does not load → no tile, as a photo with no preview
+    if (originSrc) {   // a picture that does not load: none
       const im = t;
       im.addEventListener('error', () => im.remove(), { once: true });
       t.src = originSrc;
@@ -8533,7 +8484,7 @@ function ctxTile(tile) {
     const ext = String(tile.ext || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     t = document.createElement('span');
     t.dataset.file = '';
-    t.className = 'c-fbubble__icon';   // the card's tile ground (typed-bubbles.css), resized by composer.css
+    t.className = 'c-fbubble__icon';   // the look of the file card, smaller (composer.css)
     t.dataset.kind = ext ? fileKind('f.' + ext.toLowerCase()).family : 'other';
     if (ext) { const lab = document.createElement('span'); lab.className = 'c-fbubble__ext'; lab.textContent = ext; t.append(lab); }
     else t.append(icon('file-isr', { size: 20 }));
@@ -8547,17 +8498,16 @@ function ctxTile(tile) {
   return t;
 }
 
-/* ═══ ★★ S20 A (#1378): THE COMPOSER MOVES BY TRANSFORM, THE LOG'S RESERVE MOVES ONCE. A height change lands in the
- * layout in ONE frame and the host (chat.html setLogReserve) re-reserves the log once, on `c-composer-shift`
- * (detail.phase: 'open' = grew now, slide the rows · 'close' = will shrink by detail.dy, hold the reserve · 'end' / 'set'
- * = changed now, no slide). Motion = transform / clip only (a height animation re-laid out the log every frame — A1/A2).
- * Durations + easings from the tokens (reduced motion / no WAAPI: instant, same end state). Never a transform on
- * #chat-composer itself. */
-const COMPOSER_SHIFT = 'c-composer-shift';   // the shell listens for this name
+/* ══ How the field moves ══ A change of its height lands in the layout in ONE frame, and the page moves the messages
+ * one time, at the event `c-composer-shift`. detail.phase: 'open' = it has grown, slide the rows · 'close' = it will
+ * get lower by detail.dy, hold the room · 'end' and 'set' = it has changed, no slide.
+ * What moves does so by transform and clip: a moving height would lay out all messages in every frame. Never a
+ * transform on #chat-composer itself. */
+const COMPOSER_SHIFT = 'c-composer-shift';   // chat.html listens for it
 function ctxToken(name, fallback) {
   try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback; } catch (e) { return fallback; }
 }
-/* 'open' = --duration-200 standard; a close (the strip, the tray) = 0.75 × on accelerate (#1238: it leaves faster) */
+/* to close is faster than to open */
 function composerMotion(kind) {
   const base = parseFloat(ctxToken('--duration-200', '200ms'));
   const shut = kind !== 'open';
@@ -8569,8 +8519,8 @@ function emitComposerShift(el, phase, detail = {}) {
   if (!el) return;
   try { el.dispatchEvent(new CustomEvent(COMPOSER_SHIFT, { bubbles: true, detail: { ...detail, phase } })); } catch (e) {}
 }
-const bandAnims = new WeakMap();   // element → its running slide
-/* the translateY on screen now (a running slide included) */
+const bandAnims = new WeakMap();   // element → its slide that runs
+/* where it stands on screen now, in the middle of a slide too */
 function bandY(el) {
   try {
     const t = getComputedStyle(el).transform;
@@ -8583,7 +8533,7 @@ function bandY(el) {
   } catch (e) { return 0; }
 }
 function canSlide(el) { return !!el && typeof el.animate === 'function'; }
-/* hold = fill forwards: a close keeps its end until the caller lands the layout change and stops it (same frame) */
+/* hold: the end stays until the caller has changed the layout, in the same frame */
 function slideBand(els, from, to, ms, easing, hold = false) {
   const out = [];
   for (const el of els) {
@@ -8605,7 +8555,7 @@ function stopBand(els) {
     if (run) { try { run.cancel(); } catch (e) {} bandAnims.delete(el); }
   }
 }
-/* what sits above the pill in the slot (the media strip, the cost line) rides the pill's top edge */
+/* what stands above the field (the photos, the price) moves with its upper edge */
 function bandAbove(el, stop) {
   const out = [];
   const slot = el.parentElement;
@@ -8614,12 +8564,11 @@ function bandAbove(el, stop) {
   return out;
 }
 
-/* ★★ THE STRIP STILL LOOKS LIKE IT GROWS (#1238 kept, #1378): it is in the layout at full size at once; the PILL's top
-   edge is a clip (inset(clip … round <the pill's radius>)) opening to 0, the band above rides it, the content is hidden
-   30 % then fades in. The close is the mirror (150 ms accelerate, [data-closing] + inert), its end removes the strip.
-   m-5 kept: a reopen inside a close starts from the pill's top as it is on screen. */
+/* The strip is in the layout at its full height at once; the upper edge of the field is a clip that opens, and the
+ * content fades in. To close is the same backwards, and its end removes the strip. A strip that opens again in the
+ * middle of closing starts from where it stands. */
 const ctxRuns = new WeakMap();   // composer el → { strip, open, anims, clip: [from, to], at, ms, done }
-function ctxClipNow(el) {   // how many px of the pill's top the running strip motion hides right now
+function ctxClipNow(el) {   // how many px of the upper edge are hidden right now
   const r = ctxRuns.get(el);
   if (!r) return 0;
   let p = 1;
@@ -8637,10 +8586,10 @@ function stopCtxRun(el) {
 }
 function ctxStripMotion(el, field, strip, open, clipFrom, clipTo, done) {
   const { ms, easing } = composerMotion(open ? 'open' : 'strip-close');
-  /* ★ S20 #46 r1 (MAJOR): a close inside the open's 200 ms ends the OPEN run here — its late finish (onfinish or the
-     timer) used to stop the CLOSE run without its end: a ghost strip and a held log slide that never let go */
+  /* A close in the middle of an open ends that run here: a late end of it would stop the close and leave an empty
+   * strip. */
   let op0 = '1';
-  try { op0 = getComputedStyle(strip).opacity || '1'; } catch (e) {}   // read BEFORE the open's fade is cancelled
+  try { op0 = getComputedStyle(strip).opacity || '1'; } catch (e) {}   // read before the fade is stopped
   stopCtxRun(el);
   let r = null;
   const finish = () => {
@@ -8654,7 +8603,7 @@ function ctxStripMotion(el, field, strip, open, clipFrom, clipTo, done) {
   const band = bandAbove(el, field);
   r = { strip, open, anims: [], band, clip: [clipFrom, clipTo], ms, done: false, timer: 0 };
   ctxRuns.set(el, r);
-  strip.style.animation = 'none';   // the CSS rise (c-composer-ctx-in) is the no-WAAPI fallback only
+  strip.style.animation = 'none';   // the animation in the stylesheet is only for an engine without Web Animations
   try {
     r.anims.push(field.animate([{ clipPath: clip(clipFrom) }, { clipPath: clip(clipTo) }], { duration: ms, easing, fill: open ? 'none' : 'forwards' }));
     const fade = open
@@ -8664,27 +8613,20 @@ function ctxStripMotion(el, field, strip, open, clipFrom, clipTo, done) {
   } catch (e) { finish(); return false; }
   slideBand(band, clipFrom, clipTo, ms, easing, !open);
   r.anims[0].onfinish = finish;
-  const a0 = r.anims[0];   // a timeline that never ticks still ends (a PAUSED one is a deliberate hold: left alone)
+  const a0 = r.anims[0];   // ends also when no frame comes; an animation that is paused is left alone
   r.timer = setTimeout(() => { if (!r.done && ctxRuns.get(el) === r && a0.playState !== 'paused') finish(); }, ms + 120);
   return true;
 }
 
-/**
- * setComposerContext(el, ctx | null)
- *   ctx = { kind: 'reply'|'edit', title, text, prefill (edit, default true),
- *           tile (reply: { type:'image', src } | { type:'file', ext } | { type:'voice' } | null), onCancel, strings }
- * ★ 7b (#1214, strip B): the strip is the FIRST LINE INSIDE the pill (.c-composer__field[data-ctx]) — glyph ·
- * title/excerpt · tile · ✕, a hairline under it. Edit prefills the field
- * (synthetic input event — no spurious ixian:typing, isTrusted guard).
- * Esc in the field cancels the active context before it clears text.
- * getComposerContext(el) → active ctx or null (shell reads this on send).
- */
+/** setComposerContext(el, ctx | null). ctx = { kind: 'reply' | 'edit', title, text, prefill, prefillText, tile,
+ * onCancel, strings }; tile = { type: 'image', src } | { type: 'file', ext } | { type: 'voice' }.
+ * The strip is the first line inside the field. An edit puts the message into the field. Esc ends it.
+ * getComposerContext(el) gives it to the page when a message goes out. */
 function setComposerContext(el, ctx) {
   const input = el.querySelector('.c-composer__input');
   const field = el.querySelector('.c-composer__field');
-  const vis = el.offsetHeight - ctxClipNow(el);   // ★ S20 A: the pill's top on screen now (m-5: a reopen starts there)
-  /* ★ S8 (#1238): a strip still CLOSING is dropped at once (a new context, or a second close, wins). An open strip is
-     either SWAPPED in place (Reply ⇄ Edit: no collapse, no grow) or, on a close, collapsed by ctxStripMotion below. */
+  const vis = el.offsetHeight - ctxClipNow(el);   // the upper edge on screen now
+  /* A strip that is just closing is dropped. An open one is changed in place (Reply to Edit), or closes below. */
   let droppedClosing = false;
   for (const old of el.querySelectorAll('.c-composer__ctx[data-closing]')) {
     const r = ctxRuns.get(el);
@@ -8696,9 +8638,8 @@ function setComposerContext(el, ctx) {
   const closing = !!prev && !ctx;
   if (prev && !closing) { const r = ctxRuns.get(el); if (r && r.strip === prev) stopCtxRun(el); prev.remove(); }
   if (field && !closing) delete field.dataset.ctx;
-  // freeze audit: REPLACING an active edit ctx (e.g. Reply picked mid-edit)
-  // must give the pre-edit draft back — else the old message text sends as
-  // the new context's body and the draft is lost
+  // Another strip over an edit: first bring back what the user had typed, else the old message would be sent as the new
+  // one.
   const prevCtx = composerCtx.get(el);
   if (prevCtx && prevCtx.kind === 'edit' && input) {
     input.value = prevCtx._draft || '';
@@ -8707,16 +8648,16 @@ function setComposerContext(el, ctx) {
   if (!ctx) {
     composerCtx.delete(el);
     if (closing) {
-      /* the field keeps its wrap while the strip collapses; the value flips to 'closing' at once, so the back mirror
-         (chat.html observes data-ctx) learns NOW that no context is open, not 150 ms later */
+      /* The field keeps its two lines while the strip closes. 'closing' at once: chat.html watches data-ctx and must
+       * know now that nothing is open. */
       if (field) field.dataset.ctx = 'closing';
-      /* ★ S20 A: the layout is HELD while the pill's top clips down (the closed height measured with the strip out of
-         the flow for one read — no paint between); the removal + the reserve land together at the end */
+      /* The layout is held while the edge moves. The height without the strip is read one time, with nothing painted
+       * between; the strip goes at the end. */
       const full = el.offsetHeight;
       prev.style.display = 'none';
       const shut = el.offsetHeight;
       prev.style.display = '';
-      const clipNow = Math.max(0, full - vis);   // a close mid-grow starts from the half-grown pill
+      const clipNow = Math.max(0, full - vis);   // a close in the middle of an open starts there
       const end = () => {
         prev.remove();
         if (field && !field.querySelector(':scope > .c-composer__ctx')) delete field.dataset.ctx;
@@ -8734,7 +8675,7 @@ function setComposerContext(el, ctx) {
   const strip = document.createElement('div');
   strip.className = 'c-composer__ctx';
   strip.dataset.kind = ctx.kind;
-  if (ctx.quoteKind) strip.dataset.quoteKind = String(ctx.quoteKind);   // ★ #1208: what the reply quotes ('voice', 'file', …) — a style / test hook
+  if (ctx.quoteKind) strip.dataset.quoteKind = String(ctx.quoteKind);   // what is quoted ('voice', 'file', …), for the stylesheet
   strip.append(icon(ctx.kind === 'edit' ? 'pencil' : 'share-3', { size: 18 }));
   const col = document.createElement('span');
   col.className = 'c-composer__ctx-info';
@@ -8747,87 +8688,79 @@ function setComposerContext(el, ctx) {
   text.textContent = ctx.text || '';
   col.append(title, text);
   strip.append(col);
-  /* #46 r1 B-m3: the strip says what it is — a screen reader hears "Reply to Bob" / "Edit message", not a bare name */
+  /* a screen reader hears "Reply to Bob" or "Edit message", not only a name */
   strip.setAttribute('role', 'group');
   strip.setAttribute('aria-label', ctx.kind === 'edit' ? (strings.editMessage || 'Edit message')
     : (ctx.title ? (strings.replyingTo || 'Reply to') + ' ' + ctx.title : (strings.reply || 'Reply')));
-  const tile = ctx.kind === 'reply' ? ctxTile(ctx.tile) : null;   // ★ 7b (#1214): an edit has no tile
+  const tile = ctx.kind === 'reply' ? ctxTile(ctx.tile) : null;   // an edit has none
   if (tile) strip.append(tile);
   const x = document.createElement('button');
   x.type = 'button';
   x.className = 'c-composer__ctx-cancel';
   x.setAttribute('aria-label', strings.cancel || 'Cancel');
-  x.append(icon('x', { size: 20 }));   // ★ 7b (#1214): 20 glyph in a 32 target ("hard to see" at 16)
+  x.append(icon('x', { size: 20 }));   // a cross of 20 px in a target of 32
   x.addEventListener('click', () => cancelComposerContext(el));
   strip.append(x);
-  /* ★ 7b (#1214, strip B): the strip is the pill's FIRST line (Telegram grammar); data-ctx turns the field's wrap on
-     (no :has() — the WebView baseline). The COST line (#86) stays a bar line above the pill, so it is still topmost. */
+  /* The strip is the first line of the field; data-ctx makes the field wrap. The line with the price stands above
+   * the field. */
   if (field) { field.dataset.ctx = ctx.kind; field.prepend(strip); }
   else el.prepend(strip);
 
   if (input) {
     if (ctx.kind === 'edit' && ctx.prefill !== false) {
-      /* ★ #1199: the draft to give back is the one BEFORE any edit — replacing one edit with another must not
-         take the first edit's prefill as "the draft" (prevCtx restored it into the field just above) */
-      ctx._draft = input.value; // restored on cancel (audit r3)
-      /* ★ #1199: the prefill is the message BODY (ctx.prefillText) when the shell gives one; the strip's
-         excerpt (ctx.text) is the fallback — the pre-S6 contract */
+      /* what the user had typed before ANY edit; an edit over an edit has brought it back above */
+      ctx._draft = input.value; // comes back on cancel
+      /* The whole message when the page gives it (prefillText), else the short text of the strip. */
       input.value = ctx.prefillText != null ? String(ctx.prefillText) : (ctx.text || '');
-      input.dispatchEvent(new Event('input')); // grow + action sync; isTrusted=false → no typing emit
-      try { input.setSelectionRange(input.value.length, input.value.length); } catch (_) {}   // caret at the end
+      input.dispatchEvent(new Event('input')); // grows and sets the button, sends no typing
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (_) {}   // the cursor at the end
     }
-    // Esc cancels the ACTIVE context (wired once per composer element)
+    // Esc ends what is open now; one listener for each field
     if (el.dataset.ctxWired === undefined) {
       el.dataset.ctxWired = '';
       input.addEventListener('keydown', (e) => {
-        // ★ #1065 r2: while the message menu is up over the focused field, Esc belongs to the MENU
-        // (overlay.js closes it) — one Esc must not also throw away the reply/edit in progress.
-        /* ★ #46 r2 NIT: with a recording bar up, Escape belongs to the RECORDING only (the el listener) — a reply strip can
-           meet a bar when C# restores a kept clip (voiceRec stopped) while a reply is open; one Escape must not end both */
+        // with a message menu open, Esc belongs to the menu
+        /* With a recording bar up, Escape belongs to the recording: a kept clip can come back while a reply is open,
+         * and one key must not end both. */
         if (e.key === 'Escape' && composerCtx.has(el) && !composerRec.has(el) && !menuOverField()) cancelComposerContext(el);
       });
     }
-    if (ctx.focus !== false) try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }   // ★ 7b (#1219): the shell keeps the target row in view · focus: false = the user is somewhere else
+    if (ctx.focus !== false) try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }   // preventScroll: the page keeps the message in view. focus: false = the user is somewhere else
   }
-  /* ★ S20 A: a FRESH strip is at full size now (an edit's prefill included) — one reserve move, the clip grows the pill.
-     A swap (Reply over Edit) stays put: the slot observer re-reserves. */
+  /* A new strip has its full height now: one move of the messages, and the edge opens. Reply over Edit stays where
+   * it is. */
   if (!prev && field) {
     const clipFrom = Math.max(0, el.offsetHeight - vis);
     const m = composerMotion('open');
     const ran = ctxStripMotion(el, field, strip, true, clipFrom, 0, null);
     emitComposerShift(el, 'open', { ms: ran ? m.ms : 0, easing: m.easing, dy: clipFrom });
   }
-  resyncComposer(el);   // ★ #1199: Save ⇄ Send, and the disabled state, for the context now up
+  resyncComposer(el);   // Save or Send
 }
 
 function getComposerContext(el) { return composerCtx.get(el) || null; }
 
-/* —— ★★ #1208 (S7) — VOICE: the mic slot (#64 ON) and the RECORDING BAR. —————————————————————————————————————
- * Damir's picks: TAP to record (phone and desktop), max 30 s, the bar REPLACES the input — a red dot, the timer
- * "0:07 / 0:30", ✕ cancel and ➤ send (the trailing disc). There is NO audio in this WebView: C# records, and the bar
- * only mirrors C#'s voiceRec pushes (V6): `recording` (at the start and every ~1 s — a resync; the timer runs
- * locally between them), `stopped` (30 s reached, or an interrupt: the clip is kept, the dot goes grey and static,
- * the time freezes — the bar waits for ✕ or ➤), anything else = the bar goes and the input comes back.
- * A11y: the visible timer is aria-hidden; ONE polite status line speaks at the start and at the stop only (never
- * per second). ✕ and ➤ are real buttons with names; the hit areas are 44 px. The bar takes the pill's place and at
- * least the pill's height, so the composer does not move. Free fns (#44). */
-const composerVoice = new WeakMap();   // composer el → the shell's "voice is on" answer (setComposerVoice)
+/* —— The recording ——
+ * A tap on the microphone starts, 30 s at most. The bar takes the place of the field: a dot, the time, the wave,
+ * discard and send. C# records and says what happens (voiceRec): 'recording' about each second, 'stopped' = the time
+ * is up or something came between, and the clip is kept until the user decides; anything else closes the bar.
+ * For a screen reader one line speaks at the start and at the stop; the time that runs is hidden. */
+const composerVoice = new WeakMap();   // composer el → whether the page allows voice
 const composerRec = new WeakMap();     // composer el → { state, baseMs, baseAt, openedAt, pending, bar, timer, … }
 const composerParts = new WeakMap();   // composer el → { field, input, action, strings, onVoiceCancel }
 const composerStop = new WeakMap();    // composer el → { state: '1' can be stopped | '2' stops now, onStop }
 const STOP_GUARD_MS = 500;             // a double tap on Send does not stop the agent
 const STOP_RELEASE_MS = 60;
-const MIC_GUARD_MS = 800;              // one start per tap burst (C# answers well inside it)
-const SEND_GUARD_MS = 400;             // the mic tap's twin cannot be a send
-const REC_PENDING_MS = 4000;           // ✕ / ➤ wait this long for C#'s answer, then re-arm (never a dead bar)
-const VOICE_REC_MAX_MS = 30000;        // ★ #1208 (1): 30 s total — the same number as VoiceCodec.MaxDurationMs
+const MIC_GUARD_MS = 800;              // one start for a double tap
+const SEND_GUARD_MS = 400;             // the second tap on the microphone must not send
+const REC_PENDING_MS = 4000;           // how long discard and send wait for C#; then they work again
+const VOICE_REC_MAX_MS = 30000;        // = VoiceCodec.MaxDurationMs
 
-/* ★ S10 P1 (#1254): the media strip's photo count. n ≥ 1 → the trailing disc is Send (never the mic) and is enabled with
-   an empty field; the text is the caption: `maxLength` caps it (over it = no send, `onTooLong(len, max)` — the shell's
-   caption toast). n = 0 → today's composer. */
-const composerMedia = new WeakMap();   // composer el → { n, maxLength, onTooLong }
-/** setComposerMedia(el, n, { maxLength, onTooLong, busy }) — the shell's strip state (0 = no strip). ★ S15 F (#1302):
- *  busy = a tile is still being prepared → Send disabled + aria-busy, Enter sends nothing. */
+/* The photos that wait above the field. With one or more the button is Send, also without a text, and the text is
+ * the caption with a limit of its own (`maxLength`, onTooLong). */
+const composerMedia = new WeakMap();   // composer el → { n, maxLength, onTooLong, busy }
+/** setComposerMedia(el, n, { maxLength, onTooLong, busy }): n = 0 means no photos; busy = C# still prepares one, Send
+ * waits. */
 function setComposerMedia(el, n, { maxLength = 0, onTooLong = null, busy = false } = {}) {
   if (!el) return;
   const c = Math.max(0, Number(n) || 0);
@@ -8844,9 +8777,9 @@ function setComposerStop(el, state, onStop) {
   resyncComposer(el);
 }
 
-/** setComposerVoice(el, on) — the shell's answer to "may this chat record?" (setCaps `voice` and the room). */
+/** setComposerVoice(el, on): whether this chat may record. */
 function setComposerVoice(el, on) {
-  if (!el || composerVoice.get(el) === !!on) return;   // unchanged: no repaint (the shell re-derives this after EVERY push)
+  if (!el || composerVoice.get(el) === !!on) return;   // no change, no drawing: the page calls this after every message of C#
   composerVoice.set(el, !!on);
   resyncComposer(el);
 }
@@ -8871,8 +8804,7 @@ function markRecPending(el) {
   }, REC_PENDING_MS);
 }
 
-/** releaseComposerRecording(el) — C# answered a ✕ / ➤ without changing the bar's state (voiceRec sendfail): the
- *  controls work again at once. */
+/** C# has answered discard or send without a change of the state (voiceRec sendfail): both work again. */
 function releaseComposerRecording(el) {
   const r = el ? composerRec.get(el) : null;
   if (!r) return;
@@ -8885,12 +8817,9 @@ function recElapsed(r) {
   const ms = r.state === 'recording' ? r.baseMs + (Date.now() - r.baseAt) : r.baseMs;
   return Math.min(VOICE_REC_MAX_MS, Math.max(0, ms));
 }
-/* ★ S8 (#1239 R1): the last 5 s — the TIMER turns the warning colour and "{n} s left" shows over the wave's leading end.
-   ★ #46 r1 (S8 picks NIT): the DOT stays red (the universal "recording" sign) — only the timer + the hint warn.
-   ★ #46 r1 (m-3 / m-4): the hint is LAID OVER the wave (composer.css), it takes no width from it — the wave keeps one
-   width from 0:00 to 0:30 in every locale, in tabular figures. The seconds are CEILED: 25.4 s → "5 s left", 29.1 s → "1".
-   The timer KEEPS "0:07 / 0:30" (Damir: the limit always visible). The hint is aria-hidden like the timer (no per-second
-   speech); the polite status line still speaks at the start and the stop only. */
+/* The last 5 s: the time takes the warning colour and "{n} s left" lies over the start of the wave, without taking
+ * room from it. The seconds are rounded up. The time keeps "0:07 / 0:30", so the limit is always seen. The dot stays
+ * red. */
 const REC_NEAR_MS = VOICE_REC_MAX_MS - 5000;
 function paintRecTime(r) {
   const ms = recElapsed(r);
@@ -8899,17 +8828,15 @@ function paintRecTime(r) {
   if (near) r.bar.dataset.near = ''; else delete r.bar.dataset.near;
   const hint = near ? fillVoiceSlots(r.strings.voiceSecondsLeft || '{0} s left', String(Math.max(0, Math.ceil((VOICE_REC_MAX_MS - ms) / 1000)))) : '';
   if (r.hint.textContent !== hint) r.hint.textContent = hint;
-  /* ★ #46 picks r2 (MINOR-1): one line beside ≥ 48 px of wave, or not at all (the timer still warns) */
+  /* in one line beside 48 px of wave, or not at all */
   const cramped = !!hint && r.hint.scrollWidth > r.hint.clientWidth + 1;
-  if (cramped !== r.hint.hasAttribute('data-cramped')) { if (cramped) r.hint.dataset.cramped = ''; else delete r.hint.dataset.cramped; }   // written on a change only
+  if (cramped !== r.hint.hasAttribute('data-cramped')) { if (cramped) r.hint.dataset.cramped = ''; else delete r.hint.dataset.cramped; }   // written only when it changes
 }
 
-/* ★★ S8 (#1239 R1) — THE LIVE WAVE. C# pushes voiceRecLevel(0..100) about 10 times a second (one per 100 ms slot, the peak since the last push — #46 picks r1) while it records (the mic level,
-   never audio); each push is ONE new bar at the END, the older bars move one step towards the start and fall off it
-   (the box clips at the START — justify-content: flex-end). Only while the bar is RECORDING: a level for a stopped bar,
-   a closed bar or another composer is dropped. A non-number is dropped; a number is rounded and clamped to 0..100. The
-   bar count covers a wide desktop pill (180 × 4 px); a narrow pill shows only the newest. One push = one node moved
-   (the oldest bar leaves the start, a new one joins the end) — the tier colours ride on the position (composer.css). */
+/* The wave while it records. C# sends voiceRecLevel(0..100) about ten times a second: how loud, never the sound.
+ * Each one is a new bar at the end, and the oldest leaves at the start. Dropped when the bar is closed or has
+ * stopped, and when it is no number. 180 bars fill a wide desktop field; the colour comes from the place
+ * (composer.css). */
 const REC_WAVE_BARS = 180;
 function setComposerRecLevel(el, level) {
   const r = el ? composerRec.get(el) : null;
@@ -8922,11 +8849,8 @@ function setComposerRecLevel(el, level) {
   r.wave.append(b);   // the oldest bar becomes the newest
 }
 
-/**
- * setComposerRecording(el, state, elapsedMs)
- *   state 'recording' | 'stopped' → the bar is up (built on the first one); anything else → the bar goes.
- *   elapsedMs = C#'s clock (an int string or number); bounded to 0..30 000.
- */
+/** setComposerRecording(el, state, elapsedMs): 'recording' | 'stopped' show the bar, anything else closes it.
+ * elapsedMs = the clock of C#, 0 to 30 000. */
 function setComposerRecording(el, state, elapsedMs) {
   const parts = el ? composerParts.get(el) : null;
   if (!parts) return;
@@ -8941,26 +8865,25 @@ function setComposerRecording(el, state, elapsedMs) {
     r.bar.remove();
     composerRec.delete(el);
     delete el.dataset.rec;
-    formOf(el).fit(field.querySelector('.c-composer__input'));   // the field is displayed again: its form or its text can be another one
+    formOf(el).fit(field.querySelector('.c-composer__input'));   // the field is on screen again: its form or its text can have changed
     resyncComposer(el);
-    /* the ✕ that had focus just left the DOM — the trailing disc (now the mic again) takes it; never the field,
-       which would raise the phone keyboard after a voice send */
+    /* The button of the bar is gone with its focus: the microphone takes it, never the field, which would open the
+     * keyboard. */
     if (hadFocus) { try { action.focus({ preventScroll: true }); } catch (e) { action.focus(); } }
     return;
   }
   if (!r) {
-    shrinkComposer(el);   // the bar takes the height of the small field
+    shrinkComposer(el);   // the bar has the height of the small field
     const bar = document.createElement('div');
     bar.className = 'c-composer__rec';
-    /* no layout shift: the bar is at least the pill's CSS height, and at least what the pill measures right now
-       (a multi-line draft under a restored clip keeps its height too) */
-    const ctxStrip = field.querySelector(':scope > .c-composer__ctx');   // ★ 7b (#1214): the strip is inside the pill now — not part of the input line's height
+    /* The bar is at least as high as the field is now, so nothing moves. */
+    const ctxStrip = field.querySelector(':scope > .c-composer__ctx');   // the strip does not belong to the height of the line
     const h = field.offsetHeight - (ctxStrip ? ctxStrip.offsetHeight : 0);
     if (h > 0) bar.style.minHeight = h + 'px';
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'c-composer__rec-cancel';
-    /* ★ S8 (#1239 R1): DISCARD — the trash glyph and its name (the clip is thrown away; the verb is still voicerec:cancel) */
+    /* a bin, not a cross: the clip is thrown away */
     cancel.setAttribute('aria-label', strings.discardRecording || 'Discard recording');
     cancel.append(icon('trash', { size: 20 }));
     const dot = document.createElement('span');
@@ -8968,12 +8891,12 @@ function setComposerRecording(el, state, elapsedMs) {
     dot.setAttribute('aria-hidden', 'true');
     const time = document.createElement('span');
     time.className = 'c-composer__rec-time';
-    time.setAttribute('aria-hidden', 'true');   // the status line below speaks; a per-second count would spam
+    time.setAttribute('aria-hidden', 'true');   // the line below speaks; a number each second would be too much
     const live = document.createElement('span');
     live.className = 'c-composer__rec-live';
     live.setAttribute('role', 'status');
     live.setAttribute('aria-live', 'polite');
-    /* ★ S8 (#1239 R1): the live wave (decorative — aria-hidden) and the near-limit hint */
+    /* the wave is decoration, and the words near the limit */
     const wave = document.createElement('span');
     wave.className = 'c-composer__rec-wave';
     wave.setAttribute('aria-hidden', 'true');
@@ -8985,8 +8908,7 @@ function setComposerRecording(el, state, elapsedMs) {
     const hint = document.createElement('span');
     hint.className = 'c-composer__rec-hint';
     hint.setAttribute('aria-hidden', 'true');
-    /* ★ #46 r1 (S8 picks m-3 / m-4): the wave and the hint share ONE track — the hint lies over the wave's leading end
-       (absolute), so it never takes width from the wave (it squeezed it to 0 px at 320 px in it / fr / ru) */
+    /* One track for both: the words lie over the wave and never take room from it. */
     const track = document.createElement('span');
     track.className = 'c-composer__rec-track';
     track.append(wave, hint);
@@ -9003,15 +8925,15 @@ function setComposerRecording(el, state, elapsedMs) {
     field.after(bar);
     composerRec.set(el, r);
     el.dataset.rec = '';
-    resyncComposer(el);   // the disc becomes ➤
+    resyncComposer(el);   // the button sends now
   }
   const prev = r.state;
-  /* ★ #46 r1 NIT: a resync never runs the clock BACKWARDS (the local tick may be a little ahead of C#'s count) */
+  /* the time never runs backwards: this clock can be a little ahead of C# */
   const shown = prev === 'recording' && state === 'recording' ? recElapsed(r) : 0;
   r.state = state;
   r.baseMs = Math.max(ms, shown);
   r.baseAt = Date.now();
-  /* a new push is C#'s answer to a pending ✕ / ➤ only when it changes the state; a resync keeps the wait */
+  /* Only another state is an answer to discard or send. */
   if (prev !== state && r.pending) { r.pending = false; clearTimeout(r.pendingTimer); delete r.bar.dataset.pending; }
   r.bar.dataset.state = state;
   clearInterval(r.timer);
@@ -9027,24 +8949,15 @@ function setComposerRecording(el, state, elapsedMs) {
     const words = state === 'recording'
       ? (strings.recordingVoice || 'Recording voice message')
       : fillVoiceSlots(strings.recordingStoppedAt || 'Recording stopped, {0}', formatVoiceClock(ms));
-    /* a region inserted WITH its text is often not announced — the first words land a beat after the bar */
+    /* words that come in together with their region are often not read */
     if (prev === '') setTimeout(() => { if (composerRec.get(el) === r && r.state === state) r.live.textContent = words; }, 100);
     else r.live.textContent = words;
   }
 }
 
-/** Bot-chat cost hint (#86, bridge setChatMode cost/costText): slim standing
- *  line above the field — a money fact must not disappear while typing.
- *  Falsy costText removes it. #44 free fn.
- *
- *  A2 (#302): costText is rendered VERBATIM. C# already sends a COMPLETE localized
- *  sentence — String.Format(_SL("chat-message-cost-bar"), cost + " IXI")
- *  (SingleChatPage.xaml.cs:610) → "Sending messages costs 0.1 IXI per kB". The old
- *  `strings.costPerMessage + ' ' + costText` prefix produced "Each message costs
- *  Sending messages costs 0.1 IXI per kB" the moment a real bot was wired, and the
- *  prefix was also factually wrong: the charge is per kB and length-dependent
- *  (friend.getMessagePrice(str.Length), :757), not flat per message. Callers that
- *  have only a bare amount compose their own sentence before calling. */
+/** The price of a message in a bot chat, a line above the field that stays. An empty text takes it away.
+ * `costText` is a whole sentence from C#, in the language of the user, and is shown as it is: the price is for each
+ * kB, so nothing may be added. */
 function setComposerCost(el, costText, strings = getStrings()) {
   const prev = el.querySelector('.c-composer__cost');
   if (prev) prev.remove();
@@ -9055,25 +8968,14 @@ function setComposerCost(el, costText, strings = getStrings()) {
   const t = document.createElement('span');
   t.textContent = String(costText);
   line.append(t);
-  el.prepend(line); // always topmost (above any reply/edit ctx strip)
+  el.prepend(line); // always on top
 }
 
 /* ---- src/components/typed-bubbles.js ---- */
-/**
- * Typed message cards (Figma: payment-request 11305:6344 · payment-card
- * 11303:6488 · app-card 11306:6596 · call-card 11306:7095 · file-bubble
- * 11309:9877/9922) + c-unread-divider (frontend-only — per-message `read`
- * flags, DECISIONS #70). Bridge contracts: addPaymentRequest (14-arg; a
- * payment status-updater API is a flagged §9 gap — the shell re-renders the
- * card for now), addFile/updateFile (13-arg), addAppRequest (13-arg),
- * addCall — ARCHITECTURE.md §4.
- * File progress/failed states + reaction/tip variants are code-first gap
- * fills (#66) in the card language.
- * SHELL NOTES: bridge `status` text arrives C#-localized — derive the status
- * ENUM from statusIcon / the :/:: answered-prefix, display text via strings.
- * Group-chat sender identity on payment cards (nick/avatar args) is a flagged
- * gap (#66) — cards render identity-less pending a design.
- */
+/** The cards of a chat: a payment or a request for one, an app invite, a call, a file, a photo, and the line "Unread
+ * messages".
+ * C# sends the words of a state in the language of the user: the state itself is read from its glyph or its mark,
+ * and the words come from `strings`. Names, titles and file names are text of another person: textContent only. */
 
 
 
@@ -9083,12 +8985,10 @@ function setComposerCost(el, costText, strings = getStrings()) {
 
 
 
-let tcardNoteUid = 0; // aria-describedby ids for insufficient-balance notes (C15)
+let tcardNoteUid = 0; // ids for the reason why Pay is off (aria-describedby)
 
-/* payment rows remember their creation opts so setPaymentStatus can re-render
-   the card IN PLACE (DECISIONS #86: bridge updateTransactionStatus /
-   updatePaymentRequestStatus get surgical updates, and the re-render releases
-   the audit-r2 one-shot latch by construction — fresh card, fresh buttons) */
+/* The options of each payment card, so that setPaymentStatus can build it again in its place. New buttons also free
+ * the latch of the old ones. */
 const paymentOpts = new WeakMap();
 
 function actionsRow(...buttons) {
@@ -9098,12 +8998,9 @@ function actionsRow(...buttons) {
   return r;
 }
 
-/* Action guards (audit r2): a double-activation on Pay/Join/etc. re-fired the
-   callback before the shell could re-render the card — real money hazard on
-   the payment path. STATE-CHANGING actions latch: the pressed button disables
-   itself and the bridge-driven re-render replaces the card (shell contract).
-   REPEATABLE actions (Retry/Open/Launch/Details/Call back) must stay usable,
-   so they only guard against rapid re-entry. */
+/* Two kinds of buttons. One that changes something (Pay, Join) works one time: a second tap could pay two times; the
+ * next state from C# builds the card again. One that can be repeated (Retry, Open, Details, Call back) only ignores
+ * a second tap right after the first. */
 function oneShot(fn) {
   if (!fn) return undefined;
   return (e) => {
@@ -9130,8 +9027,8 @@ function amountTone(status, amount) {
     : (status === 'declined' || status === 'canceled' || status === 'failed') ? 'void'
     : 'pending';
 }
-/* The row scaffold: row (direction-aligned) → card. gutter (r2 backlog C8): group chats indent received TEXT bubbles by
-   an avatar gutter — received cards take the same empty gutter so columns align. */
+/* The row and the card in it. `gutter`: in a group the received messages stand beside a column for the photo, and a
+ * card takes the same free column. */
 function cardShell(direction, kind, gutter) {
   const row = createBubbleRow(direction, gutter);
   const el = document.createElement('div');
@@ -9143,7 +9040,7 @@ function cardShell(direction, kind, gutter) {
 function part(cls, text = '') {
   const n = document.createElement('span');
   n.className = cls;
-  n.textContent = text;   // textContent: names and titles are peer data
+  n.textContent = text;   // names and titles come from the other person: text only
   return n;
 }
 /* the lead of a payment or a call: the face of the other person with the small circle; a person the page does not know = the plain disc */
@@ -9181,12 +9078,12 @@ function cardSub(text, timestamp, inline, tick) {
   return s;
 }
 
-/* THE PAYMENT CARD, one layout for every state: the face of the other person with the small circle (arrow in, arrow out,
- * clock, cross; the wallet on a request that waits for me) · the label, with the state where the label does not say it ·
- * the amount · the fiat (hidden below 0.01), the time and, when it is done, a small tick · then the buttons.
- * Labels come from role + flow + status (the shell always sends them; C#'s localized `title` is only the fallback for
- * an unknown role). {name} = the counterpart's display name WHEN THE SHELL KNOWS IT (a group sender's nick) — a 1:1
- * row carries no peer nick on the bridge, so the label drops the name ("Sent you", "Requested"; 🟡 noted, no C#). */
+/* The payment card, one build for every state: the photo with a small circle (arrow, clock, cross, or the wallet on
+ * a request that waits for the user) · the label · the amount · the fiat value, the time and a small tick when it is
+ * done · the buttons.
+ * The label comes from the role, the flow and the status; the `title` of C# is only for a role that is not known.
+ * {name} is the name of the other person when the page knows it, which it does in a group; without a name the label
+ * says it without one. */
 function payWord(status, strings) {
   return {
     pending: strings.pending || 'Pending',
@@ -9196,21 +9093,20 @@ function payWord(status, strings) {
     canceled: strings.canceled || 'Canceled',
   }[status] || '';
 }
-/** A nick for the middle of our own sentence: its BIDI controls (U+202A–202E, U+2066–2069, U+200E, U+200F, U+061C), C0/C1 controls
- *  and U+2028/2029 go (#46 r4/r5), so a PDI + RLO cannot close the isolate that the caller puts around it.
- *  Narrower than FileRowRules.cs sanitizeMemberName (:171, all of Cf): ZWJ / ZWNJ / emoji tags / variation selectors are TEXT
- *  here (a family emoji, Persian می‌شود, a Scotland flag) and the label must read like the nick everywhere else. */
+/** A nickname inside a sentence of ours: the signs that steer the direction of text, control signs and line breaks go
+ * out, so that it cannot break out of the isolate that named() puts around it. Joiners, emoji tags and variation
+ * signs stay: they belong to the name. */
 function cleanName(name) {
   return String(name || '').replace(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/gu, '').trim();
 }
 function named(name, withName, bare) {
-  /* a replacer FUNCTION (GATE 34: "$'" in a nick is text) · #46 r3: the nick is bidi-ISOLATED (FSI … PDI) so an RTL or "!"-ending
-     nick cannot reorder the label (face.label feeds the aria words too) */
+  /* A function as the replacement, because "$'" in a nickname is text. The isolate around the name keeps a
+   * right-to-left name from changing the order of the label. */
   const n = cleanName(name);
   return n ? String(withName).replace('{name}', () => '\u2068' + n + '\u2069') : bare;
 }
-/* What a payment says: label · glyph · whether a COMPLETED amount gets its "+" · `said`: the label names the state itself. A settled REQUEST arrives as role
-   sent / received with the money's `flow` against the message (my request paid = sent + in; theirs paid = received + out). */
+/* What a payment says. `said`: the label names the state itself. A request that is paid comes as role sent or
+ * received with the `flow` of the money against it: my request paid = sent + in, the other's paid = received + out. */
 function paymentFace(role, flow, status, name, strings) {
   const X = 'x';
   if (role !== 'request-in' && role !== 'request-out' && role !== 'sent' && role !== 'received') return null;
@@ -9230,57 +9126,52 @@ function paymentFace(role, flow, status, name, strings) {
   if (status === 'declined') return { label: strings.payYouDeclined || 'You declined', glyph: X, said: true };
   return { label: named(name, strings.payNameRequested || '{name} requested', strings.requested || 'Requested'), glyph: status === 'failed' ? X : 'wallet' };
 }
-/* the fiat line is noise below one cent (Damir): "<$0.01", a zero, or no digits → no line */
+/* below one cent, zero or no number: no line */
 function fiatShown(fiat) {
   const f = String(fiat == null ? '' : fiat).trim();
   return !!f && !/^</.test(f) && /[1-9]/.test(f);
 }
 
-/**
- * Payment card — covers incoming/outgoing requests AND direct payments.
- * role: 'request-in' (Pay/Decline) · 'request-out' (Cancel request) ·
- *       'sent' · 'received'
- * status: 'actionable' | 'pending' | 'processing' | 'failed' | 'completed' |
- *         'declined' | 'canceled'
- */
+/** A payment or a request for one.
+ * role: 'request-in' (Pay, Decline) · 'request-out' (Cancel request) · 'sent' · 'received'
+ * status: 'actionable' | 'pending' | 'processing' | 'failed' | 'completed' | 'declined' | 'canceled' */
 function createPaymentBubble({
   role = 'request-in',
-  title = '',             // C#'s localized title — S20 J1: only the FALLBACK label (an unknown role); the role label wins
-  who = null,             // the other person's face { src, name, address }; null = not known (the wallet disc)
-  name = '',              // ★ S20 J1: the counterpart's display name when the shell knows it ('' → the name-less label)
-  amount = '',            // pre-formatted (bridge sends strings)
+  title = '',             // the words of C#, only for a role that is not known
+  who = null,             // { src, name, address } of the other person; null = not known, a wallet
+  name = '',              // the name of the other person when the page knows it
+  amount = '',            // as finished text
   fiat = '',
   status = 'actionable',
-  insufficient = false,   // request-in: Pay disabled + caption
+  insufficient = false,   // too little IXI: Pay is off and the reason stands below
   timestamp = null,
-  gutter = false,         // group chats: align with gutter-indented text bubbles (C8)
-  celebrate = false,      // ★ #1009 (10a): this card COMPLETED LIVE — draw the tick once (the shell passes it one render only)
-  flow = '',              // ★ #996 'in' | 'out' — which way the MONEY moved (a request's is the
-                          // opposite of its message direction); picks the arrow and the label
+  gutter = false,         // a group: leave the column for the photo free
+  celebrate = false,      // it was completed just now: the tick is drawn one time
+  flow = '',              // 'in' | 'out': which way the MONEY went; for a request
+                          // the other way than its message. It picks the arrow and the label
   onPay, onDecline, onCancel, onRetry, onDetails,
   strings = getStrings(),
 } = {}) {
-  // peer-initiated events sit on the received side (audit MAJOR: 'received' was right-aligned)
+  // what the other person starts stands on the received side
   const direction = (role === 'request-in' || role === 'received') ? 'received' : 'sent';
   const face = paymentFace(role, flow, status, String(name || '').trim(), strings) || { label: title || '', glyph: 'wallet' };
   const { row, el } = cardShell(direction, 'payment', gutter);
   row.dataset.status = status;
   if (celebrate && status === 'completed') el.dataset.liveComplete = '';
 
-  /* the amount: a "+" only on money that ARRIVED and completed (a received payment · my request paid); any sign the
-     shell put on stays off otherwise (a pending receipt is not yet +). Only a plain number takes a sign (never '?'). */
+  /* A "+" only for money that has arrived. Only a plain number gets a sign, never '?'. */
   const bare = String(amount == null ? '' : amount).trim().replace(/^\+/, '');
   const shownAmount = face.plus && status === 'completed' && /^[\d,]+(\.\d+)?$/.test(bare) ? '+' + bare : bare;
   const tone = amountTone(status, shownAmount);
-  const strike = status === 'declined' || status === 'canceled';   // failed stays readable: Retry can still send it
+  const strike = status === 'declined' || status === 'canceled';   // a failed one stays readable: Retry can still send it
 
-  /* buttons — the #996 predicates; processing = ONE loading button */
+  /* the buttons; while it works there is ONE, with a ring */
   let actions = null, pay = null;
   if (role === 'request-in' && (status === 'actionable' || status === 'processing' || status === 'failed')) {
     if (status === 'processing') {
       actions = actionsRow(createButton({ label: strings.paying || 'Paying…', type: 'fill', size: 32, loading: true }));
     } else {
-      // #264 (no dead buttons): Decline renders ONLY when the host wires a decline path
+      // Decline only when the host has a way to do it
       const decline = onDecline ? createButton({ label: strings.decline || 'Decline', type: 'outline', size: 32, onClick: oneShot(onDecline) }) : null;
       pay = status === 'failed'
         ? createButton({ label: strings.retry || 'Retry', type: 'fill', size: 32, icon: icon('rotate-clockwise-2', { size: 16 }), onClick: reentryGuard(onRetry) })
@@ -9294,8 +9185,8 @@ function createPaymentBubble({
   }
   if (actions) el.dataset.acts = '';
 
-  /* Details: the whole bubble opens it (the stretched hit layer, under the buttons) — completed, a direct payment still
-     pending, or (#523) a request card the host gave a target. No target → no layer (no dead tap). */
+  /* The whole card opens the details, by a layer under the buttons: when it is done, when a direct payment is
+   * pending, or when the host gives a target. Without a target there is no layer. */
   const details = onDetails && (status === 'completed' || ((role === 'sent' || role === 'received') && status === 'pending') || !!actions)
     ? reentryGuard(onDetails) : null;
   const word = payWord(status, strings);
@@ -9308,7 +9199,7 @@ function createPaymentBubble({
     hit.className = 'c-tcard__hit';
     hit.setAttribute('aria-label', words);
     hit.addEventListener('click', details);
-    el.append(hit);   // FIRST child, under everything
+    el.append(hit);   // the first child, under everything else
   } else {
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', words);
@@ -9342,7 +9233,7 @@ function createPaymentBubble({
     const note = document.createElement('div');
     note.className = 'c-tcard__note';
     note.textContent = strings.insufficient || 'Not enough IXI to cover this amount plus the network fee.';
-    note.id = 'c-tcard-note-' + (++tcardNoteUid);   // r2 backlog C15: the disabled Pay points AT the reason
+    note.id = 'c-tcard-note-' + (++tcardNoteUid);   // Pay that is off points at the reason
     pay.setAttribute('aria-describedby', note.id);
     el.append(note);
   }
@@ -9353,10 +9244,8 @@ function createPaymentBubble({
   return row;
 }
 
-/** In-place payment update (#86): re-creates the card from its remembered
- *  opts merged with the patch and swaps it — scroll position, neighbors and
- *  the rest of the log untouched. Returns the NEW row (callers holding a
- *  reference must adopt it). patch = { status, amount, fiat, insufficient, … }. */
+/** Builds the card again from its options and the `patch`, in the same place. Returns the NEW row: who keeps the old
+ * one must take it. */
 function setPaymentStatus(row, patch = {}) {
   const opts = paymentOpts.get(row);
   if (!opts) {
@@ -9368,24 +9257,25 @@ function setPaymentStatus(row, patch = {}) {
   return next;
 }
 
-/** App invite / session card. An open invite (invite, missing) has a cover in the colours of the app, then the name, what
- *  happened, and the buttons. Every other state is small: the app's sign with the small circle; ONE action = a round
- *  button at the end, two = two buttons under it. An action without a handler has no button (no dead buttons).
- *  S9 (8-APP, #1247) 'joined': C# remembers the join, no Decline; "Open again" goes through the existing joinApp verb. */
+/** An app invite. An open one (invite, missing) has a cover in the colours of the app, then the name, what happened
+ * and the buttons. Every other state is small: the icon with a small circle, and one action as a round button or two
+ * under it. An action without a handler has no button.
+ * 'joined': C# remembers it; "Open again" goes the same way as Join. */
 function createAppBubble({
   name = '',
   iconUrl = null,
-  state = 'invite',        // invite (them→you) | invited (you→them) | missing | declined | canceled (B2) | in-session | ended | joined (★ S9)
-  direction = null,        // override — bridge knows localSender (audit)
+  state = 'invite',        // invite (to me) | invited (from me) | missing | declined | canceled | in-session | ended | joined
+  direction = null,        // the page knows who sent it
   timestamp = null,
-  gutter = false,          // group chats: align with gutter-indented text bubbles (C8)
+  gutter = false,          // a group: leave the column for the photo free
   onJoin, onDecline, onLaunch, onCancel, onGet, onEnd, onResume,
-  onOpenAgain,             // ★ S9 (8-APP, #1247): the 'joined' card's action (the shell: joinApp); none → falls back to onJoin
+  onOpenAgain,             // the action of 'joined'; without it onJoin
   strings = getStrings(),
 } = {}) {
   const dir = direction || (state === 'invited' ? 'sent' : 'received');
   const { row, el } = cardShell(dir, 'app', gutter);
-  /* what happened · the circle's glyph and tone · the actions: [label, glyph, handler, once] (once = the card waits for the next push) */
+  /* what happened · the glyph and tone of the circle · the actions: [label, glyph, handler, once]; once = works one
+   * time until the next state comes */
   const decline = [strings.decline || 'Decline', '', onDecline, true];
   const invited = strings.invitedYou || 'Invited you to join';
   const [sub, glyph, tone, acts] = {
@@ -9395,9 +9285,9 @@ function createAppBubble({
     joined: [strings.youJoinedApp || 'You joined this app', 'check', 'in', [[strings.openAgain || 'Open again', 'rocket', onOpenAgain || onJoin]]],
     'in-session': [strings.inSession || 'In session', 'player-play', 'in', [[strings.endSession || 'End session', '', onEnd, true], [strings.resume || 'Resume', 'player-play', onResume]]],
     ended: [strings.sessionEnded || 'Session ended', 'check', '', []],
-    /* ★ S8 (#1233): MY invite, declined by the peer (C# app_state "Declined" on my own row): "You declined" would be false */
+    /* my invite, declined by the other: "You declined" would be wrong */
     declined: [dir === 'sent' ? (strings.inviteDeclined || 'Your invite was declined') : (strings.declinedInvite || 'You declined this invite'), 'x', '', []],
-    canceled: [strings.canceledInvite || 'You canceled this invite', 'x', '', []],   // ★ B2 (#533 ①): the sender's own end state
+    canceled: [strings.canceledInvite || 'You canceled this invite', 'x', '', []],   // taken back by the one who sent it
   }[state] || ['', '', '', []];
   el.dataset.state = state;
   const live = acts.filter((a) => a[2]).map(([label, ico, fn, once]) => ({ label, ico, run: once ? oneShot(fn) : reentryGuard(fn) }));
@@ -9411,7 +9301,7 @@ function createAppBubble({
     el.dataset.cover = '';
     const cover = document.createElement('div');
     cover.className = 'c-tcard__cover c-idhue';
-    cover.dataset.hue = String(identityIndex(String(name || '?')));   // the first letter's rule; tintCover: the picture's own colours
+    cover.dataset.hue = String(identityIndex(String(name || '?')));   // the colour of the name; tintCover takes the colours of the picture
     cover.setAttribute('aria-hidden', 'true');
     cover.append(sign);
     el.append(cover, cardCol([nm, cardSub(sub, timestamp)]));
@@ -9430,17 +9320,10 @@ function createAppBubble({
   return row;
 }
 
-/* ★ Gate row O-13 (#46 loop B, MINOR-5) — the app-invite icon is composed by the INVITING
- * PEER. `chat.html` already asks the same question at the caller and keeps the media-autoload
- * decision there, which is where it belongs. The shape test lives INSIDE the component so the
- * two cannot drift: a second caller cannot light this sink up without the rule. It refuses a
- * relative path, a protocol-relative '//host/x', 'javascript:' and 'blob:'.
- * Graceful fallback (matches c-avatar / c-app-icon): an icon that doesn't resolve drops the
- * <img> for the rocket; the handler is wired BEFORE src so a synchronously cached error fires. */
-/* ★★ #1020 (Damir 2026-09-28: "the improved app invite bubbles"): an app with no icon (or one
- * that fails to load, or the legacy `app-noicon` placeholder) is a MONOGRAM tile in the avatar
- * palette — its initial on the identity gradient picked from its name (#1001/#1017 treatment),
- * so two apps never share the same anonymous rocket. */
+/* The icon comes from the person who invites. The test for its address is here and not only in the page, so that no
+ * other caller can leave it out: no relative path, no '//host', no 'javascript:', no 'blob:'.
+ * The listener for an error is set before `src`: a picture from the cache can fail at once. */
+/* An app without an icon, or with one that does not load, gets its first letter on a colour that its name picks. */
 const APP_NOICON = /(^|\/)app-noicon\.[a-z]+$/i;
 function appMonogram(ic, name) {
   ic.classList.add('c-idhue', 'c-tcard__app-icon--mono');
@@ -9451,9 +9334,8 @@ function appMonogram(ic, name) {
   t.textContent = (Array.from(String(name || '').trim())[0] || '?').toUpperCase();
   ic.append(t);
 }
-/* the cover takes the colours of the app's own picture: the picture that the sign has loaded, drawn into 8 × 8 points; no
-   second request. A picture of another site cannot be read (the canvas is tainted) and a grey one says nothing: then the
-   colour of the name stays. */
+/* The cover takes its colours from the icon that is loaded already, drawn into 8 × 8 points: no second request. An
+ * icon of another site cannot be read, and a grey one says nothing: then the colour of the name stays. */
 function tintCover(ic, img) {
   const cover = ic.closest('.c-tcard__cover');
   if (!cover) return;
@@ -9473,12 +9355,12 @@ function tintCover(ic, img) {
     const rgb = (f) => 'rgb(' + sum.map((v) => Math.round(v / all * f)).join(',') + ')';
     cover.style.setProperty('--av-c1', rgb(1));
     cover.style.setProperty('--av-c2', rgb(0.62));
-  } catch (e) { /* tainted: the colour of the name stays */ }
+  } catch (e) { /* cannot be read: the colour of the name stays */ }
 }
 function appIconEl(iconUrl, name, tint) {
   const ic = document.createElement('span');
   ic.className = 'c-tcard__app-icon';
-  const iconSrc = safeImageSrc(APP_NOICON.test(String(iconUrl || '')) ? '' : iconUrl, { allowRemote: true });   // GATE 42: the sink value comes straight OUT of safeImageSrc
+  const iconSrc = safeImageSrc(APP_NOICON.test(String(iconUrl || '')) ? '' : iconUrl, { allowRemote: true });   // the value comes straight out of safeImageSrc
   if (iconSrc) {
     const img = document.createElement('img');
     img.alt = '';
@@ -9491,28 +9373,23 @@ function appIconEl(iconUrl, name, tint) {
   }
   return ic;
 }
-/** Call event card, one row: the face of the other person with a small telephone sign in the circle · the title · the
- *  duration and the time · one round button that calls. The card itself is NOT a tap target.
- *  Outcomes (C4 flags + #572 ④ declinedLocal; the TITLE is C#'s localized label):
- *    ok        answered (or ringing / live)  → phone-incoming, green · phone-outgoing
- *    missed    incoming, nobody answered     → phone-x, the ONLY red state (the title and the circle)
- *    noanswer  outgoing, nobody answered     → phone-x
- *    declined  THIS device declined          → phone-off, NO call-back (#87⑦)
- *    rejected  the PEER declined (outgoing)  → phone-off, call-back kept (★ #1080 F11 — you may try again)
- *  The glyph pair phone-off (turned down) / phone-x (nobody answered) is the chats row's
- *  (#46 loop 2026-08-29) — a pin reads both surfaces. Call-back shows for ok / missed /
- *  noanswer when the host wires it; the shell passes none while the call is live (C4). */
+/** A call: the photo with a small telephone · the title of C# · how long and when · one round button that calls. The
+ * card itself is no button.
+ * ok = answered, or it still rings · missed = it came in and nobody answered, the only red one · noanswer = it went
+ * out and nobody answered · declined = this device declined, no button · rejected = the other person declined, the
+ * button stays.
+ * The glyphs are the ones of the chats list. While a call runs the page passes no onCallBack. */
 function createCallBubble({
-  missed = false,          // C# "never connected" (rang out) — incoming → missed, outgoing → no answer
-  declined = false,        // #87⑦ / #572 ④: this device declined — wins over `missed`
-  rejected = false,        // ★ #1080 F11: the peer declined our call — wins over `missed`, loses to `declined`
+  missed = false,          // nobody answered: missed when it came in, no answer when it went out
+  declined = false,        // this device declined; counts before `missed`
+  rejected = false,        // the other person declined; counts before `missed` and after `declined`
   who = null,              // the other person's face { src, name, address }
-  title = '',              // C#-localized label, verbatim (it knows "No answer" vs "Missed call")
-  direction = 'received',  // bridge knows localSender (audit)
-  directionLabel = '',     // kept for API compatibility; the title already names the direction
+  title = '',              // the words of C#, as they are
+  direction = 'received',  // the page knows who called
+  directionLabel = '',     // not used; the title names the direction
   duration = '',           // "4:12"
   timestamp = null,
-  gutter = false,          // group chats: align with gutter-indented text bubbles (C8)
+  gutter = false,          // a group: leave the column for the photo free
   onCallBack,
   strings = getStrings(),
 } = {}) {
@@ -9542,27 +9419,23 @@ function createCallBubble({
   return row;
 }
 
-/* ★ #1005 (D-05, Damir 2026-09-28): a file name keeps its EXTENSION when it has to shorten.
- * The stem ellipsizes; the last 4 characters of the stem + the extension ride a
- * non-shrinking tail ("Quarterly_re…ort.pdf"). The element's textContent stays the FULL
- * name (the two spans concatenate — setFileProgress and the Downloads row read it back),
- * and `title` carries it for the pointer. A name with no dot, a leading-dot name, an
- * extension longer than 8, or a stem too short to be worth splitting renders unchanged.
- * RTL-safe: the tail is a logical (inline-end) span and the stem's ellipsis follows the
- * text direction; `dir="auto"` on the parent isolates a mixed-direction name. */
+/* A long file name is cut in the middle: the beginning gets the dots, the last 4 letters and the ending stay
+ * ("Quarterly_re…ort.pdf"). Together the two parts are the whole name, which other code reads back from textContent;
+ * `title` has it too.
+ * No cut for a name without an ending, with an ending of more than 8 letters, or a short one. dir="auto" keeps a
+ * name of another direction apart. */
 function fillFileName(el, name) {
   const full = String(name == null ? '' : name);
   el.textContent = '';
   el.title = full;
-  el.classList.remove('c-fname');   // a plain name keeps the host's own block ellipsis
+  el.classList.remove('c-fname');   // a name that is not cut keeps the dots of its own element
   el.setAttribute('dir', 'auto');
   const dot = full.lastIndexOf('.');
   const ext = dot > 0 ? full.slice(dot) : '';
   const stem = dot > 0 ? full.slice(0, dot) : full;
   if (!ext || ext.length > 9 || Array.from(stem).length <= 8) { el.textContent = full; return el; }
-  /* ⚠ #1012 (Opus r1 m2): cut on CODE POINTS, never UTF-16 units — a surrogate pair split at the
-     boundary rendered a lone half (\uFFFD) — and move the cut back past combining marks, so a
-     macOS NFD name ("e" + U+0301) never starts the tail on a floating accent. */
+  /* Cut between whole characters, never inside one, and never in front of an accent that belongs to the letter
+   * before. */
   const cps = Array.from(stem);
   let cut = cps.length - 4;
   while (cut > 0 && /\p{M}/u.test(cps[cut])) cut -= 1;
@@ -9572,16 +9445,14 @@ function fillFileName(el, name) {
   const tail = document.createElement('span');
   tail.className = 'c-fname__tail';
   tail.textContent = cps.slice(cut).join('') + ext;
-  el.classList.add('c-fname');      // flex ONLY when split — an anonymous flex item cannot ellipsize
+  el.classList.add('c-fname');      // only for a name that is cut: text inside a flex box gets no dots
   el.append(head, tail);
   return el;
 }
 
-/* file-bubble state → accessible name. Single source shared by
-   createFileBubble AND setFileProgress (audit r2: the progress→complete flip
-   left "Downloading …" aria + the old glyph on the button). */
-/* #46 r3 R3-m2: ONE rule for MY transfer, card AND tile — "Sending <name>" (a download stays "Downloading") */
-/* ★ S20 Q (#1376 / #1377 E): a known size joins the name — "Download report.pdf, 2.4 MB" (unknown = today's label) */
+/* The state of a file in words for a screen reader, one rule for the card and for each change of it. */
+/* My own file is "Sending <name>", a received one "Downloading <name>". */
+/* With a known size: "Download report.pdf, 2.4 MB". */
 function fileAria(state, name, strings, direction = 'received', bytes = 0, waits = false) {
   const size = formatFileSize(bytes, strings);
   return (state === 'offer' ? (strings.download || 'Download')
@@ -9590,7 +9461,7 @@ function fileAria(state, name, strings, direction = 'received', bytes = 0, waits
     : (strings.open || 'Open'))
     + ' ' + name + (size ? ', ' + size : '') + (waits ? ', ' + (strings.fileWaiting || 'Waiting') : '');
 }
-/* ★ S20 Q (#1376): the byte count that C# sent (addFile arg 20); unknown = 0 */
+/* the size that C# sent; not known = 0 */
 function fileBytes(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -9599,7 +9470,7 @@ function fileExtUpper(name) {
   const s = String(name == null ? '' : name);
   const dot = s.lastIndexOf('.');
   const ext = dot > 0 && dot < s.length - 1 ? s.slice(dot + 1) : '';
-  return ext && ext.length <= 8 && !/\s/.test(ext) ? ext.toUpperCase() : '';   // #1005's rule: a longer tail is not an extension
+  return ext && ext.length <= 8 && !/\s/.test(ext) ? ext.toUpperCase() : '';   // a longer ending is no ending
 }
 function pctInt(v) { return Math.max(0, Math.min(100, Math.round(Number(v) || 0))); }
 /* The ONE line under the name (textContent only: the name is peer data):
@@ -9636,9 +9507,8 @@ function paintFileLead(card, { state, sent, waits, pct, name, strings }) {
   }
   if (run) { paintRing(lead, 'pct', pct); lead.setAttribute('aria-valuenow', String(pctInt(pct))); }
 }
-/* ★★ #1021 (Damir 2026-09-28: "premiumize the file transfer"): the leading tile is a DOCUMENT
- * tile — the file's own extension on a gradient from the disc/avatar palette, picked by the file's
- * family, so a PDF, an archive and a photo read differently at a glance. */
+/* The tile of a file: its ending on a colour that stands for its kind, so a PDF, an archive and a photo look
+ * different at once. */
 const FILE_FAMILIES = [
   ['pdf', /^(pdf)$/],
   ['doc', /^(docx?|odt|rtf|pages|md|txt|csv|xlsx?|ods|numbers|pptx?|odp|key)$/],
@@ -9671,16 +9541,14 @@ function fileTile(name) {
   }
   return ic;
 }
-/** ★ A3 (#1126 / #1123 G-5): the chat's document tile, for other lists of files (Downloads). The SAME
- *  builder as the file bubble's tile, never a copy. */
+/** The same tile for other lists of files. */
 function createFileTile(name) {
   const tile = fileTile(name);
-  tile.setAttribute('aria-hidden', 'true');   // (#46 r1 B-1) decoration: the row's name is the file name, never "PDF report.pdf"
+  tile.setAttribute('aria-hidden', 'true');   // decoration: the row says the name already
   return tile;
 }
-/* ★ S19 F13 (S18 walk, Damir 21:40): the keep-open line of a photo tile says which way the bytes go — MY file waits on my device sending,
-   a received one comes straight from the sender's device (P2P, no server copy). One line per direction; the old
-   direction-less keepOpen is retired (these were its only two readers). */
+/* My file waits for this device; a received one comes straight from the device of the sender, no server has a copy.
+ * So each direction has its own words. */
 function keepOpenText(direction, strings) {
   return direction === 'sent'
     ? (strings.keepOpenSent || 'Keep Spixi open until it’s sent.')
@@ -9693,23 +9561,22 @@ const fileCtl = new WeakMap();   // card el → what paintFileLead and fillFileL
 function createFileBubble({
   direction = 'received',
   name = '',
-  meta = '',               // "PDF · 2.4 MB" (composed by shell)
+  meta = '',               // "PDF · 2.4 MB", from the page
   state = 'complete',
   progress = 0,
   timestamp = null,
-  gutter = false,          // group chats: align with gutter-indented text bubbles (C8)
+  gutter = false,          // a group: leave the column for the photo free
   onAccept, onOpen, onRetry,
-  onCancel,                // #334: sender-side cancel while the offer is un-accepted (shell-gated)
-  status = null,           // ★ #1028 (walk P.22): a SENT file's delivery tick — 'sending'|'sent'|'delivered'|'read' (null = none)
-  unavailable = false,     // ★ #1190 (#1173 (4)): a COMPLETE file whose file is not on this device (C#'s addFile arg 16 = "0")
-  size = 0,                // ★ S20 Q (#1376): the file's byte count (C#'s addFile arg 20; 0 / "" = unknown → today's text)
+  onCancel,                // take the offer back, while the other has not accepted it
+  status = null,           // the state of a SENT file: 'sending'|'sent'|'delivered'|'read'; null = none
+  unavailable = false,     // a complete file that is not on this device (C# says so in addFile)
+  size = 0,                // in bytes; 0 = not known
   strings = getStrings(),
 } = {}) {
   const bytes = fileBytes(size);
   const row = createBubbleRow(direction, gutter);
-  /* ★★ #1190 (#1173 (4), #1188 b — walk #1172 A-PREVIEW): my sent photo whose original is gone from this device was the
-     big empty photo square + "Open file" that did nothing. Now the COMPACT card, its second line "Not available on this
-     device", NO "Open file", NO tap (no handler at all — a click sends nothing) and aria-disabled. Complete only. */
+  /* The file is gone from this device: a small card that says so, with no "Open" and no tap. aria-disabled tells a
+   * screen reader. */
   const gone = !!unavailable && state === 'complete';
   if (gone) { onOpen = undefined; onAccept = undefined; onRetry = undefined; meta = strings.fileUnavailable || 'Not available on this device'; }
   const el = document.createElement('button');
@@ -9718,35 +9585,32 @@ function createFileBubble({
   el.dataset.state = state;
   if (gone) { el.dataset.unavailable = ''; el.setAttribute('aria-disabled', 'true'); }
   const waits = !!onCancel;
-  // ONE persistent dispatcher keyed on live state — the state can flip later via
-  // setFileProgress (audit r2: a progress-created bubble bound NO handler, so the
-  // finished download was an enabled button that did nothing). Progress state has
-  // no click action (earlier audit: "Open" on an unopenable transfer).
+  // One listener that reads the state at the tap, because setFileProgress can change it later. While the file is on its
+  // way a tap does nothing.
   const handlers = {
-    offer: oneShot(onAccept),          // accept latches; updateFile re-renders/flips
-    failed: reentryGuard(onRetry),     // retry is repeatable
-    complete: reentryGuard(onOpen),    // open is repeatable
+    offer: oneShot(onAccept),          // one time, then C# sends the next state
+    failed: reentryGuard(onRetry),     // can be repeated
+    complete: reentryGuard(onOpen),    // can be repeated
   };
   el.addEventListener('click', (e) => {
     const h = handlers[el.dataset.state];
     if (h) h(e);
   });
   if (state === 'progress') el.disabled = true;
-  /* ★ #1035 (#46 auditor B, M3): the BASE label is kept on the card so the sent file's tick state can be
-     appended (here and on every live change — message-bubble.js syncFileTickAria); an explicit aria-label
-     on a <button> replaces its content, so the tick's own label is never heard otherwise. */
-  el.dataset.ariaBase = gone ? name + ', ' + meta : fileAria(state, name, strings, direction, bytes, waits);   // ★ #1190: never "Open <name>" on a card that opens nothing
+  /* The label without the state of the message stands in data-aria-base: the label of a button hides its content, so
+   * the state is added to it here and at each change (syncFileTickAria in message-bubble.js). */
+  el.dataset.ariaBase = gone ? name + ', ' + meta : fileAria(state, name, strings, direction, bytes, waits);   // never "Open" on a card that opens nothing
   el.setAttribute('aria-label', el.dataset.ariaBase);
 
   const look = { state, sent: direction === 'sent', waits, pct: progress, bytes, name, strings };
   paintFileLead(el, look);
-  if (!gone) fileCtl.set(el, look);   // setFileProgress paints from it
+  if (!gone) fileCtl.set(el, look);   // setFileProgress draws from it
 
   const col = document.createElement('span');
   col.className = 'c-fbubble__info';
   const nm = document.createElement('span');
   nm.className = 'c-fbubble__name';
-  fillFileName(nm, name);   // ★ #1005: the extension survives the ellipsis
+  fillFileName(nm, name);   // the ending of the name stays
   const foot = part('c-fbubble__foot');
   const mt = part('c-fbubble__meta', meta);
   if (!meta || state === 'failed') fillFileLine(mt, look);
@@ -9754,10 +9618,8 @@ function createFileBubble({
   col.append(nm, foot);
   el.append(col);
 
-  /* ★★ #1028 (walk P.22, Damir: "a SENT file needs a delivered double check, like text messages"):
-     the time and the tick share ONE stamp, the text bubble's meta grammar (time · tick). Only a SENT
-     file carries a tick, and only when the shell knows its status. The tick is the SAME glyph set as a
-     text bubble (createStatusIcon) and changes through the same setMessageStatus crossfade. */
+  /* The time and the state stand together, as in a text message. Only a sent file has a state, and it changes the
+   * same way (setMessageStatus). */
   const tick = direction === 'sent' && status ? createTick(status, strings) : null;
   const stampTime = createClock(timestamp, 'c-fbubble__time');
   if (tick) {
@@ -9766,17 +9628,13 @@ function createFileBubble({
     if (stampTime) stamp.append(stampTime);
     stamp.append(tick);
     foot.append(stamp);
-    el.setAttribute('aria-label', fileNameAria(el));   // ★ #1166 r5 NIT-1: the ONE rule (card · tile · live)
+    el.setAttribute('aria-label', fileNameAria(el));   // one rule for the card, the tile and each change
   } else if (stampTime) {
     foot.append(stampTime);
   }
-  /* #334 (Damir ask): CANCEL on a sent-but-not-yet-accepted file offer. A
-   * SIBLING of the bubble (the bubble itself is a <button> — nesting is
-   * invalid HTML, and a disabled progress button swallows its children's clicks).
-   * setFileProgress drops it the moment packets flow or a final state lands
-   * (post-accept cancel = a different, BE-gated story — fileCancel row).
-   * The round button with the ring and the ✕ is drawn by the card; this button lies over it (css), with the same
-   * handler, the same latch and the same name as before. */
+  /* Cancel, while the other has not accepted the file. It stands BESIDE the card, because the card is a button and
+   * cannot hold another one; the stylesheet lays it over the round button with the cross. It goes as soon as data
+   * moves or a last state comes: after that C# has no way to take it back. */
   if (waits) {
     const pair = document.createElement('span');
     pair.className = 'c-fbubble__pair';
@@ -9794,12 +9652,8 @@ function createFileBubble({
   return row;
 }
 
-/** ★★ #1190 (#1173 (3), #1188 render b) — a RECEIVED file that was downloaded and then DELETED FROM THIS DEVICE (chat
- *  info "Delete from this device" #1154, the Downloads page, the OS — C#'s addFile arg 16 = "0" on a complete received
- *  row). Not a dead glyph tile: a small italic grey bubble "Photo deleted from this device" / "File deleted from this
- *  device" and the time. NO tap (a <div>, no handler — the viewer never opens it); the long-press menu still reaches it
- *  (class c-fbubble = messageMenuTarget, so the message can still be deleted). The FILE NAME is not shown (the line says
- *  what happened; the name is peer data the row no longer needs) — textContent only. */
+/** A received file that was deleted from this device: one grey line that says so, and the time. No tap, because there
+ * is nothing to open; the long press still works, so the message can be deleted. The name is not shown. */
 function createFileGoneBubble({
   direction = 'received',
   photo = false,
@@ -9822,34 +9676,27 @@ function createFileGoneBubble({
   return row;
 }
 
-/* ★★ A5 #1124 — PHOTO PREVIEWS IN THE CHAT (Damir #1133 (3); concept docs/sheets/session3/A5-1124-tiles-*.png).
- * An IMAGE file message renders on the media tile (c-mbubble, media-bubble.js — its idle → loading → loaded
- * machine) instead of the file card, when the shell's setPhotoPreviews is on:
- *   A complete + a C#-made preview (setFileThumb) → the picture fills the tile, the time pill over it; tap = open;
- *   B progress → the document tile inside a circular ring driven by updateFile (setFileProgress, below), the
- *     percentage and the keepOpen line; the tile is disabled as the card is; the pre-accept Cancel stays a SIBLING;
- *   C offer → one round button and the size (media-bubble.js, the overlay) on the sender's preview or a calm ground.
- * A tile with no picture stands on the incoming bubble ground (white in light — Damir's note). Every action, the
- * sent tick and the a11y name ("<state> <name>", + the tick) are the file card's. The names this tile is for are
- * EXACTLY the extensions C# can preview (SharedItems.imageExts) — an .svg / .tiff stays a card. */
+/* A PHOTO that came as a file stands on the tile of a picture (media-bubble.js) when previews are on. Offered: a
+ * round button and the size, on the preview of the sender or a calm ground. On its way: a ring, the percent and a
+ * line. Here: the preview that C# made; a tap opens the photo.
+ * The actions, the state and the words for a screen reader are the ones of the file card. The endings below are
+ * exactly those of which C# can make a preview (SharedItems.imageExts); any other file stays a card. */
 const PHOTO_EXT = /\.(jpe?g|png|gif|webp|bmp|heic|avif)$/i;
 function isPhotoFileName(name) {
   return PHOTO_EXT.test(String(name == null ? '' : name));
 }
-const fileTileCtl = new WeakMap();                   // tile el → { name, strings, direction } (the in-place final flip rebuilds its face)
-/* ★ #1147 (5) photo fade on chat open (Damir, walk #1146: "photos FLICKER in" — the glyph face first, then the swap when
-   setFileThumb lands): a LOCAL photo tile (tileShowsPicture) still waiting for its preview stands QUIET — the tile ground,
-   no face (data-quiet) — and the picture fades in over it (the first-show fade); no preview within PHOTO_QUIET_MS → the
-   face fades in instead (no instant pop). An offered / downloading received tile never waits. The wait is per MESSAGE
-   (quietKey = the shell's message id), so a re-render inside the window does not restart it; bounded, oldest out.
-   #46 r1 B-m4: ONLY a tile the shell built from a history load waits (it passes quietKey); a live insert (my just-sent
-   photo, its ring) has no key and never waits. */
+const fileTileCtl = new WeakMap();                   // tile → { name, strings, direction, … }: for the change to the last state
+/* When a chat opens, a local photo that waits for its preview shows only the ground (data-quiet), and the picture
+ * fades in. Without that the user would see the glyph first and then a change. After PHOTO_QUIET_MS without a
+ * preview the face fades in.
+ * The wait belongs to the message (quietKey), so a new drawing does not start it again. A tile without a key was
+ * just sent or received and never waits. */
 const PHOTO_QUIET_MS = 600;
-const quietSince = new Map();   // quietKey → the first time a quiet tile was built for it (performance.now())
+const quietSince = new Map();   // quietKey → when its tile was built first
 const QUIET_KEEP = 256;
 function quietLeft(key) {
   const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-  if (key == null || key === '') return 0;   // #46 r1 B-m4: no key = a live insert → no quiet wait
+  if (key == null || key === '') return 0;   // no key: no wait
   const k = String(key);
   if (!quietSince.has(k)) {
     quietSince.set(k, now);
@@ -9857,37 +9704,32 @@ function quietLeft(key) {
   }
   return PHOTO_QUIET_MS - (now - quietSince.get(k));
 }
-/** #46 r2 R2-MAJ1: the quiet windows are per PEER — the shell calls this in onChatScreenReady. Desktop reuses one chat
- *  document across peers: A → B → A kept A's spent windows, so the reopened A showed the glyph, then swapped (#1147 (5)). */
+/** For each chat anew: on desktop one page shows one chat after the other, and a chat that is opened again must wait
+ * again. */
 function resetPhotoQuiet() {
   quietSince.clear();
 }
 const pctText = (p) => Math.max(0, Math.min(100, Math.round(Number(p) || 0))) + '%';
-/* #46 r1 B-N1: MY transfer is SENDING, not "Downloading" (the tick's own word, status-sending) */
+/* my own file is "Sending" */
 const tileProgressWord = (direction, strings) => (direction === 'sent'
   ? (strings['status-sending'] || 'Sending') : (strings.downloading || 'Downloading'));
-/* #46 r2 R2-1: which tile shows its picture. A RECEIVED file is on this device only once complete; MY OWN photo is local
-   from the first moment (C# sends its preview at once, SingleChatPage noteThumbCandidate `localSender`), so it shows
-   while it is still SENDING too — picture + the ring on a scrim (A5). A failed tile keeps its face (the retry word). */
+/* Which tile shows its picture: a received photo only when it is complete; my own from the start, because it is on
+ * this device. A failed one keeps its words. */
 function tileShowsPicture(state, direction) {
   return state === 'complete' || (direction === 'sent' && state === 'progress');
 }
-const tileAria = fileAria;   // #46 r3 R3-m2: the card's rule, one source
-/* #46 r1 B-M2: C#'s chat preview is a SQUARE centre crop (SThumbnail.makeJpeg on Android / iOS / Mac / Windows, called
-   with SingleChatPage.ChatThumbPx = 320), so a photo-file tile reserves that square from its FIRST frame (the quiet
-   ground, an offer and a download included — #46 r2 R2-m1) and keeps it: the preview landing never resizes it (it was 4:3 → 1:1). The picture covers it
-   (media-bubble.css object-fit: cover — a non-square fallback JPEG is centre-cropped, never letterboxed). */
+const tileAria = fileAria;
+/* The preview of C# is a square of 320 px, cut from the middle (SThumbnail.makeJpeg). The tile has this size from
+ * the first frame, so nothing moves when the picture comes; it covers the tile (media-bubble.css). */
 const PHOTO_TILE_PX = 320;
 
-/** #46 r1 B-6: the pixel size of a base64 JPEG data: URI from its SOFn header (no decode), or null. C#'s preview is
- *  ≤ 64 KB; only its head is decoded (#46 r2 R2-N3). The tile is sized from it BEFORE the picture lands, so a
- *  re-render does not jump from the 4:3 placeholder to the picture's aspect. */
+/** The size of a JPEG in a data: URI, read from its header without decoding it; null = none. Used before the picture
+ * is there, so that the tile does not change its form. */
 function jpegSize(uri) {
   try {
     const u = String(uri || '');
     const body = u.slice(u.indexOf(',') + 1);
-    /* #46 r2 R2-N3: decode the HEAD only — the frame header sits in the first few hundred bytes of C#'s preview; a
-       header run longer than the head doubles it (never past the whole URI) */
+    /* Only the head: the size stands in the first hundred bytes. When it is not there, twice as much is read. */
     for (let n = JPEG_HEAD_CHARS; ; n *= 2) {
       const all = n >= body.length;
       const r = jpegSizeOf(atob(all ? body : body.slice(0, n)));
@@ -9897,7 +9739,7 @@ function jpegSize(uri) {
   return null;
 }
 const JPEG_HEAD_CHARS = 4096;   // a multiple of 4 (whole base64 quads) → 3 KB of JPEG
-/* the SOFn size of a JPEG byte string: {w,h} · null (not a JPEG / no frame) · undefined (ran out — need more bytes) */
+/* The size in a piece of a JPEG: {w,h} · null = no JPEG or no size in it · undefined = more bytes needed. */
 function jpegSizeOf(b) {
   if (b.length < 2) return undefined;
   if (b.charCodeAt(0) !== 0xFF || b.charCodeAt(1) !== 0xD8) return null;
@@ -9943,12 +9785,12 @@ function fileFace(state, name, progress, strings, direction) {
   const cap = document.createElement('span');
   cap.className = 'c-mbubble__cap';
   if (state === 'progress') { cap.textContent = pctText(progress); cap.dataset.pct = ''; }
-  else fillFileName(cap, name);                      // #1005: the extension survives the ellipsis
+  else fillFileName(cap, name);                      // the ending of the name stays
   face.append(cap);
   const line = document.createElement('span');
   if (state === 'progress') {
     line.className = 'c-mbubble__hint';
-    line.textContent = keepOpenText(direction, strings);   // Damir's note: ON the tile · ★ S19 F13: by direction
+    line.textContent = keepOpenText(direction, strings);   // in words for the direction
   } else {
     line.className = 'c-mbubble__cta';
     line.textContent = state === 'failed' ? (strings.transferFailed || 'Transfer failed · Tap to retry') : (strings.openFile || 'Open file');
@@ -9957,11 +9799,9 @@ function fileFace(state, name, progress, strings, direction) {
   return face;
 }
 
-/** ★ #1166 r5 NIT-1: THE accessible name of a file card OR a photo-file tile, from ONE input — the element itself (its
- *  live state attribute, its base label, its current tick). It replaces two copies of one rule (the card read its
- *  `state` option, the tile its data-file) and the live path in message-bubble.js syncFileTickAria calls it too.
- *  #46 r2 R2-N2 · r3 R3-m2: while MY file is still SENDING the plain sent / sending tick is the MESSAGE's, not the
- *  file's — the name says "Sending IMG.jpg" alone; r4 MINOR-1 (#1035): a delivered / read tick joins it at once. */
+/** The words for a screen reader, for a card and for a photo tile, from the element itself: its state, its base
+ * label, its tick. While my file is still on its way, the tick says something about the message and not about the
+ * file, so the name is "Sending IMG.jpg" alone; "delivered" and "read" join at once. */
 function fileNameAria(fileEl) {
   const base = (fileEl && fileEl.dataset.ariaBase) || '';
   if (!fileEl) return base;
@@ -9972,8 +9812,8 @@ function fileNameAria(fileEl) {
   return sending && tk.dataset.tone === 'neutral' ? base : base + ', ' + t;
 }
 
-/** ★ A5 #1124: an image FILE message as a media tile (the shell decides when — setPhotoPreviews + isPhotoFileName).
- *  Same options as createFileBubble, plus `thumb` (a data:image/jpeg the shell vetted) and `onLoad` (the tile grew). */
+/** A photo as a tile. The options of createFileBubble and: `thumb` = a data:image/jpeg that the page has tested,
+ * `onLoad` = the tile has its picture. */
 function createImageFileBubble({
   direction = 'received',
   name = '',
@@ -9985,56 +9825,49 @@ function createImageFileBubble({
   status = null,
   onAccept, onOpen, onRetry, onCancel,
   onLoad,
-  onThumbError,        // #46 r1 B-1: the preview failed to decode → the tile dropped it; the shell forgets it too
-  quietKey = null,     // ★ #1147 (5): the message id — the quiet wait is per message, not per re-built tile
-  size = 0,            // ★ S20 Q (#1376): the byte count — on the offer's call-to-action line and in the name (no other tile text)
-  lite = false,        // ★ photo1b PO-4 (`photoTileLite`): the lighter tile — see ensureFace below; false = the old path, byte-equal
+  onThumbError,        // the preview cannot be drawn: the page forgets it too
+  quietKey = null,     // the id of the message: the quiet wait belongs to it
+  size = 0,            // in bytes, for the line of an offer and for the name
+  lite = false,        // builds less: see ensureFace
   strings = getStrings(),
 } = {}) {
   const bytes = fileBytes(size);
-  const pic = tileShowsPicture(state, direction) && thumb ? String(thumb) : '';   // #46 r2 R2-1
+  const pic = tileShowsPicture(state, direction) && thumb ? String(thumb) : '';
   let tileEl = null;
-  /* ★ photo1b PO-4: the file face of a LITE tile is made WHEN IT IS NEEDED (the picture failed · the quiet wait ended with no
-     picture) — at the same place in the tile the old path put it (before the sent stamp). Its quiet fade is kept: the face
-     goes in while `data-quiet` still holds (opacity 0), its style is read once, THEN the quiet drops → the opacity
-     transition runs from 0 exactly as for the always-built face. Old path: never called (the face is built below). */
+  /* With `lite` the face of the tile is made only when it is needed: the picture failed, or the wait ended without
+   * one. It goes in while the tile is still quiet and its style is read once, so that it can fade in. */
   const ensureFace = () => {
     if (!tileEl || tileEl.querySelector(':scope > .c-mbubble__file')) return;
     const f = fileFace(tileEl.dataset.file || state, name, progress, strings, direction);
-    /* the old path's order: [preview? img overlay badge? time] face [stamp · "+N" label] */
+    /* the order in the tile: picture, overlay, badge, time, face, then the stamp or "+N" */
     const after = tileEl.querySelector(':scope > .c-mbubble__stamp, :scope > .c-mgrid__more');
     if (after) tileEl.insertBefore(f, after); else tileEl.append(f);
     try { void getComputedStyle(f).opacity; } catch (_) {}
   };
-  /* #1147 (5): the face comes back (it fades in — the --duration-200 opacity transition) */
+  /* the face fades in */
   const unquiet = () => { if (!tileEl) return; if (lite) ensureFace(); delete tileEl.dataset.quiet; };
   const row = createMediaBubble({
     direction, kind: 'image', src: pic, alt: name, autoload: !!pic, timestamp, gutter, strings,
-    /* #46 r1 B-M2 · #46 r2 R2-m1: EVERY photo-file tile (offered, downloading, failed, complete, mine sending) is square
-       from its first frame — a download that completes in place no longer resizes (294 × 220 → 294 × 294) */
-    width: PHOTO_TILE_PX, height: PHOTO_TILE_PX,   // fixed: no refit on the JPEG / on load / at the final flip
-    /* #1147 (5): a picture on MY sending tile carries its face (ring, %) on a scrim — that face fades in with it */
+    /* Each photo tile is square from its first frame, so a download that ends does not change its size. */
+    width: PHOTO_TILE_PX, height: PHOTO_TILE_PX,   // fixed: it never changes its size
+    /* on my own photo that goes out, the ring fades in with the picture */
     onLoad: () => { if (tileEl && tileEl.dataset.file === 'progress') unquiet(); if (onLoad) onLoad(); },
-    /* #46 r1 B-6: sized from the JPEG before it lands (no jump on a re-render). ★ photo1b PO-4: the tile is FIXED at
-       PHOTO_TILE_PX (width / height above), so createMediaBubble never reads the hint — a lite tile skips the JPEG head decode. */
+    /* The size from the JPEG, before the picture is there. A `lite` tile has a fixed size and does not need it. */
     sizeHint: pic && !lite ? jpegSize(pic) : null,
-    /* ★ photo1b PO-4: no overlay icon / spinner on a COMPLETE tile (its overlay is display:none like every file tile's). An offered /
-       downloading / failed / sending tile is built as before — "unchanged", byte-equal — there are only a few of them. */
+    /* `lite` leaves out the overlay of a complete tile, which is hidden anyway. Every other state is built in full. */
     lite: lite && state === 'complete',
     note: formatFileSize(bytes, strings),   // the size, under the round button of a photo that waits
-    /* #46 r1 B-1: a preview that will not decode is DROPPED — the tile goes back to its file face and a tap opens the
-       FILE (the CTA says "Open file"); no media retry loop on a bad picture. #1147 (5): its face comes back. */
+    /* A preview that cannot be drawn is dropped: the tile shows its face and a tap opens the file. */
     onSrcError: () => { unquiet(); if (onThumbError) { try { onThumbError(); } catch (_) {} } },
-    instantIfShown: true,   // #46 r3 R3-m1: a re-render does not re-fade a picture this document already showed
+    instantIfShown: true,   // a picture that was shown before does not fade in again
     ariaFor: (s, tile) => fileNameAria(tile),
   });
   const el = row.querySelector('.c-mbubble');
   tileEl = el;
   el.dataset.file = state;
   el.dataset.ariaBase = tileAria(state, name, strings, direction, bytes);
-  /* #1147 (5): a LOCAL photo tile not showing its picture yet waits QUIET; a tile the r3 "seen" path showed at once
-     (loaded now) never does. After the wait with no picture (still idle), the face fades in; a picture DECODING then
-     keeps the quiet until it lands (loaded) or fails (onSrcError above). */
+  /* A local photo without its picture waits quiet; one that is shown at once does not. After the wait the face fades
+   * in, except when the picture is just being drawn. */
   if (tileShowsPicture(state, direction) && el.dataset.state !== 'loaded') {
     const left = quietLeft(quietKey);
     if (left > 0) {
@@ -10042,9 +9875,8 @@ function createImageFileBubble({
       setTimeout(() => { if (el.dataset.state === 'idle') unquiet(); }, left);
     }
   }
-  fileTileCtl.set(el, { name, strings, direction, bytes, lite, ensureFace });   // ★ photo1b PO-4: ensureFace — setImageFileThumb makes the face before a NEW picture decodes
-  // ONE dispatcher keyed on the LIVE file state (the card's rule). While the picture LOADS a tap does nothing (it is
-  // a frame or two for a local data: URI) — never two actions for one tap; a failed picture is dropped (above).
+  fileTileCtl.set(el, { name, strings, direction, bytes, lite, ensureFace });   // setImageFileThumb makes the face before another picture is drawn
+  // One listener that reads the state at the tap. While the picture loads, a tap does nothing.
   const handlers = {
     offer: oneShot(onAccept),
     failed: reentryGuard(onRetry),
@@ -10056,15 +9888,10 @@ function createImageFileBubble({
     if (h) h(e);
   });
   if (state === 'progress') el.disabled = true;
-  /* ★ photo1b PO-4: a LITE tile that is COMPLETE (it shows a picture — tileShowsPicture) and either waits QUIET (data-quiet:
-     the face is opacity 0 anyway) or is already LOADED (the r3 "seen" path: the face is visibility hidden) builds NO face now;
-     ensureFace() makes it if the picture fails (onSrcError → unquiet), the quiet wait ends with no picture (the timer above), or
-     — for a state change — setImageFileProgress (it appends a fresh face when there is none). Every other tile keeps its face:
-     offered / downloading / failed (they show it), my own SENDING photo (ring on a scrim), a complete tile that is neither
-     quiet nor loaded (it shows its face while the picture decodes, as today). */
+  /* No face yet for a complete `lite` tile that waits quiet or shows its picture: it would not be seen. ensureFace()
+   * makes it when it is needed. Every other tile has one from the start. */
   const lazyFace = lite && state === 'complete' && (el.hasAttribute('data-quiet') || el.dataset.state === 'loaded');
-  /* a photo that waits or comes in: the sender's preview (setTilePreview), or a calm ground when there is none; the place is
-     the picture's square from the first frame, so nothing moves when it lands */
+  /* A photo that is not here yet: the preview of the sender, or a calm ground. */
   if (direction === 'received' && state !== 'complete') el.dataset.pv = '';
   if (state !== 'offer' && !lazyFace) el.append(fileFace(state, name, progress, strings, direction));
   const tick = direction === 'sent' && status ? createTick(status, strings) : null;
@@ -10077,7 +9904,7 @@ function createImageFileBubble({
     el.append(stamp);
   }
   el.setAttribute('aria-label', fileNameAria(el));
-  if (onCancel) {   // #334: the pre-accept Cancel, a SIBLING of the tile (the tile is a <button>)
+  if (onCancel) {   // beside the tile, because the tile is a button
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'c-fbubble__cancel';
@@ -10089,8 +9916,8 @@ function createImageFileBubble({
   return row;
 }
 
-/* the tile half of setFileProgress (same contract): the ring + the percentage tick in place; a final state rebuilds
-   the face, re-arms the tile and names the new state. The shell then hands it a preview, if it has one. */
+/* The part of setFileProgress for a photo: the ring and the percent change in place; a last state builds the face
+ * again and lets the tile be tapped. The page then gives the preview, if it has one. */
 function setImageFileProgress(rowEl, tile, p, opts) {
   const ring = tile.querySelector('.c-mbubble__ring');
   if (ring) { paintRing(ring, 'pct', p); ring.setAttribute('aria-valuenow', String(p)); }
@@ -10107,7 +9934,7 @@ function setImageFileProgress(rowEl, tile, p, opts) {
   tile.dataset.file = finalState;
   if (finalState === 'complete' && !tile.querySelector(':scope > .c-mbubble__preview')) delete tile.dataset.pv;
   tile.disabled = false;
-  delete tile.dataset.acted;   // re-arm after an accept latch
+  delete tile.dataset.acted;   // it can be tapped again
   const face = tile.querySelector('.c-mbubble__file');
   const next = fileFace(finalState, ctl.name, p, strings, ctl.direction);
   if (face) face.replaceWith(next); else tile.append(next);
@@ -10115,32 +9942,26 @@ function setImageFileProgress(rowEl, tile, p, opts) {
   tile.setAttribute('aria-label', fileNameAria(tile));
 }
 
-/** The shell's late preview (setFileThumb, or a tile that just completed): load it through the tile's own machine,
- *  sized from the JPEG first (#46 r1 B-6). Only a tile that SHOWS a picture takes one (tileShowsPicture: complete, or
- *  my own still sending — #46 r2 R2-1); the picture it already shows is not reloaded (no flash at the final flip). */
+/** A preview that comes later (setFileThumb). Only a tile that shows a picture takes it, and not the one that it
+ * shows already. */
 function setImageFileThumb(rowEl, uri) {
   const tile = rowEl && rowEl.querySelector('.c-mbubble[data-file]');
   const ctl = tile && fileTileCtl.get(tile);
   if (!tile || !uri || !tileShowsPicture(tile.dataset.file, ctl ? ctl.direction : 'received')) return;
   const img = tile.querySelector('.c-mbubble__img');
   if (img && tile.dataset.state === 'loaded' && img.getAttribute('src') === String(uri)) return;
-  /* ★ photo1b PO-4: a lite tile that is loaded with NO face (it was built lazily) and is NOT quiet gets a DIFFERENT picture: while that one
-     decodes (data-state loading) the old path SHOWS its face (visibility hidden only at loaded) — so the face is made now, before the new
-     src. A quiet tile keeps its face hidden by opacity anyway (and unquiet makes it if the picture fails). Old path: the face is there. */
+  /* A `lite` tile without a face gets another picture: while that one is drawn the face must be seen, so it is made
+   * now. */
   if (ctl && ctl.lite && ctl.ensureFace && !tile.hasAttribute('data-quiet')) ctl.ensureFace();
-  /* ★ photo1b PO-4: a lite tile is FIXED (PHOTO_TILE_PX), the hint is never read — no JPEG head decode */
+  /* a `lite` tile has a fixed size */
   setMediaSrc(rowEl, String(uri), ctl && ctl.lite ? null : jpegSize(uri));
 }
 
-/** Update a progress-state file bubble in place (bridge updateFile).
- *  opts.meta refreshes the caption; progress ≥ 100 (or opts.state) flips the
- *  bubble to its final state (audit: 100% bar stayed "Downloading").
- *  opts.strings localizes the refreshed aria-label / failed caption.
- *  The dispatcher bound at creation routes clicks by the NEW state, so a
- *  completed download opens via the onOpen passed to createFileBubble. */
+/** A change of a file that is on its way (updateFile). 100 or opts.state brings the card to its last state; the
+ * listener from the start then does what fits the new state, for example open. opts.strings has the words. */
 function setFileProgress(rowEl, progress, opts = {}) {
-  const p = Math.max(0, Math.min(100, Number(progress) || 0)); // NaN-safe (audit r2)
-  const imgTile = rowEl.querySelector('.c-mbubble[data-file]');   // ★ A5 #1124: an image file on the media tile
+  const p = Math.max(0, Math.min(100, Number(progress) || 0)); // no number counts as 0
+  const imgTile = rowEl.querySelector('.c-mbubble[data-file]');   // a photo
   if (imgTile) { setImageFileProgress(rowEl, imgTile, p, opts); return; }
   const card = rowEl.querySelector('.c-fbubble');
   const look = card && fileCtl.get(card);
@@ -10148,8 +9969,7 @@ function setFileProgress(rowEl, progress, opts = {}) {
   const strings = opts.strings || look.strings;
   const finalState = opts.state || (p >= 100 ? 'complete' : null);
   const flip = !!finalState && card.dataset.state !== finalState, waited = look.waits;
-  // #334: the cancel affordance lives only in the PRE-accept window — the first
-  // packet tick or any final state removes it (post-accept retraction is BE).
+  // The first data or a last state takes Cancel away.
   if (p > 0 || finalState) {
     const cancelBtn = rowEl.querySelector('.c-fbubble__cancel');
     if (cancelBtn) cancelBtn.remove();
@@ -10163,13 +9983,13 @@ function setFileProgress(rowEl, progress, opts = {}) {
   if (flip) {
     card.dataset.state = finalState;
     card.disabled = finalState === 'progress';
-    delete card.dataset.acted; // re-arm after an accept latch (audit r2)
+    delete card.dataset.acted; // it can be tapped again
   }
   card.dataset.ariaBase = fileAria(look.state, look.name, strings, look.sent ? 'sent' : 'received', look.bytes);
-  card.setAttribute('aria-label', fileNameAria(card));   // ★ #1035: keep the tick's state in the name — ★ #1166 r5 NIT-1: the one rule
+  card.setAttribute('aria-label', fileNameAria(card));   // the state of the message stays in the name
 }
 
-/** "Unread messages" marker: a centred pill like the date pill, on every platform (★ fixb2 item 1, #1629 / #1639; was a full-width strip, Damir 2026-07-03; frontend-only). */
+/** The line "Unread messages", a pill in the middle like the one of a day. */
 function createUnreadDivider(strings = getStrings()) {
   const el = document.createElement('div');
   el.className = 'c-unread-divider';
@@ -21043,68 +20863,15 @@ function createGlyphRow({ glyph = 'qrcode', label = '', className = '', onClick 
 }
 
 /* ---- src/components/wallet-send.js ---- */
-/**
- * c-wallet-send — the send flow (spec §3, #133: compose + review sheet).
- * Replaces the legacy 3-page hop (wallet_send → send2 → sent):
- *
- * ★ #1263 (Damir's pick A, "Cash App / Revolut", 2026-10-08) — TWO STEPS. This
- * reverses W-i ("amount on top", #536) and retires the #558 "Select a recipient to
- * use Max" gate: step 2 always has a recipient.
- *   STEP 1 — the recipient, today's picker unchanged: search → "Send to an address"
- *     (reveal + scan) → the contact list (★ W-j: the shared c-contact-row). A pick
- *     moves to step 2.
- *   STEP 2 — the amount: a "To" chip (avatar, name, short #211 address; tap = back to
- *     step 1, unless the recipient is locked #139), a big centred amount that is NOT
- *     an input (amount-pad.js: grey 0.00, caret, IXI unit), a read-only fiat line only
- *     when the host passes a price (`fiatPrice`; none today → no line, #1041), the
- *     Available line + Max, the live fee line, and the keypad + ONE primary Review.
- *     Over balance = the error colour + one line + "Use max", checked in TWO stages:
- *     the amount against the balance at once, amount + fee once the W6 quote lands.
- *     "Use max" and Max open the SAME confirm (#136); nothing fills silently.
- *   The bottom bar (keypad + Review) is the shared sticky .c-money-cta.
- *   No unit toggle, no note: the bridge carries neither (#1263).
- *
- * UNCHANGED BY #1263 (pinned byte-for-byte — pins-s11/h-send.mjs): every callback and
- * payload. onQuote(address, amount) with the canonical amount (and the amount-0 Max/
- * balance quote on a pick), the valid() gate, openPaymentReview with the canonical
- * amount + the quoted fee, onSend(payload, ctrl) with { recipients:[{address,name}],
- * amount, fee }, ctrl.done/fail, onDone. The shell's verbs (`ixian:feeQuery`,
- * `ixian:signSend`, `ixian:sendScan`) and the NATIVE confirm are the shell's and C#'s.
- *
- * 3. REVIEW = c-sheet (#26 deliberateness step): recipient · amount · fee · total +
- *    explicit Confirm (latched → loading, #29/#72④) / Cancel. onSend(payload, ctrl) —
- *    the bridge runs the real send: ctrl.done() → success morph → onDone(payload)
- *    (shell returns home; the pending row arrives via addPaymentActivity); ctrl.fail(msg)
- *    → inline error in the sheet, Confirm re-enabled (retry stays possible).
- *    ★ W-d: the sheet is the exported `openPaymentReview` — the chat's request-in
- *    Pay opens the SAME sheet (fee quoted live) before the native confirm.
- *
- * Numbers: the amount is the keypad's canonical edit string (the one surface where FE
- * math is unavoidable — validation + Max + total); display strings still follow #77
- * (truncate, never round). The bridge remains the source of truth and re-validates.
- * Legacy multi-recipient stays commented out C#-side — payload is single-recipient but
- * shaped plural-ready ({ recipients: [ { address, name? } ] }).
- *
- * createWalletSend({ contacts, balance, fee, strings, host, lockedRecipient, fiatPrice,
- *                    onQuickScan, onQuote, onSend, onDone }) → view
- *   view._stepBack() — ★ #1263: the host's Back on step 2 returns to step 1 (true =
- *   consumed); false on step 1 or for a locked recipient (the host then closes).
- * Free fns (#44): setSendAddress(el, address) — QR-scan result lands in the address path.
- *                 setSendRecipient(el, contact) — ★ W-f: programmatic contact pick (a
- *                 scanned address that IS a contact shows nickname + avatar, not raw).
- *
- * ★ W6 (#523): `fee: null` = UNKNOWN. The fee line shows a pending state, Max is
- * disabled, and Review stays disabled until a quote lands — no invented fee, ever.
- * `onQuote(address, amount)` fires (debounced, deduped) when both recipient
- * and a positive amount exist; the shell answers via the free fn
- * `setSendQuote(el, { fee, balance })`. The displayed fee stays an ESTIMATE — the
- * NATIVE confirm shows C#'s own numbers and is the authority (SECURITY.md).
- * ★ ctrl.fail('') = SILENT re-enable (the user canceled the native confirm — no
- * error text); any non-empty msg renders as before.
- * ★ #255: a contact row with `pending: true` renders a "Request sent" tag — a request
- * you sent that the peer has not accepted. Still pickable (money goes to the
- * address, not the friendship); the tag is the honest signal.
- */
+/** Send IXI in two steps. Step 1: who gets it, from the contacts, an address or a scan. Step 2: the amount on a
+ * keypad of our own (amount-pad.js), then Review. The review is a sheet (openPaymentReview), which the chat uses too
+ * when a request is paid.
+ * The page sends an INTENT only. C# signs, tests the numbers again and shows its own native confirm: that one
+ * counts. The fee here is an estimate of C#. `fee: null` = not known yet: then no fee is shown, and Max and Review
+ * stay off.
+ * onQuote(address, amount) asks C# for the fee, setSendQuote(el, …) brings the answer. onSend(payload, ctrl): done()
+ * ends it; fail(text) shows an error and the user can try again; fail('') says nothing, because he cancelled the
+ * native confirm. */
 
 
 
@@ -21118,42 +20885,35 @@ function createGlyphRow({ glyph = 'qrcode', label = '', className = '', onClick 
 
 
 
-let walletSendSeq = 0;                                     // aria-controls ids (receive-audit n2)
+let walletSendSeq = 0;                                     // a new id for the address field of each view
 
 function createWalletSend({
   contacts = [], balance = 0, fee = 0, strings = getStrings(), host,
-  lockedRecipient = null,   // chat Pay (#139): { name?, address } — pre-picked, NO change (the peer is known)
-  fiatPrice = null,         // ★ #1263: IXI → fiat, RAW decimal from C#; absent/zero → no fiat line (#1041)
+  lockedRecipient = null,   // { name?, address }: the chat knows who gets it; it cannot be changed
+  fiatPrice = null,         // the price from C#, as a plain decimal; without it no fiat line
   onQuickScan, onQuote, onSend, onDone,
-  onBeforeReview = null,    // ★ S17 F (#1340): (go, stop) — the host may put ONE step before the review (the first-payment moment); go() opens the review, stop() returns to the compose
+  onBeforeReview = null,    // (go, stop): the host may put ONE step before the review; go() opens the review, stop() goes back to the amount
 } = {}) {
-  // NB contract: balance/fee are RAW numerics (number or plain decimal string) — this is
-  // the one FE surface doing money math. Pre-formatted display strings (hero-style
-  // '923,852.00') are NOT valid inputs here. fee === null → unknown until a quote (#523).
-  // ★ #46 r3 MINOR-2: balance === null → UNKNOWN until the first quote carries it (the
-  // chat / contact-details Pay covers): no Available figure, no stage-1 over-balance
-  // verdict, no Review — never a false "More than your 0 IXI".
+  // balance and fee are plain numbers, never text made for the screen ('923,852.00'). balance null = not known until
+  // the first answer of C#: then there is no "Available" and no Review, and no false "more than your 0 IXI".
   const el = document.createElement('div');
   el.className = 'c-wallet-send';
   const addrFieldId = 'c-wallet-send-addrfield-' + (++walletSendSeq);
   let balU = (balance === null || balance === undefined || balance === '') ? null : toUnits(balance);
   let feeU = (fee === null || fee === undefined) ? null : toUnits(fee);
-  const state = { recipient: null, amount: '', sending: false, attempt: 0, review: null, step: 1 };   // review = the ONE open sheet (loop r1 M4)
+  const state = { recipient: null, amount: '', sending: false, attempt: 0, review: null, step: 1 };   // review = the one open sheet
   let quoteTimer = null;
   let lastQuoteKey = '';
-  let quotedKey = '';                                      // the (addr:amount) pair feeU actually ANSWERS
-  let maxForU = null;                                      // the balance that maxSendU was solved for
-  let maxSendU = null;                                     // C#'s solved max-sendable (amount-0 quote)
-  let addrErr = false;                                     // C# rejected the picked address (quote error)
-  /* ★★ V-4: `state.amount` is the keypad's edit string and it stays un-canonical, so the
-     user can still see a mid-typed `12.`. Every boundary that leaves this component takes
-     the CANONICAL form instead (the review's own gate is canonical-only). The quote KEY
-     is canonical too: C# echoes back what we sent, and a key built from `12.` could never
-     match an echo of `12`. */
+  let quotedKey = '';                                      // the pair address:amount that the fee belongs to
+  let maxForU = null;                                      // the balance that maxSendU was worked out for
+  let maxSendU = null;                                     // the most that can be sent, worked out by C# (it answers that to the amount 0)
+  let addrErr = false;                                     // C# refused the address
+  /* `state.amount` is what stands on the keypad, also "12." in the middle of typing. Everything that leaves this
+   * file takes the plain form: C# sends the amount back with its answer, and only the same form can be compared. */
   const canonAmount = () => canonicalAmount(state.amount || '');
   const currentKey = () => (state.recipient ? state.recipient.address + ':' + canonAmount() : '');
   function requestQuote() {
-    // W6: ask the shell for a real fee when both halves exist; dedupe on (addr, amount).
+    // Asks when both halves are there, and not two times for the same pair.
     if (!onQuote || !state.recipient) return;
     const a = canonAmount();
     if (!a || amountU() <= 0n) return;
@@ -21162,8 +20922,7 @@ function createWalletSend({
     if (quoteTimer) clearTimeout(quoteTimer);
     quoteTimer = setTimeout(() => {
       quoteTimer = null;
-      // loop NIT fix: re-check the AMOUNT too — a cleared amount must not emit
-      // an empty-amount query (and latch its key)
+      // test the amount again: it can be empty by now, and an empty one must not be asked
       if (!state.recipient || !state.amount || amountU() <= 0n) return;
       const k = currentKey();
       if (k === lastQuoteKey) return;
@@ -21172,32 +20931,31 @@ function createWalletSend({
     }, 350);
   }
 
-  /* hidden live region (the receive screen's grammar): announces the pick. At the ROOT,
-     not inside step 1 — a region inside a hidden step announces nothing. */
+  /* Tells a screen reader who was picked. It stands outside the two steps, because a region inside a hidden step
+   * says nothing. */
   const live = document.createElement('p');
   live.className = 'c-wallet-send__live';
   live.setAttribute('aria-live', 'polite');
   el.append(live);
 
-  /* ——— STEP 1: the recipient (★ #1263: today's picker, unchanged) ——— */
+  /* ——— step 1: who ——— */
   const recSec = document.createElement('section');
   recSec.className = 'c-wallet-send__section c-wallet-send__section--recipient';
   const recTitle = document.createElement('h2');
   recTitle.className = 'c-wallet-send__label';
   recTitle.textContent = strings.sendTo || 'Send to';
-  recTitle.tabIndex = -1;                                  // ★ #46 r3 NIT-4: step 1's focus target after a touch (no OS keyboard over the list)
+  recTitle.tabIndex = -1;                                  // takes the focus after a tap, so that no keyboard opens over the list
   recSec.append(recTitle);
 
-  /* ★ #46 r3 NIT-4: the last input modality INSIDE this view. Step 1 focuses the search
-     (which raises the OS keyboard) only for a keyboard user or on desktop; after a touch
-     tap (or the Android Back, which follows one) the heading takes focus instead. */
+  /* What was used last in this view. Step 1 gives the focus to the search only to a user of a keyboard, or on a
+   * desktop: on a phone it would open the keyboard. */
   let modality = null;
   el.addEventListener('pointerdown', (e) => { modality = e.pointerType || 'mouse'; }, true);
   el.addEventListener('keydown', () => { modality = 'keyboard'; }, true);
   const keyboardFocus = () => modality === 'keyboard'
     || (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-desktop'));
 
-  /* picker: search + contact rows + address reveal */
+  /* the search, the contacts, the field for an address */
   const picker = document.createElement('div');
   picker.className = 'c-wallet-send__picker';
   const search = createSearchField({
@@ -21206,23 +20964,21 @@ function createWalletSend({
     strings,
   });
   picker.append(search);
-  // loop r1 m6: the address row and the contact rows share ONE card, so the glyph
-  // and the avatars sit on the same left edge (the directory card grammar).
+  // One card for the address row and the contacts, so that all stand on one line.
   const listCard = document.createElement('div');
   listCard.className = 'c-wallet-send__list';
   picker.append(listCard);
   const rows = document.createElement('div');
-  rows.className = 'c-wallet-send__contacts';           // appended after the address row below
+  rows.className = 'c-wallet-send__contacts';           // goes in below the address row
 
-  // "Send to an address" sits ON TOP of the contacts, aligned with them — a contact-style
-  // row whose avatar slot is the qrcode glyph (Damir #136); tapping expands the input below.
-  // ★ W-j: built by the shared glyph-row builder, so it is the directory anatomy too.
+  // "Send to an address" stands on top, like a contact with a QR glyph in the place of the photo. A tap opens the field
+  // under it.
   const addrRow = createGlyphRow({
     glyph: 'qrcode', label: strings.sendToAddress || 'Send to an address',
     className: 'c-wallet-send__contact c-wallet-send__addrrow',
   });
   addrRow.setAttribute('aria-expanded', 'false');
-  addrRow.setAttribute('aria-controls', (addrFieldId));   // reveal linked for AT (receive-audit n2, applied here too)
+  addrRow.setAttribute('aria-controls', (addrFieldId));   // links the row with the field that it opens
   listCard.append(addrRow);
 
   const addrField = document.createElement('div');
@@ -21237,13 +20993,13 @@ function createWalletSend({
   addrInput.placeholder = strings.ixianAddress || 'Ixian address';
   addrInput.setAttribute('aria-label', strings.ixianAddress || 'Ixian address');
   addrField.append(addrInput);
-  if (onQuickScan) {                                     // #264 no-dead-buttons: no handler → no scan button
+  if (onQuickScan) {                                     // no handler, no scan button
     const scanBtn = document.createElement('button');
     scanBtn.type = 'button';
     scanBtn.className = 'c-wallet-send__scan';
     scanBtn.setAttribute('aria-label', strings.scan || 'Scan');
     scanBtn.append(icon('scan', { size: 20 }));
-    scanBtn.addEventListener('click', onQuickScan);      // → ixian:sendScan; result via setSendAddress
+    scanBtn.addEventListener('click', onQuickScan);      // → ixian:sendScan; the result comes through setSendAddress
     addrField.append(scanBtn);
   }
   const addrUse = createButton({
@@ -21263,25 +21019,22 @@ function createWalletSend({
     if (open) addrInput.focus();
   });
 
-  listCard.append(rows);                                 // contacts BELOW the address row (Damir #136)
+  listCard.append(rows);                                 // under the address row
 
   const errLine = document.createElement('p');
   errLine.className = 'c-wallet-send__error';
   errLine.setAttribute('role', 'alert');
   errLine.hidden = true;
-  addrField.append(errLine);   // under the input it validates — it rendered BELOW the contacts (Damir bug, round 3)
+  addrField.append(errLine);   // under the field that it speaks about
   recSec.append(picker);
   el.append(recSec);
 
-  /* ——— STEP 2: the amount (★ #1263 render A) ——— */
+  /* ——— step 2: how much ——— */
   const amtSec = document.createElement('section');
   amtSec.className = 'c-wallet-send__section c-wallet-send__section--amount';
   amtSec.hidden = true;
 
-  /* the "To" chip: avatar · name · short address (#211). A BUTTON back to step 1, or a
-     plain chip when the recipient is locked (#139 — the peer is fixed, nothing to change).
-     It keeps the old picked-row classes (__picked / __pickedname / __pickedaddr) — the
-     same facts, the same hooks. */
+  /* Who gets it: photo, name, short address. A button back to step 1, or plain when the person cannot be changed. */
   const picked = document.createElement(lockedRecipient ? 'div' : 'button');
   picked.className = 'c-wallet-send__picked c-wallet-send__chip';
   if (!lockedRecipient) {
@@ -21301,28 +21054,23 @@ function createWalletSend({
   fiat.hidden = true;
   amtBox.append(amtDisplay, fiat);
   amtSec.append(amtBox);
-  /* one line under the amount: a scanned amount that was not a plain amount was not filled in */
+  /* One line when a scanned amount was no plain amount and was not taken. */
   const seedNote = document.createElement('p');
   seedNote.className = 'c-wallet-send__meta c-wallet-send__seednote';
   seedNote.setAttribute('role', 'alert');
   seedNote.hidden = true;
   amtSec.append(seedNote);
-  let pendingNote = '';                                    // the note's text until its section is on screen
+  let pendingNote = '';                                    // its text, until its section is on screen
 
-  /* sending EVERYTHING deserves a deliberate stop (Damir #136): explicit confirm, safe
-     action autofocused (APG), only then the amount fills. ★ #1263: Max AND "Use max"
-     both come here — the over-balance way out never fills silently. */
+  /* To send everything needs a stop: a question with the focus on Cancel, and only then the amount goes in. Max and
+   * "Use max" both ask. */
   const maxCeiling = () => (maxSendU !== null ? maxSendU
     : ((balU !== null && feeU !== null && (!quoteFlow || quotedKey === currentKey())) ? balU - feeU : null));
   function askMax() {
-    // ★ round-2 MAJOR fix: the onClick fallback MUST use the SAME predicate as the
-    // maxBtn.disabled state below — `fresh` honours static-fee mode (!quoteFlow),
-    // and a mismatch left Max enabled-but-inert for every static-fee integrator.
+    // The same test as for the two buttons below: with another one a button could be on and do nothing.
     const maxU = maxCeiling();
-    if (maxU === null) return;                           // no honest ceiling yet (W6)
-    // #150⑥ grammar (Damir 2026-07-05): the Max stop wears the standing
-    // warning STRIP (error-tonal wash + alert glyph) — ADAPTED text: the
-    // fill itself is editable, it's the payment that can't be undone
+    if (maxU === null) return;                           // the most is not known yet
+    // The warning stands in a line of its own: the amount can still be changed here, but a payment cannot be undone.
     const maxWarn = document.createElement('p');
     maxWarn.className = 'c-wallet-send__max-warn';
     maxWarn.append(icon('alert-square-rounded', { size: 18 }),
@@ -21330,13 +21078,13 @@ function createWalletSend({
     openModal(createModal({
       title: strings.maxTitle || 'Send your entire balance?',
       body: (strings.maxBody || 'This fills in everything you have: {m} IXI after the network fee. You would be left with 0 IXI.')
-        .split('{m}').join(groupAmountDisplay(fromUnits(maxU > 0n ? maxU : 0n))),   // ★ I-6 (#360)
+        .split('{m}').join(groupAmountDisplay(fromUnits(maxU > 0n ? maxU : 0n))),
       content: maxWarn,
       role: 'alertdialog', host,
       actions: [
         { label: strings.cancel || 'Cancel', type: 'text', autofocus: true },
         { label: strings.maxConfirm || 'Yes, I understand', type: 'fill', onClick: () => {
-          pad._set(fromUnits(maxU > 0n ? maxU : 0n));    // exact integer units — never overshoots (→ onChange → sync)
+          pad._set(fromUnits(maxU > 0n ? maxU : 0n));    // exact units, never too much
         } },
       ],
     }));
@@ -21347,15 +21095,15 @@ function createWalletSend({
   const availLine = document.createElement('p');
   availLine.className = 'c-wallet-send__meta';
   const renderAvail = () => {
-    if (balU === null) { availLine.textContent = ''; return; }   // ★ MINOR-2: unknown until the first quote
-    availLine.textContent = (strings.available || 'Available: {b} IXI').split('{b}').join(groupAmountDisplay(fromUnits(balU)));   // ★ I-6 (#360)
+    if (balU === null) { availLine.textContent = ''; return; }   // not known before the first answer
+    availLine.textContent = (strings.available || 'Available: {b} IXI').split('{b}').join(groupAmountDisplay(fromUnits(balU)));
   };
   renderAvail();
   const maxBtn = createButton({ label: strings.max || 'Max', type: 'outline', size: 32, onClick: askMax });
   amtRow.append(availLine, maxBtn);
   amtSec.append(amtRow);
 
-  /* over balance (★ #1263): ONE line in the error colour + "Use max" (the same confirm) */
+  /* more than the balance: one line in red and "Use max" */
   const overRow = document.createElement('div');
   overRow.className = 'c-wallet-send__over';
   overRow.hidden = true;
@@ -21369,15 +21117,15 @@ function createWalletSend({
 
   const feeLine = document.createElement('p');
   feeLine.className = 'c-wallet-send__meta c-wallet-send__fee';
-  feeLine.setAttribute('role', 'status');                  // the fee arriving IS the unlock signal (loop a11y)
+  feeLine.setAttribute('role', 'status');                  // a screen reader hears when the fee is there, because then Review is on
   amtSec.append(feeLine);
   el.append(amtSec);
 
   function pick(recipient) {
-    if (!recipient || !recipient.address) return;          // loop r2 R2-4: no address, no recipient (the F2 rule, Send side)
+    if (!recipient || !recipient.address) return;          // nobody without an address
     state.recipient = recipient;
     errLine.hidden = true;
-    addrErr = false;                                       // a new recipient gets a fresh verdict
+    addrErr = false;                                       // another person: ask again
     maxSendU = null;
     picked.textContent = '';
     const lbl = document.createElement('span');
@@ -21391,9 +21139,7 @@ function createWalletSend({
       glyph.append(icon('qrcode', { size: 16 }));
       picked.append(glyph);
     }
-    // ★ W-b: name + the MUTED TRUNCATED address (#211) on one line — a raw-address pick
-    // titles as the truncated address. The FULL address is shown at the decision
-    // moment, on the review sheet (#99).
+    // The name and the short address. The whole address stands in the review, where the user decides.
     const pn = document.createElement('span');
     pn.className = 'c-wallet-send__pickedname';
     const nick = realNick(recipient.name, recipient.address);
@@ -21415,15 +21161,13 @@ function createWalletSend({
       picked.setAttribute('aria-label', (strings.sendTo || 'Send to') + ': ' + pn.textContent);
     }
     live.textContent = (strings.sendTo || 'Send to') + ': ' + pn.textContent;
-    addrRow.setAttribute('aria-expanded', 'false');       // loop r1 A-5: the field is hidden with the picker
+    addrRow.setAttribute('aria-expanded', 'false');       // the field goes with the picker
     addrField.hidden = true;
     showStep(2);
     sync();
-    // W6: a pick with no amount asks for the balance + the SOLVED Max ceiling
-    // (amount '0' = the balance/Max quote; the per-amount fee still gates Review)
+    // Without an amount, ask with '0': C# answers with the balance and the most that can be sent.
     if (onQuote && amountU() <= 0n) onQuote(recipient.address, '0');
-    // ★ #1263: step 2 takes focus on the amount (no keyboard rises — it is an output);
-    // an already-armed Review takes it instead (an amount carried back from step 1).
+    // The focus goes to the amount, which opens no keyboard, or to Review when it is on already.
     focusStep2();
   }
   function focusStep2() {
@@ -21432,31 +21176,28 @@ function createWalletSend({
   }
   function focusStep1() {
     const si = picker.querySelector('input');
-    if (si && keyboardFocus()) si.focus();                 // focus back into the picker (audit m2) — keyboard/desktop only (NIT-4)
+    if (si && keyboardFocus()) si.focus();                 // only for a keyboard or on a desktop
     else { try { recTitle.focus(); } catch (e) { /* jsdom */ } }
   }
-  /* ★ #46 r3 MINOR-1: the host calls this AFTER it attached the view (a locked pick runs
-     in the constructor, before the view is in the document, so its focus went nowhere and
-     the shells' "first input" was step 1's HIDDEN address field). Step 2 → Review if armed,
-     else the amount output (tabIndex -1, no keyboard); step 1 → the search (NIT-4 rule). */
+  /* The host calls this AFTER it has put the view on the page: a person who is fixed is picked while the view is
+   * built, and a focus set then is lost. Step 2: Review when it is on, else the amount; step 1: the search. */
   el._initialFocus = () => (state.step === 2 ? focusStep2() : focusStep1());
-  el._pick = pick;                                         // ★ W-f: setSendRecipient hook
-  el._locked = !!lockedRecipient;                          // loop r1 m3: setSendRecipient refuses a locked compose
+  el._pick = pick;                                         // for setSendRecipient
+  el._locked = !!lockedRecipient;                          // setSendRecipient must not change a fixed person
 
-  /* ★ #1263: back to step 1 = the old ✕ "change recipient" — the recipient and every
-     quote answer go (no stale fee for the next pick, loop MAJOR); the AMOUNT stays, so a
-     new pick lands on the number already typed. */
+  /* Back to step 1. The person and every answer of C# go, so that no old fee shows for the next one. The amount
+   * stays. */
   function toStep1() {
     if (lockedRecipient) return false;
     state.recipient = null;
-    lastQuoteKey = '';                                     // a new recipient must re-quote (W6)
-    quotedKey = '';                                        // …and the old answer is nobody's (loop MAJOR)
+    lastQuoteKey = '';                                     // ask again for the next person
+    quotedKey = '';                                        // the old answer belongs to nobody
     feeU = (fee === null || fee === undefined) ? null : toUnits(fee);
     maxSendU = null;
     addrErr = false;
     if (quoteTimer) { clearTimeout(quoteTimer); quoteTimer = null; }
     live.textContent = '';
-    seedNote.hidden = true;                                // the note belongs to the scan that set it
+    seedNote.hidden = true;                                // it belongs to the scan before
     pendingNote = '';
     showStep(1);
     sync();
@@ -21466,21 +21207,21 @@ function createWalletSend({
   el._toStep1 = toStep1;
   el._stepBack = () => (state.step === 2 && !(state.review && state.review.isOpen()) ? toStep1() : false);
 
-  /* ——— keypad + Review: the shared sticky money bar ——— */
+  /* ——— the keypad and Review, in the bar at the foot ——— */
   const pad = createAmountPad({
     display: amtDisplay, strings, decimals: 8,
     onChange: (raw) => { state.amount = raw; if (raw) seedNote.hidden = true; sync(); },
   });
-  el._setAmount = (v) => pad._set(v);                      // QR seeds (setSendAddress / setSendRecipient)
-  /* The note's text is written only while the note and its section are on screen, so a screen reader announces it. */
+  el._setAmount = (v) => pad._set(v);                      // for the amount out of a scan
+  /* The text goes in only when the line is on screen: then a screen reader hears it. */
   function showNote() {
     if (!pendingNote) return;
     seedNote.hidden = false;
     seedNote.textContent = pendingNote;
     pendingNote = '';
   }
-  /* A scanned amount under the strict rule: the whole text is a plain amount (foreignAmount) and the keypad holds that
-     text, or the keypad is empty and the note says so. Nothing is repaired. */
+  /* An amount from a scan is taken whole as a plain amount (foreignAmount), or not at all, and then the line says
+   * so. Nothing is repaired. */
   el._seedForeign = (text) => {
     const a = foreignAmount(text);
     pad._set(a === null ? '' : a);
@@ -21496,7 +21237,7 @@ function createWalletSend({
   });
   cont.disabled = true;
   const contWrap = document.createElement('div');
-  contWrap.className = 'c-wallet-send__actions c-money-cta';   // ★ the shared sticky money bar (base.css)
+  contWrap.className = 'c-wallet-send__actions c-money-cta';   // the bar at the foot that all money pages share (base.css)
   contWrap.hidden = true;
   contWrap.append(pad, cont);
   el.append(contWrap);
@@ -21508,28 +21249,24 @@ function createWalletSend({
     amtSec.hidden = n !== 2;
     contWrap.hidden = n !== 2;
     if (n === 2) showNote();
-    // desktop hardware keys drive the pad only while step 2 is on screen and no
-    // overlay (the review sheet, the Max confirm) is up
-    if (n === 2) pad._keysOn(() => state.step === 2 && !(state.review && state.review.isOpen()), { primary: () => cont });   // Enter = Review when armed (MAJOR-1)
+    // The keys of a real keyboard count only in step 2 and with no sheet over it.
+    if (n === 2) pad._keysOn(() => state.step === 2 && !(state.review && state.review.isOpen()), { primary: () => cont });   // Enter = Review when it is on
     else pad._keysOff();
   }
 
-  /* exact integer-unit math throughout (audit M1); EXACT strings at the money moments —
-     #77 truncation is a feed-display rule, not a confirm-step rule (audit M3) */
+  /* Whole units, no rounding: what stands here is what is sent. Shorter numbers are for lists. */
   const amountU = () => toUnits(state.amount || '0');
-  // Freshness applies only on the QUOTE flow (onQuote wired). A static numeric fee
-  // (demos, legacy integrations) keeps the pre-#523 semantics — no pair to answer.
+  // With onQuote the fee must belong to the pair on screen. A fixed fee, as in a demo, has no pair.
   const quoteFlow = !!onQuote;
   function valid() {
     if (!state.recipient || !state.amount || addrErr) return false;
-    if (feeU === null) return false;                       // W6: no quote → no review, ever
-    if (balU === null) return false;                       // ★ #46 r3 MINOR-2: nor while the balance is unknown
-    if (quoteFlow && quotedKey !== currentKey()) return false;   // ★ loop MAJOR: the fee must answer THIS pair
+    if (feeU === null) return false;                       // no fee, no review
+    if (balU === null) return false;                       // no balance, no review
+    if (quoteFlow && quotedKey !== currentKey()) return false;   // the fee must be the one for THIS pair
     const a = amountU();
     return a > 0n && a + feeU <= balU;
   }
-  /* ★ #1263: the read-only fiat line — only with a price C# gave, only for a nonzero
-     amount; display-only (exact units, the one #1040 fiatLine rule), never an input. */
+  /* The fiat line: only with a price from C# and only for an amount above 0. It is for reading, never a field. */
   const priceU = (() => {
     const t = String(fiatPrice == null ? '' : fiatPrice).trim();
     if (!/^\d+(\.\d+)?$/.test(t)) return null;
@@ -21542,14 +21279,14 @@ function createWalletSend({
     fiat.hidden = !line;
     fiat.textContent = line ? (strings.fiatApprox || '≈ {f}').split('{f}').join(line) : '';
   }
-  /* ★ #1263 over-balance, TWO stages: `stage` 1 = the amount alone is over the balance
-     (known at once, no fee needed); 2 = amount + the quoted fee is over (the W6 answer). */
+  /* Too much, in two stages: 1 = the amount alone is more than the balance, known at once; 2 = the amount and the
+   * fee, known with the answer of C#. */
   function showOver(stage) {
     const on = !!stage;
     pad._error(on);
-    amtRow.hidden = on;                                     // the line + "Use max" replace Available + Max (render A)
+    amtRow.hidden = on;                                     // the red line stands in the place of Available and Max
     if (!on) { overRow.hidden = true; insuff.textContent = ''; return; }
-    overRow.hidden = false;                                 // unhide BEFORE text → alert announces
+    overRow.hidden = false;                                 // show it before the text goes in: then the alert is read
     insuff.hidden = false;
     insuff.textContent = stage === 1
       ? (strings.sendOverBalance || 'More than your {b} IXI').split('{b}').join(groupAmountDisplay(fromUnits(balU)))
@@ -21560,11 +21297,11 @@ function createWalletSend({
     renderFiat(a);
     const fresh = feeU !== null && (!quoteFlow || quotedKey === currentKey());
     const maxOff = !state.recipient || (maxSendU === null && !fresh);
-    const maxDead = maxSendU === null && balU === null;   // ★ #46 r4 NIT-2 (S11): no ceiling and no balance → an enabled Max would do nothing
+    const maxDead = maxSendU === null && balU === null;   // without a balance and without a most, Max would do nothing
     maxBtn.disabled = maxOff || maxDead;
     useMax.disabled = maxOff || maxDead;
     if (addrErr) {
-      // C# rejected the picked address (quote error:'address') — say it, gate it.
+      // C# refused the address: say so.
       feeLine.textContent = '';
       pad._error(false);
       amtRow.hidden = false;
@@ -21576,10 +21313,9 @@ function createWalletSend({
       return;
     }
     useMax.hidden = false;
-    const over1 = balU !== null && a > 0n && a > balU;       // stage 1: no fee needed to know this (skipped while the balance is unknown, MINOR-2)
+    const over1 = balU !== null && a > 0n && a > balU;       // needs no fee
     if (!fresh) {
-      // W6 pending state: the honest line, no numbers invented and no STALE ones —
-      // a fee quoted for another (recipient, amount) pair never shows (loop MAJOR).
+      // No answer yet: say that, show no number, and above all not the one of another pair.
       feeLine.textContent = (a > 0n && state.recipient)
         ? (strings.feePending || 'Calculating network fee…')
         : (strings.feeNeedsAmount || 'The network fee shows once you enter an amount.');
@@ -21589,9 +21325,7 @@ function createWalletSend({
       return;
     }
     const total = a > 0n ? a + feeU : feeU;
-    // ★ I-6 r2 (#360, loop r1 MINOR-5): same convention as the available line one
-    // row up — a grouped line above an ungrouped '.'-decimal line was the exact
-    // mixed convention the money.js header warns against, on one screen.
+    // The numbers have the same form as in the line above.
     feeLine.textContent = (strings.feeAndTotal || 'Network fee {f} IXI · Total {t} IXI')
       .split('{f}').join(groupAmountDisplay(fromUnits(feeU))).split('{t}').join(groupAmountDisplay(fromUnits(total)));
     showOver(over1 ? 1 : (balU !== null && a > 0n && a + feeU > balU) ? 2 : 0);
@@ -21599,16 +21333,14 @@ function createWalletSend({
   }
   sync();
 
-  // W6 free-fn hook: the shell routes the setSendQuote push here. `address`/`amount`
-  // are the ECHO of the asked pair — a fee is applied ONLY when it answers the pair
-  // on screen (loop MAJOR: no stale-recipient fee). Calls without an echo (tests,
-  // legacy) apply to the current pair.
-  // A bridge value is a number ONLY by strictUnits (money.js): anything else is dropped, never thrown (a throw here
-  // would leave the compose on "Calculating…" with Back as the only exit); the recipient echo compares string-exact.
+  // The answer of C#. `address` and `amount` come back with it: the fee counts only when both are the ones on screen.
+  // An answer without them counts for now.
+  // A value that is no plain number is dropped (strictUnits), never thrown: a throw here would leave the page waiting
+  // for good.
   el._applySendQuote = ({ fee: qFee, balance: qBal, max: qMax, address: qAddr, amount: qAmt, error: qErr } = {}) => {
     const b = strictUnits(qBal);
     if (b !== null) { balU = b; renderAvail(); }
-    const oldMax = b !== null && maxSendU !== null && b !== maxForU;   // the balance has changed: "everything you have" is another number now
+    const oldMax = b !== null && maxSendU !== null && b !== maxForU;   // another balance: what was "everything" is another number now
     if (oldMax) maxSendU = null;
     const echoed = qAddr !== undefined;
     const matchesRecipient = !echoed || (state.recipient && String(state.recipient.address) === String(qAddr));
@@ -21624,9 +21356,8 @@ function createWalletSend({
     sync();
   };
 
-  /* ——— review sheet (#26) — the shared openPaymentReview, fee KNOWN at open ——— */
-  /* ★ S17 F (#1340): the host's step before the review (the first-payment moment sheet). The review itself is
-     unchanged; go() re-checks everything, so a compose that changed meanwhile opens nothing stale. */
+  /* ——— the review ——— */
+  /* The step of the host before the review. go() tests everything again, because the amount can have changed. */
   function openSendReview() {
     if (!valid() || state.sending) return;
     if (state.review && state.review.isOpen()) return;
@@ -21635,34 +21366,32 @@ function createWalletSend({
       let went = false;
       try {
         onBeforeReview(
-          () => { if (went) return; went = true; state.beforeReview = false; if (el.isConnected) openSendReviewNow(); },   // go (#46 r1: never over a closed compose)
-          () => { if (went) return; went = true; state.beforeReview = false; }                         // stop: back to the compose
+          () => { if (went) return; went = true; state.beforeReview = false; if (el.isConnected) openSendReviewNow(); },   // go, if the page is still there
+          () => { if (went) return; went = true; state.beforeReview = false; }                         // stop: back to the amount
         );
       } catch (e) { state.beforeReview = false; openSendReviewNow(); }
       return;
     }
-    if (state.beforeReview) return;                      // the step before is on screen
+    if (state.beforeReview) return;                      // that step is on screen
     openSendReviewNow();
   }
   function openSendReviewNow() {
-    if (!valid() || state.sending) return;               // per-VIEW in-flight token (audit C1)
-    // loop r1 M4: ONE review sheet per compose — a double tap stacked two, and the
-    // survivor could fire a second send. Loop r2 R2-3: "one" = one OPEN sheet — a sheet
-    // in its exit transition (data-open dropped, removal ~400 ms later) does not block.
+    if (!valid() || state.sending) return;               // one payment at a time for each view
+    // One open review. A double tap would open two, and the second could send again. A sheet that is just sliding out
+    // does not count as open.
     if (state.review && state.review.isOpen()) return;
     if (state.review) state.review = null;
     const r = state.recipient;
-    const feeAtOpen = feeU;                              // loop fix: the sheet and the payload use ONE fee
+    const feeAtOpen = feeU;                              // the sheet and what is sent have the same fee
     state.review = openPaymentReview({
-      recipient: r, amount: canonAmount(), fee: fromUnits(feeAtOpen), host, strings,   // ★★ V-4: the review's own gate is canonical-only
+      recipient: r, amount: canonAmount(), fee: fromUnits(feeAtOpen), host, strings,   // the review takes the plain form only
       onConfirm: (payload, ctrl) => {
-        // the per-VIEW token: one send in flight per compose (audit C1)
+        // one payment at a time
         state.sending = true;
-        const attempt = ++state.attempt;                 // invalidates stale bridge callbacks
+        const attempt = ++state.attempt;                 // an answer to an older try is dropped
         const done = () => { if (attempt !== state.attempt) return; state.sending = false; ctrl.done(); };
         const fail = (msg) => { if (attempt !== state.attempt) return; state.sending = false; ctrl.fail(msg); };
-        // loop r1 M3: a throwing bridge call is a failure — the per-view token must
-        // not stay latched (the compose could never open a review again)
+        // A throw of the host is a failure, else no review could open again.
         try { if (onSend) onSend(payload, { done, fail }); else done(); }
         catch (err) { fail(null); }
       },
@@ -21671,7 +21400,7 @@ function createWalletSend({
     });
     if (!state.review) return;
   }
-  // loop r1 M4: a compose torn down by the shell must not leave a live sheet behind it
+  // A page that goes must not leave its sheet behind.
   el._closeReview = () => { if (state.review) { state.review.close(true); state.review = null; } };
 
   function renderContacts(q) {
@@ -21682,13 +21411,9 @@ function createWalletSend({
       || nameOf(c).toLocaleLowerCase().includes(needle)
       || (c.address || '').toLocaleLowerCase().includes(needle))
       .sort((a, b) => (nameOf(a) || a.address || '').localeCompare(nameOf(b) || b.address || ''));
-    // #142 (Damir 2026-07-05c): NO caps — the #136 window forced you to know
-    // the name; the full A–Z list scrolls and search narrows. ★ #1263: a pick moves
-    // to step 2, so the list never competes with the amount.
+    // All contacts, A to Z; the search makes the list shorter.
     for (const c of list) {
-      // ★ W-j: the shared directory row (avatar-48 + name + truncated address +
-      // online dot; #255 pending badge). The surface class stays as an alias for
-      // the shells/pins; the anatomy lives in contact-row.css.
+      // The row is the shared one (contact-row.js); the class is only a name for other code.
       rows.append(createContactRow({
         contact: c, strings, className: 'c-wallet-send__contact',
         onClick: () => pick({ ...c, contact: true }),
@@ -21705,44 +21430,32 @@ function createWalletSend({
 
   renderContacts('');
   showStep(1);
-  if (lockedRecipient) pick({ ...lockedRecipient, contact: !!lockedRecipient.name });   // chat Pay: straight to step 2
+  if (lockedRecipient) pick({ ...lockedRecipient, contact: !!lockedRecipient.name });   // from a chat: straight to step 2
   return el;
 }
 
-/** ★ W-d — THE review sheet, exported. Recipient · amount · fee · total + Confirm/
- *  Cancel (#26). Used by the compose (fee known at open) AND by the chat's
- *  request-in Pay (fee: null → quoted live through `setQuote`; Confirm stays
- *  disabled until a fee answers, and an insufficient balance shows inline).
- *
- *  openPaymentReview({ recipient: { name?, address, avatar?, contact? }, amount,
- *                      fee, balance?, host, strings, onQuote, onConfirm, onDone,
- *                      onCancel, title }) → { sheet, setQuote(q), close() }
- *    onConfirm(payload, ctrl) — the bridge runs the real send; ctrl.done() →
- *      success morph → onDone(payload); ctrl.fail(msg) → inline error, retry;
- *      ctrl.fail('') → silent re-enable (native confirm canceled).
- *    onQuote(address, amount) fires once at open when fee is null.
- *    setQuote({ fee, balance, error, address, amount }) — the shell's answer; an
- *      echo for another pair is dropped (the W6 loop-MAJOR rule holds here too).
- *    onCancel() fires when the user closes the sheet without sending. */
+/** The review: who, how much, the fee, the total, Confirm and Cancel. For Send the fee is known; for a request in a
+ * chat it is null and C# is asked here (onQuote), and Confirm waits.
+ * Returns { sheet, setQuote(quote), close(), isSending(), isOpen() }, or null for an amount that is no number above
+ * 0. onConfirm(payload, ctrl): see the head of this file. onDone(payload) after success; onCancel() when it closes
+ * without a payment. An answer for another pair is dropped. */
 function openPaymentReview({
   recipient = {}, amount = '', fee = null, balance = null, host, strings = getStrings(),
   onQuote, onConfirm, onDone, onCancel, title, quoteTimeoutMs = 15000,
 } = {}) {
   const r = recipient || {};
-  // loop r1 m7: the amount is SANITIZED here, not trusted — a grouped/localized or
-  // empty value must not throw before the sheet exists (the caller's controller
-  // would never be assigned and the card latch would never release).
-  // strictUnits GATES, it does not coerce. C# pushes IxiNumber.ToString() (invariant) — anything else is not a fee.
+  // The amount is tested, not trusted: a text that is no number must not throw before the sheet is there, or the caller
+  // would wait for good. C# sends plain numbers; anything else is no fee.
   const aU = strictUnits(amount);
-  if (aU === null || aU <= 0n) return null;              // loop r1 A-4: a zero/unparseable amount has no sheet
+  if (aU === null || aU <= 0n) return null;              // no sheet for 0 or no number
   let feeU = (fee === null || fee === undefined || fee === '') ? null : strictUnits(fee);
   let balU = (balance === null || balance === undefined || balance === '') ? null : strictUnits(balance);
   let sending = false;
   let attempt = 0;
-  let sent = false;                                      // terminal: done() ran (loop r1 M5)
-  let failedAttempt = 0;                                 // the attempt fail() retired (loop r1 M5)
+  let sent = false;                                      // the end: done() has run
+  let failedAttempt = 0;                                 // the try that has failed
   let quoteWait = 0;
-  let quoteDead = false;                                 // the quote answered EMPTY or timed out (loop r1 A-4)
+  let quoteDead = false;                                 // no answer, or an empty one
   const content = document.createElement('div');
   content.className = 'c-sendreview';
 
@@ -21772,9 +21485,7 @@ function openPaymentReview({
     rowsBox.append(rr);
     return v;
   };
-  // EXACT values at the confirm moment (audit M3) — what you approve is what is sent.
-  // ★ I-6 (#360): grouped for READING, full precision kept — separators are the
-  // user's only defence against a mistyped zero at exactly this moment.
+  // Every digit, with separators: a zero too many is seen only here, and what the user approves is what is sent.
   const amountVal = row(strings.amount || 'Amount');
   const feeVal = row(strings.fee || 'Fee');
   const totalVal = row(strings.total || 'Total');
@@ -21786,7 +21497,7 @@ function openPaymentReview({
   sheetErr.setAttribute('role', 'alert');
   sheetErr.hidden = true;
   content.append(sheetErr);
-  const showErr = (msg) => { sheetErr.hidden = false; sheetErr.textContent = msg; };   // unhide BEFORE text → alert announces
+  const showErr = (msg) => { sheetErr.hidden = false; sheetErr.textContent = msg; };   // show it before the text goes in: then the alert is read
   const clearErr = () => { sheetErr.hidden = true; sheetErr.textContent = ''; };
 
   const actions = document.createElement('div');
@@ -21797,53 +21508,49 @@ function openPaymentReview({
   const confirm = createButton({ label: strings.confirmSend || 'Confirm & send', type: 'fill', size: 44,
     icon: icon('arrow-up-right', { size: 18 }),
     onClick: (e) => {
-      if (e.currentTarget.dataset.acted !== undefined || sending || sent || feeU === null) return;   // #72④ latch + fee gate
+      if (e.currentTarget.dataset.acted !== undefined || sending || sent || feeU === null) return;   // one tap, and never without a fee
       e.currentTarget.dataset.acted = '';
       sending = true;
-      const my = ++attempt;                              // invalidates stale bridge callbacks
-      // money in flight → the sheet must NOT be dismissible (audit C1): no Esc, no
-      // scrim, Cancel disabled; fail() restores the safe-dismiss paths for retry
+      const my = ++attempt;                              // an answer to an older try is dropped
+      // Money is on its way: nothing closes the sheet, no Esc, no tap outside, no Cancel. fail() opens these ways
+      // again.
       cancel.disabled = true;
       setOverlayOpts(sheet, { host, lightDismiss: false, escDismiss: false });
       clearErr();
       setLoading(confirm, true);
       const payload = { recipients: [{ address: r.address, name: r.name }], amount: fromUnits(aU), fee: fromUnits(feeU) };
       const done = () => {
-        if (my !== attempt || sent || failedAttempt === my) return;   // stale, already done, or retired by fail() (loop r1 M5)
+        if (my !== attempt || sent || failedAttempt === my) return;   // old, or over already
         sending = false;
-        sent = true;                                     // TERMINAL: a second done() is a no-op, onDone fires once
+        sent = true;                                     // the end: a second done() does nothing
         setLoading(confirm, false);
         setSuccess(confirm, { label: strings.sent || 'Sent' });
         setTimeout(() => { closeSheet(sheet); if (onDone) onDone(payload); }, 900);
       };
       const fail = (msg) => {
         if (my !== attempt || sent || failedAttempt === my) return;
-        failedAttempt = my;                              // this attempt is over — a late done() cannot revive it (loop r1 M5)
+        failedAttempt = my;                              // this try is over, a late done() cannot bring it back
         sending = false;
         setLoading(confirm, false);
-        delete confirm.dataset.acted;                    // retry stays possible
+        delete confirm.dataset.acted;                    // the user can try again
         cancel.disabled = false;
         setOverlayOpts(sheet, { host, lightDismiss: false, escDismiss: true });
-        if (msg === '') {                                // #523: native-confirm cancel — silent re-enable
+        if (msg === '') {                                // he cancelled the native confirm: say nothing
           clearErr();
           return;
         }
         showErr(msg || strings.sendFailed || 'The payment could not be sent. Please try again.');
       };
-      // loop r1 M3: a throwing hand-off must not brick the sheet with every exit
-      // locked — the throw is a failure, and fail() restores the dismiss paths.
+      // A throw of the host is a failure: else the sheet would stay with every way out closed.
       try { if (onConfirm) onConfirm(payload, { done, fail }); else done(); }
       catch (err) { fail(null); }
     } });
-  actions.append(cancel, confirm);                                 // #60: two short labels side-by-side
+  actions.append(cancel, confirm);                                 // two short words side by side
   content.append(actions);
 
-  /* the fee/total rows + the Confirm gate. fee null → the honest pending line and
-     a disabled Confirm (W6: no invented fee, ever). A known balance that cannot
-     cover amount + fee shows the insufficient error and keeps the gate shut.
-     loop r1 M1: NEVER while a send is in flight — a late quote must not rewrite
-     the numbers under the spinner or touch a loading button.
-     loop r1 M2: the error is RETRACTED when a later quote clears it. */
+  /* The fee, the total and whether Confirm is on. Without a fee: a line that says so, and Confirm off. When the
+   * balance does not cover both, an error says it, and it goes when a later answer is better. Nothing changes here
+   * while a payment is on its way. */
   let overShown = false;
   function render() {
     if (sending || sent) return;
@@ -21868,14 +21575,13 @@ function openPaymentReview({
   }
   render();
 
-  // lightDismiss OFF from the start — a money confirmation is explicit (#56 modal
-  // philosophy); Esc stays a safe dismiss until the send is actually in flight
+  // A tap outside never closes a payment. Esc does, until it is on its way.
   sheet = createSheet({ content, host, strings, lightDismiss: false,
     title: title || strings.reviewTitle || 'Review payment',
     onDismiss: () => { if (quoteWait) { clearTimeout(quoteWait); quoteWait = 0; } if (!sent && onCancel) onCancel(); } });
   openSheet(sheet);
-  // loop r1 A-4: a quote that never answers (or answers EMPTY — C#'s "no estimate"
-  // grammar) must not hang the sheet on "Calculating…" with Cancel as the only exit.
+  // No answer, or an empty one (C# has no estimate): the sheet says that it cannot be worked out, and does not wait for
+  // ever.
   const quoteFailed = () => {
     if (sending || sent || feeU !== null) return;
     quoteDead = true;
@@ -21890,45 +21596,42 @@ function openPaymentReview({
   const ctrl = {
     sheet,
     setQuote({ fee: qFee, balance: qBal, error: qErr, address: qAddr, amount: qAmt } = {}) {
-      // the echo pair must be THIS pair — a quote for another recipient/amount is dropped
-      if (qAddr !== undefined && String(qAddr) !== String(r.address || '')) return;   // loop r2 R2-4: string-exact
+      // only for THIS pair
+      if (qAddr !== undefined && String(qAddr) !== String(r.address || '')) return;   // letter by letter
       if (qAmt !== undefined && qAmt !== null && String(qAmt) !== '') {
-        const echoedU = strictUnits(qAmt);                 // loop r1 m2: a non-numeric echo never throws
+        const echoedU = strictUnits(qAmt);                 // no number never throws
         if (echoedU === null || echoedU !== aU) return;
       }
-      if (sending || sent) return;                       // loop r1 M1: nothing changes under an in-flight send
+      if (sending || sent) return;                       // nothing changes while a payment is on its way
       if (quoteWait) { clearTimeout(quoteWait); quoteWait = 0; }
       if (qBal !== null && qBal !== undefined && qBal !== '') { const b = strictUnits(qBal); if (b !== null) balU = b; }
       if (qErr === 'address') {
         quoteDead = true;
         showErr(strings.badAddress || 'That doesn\u2019t look like an Ixian address.');
-        render();                                        // loop r1 M2: the fee row leaves "Calculating…"
+        render();                                        // the fee row stops saying "Calculating…"
         return;
       }
       const f = (qFee !== null && qFee !== undefined && qFee !== '') ? strictUnits(qFee) : null;
-      if (f !== null) { feeU = f; if (quoteDead) { quoteDead = false; clearErr(); } }   // loop r2 n1: only a QUOTE error is the quote's to clear
-      else if (feeU === null) { quoteFailed(); return; } // an echo-matched EMPTY fee = no estimate (loop r1 A-4)
+      if (f !== null) { feeU = f; if (quoteDead) { quoteDead = false; clearErr(); } }   // takes away only an error about the fee
+      else if (feeU === null) { quoteFailed(); return; } // an empty answer for this pair = no estimate
       render();
     },
     close(force) { if (!sending || force) closeSheet(sheet); },
     isSending() { return sending; },
-    // loop r2 R2-3 / r3 R3-1: "open" = on the overlay stack (removed synchronously at
-    // dismissal) — not the DOM node (lingers ~400 ms) and not data-open (lands 2 frames in)
+    // Open = on the stack of overlays: a sheet that slides out is still in the DOM.
     isOpen() { return isOverlayOpen(sheet); },
   };
   return ctrl;
 }
 
-/** QR-scan result lands here (shell wires `ixian:sendScan` → setSendAddress). Accepts
- *  the legacy QR formats `addr`, `addr:ixi`, `addr:send:amount`. */
+/** The result of a scan (ixian:sendScan): `address`, `address:ixi` or `address:send:amount`. */
 function setSendAddress(el, scanned) {
   if (!el) return el;
-  if (el._locked) return el;                               // loop r1 m3: the locked peer is never redirected
+  if (el._locked) return el;                               // a fixed person is never changed
   const raw = String(scanned || '');
   const parts = raw.split(':');
   const address = parts[0] || '';
-  // a scan supersedes an already-picked recipient — back to step 1 first so the
-  // filled field is actually visible (audit m4; ★ #1263: step 1 is the picker)
+  // A scan takes the place of a person who is picked. Back to step 1 first, so that the field can be seen.
   if (typeof el._toStep1 === 'function') el._toStep1();
   const input = el.querySelector('.c-wallet-send__addrinput');
   const field = el.querySelector('.c-wallet-send__addrfield');
@@ -21936,58 +21639,48 @@ function setSendAddress(el, scanned) {
   const addrRow = el.querySelector('.c-wallet-send__addrrow');
   if (addrRow) addrRow.setAttribute('aria-expanded', 'true');
   if (input) { input.value = address; input.focus(); }
-  // ★ #1263: the QR amount seeds the KEYPAD (no input to dispatch into) through
-  // pad._set → sanitizeAmount, which is NOT locale-aware: a value with a '.' keeps it
-  // as the decimal and drops every ',' (grouping); a value with only ',' takes the
-  // FIRST ',' as the decimal. So the canonical '1.500' is 1.5 in every app language
-  // (the pad's state is '.'-decimal, never a display string), and a non-canonical
-  // QR '1,500' would also read 1.5 — the legacy QR format carries the canonical form.
-  // strict (the host sets el._strictSeed): everything after `send:` is the amount text, taken whole or not at all
+  // The amount out of the code goes to the keypad. With el._strictSeed everything after `send:` is the amount, taken
+  // whole or not at all. Without it sanitizeAmount reads it, in the same way in every language: with a '.' each ','
+  // goes out; with only ',' the first one is the decimal sign.
   if (el._strictSeed) { if (parts[1] === 'send' && typeof el._seedForeign === 'function') el._seedForeign(parts.slice(2).join(':')); }
   else if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
   return el;
 }
 
-/** ★ W-f (Damir F5 2026-08-23): a scanned address that IS a contact picks the
- *  contact — nickname + avatar on the chip, not the raw-address glyph. The
- *  shell looks the scan up in its roster and calls this on a hit (setSendAddress
- *  on a miss). `scanned` may carry the QR tail (`:send:<amount>`) — the amount is
- *  seeded exactly as setSendAddress does. Returns false when el is not a compose. */
+/** The same for an address that belongs to a contact: the page finds it in its contacts and calls this, so that name
+ * and photo show. `scanned` can have an amount behind the address. False when el is no Send page. */
 function setSendRecipient(el, contact, scanned) {
   if (!el || typeof el._pick !== 'function' || !contact || !contact.address) return false;
-  if (el._locked) return false;                            // loop r1 m3: the #139 locked peer is never redirected
-  if (typeof el._toStep1 === 'function') el._toStep1();    // a scan supersedes the current pick
+  if (el._locked) return false;                            // a fixed person is never changed
+  if (typeof el._toStep1 === 'function') el._toStep1();    // a scan takes the place of the one who is picked
   const field = el.querySelector('.c-wallet-send__addrfield');
   if (field) field.hidden = true;
   const addrRow = el.querySelector('.c-wallet-send__addrrow');
-  if (addrRow) addrRow.setAttribute('aria-expanded', 'false');   // loop r1 A-5
+  if (addrRow) addrRow.setAttribute('aria-expanded', 'false');
   const parts = String(scanned || '').split(':');
-  // strict (the host sets el._strictSeed): everything after `send:` is the amount text, taken whole or not at all
+  // everything after `send:` is the amount, taken whole or not at all
   if (el._strictSeed) { if (parts[1] === 'send' && typeof el._seedForeign === 'function') el._seedForeign(parts.slice(2).join(':')); }
   else if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
   el._pick({ ...contact, contact: true });
   return true;
 }
 
-/** W6 (#523): a fee/balance quote lands here (shell wires the `setSendQuote` push).
- *  Values are RAW decimal strings from C# (never display-formatted). Missing/empty
- *  members leave that half unchanged. */
+/** The answer of C# about fee and balance, as plain decimals. What is missing stays as it is. */
 function setSendQuote(el, quote) {
   if (el && typeof el._applySendQuote === 'function') el._applySendQuote(quote || {});
   return el;
 }
 
-/** Inline error on the send view (shell hook parity with apps-add's setAddError). */
+/** An error on the page, set by the host. */
 function setSendError(el, msg) {
-  // ★ #1263: step 1 (the picker open) → the address field's own line; step 2 → the
-  // amount section's line, which is the visible one there. Never an invisible error.
+  // It shows in the step that is on screen: under the address field, or under the amount.
   const picker = el && el.querySelector('.c-wallet-send__picker');
   const step1 = picker && !picker.closest('[hidden]');
   const err = el && (step1 ? el.querySelector('.c-wallet-send__addrfield .c-wallet-send__error') : el.querySelector('.c-wallet-send__section--amount .c-wallet-send__error'))
     || (el && el.querySelector('.c-wallet-send__error'));
   if (!err) return el;
   if (!step1) { const row = err.closest('.c-wallet-send__over'); if (row) row.hidden = !msg; }
-  err.hidden = !msg;                                     // unhide BEFORE text → alert announces (audit m3)
+  err.hidden = !msg;                                     // show it before the text goes in: then the alert is read
   err.textContent = msg || '';
   return el;
 }
@@ -28699,32 +28392,13 @@ function createEncPassScreen({
 }
 
 /* ---- src/components/settings-shell.js ---- */
-/**
- * c-settings — Account hub + danger screen (docs/settings-shell-spec.md,
- * DECISIONS #146 build · #147 premium round).
- *
- * #147 (Damir, reference-driven): identity hero CENTERED + QR-FORWARD (P2P —
- * "add me" is THE account action: avatar/name, QR card immediately visible,
- * full address chip under it, no reveal step) · rows carry TINTED ICON DISCS
- * (--disc-* token pairs; error hue reserved for destructive) · hub groups sit
- * on CARD surfaces (--surface-card) · theme picker = VISUAL PREVIEW TILES
- * (fixed --preview-* paints; System splits diagonally) · danger screen split:
- * quiet "free up space" rows vs heavy account/wallet cards.
- *
- * Commit grammar (#146): PER-ROW, no Save button. nickname/avatar → immediate
- * ixian:save:<nick> (side-effect persists lang/lock — already committed
- * per-row); theme/language ride their legacy immediate commands
- * (ixian:appearance:<int> — automatic=0/light=1/dark=2, ThemeManager.cs:9 —
- * and ixian:language:<code>). Lock OFF is PENDING, not optimistic (C# LockPage
- * auth → setLockEnabled("False")).
- *
- * Sub-screens (chat appearance / privacy / notifications / security level)
- * live in settings-screens.js — the hub only navs to them, capability-gated.
- *
- * Async callbacks use the house (payload, ctrl) contract, one-shot (#138 m1).
- * Icon stand-ins (#146 gaps): language 'at' (world pending), lock
- * 'square-asterisk' (lock pending).
- */
+/** The Account page: the photo and the name, the rows of the settings, and the page "Delete data". The pages behind
+ * the rows are in settings-screens.js and settings-app.js; a row that needs a command of C# shows only with its
+ * capability.
+ * Each row saves by itself, there is no need for Save: a name or a photo → ixian:save:<nickname> · the theme →
+ * ixian:appearance:<0 system | 1 light | 2 dark> · the language → ixian:language:<code>. To switch the lock off
+ * takes the password: the switch waits until C# has asked for it.
+ * An async callback gets (payload, ctrl) with a one-shot ctrl. */
 
 
 
@@ -28733,15 +28407,14 @@ function createEncPassScreen({
 
 
 
-// ★ Batch E (d) (#557): createQrSvg + overlayId left with the inline QR reveal —
-// the hub renders no code of its own now; openAddressSheet owns the surface
+// The code and the address are drawn by openAddressSheet, not here.
 
 
 
 
 
 
-const THEME_OPTIONS = [           // legacy enum ThemeAppearance (ThemeManager.cs:9)
+const THEME_OPTIONS = [           // the numbers of ThemeAppearance (ThemeManager.cs)
   { value: 0, key: 'themeSystem', label: 'System' },
   { value: 1, key: 'themeLight', label: 'Light' },
   { value: 2, key: 'themeDark', label: 'Dark' },
@@ -28754,24 +28427,23 @@ function settingsLabel(text) {
   return l;
 }
 
-/* tinted icon disc (#147) — data-hue rides the --disc-* token pairs */
+/* the coloured tile of a row */
 function settingsDisc(glyph, hue, grad) {
   const d = document.createElement('span');
   d.className = 'c-disc';
-  /* ★ S20H F-C (#1454): the hub's colours come from the row ORDER (spreadDiscs) or a pin; a `hue` is set only where it
-     means something — 'error' (Delete data: red, outside the spread). The dead per-row hue names were removed. */
+  /* The colours come from the order of the rows (spreadDiscs) or are set by hand; `hue` only where it means
+   * something, 'error' for Delete data. */
   if (hue) d.dataset.hue = hue;
-  d.dataset.glyph = glyph;   // ★ S20H F-C: the per-glyph optical fixes in settings-shell.css (wallet size, user-cancel centre)
+  d.dataset.glyph = glyph;   // small corrections for some glyphs (settings-shell.css)
   d.dataset.grad = String(grad || discGrad(glyph));
-  /* ★ #1352 (Damir 2026-10-12 12:24): a row may PIN its slot — spreadDiscs keeps it (and still counts it, so the other
-     rows keep their colours); About and Contributors take the colour of their own header */
+  /* A colour that is set by hand stays; spreadDiscs counts it and gives the others around it. */
   if (grad) d.dataset.gradPin = String(grad);
   d.append(icon(glyph, { size: 16 }));
   return d;
 }
 
-/* backup row/screen share one status vocabulary (backup-ux-spec §3.1/§4):
-   { last: string|null (pre-formatted date label), dirtyCount: number } */
+/* The state of the backup in words, for the row and for its page: { last: a finished date or null, dirtyCount:
+ * number }. */
 function backupStatusParts(status = {}, strings = getStrings()) {
   const { last = null, dirtyCount = 0 } = status;
   if (!last) {
@@ -28793,15 +28465,11 @@ function backupStatusParts(status = {}, strings = getStrings()) {
   };
 }
 
-/* ★ S9 L (#1246 L = A, #1143): the language note — every non-English language is a mix of
-   community (legacy .txt) and AI (shell dictionary) text, so EVERY language picker says so at
-   its top, in the CURRENT language, with a report link. Returns the `note` arg for
-   settingsOptionSheet, or undefined when the note must not show:
-   · the current language is English (en-us) or unknown/empty;
-   · `hidden` — the A4 fallback row: that UI is still English and its hint already says so.
-   `onReport(code)` is the host's verb (`ixian:reportTranslation:<code>`, C# builds the mailto);
-   without it the note keeps its text and drops the link. The code is the language the shell
-   already holds — never user text. */
+/* The note over a list of languages: the translations are partly made by machine, with a link to report a fault.
+ * Returns the `note` for settingsOptionSheet, or undefined for English, for no known language, and with `hidden` (a
+ * language whose pages are still English says that already).
+ * onReport(code) → ixian:reportTranslation:<code>; without it there is no link. The code is the one that the page
+ * holds, never text of a user. */
 const ENGLISH_LANG = 'en-us';
 function languageNote({ code, hidden = false, strings = getStrings(), onReport } = {}) {
   const c = String(code || '');
@@ -28827,31 +28495,25 @@ function buildOptsNote(note) {
     a.type = 'button';
     a.className = 'c-settings__opts-note-link';
     a.textContent = note.linkLabel;
-    let busy = false;                             // one verb per tap burst (a double tap = one mail draft)
+    let busy = false;                             // two quick taps = one mail
     a.addEventListener('click', () => {
       if (busy) return;
       busy = true;
       setTimeout(() => { busy = false; }, 800);
-      try { note.onLink(); } catch { /* host verb */ }
+      try { note.onLink(); } catch { /* a throw of the host stays in here */ }
     });
     box.append(a);
   }
   return box;
 }
 
-/* shared radio option sheet (language & friends) — sd-sheet grammar (#142):
-   commit-per-pick, latched; spinner in the fixed status slot (#145③).
-   EXPORTED: the launch welcome reuses it for its language pill (one picker
-   grammar app-wide — launch premium rework, Damir 2026-07-06). */
+/* A sheet with one choice out of a list, used for the language also in the first start. Each pick is committed at
+ * once, one at a time; a ring shows in the place of the check. */
 function settingsOptionSheet({ title, hint, note, options, current, host, strings = getStrings(), commit, onPicked, inline = false }) {
   const wrap = document.createElement('div');
   wrap.className = 'c-settings__opts';
-  // #148⑥: long pickers (language) — in the SHEET the list scrolls inside a
-  // TALLER capped sheet (56vh/480px). #274: INLINE (pane detail screen) that
-  // sheet cap CLIPPED the list mid-column with an invisible-until-hover thumb
-  // (Damir F5: languages cut off) — inline, the pickerScreen body
-  // (.c-settings__body.u-scroll) owns the scrolling, so the list just flows.
-  // #965: a long picker gets a drawn scroll indicator and opens TALL on a phone.
+  // A long list scrolls inside a sheet of limited height, with an indicator that is always seen. `inline` in a page it
+  // does not scroll by itself: the page does.
   const longList = !inline && options.length > 6;
   if (longList) wrap.classList.add('c-settings__opts--scroll');
   wrap.setAttribute('role', 'radiogroup');
@@ -28863,8 +28525,7 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
     wrap.append(h);
   }
   let inFlight = false;
-  // #242 inline mode (pane detail screen): the list stays mounted after a pick,
-  // so the check has to MOVE — track the option nodes and repaint on commit.
+  // `inline` stays on screen after a pick, so the check has to move.
   const optEls = new Map();
   const paintChecks = () => {
     for (const [v, el] of optEls) el.setAttribute('aria-checked', String(v === current));
@@ -28875,14 +28536,9 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
     opt.className = 'c-settings__opt';
     opt.setAttribute('role', 'radio');
     opt.setAttribute('aria-checked', String(o.value === current));
-    /* #148⑥ leading flag slot. ★ L15 (2026-08-31): createFlag decides emoji vs asset —
-     * the emoji stays on every platform that can paint one (Damir: "they are perfect"),
-     * and Windows, which ships no colour flag glyph, gets the PNG the app has always
-     * carried. The SLOT is built whenever this option set uses flags at all, even when
-     * nothing is drawn: `.c-settings__opt` is a flex row with a gap, so a missing 28px
-     * slot took the gap with it and the fallback row's label sat 36px left of every
-     * other — and that is the row that is pre-selected and carries the hint.
-     * `o.flag === undefined` (the theme and security pickers) still gets no slot. */
+    /* The place for a flag. createFlag decides between the emoji and a picture, because Windows has no flags in its
+     * font. The place is there also when the flag is missing, else this one label would stand further left. A list
+     * without flags (`o.flag` undefined) has no such place. */
     if (o.flag !== undefined && o.flag !== null) {
       const fl = document.createElement('span');
       fl.className = 'c-settings__opt-flag';
@@ -28891,9 +28547,7 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
       if (flagEl) fl.append(flagEl);
       opt.append(fl);
     }
-    /* ★ S10 F7 (#1254): optional leading `o.avatar` (an Element the caller built) + a `o.sub` line under the label
-       (the Downloads From sheet, option C). Either one makes the row "rich" (taller, the selected row tinted); a
-       caller with neither gets the exact row it always had. */
+    /* `o.avatar` (an element) in front and `o.sub` (a second line) are optional; with one of them the row is higher. */
     const rich = o.avatar instanceof Element || (typeof o.sub === 'string' && o.sub !== '');
     if (rich) opt.classList.add('c-settings__opt--rich');
     if (o.avatar instanceof Element) {
@@ -28916,7 +28570,7 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
       text.className = 'c-settings__opt-text';
       const sub = document.createElement('span');
       sub.className = 'c-settings__opt-sub';
-      sub.textContent = o.sub;                // caller text (counts + a date) — textContent only
+      sub.textContent = o.sub;                // text only
       text.append(lab, sub);
       opt.append(text, status);
     } else {
@@ -28934,8 +28588,7 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
       const ctrl = onceCtrl(
         () => {
           if (inline) {
-            // #242: no sheet to close — release the latch, move the check
-            // (the theme-tiles stay-open grammar) and report.
+            // no sheet to close: move the check
             inFlight = false;
             opt.removeAttribute('aria-busy');
             delete opt.dataset.loading;
@@ -28958,15 +28611,14 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
       try {
         commit(o.value, ctrl);
       } catch (ex) {
-        ctrl.fail();                          // sync throw → clear spinner/latch (#141-m4)
+        ctrl.fail();                          // a throw of the host counts as a fail: the ring and the latch go
       }
     });
     optEls.set(o.value, opt);
     wrap.append(opt);
   }
-  /* ★ S9 L: the note sits ABOVE the radiogroup, outside it (a link is not a radio, and the
-     list's scroll + indicator stay the list's own). A keyboard open still lands on the
-     CHECKED row, not on the link (overlay.js [data-autofocus]). */
+  /* The note stands above the list and not in it: a link is no radio button. The focus still goes to the chosen row
+   * ([data-autofocus] in overlay.js). */
   const noteEl = note && note.text ? buildOptsNote(note) : null;
   if (noteEl) {
     const cur = optEls.get(current);
@@ -28979,7 +28631,7 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
     box.append(noteEl, el);
     return box;
   };
-  if (inline) return withNote(wrap);          // #242: a pane detail screen hosts the list
+  if (inline) return withNote(wrap);          // inside a page
   let content = wrap;
   if (longList) {
     content = document.createElement('div');
@@ -28994,8 +28646,8 @@ function settingsOptionSheet({ title, hint, note, options, current, host, string
   return sheet;
 }
 
-/* #965: an always-visible, draggable scroll indicator for a long list (touch bars
-   show only while scrolling; the desktop thumb only on hover). */
+/* An indicator for a long list that is always seen and can be dragged: a browser shows its own only while it
+ * scrolls. */
 function attachScrollIndicator(frame, scroller) {
   const track = document.createElement('span');
   track.className = 'c-scrollind';
@@ -29029,7 +28681,7 @@ function attachScrollIndicator(frame, scroller) {
   let drag = null;
   thumb.addEventListener('pointerdown', (e) => {
     drag = { y: e.clientY, top: scroller.scrollTop };
-    try { thumb.setPointerCapture(e.pointerId); } catch { /* old engine */ }
+    try { thumb.setPointerCapture(e.pointerId); } catch { /* an older engine */ }
     thumb.setAttribute('data-drag', '');
     e.preventDefault();
   });
@@ -29045,16 +28697,8 @@ function attachScrollIndicator(frame, scroller) {
   return { paint };
 }
 
-/* theme sheet (#147): VISUAL PREVIEW TILES — light/dark painted with the FIXED
-   --preview-* pairs (a preview must show its own mode regardless of the active
-   theme; the --surface-qr precedent), System = diagonal split. Same latch +
-   commit-per-pick contract as the option sheet.
-   EXPORTED: the launch welcome reuses it for its appearance control (preview
-   tiles keep the pick visible on the pinned-dark welcome — launch premium
-   rework, Damir 2026-07-06). */
-/* ★ #1035 → ★ S17 C (#46 r1 M1) → ★ #1353: ONE radio-group keyboard for every picture group in settings (canvas tiles,
-   theme phones, chat-list tiles) — arrows move AND select, Home / End, wrap, RTL mirrored. Only the checked option is in
-   the tab order. (Moved here from settings-screens.js so the shared theme picker uses the same keyboard.) */
+/* The keyboard of a group of pictures to choose from: the arrows move and select, Home and End, round the end,
+ * mirrored in RTL. Only the chosen one is in the order of the Tab key. */
 function radioArrows(group) {
   group.addEventListener('keydown', (e) => {
     const kids = [...group.children];
@@ -29074,14 +28718,10 @@ function radioArrows(group) {
   });
 }
 
-/* ★ #1353 (Damir 2026-10-12 12:57, picked A on the theme-picker render): THE theme picker — ONE component for
-   Account › Theme (the sheet, and the desktop pane's inline screen) and Chat appearance › Theme. Each option is a portrait
-   mini phone with a real chat in it (header, two received bubbles, two sent bubbles, a composer); System is the light chat
-   with the dark one clipped over it on the DIAGONAL, so both halves read as a chat. Picked = the blue rim + a white check
-   in a blue disc on the phone's corner (the Chat appearance mark, #1342) and the name in the action ink.
-   The faces are FIXED paints (a preview shows its OWN mode — the --preview-* precedent, #147).
-   Commit grammar = the old sheet's: commit(value, ctrl) per pick, latched while in flight (a spinner on the name row),
-   the check moves on ctrl.done, the picker STAYS (#148② — keep trying themes). */
+/* The theme picker, one for Account → Theme and for Chat appearance: three small phones with a chat in them; System
+ * shows light and dark along a diagonal. Their colours are fixed (--preview-*), because a picture of "dark" must be
+ * dark in the light theme too.
+ * commit(value, ctrl) at each pick, one at a time; the check moves on done(), and the picker stays open. */
 function themeFace(mode) {
   const f = document.createElement('span');
   f.className = 'c-theme-pick__face';
@@ -29157,7 +28797,7 @@ function createThemePicker({ current, strings = getStrings(), commit, onPicked, 
       try {
         commit(o.value, ctrl);
       } catch (ex) {
-        ctrl.fail();                           // sync throw → settle spinner/latch (#141-m4)
+        ctrl.fail();                           // a throw of the host counts as a fail
       }
     });
     tiles.push(tile);
@@ -29165,23 +28805,21 @@ function createThemePicker({ current, strings = getStrings(), commit, onPicked, 
   }
   paint();
   radioArrows(wrap);
-  /* a host repaints the picker without a commit — ★ S18 D2 (TH-PICKER-A): settings.html does, on EVERY commit and every
-     setAppearance push (repaintThemePickers), so the sheet, the pane's Theme screen and Chat appearance's card always show
-     the ONE value (state.theme). Was unused (#1353 r1 n2), which is how the two pickers came to disagree. */
+  /* The host sets the value without a commit: settings.html does it at each change of the theme, so that all pickers
+   * show the same. */
   wrap.setThemeValue = (v) => { current = Number(v) === 1 || Number(v) === 2 ? Number(v) : 0; paint(); };
   return wrap;
 }
 
 function settingsThemeSheet({ current, host, strings = getStrings(), commit, onPicked, inline = false }) {
-  /* ★ #1353: the sheet / pane body = a one-line explanation + THE picker (createThemePicker); the sheet stands taller
-     because the phones are portrait (Damir 12:57: "the bottom sheet … should be taller, now it sits awkwardly low") */
+  /* One line of explanation and the picker. The sheet is higher, because the phones are. */
   const wrap = document.createElement('div');
   wrap.className = 'c-theme-sheet';
   const lead = document.createElement('p');
   lead.className = 'c-theme-sheet__lead';
-  lead.textContent = strings.themeLead || 'System follows your device’s light or dark setting.';   // r1 m3: the desktop pane shows it too
+  lead.textContent = strings.themeLead || 'System follows your device’s light or dark setting.';   // shown on desktop too
   wrap.append(lead, createThemePicker({ current, strings, commit, onPicked }));
-  if (inline) return wrap;                    // #242: pane detail screen hosts the tiles (already stay-open)
+  if (inline) return wrap;                    // inside a page
   const sheet = createSheet({ content: wrap, host, title: strings.theme || 'Theme', strings });
   sheet.classList.add('c-sheet--theme');
   openSheet(sheet);
@@ -29189,77 +28827,67 @@ function settingsThemeSheet({ current, host, strings = getStrings(), commit, onP
 }
 
 function createSettingsHub({
-  name = '',                     // account nickname (legacy setNickname push)
-  address = '',                  // own address — identity truth
-  avatarSrc = null,              // custom avatar path (legacy loadAvatar push)
-  hasCustomAvatar = false,       // legacy showRemoveAvatar flag
-  theme = 0,                     // ThemeAppearance index
-  languages = [],                // [{ code, label }] — §9 ask: list source
-  language = '',                 // current code
+  name = '',                     // from C# (setNickname)
+  address = '',                  // the own address
+  avatarSrc = null,              // the own photo, from C# (loadAvatar)
+  hasCustomAvatar = false,       // whether there is one to remove
+  theme = 0,                     // a value of THEME_OPTIONS
+  languages = [],                // [{ code, label, flag }]
+  language = '',                 // the code of now
   lockEnabled = false,
-  paymentAuth = false,           // #150⑤: confirm-payments preference (§9-gated)
+  paymentAuth = false,           // "Confirm payments"; only with its capability
   backup = {},                   // { last, dirtyCount } — see backupStatusParts
-  version = '',                  // About row value (§9 ask: no bridge push exists)
+  version = '',                  // for the row About
   capabilities = {},             // { dev, downloads, contributors, changePassword, globalNotifications, securityTiers, readReceipts, typing, paymentAuth }
   host,
-  onNickname,                    // (nick, ctrl) — shell fires ixian:save:<nick>
-  onShare,                       // ({ address }) — NO legacy share command (§9, wallet-receive precedent); shell can navigator.share
-  onAddressInfo,                 // #443: ⓘ beside copy/share — explains what the address IS
-  onContacts,                    // ★ N42 (#443): open the contacts directory from Account
+  onNickname,                    // (nick, ctrl) → ixian:save:<nick>
+  onShare,                       // ({ address }): the host opens the share sheet
+  onAddressInfo,                 // not used; some hosts still pass it
+  onContacts,                    // opens the contacts
   onAvatarChange,                // (ctrl) — ixian:avatar picker; ctrl.done({ src })
   onAvatarRemove,                // (ctrl) — ixian:remove
-  onTheme,                       // (index, ctrl) — ixian:appearance:<int>
+  onTheme,                       // (index, ctrl) → ixian:appearance:<index>
   onLanguage,                    // (code, ctrl) — ixian:language:<code>
-  onThemeNav,                    // (#242) optional — return true to TAKE the Theme row tap
-                                 // (pane master-detail: detail screen instead of the sheet)
-  onLanguageNav,                 // (#242) same for the Language row
-  onReportTranslation,           // (code) — ★ S9 L (#1246): the language note's report link (host sends ixian:reportTranslation:<code>)
-  onLock,                        // (next, ctrl) — ON optimistic; OFF pending (auth)
-  onPaymentAuth,                 // (next, ctrl) — #150⑤ §9; same ON/OFF asymmetry as lock
-  onChangePassword,              // nav → the encpass screen (#804: a sublevel in the shell; ixian:encpass is the no-cap fallback — bridge-audit-A:258)
-  onChatAppearance,              // nav → chat-appearance screen (FE-only, #147)
-  onNotifications,               // nav → notifications screen (§9-gated)
-  onSecurity,                    // nav → security-level screen (§9-gated, #147 tiers)
-  onPrivacy,                     // nav → privacy screen (§9-gated)
-  onIgnored,                     // nav → Declined requests (★ #978, cap ignoredRequests): the un-block path for #970's ignore list
-  onBackup,                      // nav → backup screen
-  onDownloads, onContributors, onDev,   // nav (screens) — capability-gated: no SettingsPage open-verb exists
-  onAbout,                       // nav → About takeover (static, zero-C#, ungated)
-  onHowTo,                       // nav → How-to-use takeover (static, zero-C#, ungated)
-  onDanger,                      // nav → danger screen
-  onSave,                        // OPTIONAL explicit Save affordance (Damir, legacy parity): a topbar
-                                 // check action → the shell commits everything + pops (ixian:save).
-                                 // Absent = the #146 per-row / on-exit commit only (backward-compatible).
-  onBack,                        // OPTIONAL back affordance — the hub is a root tab in
-                                 // the home-integrated design (no back), but a STANDALONE
-                                 // pushed page (legacy SettingsPage) needs one, esp. on
-                                 // desktop where there's no hardware back. Absent = no
-                                 // back button (root-tab behavior preserved).
+  onThemeNav,                    // optional; returns true when the host opens the theme itself,
+                                 // as a page beside the list instead of a sheet
+  onLanguageNav,                 // the same for the language
+  onReportTranslation,           // (code) → ixian:reportTranslation:<code>
+  onLock,                        // (next, ctrl); on = at once, off = after the password
+  onPaymentAuth,                 // (next, ctrl); as the lock
+  onChangePassword,              // opens the page for the password
+  onChatAppearance,              // opens Chat appearance
+  onNotifications,               // opens Notifications
+  onSecurity,                    // opens Security level; no row uses it today
+  onPrivacy,                     // opens Privacy
+  onIgnored,                     // opens Declined requests, where a user can allow a person again
+  onBackup,                      // opens Backup
+  onDownloads, onContributors, onDev,   // open their pages; each with its capability
+  onAbout,                       // opens About
+  onHowTo,                       // opens How to use
+  onDanger,                      // opens Delete data
+  onSave,                        // optional: a check in the top bar that saves all and leaves
+                                 // (ixian:save). Without it each row saves by itself,
+  onBack,                        // optional: the way back. As a tab the page has none; as a page
+                                 // of its own it needs one, above all on a desktop, which has no back button. Without a
+                                 // handler there is no button.
   strings = getStrings(),
 } = {}) {
   const el = document.createElement('div');
-  el.className = 'c-settings c-settings--hub c-account';   // ★ #1076 → #1080 F2: the Account disc + row dials (.c-account — the settings shells' <body> carries it too, so the sublevels match)
+  el.className = 'c-settings c-settings--hub c-account';   // .c-account sets the sizes of tiles and rows; the pages behind the rows have it too
 
   const topbar = createTopbar({
-    // #320 (Damir F5 of #315): NO onBack = the hub is a PEER TAB (iOS-46) — its
-    // topbar must read exactly like the other tabs' ROOT bars (bold action ink,
-    // 16px inline padding, no view hairline; heading-sm is shared per #58).
-    // 'view' stays for a legacy standalone-pushed presentation that supplies onBack.
+    // Without onBack the page is a tab, and its bar must look like the ones of the other tabs; 'view' is for a page
+    // with a way back.
     variant: onBack ? 'view' : 'root', title: strings.account || 'Account', onBack,
-    // Save button (Damir, legacy parity): the #146 model commits per-row / on-exit
-    // with NO Save button — this OPTIONAL trailing action adds an explicit commit
-    // (the shell fires ixian:save → persist nick/lang/lock/avatar + pop). Topbar
-    // actions are icon-buttons, so it's a `check` glyph with a labeled aria-name.
+    // An action of the bar is a glyph, so the word Save is its label.
     actions: onSave ? [{ icon: 'check', label: strings.save || 'Save', onClick: () => onSave() }] : [],
   });
   el.append(topbar);
-  // Tag the Save action so setSettingsSaveVisible can address it structurally
-  // (Damir F5 r2: Save shows only while there are unsaved changes).
+  // setSettingsSaveVisible finds it by this mark
   const saveAct = topbar.querySelector('.c-topbar__actions button');
   if (saveAct) saveAct.dataset.save = '';
 
-  // Save-without-pop confirmation (S14, gated OFF today): the shell calls this after
-  // an ixian:apply — morph the topbar check to a brief "Saved" state + announce it.
+  // After a save that does not leave the page: the check says "Saved" for a moment and the live region tells it.
   el.showSaved = () => {
     live.textContent = strings.saved || 'Saved';
     const act = topbar.querySelector('.c-topbar__actions button');
@@ -29285,7 +28913,7 @@ function createSettingsHub({
 
   const hostFor = () => host || el.closest('.demo-phone') || undefined;
 
-  /* ——— identity hero: CENTERED, QR-FORWARD (#147) ——— */
+  /* ——— the photo and the name ——— */
   const hero = document.createElement('div');
   hero.className = 'c-settings__hero';
 
@@ -29337,13 +28965,13 @@ function createSettingsHub({
           try {
             run(ctrl);
           } catch (ex) {
-            ctrl.fail();                       // sync throw → unlatch + inline error (#141-m4)
+            ctrl.fail();                       // a throw of the host counts as a fail
           }
         });
         wrap.append(b);
       };
       if (onAvatarChange) option(strings.choosePhoto || 'Choose photo', 'photo', false, onAvatarChange);
-      // remove only when a CUSTOM avatar exists (legacy showRemoveAvatar honesty)
+      // only when there is an own photo
       if (onAvatarRemove && hasCustomAvatar) option(strings.removePhoto || 'Remove photo', 'trash', true, onAvatarRemove);
       const sheet = createSheet({
         content: wrap, host: hostFor(),
@@ -29364,23 +28992,16 @@ function createSettingsHub({
   nameRow.append(nameEl);
   hero.append(nameRow);
 
-  /* nickname edit — chat-info grammar (#141-M1 committing latch); EMPTY nick =
-     inline error, no commit (legacy validates non-empty via ixian:error) */
+  /* The nickname: an empty one gives an error and is not sent. */
   if (onNickname) {
-    /* ★ Session K (#756 ⑤, the `icon-only button requires ariaLabel` warning): the label
-       is passed AT CREATION — setting it a line later left the warning in every boot log. */
     const pencil = createButton({
       type: 'text', size: 44, icon: icon('pencil', { size: 18 }),
       ariaLabel: strings.editNickname || 'Edit nickname',
       onClick: startNickEdit,
     });
     pencil.classList.add('c-settings__nick-edit');
-    /* ★ Session Z (#884 ⑥, Damir on the Y walk: the pencil pushes the name off centre):
-       the row is `justify-content: center` and the pencil is a flex SIBLING, so the PAIR
-       was centred and the name sat half a pencil (22 px) left of the axis. A symmetric
-       GHOST — the pencil's width, inert, hidden from readers — before the name puts the
-       NAME on the axis. It hides and shows WITH the pencil (an open editor centres its
-       input alone), which is why both toggles below touch it. */
+    /* An empty block as wide as the pencil stands before the name, so that the name is in the middle and not the
+     * pair. It shows and hides with the pencil. */
     const ghost = document.createElement('span');
     ghost.className = 'c-settings__nick-ghost';
     ghost.setAttribute('aria-hidden', 'true');
@@ -29407,7 +29028,7 @@ function createSettingsHub({
       nameRow.insertBefore(input, nameEl);
       input.focus();
       let closed = false;
-      let committing = false;                 // #141-M1: Enter→disable→blur double-commit latch
+      let committing = false;                 // Enter disables the field, blur follows and would save again
       const closeEdit = () => {
         if (closed) return;
         closed = true;
@@ -29427,7 +29048,7 @@ function createSettingsHub({
         if (closed || committing) return;
         const nick = input.value.trim();
         if (nick === name) { closeEdit(); return; }
-        if (!nick) {                          // legacy: empty nickname is invalid
+        if (!nick) {                          // a nickname cannot be empty
           showErr(strings.nicknameEmpty || 'Enter a nickname. It’s how contacts see you.');
           return;
         }
@@ -29438,21 +29059,21 @@ function createSettingsHub({
             name = nick;
             nameEl.textContent = name;
             closeEdit();
-            pencil.focus();                   // #137 M3: never drop focus
+            pencil.focus();                   // the focus stays in the page
           },
           (msg) => showErr(msg || strings.nicknameFailed || 'Couldn’t save the nickname.'),
         );
         try {
           onNickname(nick, ctrl);
         } catch (ex) {
-          ctrl.fail();                        // sync throw → re-enable input + inline error (#141-m4)
+          ctrl.fail();                        // a throw of the host counts as a fail
         }
       };
       input.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); commit(); }
         else if (e.key === 'Escape') {
           e.stopPropagation();
-          if (committing) return;             // no escape hatch mid-flight
+          if (committing) return;             // no way out while the answer is open
           closeEdit();
           pencil.focus();
         }
@@ -29461,12 +29082,11 @@ function createSettingsHub({
     }
   }
 
-  /* The header shows the photo and the name only, on a phone and on a computer. The address has its own row below, "My address",
-   * which opens `openAddressSheet` with the code, the address, Copy and Share; `onShare` goes into that sheet.
-   * `onAddressInfo` has no reader here: it stays in the options so that a host that still passes it does not break. */
+  /* The header has the photo and the name only. The address stands in its own row below, "My address", which opens
+   * the sheet with the code, the address, Copy and Share. */
   body.append(hero);
 
-  /* ——— row builders (disc + label · value · chevron; #142 grammar) ——— */
+  /* ——— a row: tile and label · value · chevron ——— */
   const settingRow = ({ glyph, hue, grad, label, value = '', sub = '', badgeSlot = false, onClick, cls, key }) => {
     const section = document.createElement('div');
     section.className = 'c-settings__section';
@@ -29474,11 +29094,8 @@ function createSettingsHub({
     if (onClick) row.type = 'button';
     row.className = 'c-settings__row' + (onClick ? '' : ' c-settings__row--static') + (cls ? ' ' + cls : '');
     if (key) row.dataset.settingKey = key;
-    /* ★ Session J (Damir's walk, #747 "too tight within sections, too dense"): a nav row
-       that carries a SUB-LINE is the THIRD height of the canon — `data-row="stacked"`
-       → --row-h-stacked (tokens.css). The 48 nav height was measured on single-line
-       rows; two lines of text inside it left ~4px of air. The backup row keeps its own
-       class (it is 56 by --row-h-switch already, and the attribute would be redundant). */
+    /* A row with a second line is higher (data-row="stacked", --row-h-stacked). The row for the backup has a class
+     * with its own height. */
     if (sub && !cls) row.dataset.row = 'stacked';
     const lab = document.createElement('span');
     lab.className = 'c-settings__row-label' + (sub ? ' c-settings__row-label--stack' : '');
@@ -29522,18 +29139,16 @@ function createSettingsHub({
     return { wrap, card };
   };
 
-  /* app-lock / confirm-payments share ONE switch grammar (#146⑦/#150⑤):
-     turning ON = optimistic + revert-on-fail; turning OFF = PENDING (stays
-     checked + aria-busy until the LockPage auth round-trips — weakening a
-     security setting must cost an auth). A SYNCHRONOUS throw in the shell
-     callback routes to the fail path (#141-m4) so the switch never wedges. */
+  /* A switch that guards something: the lock, and "Confirm payments". On counts at once and goes back on fail. Off
+   * waits, still on and aria-busy, until C# has asked for the password: nobody may weaken the protection without it.
+   * A throw of the host counts as a fail. */
   const authSwitchRow = ({ glyph, hue, label, sub, checked, failMsg, onToggle }) => {
     const section = document.createElement('div');
     section.className = 'c-settings__section';
     const row = document.createElement('div');
     row.className = 'c-settings__row c-settings__row--static';
-    row.dataset.row = 'switch';   // ★ Session I canon: switch rows are 56, nav rows 48
-    if (sub) row.dataset.stack = '';   // ★ S20G R-1: a switch row WITH a description = the stacked height (settings-shell.css; an attribute, never :has())
+    row.dataset.row = 'switch';   // a row with a switch is 56 px high, one that opens a page 48 px
+    if (sub) row.dataset.stack = '';   // a second line makes it higher (settings-shell.css)
     const lab = document.createElement('span');
     lab.className = 'c-settings__row-label' + (sub ? ' c-settings__row-label--stack' : '');
     if (sub) {
@@ -29563,25 +29178,25 @@ function createSettingsHub({
       const next = toggle.getAttribute('aria-checked') !== 'true';
       let ctrl;
       if (next) {
-        toggle.setAttribute('aria-checked', 'true');         // optimistic ON
+        toggle.setAttribute('aria-checked', 'true');         // on at once
         ctrl = onceCtrl(
           () => { inFlight = false; },
           (msg) => {
-            toggle.setAttribute('aria-checked', 'false');    // revert
+            toggle.setAttribute('aria-checked', 'false');    // back
             live.textContent = msg || failMsg;
             inFlight = false;
           },
         );
       } else {
-        toggle.setAttribute('aria-busy', 'true');            // pending — auth decides
+        toggle.setAttribute('aria-busy', 'true');            // waits for the password
         ctrl = onceCtrl(
           () => {
             toggle.removeAttribute('aria-busy');
-            toggle.setAttribute('aria-checked', 'false');    // setLockEnabled("False") landed
+            toggle.setAttribute('aria-checked', 'false');    // C# says that the lock is off
             inFlight = false;
           },
           (msg) => {
-            toggle.removeAttribute('aria-busy');             // auth canceled/failed → stays ON
+            toggle.removeAttribute('aria-busy');             // no password: it stays on
             if (msg) live.textContent = msg;
             inFlight = false;
           },
@@ -29590,7 +29205,7 @@ function createSettingsHub({
       try {
         onToggle(next, ctrl);
       } catch (ex) {
-        ctrl.fail();                                         // sync throw → revert/clear (#141-m4)
+        ctrl.fail();                                         // a throw of the host counts as a fail
       }
     });
     row.append(lab, toggle);
@@ -29598,24 +29213,17 @@ function createSettingsHub({
     return section;
   };
 
-  /* ——— the UNTITLED first section (#575) — about my people. It sits first, above
-     "Preferences", and carries no label because Contacts is not a setting. The My address
-     row opens it (S20I; the header carries no address since fixb1 item 5). ——— */
+  /* ——— the first group, without a title: my address and my contacts are no settings ——— */
   const me = group();
-  /* ★ #1007 (D-08c): a subtitle that only restates its title is DROPPED — Contacts, Declined
-     requests and Downloads lost theirs; Chat appearance, App lock and Backup keep theirs
-     because they add information. No row may wrap to three lines in the 360px pane. */
+  /* A second line only where it says more than the title. No row may need three lines in a column of 360 px. */
 
-  /* ★★ S20I (Damir 2026-10-15 23:25, user testing): "return the my address to be a row above the contacts in the
-     account hub — user testing showed current solution is not visible / understandable". SUPERSEDES the #1007
-     retirement of the row: ONE "My address" row, above Contacts, with a line that says what it is FOR, opening the
-     same ONE address sheet (#527 — code, full address, copy, Share, explainer). ★ fixb1 item 5 (#1539, #1647): the
-     header address went (the dial S20I left open); this row is now the ONLY way in from the hub. */
+  /* "My address" stands above Contacts and says what it is for. It is the only way from this page to the sheet with
+   * the address. */
   if (address) {
     const ar = settingRow({
       glyph: 'qrcode',
       label: strings.myAddressRow || 'My address',
-      sub: strings.myAddressRowSub || 'How people add you',   // #46 r2 M2: ONE line in the 360px pane (#1007: never three lines)
+      sub: strings.myAddressRowSub || 'How people add you',   // short enough for one line
       key: 'address',
       onClick: () => openAddressSheet({
         address, strings, host: hostFor(),
@@ -29624,14 +29232,11 @@ function createSettingsHub({
       }),
     });
     const arBtn = ar.section.querySelector('.c-settings__row');
-    if (arBtn) arBtn.setAttribute('aria-haspopup', 'dialog');   // #46 r1 N4: it opens the address sheet
+    if (arBtn) arBtn.setAttribute('aria-haspopup', 'dialog');   // it opens a dialog
     me.card.append(ar.section);
   }
 
-  /* ★ N42 (#443, Damir): a way to REACH the contact list from Account. It was only
-     ever reachable from the chats topbar, which is not where someone looks for "my
-     people". Opt-in: a host that cannot route there passes no handler and no row
-     appears. ★ #575 moved it out of "Preferences" into this section. */
+  /* The contacts, also from here. Without a handler there is no row. */
   if (onContacts) me.card.append(settingRow({
     glyph: 'users',
     label: strings.contacts || 'Contacts', key: 'contacts',
@@ -29668,12 +29273,12 @@ function createSettingsHub({
   if (onLanguage && languages.length) {
     const langLabelFor = (code) => (languages.find((l) => l.code === code) || {}).label || code;
     const lg = settingRow({
-      glyph: 'world',             // #146 icon gap resolved — 'world' exported
+      glyph: 'world',
       label: strings.language || 'Language', key: 'language',
       value: langLabelFor(language),
       onClick: () => { if (onLanguageNav && onLanguageNav()) return; settingsOptionSheet({
         title: strings.language || 'Language',
-        note: languageNote({ code: language, strings, onReport: onReportTranslation }),   // ★ S9 L
+        note: languageNote({ code: language, strings, onReport: onReportTranslation }),
         options: languages.map((l) => ({ value: l.code, label: l.label, flag: l.flag })),
         current: language, host: hostFor(), strings,
         commit: (code, ctrl) => onLanguage(code, ctrl),
@@ -29691,9 +29296,8 @@ function createSettingsHub({
   if (onChatAppearance) prefs.card.append(settingRow({
     glyph: 'palette',
     label: strings.chatAppearance || 'Chat appearance', key: 'chatappearance',
-    // I-11 (#371): subs on SOME rows only — where the label alone does not say
-    // what is inside (15c A14: one line, truncates; write to the width).
-    sub: strings.chatAppearanceSub || 'Background and text size',   // ★ #1040/#1041: no opacity control since #774; the Canvas row exists in LIGHT only, so the sub names what both themes show
+    // A second line only where the title does not say what is inside.
+    sub: strings.chatAppearanceSub || 'Background and text size',   // says what both themes have
     onClick: () => onChatAppearance(),
   }).section);
 
@@ -29709,22 +29313,18 @@ function createSettingsHub({
   /* ——— security & privacy (lock · tiers · privacy · backup nudge) ——— */
   const sec = group(strings.securityPrivacy || 'Security & privacy');
 
-  /* app lock — switch row (#146⑦). ON optimistic, OFF pending-auth. */
+  /* The lock: on at once, off after the password. */
   if (onLock) sec.card.append(authSwitchRow({
-    glyph: 'lock',              // #146 icon gap resolved — 'lock' exported
+    glyph: 'lock',
     label: strings.appLock || 'App lock',
-    sub: strings.appLockSub || 'Password on app open',   // I-11 (#371)
+    sub: strings.appLockSub || 'Password on app open',
     checked: lockEnabled,
     failMsg: strings.lockFailed || 'Couldn’t turn on the app lock.',
     onToggle: onLock,
   }));
 
-  /* confirm payments (#150⑤, Damir): require PIN/biometric before a payment
-     leaves the review step. §9-GATED (no bridge command; C# LockPage is the
-     plausible plumbing). SECURITY.md note: the toggle is a PREFERENCE — the
-     enforcement lives C#-side, shells still emit intent only. Lock-row
-     asymmetry applies: ON optimistic, OFF = auth round-trip (weakening a
-     security setting must cost an auth). Cascades from the #147 tiers. */
+  /* "Confirm payments": ask for the password or the finger before a payment goes out. Only with its capability. The
+   * switch is a wish of the user; C# must hold to it, the page only sends an intent. */
   if (capabilities.paymentAuth && onPaymentAuth) sec.card.append(authSwitchRow({
     glyph: 'wallet',
     label: strings.paymentAuth || 'Confirm payments',
@@ -29734,15 +29334,8 @@ function createSettingsHub({
     onToggle: onPaymentAuth,
   }));
 
-  /* Change Spixi password — the lock-shell encpass screen (Phase 1 #4, docs/lock-spec.md).
-     Still CAPABILITY-GATED on `capabilities.changePassword`, but the capability is LIVE
-     now: S7 landed in #283 (SettingsPage dispatches ixian:encpass → EncryptionPassword),
-     #341 added the in-shell sublevel route beside it, and #804 made that route the one
-     every form factor takes. The gate now only hides the row on an old exe that pushes
-     no caps, and the pushed page is what such an exe still gets. */
-  // #341: `key` lets the pane mark this row as the current one (aria-current + the
-  // tonal tint) while its sublevel is open, exactly like backup/downloads/theme/
-  // language. Without it the row was the only sublevel opener that announced nothing.
+  /* The password of Spixi. An app that does not know the command sends no capability, and the row is not there. */
+  // `key` lets the page mark the row whose page stands beside the list.
   if (capabilities.changePassword && onChangePassword) sec.card.append(settingRow({
     glyph: 'key', key: 'encpass',
     label: strings.changePassword || 'Change Spixi password',
@@ -29756,29 +29349,24 @@ function createSettingsHub({
     onClick: () => onSecurity(),
   }).section);
 
-  /* ★ `mediaAutoload` is a FRONTEND capability (security sweep, row E-1b): the media
-     switch writes localStorage and needs no verb, so the shell declares it. The gate
-     still names every row the screen can draw, so the hub cannot offer an empty
-     Privacy screen — which is what it would have done before this row existed, since
-     both §9 capabilities are unreachable today. */
+  /* `mediaAutoload` is a capability of the page itself: that switch needs no C#. The test names every row that the
+   * Privacy page can have, so that it never opens empty. */
   if ((capabilities.readReceipts || capabilities.typing || capabilities.mediaAutoload) && onPrivacy) sec.card.append(settingRow({
     glyph: 'eye-off', key: 'privacy',
     label: strings.privacy || 'Privacy',
-    sub: strings.privacySub || 'Read receipts, typing, online status and media',   // ★ S8 r1 (#1234): names the screen, not 1 of its 5 rows
+    sub: strings.privacySub || 'Read receipts, typing, online status and media',
     onClick: () => onPrivacy(),
   }).section);
 
-  /* ★ #978 (#970, Damir 2026-09-24): Declined requests — the UN-BLOCK path for the app-side
-     ignore list. A request the user declined is dropped when it comes back (C#
-     SRequestIgnore); this row is where it is undone. CAP-GATED so an old exe (no list, no
-     verb) never shows a screen whose button nothing handles. */
+  /* Declined requests: C# drops a request from a person whom the user declined (SRequestIgnore), and here he can
+   * allow it again. Without the capability no row. */
   if (capabilities.ignoredRequests && onIgnored) sec.card.append(settingRow({
     glyph: 'user-cancel', key: 'ignored',
     label: strings.declinedRequests || 'Declined requests',
     onClick: () => onIgnored(),
   }).section);
 
-  /* backup row — the STANDING NUDGE (backup-ux-spec §3.1) */
+  /* the backup: its second line and its badge remind the user */
   if (onBackup) {
     const b = settingRow({
       glyph: 'file-export',
@@ -29786,11 +29374,10 @@ function createSettingsHub({
       sub: ' ', badgeSlot: true, cls: 'c-settings__row--backup', key: 'backup',
       onClick: () => onBackup(),
     });
-    // the status line keeps its own identity — setBackupStatus/smoke/css hook
-    // onto it (the #147 settingRow refactor silently dropped this class; smoke caught it)
+    // setBackupStatus and the stylesheet find the line by this class
     b.sub.classList.add('c-settings__backup-sub');
     sec.card.append(b.section);
-    el._backupBits = { subEl: b.sub, badgeSlot: b.badge, strings };   // setBackupStatus hook
+    el._backupBits = { subEl: b.sub, badgeSlot: b.badge, strings };   // for setBackupStatus
     setBackupStatus(el, backup);
   }
 
@@ -29798,28 +29385,24 @@ function createSettingsHub({
 
   /* ——— app ——— */
   const app = group(strings.app || 'App');
-  /* How to use + About — STATIC in-hub takeovers, zero-C# (no bridge verb),
-     always available (ungated). */
+  /* How to use and About need no C#, so they are always there. */
   if (onHowTo) app.card.append(settingRow({
-    glyph: 'book', grad: 2, label: strings.howToUse || 'How to use Spixi',   /* ★ #1352: swapped with About (Damir 12:24) — the orange */
+    glyph: 'book', grad: 2, label: strings.howToUse || 'How to use Spixi',   /* colour set by hand */
     key: 'howto', sub: strings.howToUseSub || 'Chats, payments and apps',
     onClick: () => onHowTo(),
   }).section);
   if (onAbout) app.card.append(settingRow({
-    glyph: 'info-circle', grad: 7, label: strings.about || 'About', key: 'about',   /* ★ #1352: the blue of About's own header (Damir 12:24) */
+    glyph: 'info-circle', grad: 7, label: strings.about || 'About', key: 'about',   /* the blue of its own header */
     sub: strings.aboutSub || 'Links and legal',
     onClick: () => onAbout(),
   }).section);
-  /* Downloads — CAPABILITY-GATED: HomePage-driven separate page, no SettingsPage
-     open-verb (bridge-audit-B §6/§8). Built + ready, gated OFF until BE adds a
-     SettingsPage nav verb (be-cutover S8). Contributors is STATIC (component data,
-     no verb needed) — un-gated by the shell since #240 (S10 verb obsolete). */
+  /* Downloads and Contributors: each with its capability, which the page sets for Contributors itself. */
   if (capabilities.downloads && onDownloads) app.card.append(settingRow({
-    glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* ★ #1352: swapped with Contributors (Damir 12:24) — the green */
+    glyph: 'download', grad: 4, label: strings.downloads || 'Downloads', key: 'downloads',   /* colour set by hand */
     onClick: () => onDownloads(),
   }).section);
   if (capabilities.contributors && onContributors) app.card.append(settingRow({
-    glyph: 'award', grad: 9, label: strings.contributors || 'Contributors',   /* ★ #1352: the violet of Contributors' own header (Damir 12:24) */
+    glyph: 'award', grad: 9, label: strings.contributors || 'Contributors',   /* the violet of its own header */
     key: 'contributors',
     onClick: () => onContributors(),
   }).section);
@@ -29832,7 +29415,7 @@ function createSettingsHub({
   }).section);
   if (app.card.childElementCount) body.append(app.wrap);
 
-  /* ——— danger nav — ONE calm row (error disc reserved for exactly this) ——— */
+  /* ——— Delete data: the one row with a red tile ——— */
   if (onDanger) {
     const dz = group();
     dz.card.append(settingRow({
@@ -29843,20 +29426,18 @@ function createSettingsHub({
     body.append(dz.wrap);
   }
 
-  spreadDiscs(el);   // ★ #1017: no two neighbouring discs share a colour
+  spreadDiscs(el);   // two tiles side by side never have the same colour
   return el;
 }
 
-/* free fn (#44): Save action visibility — Damir F5 r2: the topbar check shows
-   ONLY while there are unsaved changes (nickname edit / picked avatar); a clean
-   hub has no Save. The shell owns dirty-tracking and calls this on every flip.
-   No-op when the hub was built without onSave. */
+/* Shows Save only while something is not saved. The page knows when, and calls this at each change. Nothing happens
+ * without onSave. */
 function setSettingsSaveVisible(hub, visible) {
   const b = hub.querySelector('.c-topbar__actions button[data-save]');
   if (b) b.hidden = !visible;
 }
 
-/* free fn (#44): live backup-row state — the badge IS the standing nudge */
+/* The state of the backup in its row; the badge is the reminder. */
 function setBackupStatus(hub, status = {}) {
   const bits = hub._backupBits;
   if (!bits) return;
@@ -29868,27 +29449,15 @@ function setBackupStatus(hub, status = {}) {
   }
 }
 
-/**
- * Danger screen (#147 tone split): "Free up space" = QUIET rows (history,
- * downloads — reversible-ish, device-local) · "Danger zone" = HEAVY bordered
- * cards (account data, wallet). Every action behind the house LOCKED
- * alertdialog confirm (#135-C1: Cancel autofocus, Esc/scrim/Cancel dead in
- * flight via live setOverlayOpts, confirm latched). The LockPage auth on
- * account/wallet is C#-SIDE — the FE confirm is deliberateness, not the
- * security boundary.
- */
-/**
- * Shared LOCKED destructive confirm (#135-C1 + #150⑥) — the house alertdialog
- * for every account-shell delete: Cancel autofocus, Esc/scrim/Cancel dead in
- * flight (live setOverlayOpts), confirm latched, sync throw → fail path
- * (#141-m4), standing cannot-undo warning strip. Used by the danger screen
- * AND the downloads screen (slice 2) — exported so the contract lives once.
- */
+/** Delete data. "Free up space" has quiet rows (the chats, the downloads), "Danger zone" a card with a red edge (the
+ * whole account). Each asks in a dialog that locks while it works. The password for the account is asked by C#: the
+ * dialog here only keeps the user from doing it by accident. */
+/** The question before something is deleted: Cancel has the focus, nothing closes the dialog while it works, Confirm
+ * works once, a throw of the host counts as a fail. Downloads uses it too. */
 function settingsConfirm({ title, bodyText, confirmLabel, host, strings = getStrings(), run }) {
   let inFlight = false;
   const extra = document.createElement('div');
-  // #150⑥ (Damir): EVERY account-shell delete confirm carries the standing
-  // irreversibility warning as its own strip — not buried in body copy
+  // Each such question says in a line of its own that it cannot be undone.
   const warn = document.createElement('p');
   warn.className = 'c-settings-danger__confirm-warn';
   warn.append(icon('alert-square-rounded', { size: 18 }),
@@ -29926,7 +29495,7 @@ function settingsConfirm({ title, bodyText, confirmLabel, host, strings = getStr
           } catch (ex) {
             fail();
           }
-          return false;                    // closes on ctrl.done only
+          return false;                    // only ctrl.done closes it
         },
       },
     ],
@@ -29939,10 +29508,10 @@ function settingsConfirm({ title, bodyText, confirmLabel, host, strings = getStr
 function createSettingsDanger({
   host,
   onBack,
-  onDeleteHistory,               // (ctrl) — ixian:deleteh (C# LockPage gate, Session Safety S-6)
+  onDeleteHistory,               // (ctrl) → ixian:deleteh; C# asks for the password
   onDeleteDownloads,             // (ctrl) — ixian:deleted
-  onDeleteAccount,               // (ctrl) — ixian:deletea (C# LockPage gate)
-  onDeleteWallet,                // (ctrl) — ixian:delete (C# LockPage gate → Launch)
+  onDeleteAccount,               // (ctrl) → ixian:deletea; C# asks for the password
+  onDeleteWallet,                // (ctrl) → ixian:delete; no card uses it today, see below
   strings = getStrings(),
 } = {}) {
   const el = document.createElement('div');
@@ -29957,17 +29526,15 @@ function createSettingsDanger({
 
   const confirmAction = (opts) => settingsConfirm({ ...opts, host: hostFor(), strings });
 
-  /* quiet tier — plain rows on a group card */
+  /* the quiet rows */
   const quietWrap = document.createElement('div');
   quietWrap.className = 'c-settings__groupwrap';
   quietWrap.append(settingsLabel(strings.freeUpSpace || 'Free up space'));
   const quiet = document.createElement('div');
   quiet.className = 'c-settings__group';
   quietWrap.append(quiet);
-  /* ★★ S17 E (#1337, Damir 15:34 "option A — show the thing", deletedata-render.html): the icon names WHAT goes (the title
-     already says "Delete"): chat history = `messages` on a blue tile, downloads = `download` on a green tile — the iOS /
-     Android storage pattern. REVERSES #1018 ("a trash row on the danger screen is the calm slate"): Damir picked the
-     coloured tiles over the slate from the rendered three-way. Tiles are tokens (--dd-tile-*), no literals. */
+  /* The glyph says WHAT goes, the title says "Delete": messages on blue for the chats, an arrow on green for the
+   * downloads (--dd-tile-*). */
   const quietRow = (label, sub, buildOpts, glyph = 'trash', tile = '') => {
     const section = document.createElement('div');
     section.className = 'c-settings__section';
@@ -29980,8 +29547,8 @@ function createSettingsDanger({
     top.className = 'c-settings__row-top';
     const disc = document.createElement('span');
     disc.className = 'c-disc';
-    if (tile) disc.dataset.ddTile = tile;   // ★ S17 E: the tile names the KIND of data (settings-shell.css)
-    else disc.dataset.hue = 'neutral';      // the #1018 slate, kept for a row with no named kind
+    if (tile) disc.dataset.ddTile = tile;   // the colour for this kind of data
+    else disc.dataset.hue = 'neutral';      // a row without a kind
     disc.append(icon(glyph, { size: 16 }));
     top.append(disc, document.createTextNode(label));
     const s = document.createElement('span');
@@ -30018,7 +29585,7 @@ function createSettingsDanger({
   );
   if (quiet.childElementCount) body.append(quietWrap);
 
-  /* heavy tier — bordered destructive cards */
+  /* the card with the red edge */
   const heavyWrap = document.createElement('div');
   heavyWrap.className = 'c-settings__groupwrap';
   heavyWrap.append(settingsLabel(strings.dangerZone || 'Danger zone'));
@@ -30032,7 +29599,7 @@ function createSettingsDanger({
     b.className = 'c-settings-danger__card';
     const t = document.createElement('span');
     t.className = 'c-settings-danger__card-title';
-    /* ★ S17 E (#1337, option A): the account card names what goes — `user-circle` in the card's error ink, no tile (as today) */
+    /* what goes: the account */
     t.append(icon('user-circle', { size: 20 }), document.createTextNode(title));
     const s = document.createElement('span');
     s.className = 'c-settings-danger__card-sub';
@@ -30042,11 +29609,9 @@ function createSettingsDanger({
     heavy.append(b);
   };
 
-  /* ★ Batch C (#545, Damir #532): ONE destructive door. "Delete account" is the FULL
-     wipe — wallet included — and lands on welcome; the separate "Delete wallet" card is
-     GONE (redundant). The copy states the whole list and the one thing that matters:
-     without the backup file AND the password nobody can recover it. onDeleteWallet is
-     still accepted as an opt for older callers but renders nothing. */
+  /* One way to delete everything: "Delete account" also removes the wallet and opens the first page. The words list
+   * what goes, and say that without the backup file AND the password nobody can bring it back. onDeleteWallet has no
+   * card; older callers still pass it. */
   if (onDeleteAccount) card(
     strings.deleteAccount || 'Delete account',
     strings.deleteAccountSub || 'Removes everything from this device: wallet, contacts, chats, files and settings.',

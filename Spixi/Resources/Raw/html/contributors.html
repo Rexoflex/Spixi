@@ -2742,23 +2742,11 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   body { display: flex; flex-direction: column; overflow: hidden; }
   #contrib-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #contrib-root > * { flex: 1; min-height: 0; }
-  /* Boot spinner — static, theme-colored loader shown during the ~1MB bundle
-     parse / before first render (mirrors contact_details.html); the first
-     replaceChildren render swaps it out, so the load gap is never blank. */
-  .boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
-  .boot__spinner {
-    width: 28px; height: 28px; border-radius: var(--radius-full);
-    border: 3px solid var(--outline-neutral-02);
-    border-top-color: var(--icon-action-default, var(--surface-action-default));
-    animation: boot-spin var(--duration-700, 700ms) linear infinite;
-  }
-  @keyframes boot-spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .boot__spinner { animation: none; } }
 </style>
 <style data-device>html,body{margin:0!important;padding:0!important;height:100%!important;overflow:hidden!important}html:not([data-device-bg="own"]),html:not([data-device-bg="own"]) body{background:var(--surface-screen)!important}.demo-toolbar,.demo-caption,.statusbar{display:none!important}.demo-frames{display:block!important;margin:0!important;gap:0!important;flex-wrap:nowrap!important}.demo-phone{width:100vw!important;height:100vh!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}</style>
 </head>
 <body>
-  <div id="contrib-root"><div class="boot"><div class="boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
+  <div id="contrib-root"><div class="c-page-boot"><div class="c-page-boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
 
 <script src="spixi.icons.js"></script>
 <script src="spixi.strings.js"></script>

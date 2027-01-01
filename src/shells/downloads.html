@@ -50,18 +50,6 @@
   body { display: flex; flex-direction: column; overflow: hidden; }
   #downloads-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #downloads-root > * { flex: 1; min-height: 0; }
-  /* Boot spinner — static, theme-colored loader shown during the ~1MB bundle
-     parse / before first render (mirrors contact_details.html); the first
-     replaceChildren render swaps it out, so the load gap is never blank. */
-  .boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
-  .boot__spinner {
-    width: 28px; height: 28px; border-radius: var(--radius-full);
-    border: 3px solid var(--outline-neutral-02);
-    border-top-color: var(--icon-action-default, var(--surface-action-default));
-    animation: boot-spin var(--duration-700, 700ms) linear infinite;
-  }
-  @keyframes boot-spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .boot__spinner { animation: none; } }
   /* ★ #1166 V-3 (#1154) "Show in Downloads": the row C# named carries a tonal wash (the #136 just-sent wash token),
      static — no motion, so nothing to reduce. */
   .c-settings-dl__row[data-highlight] { background-color: var(--surface-action-tonal-default); }
@@ -74,7 +62,7 @@
 </style>
 </head>
 <body class="c-account"><!-- ★ #1080 F2: this shell IS Account — the Account disc + row dials (settings-shell.css) reach every sublevel and sheet -->
-  <div id="downloads-root"><div class="boot"><div class="boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
+  <div id="downloads-root"><div class="c-page-boot"><div class="c-page-boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
 
 <script src="../components/icons.iife.js"></script>
 <script src="../demo/strings.iife.js"></script>

@@ -13,7 +13,7 @@ import { norm, sha, count, failing } from '../pins-macshare/kit.mjs';
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const DIR = 'Spixi/Platforms/MacCatalyst', PROJ = 'Spixi/Spixi.csproj';
-const BASE_PROJ = 'c79e7ae97c37bc5aad5c468fe6337905adca9c1af93f1452f4ca0a26a2edd45f';   // white space folded; a change of any other line of the project needs a new value here
+const BASE_PROJ = '16ce002f0e955722e932f350d737d45012716dd2cf27798a866022cf63b4b7b3';   /* re-based after its diff: the import of SpixiNext.targets, read only with its property */   // white space folded; a change of any other line of the project needs a new value here
 const PLIST = '<?xml version="1.0" encoding="UTF-8"?> <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"> <plist version="1.0"> <dict> <key>keychain-access-groups</key> <array> <string>$(AppIdentifierPrefix)com.ixilabs.spixi</string> </array> </dict> </plist>';
 export const GROUP = /\t<PropertyGroup Condition="\$\(TargetFramework\.Contains\('-maccatalyst'\)\) and '\$\(SpixiMacSign\)' == 'dev'">[\s\S]*?<\/PropertyGroup>\n/;
 export const TARGET = /\t<Target Name="SpixiMacSignGate"[\s\S]*?<\/Target>\n/;

@@ -1,0 +1,61 @@
+<Project>
+	<!-- Spixi Next: a second app beside Spixi on the same phone or PC, for Android and Windows, made with
+	         -c Release -p:SpixiStoreRelease=true -p:SpixiNext=true
+	     (scripts/device/spixi-next.ps1 does it). Spixi.csproj imports this file at its end, and only when SpixiNext has a value or the word
+	     SPIXI_NEXT came in by hand: a build of Spixi reads nothing of it. The differences in C# stand in Meta/AppEdition.cs.
+	     Packet: docs/be-review-pack/P188-spixi-next.md. Checks: scripts/pins-next1. -->
+	<PropertyGroup Condition="'$(SpixiNext)' == 'true'">
+		<ApplicationId>com.ixilabs.spixi.next</ApplicationId>
+		<ApplicationTitle>Spixi Next</ApplicationTitle>
+		<!-- The name that Windows shows for Spixi.exe (Task Manager, the firewall, a pinned icon). The file keeps its name. -->
+		<AssemblyTitle>Spixi Next</AssemblyTitle>
+		<DefineConstants>$(DefineConstants);SPIXI_NEXT</DefineConstants>
+		<!-- The version code on Android, a count of its own: each build that goes out needs a higher one (-p:SpixiNextBuild=N). -->
+		<SpixiNextBuild Condition="'$(SpixiNextBuild)' == ''">1</SpixiNextBuild>
+		<ApplicationVersion>$(SpixiNextBuild)</ApplicationVersion>
+		<!-- Output folders of its own. The MAUI build makes the Windows manifest again only when a source file is newer, so in a shared obj folder a build
+		     of one app could take the app id of the other, and with it the settings and the password store. -->
+		<OutputPath>bin\Next\$(Configuration)\</OutputPath>
+		<IntermediateOutputPath>obj\Next\$(Configuration)\</IntermediateOutputPath>
+		<!-- THE ICON: orange, night or sign = a folder in Resources\AppIcon\next. Another pick is a change of this one word. -->
+		<SpixiNextIcon>orange</SpixiNextIcon>
+		<SpixiNextIconDir>Resources\AppIcon\next\$(SpixiNextIcon)\</SpixiNextIconDir>
+		<ApplicationIcon Condition="$(TargetFramework.Contains('-windows'))">$(SpixiNextIconDir)appicon_windows.ico</ApplicationIcon>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(SpixiNext)' == 'true'">
+		<MauiIcon Remove="@(MauiIcon)" />
+		<MauiIcon Condition="$(TargetFramework.Contains('-android'))" Include="$(SpixiNextIconDir)appicon.svg" ForegroundFile="$(SpixiNextIconDir)appiconfg.svg" />
+		<MauiIcon Condition="$(TargetFramework.Contains('-windows'))" Include="$(SpixiNextIconDir)appicon_windows.svg" />
+	</ItemGroup>
+
+	<!-- The gate. It runs before the strip and refuses each build that is not exactly Spixi Next for a store. The last three tests read the result: a value
+	     that comes too late (a .user file) or wins over the lines above (-p:ApplicationId=) would give a package with the id or the code of Spixi. -->
+	<Target Name="SpixiNextGate" BeforeTargets="SpixiStoreReleaseGate;SpixiStripReleaseHtml;PrepareForBuild">
+		<Error Condition="'$(SpixiNext)' != '' and '$(SpixiNext)' != 'true' and '$(SpixiNext)' != 'false'" Text="Spixi Next gate: SpixiNext='$(SpixiNext)' is not true or false. Set it to true, or remove the property for a build of Spixi." />
+		<Error Condition="'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))' != ''" Text="Spixi Next gate: SpixiNext stands in the environment, where each build of Spixi would take it. Remove the variable and give -p:SpixiNext=true on the build line." />
+		<Error Condition="'$(SpixiNext)' != 'true' and $(DefineConstants.Contains('SPIXI_NEXT'))" Text="Spixi Next gate: SPIXI_NEXT is in DefineConstants without SpixiNext=true. Remove the word; only -p:SpixiNext=true sets it." />
+		<Error Condition="'$(SpixiNext)' == 'true' and !$(TargetFramework.Contains('-android')) and !$(TargetFramework.Contains('-windows'))" Text="Spixi Next gate: there is no Spixi Next for '$(TargetFramework)', only for Android and Windows. Give -f net10.0-android or -f net10.0-windows10.0.19041.0." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(Configuration)' != 'Release'" Text="Spixi Next gate: Spixi Next needs Configuration=Release, this build is $(Configuration). Build it with -c Release." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(SpixiStoreRelease)' != 'true'" Text="Spixi Next gate: Spixi Next needs SpixiStoreRelease=true (it is '$(SpixiStoreRelease)'). Give -p:SpixiStoreRelease=true." />
+		<Error Condition="'$(SpixiNext)' == 'true' and ('$(SpixiDevCoexist)' == 'true' or $(DefineConstants.Contains('SPIXI_DEV_COEXIST')))" Text="Spixi Next gate: a developer addition is in the build (SpixiDevCoexist='$(SpixiDevCoexist)', or the word SPIXI_DEV_COEXIST). Remove it." />
+		<Error Condition="'$(SpixiNext)' == 'true' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(SpixiNextBuild)', '^[1-9][0-9]{0,8}$'))" Text="Spixi Next gate: SpixiNextBuild='$(SpixiNextBuild)' is not a whole number from 1 to 999999999." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(ApplicationId)' != 'com.ixilabs.spixi.next'" Text="Spixi Next gate: the app id is '$(ApplicationId)', not com.ixilabs.spixi.next. Another property of this build changed it, or SpixiNext came too late: give it on the build line." />
+		<Error Condition="'$(SpixiNext)' == 'true' and !$(DefineConstants.Contains('SPIXI_NEXT'))" Text="Spixi Next gate: the word SPIXI_NEXT is not in DefineConstants. Another property of this build changed it: remove -p:DefineConstants." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(ApplicationVersion)' != '$(SpixiNextBuild)'" Text="Spixi Next gate: the version code is '$(ApplicationVersion)', not SpixiNextBuild ($(SpixiNextBuild)). Remove -p:ApplicationVersion." />
+		<Message Condition="'$(SpixiNext)' == 'true'" Importance="high" Text="Spixi Next gate: passed - $(ApplicationId), build $(SpixiNextBuild), $(TargetFramework)." />
+	</Target>
+
+	<!-- Windows with no package: MAUI names the folder of Preferences and SecureStorage (%LOCALAPPDATA%\publisher\app id) from the package manifest, and
+	     it puts ApplicationId there only when the manifest has no name. Platforms\Windows\Package.appxmanifest has one. So Spixi Next takes a manifest
+	     of its own; without it both apps would use one settings file and one password store. -->
+	<Target Name="SpixiNextWindowsManifest" BeforeTargets="MauiGeneratePackageAppxManifest" Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-windows'))">
+		<ItemGroup>
+			<AppxManifest Remove="@(AppxManifest)" />
+			<_MauiAppxManifest Remove="@(_MauiAppxManifest)" />
+			<_MauiAppxManifest Include="Platforms\Windows\SpixiNext.package.xml" />
+		</ItemGroup>
+	</Target>
+	<Target Name="SpixiNextWindowsIdentity" AfterTargets="_MauiGetAssemblyAttributesFromAppxManifest" Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-windows'))">
+		<Error Condition="'@(_MauiAppxManifestIdentity)' != 'com.ixilabs.spixi.next'" Text="Spixi Next: the settings folder would be the one of '@(_MauiAppxManifestIdentity)'. The manifest of Spixi Next did not reach the build." />
+	</Target>
+</Project>

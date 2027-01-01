@@ -1,7 +1,7 @@
 /* The runner of the deliberate breaks of the three Mac repairs (#802): pins-macshare/breaks.mjs, pins-macsign/breaks.mjs, pins-macscan/breaks.mjs.
  * ONE temp copy of the tree (`node_modules` and `../Ixian-Core` linked); the tree itself is never written. A CONTROL runs first (0 red). Then, per break: ONE
  * replacement in ONE file (`find` must stand exactly once; `add` = a new file instead), the run of the pin module (kind pins), of the C#
- * harness (kind csh) or of pins-macsign/eval.mjs (kind eval), and the file is put back. PASS = the red rows AND their failing keys (the red
+ * harness (kind csh) or of the eval.mjs beside the pin module (kind eval), and the file is put back. PASS = the red rows AND their failing keys (the red
  * tests; the missed cases) are exactly `red`. Exit 1 unless the control and every selected break are as planned. `--dry`: only the finds.
  * LIMIT: the break set is the one written in the caller; a regression nobody wrote there is not covered. */
 import { spawnSync } from 'node:child_process';
@@ -46,7 +46,7 @@ export function runBreaks(mod, label, breaks) {
       return [...out.matchAll(/^ {2}✗ (?:\w+\.)?(\w+)/gm)].map((m) => m[1]);
     },
     eval: () => {
-      const out = run(['scripts/pins-macsign/eval.mjs']);
+      const out = run(['scripts/' + mod.split('/')[0] + '/eval.mjs']);
       if (!/^EVAL: /m.test(out)) throw new Error('the evaluation did not run: ' + out.slice(-500));
       return [...out.matchAll(/^✗ (.*?) → /gm)].map((m) => m[1]);
     },

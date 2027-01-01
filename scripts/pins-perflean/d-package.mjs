@@ -1147,7 +1147,8 @@ export default async function (h) {
   /* Import / UsingTask: none between the lean property group and the end of the lean target; in the whole file only the known Import */
   const leanFrom = cs.search(/<PropertyGroup\s*>\s*<SpixiLeanCss\b/), leanTo = leanT ? leanT.end : -1;
   const imports = [...cs.matchAll(/<Import\b[^>]*>/g)].map((m) => m[0]);
-  const IMPORTS = ['<Import Project="..\\..\\Ixian-Core\\IXICore.projitems" Label="Shared" />'];
+  const IMPORTS = ['<Import Project="..\\..\\Ixian-Core\\IXICore.projitems" Label="Shared" />',
+    '<Import Project="SpixiNext.targets" Condition="\'$(SpixiNext)\' != \'\' or $(DefineConstants.Contains(\'SPIXI_NEXT\'))" />'];   // read only for Spixi Next (pins-next1)
   /* MSBuild files of the tree (a file walk from root, without node_modules / obj / bin / .git) and of every folder above Spixi/ that set a lean
    * property: MSBuild imports Directory.Build.props / .targets and reads Directory.Build.rsp by itself, a *.user file sits beside the project */
   const MSB = /^(Directory\.(Build|Packages|Solution)\.(props|targets|rsp)|.*\.(props|targets|rsp|user))$/i;
@@ -1159,7 +1160,9 @@ export default async function (h) {
       if (d.isDirectory()) { if (!['node_modules', 'obj', 'bin', '.git'].includes(d.name)) walkTree(join(dir, d.name), rel + d.name + '/'); continue; }
       if (!d.isFile() || !MSB.test(d.name)) continue;
       const txt = readFileSync(join(dir, d.name), 'utf8');
-      if (SETS.test(txt) || /^Directory\.Build\.rsp$/i.test(d.name)) found.push(rel + d.name);
+      /* Spixi Next has its own app id; it sets no other watched property, and a store build refuses each lean switch */
+      const sets = rel + d.name === 'Spixi/SpixiNext.targets' ? /<(SpixiLean\w*|SpixiStoreRelease|SpixiDevCoexist|DesignTimeBuild)\b/ : SETS;
+      if (sets.test(txt) || /^Directory\.Build\.rsp$/i.test(d.name)) found.push(rel + d.name);
     }
   };
   walkTree(root, '');

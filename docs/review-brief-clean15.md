@@ -30,7 +30,7 @@ After `npm ci`: `node scripts/quality/html-equal.mjs --base <commit>~1 --head <c
 The whole branch: `--base 7931538f --head HEAD` → `RESULT EQUAL`. Comment lines 11,338 → 5,100. `scripts/pixel-gate.mjs` with the built pages of both trees: 50 shots, all 18 pages, 0 pixels different, no error of a page.
 
 ## 3 · Checks that read comment words
-15 rows of `smoke-test.mjs` and the pins `pins-fixb4/b-defaults` (e1), `pins-lockb/a-shell` (a9), `pins-s5/history`, the breaks `pins-mediagate2/breaks-a` (t23) and `pins-ag3/breaks-b`. The rule of each is the same; it reads the code beside the comment, or the new words of the same fact. The three breaks were run again: each is red for exactly its reason.
+15 rows of `smoke-test.mjs` and the pins `pins-fixb4/b-defaults` (e1), `pins-lockb/a-shell` (a9), `pins-s5/history`, the breaks `pins-mediagate2/breaks-a` (t23) and `pins-ag3/breaks-b`. The rule of each is the same; it reads the code beside the comment, or the new words of the same fact. The three breaks were run again: each is red for exactly its reason. `pins-on1/ring-geometry.json` is captured again in Chromium: each measured value is equal, only the mark of `launch.html` changed.
 
 ## 4 · The question for a reader
 **Which comment says something that the code does not do, and which warning was lost?** Verdict: round 1 6 MAJOR, 31 MINOR, 17 NIT; round 2, over the mend, 0 MAJOR, 0 MINOR, 4 NIT; all mended in words.

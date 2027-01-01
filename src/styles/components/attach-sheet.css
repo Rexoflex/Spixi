@@ -70,7 +70,6 @@
    has been seen (rememberKbSlot in chat.html), and is 268px until then; attach-sheet.js publishes the height of
    the tiles. On a phone with a navigation bar 268px is too low for two rows, hence max(). */
 .c-attach-tray[data-open] { height: max(var(--kb-slot-h, 268px), var(--tray-content-h, 0px)); } /* sanctioned: the keyboard-slot class */
-.c-attach-tray[data-instant] { transition: none; } /* changes places with the keyboard, without motion */
 .c-attach-tray .c-attach {
   gap: var(--spacing-12) var(--spacing-8);
   padding: var(--spacing-8) 0 calc(var(--spacing-16) + var(--safe-bottom, 0px));   /* 16 and not the 24 of a sheet: the height of the tray is fixed, so a larger foot would take room from the grid */
@@ -79,6 +78,3 @@
 /* While the tray is open it owns the inset of the home bar, because the composer is not the lowest part. The
    tray writes the attribute; :has() would fail silently on an older WebView. */
 .c-composer[data-tray-open] { padding-block-end: var(--spacing-8); }
-@media (prefers-reduced-motion: reduce) {
-  .c-attach-tray { transition: none; }
-}

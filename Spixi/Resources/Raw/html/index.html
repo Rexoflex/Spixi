@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). The body-tail theme block is now redundant but harmless. -->
+     light<->dark flip). -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
      :root[data-desktop]); set BEFORE first paint, constant across window resize
@@ -231,7 +231,7 @@
 </style>
 <style data-src="../styles/components/topbar.css">
 /* c-topbar: the top bar. Variants: root (mark or title at the start), view (back and title), chat. Its colours
-   are the region tokens; a page with .screen--hero sets them again. */
+   are the region tokens; a screen with another ground sets them again in its own scope. */
 
 .c-topbar {
   display: flex;
@@ -277,7 +277,6 @@
 /* Only the logotype has a colour of its own, --text-logotype; topbar.js sets the mark data-logotype. A plain
    root title inherits --text-topbar, which follows the page. Do not set a fixed text colour here. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-logotype] { color: var(--text-logotype); }
-.screen--hero .c-topbar[data-variant="root"] .c-topbar__title { color: var(--text-topbar); }
 
 .c-topbar__logo { display: block; flex: none; } /* inline SVG, currentColor from title */
 
@@ -452,12 +451,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* the root-variant bar pads to spacing-16; pull the pill back to the optical edge so
    it lines up with the 44px glyph buttons every other root bar uses */
 .c-topbar[data-variant="root"] .c-topbar__actions { margin-inline-end: calc(-1 * var(--spacing-4)); }
-/* hero bars: the tonal wash is near-white on the gradient — fall back to on-hero ink */
-.screen--hero .c-topbar .c-button.c-topbar__action--text {
-  background: var(--surface-wash-on-hero);
-  color: var(--text-topbar);
-}
-
 /* The ink goes only through the private variables of the button: a plain `color` here comes later than
    button.css and would freeze the hover colour. At rest the ink of the bar, then the action ink. */
 .c-topbar .c-button[data-type="text"] {
@@ -465,17 +458,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   --_ink-hover: var(--icon-action-hover);
   --_ink-pressed: var(--icon-action-pressed);
 }
-/* On a hero the ink and the washes are fixed: the action blue would clash with the gradient, and the usual
-   washes are nearly white there. */
-.screen--hero .c-topbar .c-button[data-type="text"] {
-  --_ink-hover: var(--icon-topbar);
-  --_ink-pressed: var(--icon-topbar);
-}
-@media (hover: hover) and (pointer: fine) {
-  .screen--hero .c-topbar .c-button[data-type="text"]:hover { background: var(--surface-wash-on-hero); }
-}
-.screen--hero .c-topbar .c-button[data-type="text"]:active { background: var(--surface-wash-on-hero-pressed); }
-
 /* While the connecting line runs it is the lower border; the hairline of the bar would look like a second line.
    This rule must stand after the variants above, which set the border with the same weight, and it needs the
    dark twin, because the dark rules above weigh more. */
@@ -1008,6 +990,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-block-end: 2px;         /* the cut stands 2 px lower, for the marks under Arabic, Thai and Khmer letters; */
+  margin-block-end: -2px;         /* the row keeps its height */
 }
 .c-chatlist-item[data-unread] .c-chatlist-item__name { font-weight: var(--row-name-weight-unread); }
 
@@ -1020,7 +1004,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   align-items: flex-end;
   justify-content: flex-start;
   gap: 0;
-  min-height: calc(var(--row-name-line-height) + var(--line-height-body-sm));
+  min-height: calc(var(--row-name-line-height) + var(--row-text-line-height));
   flex: none;
 }
 .c-chatlist-item__meta {
@@ -1039,7 +1023,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* The time of an unread chat has the colour of its badge (6.7:1 in light, 9.3:1 in dark). A muted row keeps it
    grey, as its badge is grey. */
 .c-chatlist-item[data-unread]:not([data-muted]) .c-chatlist-item__time { color: var(--text-accent); }
-.c-chatlist-item__indicators { display: flex; align-items: center; height: var(--line-height-body-sm); gap: var(--spacing-4); }
+.c-chatlist-item__indicators { display: flex; align-items: center; height: var(--row-text-line-height); gap: var(--spacing-4); }
 /* The ticks and the badges are 2px larger in the chats list than elsewhere: createStatusIcon and
    createIndicator are shared with bubbles and other lists, which keep their size. These rules beat the width
    and height attributes of the svg. */
@@ -1107,8 +1091,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   gap: var(--spacing-4);
   min-width: 0;
   /* smaller than the name of the row, on phones and on desktop */
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
+  font-size: var(--row-text-size);
+  line-height: var(--row-text-line-height);
   letter-spacing: var(--tracking-body-sm);
   color: var(--text-neutral-02);
 }
@@ -1117,6 +1101,8 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-block-end: 2px;         /* as the name of the row */
+  margin-block-end: -2px;
 }
 .c-chatlist-item[data-unread] .c-excerpt__text { font-weight: var(--font-weight-semibold); }
 /* The spoken "Reply:" before an excerpt: for screen readers only. */
@@ -1305,10 +1291,10 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   overflow: hidden;
   overflow-wrap: anywhere;
   white-space: normal;
-  min-height: calc(2 * var(--line-height-body-sm));
+  min-height: calc(2 * var(--row-text-line-height));
 }
 :root[data-preview-lines="2"] .c-chatlist-item__right {
-  min-height: calc(var(--row-name-line-height) + 2 * var(--line-height-body-sm));
+  min-height: calc(var(--row-name-line-height) + 2 * var(--row-text-line-height));
 }
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender,
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__sender-name,
@@ -1346,7 +1332,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* the glyph and the typing dots sit on the text's line with the gap the flex row had (spacing-4) */
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt > svg {
   display: inline-block;
-  vertical-align: -3px;             /* sanctioned: 16 px glyph on the body-sm baseline */
+  vertical-align: -3px;             /* sanctioned: 16 px glyph on the baseline of the message line */
   margin-inline-end: var(--spacing-4);
 }
 :root[data-preview-lines="2"] .c-chatlist-item .c-excerpt__typing {
@@ -1675,8 +1661,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/badge.css">
-/* c-badge (docs/tx-row-spec.md). tonal: the pale ground of the type with its ink; solid: the colour of the type
-   with the inverse ink. */
+/* c-badge (docs/tx-row-spec.md): the pale ground of the type with its ink. */
 
 .c-badge {
   display: inline-flex;
@@ -1696,12 +1681,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-badge[data-weight="tonal"][data-type="info"]    { background: var(--surface-info-inverse);    color: var(--text-info); }
 .c-badge[data-weight="tonal"][data-type="success"] { background: var(--surface-success-inverse); color: var(--text-success); }
 .c-badge[data-weight="tonal"][data-type="accent"]  { background: var(--surface-accent-inverse);  color: var(--text-accent); }
-
-.c-badge[data-weight="solid"][data-type="warning"] { background: var(--surface-warning); color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="error"]   { background: var(--surface-error);   color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="info"]    { background: var(--surface-info);    color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="success"] { background: var(--surface-success); color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="accent"]  { background: var(--surface-accent);  color: var(--text-neutral-inverse-01); }
 
 </style>
 <style data-src="../styles/components/overlay.css">
@@ -2044,7 +2023,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* With no nick the title IS the wallet address: the size and the weight of the excerpt, so that it is never louder than the
+/* With no nick the title IS the wallet address: the size and the weight of the second line, so that it is never louder than the
    real names below it. Marker is set in contact-request.js. */
 .c-contact-request__name[data-address] {
   font-size: var(--font-size-body-sm);
@@ -2052,7 +2031,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   letter-spacing: var(--tracking-body-sm);
   font-weight: var(--font-weight-regular, 400);
 }
-.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); } /* the size of the second line in the chat list */
+.c-contact-request__sub { font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-contact-request__time { flex: none; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); }
 .c-contact-request__actions { display: flex; gap: var(--spacing-8); margin-block-start: var(--spacing-8); }
 
@@ -3009,32 +2988,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 .c-scanprog__chev { flex: none; display: inline-flex; color: var(--icon-neutral-02); }
 
-/* ————— The card with the state in the sheet: one glyph, one line and a short one. The sheet itself is in
-   wallet-shell.css. ————— */
-.c-misstx__status {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-12);
-  padding: var(--spacing-12) var(--spacing-16);
-  border-radius: var(--radius-12);
-  background: var(--surface-sheet-card);   /* a card on a sheet lifts one step */
-}
-.c-misstx__check { flex: none; display: inline-flex; width: 28px; justify-content: center; color: var(--icon-success); }
-.c-misstx__statuscol { flex: 1 1 auto; min-width: 0; }
-.c-misstx__statushead {
-  margin: 0;
-  color: var(--text-neutral-01);
-  font-size: var(--font-size-label-lg);
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-}
-.c-misstx__statussub {
-  margin: 0;
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-}
-
 </style><!-- #440/#443: blockchain-scan progress -->
 <!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
 
@@ -3483,7 +3436,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 </style><!-- ★ V1A-M (M2): the new-word tips on the Chats screen (word-tip.js) -->
 <style data-src="../styles/components/illo.css">
 /* The motion of the inline drawings (illustrations.js). Each drawing comes in once and then holds its last
-   frame; under reduced motion it stands still. The colours are tokens (--il-*, --rn-*); a drawing sets its own
+   frame; under reduced motion it stands still. The colours are tokens (--il-*); a drawing sets its own
    delays as inline custom properties (--o the delay, --i the place in a row). */
 
 .il { display: block; overflow: visible; }
@@ -3495,13 +3448,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .il-in { animation: ilIn .8s cubic-bezier(.2,.8,.3,1) var(--o,0s) both; }
 .il-drop { animation: ilDrop .9s cubic-bezier(.35,1.25,.55,1) var(--o,0s) both; }
 .il-fly { animation: ilFly 1.1s cubic-bezier(.3,.9,.35,1) var(--o,0s) both; }
-.il-grow { animation: ilGrow .7s cubic-bezier(.3,.8,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
 .il-draw { stroke-dasharray: var(--len) var(--len); animation: ilDraw 1s cubic-bezier(.4,0,.2,1) var(--o,0s) both; }
 .il-tw { animation: ilTw 1.6s ease-in-out calc(var(--o,1s) + var(--i) * .25s) both; transform-box: fill-box; transform-origin: center; }
-.il-dot { animation: ilDot 1.1s ease-in-out calc(var(--i) * .16s + 1.2s) 3 both; }
-.il-scan { animation: ilScan 2.2s ease-in-out var(--o,1s) both; }
-.il-glowin { animation: ilGlowIn 1.6s ease-out var(--o,0s) both; }
-.il-float { animation: ilFloat 4.6s cubic-bezier(.45,0,.55,1) calc(var(--d,0s) * -.25) both; }
 .il-rise { animation: ilRise .8s cubic-bezier(.3,1.2,.5,1) calc(var(--o,0s) + .15s) both; }
 @keyframes ilRing { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
 @keyframes ilFade { from { opacity: 0; } }
@@ -3509,31 +3457,12 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 @keyframes ilIn { from { opacity: 0; transform: translate(var(--fx,0),var(--fy,8px)); } to { opacity: 1; transform: none; } }
 @keyframes ilDrop { 0% { opacity: 0; transform: translateY(var(--dy,-34px)); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes ilFly { 0% { opacity: 0; transform: translate(var(--fx),var(--fy)) scale(.5); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes ilGrow { from { opacity: 0; transform: scaleX(.1); } to { opacity: 1; transform: none; } }
 @keyframes ilDraw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @keyframes ilTw { 0% { opacity: 0; transform: scale(.3); } 55% { opacity: 1; transform: scale(1.2); } 100% { opacity: .9; transform: none; } }
-@keyframes ilDot { 0%, 100% { opacity: .45; } 40% { opacity: 1; } }
-@keyframes ilScan { 0% { opacity: 0; transform: translateY(calc(var(--sy) * -1)); } 15% { opacity: 1; } 55% { transform: translateY(var(--sy)); } 100% { opacity: .8; transform: none; } }
-@keyframes ilGlowIn { 0% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: .85; } }
-@keyframes ilFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
 @keyframes ilRise { from { opacity: 0; transform: translateY(22px) scale(.92); } to { opacity: 1; transform: none; } }
 
-/* the rating art (version D "Phone", rn-once): bubbles pop in, a heart lands, hearts rise
-   beside the phone — ONCE (the design file looped the idle motions twice; "plays once and
-   holds" wins), then the frame holds. */
+/* The rating art. */
 .rn-illo { display: block; width: 100%; height: auto; margin-inline: auto; overflow: visible; }
-.rn-once .rn-pop { animation: rnPopIn .5s cubic-bezier(.3,.7,.4,1) calc(var(--o) + .3s) both; transform-box: fill-box; transform-origin: left bottom; }
-.rn-once .rn-rise { animation: rnRise 5.2s cubic-bezier(.3,0,.5,1) var(--o) both; }
-.rn-once .rn-float { animation: rnFloat 5.2s cubic-bezier(.45,0,.55,1) var(--d) both; }
-.rn-once .rn-beat { animation: rnBeat 2.8s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: 50% 60%; }
-.rn-once .rn-spin { animation: rnSpin 7s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: center; }
-.rn-once .rn-tw { animation: rnTw 3.2s ease-in-out calc(var(--i) * .8s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes rnPopIn { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes rnRise { 0% { opacity: 0; transform: translate(0,0) scale(.7); } 15% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x),-84px) scale(1); } }
-@keyframes rnFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
-@keyframes rnBeat { 0%, 20%, 42%, 100% { transform: none; } 10% { transform: scale(1.07); } 30% { transform: scale(1.05); } }
-@keyframes rnSpin { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg) scale(1.04); } }
-@keyframes rnTw { 0%, 100% { opacity: .2; transform: scale(.55); } 50% { opacity: .9; transform: none; } }
 
 /* A drawing that has played its entrance (data-held, illustrations.js) shows its end when it starts again: the
    delay lies 60 seconds in the past. Not `animation: none`, which would show the first state. */
@@ -3541,11 +3470,10 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 @media (prefers-reduced-motion: reduce) {
   .il *, .rn-illo * { animation: none !important; }
-  .rn-rise, .rn-pop { opacity: .9; }
 }
 
-/* ═══ The motion of the scenes in What's new (wn-), About (ab-), the calm chest (ch-), the Moment sheets (mo-)
-   and the Contributors heart (ct-). Ported from docs/renders/whats-new. ═══ */
+/* ═══ The motion of the scenes in What's new (wn-), About (ab-), the Moment sheets (mo-) and the Contributors
+   heart (ct-). Ported from docs/renders/whats-new. ═══ */
 
 /* ---------- roots ---------- */
 /* a layer fills its panel (bg under fg, both absolute); the slice roots clip, the What's new foreground may overhang */
@@ -3561,56 +3489,26 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .il-wn-knob { animation: ilWnKnob .45s cubic-bezier(.3, 1.3, .5, 1) var(--o, 0s) both; }
 .il-wn-dim { animation: ilWnDim .6s ease var(--o, 0s) both; }
 .il-wn-tap { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ilWnTap .8s ease-out var(--o, 0s) both; }
-.il-ch-in { animation: ilChIn .7s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-ch-lid { transform-box: fill-box; transform-origin: 50% 100%; animation: ilChLid 1s cubic-bezier(.25, .8, .25, 1) .35s both; }
-.il-ch-rise { animation: ilChRise .9s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-mo-in { animation: ilMoIn .7s cubic-bezier(.2, .75, .2, 1) calc(var(--o, 0s) + .25s) both; }
-.il-mo-ring { stroke-dashoffset: 100; animation: ilMoRing 1.6s cubic-bezier(.4, 0, .2, 1) .9s both; }
 @keyframes ilWnPulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
 @keyframes ilWnNudge { 0% { transform: translateX(-10px); opacity: 0; } 22% { opacity: 1; transform: none; } 55% { transform: translateX(20px); } 100% { transform: none; } }
 @keyframes ilWnOff { to { opacity: 0; } }
 @keyframes ilWnKnob { to { transform: translateX(-24px); } }
 @keyframes ilWnDim { to { opacity: .6; } }
 @keyframes ilWnTap { 0% { transform: scale(.4); opacity: 0; } 30% { opacity: .6; } 100% { transform: scale(1.8); opacity: 0; } }
-@keyframes ilChIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes ilChLid { from { transform: scaleY(.3); } to { transform: none; } }
-@keyframes ilChRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes ilMoIn { from { opacity: 0; transform: translateY(14px) scale(.94); } }
-@keyframes ilMoRing { to { stroke-dashoffset: 0; } }
 
 /* the end frame once held (illo.css's `.il[data-held] *` already does this; listed so the s17 set states it itself) */
 .il[data-held] .il-wn-pulse, .il[data-held] .il-wn-nudge, .il[data-held] .il-wn-off, .il[data-held] .il-wn-knob,
-.il[data-held] .il-wn-dim, .il[data-held] .il-wn-tap, .il[data-held] .il-ch-in, .il[data-held] .il-ch-lid,
-.il[data-held] .il-ch-rise, .il[data-held] .il-mo-in, .il[data-held] .il-mo-ring { animation-delay: -60s !important; }
+.il[data-held] .il-wn-dim, .il[data-held] .il-wn-tap { animation-delay: -60s !important; }
 
 /* ---------- LOOPS (.wn-loop; ≤ 0.5 Hz; transform / opacity only; delay in --ld) ---------- */
 .wn-drift { --ld: 0s; animation: wnDrift var(--d, 16s) ease-in-out var(--ld) infinite alternate; }
-.wn-tw { --ld: calc(var(--i, 0) * -.7s); animation: wnTw 3.6s ease-in-out var(--ld) infinite alternate; }
-.wn-rise { --ld: 0s; animation: wnRise var(--d, 12s) ease-in-out var(--ld) infinite alternate; }
-.wn-bar { --ld: calc(var(--i, 0) * -.17s); transform-box: fill-box; transform-origin: center; animation: wnBar 2.6s ease-in-out var(--ld) infinite alternate; }
-.wn-pan { --ld: 0s; animation: wnPan 28s ease-in-out var(--ld) infinite alternate; }
-.wn-ripple { --ld: var(--o, 0s); transform-box: fill-box; transform-origin: center; animation: wnRipple 6s ease-out var(--ld) infinite; }
-.wn-orbit { --ld: 0s; transform-box: view-box; transform-origin: 200px 120px; animation: wnOrbit 90s linear var(--ld) infinite; }
-.wn-orbit--rev { animation-duration: 70s; animation-direction: reverse; }
 .wn-bob { --ld: var(--bd, 1.6s); animation: wnBob var(--d, 5s) ease-in-out var(--ld) infinite alternate; }
-.ch-float { --ld: 2.2s; animation: chFloat var(--d, 7s) ease-in-out var(--ld) infinite alternate; }
-.mo-float { --ld: 1.2s; animation: moFloat var(--d, 14s) ease-in-out var(--ld) infinite alternate; }
-.mo-tw { --ld: calc(var(--i, 0) * -.7s); animation: moTw 3.2s ease-in-out var(--ld) infinite alternate; }
 .ct-tw { --ld: calc(var(--i, 0) * -.6s); animation: ctTw 3.4s ease-in-out var(--ld) infinite alternate; }
 @keyframes wnDrift { to { transform: translate(var(--dx), var(--dy)); } }
-@keyframes wnTw { from { opacity: .12; } to { opacity: .9; } }
-@keyframes wnRise { to { transform: translateY(-34px); } }
-@keyframes wnBar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
-@keyframes wnPan { to { transform: translate(-64px, -40px); } }
-@keyframes wnRipple { from { transform: scale(.6); opacity: .55; } to { transform: scale(5); opacity: 0; } }
-@keyframes wnOrbit { to { transform: rotate(360deg); } }
 @keyframes wnBob { to { transform: translateY(-5px); } }
-@keyframes chFloat { to { transform: translateY(-3px); } }
 /* The Contributors heart moves twice as far as the shared .wn-bob, at the same speed. */
 .il.ct-l .wn-bob { animation-name: ctBob; }
 @keyframes ctBob { to { transform: translateY(-10px); } }
-@keyframes moFloat { to { transform: translateY(var(--dy, 4px)); } }
-@keyframes moTw { from { opacity: .25; } to { opacity: 1; } }
 @keyframes ctTw { from { opacity: .2; } to { opacity: .95; } }
 
 /* a held drawing: loops keep their own delay (no jump); paused on demand */
@@ -3623,24 +3521,12 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   .il .il-wn-off { opacity: 0; }
   .il .il-wn-knob { transform: translateX(-24px); }
   .il .il-wn-dim { opacity: .6; }
-  .il .il-mo-ring { stroke-dashoffset: 0; }
   /* il-wn-pulse · il-wn-tap: their base opacity 0 is the end frame */
 }
 
 /* ART PACK: begin */
 /* The drawings with an entrance of their own. Each plays once, and its last frame is the drawing without
    motion. */
-/* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
-.il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }
-/* the coin: one hop along its dotted arc, a turn and a grow, then still (end frame = transform:none) */
-.il-wallet-coin { animation: ilWalletCoin 1.1s cubic-bezier(.4,.1,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilWalletCoin { 0% { opacity: 0; transform: translate(-105.73px,30.38px) rotate(-120deg) scale(0.5); } 40% { transform: translate(-64.69px,-16.92px) rotate(-50deg) scale(0.78); } 70% { transform: translate(-26.89px,-20.63px) rotate(-12deg) scale(0.96); } 18% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-/* backup: the shackle drops into the body (a short click); restore: it lifts straight out (one leg out) */
-.il-backup-shut { animation: ilBackupShut .42s cubic-bezier(.5,0,.6,1.6) var(--o,0s) both; }
-@keyframes ilBackupShut { from { transform: translateY(-6px); } to { transform: none; } }
-.il-restore-open { animation: ilRestoreOpen .6s cubic-bezier(.3,1.5,.5,1) var(--o,0s) both; }
-@keyframes ilRestoreOpen { from { transform: translateY(9px); } to { transform: none; } }
 /* the Explore banner: the tiles open one after the other */
 .il-explore-fan { animation: ilExFan .6s cubic-bezier(.2, .8, .3, 1) var(--d, 0s) both; }
 @keyframes ilExFan { from { transform: rotate(var(--r)); } to { transform: none; } }
@@ -4219,14 +4105,14 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
    the footer's Create (measured on the built shell at 1200 px) — reserve it on both edges: one axis for both */
 @media (hover: hover) and (pointer: fine) { .c-contacts-group__body { scrollbar-gutter: stable both-edges; } }
 
-/* The head is the identity card of the address sheet: a band, with the photo cut into it. */
+/* The head is an identity card: a band, with the photo cut into it. */
 .c-contacts-group .c-contacts-group__hero {
   position: relative;
   align-items: center;
   gap: var(--spacing-12);
   padding: 0 var(--spacing-16) var(--spacing-16);
   border-radius: var(--radius-24);
-  box-shadow: var(--elevation-1);   /* the address card's */
+  box-shadow: var(--elevation-1);
   overflow: hidden;
   text-align: center;
 }
@@ -4234,7 +4120,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   display: block;
   align-self: stretch;
   margin-inline: calc(-1 * var(--spacing-16));
-  height: 62px;   /* .c-addr-sheet__card[data-who] */
+  height: 62px;   /* room for the upper part of the photo */
   background: var(--identity-band);
 }
 .c-contacts-group__avatar {
@@ -4954,8 +4840,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 </style>
 <style data-src="../styles/components/wallet-shell.css">
-/* The wallet page: filters, the list of transactions, the sheet of a transaction and the sheet "Missing a
-   transaction?". */
+/* The wallet page: filters, the list of transactions, the details of a payment and "Missing a payment?". */
 
 /* The sticky tools: search and filters. */
 .c-wallet-tools {
@@ -5116,228 +5001,152 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 .c-wallet-misstx-link::after { content: ''; position: absolute; inset: -8px 0; }   /* 28 + 2×8 = 44 */
 @media (hover: hover) and (pointer: fine) { .c-wallet-misstx-link:hover { text-decoration: underline; } }
 
-/* —— tx detail sheet —— */
-/* Laid out like a receipt: the person, the amount and the state on one centred axis; the details below are
-   aligned to the start, because they are read as a column. */
-.c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-12); }
-.c-txsheet__head {
-  display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8);
-  text-align: center;
-  padding-block-start: var(--spacing-4);
-}
-/* direction circle mirrors c-txlist-item's (48, same state inks) so list → sheet reads
-   as the same object */
-.c-txsheet__dir {
-  width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
+/* —— the details of a payment —— the sheet around them is soft-sheet.css; the page of a payment (wallet_sent.html) shows
+   the same .c-txsheet as its card. The head stands on one centred axis; the card below it is read as two columns. */
+.c-txsheet { display: flex; flex-direction: column; gap: var(--spacing-24); }
+.c-txsheet__head { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+.c-txsheet__face { position: relative; }
+/* the small arrow on the photo: sent or received */
+.c-txsheet__way {
+  position: absolute;
+  inset-block-end: -4px; inset-inline-end: -4px;
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
   border-radius: var(--radius-full);
-  display: inline-flex; align-items: center; justify-content: center;
-  border: var(--outline-width-1) solid var(--outline-neutral-04);
+  background: var(--surface-sheet);
   color: var(--icon-neutral-01);
+  box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-02);
 }
-.c-txsheet__dir[data-type="received"] { border-color: var(--outline-amount-positive); color: var(--text-amount-positive); }
-.c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
-.c-txsheet__headtext { min-width: 0; max-width: 100%; }
-.c-txsheet__title {
-  margin: 0;
-  font-family: var(--font-secondary);
-  font-size: var(--font-size-label-lg);        /* not larger, or it would outweigh the amount */
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-  overflow-wrap: anywhere;
-}
-/* the small line above the name */
-.c-txsheet__kicker {
-  display: block;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-.c-txsheet__who { overflow-wrap: anywhere; }
-/* The amount with a smaller unit beside it, like the total of the wallet. */
-.c-txsheet__amount {
-  display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap;
-  gap: var(--spacing-4);
-  margin-block-start: var(--spacing-4);
-  font-family: var(--font-primary);
-  font-size: var(--font-size-heading-lg);
-  line-height: var(--line-height-heading-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.c-txsheet__amountvalue { min-width: 0; }
-.c-txsheet__unit {
-  flex: none;
-  font-size: var(--font-size-label-lg);
-  line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
-  color: inherit;   /* no opacity: at 0.75 the unit falls under 4.5:1. The size makes the difference */
-}
-.c-txsheet__stamp { display: flex; justify-content: center; }
-.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
-.c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* mirrors txlist pending muting */
-.c-txsheet__amount[data-type="failed"] { color: var(--text-neutral-disabled); text-decoration: line-through; }
-.c-txsheet__fiat {
-  margin-block-start: calc(-1 * var(--spacing-8));
-  font-size: var(--font-size-body-md);
-  color: var(--text-neutral-02);
-  text-align: center;
-}
-
-/* The full address; it wraps and can be copied. */
-.c-txsheet__addrlabel {
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  margin-block-end: calc(-1 * var(--spacing-8));   /* hugs its chip (parent gap is 12) */
-}
-.c-txsheet__addr {
-  display: flex; align-items: center; gap: var(--spacing-8);
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-neutral-02);
-}
-.c-txsheet__addrvalue {
-  flex: 1; min-width: 0;
-  /* A block with one text node, so that the address is selected, read out and copied as one. Isolated from left
-     to right, so that a right-to-left page cannot reorder it. */
-  display: block;
-  direction: ltr; unicode-bidi: isolate; text-align: start;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;                       /* wraps at any character: the full address is what the user compares */
-}
-
-.c-txsheet__meta { display: flex; flex-direction: column; }
-.c-txsheet__row {
-  display: flex; align-items: center; gap: var(--spacing-12);
-  padding-block: var(--spacing-12);
-  border-block-end: var(--outline-width-1) solid var(--outline-neutral-01);
-}
-.c-txsheet__row:last-child { border-block-end: 0; }
-.c-txsheet__rowlabel { flex: none; color: var(--text-neutral-02); font-size: var(--font-size-body-md); }
-.c-txsheet__rowvalue {
-  flex: 1; min-width: 0;
-  text-align: end;
-  color: var(--text-neutral-01);
-  font-size: var(--font-size-body-md);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-/* The transaction id: the first part takes the dots, the last 8 characters never do, because a user compares
-   them with an explorer. */
-/* A flex row, so that the first part shrinks right up to the last one. A selection by hand gets a line break
-   between the two parts; the Copy button copies the whole id. */
-.c-txsheet__rowvalue--id { display: flex; justify-content: flex-end; min-width: 0; direction: ltr; unicode-bidi: isolate; }   /* an id reads from left to right in any language */
-.c-txsheet__idhead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-txsheet__idtail { flex: none; white-space: nowrap; }
-/* The fee has a small info button that shows one line of explanation. */
-.c-txsheet__row--fee { flex-wrap: wrap; }
-.c-txsheet__info {
-  display: inline-flex; align-items: center; justify-content: center;
-  vertical-align: middle;
-  margin-inline-start: var(--spacing-4);
-  border: 0; background: transparent; padding: var(--spacing-4);
-  position: relative;
+/* nobody to show: the arrow stands in the place of the photo */
+.c-txsheet__dir {
+  width: 64px; height: 64px;
+  display: grid; place-items: center;
   border-radius: var(--radius-full);
-  color: var(--icon-action-default);
-  cursor: pointer;
+  background: var(--surface-sheet);
+  color: var(--icon-neutral-01);
+  box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-02);
 }
-.c-txsheet__info::after { content: ''; position: absolute; inset: -8px; }   /* a hit area of 44px */
-.c-txsheet__explain {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
+.c-txsheet__dir[data-type="received"] { color: var(--text-amount-positive); }
+.c-txsheet__dir[data-type="failed"] { color: var(--text-error); }
+.c-txsheet__face + .c-soft-sheet__sub, .c-txsheet__dir + .c-soft-sheet__name { margin-block-start: var(--spacing-12); }
+.c-txsheet__amount {
+  margin: var(--spacing-20) 0 0;
+  max-width: 100%;
+  font-family: var(--font-primary);
+  font-size: 40px;   /* sanctioned: between heading-lg and display-md, the one number of the sheet */
+  line-height: 48px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.5px;
+  color: var(--text-neutral-01);
+  overflow-wrap: anywhere;
+}
+.c-txsheet__amount[data-long] { font-size: 24px; line-height: 32px; }
+.c-txsheet__unit {
+  font-size: var(--font-size-heading-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
   color: var(--text-neutral-02);
 }
-.c-txsheet__explain:empty { display: none; }
-
-.c-txsheet__copy {
-  flex: none;
-  width: 32px; height: 32px;                   /* looks 32px; the hit area is larger, see below */
-  position: relative;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-neutral-02);
-  cursor: pointer;
-}
-.c-txsheet__copy::after { content: ''; position: absolute; inset: -6px; }
-@media (hover: hover) and (pointer: fine) { .c-txsheet__copy:hover { background: var(--surface-interactive-hover); } }
-.c-txsheet__copy:active { background: var(--surface-interactive-pressed); }
-
-/* The sheet "Missing a transaction?". */
-.c-misstx { display: flex; flex-direction: column; gap: var(--spacing-16); }
-.c-misstx__body {
-  margin: 0;
+.c-txsheet__amount[data-type="received"] { color: var(--text-amount-positive); }
+.c-txsheet__amount[data-type="received"] .c-txsheet__unit { color: var(--text-amount-positive); }
+.c-txsheet__amount[data-type="pending"] { color: var(--text-neutral-02); }          /* as in the list */
+.c-txsheet__amount[data-type="failed"], .c-txsheet__amount[data-type="failed"] .c-txsheet__unit { color: var(--text-neutral-disabled); }
+.c-txsheet__amount[data-type="failed"] .c-txsheet__amountvalue { text-decoration: line-through; }
+.c-txsheet__amount, .c-txsheet__fiat { direction: ltr; }   /* the sign stands before the number in any language */
+.c-txsheet__fiat {
+  margin: var(--spacing-2) 0 0;
   font-size: var(--font-size-body-md);
   line-height: var(--line-height-body-md);
   color: var(--text-neutral-02);
 }
-.c-misstx__actions { display: flex; flex-direction: column; gap: var(--spacing-8); }
 
-/* "See details": the address, the date, the fee and the id stand behind it; the amount, the person and the
-   state are always visible. wallet-shell.js animates the height (at once under reduced motion), and the button
-   stays where it is. */
-.c-txsheet__disclose {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-4);
-  width: 100%;
-  min-height: 44px;
-  margin-block-start: var(--spacing-12);   /* space above the button */
-  padding: var(--spacing-8) var(--spacing-12);
+.c-txsheet__card { border-radius: var(--radius-20); background: var(--surface-sheet-card); overflow: hidden; }
+.c-txsheet__row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--spacing-12);   /* with a very large text the value goes under its label */
+  width: 100%; min-height: 52px;
+  box-sizing: border-box;
+  padding: var(--spacing-8) var(--spacing-16);
   border: 0;
-  /* The type of the Close button below it, so that neither looks more important. */
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-action-default);
+  background: none;
+  color: var(--text-neutral-01);
   font-family: var(--font-secondary);
-  font-size: var(--font-size-label-sm);
-  line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  text-align: start;
 }
-@media (hover: hover) and (pointer: fine) {
-  .c-txsheet__disclose:hover { background: var(--surface-interactive-hover); }
+.c-txsheet__row + .c-txsheet__row, .c-txsheet__details > .c-txsheet__row, .c-txsheet__details + .c-txsheet__row {
+  border-block-start: var(--outline-width-1) solid var(--outline-on-card);
 }
-/* No fill while pressed: on a text button it only flashes, and the chevron already answers. */
-.c-txsheet__chev { transition: transform var(--duration-200) var(--easing-standard); }
-.c-txsheet__disclose[data-open] .c-txsheet__chev { transform: rotate(180deg); }
-@media (prefers-reduced-motion: reduce) { .c-txsheet__chev { transition: none; } }
-/* The gap must stay 12: the label of the address has a margin of -8 to stand close to its field, and with a gap
-   of 8 it would touch it. */
-.c-txsheet__details { display: flex; flex-direction: column; gap: var(--spacing-12); }
-/* The details are one raised card with no boxes inside: the address loses its own ground, and the lines take
-   the hairline for cards. */
-.c-txsheet__card {
-  display: flex; flex-direction: column; gap: var(--spacing-12);
-  padding: var(--spacing-16);
-  border-radius: var(--radius-16);
-  background: var(--surface-sheet-card);
+.c-txsheet__rowlabel { flex: none; max-width: 100%; color: var(--text-neutral-02); }
+.c-txsheet__rowvalue {
+  flex: 1 1 8ch; min-width: 0;
+  font-weight: var(--font-weight-medium);
+  text-align: end;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;   /* an amount, an address and an id read from left to right in any language */
 }
-.c-txsheet__card .c-txsheet__addr { background: transparent; padding: 0; }
-.c-txsheet__card .c-txsheet__row { border-block-end-color: var(--outline-on-card); }
-.c-txsheet__card .c-txsheet__row:last-child { padding-block-end: 0; }
+[dir="rtl"] .c-txsheet__rowvalue { text-align: left; }   /* `end` would follow the direction of the value */
+/* the state has the colour of its word */
+.c-txsheet__row[data-status] .c-txsheet__rowvalue { flex-basis: auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.c-txsheet__row[data-status] .c-icon, .c-txsheet__row[data-status] svg { flex: none; }
+.c-txsheet__row[data-status="confirmed"] .c-txsheet__rowvalue { color: var(--text-success); }
+.c-txsheet__row[data-status="pending"] .c-txsheet__rowvalue { color: var(--text-warning); }
+.c-txsheet__row[data-status="failed"] .c-txsheet__rowvalue { color: var(--text-error); }
+.c-txsheet__row[data-status="unknown"] .c-txsheet__rowvalue { color: var(--text-info); }
 
-/* The scan card and the line about the starting point of the "Missing a transaction?" sheet are in
-   scan-progress.css. */
+/* the rows that can be tapped */
+button.c-txsheet__row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(--radius-20); }   /* the card clips */
+@media (hover: hover) and (pointer: fine) { button.c-txsheet__row:hover { background: var(--surface-interactive-hover); } }
+.c-txsheet__row--copy:active { background: var(--surface-interactive-pressed); }   /* the rows that open something answer by what they open */
+.c-txsheet__rowend { flex: 1 1 calc(8ch + 30px); min-width: 0; display: flex; align-items: center; gap: var(--spacing-12); }   /* the sign goes with its value */
+.c-txsheet__copyicon { flex: none; display: grid; color: var(--icon-action-default); }
+.c-txsheet__whole { display: grid; gap: var(--spacing-4); padding: 0 var(--spacing-16) var(--spacing-12); scroll-margin-block: var(--spacing-16); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
+.c-txsheet__fail { color: var(--text-error); }
+.c-txsheet__full { font-family: var(--font-mono); direction: ltr; word-break: break-all; -webkit-user-select: text; user-select: text; }
+.c-txsheet__row[data-copied] .c-txsheet__rowvalue, .c-txsheet__row[data-copied] .c-txsheet__copyicon { color: var(--text-success); }
+.c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-semibold); text-align: center; }
+.c-txsheet__row--act svg { flex: none; }
+.c-txsheet__disclose svg { transition: transform var(--duration-200) var(--easing-standard); }
+.c-txsheet__disclose[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-/* ART PACK: begin */
-/* ── the glass of the Account groups, half strength ── */
-.c-txsheet__card {
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
-  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+/* —— "Missing a payment?" —— */
+.c-misstx { display: flex; flex-direction: column; }
+.c-misstx__title {
+  margin: 0;
+  padding-inline-end: 52px;   /* the close button */
+  font-family: var(--font-primary);
+  font-size: var(--font-size-heading-sm);
+  line-height: var(--line-height-heading-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-neutral-01);
 }
-/* ART PACK: end */
-[data-theme="dark"] .c-txsheet__card { --nt-surface: var(--surface-sheet-card); --nt-half-a: var(--nt-surface); --nt-half-b: var(--nt-surface); }
+.c-misstx__card { margin-block-start: var(--spacing-20); padding: var(--spacing-16); border-radius: var(--radius-20); background: var(--surface-sheet-card); }
+/* starting and checking: the ring beside the two lines */
+.c-misstx__card:not([data-state="done"]) { display: flex; align-items: center; gap: var(--spacing-12); }
+/* The time line: a dotted part that was not checked, the day of the first block, the checked part, now. The day stands
+   under its point, which is at 37 % of the line. */
+.c-misstx__line { display: flex; align-items: center; padding-block-start: var(--spacing-4); }
+.c-misstx__before { flex: 37; height: 4px; background: repeating-linear-gradient(90deg, var(--outline-neutral-03) 0 5px, transparent 5px 11px); }
+.c-misstx__checked { flex: 63; height: 4px; margin-inline: -1px; background: var(--text-success); }
+.c-misstx__start { flex: none; width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--text-success); }
+.c-misstx__now { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--text-success); color: var(--surface-sheet-card); }
+.c-misstx__marks {
+  display: grid;
+  grid-template-columns: minmax(0, 20fr) minmax(0, 34fr) minmax(0, 46fr);
+  margin-block-start: var(--spacing-8);
+  font-size: var(--font-size-body-xs);
+  line-height: var(--line-height-body-xs);
+  color: var(--text-neutral-02);
+}
+.c-misstx__marks > :nth-child(2) { text-align: center; }
+.c-misstx__marks > :nth-child(3) { text-align: end; }
+.c-misstx__text { min-width: 0; }
+.c-misstx__marks + .c-misstx__text { margin-block-start: var(--spacing-16); }
+.c-misstx__head, .c-misstx__sub, .c-misstx__body { margin: 0; }
+.c-misstx__head { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }
+.c-misstx__sub { margin-block-start: var(--spacing-2); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
+.c-misstx__body { margin-block-start: var(--spacing-16); text-wrap: balance; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); color: var(--text-neutral-02); }
 
 </style>
 <style data-src="../styles/components/contact-row.css">
@@ -5428,8 +5237,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 
 </style><!-- ★ W-j: the shared money-picker row (Send + Receive) -->
 <style data-src="../styles/components/wallet-receive.css">
-/* Receive and request money. The QR card is near white in both themes (--surface-qr, with --on-qr for the
-   modules), because a scanner needs the contrast. The rest follows the send page. */
+/* Receive and request money. The look follows the send page. The sheet with the address and its code is in
+   soft-sheet.css. */
 
 .c-wallet-receive {
   display: flex;
@@ -5438,24 +5247,6 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   padding: var(--spacing-16);
 }
 
-/* —— QR card —— */
-.c-wallet-receive__qrcard {
-  align-self: center;
-  width: min(325px, 86vw, 100%);   /* 100 % too: inside the desktop dialog 86vw can be wider than the sheet's content */
-  padding: var(--spacing-16);
-  box-sizing: border-box;
-  border-radius: var(--radius-24);
-  background: var(--surface-qr);
-  box-shadow: var(--elevation-1);
-}
-.c-wallet-receive__qrcard .c-qr { display: block; width: 100%; height: auto; }   /* scoped here, because qr.js has no stylesheet of its own */
-.c-wallet-receive__caption {
-  margin: 0;
-  text-align: center;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
 /* The hidden live region: it says the changes of the page and "request sent". */
 .c-wallet-receive__live {
   position: absolute;
@@ -5465,36 +5256,6 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-/* the address chip, in the style of the member sheet */
-.c-wallet-receive__addr {
-  display: flex; align-items: center; gap: var(--spacing-8);
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-neutral-02);
-}
-.c-wallet-receive__addrvalue {
-  flex: 1; min-width: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  overflow-wrap: anywhere;                         /* the full address: it is what the user compares */
-}
-.c-wallet-receive__copy {
-  flex: none;
-  width: 32px; height: 32px;                       /* looks 32px; the hit area is larger, see below */
-  position: relative;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-action-default);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.c-wallet-receive__copy::after { content: ''; position: absolute; inset: -6px; }
-@media (hover: hover) and (pointer: fine) { .c-wallet-receive__copy:hover { background: var(--surface-interactive-hover); } }
-.c-wallet-receive__copy:active { background: var(--surface-interactive-pressed); }   /* the pressed wash */
 
 /* Step 1: who, and Continue. Step 2: the From chip, the amount and the keypad (rules in wallet-send.css). */
 .c-wallet-receive__step { display: flex; flex-direction: column; gap: var(--spacing-16); }
@@ -5558,303 +5319,8 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   color: var(--text-neutral-02);
 }
 
-/* The address sheet (Receive, Account, a contact): the QR code, the address, Copy and Share. The content is a
-   scroll region of its own with a height limit, and the code shrinks with the window. */
-.c-addr-sheet {
-  display: flex; flex-direction: column; gap: var(--spacing-16);
-  max-height: min(72dvh, 640px);            /* the sheet title + handle sit above; the rest scrolls */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-inline: var(--spacing-2);         /* room for the chip's focus ring inside the scroller */
-  margin-inline: calc(-1 * var(--spacing-2));
-}
-/* Phones: space between the title and the first line. The desktop dialog has its own. */
-:root:not([data-desktop]) .c-addr-sheet { padding-block-start: var(--spacing-8); }
-@supports not (height: 1dvh) { .c-addr-sheet { max-height: min(72vh, 640px); } }
-/* On a phone the sheet is a flex column limited by its container, and the content shrinks inside it. Without
-   the limit a tall sheet grows past the top edge, and the handle, the title and the close button are cut off. */
-:root:not([data-desktop]) .c-sheet--addr {
-  display: flex;
-  flex-direction: column;
-  /* Subtract the keyboard and the status bar here too: this file loads after overlay.css and this selector has
-     the weight of its .c-sheet rule, so this max-height wins. Without the terms the keyboard lifts the sheet
-     but does not shorten it, and its top leaves the screen. Keep the expression equal to the one in
-     overlay.css. */
-  max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
-  box-sizing: border-box;
-}
-/* createSheet puts the content in .c-sheet__content, so that wrapper is the flex item. It shrinks, and the
-   scroll region inside gives up its height. */
-:root:not([data-desktop]) .c-sheet--addr > .c-sheet__content {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-/* The sheet is as high as its content; `min-height: 0` lets it shrink and scroll on a short window. */
-:root:not([data-desktop]) .c-addr-sheet {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: none;
-}
-/* A fixed space around the code. Not an auto margin: that is whatever is left over, so it changes with the
-   screen and the language and looks like a hole on a tall phone. */
-:root:not([data-desktop]) .c-addr-sheet__qrwrap {
-  padding-block: var(--spacing-24);
-}
-/* The close button, over the sheet's own padding in the title row, so it moves nothing. */
-.c-addr-sheet__dismiss {
-  position: absolute;
-  top: var(--spacing-8);
-  inset-inline-end: var(--spacing-8);
-  width: 40px; height: 40px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-neutral-02);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-@media (hover: hover) { .c-addr-sheet__dismiss:hover { background: var(--surface-interactive-hover); color: var(--icon-neutral-01); } }
-/* Desktop has it too: Esc and a click outside also close the dialog, but neither can be seen. */
-/* the title must not run under the button — both presentations now */
-.c-sheet--addr .c-sheet__title { padding-inline-end: 44px; }
-/* the title stands as far from the content as the blocks of the content from each other */
-.c-sheet--addr .c-sheet__title { margin-bottom: var(--spacing-16); }
-:root[data-desktop] .c-sheet--addr { width: min(440px, 92%); }
-/* The desktop dialog is a flex column, and the scroll region gives up height first. A fixed number for the
-   height of the title would be wrong as soon as a long language wraps it to two lines. */
-:root[data-desktop] .c-sheet--addr {
-  display: flex;
-  flex-direction: column;
-}
-:root[data-desktop] .c-sheet--addr > .c-sheet__content {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-:root[data-desktop] .c-addr-sheet { flex: 1 1 auto; min-height: 0; max-height: none; }
-/* Account's card with its safety line is about 574px high, so this dialog may use the window minus 16px on each
-   side, and the code shrinks with the window, never under 185px, which a scanner still reads. The numbers are
-   the rest of the dialog, measured with a title of one line, plus 8px for the font of another engine: 397 + 8
-   without a name, 476 + 8 with the avatar and the name. In a lower window the region scrolls. Without dvh the
-   code keeps its base size. */
-:root[data-desktop] .c-sheet.c-sheet--addr { max-height: calc(100% - 2 * var(--spacing-16)); }
-:root[data-desktop] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 405px); }
-:root[data-desktop] [data-who] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 484px); }
-/* The dialog itself clips, so that .c-addr-sheet is the only scroller, and its thumb stays visible while it
-   overflows. */
-:root[data-desktop] .c-sheet--addr { overflow-y: hidden; }
-/* Only the colours of the thumb stand outside the pointer query. A ::-webkit-scrollbar width here would take
-   layout space on a desktop with a touch screen, where .u-scroll reserves no gutter, and push the content
-   sideways. */
-:root[data-desktop] .c-addr-sheet.u-scroll {
-  scrollbar-color: var(--outline-neutral-02) transparent;
-}
-:root[data-desktop] .c-addr-sheet.u-scroll::-webkit-scrollbar-thumb {
-  background: var(--outline-neutral-02);
-}
-/* The sheet's own live region. */
-.c-addr-sheet__live {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  margin: 0;
-}
-
-/* The geometry of the QR code. The card has no padding: the encoder already draws the quiet zone of 4 modules that
-   ISO/IEC 18004 asks for, and scanners fail below it. Measured with the encoder at a width of 185px:
-     34 to 42 characters: 5.00px per cell, 20.00px quiet zone · 43 to 62, an Ixian address: 4.51px per cell, 18.05px quiet zone
-     63 to 76 characters: 4.11px per cell, 16.44px quiet zone
-   The 16px radius cuts at most R(√2−1) = 6.63px at a corner and stays inside the quiet zone in every case. A larger
-   radius, or a longer payload, needs these numbers again. */
-.c-addr-sheet__qrwrap { display: flex; justify-content: center; }
-.c-addr-sheet__qrcard {
-  /* The code scales with both sides of the window, so that a short window shrinks it before it pushes the
-     address out of view. The colour stays near white in dark. */
-  width: min(216px, 40dvh, 62vw, 100%);
-  padding: 0;
-  border-radius: var(--radius-16);
-  box-shadow: var(--elevation-1);
-}
-@supports not (height: 1dvh) { .c-addr-sheet__qrcard { width: min(216px, 40vh, 62vw, 100%); } }
-.c-addr-sheet__caption {
-  font-size: var(--font-size-label-md);
-  line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-}
-/* The address as a chip with a hairline. In the address sheet the rules at the end of this file replace this
-   look. */
-.c-addr-sheet__addr {
-  padding-block: var(--spacing-12);
-  padding-inline: var(--spacing-16) var(--spacing-8);
-  border-radius: var(--radius-16);
-  border: var(--outline-width-1) solid var(--outline-neutral-01);
-}
-.c-addr-sheet__addr .c-wallet-receive__addrvalue {
-  font-size: var(--font-size-body-md);
-  line-height: var(--line-height-body-md);
-  letter-spacing: 0.01em;
-}
-.c-addr-sheet__addr .c-wallet-receive__copy { width: 40px; height: 40px; }
-.c-addr-sheet__addr .c-wallet-receive__copy[data-state='ok'] { color: var(--icon-success); }
-.c-addr-sheet__addr .c-wallet-receive__copy[data-state='fail'] { color: var(--icon-error); }
-/* The base size. In the address sheet Share has the full width below the card (the end of this file). */
-.c-addr-sheet__sharebtn { width: 40px; height: 40px; }
-/* An explanation block: a grid with one column for the glyph and one for the text. In the address sheet the
-   rules at the end of this file replace it. */
-.c-addr-sheet__explain {
-  display: grid;
-  /* a fixed width: with `auto` it would follow the size of the glyph */
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: start;
-  column-gap: var(--spacing-12);
-  padding: var(--spacing-12);
-  border-radius: var(--radius-16);
-  background: var(--surface-neutral-02);
-}
-/* The safety line. Inside .c-addr-sheet the rule at the end of this file takes the fill and the line away
-   again. */
-.c-addr-sheet__explain--safe {
-  background: var(--surface-success-inverse);
-  /* a shadow and not a border: a border would move the text by 1px against the block above */
-  box-shadow: inset 0 0 0 var(--outline-width-1) var(--outline-success-inverse);
-}
-.c-addr-sheet__explainicon { margin-top: 1px; color: var(--icon-info); display: inline-flex; justify-self: center; }
-.c-addr-sheet__explainicon--safe { color: var(--text-success); margin-top: 2px; }
-.c-addr-sheet__info {
-  margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-.c-addr-sheet__info--safe { color: var(--text-neutral-01); }
-
 /* the width of the content column on desktop, as in wallet-send.css */
 :root[data-desktop] .c-wallet-receive { max-width: 560px; margin-inline: auto; width: 100%; box-sizing: border-box; }
-
-/* The identity card: a band of colour, the avatar cut into it with the name (Account gives them), one quiet
-   line of explanation, the code on its white plate, and the shortened address with a Copy pill. Share is the
-   filled button below the card, the safety line a quiet line at the foot. */
-.c-addr-sheet__card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-12);
-  padding: 0 var(--spacing-16) var(--spacing-16);
-  border-radius: var(--radius-24);
-  background: var(--surface-settings-card);
-  box-shadow: var(--elevation-1);
-  overflow: hidden;
-  text-align: center;
-  flex: none;
-}
-[data-theme='dark'] .c-addr-sheet__card { background: var(--surface-sheet-card); }   /* the dark sheet IS the settings-card grey — a card lifts one rung */
-.c-addr-sheet__band {
-  align-self: stretch;
-  margin-inline: calc(-1 * var(--spacing-16));
-  height: 44px;   /* sanctioned: the band without an identity (Wallet › Receive, a contact) */
-  background: var(--identity-band);   /* the token that the New group page uses too */
-}
-.c-addr-sheet__card[data-who] .c-addr-sheet__band { height: 62px; }   /* sanctioned: room for the avatar's top half */
-.c-addr-sheet__avatar {
-  margin-block-start: -44px;   /* sanctioned: half the 64 px avatar + the card gap — cut into the band */
-  box-shadow: 0 0 0 4px var(--surface-settings-card), var(--identity-avatar-lift);   /* the ring and the shadow */
-}
-[data-theme='dark'] .c-addr-sheet__avatar { box-shadow: 0 0 0 4px var(--surface-sheet-card), var(--identity-avatar-lift); }   /* the dark ring */
-.c-addr-sheet__name {
-  margin: calc(-1 * var(--spacing-4)) 0 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-neutral-01);
-  font-size: var(--font-size-heading-xs);
-  font-weight: var(--font-weight-bold);
-}
-/* the explainer: one quiet line under the name — no box, no glyph (the hook classes stay for the order pins) */
-.c-addr-sheet__card .c-addr-sheet__explain { display: block; padding: 0; background: none; max-width: 36ch; }
-.c-addr-sheet__card .c-addr-sheet__explainicon { display: none; }
-.c-addr-sheet__card .c-addr-sheet__info { text-align: center; }
-/* the QR sits in the card's rhythm (the sheet's own block padding is for a QR on the bare sheet) */
-:root .c-addr-sheet__card .c-addr-sheet__qrwrap { padding-block: var(--spacing-4) 0; }
-.c-addr-sheet__card .c-addr-sheet__qrcard { box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-01); }
-[data-theme='dark'] .c-addr-sheet__card .c-addr-sheet__qrcard { box-shadow: none; }
-/* the address: ONE start…end group + the Copy pill; a tap shows the whole value (selectable) */
-.c-addr-sheet__card .c-addr-sheet__addr {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-8);
-  padding: 0;
-  border: 0;
-  background: none;
-  align-self: stretch;
-}
-.c-addr-sheet__short {
-  border: 0;
-  background: none;
-  padding: var(--spacing-4) var(--spacing-8);
-  border-radius: var(--radius-8);
-  color: var(--text-neutral-01);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: .02em;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.c-addr-sheet__short:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
-.c-addr-sheet__card .c-addr-sheet__addr:not([data-full]) .c-wallet-receive__addrvalue {   /* in the DOM for screen readers, off screen */
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
-.c-addr-sheet__card .c-addr-sheet__addr[data-full] .c-addr-sheet__short { display: none; }
-.c-addr-sheet__card .c-addr-sheet__addr[data-full] .c-wallet-receive__addrvalue {
-  flex: none;
-  max-width: 32ch;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;
-  -webkit-user-select: text;
-  user-select: text;
-  cursor: text;
-}
-.c-addr-sheet__card .c-wallet-receive__copy.c-addr-sheet__copy {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-4);
-  width: auto;
-  height: 36px;   /* sanctioned: the pill (44 hit area through the card's padding is not needed: it is a 36 tall labelled control with 12 px around it) */
-  padding-inline: var(--spacing-12) var(--spacing-16);
-  border-radius: var(--radius-full);
-  background: var(--surface-action-tonal-default);
-  color: var(--text-action-default);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-}
-.c-addr-sheet__card .c-wallet-receive__copy.c-addr-sheet__copy[data-state='ok'] { background: var(--surface-success-inverse); color: var(--text-success); }
-.c-addr-sheet__card .c-wallet-receive__copy.c-addr-sheet__copy[data-state='fail'] { background: var(--surface-error-inverse); color: var(--text-error); }
-/* Share: the one filled action, full width under the card */
-.c-addr-sheet > .c-addr-sheet__sharebtn { flex: none; width: 100%; height: 56px; }
-/* the safety line: one quiet line at the foot (no green box) */
-.c-addr-sheet .c-addr-sheet__explain--safe {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--spacing-4);
-  padding: 0 var(--spacing-8);
-  background: none;
-  box-shadow: none;
-}
-.c-addr-sheet .c-addr-sheet__explain--safe .c-addr-sheet__info { color: var(--text-neutral-02); font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm); text-align: center; }
 
 </style><!-- Receive/Request takeover (zero-C#) -->
 <style data-src="../styles/components/wallet-send.css">
@@ -6776,12 +6242,187 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
 
 </style><!-- apps-add composes a discover row even with discover:false -->
 <link rel="stylesheet" href="spixi.agent.css">
+<style data-src="../styles/components/soft-sheet.css">
+/* The look of the address sheet, the details of a payment and "Missing a payment?" (soft-sheet.js), and the page of the
+   declined requests. All of it hangs on `c-sheet--soft`: how a sheet moves, closes, rises for the keyboard and becomes a
+   dialog on a computer stays in overlay.css. */
+
+/* sanctioned-block: light on the colours of the identity band, which has no scale of its own; the shadow of the plate is a cool one */
+:root {
+  --soft-field-strength: 0.72;                              /* the identity band is strong for so large a field */
+  --soft-field-line: rgba(255, 255, 255, 0.75);             /* the thin rings in the field */
+  --soft-photo-ring: rgba(255, 255, 255, 0.55);
+  --soft-close-surface: rgba(255, 255, 255, 0.6);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.85);
+  --soft-code-shadow: 0 18px 40px -16px rgba(30, 20, 90, 0.45), 0 2px 6px rgba(20, 20, 50, 0.08);
+}
+[data-theme="dark"] {
+  --soft-field-strength: 1;
+  --soft-field-line: rgba(255, 255, 255, 0.13);
+  --soft-close-surface: rgba(255, 255, 255, 0.16);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.26);
+}
+
+/* —— the sheet: one scroll region, the buttons under it —— */
+/* .c-sheet twice: the weight of the phone rules and of the desktop rules in overlay.css */
+:root .c-sheet.c-sheet--soft {
+  --soft-foot: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  padding: 0;
+  overflow: hidden;
+}
+:root .c-sheet--soft > .c-sheet__handle { flex: none; margin: var(--spacing-8) auto 0; background: currentColor; color: var(--text-neutral-01); opacity: 0.35; }
+.c-sheet--soft > .c-sheet__content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.c-soft-sheet__scroll {
+  flex: 1 1 auto; min-height: 0;
+  padding: var(--spacing-20) var(--spacing-20) var(--soft-foot);
+  overscroll-behavior: contain;
+  /* sanctioned-block: a mask reads only the alpha. What scrolls fades out at both edges; at rest there is only padding there */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+}
+.c-soft-sheet__scroll:not(:last-child) { padding-block-end: var(--spacing-12); }
+.c-soft-sheet__scroll:focus-visible { outline-offset: -2px; border-radius: var(--radius-24); }
+.c-soft-sheet__actions { flex: none; display: flex; gap: var(--spacing-12); padding: var(--spacing-12) var(--spacing-20) var(--soft-foot); }
+.c-soft-sheet__actions > .c-button { flex: 1 1 0; min-width: 0; }
+.c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1.35; }
+/* two buttons on a small phone: the same width, and on the smallest one no icons, so that a long word stands inside its button */
+@media (max-width: 380px) { .c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1; } }
+@media (max-width: 340px) { .c-soft-sheet__actions > .c-button:not(:only-child) .c-button__icon { display: none; } }
+.c-soft-sheet__close {
+  position: absolute; z-index: 2;
+  inset-block-start: var(--spacing-12); inset-inline-end: var(--spacing-12);
+  width: var(--size-target-min); height: var(--size-target-min);
+  display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-full);
+  background: var(--soft-close-surface);
+  color: var(--icon-neutral-01);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) { .c-soft-sheet__close:hover { background: var(--soft-close-surface-hover); } }
+.c-soft-sheet__status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* nearly the whole phone, so that the buttons stand at the bottom; on a very tall screen it stops growing */
+:root:not([data-desktop]) .c-sheet--soft[data-look="tall"] { height: min(100% - var(--safe-top, 0px) - var(--spacing-20), 820px); }
+/* a phone on its side: too low for a fixed bar, so the buttons scroll with the content */
+@media (max-height: 420px) {
+  :root:not([data-desktop]) .c-sheet--soft > .c-sheet__content { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  :root:not([data-desktop]) .c-soft-sheet__scroll { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+}
+/* a computer: a dialog that may use the whole height of a low window */
+:root[data-desktop] .c-sheet.c-sheet--soft { --soft-foot: var(--spacing-24); width: min(440px, 92%); max-height: calc(100% - 2 * var(--spacing-16)); }
+/* The thumb stays visible on a computer while there is more to see. .u-scroll keeps 6px for it; here on both sides, so that the
+   content stays on the axis of the sheet and as wide as the buttons. */
+:root[data-desktop] .c-soft-sheet__scroll { scrollbar-color: var(--outline-neutral-02) transparent; scrollbar-gutter: stable both-edges; padding-inline: calc(var(--spacing-20) - 6px); }
+:root[data-desktop] .c-soft-sheet__scroll::-webkit-scrollbar-thumb { background: var(--outline-neutral-02); }
+
+/* —— the field of colour —— under everything else, and it fades out before its lower edge */
+.c-soft-sheet__field {
+  position: absolute; inset: 0 0 auto; z-index: -1;
+  height: 190px;
+  background: var(--identity-band);
+  opacity: var(--soft-field-strength);
+  /* sanctioned-block: a mask reads only the alpha */
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
+}
+.c-sheet--soft[data-look="tall"] > .c-soft-sheet__field { height: min(330px, 46%); }
+.c-soft-sheet__field::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-radial-gradient(circle at 50% 100%, transparent 0 69px, var(--soft-field-line) 70px 71px);
+  /* sanctioned-block: a mask reads only the alpha */
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+  mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+}
+
+/* —— who —— */
+.c-soft-sheet__photo { box-shadow: 0 0 0 3px var(--soft-photo-ring), var(--identity-avatar-lift); }
+.c-soft-sheet__name {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-primary);
+  font-size: 22px;   /* sanctioned: between heading-sm and heading-md */
+  line-height: 28px;
+  font-weight: var(--font-weight-bold);
+  color: var(--text-neutral-01);
+}
+.c-soft-sheet__sub { margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-01); }
+
+/* —— the address —— */
+.c-addr { display: flex; flex-direction: column; align-items: center; min-height: 100%; text-align: center; }
+.c-addr > * { flex: none; }
+.c-addr > .c-soft-sheet__name { padding-inline: 44px; box-sizing: border-box; white-space: normal; }   /* the title alone: clear of the close button, whole in any language */
+.c-addr > .c-soft-sheet__photo + .c-soft-sheet__name { margin-block-start: var(--spacing-12); padding-inline: 0; white-space: nowrap; }
+.c-addr > .c-soft-sheet__sub { margin-block-start: var(--spacing-2); }
+/* The geometry of the QR code. The encoder draws the quiet zone of 4 modules that ISO/IEC 18004 asks for, and scanners fail
+   below it. Measured with the encoder at a width of 185px:
+     34 to 42 characters: 5.00px per cell, 20.00px quiet zone · 43 to 62, an Ixian address: 4.51px per cell, 18.05px quiet zone
+     63 to 76 characters: 4.11px per cell, 16.44px quiet zone
+   The 28px radius of the plate cuts at most R(√2−1) = 11.60px at a corner, and stays inside the quiet zone in every case. A
+   larger radius, or a longer payload, needs these numbers again. */
+/* The code is black on white in both themes. The svg brings its quiet zone; the plate adds 8px. It shrinks
+   with the window so that what stands under it is in view, but the code itself never gets narrower than 185px, which a
+   scanner still reads: 185 + 16 = 201. --addr-rest is the height of everything else in the sheet, less without photo and name. */
+.c-addr { --addr-rest: 364px; }
+.c-addr > .c-soft-sheet__photo ~ .c-addr__code { --addr-rest: 470px; }
+.c-addr__code {
+  width: min(264px, 100%, max(201px, 100vh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  width: min(264px, 100%, max(201px, 100dvh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  box-sizing: border-box;
+  margin-block-start: var(--spacing-20);
+  padding: var(--spacing-8);
+  border-radius: 28px;   /* sanctioned: see the geometry above */
+  background: var(--surface-qr);
+  box-shadow: var(--soft-code-shadow);
+}
+.c-addr__code .c-qr { display: block; width: 100%; height: auto; }
+.c-addr__short, .c-addr__whole {
+  max-width: 100%;
+  margin: var(--spacing-12) 0 0;
+  padding: var(--spacing-8) var(--spacing-12);
+  border: 0; border-radius: var(--radius-12);
+  background: none;
+  color: var(--text-neutral-01);
+  font-family: var(--font-mono);
+  direction: ltr; unicode-bidi: isolate;   /* an address reads from left to right in any language */
+}
+.c-addr__short { cursor: pointer; min-height: var(--size-target-min); font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) { .c-addr__short:hover { background: var(--surface-interactive-hover); } }
+.c-addr__whole { cursor: text; max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; }
+.c-addr__whole:focus:not(:focus-visible) { outline: none; }
+.c-addr__short[hidden], .c-addr__whole[hidden] { display: none; }
+.c-addr__line { scroll-margin-block: var(--spacing-16); margin: var(--spacing-4) 0 0; max-width: 34ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); text-wrap: balance; }
+.c-addr__line[data-state="fail"] { color: var(--text-error); }
+.c-addr__safe {
+  display: flex; align-items: center; justify-content: center; gap: var(--spacing-8);
+  margin: auto 0 0;                        /* just above the buttons */
+  padding-block-start: var(--spacing-16);
+  font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm);
+  color: var(--text-neutral-02);
+}
+.c-addr__safe svg { flex: none; color: var(--text-success); }
+
+/* —— the page "Declined requests" —— */
+.c-settings__ignored { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-20); overflow: hidden; }
+.c-settings__ignored-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; padding: var(--spacing-12) var(--spacing-16); }
+.c-settings__ignored-row + .c-settings__ignored-row { border-block-start: var(--outline-width-1) solid var(--outline-neutral-01); }
+.c-settings__ignored-addr { flex: 1 1 9ch; white-space: normal; font-family: var(--font-mono); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); direction: ltr; text-align: start; }
+@media (max-width: 360px) { .c-settings__ignored-addr { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); } }   /* two lines, broken at the dots */
+/* the button looks 32px; its touch area is 44px */
+.c-settings__ignored-row .c-button { position: relative; height: auto; min-height: 32px; }
+.c-settings__ignored-row .c-button::after { content: ''; position: absolute; inset: -7px -4px; }
+
+</style>
 <style>
   /* Production shell: fill the WebView (no demo phone frame). Three internal views
      (chats = tab1, wallet = tab2, apps = tab3) swap client-side; the bottom nav
      pins to the bottom and is shared. Account (tab4) pushes the separate
-     SettingsPage; a neutral placeholder view only backstops an unexpected tab4
-     selection so the screen never goes blank. */
+     SettingsPage and has no view here (selectTab refuses it). */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
   body { display: flex; flex-direction: column; overflow: hidden; }
   .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -6826,10 +6467,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
      IN-APP browsable app catalog (the Discover feed) is app-store-like → that stays parked.
      The per-row ⋮ menu is now ON (A1): the component builds it only when onMenu is passed,
      and the apps tab passes appMenu:true → "App details" + "Uninstall". */
-  /* placeholder view (apps/account WIP) */
-  #placeholder-view { align-items: center; justify-content: center; text-align: center; padding: var(--spacing-24); }
-  .placeholder__title { color: var(--text-neutral-01); margin-bottom: var(--spacing-8); }
-  .placeholder__note { color: var(--text-neutral-02); max-width: 32ch; }
   /* FAB — overlays the scroll region, sits above the bottom nav.
      iOS-12 (#283): c-bottomnav GREW by var(--safe-bottom, 0px) in #282
      (edge-to-edge) but this offset didn't — the FAB sat half-behind the nav.
@@ -7086,13 +6723,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     <div id="apps-header"></div>
     <div class="u-scroll" id="apps-scroll"></div>
   </div>
-  <!-- tab4: not-yet-redesigned placeholder -->
-  <div class="view" id="placeholder-view" hidden>
-    <div>
-      <div class="placeholder__title t-heading-sm" id="placeholder-title"></div>
-      <div class="placeholder__note" id="placeholder-note"></div>
-    </div>
-  </div>
   <div id="chats-nav"></div>
 
 <script src="spixi.icons.js"></script>
@@ -7195,20 +6825,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   // A4 (Batch A): thread the ACTIVE dictionary — `{}` forced every component to
   // its English fallback even when window.SL carried a real locale.
   const strings = window.SL || {};
-
-  // Boot theme: honor the user's chosen appearance (persisted to localStorage by
-  // the Account screen — same Resources/Raw/html origin) so a light/dark pick
-  // propagates to every shell; fall back to the OS scheme when 'auto'/unset.
-  (function () {
-    // The head-top boot script already resolved the theme (C#-substituted theme
-    // name when running in the app — see ThemeManager.loadTheme — else
-    // localStorage / OS scheme). Only re-derive here if it somehow didn't run.
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
 
   /* —— ZERO-STATE LOAD GATE (chats · wallet · apps) ————————————————————————
    * An ILLUSTRATED empty state ("No chats yet" + art + "Start a chat") is a CLAIM
@@ -7348,7 +6964,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   const chatsView = document.getElementById('chats-view');
   const walletView = document.getElementById('wallet-view');
   const appsView = document.getElementById('apps-view');
-  const placeholderView = document.getElementById('placeholder-view');
 
   /* —— topbar (chats) ———————————————————————————————————————————————————————
    * Desktop (Damir F5 r2): the brand mark moved to the rail top, so the topbar
@@ -7672,10 +7287,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   document.getElementById('chats-banner').append(homeBanner);
   /* ★ N64 ① (#403): re-parent the ONE banner into the slot of the tab being shown.
      Called from showView, the single chokepoint every tab path goes through (both the
-     user's nav taps and C#'s selectTab push). Any id that is not wallet/apps — including
-     the tab4 placeholder, which has no slot of its own — parks the banner back on the
-     CHATS slot: both parents are hidden at that moment, so it is invisible either way,
-     and the notice is never DETACHED. The `slot &&` guard is a belt against a future
+     user's nav taps and C#'s selectTab push). Any id that is not wallet/apps parks the
+     banner on the CHATS slot, so the notice is never DETACHED. The `slot &&` guard is a belt against a future
      markup change, not a live branch. */
   function moveHomeBanner(navId) {
     const slot = document.getElementById(
@@ -9430,15 +9043,20 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
    * the mobile sheet→Details flow (Damir F5 2026-07-29). */
   let walletHidden = false;
   const WALLET_MASK = '••••••';
+  /* The display fields of one payment, from its real values and the flag: the ONE place of the mask. The money
+     (amount, fiat, fee) and the WHO (name, address) go together; an empty address or fee has no row in the sheet. */
+  function dressTx(tx) {
+    const r = tx._raw;
+    tx.amount = walletHidden ? WALLET_MASK : r.amount;
+    tx.fiat = walletHidden ? '' : r.fiat;
+    tx.fee = walletHidden ? '' : r.fee;
+    tx.name = walletHidden ? WALLET_MASK : r.name;
+    tx.address = walletHidden ? '' : r.address;
+    return tx;
+  }
   function applyWalletVisibility() {
     // ★ #1133 lever 2b: + the incoming set (a hide flip mid-burst)
-    for (const tx of walletState.txs.concat(walletIncoming ? walletIncoming.txs : [])) {
-      if (!tx._raw) continue;
-      tx.amount = walletHidden ? WALLET_MASK : tx._raw.amount;
-      tx.fiat = walletHidden ? '' : tx._raw.fiat;
-      tx.name = walletHidden ? WALLET_MASK : tx._raw.name;
-      tx.address = walletHidden ? '' : (tx._raw.address || '');   // #276 review: mask the WHO too
-    }
+    walletState.txs.concat(walletIncoming ? walletIncoming.txs : []).forEach(dressTx);
     scheduleWalletRender();
   }
 
@@ -9542,8 +9160,16 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
      tab silently falls back to English literals. Delegating keeps a later setStrings()
      swap live too. */
   const walletStrings = slWith({});
-  // S20 #46 F1: a contact uses this address as its nickname → no join
-  const txAddrSpoofed = (a) => contactsRoster.some((c) => c && c.address !== a && c.name === a);
+  // a text in the shape of an address that is also the nickname of a contact: nobody knows whose it is
+  const txTextUnsure = (r) => !r.sure && !!r.address && contactsRoster.some((c) => c && c.address !== r.address && c.name === r.address);
+  /* The roster row of the other side of a payment, or null: by the address, and with no address (an app that pushes the
+     nickname alone) by the nickname, when ONE row carries it. People come before groups; `groups` = a group may be the answer. */
+  function txContact(r, groups) {
+    const rows = contactsRoster.filter((c) => c && (r.address ? c.address === r.address : !!r.nick && c.name === r.nick));
+    const people = rows.filter((c) => !isGroupContact(c));
+    const hits = people.length || !groups ? people : rows;
+    return r.address || hits.length === 1 ? hits[0] || null : null;
+  }
 
   /* ★ #440/#443: the last blockchain-scan report, kept so the "Missing a transaction?"
      sheet can answer with the real state instead of a generic reassurance. Derived
@@ -9576,61 +9202,45 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     // B3 (#256): tx tap → the FULL-PARITY detail page (redesigned wallet_sent.html).
     // HomePage:473 `ixian:txdetails:<txid>` routes wide → WalletSentPage in the
     // rightContent pane (+ a selectTx echo this shell already renders) / narrow →
-    // a pushed page. Fee + address + live confirmation live THERE (data the
-    // addPaymentActivity row push doesn't carry).
+    // a pushed page. The live confirmation lives THERE.
     // iOS-13 (#283): DESKTOP ONLY — B3 unconditionally rerouted the tap and
     // silently replaced MOBILE's built in-page bottom sheet with a full pushed
     // page (Damir: regression, the sheet is the intended mobile presentation).
     // Omitting onTx restores it: wallet-shell.js opens the sheet when onTx is
-    // absent. R6 (#314) closes most of the old partial-data trade-off via the
-    // roster join below; fee alone stays honestly absent (W2 — not in any push
-    // this page receives).
+    // absent.
     ...(document.documentElement.hasAttribute('data-desktop')
       ? { onTx: (tx) => bridge.send('ixian:txdetails:' + tx.txid) }
       : {}),
-    /* R6 (#314, dial LOCKED 2026-08-07: tx tap = FULL detail in the SHEET).
-     * addPaymentActivity carries nickname-OR-address + amounts only (W4); the
-     * roster (loadContacts, same page) knows the rest. Join at OPEN time:
-     *   address-shaped counterparty → roster row by address → nickname + avatar;
-     *   nickname counterparty      → roster row by name    → address + avatar
-     *     (★ S20 #46 F1: ONE person only — a duplicate nickname no longer joins).
-     * ★ #285/#288 hide fail-safe: when the wallet is HIDDEN the tx object's
-     * display fields already carry the mask (applyWalletVisibility) — return it
-     * UNTOUCHED, never join, so enrichment can't leak name/address/avatar around
-     * the mask. Enrichment reads _raw (the true values) only on the visible leg. */
-    /* S20 J2 (#1440): the row face (#46 F1 / F3) */
+    /* A tap on a payment = FULL detail in the SHEET. addPaymentActivity carries the address of the other
+     * side; the roster (loadContacts, same page) gives the name and the photo at OPEN time, by that address (txContact).
+     * When the wallet is HIDDEN the display fields already carry the mask (dressTx) — return
+     * the tx UNTOUCHED, never join, so that the roster can't leak name, address or avatar around the mask. _raw (the
+     * real values) is read only on the visible leg. */
+    /* the face of a row */
     faceOf: (tx) => {
       const r = tx._raw;
       if (walletHidden || !r) return { unknown: true };
       const who = { unknown: true, label: walletStrings.address || 'Address' };   // a nickname, or the address of somebody else: no name
-      if (r.address && txAddrSpoofed(r.address)) return who;
-      const m = (c) => c && (r.address ? c.address === r.address : c.name === r.nick);
-      const ppl = contactsRoster.filter((c) => m(c) && !isGroupContact(c));
-      const hits = ppl.length ? ppl : contactsRoster.filter((c) => m(c) && isGroupContact(c));
-      const c = hits.length === 1 ? hits[0] : null;
-      if (c) return { src: c.avatar, name: c.name, address: c.address, group: isGroupContact(c), label: realNick(c.name, c.address) ? '' : truncateAddressMiddle(c.address) };
-      return r.address ? { unknown: true } : r.name || !r.nick ? { name: r.name } : who;
+      if (txTextUnsure(r)) return who;
+      const c = txContact(r, true);
+      if (c) return { src: c.avatar, name: c.name, address: c.address, group: isGroupContact(c), label: realNick(c.name, c.address) || truncateAddressMiddle(c.address) };
+      if (r.address && !(r.sure && r.nick)) return { unknown: true };
+      return r.name || !r.nick ? { name: r.name, address: r.address } : who;
     },
     enrichTx: (tx) => {
       if (walletHidden || !tx || !tx._raw) return tx;
       const raw = tx._raw;
-      // #46 r1 MINOR-2: PEOPLE only — iOS-26 put groups into contactsRoster, and a
-      // name-collision join could print a GROUP's address as the copyable payment
-      // counterparty (the #255/peopleRoster money fence, same reasoning).
-      /* ★ S20 #46 F1: no join; and no address row, no Copy: this text is a contact's nickname, not surely an address. That
-         contact's own address is not shown either: the text can also be the true address of someone who is no contact. */
-      if (raw.address && txAddrSpoofed(raw.address)) return Object.assign({}, tx, { name: '', address: '' });
-      const byAddr = raw.address ? contactsRoster.find((c) => c && !isGroupContact(c) && c.address === raw.address) : null;
-      // ★ S20 #46 F1: a nickname joins only when ONE person carries it
-      const named = !byAddr && raw.nick ? contactsRoster.filter((c) => c && !isGroupContact(c) && c.name === raw.nick) : [];
-      const hit = byAddr || (named.length === 1 ? named[0] : null);
+      /* no address row, no Copy: this text can be a contact's nickname, and that contact's own address is not shown either:
+         the text can also be the true address of someone who is no contact */
+      if (txTextUnsure(raw)) return Object.assign({}, tx, { name: '', address: '' });
+      const hit = txContact(raw, false);   // PEOPLE only: a name must never bring a GROUP's address as the one to copy
       if (!hit) return tx;
       /* The name of the roster only when it is a real one, else his short address. `address` is the full value, for the field with
          the copy button. */
       const nick = realNick(hit.name, hit.address);
       return Object.assign({}, tx, {
         name: nick || truncateAddressMiddle(hit.address),
-        address: raw.address || hit.address || '',
+        address: hit.address || '',
         avatar: hit.avatar || null,
         contact: true,               // sheet header: avatar + "Sent to/Received from {name}"
       });
@@ -10019,6 +9629,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
      Any of the three turning true re-shows the row, which is why this is re-evaluated
      on the balance and activity pushes and not only on the scan push. */
   let scanCreatedHere = false;
+  let scanSince = 0;                 // the time (seconds) of the block at which a new install starts; 0 = not known
   let lastScanArgs = null;
   function scanIsMoot() {
     return scanCreatedHere
@@ -10041,7 +9652,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     }
     // Ask the component for its own reading rather than re-deriving it — a second
     // percent calculation here is how two surfaces start disagreeing.
-    scanState = scanProgressState(scanProgress);
+    scanState = Object.assign(scanProgressState(scanProgress), { since: scanSince });
     syncMissTxPill();
   }
   syncMissTxPill();
@@ -10343,12 +9954,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   }
 
   /* —— view switching ——————————————————————————————————————————————————————— */
-  // Placeholder is now reached only by tab4/account (chats/wallet/apps have real views).
-  function setPlaceholder(_navId) {
-    document.getElementById('placeholder-title').textContent = strings.tabAccount || 'Account';
-    document.getElementById('placeholder-note').textContent =
-      strings.tabNotReady || 'This section isn’t part of the redesign yet.';
-  }
   /* Deliberately NOT `activeNav` (:522): that one tracks the last tab the USER
    * tapped (it drives the account revert at :1774) and is not updated by C#'s
    * selectTab push, so it goes stale. showView is the single chokepoint every path
@@ -10372,7 +9977,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     walletView.hidden = !isWallet;
     document.documentElement.toggleAttribute('data-bleed-top', isWallet);   // ★ #993 (M6 review): the wallet hero bleeds under the Mac title bar — no hairline across it (base.css)
     appsView.hidden = !isApps;
-    placeholderView.hidden = isChats || isWallet || isApps;
     /* ★ BUG-3: a tab switch LEAVES a surface, so the surface it leaves drops its
      * search query — the tab you come back to is never still filtered by something
      * you typed a session ago and cannot see. The INCOMING view is kept: that field
@@ -10392,10 +9996,9 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
      * leave the notice standing on the next — the #383 rule is that the shell owns
      * the dismissal and a dismissed notice is never resurrected. Moving a live node
      * carries its content, its dismissal and its collapsed/open state with it.
-     * Only the three redesigned tabs have a slot; the tab4 placeholder keeps none. */
+     * Each of the three tabs has a slot. */
     moveHomeBanner(navId);
     if (isWallet) attachWallet(); else detachWallet();
-    if (!placeholderView.hidden) setPlaceholder(navId);
     nudgeTabId = navId;
     ixiHelpWanted = isWallet && bridge.cap('ixihelp');   // ★ V1A-M: THE cap guard (caps are add-only)
     if (isWallet) ixiHelpHold = false;
@@ -10480,8 +10083,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   })();
   function ratingTooEarly() { return ratingOpens < RATING_MIN_OPENS; }
 
-  /* Every condition that must hold before ANY nudge may take the screen. */
-  function nudgeContextClear() {
+  /* Every condition that must hold before a nudge or a moment sheet may take the screen; `tabs` = where it may stand. */
+  function screenClear(...tabs) {
     if (nudgeOpen) return false;
     if (document.body.dataset.overlayOpen !== undefined) return false;   // overlay.js:107
     // Takeovers are z-30, sheets z-40 — a nudge would paint straight over them, and
@@ -10491,12 +10094,14 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     // builds it and appends the picker into it. The belt matches either way.)
     if (contactsView || walletTakeover) return false;
     if (document.querySelector('.c-contacts, .wallet-takeover')) return false;
-    if (nudgeTabId !== 'chats') return false;      // a nudge over Wallet/Apps reads as a hijack
+    if (!tabs.includes(nudgeTabId)) return false;
     if (document.visibilityState !== 'visible') return false;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return false;
     return Date.now() >= nudgeReadyAt;
   }
+  function nudgeContextClear() { return screenClear('chats'); }   // over Wallet or Apps a nudge reads as a hijack
+  function momentContextClear() { return screenClear('chats', 'wallet'); }
 
   let nudgePumpTimer = 0;
   function enqueueNudge(kind) {
@@ -10527,17 +10132,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     bridge.send('ixian:moment:card');
   }
   const momentWaiting = [];                // granted moments waiting for a clear screen: { id, ctx }
-  function momentContextClear() {
-    if (nudgeOpen) return false;
-    if (document.body.dataset.overlayOpen !== undefined) return false;
-    if (contactsView || walletTakeover) return false;
-    if (document.querySelector('.c-contacts, .wallet-takeover')) return false;
-    if (nudgeTabId !== 'chats' && nudgeTabId !== 'wallet') return false;
-    if (document.visibilityState !== 'visible') return false;
-    const ae = document.activeElement;
-    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return false;
-    return Date.now() >= nudgeReadyAt;
-  }
   function pumpMoment() {
     try { tryFirstIxiMoment(); tryIxiHelpMoment(); } catch (e) { return; }   // declared further down than a boot-time tab switch
     try { if (!momentWaiting.length || !momentContextClear()) return; } catch (e) { return; }
@@ -11183,6 +10777,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     // sync BOTH the nav highlight and the visible view.
     selectTab(tab) {
       const navId = TAB_TO_NAV[tab] || tab;
+      if (!['chats', 'wallet', 'apps'].includes(navId)) return;   // no view for it here: the page stays as it is
       closeHomeTakeovers();   // W2: the incoming push has the same hole as onChange
       setNavActive(nav, navId);
       showView(navId);
@@ -11227,11 +10822,12 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
        Zero on current or target means UNKNOWN, not 0% — the component owns that
        distinction. An exe that does not send this leaves the strip hidden forever,
        which is the correct degrade. */
-    setScanProgress(current, target, origin, createdHere) {
+    setScanProgress(current, target, origin, createdHere, since) {
       // #456 fourth argument, additive: "1" when this wallet was generated on this
       // device. An exe that does not send it leaves this false, which is the old
       // behaviour — the row is never suppressed on a guess.
       scanCreatedHere = createdHere === '1' || createdHere === 1 || createdHere === true;
+      scanSince = /^\d{1,12}$/.test(String(since)) ? Number(since) : 0;   // fifth argument, additive: absent = not known
       lastScanArgs = { current, target, origin };
       applyScanRow();
     },
@@ -11300,8 +10896,9 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     },
 
     // One tx row (home.js:248 / HomePage:1219):
-    //   txid, received("1"|"0"), counterparty, time(preformatted str), amount, fiat, confirmed
-    addPaymentActivity(txid, received, counterparty, time, amount, fiat, confirmed) {
+    //   txid, received("1"|"0"), counterparty, time(preformatted str), amount, fiat, confirmed,
+    //   address (of the other side), fee ("" = none; a received payment has none)
+    addPaymentActivity(txid, received, counterparty, time, amount, fiat, confirmed, address, fee) {
       const dirIn = String(received) === '1';
       const status = walletStatus(confirmed);
       const sign = dirIn ? '+' : '-';
@@ -11313,26 +10910,24 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       const amt = amtN ? (status === 'failed' ? amtN : sign + amtN) : '';
       // ★ #1040: fiat through the ONE rule — 2 dp, a sub-cent value reads "<$0.01" (unsigned)
       const ft = fiat ? fiatLine(fiat, status === 'failed' ? '' : sign, amount) : '';
-      // `counterparty` is the nickname OR the address. An address is shown cut in the middle, and the raw value is kept as `address`: a
-      // search by a pasted address finds the row (txMatchesQuery), and txAddrSpoofed looks it up in the roster. A nickname is kept as
-      // `nick`, which joins the contact also when it may not be shown. Global hide masks all of it (applyWalletVisibility).
+      /* The other side. With `address` it is known (`sure`): the contact is the one with this address, whatever name he has.
+         Without it (an app that sends seven arguments) `counterparty` is the nickname OR the address, and the text alone
+         decides: only letters and digits in the shape of an address are one. An address is shown cut in the middle; a
+         nickname that may not stand as a name is kept as `nick`, which still finds the contact. */
       const cp = counterparty || '';
-      const cpIsAddr = !realNick(cp) && /^\w+$/.test(cp);        // a text with a sign or an unseen character in it is a nickname
-      const cpDisplay = cpIsAddr ? truncateAddressMiddle(cp) : realNick(cp);
-      (walletIncoming ? walletIncoming.txs : walletState.txs).push({
+      const sure = !!address;
+      const cpIsAddr = !sure && !realNick(cp) && /^[A-Za-z0-9]+$/.test(cp);
+      const addr = sure ? address : cpIsAddr ? cp : '';
+      const name = realNick(cp, addr) || truncateAddressMiddle(addr);
+      (walletIncoming ? walletIncoming.txs : walletState.txs).push(dressTx({
         txid: txid || '',
         direction: dirIn ? 'in' : 'out',
         status,
-        // display fields honor the CURRENT hide flag (#263 global hide); the real
-        // values live in _raw and swap back via applyWalletVisibility().
-        name: walletHidden ? WALLET_MASK : cpDisplay,
-        // #276 review MINOR: the raw counterparty address rides the hide flag too —
-        // pre-#276 the tx sheet had no address row at all, so global hide (#263)
-        // must keep masking the WHO end-to-end (empty → openTxSheet omits the row).
-        address: walletHidden ? '' : (cpIsAddr ? cp : ''),
-        amount: walletHidden ? WALLET_MASK : amt,
-        fiat: walletHidden ? '' : ft,
-        _raw: { amount: amt, fiat: ft, name: cpDisplay, address: cpIsAddr ? cp : '', nick: cpIsAddr ? '' : cp },
+        // the real values; dressTx makes the display fields from them, for the CURRENT hide flag and at each flip
+        _raw: {
+          amount: amt, fiat: ft, fee: fee ? groupAmountDisplay(fee) + ' IXI' : '',
+          name, address: addr, sure, nick: sure ? realNick(cp, addr) : cpIsAddr ? '' : cp,
+        },
         // iOS-55 (#325, W1 LANDED): C# now pushes the RAW EPOCH (seconds) — an
         // all-digits value formats in-component via formatTxTimestamp/docLocale
         // (txlist-item + the R6 sheet both already prefer timestamp when timeText
@@ -11341,8 +10936,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
         ...((/^\d{1,12}$/.test(String(time == null ? '' : time).trim()) && Number(String(time).trim()) > 0)
           ? { timestamp: Number(String(time).trim()) * 1000 }
           : { timeText: time || '' }),
-        // no fee in this payload → the detail sheet omits that row (data-honest, BE gap W2)
-      });
+      }));
       walletZero.push(false);      // re-arm the quiet window: the burst is still running
       if (walletIncoming) { armWalletCommitNet(); return; }   // ★ #1133 lever 2b
       scheduleWalletRender();

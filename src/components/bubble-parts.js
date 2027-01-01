@@ -1,7 +1,10 @@
 /**
- * bubble-parts: the round button of a bubble and its ring. One of each, for the file, the photo, the GIF, the voice
+ * bubble-parts: the row, the time, the tick, the round button and its ring. One of each, for the file, the photo, the GIF, the voice
  * message, the call and the mini app (the face with the small circle is markFace, avatar.js: the transaction list has it too).
  *
+ * createBubbleRow(direction, gutter) → the row of one message; gutter = a received row of a group keeps the place of the face free, so that the columns align
+ * createClock(timestamp, cls) → the time of a message as <time>, or null for no date or a broken one
+ * createTick(status, strings) → the delivery state of my message (createStatusIcon) at 14 px, with its name for a screen reader; null for an unknown state
  * createRound({ glyph, tone, label, onClick })
  *   onClick → a <button> with a name (and a 44 px target); without it a <span>: the bubble around it is the button
  *   tone    → 'fill' (an action) · 'tonal' (runs, or a second action) · 'error' · 'paper' (on the strong sent bubble) · 'scrim' (on a picture)
@@ -11,6 +14,42 @@
 import { icon } from './icons.js';
 import { getStrings } from './strings-runtime.js';
 import { copyText } from './clipboard.js';
+import { createStatusIcon } from './chatlist-item.js';
+import { docLocale, timeOpts } from './timestamp.js';
+
+export function createBubbleRow(direction, gutter = false) {
+  const row = document.createElement('div');
+  row.className = 'c-bubble-row';
+  row.dataset.direction = direction;
+  row.dataset.position = 'single';
+  if (gutter && direction === 'received') {
+    const g = document.createElement('span');
+    g.className = 'c-bubble-row__gutter';
+    row.append(g);
+  }
+  return row;
+}
+
+export function createClock(timestamp, cls = '') {
+  const d = new Date(timestamp);
+  if (timestamp == null || isNaN(d)) return null;
+  const t = document.createElement('time');
+  if (cls) t.className = cls;
+  t.setAttribute('datetime', d.toISOString());
+  t.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // the 12/24-hour setting of the device
+  return t;
+}
+
+export function createTick(status, strings) {
+  const t = createStatusIcon(status);
+  if (!t) return null;
+  t.setAttribute('width', 14);
+  t.setAttribute('height', 14);
+  t.removeAttribute('aria-hidden');
+  t.setAttribute('role', 'img');
+  t.setAttribute('aria-label', strings['status-' + status] || status);
+  return t;
+}
 
 export function createCodeCopy(textOf, onFail = null) {
   const strings = getStrings() || {}, copy = document.createElement('button'), word = document.createElement('span'), said = document.createElement('span');

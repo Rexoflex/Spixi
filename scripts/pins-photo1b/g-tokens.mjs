@@ -11,7 +11,7 @@
  *       other surfaces share; Iris has its own ink, alpha and sent, and no tile reset exists since fix round 1); the Mist ROOT rule and the Mist descendant (tile) rule agree on the ground, sent and card;
  *   (3) MIST    — dark Mist ground #0C0E10 (= --chat-canvas-base); bubble : ground 1.35 ± 0.01 (the smallest 8-bit value ≥ 1.35 on the hue of
  *       #1A1D1F: #272B2D) and quote : bubble 1.25 ± 0.01 (the S19 rule recomputed here, ± 1 per channel); light Mist = TODAY (ground = canvas base,
- *       ink #2A3140, sent #2160c2, card #EAF0FC, gap none, alpha 0.1024 / 0.08192); the DEFAULT appearance unchanged (no stored key = Mist + contours,
+ *       ink #2A3140, sent #2160c2, card #EAF0FC, gap none, alpha 0.1024 / 0.08192); the DEFAULT appearance unchanged (no stored key = Mist + Dunes,
  *       no data-chat-sent);
  *   (4) FLOORS  — on every changed cell: F1 message text ≥ 4.5 (dark ≥ 7); F2 white (#f9fafb as painted) on the Auto sent ≥ 4.6; F3 dark received bubble
  *       ≥ 1.15 off every ground stop; F4 dark meta ≥ 4.5 full ink AND as painted at 0.7; F4c quote 1.2 ≤ q < 1.3; F5 the sent meta ink ≥ 4.5; F6 sent
@@ -238,7 +238,7 @@ export default async function (h) {
     const order = ids ? [...ids[1].matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]).join() : '';
     if (order !== 'flat,gradient,green,blue,aurora,dusk,ocean' && order !== 'flat,gradient,blue,green,aurora,dusk,ocean') bad.other.push('appearance order ' + order);
     const defDom = await boot('light');
-    { const d = defDom.window.document.documentElement; if (!(d.getAttribute('data-chat-ground') === 'flat' && d.getAttribute('data-chat-pattern') === 'contours' && !d.hasAttribute('data-chat-sent'))) bad.other.push('default appearance moved'); defDom.window.close(); }
+    { const d = defDom.window.document.documentElement; if (!(d.getAttribute('data-chat-ground') === 'flat' && d.getAttribute('data-chat-pattern') === 'dunes' && !d.hasAttribute('data-chat-sent'))) bad.other.push('default appearance moved'); defDom.window.close(); }
     if (errs.length) bad.other.push('page errors ' + errs.length);
   } catch (e) { bad.other.push('threw ' + (e && e.stack || e)); }
   finally { try { darkDom.window.close(); lightDom.window.close(); } catch (e) { /* */ } }
@@ -249,7 +249,7 @@ export default async function (h) {
   c('floors', '★ photo1b #1644 (4): F1–F7 hold on every cell — text ≥ 4.5 (dark ≥ 7), white on Auto sent ≥ 4.6, dark bubble ≥ 1.15 off every stop, dark meta ≥ 4.5 (full and as painted), quote 1.2–1.3, sent meta ≥ 4.5, sent ticks ≥ 3 or not lower than the S20 value, the select ring ≥ 3 on its gap', table);
   c('ring', '★ photo1b #1644 (5): the light Aurora ring #2B47A9 on the Calmer 2 gap #6EA2D5 is ≥ 3.0 : 1 (measured ' + table.ringLightAurora + ': not re-set), the same hue and darker than primary-600');
   c('tile', '★ photo1b #1644 (7), fix round 1 O2-1: TILE = CHAT — an element with its own data-chat-ground (the Settings preview, the canvas dots, the Background swatches) paints what the chat paints: pattern ink, pattern alpha, ground, Auto sent and sent card equal those of a chat root on that ground, for all 7 canvases × light / dark × phone / desktop, under a plain root and under every other canvas root (the select gap of the Mist tile, which no preview paints, inherits from another root: as in the base, not compared)');
-  c('other', '★ photo1b #1644: the sent PICK colours, the order of the appearances and the default appearance (no stored key = Mist + contours) are untouched; no page error');
+  c('other', '★ photo1b #1644: the sent PICK colours, the order of the appearances and the default appearance (no stored key = Mist + Dunes) are untouched; no page error');
 }
 /* ==== DELIBERATE BREAKS (#802) — one token in a full temp copy of the tree + `node scripts/build-shells.mjs`, this pin run, red for that reason (2026-11-18) ====
  *   (1) picked : Spixi dark `--gradient-chat` first stop #07132B → #07132C ........ RESULT pass=5 fail=1 · red (1) "every picked string … is what the BUILT chat computes"

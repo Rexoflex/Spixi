@@ -21,7 +21,7 @@ export default async function ({ ok, root, readFileSync, readdirSync, stripCssCo
   ok(all(r1), '★ smooth1 names: the name of a row or a card has the weight 500 in Wallet, Apps, Contacts, Downloads, About, How to use, Chat info and the windows, as in Chats and Account' + rep(r1));
 
   const B = 'var(--font-weight-semibold)', r2 = {};
-  for (const [f, n] of [['topbar', 'topbar__title'], ['wallet-shell', 'wallet-day'], ['wallet-shell', 'txsheet__title'], ['txlist-item', 'txlist-item__amount'], ['button', 'button'], ['settings-app', 'settings-dl__day'], ['apps-discover', 'apps-discover__sectiontitle'], ['message-bubble', 'bubble__sender'], ['chat-info', 'chat-info__name']]) r2[n] = weight(f + '.css', '.c-' + n) === B;
+  for (const [f, n] of [['topbar', 'topbar__title'], ['wallet-shell', 'wallet-day'], ['txlist-item', 'txlist-item__amount'], ['button', 'button'], ['settings-app', 'settings-dl__day'], ['apps-discover', 'apps-discover__sectiontitle'], ['message-bubble', 'bubble__sender'], ['chat-info', 'chat-info__name']]) r2[n] = weight(f + '.css', '.c-' + n) === B;
   r2.unread = tok('row-name-weight-unread') === B && weight('chatlist-item.css', '.c-chatlist-item[data-unread] .c-excerpt__text') === B;
   ok(all(r2), '★ smooth1 names: titles, days, amounts, buttons, an unread chat and a sender stay strong' + rep(r2));
 

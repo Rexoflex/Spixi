@@ -1606,3 +1606,51 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3563 | The lean package has a size limit of its own (3,600,000 bytes); the CI gives the smoke 150 minutes. |
 | #3564 | One walk: 12 cards in five parts, about 65 minutes. |
 | #3565 | The review. |
+
+### A payment shows what the other person gets, its fee and the address (`feefix`, 2026-12-31, #3571–#3575, L499, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3571 | `PaymentAmounts` gives the amount and the fee of a payment to the wallet, the chat, Contact details and the question of a tip; for display only. |
+| #3572 | `addPaymentActivity` ends with the address of the other side and the fee; the wallet page joins the contact by the address; `dressTx` is the one place of the mask. |
+| #3573 | 🟡 `Node.startBlockTime` belongs to one start height and is 0 for another one; its day stands on our own note. |
+| #3574 | `selectTab` of the home page refuses a tab without a view. |
+| #3575 | The review. |
+
+### Lean 1 (`lean1`, 2026-12-31, #3581–#3584, L500, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3581 | Dead code of the pages goes: about 1,340 script lines and 480 style lines less. |
+| #3582 | A chats row on a phone: name 16 / 26, message line 15 / 22, 76 high; a desktop as before. |
+| #3583 | An empty nickname brings the contact's own name back. |
+| #3584 | Background None, Dunes (default), Contours; the date floats while the user scrolls. |
+
+### Double blocks outside the chat became one (`lean3`, 2026-12-31, #3591–#3593, no lesson, no packet) — in force after the merge
+| # | Rule |
+|---|---|
+| #3591 | One function each for: the file name of a download word, Back of the Downloads page, the sender and the path of a received file, a dropped photo tile, the header picture of an open chat, one row of the chats list, the Android insets. The behaviour is the same. |
+| #3592 | A text with signs counts as an address only with digits in two places (and a small and a capital letter); the lower limit is 40 in the pages and in C#. |
+| #3593 | The review. |
+
+### Address, payment details, Missing a payment, Declined requests (`lastpolish`, 2026-12-31, #3601–#3604, L502, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3601 | One look for three sheets: `openSoftSheet`, class `c-sheet--soft`; no other sheet changes. |
+| #3602 | What each sheet says; hidden amounts show no unit, no fee, no name; a failed copy shows the whole value. |
+| #3603 | Declined requests: the shared empty state, "Allow again", no native question. |
+| #3604 | `scripts/lib/page-styles.mjs` links the stylesheet into four pages, until the join moves the lines into the shells. **Done by #3632.** |
+
+### Join 15 (`join15`, 2026-12-31, #3631–#3634, L503, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3631 | `feefix`, `lean3`, `lean1`, `lastpolish` in `work/join15`; `lean4` starts from it, one walk after it. |
+| #3632 | The pages link the stylesheet of the soft sheets themselves (#3604 ends); style rules without a user are out; the floating date looks once more behind the last event. |
+| #3633 | The walk is a draft: 10 cards, about 40 minutes. |
+| #3634 | The review. |
+
+### Lean 4 (`lean4`, 2027-01-01, #3641–#3644, L504, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3641 | Blocks that the pages had two or more times are one: money, one-shot control, bubble parts, the start ring, `chat.html`, `home.html`, settings; C# `SMemberName.orContact`. |
+| #3642 | No new row in the smoke; the checks follow the code with the same rule. |
+| #3643 | Train 15: one walk, 12 cards, about 52 minutes, and a spare measurement of a call with a locked phone. |
+| #3644 | The review. |

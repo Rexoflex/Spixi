@@ -3407,3 +3407,68 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `scripts/pins-perflean/b-css.mjs` | none: a pin | **ours, safe:** it asks for the size of the package; its break is in the row |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session feefix (`feefix`, #3571–#3574) — the amount, the fee and the other side of a payment (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `PaymentAmounts.of` (new, pure but for "is it mine" and "is it a contact") | none. It reads a finished transaction and gives two numbers for display. `Node.prepareTransactionFrom`, `Node.addTransaction` and Ixian-Core are not touched | **ours, safe:** csh `PaymentAmountsTests`; a run with the real Ixian-Core (made, stored and read again) gave the same numbers |
+| The native question of a tip | the same dialog, the same address, the same step after it; its amount is now what the payee gets and its fee the whole fee, as for Send and Pay | **ours, safe:** pin `pins-feefix/b-cs` F1. The check against the balance reads the transaction, as before |
+| The mark `tip:<amount>` that goes to the others | the same word with another number: what the payee gets. No app shows the number | **ours, safe:** at most 32 characters, csh |
+| `addPaymentActivity` +2 (the address of the other side, the fee) | the wallet page gets the address of a contact that it has in its own contact list already; no name can bring another contact's address any more | **ours, safe:** pin `pins-feefix/a-wallet` W1, W2, W4; hidden amounts hide both |
+| `setScanProgress` +1 (the time of the start block) | a constant | **ours, safe:** W6, F3 |
+| `selectTab` refuses an unknown tab | none | **ours, safe:** W7 |
+
+Surface counts: verbs **+0** · pushes **+0** (two have more arguments) · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session lean3 (`lean3`, #3591–#3592) — double blocks outside the chat became one (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `downloadNameFromUrl` stands in the base class of the pages (`SpixiContentPage.Downloads.cs`), for `ixian:openDownload:`, `showDownloadInChat:`, `deleteDownload:`, `open:`, `delete:` | none: the same tokens, one decode of the raw address; `TransferManager.resolveDownloadPath` still checks the result at each of the five places; no other page calls it | **ours, safe:** pins `pins-s16/a-sec` F8, `pins-clean8/a-chain` |
+| `receivedMediaPathOf` is internal; `DownloadsIndex.sourceOf` asks `sourceIn` | none: the same rule for a path inside the Downloads folder; the map is taken under the lock, the file is tested against its message after it | **ours, safe:** smoke #1106, #1107; `pins-s10/b-wiring` |
+| One push of the header picture for a contact and a private group | one log text less (`group avatar re-push failed` is `avatar re-push failed` now); behind the same owner test (`GroupAvatarRule.accept`) | **ours, safe:** truth table of the review brief; `pins-s6/live` |
+| `rowLive`, `pushInset`, `dropPending` | none | **ours, safe:** equal tokens, or old against new over a list |
+| `MemberNameRule.shown`, `realNick`: digits in two places, one lower limit | none: a text with signs around an address of another person still shows the contact's own address; of real addresses 4 in 10,000 or fewer have their digits in one place, and such a one with signs around it would stand as a name | **ours, safe:** csh `sf_a_text_with_signs`, `mn_the_lengths`; pin `pins-scanfix/a-names` N1 on the same list |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log texts **−1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Lean 1 (`lean1`, #3581–#3584) — pages and styles only, no C#
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `contact_details.html`, `chat-info.js`: the nickname can be sent empty | none new: `ixian:userdefinednick:` as before, now also with nothing behind the last colon; `onUserDefinedNick` takes the text after the colon and Core stores it, and an empty one makes `Friend.nickname` answer the contact's own name | **ours, safe:** the C# reads the word as it did; the name goes into the page as text (`textContent`, `input.value`) |
+| `chat.html`: which reaction is mine | none; the key `spixi.likes.<address>` is no longer read or written, and `settings.html` still takes old entries away | **ours, safe:** less is stored in the page |
+| `qr.js`: 1,002 lines of the library are gone | none | **ours, safe:** 1,378 runs, old file against new, 0 different; the licence text stays (the note about its UTF-8 converter went with the converter) |
+| `float-date.js`, `float-date.css` (new) | none: it copies the text of a date pill of the page with `textContent`, stores nothing, sends nothing | **ours, safe** |
+| `chat.html`, `settings.html`: the default background | none: the same key `spixi.chat.patternstyle`; a value outside the known one gives the default | **ours, safe** |
+| 13 pages: a second theme block is gone | none | **ours, safe:** the head script sets the theme first, 432 cases equal |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** (one no longer written) · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session lastpolish (`lastpolish`, #3601–#3604) — the look of four screens; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The address sheet, the details of a payment, "Missing a payment?", "Declined requests" (`wallet-receive.js`, `wallet-shell.js`, `settings-ignored.js`, `soft-sheet.js`) | none: each text, name, address and id goes in as text; the actions are the ones of before (`ixian:share`, `ixian:viewexplorer`, `ixian:unignore:`, the copy in the app). A contact's sheet still has no Share. The code holds the address and no amount | **ours, safe:** pins `pins-lastpolish` A1 to A6, B1 to B8, C1 to C7 |
+| Hidden amounts | the caller gives a mask and no address; the sheet then shows no unit, no fee and no name. Before, the fee of a payment stood there under hidden amounts | **ours, safe, less is shown:** pin B6 |
+| `scripts/lib/inline.mjs`, `scripts/lib/page-styles.mjs` (new; gone again with join 15) | none: the build links two stylesheets of this repo into four pages, from a fixed table; the pages could not be opened in this batch | **ours, safe:** no script, no address from outside; pin D3; `build-shells --check` |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Join 15 (`join15`, #3631–#3632) — the join of four batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch has its own section above; no app source file had a conflict | **ours, safe:** the pin modules of all four batches on the joined tree |
+| The details of a payment with the fee and the address that C# sends | none: `openTxSheet` writes text only; the page gives a mask, no address and no fee while the amounts are hidden | **ours, safe:** `pins-feefix/a-wallet` W1 to W6, `pins-lastpolish/b-payment` B6 to B8 |
+| `flashWalletTx` (`wallet-shell.js`) | none: the row is found by a comparison of its value; no selector is made from a value any more | **ours, safe:** 18 values, old against new |
+| `scripts/lib/inline.mjs` as on the base, `scripts/lib/page-styles.mjs` gone | none: four pages link two stylesheets of this repo themselves | **ours, safe:** the built pages are byte for byte the same |
+| `float-date.js` | none: one more look in the frame after a skipped one, for at most 200 ms | **ours, safe:** `pins-lean1/c-float` F4, F5 |
+
+Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session lean4 (`lean4`, #3641–#3642) — double blocks of the pages became one (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `money.js` `fromUnits`, `strictUnits` (Send, the review, Request) | none: the page still hands over an intent, and C# asks and signs; a text that is no plain decimal is still no number | **ours, safe:** 1,200,000 numbers and texts, and the review with what it hands over, old against new, 0 different |
+| `chat.html` `peerSet` | none: the same two keys, `spixi.app.canceled.<peer>` and `spixi.mentions.seen.<peer>`, with the same content; the wipe list of `settings.html` names both prefixes | **ours, safe:** a run with a filled, a broken and an empty store |
+| `bubble-parts.js`, `once-ctrl.js`, `base.css`, `screenClear`, `screenShell`, `watchHeader` | none: text goes in as text, as before | **ours, safe:** markup, styles and answers, old against new |
+| `SMemberName.orContact` for the chats list, the notice of a file and the typing line | none: the name of the list of the room, else the nickname of the own contact; the typing line is still not named in a room that hides its members, and a nickname in the shape of an address no longer goes to the page as text | **ours, safe:** pins `pins-avatarheal/a-cs` n1, n2; breaks n4, n4b |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

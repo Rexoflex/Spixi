@@ -26,7 +26,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { safeImageSrc } from './avatar.js';
-import { createRound, loadCta, paintRing } from './bubble-parts.js';
+import { createBubbleRow, createClock, createRound, loadCta, paintRing } from './bubble-parts.js';
 import { docLocale, timeOpts } from './timestamp.js';
 import { p1Log } from './p1.js';   // ★ #1181 A-FADE probe — TEMPORARY, retire with the [P1] set
 
@@ -140,15 +140,7 @@ export function createMediaBubble({
   instantIfShown = false,  // #46 r3 R3-m1: a src this document already showed appears at once on a re-built tile
   lite = false,            // ★ photo1b PO-4: the overlay icon / spinner are not built (see setState); false = the old path, byte-equal
 } = {}) {
-  const row = document.createElement('div');
-  row.className = 'c-bubble-row';
-  row.dataset.direction = direction;
-  row.dataset.position = 'single';
-  if (gutter && direction === 'received') {
-    const g = document.createElement('span');
-    g.className = 'c-bubble-row__gutter';
-    row.append(g);
-  }
+  const row = createBubbleRow(direction, gutter);
 
   const el = document.createElement('button');
   el.type = 'button';
@@ -346,16 +338,8 @@ export function createMediaBubble({
     else if (s === 'loaded' && onOpen) onOpen();
   });
 
-  if (timestamp != null) {
-    const d = new Date(timestamp);
-    if (!isNaN(d)) {
-      const time = document.createElement('time');
-      time.className = 'c-mbubble__time';
-      time.setAttribute('datetime', d.toISOString());
-      time.textContent = d.toLocaleTimeString(docLocale(), timeOpts());   // ★ Session I: the device's 12/24-hour setting
-      el.append(time);
-    }
-  }
+  const time = createClock(timestamp, 'c-mbubble__time');
+  if (time) el.append(time);
 
   setState('idle');
   if (adopted) {   // decoded: loaded now, no request, no fade
@@ -458,15 +442,8 @@ export function mosaicGeometry(n) {
   return { rows, ratio: Math.round((1 / sum) * 1000) / 1000, template: hs.map((v) => Math.max(1, Math.round((v / sum) * 1000)) + 'fr').join(' ') };
 }
 export function createPhotoGridBubble({ direction = 'received', count = 1, more = 0, total = 0, caption = null, gutter = false, strings = getStrings() } = {}) {
-  const row = document.createElement('div');
-  row.className = 'c-bubble-row c-mgrid-row';
-  row.dataset.direction = direction;
-  row.dataset.position = 'single';
-  if (gutter && direction === 'received') {
-    const g = document.createElement('span');
-    g.className = 'c-bubble-row__gutter';
-    row.append(g);
-  }
+  const row = createBubbleRow(direction, gutter);
+  row.classList.add('c-mgrid-row');
   const col = document.createElement('div');
   col.className = 'c-mbubble-anchor c-mgrid-col';
   const box = document.createElement('div');

@@ -2,15 +2,15 @@
  * Damir's ruling: the header of the Account hub carries the photo and the name and NOTHING of the address — no truncated
  * address, no Copy, no QR button, no "Your Ixian address · What is this?" caption (#1007 / #1091 are superseded) — on the phone and
  * in the desktop pane. The "My address" row (S20I) is the way in: it opens the ONE address sheet (#527), which holds the QR code,
- * the full address, its OWN Copy and the explainer (addressInfoBody + addressInfoSafety).
+ * the full address, its OWN Copy and two lines (addrLine + addrSafe).
  * EXECUTED on the BUILT settings.html (jsdom; C# pushes via executeUiCommand), three forms: the phone (?mobile=1), the desktop
  * window (?desktop=1) and the desktop PANE (?pane=1&desktop=1). Per form:
  *   (A) the header (.c-settings__hero): the avatar button + the name; NO .c-settings__addr* element, NO [data-addr] anywhere in the hub,
  *       NO button but the avatar and the nickname pencil, NO caption text ("Your Ixian address", "What is this?"), no part of the address in its text;
  *   (B) the "My address" row exists (key `address`, above Contacts) — and with NO address pushed there is no row;
- *   (C) a click on the row opens the sheet (.c-addr-sheet) holding: the QR code (an <svg> in .c-addr-sheet__qrcard), the FULL address
- *       (.c-wallet-receive__addrvalue, ≠ the short form), a Copy control that copies the full address (a stubbed native copy receives it exactly
- *       and the pill morphs to ✓), and the explainer (the info line = SL.addressInfoBody, the safety line = SL.addressInfoSafety).
+ *   (C) a click on the row opens the sheet (.c-addr) holding: the QR code (an <svg> in .c-addr__code), the FULL address
+ *       (.c-addr__whole, ≠ the short form), a Copy control that copies the full address (a stubbed native copy receives it exactly
+ *       and the button says "Copied"), and the two lines (SL.addrLine, the safety line SL.addrSafe).
  *   (A2) ★ #46 r1 (S-S-3): with the sheet closed, NO attribute value of ANY element inside `.c-settings__hero` (the hero itself and every
  *       descendant; every attribute: title, aria-*, data-*, src, class, style …) contains the address, its first 6 or its last 6 characters —
  *       the text check above cannot see a `title` / `aria-label` / `data-*` that a hover or a screen reader would still show;
@@ -32,8 +32,8 @@
  *       avatar's 80 px size); base64 runs (≥ 16 characters) in any value are decoded and tested too; every join first-i + last-j (i, j = 3…10) is tested; and a second
  *       leg per form pushes the address with an EMPTY nickname (a `name || address` fallback would show it).
  * Deliberate breaks (fixb1 report): the retired block restored in settings-shell.js (a `.c-settings__addr` div appended to the hero)
- *   → (A) fails in all three forms; the `if (address) { … key: 'address' …` row removed → (B)/(C) fail; the explainer row dropped from
- *   openAddressSheet (wallet-receive.js) → (C) explainer fails; the Copy `addrRow.append(shortBtn, addrValue, copy)` without `copy` → (C) copy fails.
+ *   → (A) fails in all three forms; the `if (address) { … key: 'address' …` row removed → (B)/(C) fail; the line dropped from
+ *   openAddressSheet (wallet-receive.js) → (C) explainer fails; `const actions = [copy]` without `copy` → (C) copy fails.
  *   #46 r2 (R2-5), each rebuilt: a read-only <input> holding the address in the hero → (A3) + (A4); a <p> with the full address right after the hero → (A4)
  *   text; the address in groups of 4 → (A4) text; `slice(0,5) + '…' + slice(-5)` → (A4) text; a <style> with `.c-settings__hero::after{content:"<address>"}` →
  *   (A4) style; a custom property carrying the address on the root → (A4) root. Restored.
@@ -65,9 +65,9 @@ export default async function (h) {
    *     The row awaits ONE frame of the page's own `W.requestAnimationFrame`, requested after the push's: jsdom runs one
    *     tick's callbacks in request order, so the rebuild ran first. (A sleep(150/250) could be overtaken: an OLDER timer
    *     of the same length reorders the lists — #46 r1 m4, case B.)
-   * (3) THE SHEET is built synchronously by the row's click (openAddressSheet → createSheet → openSheet appends it); it is
-   *     read right after the click. (4) THE COPY ✓ lands in the click's promise chain; the row awaits the `data-state`
-   *     attribute itself (a MutationObserver, hang-guarded) — the 1400 ms reset timer can no longer win a race. */
+   * (3) THE SHEET is built synchronously by the row's click (openAddressSheet → openSoftSheet → openSheet appends it); it is
+   *     read right after the click. (4) THE COPY ✓ lands in the click's promise chain; the row awaits the word
+   *     itself (a MutationObserver, hang-guarded) — the 1400 ms reset timer can no longer win a race. */
   const LOAD_GUARD_MS = 20000;
   const frame = (W) => new Promise((r) => W.requestAnimationFrame(() => r()));
   const bootLoaded = async (query) => {
@@ -89,9 +89,9 @@ export default async function (h) {
   };
   const copyStateAfter = (W, copy, click) => new Promise((resolve) => {
     let guard = null;
-    const mo = new W.MutationObserver(() => { if (copy.dataset.state) { mo.disconnect(); clearTimeout(guard); resolve(copy.dataset.state); } });
-    mo.observe(copy, { attributes: true, attributeFilter: ['data-state'] });
-    guard = setTimeout(() => { mo.disconnect(); resolve(null); }, LOAD_GUARD_MS);   // hang guard: no ✓ / ✗ ever
+    const mo = new W.MutationObserver(() => { if (copy.textContent !== 'Copy') { mo.disconnect(); clearTimeout(guard); resolve(copy.textContent); } });
+    mo.observe(copy, { childList: true, characterData: true, subtree: true });
+    guard = setTimeout(() => { mo.disconnect(); resolve(null); }, LOAD_GUARD_MS);   // hang guard: the word never comes
     click();
   });
   const ADDR = '425HqzWpMkV3dTgJnS85CQenAbCdEf9XyZ12';
@@ -189,25 +189,24 @@ export default async function (h) {
       const copied = [];
       W.__spixiNativeCopy = (t) => { copied.push(t); return Promise.resolve(true); };   // the shell's copy path hands the text to C# first (clipboard.js #1028); the stub answers 'copied'
       if (row) row.click();
-      const sheet = d.querySelector('.c-addr-sheet');
-      const qr = sheet && sheet.querySelector('.c-addr-sheet__qrcard svg');
-      const full = sheet && sheet.querySelector('.c-wallet-receive__addrvalue');
-      const short = sheet && sheet.querySelector('.c-addr-sheet__short');
-      const copy = sheet && sheet.querySelector('.c-addr-sheet__copy');
-      const infos = sheet ? [...sheet.querySelectorAll('.c-addr-sheet__info')] : [];
+      const sheet = d.querySelector('.c-sheet--soft');
+      const qr = sheet && sheet.querySelector('.c-addr__code svg');
+      const full = sheet && sheet.querySelector('.c-addr__whole');
+      const short = sheet && sheet.querySelector('.c-addr__short');
+      const copy = sheet && sheet.querySelector('.c-soft-sheet__actions .c-button');
+      const infos = sheet ? [...sheet.querySelectorAll('.c-addr__line, .c-addr__safe')] : [];
       const SLd = W.SL || {};
-      const bodyTxt = SLd.addressInfoBody || 'This is your address on the Ixian network.';
-      const safeTxt = SLd.addressInfoSafety || 'Sharing it is safe';
+      const bodyTxt = SLd.addrLine || 'no line';
+      const safeTxt = SLd.addrSafe || 'no line';
       r.sheet = {
         open: !!sheet,
         qr: !!qr && qr.querySelectorAll('rect, path').length > 0,
         fullAddress: !!full && full.textContent === ADDR && !!short && short.textContent !== ADDR,
         copyControl: !!copy && /Copy/.test(copy.textContent),
-        explainer: infos.length === 2 && infos[0].textContent.trim() === bodyTxt.trim() && !infos[0].classList.contains('c-addr-sheet__info--safe')
-          && infos[1].classList.contains('c-addr-sheet__info--safe') && infos[1].textContent.trim() === safeTxt.trim(),
+        explainer: infos.length === 2 && infos[0].textContent === bodyTxt && infos[1].textContent === safeTxt,
       };
       const copyState = copy ? await copyStateAfter(W, copy, () => copy.click()) : null;
-      r.sheet.copyWalk = copied.length === 1 && copied[0] === ADDR && !!copy && copyState === 'ok' && copy.dataset.state === 'ok';
+      r.sheet.copyWalk = copied.length === 1 && copied[0] === ADDR && !!copy && copyState === 'Copied';
     } catch (e) { r.threw = String(e && e.message || e); }
     finally { try { s && s.dom.window.close(); } catch (e) {} }
     /* ★ #46 r4 (R4-7): the same form with the address pushed and an EMPTY nickname — a name that falls back to the address (`name || address`) must not show it */

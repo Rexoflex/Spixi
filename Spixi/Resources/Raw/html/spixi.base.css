@@ -83,26 +83,18 @@ img, svg { display: block; max-width: 100%; }
 }
 
 /* Typography roles (weights per Figma "typography" composites) */
-.t-display-lg, .t-display-md, .t-heading-lg, .t-heading-md, .t-heading-sm, .t-heading-xs {
+.t-heading-md, .t-heading-sm, .t-heading-xs {
   font-family: var(--font-primary);
   font-weight: var(--font-weight-semibold);
   margin: 0;
 }
-.t-display-lg { font-size: var(--font-size-display-lg); line-height: var(--line-height-display-lg); letter-spacing: var(--tracking-display-lg); }
-.t-display-md { font-size: var(--font-size-display-md); line-height: var(--line-height-display-md); letter-spacing: var(--tracking-display-md); }
-.t-heading-lg { font-size: var(--font-size-heading-lg); line-height: var(--line-height-heading-lg); letter-spacing: var(--tracking-heading-lg); }
 .t-heading-md { font-size: var(--font-size-heading-md); line-height: var(--line-height-heading-md); letter-spacing: var(--tracking-heading-md); }
 .t-heading-sm { font-size: var(--font-size-heading-sm); line-height: var(--line-height-heading-sm); letter-spacing: var(--tracking-heading-sm); }
 .t-heading-xs { font-size: var(--font-size-heading-xs); line-height: var(--line-height-heading-xs); letter-spacing: var(--tracking-heading-xs); }
 
-.t-label-lg, .t-label-md, .t-label-sm { font-weight: var(--font-weight-semibold); }
-.t-label-xs { font-weight: var(--font-weight-bold); }
-.t-label-lg { font-size: var(--font-size-label-lg); line-height: var(--line-height-label-lg); letter-spacing: var(--tracking-label-lg); }
+.t-label-md { font-weight: var(--font-weight-semibold); }
 .t-label-md { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); letter-spacing: var(--tracking-label-md); }
-.t-label-sm { font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm); letter-spacing: var(--tracking-label-sm); }
-.t-label-xs { font-size: var(--font-size-label-xs); line-height: var(--line-height-label-xs); letter-spacing: var(--tracking-label-xs); }
 
-.t-body-lg { font-size: var(--font-size-body-lg); line-height: var(--line-height-body-lg); letter-spacing: var(--tracking-body-lg); }
 .t-body-sm { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); letter-spacing: var(--tracking-body-sm); }
 .t-body-xs { font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs); letter-spacing: var(--tracking-body-xs); }
 
@@ -252,8 +244,6 @@ img, svg { display: block; max-width: 100%; }
 :root[data-desktop] .c-bubble__text,
 :root[data-desktop] .c-mgrid__caption,
 :root[data-desktop] .c-fbubble__name,
-:root[data-desktop] .c-txsheet__addrvalue,
-:root[data-desktop] .c-txsheet__rowvalue--id,
 :root[data-desktop] .c-member__addr-text,
 :root[data-desktop] .c-sendreview__addr,
 :root[data-desktop] .c-contacts-pending__addr,
@@ -268,6 +258,16 @@ img, svg { display: block; max-width: 100%; }
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* The start of a page on its own: a turning ring in the middle, from the first paint until the script puts the page in its place. */
+.c-page-boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
+.c-page-boot__spinner {
+  width: 28px; height: 28px; border-radius: var(--radius-full);
+  border: 3px solid var(--outline-neutral-02);
+  border-top-color: var(--icon-action-default, var(--surface-action-default));
+  animation: c-page-boot-spin var(--duration-700, 700ms) linear infinite;
+}
+@keyframes c-page-boot-spin { to { transform: rotate(360deg); } }
 
 /* Press feedback, one set of rules for every pressable surface. pressable.js sets data-pressed on pointerdown
    and removes it when the gesture becomes a scroll; :active cannot do that. A row gets a tint only, a control
@@ -408,6 +408,7 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
   html:root .c-bottomnav__item, html:root .fab {
     transition: none;
   }
+  .c-page-boot__spinner { animation: none; }
 }
 
 /* The bar with the main button of the money pages (send, request). One rule for both, so that they cannot

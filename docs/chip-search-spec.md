@@ -44,7 +44,7 @@ Focus treatment (sanctioned #51 deviation from the #23 ring): text fields show f
 
 Deviations (#51): min-height 44 (`size-target-min`; Figma ≈40) · clear button replaces text-field's trailing arrow (own hit area, `aria-label`) · Escape clears · no label/help row · native WebKit cancel glyph suppressed (custom clear is the affordance). body-md = 16px → no iOS focus zoom.
 
-API: `createSearchField({ placeholder, value='', onInput, onSubmit, ariaLabel, strings })` · free fns `setSearchValue(el, v)`, `getSearchValue(el)`.
+API: `createSearchField({ placeholder, value='', onInput, onSubmit, ariaLabel, strings })` · free fns `setSearchValue(el, v)`.
 
 Behavior: `input` → toggle clear + `onInput(value)` · Enter → `onSubmit(value)` · Esc/clear-click → empty + `onInput('')`, focus stays in input.
 

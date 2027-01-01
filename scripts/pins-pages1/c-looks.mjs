@@ -39,7 +39,6 @@ export default async function (h) {
       'a dot, a colour or a slider': ['c-launch__dot', 'c-whatsnew__dot', 'c-settings-appearance__colour', 'c-settings-appearance__dot', 'c-settings-appearance__line'],
       'only a finger opens it': ['c-swipe__action'], 'the whole line that goes by a tap': ['c-toast'],
       'the round button beside it reacts': ['c-voice__time', 'c-wallet-hero__balance', 'c-wallet-hero__compactbal'],
-      'no element has it': ['c-settings__qr-toggle'],
     };
     const quiet = new Set(Object.values(NO_HOVER).flat()), js = readdirSync(join(root, 'src/components')).filter((f) => /\.js$/.test(f)).map((f) => stripCode(readFileSync(join(root, 'src/components', f), 'utf8'))).join('\n')
       + readdirSync(join(root, 'src/shells')).filter((f) => /\.html$/.test(f)).map((f) => readFileSync(join(root, 'src/shells', f), 'utf8')).join('\n');

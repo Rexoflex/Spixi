@@ -1,0 +1,28 @@
+/* c-floatdate: the day of the messages at the top of the chat, while the user scrolls (float-date.js). It lies in
+   .c-chat-canvas, so it stands under every bar above the log. Load it after message-bubble.css, which has the look
+   of the date pill and a position for every child of the canvas. */
+.c-floatdate {
+  position: absolute;
+  z-index: var(--z-10);           /* above the inner layers of a bubble, below the menus, as the button to the newest message */
+  inset-block-start: var(--spacing-8);
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  contain: layout style;          /* a new day text lays out this element alone */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--duration-200) var(--easing-standard), visibility var(--duration-200);
+}
+/* While the user scrolls it comes at once, and goes at once where a real pill stands ("same"), by its opacity alone and
+   on a layer of its own, so that nothing is painted again but the text of a new day. At rest it fades out. */
+.c-floatdate[data-state="on"],
+.c-floatdate[data-state="same"] { visibility: visible; transition: none; will-change: opacity; }
+.c-floatdate[data-state="on"] { opacity: 1; }
+/* The messages move under it, so it has no blur, which would be drawn anew for each frame: the opaque chip. */
+.c-floatdate .c-datesep__pill {
+  background: var(--surface-chat-chip);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--outline-neutral-01);
+}

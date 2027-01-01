@@ -64,12 +64,6 @@
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;
 }
-.c-launch__pill--icon {
-  width: 36px;
-  justify-content: center;
-  padding: 0;
-  color: var(--text-neutral-02);
-}
 /* An emoji or a picture (flags.js decides), so it is centred and not put on a baseline. */
 .c-launch__pill-flag { display: flex; align-items: center; line-height: 1; }
 
@@ -103,17 +97,6 @@
 }
 .c-launch__lang-caption svg { flex: none; opacity: 0.9; }
 
-/* A bare mark with a glow, for a mark on the gradient. */
-.c-launch__logo {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-8) 0 0;
-  color: var(--icon-brand-logo, #ffffff);   /* sanctioned: the fallback equals the value of the token; white on art that is always dark */
-  filter: drop-shadow(0 0 24px rgba(124, 88, 255, 0.55)); /* sanctioned: glow on the fixed gradient */
-}
-
 .c-launch__carousel {
   flex: 1 1 0;
   min-height: 0;
@@ -138,29 +121,6 @@
   text-align: center;
   padding: 0 var(--spacing-8);
 }
-.c-launch__illo {
-  width: 100%;
-  max-width: 280px;
-}
-.c-launch__illo svg { display: block; width: 100%; height: auto; }
-/* A drawing inside a slide. The welcome page does not use one: its scenes are one layer behind the text
-   (launch-shell.js). */
-.c-launch__illo-img {
-  display: block;
-  /* It is square, its height is the measure and the width follows, so flex-shrink makes it smaller as one. */
-  flex: 0 1 auto;
-  min-height: 0;
-  height: min(58vw, 232px);         /* sanctioned: art measure on the 419px frame */
-  max-height: min(40vh, var(--launch-art-room, 40vh));   /* one size for all slides, when --launch-art-room is set (no page sets it now) */
-  width: auto;
-  max-width: 100%;
-  aspect-ratio: 1 / 1;
-  margin-bottom: var(--spacing-8);
-  user-select: none;
-  -webkit-user-drag: none;
-}
-.c-launch__slide[data-art-off] .c-launch__illo-img { display: none; }
-
 /* A drawing in a slide that is not on the screen holds its first frame, so that it plays when the slide comes
    into view. */
 .c-launch__slide[aria-hidden="true"] .il * { animation-play-state: paused; }
@@ -362,7 +322,6 @@
 /* A short welcome page. fitWelcome (launch-shell.js) measures it and sets data-compact; no height query. "1":
    less air, so that the scene behind the text can stay. "2": the tightest page, without a scene, because even
    the text would not fit. Must stay last in this file, because it changes the rules above. */
-.c-launch__welcome[data-compact] .c-launch__logo { display: none; }
 .c-launch__welcome[data-compact] .c-launch__dots { padding: 6px 0; }
 .c-launch__welcome[data-compact] .c-launch__top { padding-top: 0; }
 .c-launch__welcome[data-compact] .c-launch__ctas { gap: var(--spacing-8); }

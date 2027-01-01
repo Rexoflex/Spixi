@@ -89,6 +89,8 @@ const NO_REUSE = new Set([
   'clearDownloadsTitle', 'deleteHistoryTitle', 'leaveGroupTitle',
   // the state of ONE message; legacy index-sent is the name of a filter, a plural: it "Inviati", es "Enviadas", fr "Envoyées", pt "Enviadas"
   'status-sent',
+  // the right end of a time line; legacy global-time-justnow means "a moment ago": fr "à l’instant", sl "pravkar", ja "たった今", pt "agora mesmo"
+  'missingPayNow',
 ]);
 
 /* GATE 51 — see the tail of this file. */

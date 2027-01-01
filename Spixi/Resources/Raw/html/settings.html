@@ -210,7 +210,7 @@
 </style>
 <style data-src="../styles/components/topbar.css">
 /* c-topbar: the top bar. Variants: root (mark or title at the start), view (back and title), chat. Its colours
-   are the region tokens; a page with .screen--hero sets them again. */
+   are the region tokens; a screen with another ground sets them again in its own scope. */
 
 .c-topbar {
   display: flex;
@@ -256,7 +256,6 @@
 /* Only the logotype has a colour of its own, --text-logotype; topbar.js sets the mark data-logotype. A plain
    root title inherits --text-topbar, which follows the page. Do not set a fixed text colour here. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-logotype] { color: var(--text-logotype); }
-.screen--hero .c-topbar[data-variant="root"] .c-topbar__title { color: var(--text-topbar); }
 
 .c-topbar__logo { display: block; flex: none; } /* inline SVG, currentColor from title */
 
@@ -431,12 +430,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 /* the root-variant bar pads to spacing-16; pull the pill back to the optical edge so
    it lines up with the 44px glyph buttons every other root bar uses */
 .c-topbar[data-variant="root"] .c-topbar__actions { margin-inline-end: calc(-1 * var(--spacing-4)); }
-/* hero bars: the tonal wash is near-white on the gradient — fall back to on-hero ink */
-.screen--hero .c-topbar .c-button.c-topbar__action--text {
-  background: var(--surface-wash-on-hero);
-  color: var(--text-topbar);
-}
-
 /* The ink goes only through the private variables of the button: a plain `color` here comes later than
    button.css and would freeze the hover colour. At rest the ink of the bar, then the action ink. */
 .c-topbar .c-button[data-type="text"] {
@@ -444,17 +437,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   --_ink-hover: var(--icon-action-hover);
   --_ink-pressed: var(--icon-action-pressed);
 }
-/* On a hero the ink and the washes are fixed: the action blue would clash with the gradient, and the usual
-   washes are nearly white there. */
-.screen--hero .c-topbar .c-button[data-type="text"] {
-  --_ink-hover: var(--icon-topbar);
-  --_ink-pressed: var(--icon-topbar);
-}
-@media (hover: hover) and (pointer: fine) {
-  .screen--hero .c-topbar .c-button[data-type="text"]:hover { background: var(--surface-wash-on-hero); }
-}
-.screen--hero .c-topbar .c-button[data-type="text"]:active { background: var(--surface-wash-on-hero-pressed); }
-
 /* While the connecting line runs it is the lower border; the hairline of the bar would look like a second line.
    This rule must stand after the variants above, which set the border with the same weight, and it needs the
    dark twin, because the dark rules above weigh more. */
@@ -629,8 +611,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 </style>
 <style data-src="../styles/components/badge.css">
-/* c-badge (docs/tx-row-spec.md). tonal: the pale ground of the type with its ink; solid: the colour of the type
-   with the inverse ink. */
+/* c-badge (docs/tx-row-spec.md): the pale ground of the type with its ink. */
 
 .c-badge {
   display: inline-flex;
@@ -650,12 +631,6 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-badge[data-weight="tonal"][data-type="info"]    { background: var(--surface-info-inverse);    color: var(--text-info); }
 .c-badge[data-weight="tonal"][data-type="success"] { background: var(--surface-success-inverse); color: var(--text-success); }
 .c-badge[data-weight="tonal"][data-type="accent"]  { background: var(--surface-accent-inverse);  color: var(--text-accent); }
-
-.c-badge[data-weight="solid"][data-type="warning"] { background: var(--surface-warning); color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="error"]   { background: var(--surface-error);   color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="info"]    { background: var(--surface-info);    color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="success"] { background: var(--surface-success); color: var(--text-neutral-inverse-01); }
-.c-badge[data-weight="solid"][data-type="accent"]  { background: var(--surface-accent);  color: var(--text-neutral-inverse-01); }
 
 </style>
 <style data-src="../styles/components/overlay.css">
@@ -1057,69 +1032,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-error);
   text-align: center;
 }
-
-/* This page draws no QR code of its own: the "Show QR" row opens the shared address sheet, whose card and
-   geometry stand in wallet-receive.css. The chevron does not turn, because the row opens a dialog and nothing
-   folds out. */
-.c-settings__qr-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  min-height: 44px;
-  padding: 0 var(--spacing-4);
-  border: 0;
-  background: transparent;
-  color: var(--text-action-default);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  border-radius: var(--radius-8);
-}
-.c-settings__qr-chevron {
-  margin-inline-start: auto;
-}
-
-.c-settings__address-row {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  max-width: 100%;
-  min-width: 0;
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-input);
-}
-.c-settings__address-value {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;            /* the full address: it is what the user compares */
-  text-align: start;
-}
-.c-settings__copy {                 /* looks 32px; the hit area is larger, see below */
-  flex: none;
-  position: relative;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-action-default);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard);
-}
-.c-settings__copy::after { content: ''; position: absolute; inset: -6px; }   /* hit area */
-@media (hover: hover) and (pointer: fine) {
-  .c-settings__copy:hover { background: var(--surface-interactive-hover); }
-}
-.c-settings__copy:active { background: var(--surface-interactive-pressed); }
 
 /* The groups are cards. */
 .c-settings__groupwrap { display: flex; flex-direction: column; }
@@ -1700,19 +1612,15 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   .c-settings__switch, .c-settings__switch-knob { transition: none; }
 }
 
-/* "What is this address?" is a text button under the address, not a third icon in it. */
-.c-settings__addrinfo { align-self: center; }
-
 /* The note about the push service is a footnote of its card: 8px below the card and 16px from its side. */
 .c-settings-notifs__push-note {
   margin-block-start: var(--spacing-8);
   padding-inline: var(--spacing-16);
 }
 
-/* Declined requests: the note and the empty line have the look of a second line; a row is a plain row with the
-   shortened address and an Unblock button. */
-.c-settings__ignored-note,
-.c-settings__ignored-empty {
+/* Declined requests: the note has the look of a second line; a row is a plain row with the shortened address and
+   the button "Allow again". */
+.c-settings__ignored-note {
   margin: 0;
   padding: var(--spacing-12) var(--spacing-16) var(--spacing-8);
   color: var(--text-neutral-02);
@@ -1800,13 +1708,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressed="row"]::before,
 html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: var(--surface-account-row-pressed);
 }
-/* The two large discs (the logo of About, the heart of Contributors) keep their size and take the same shape in
-   proportion; without this the row rule above would shrink them. */
-.c-account .c-disc.c-settings-about__logo,
-.c-account .c-disc.c-settings-contrib__art-disc { width: 64px; height: 64px; border-radius: 19px; }
-.c-account .c-disc.c-settings-about__logo > svg,
-.c-account .c-disc.c-settings-contrib__art-disc > svg { width: 32px; height: 32px; }
-
 /* The tiles of "Delete data": the disc takes the gradient of its kind of data, with the shared shade and a
    white glyph. */
 .c-disc[data-dd-tile='history'] { --disc-grad: var(--dd-tile-history); }
@@ -2667,8 +2568,6 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   inset-inline-start: calc(50% - var(--ab-art-w) / 2);
   inline-size: var(--ab-art-w);
   max-inline-size: none;
-  --ab-orbit: var(--ab-band-ink);
-  --ab-spark: var(--ab-band-ink);
 }
 .c-settings-about__art {
   display: block;
@@ -2676,7 +2575,6 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   block-size: auto;
   aspect-ratio: 2 / 1;
 }
-.c-settings-about__mark { color: var(--ab-mark); }
 .c-settings-about__appicon {
   position: relative;
   z-index: 1;
@@ -3626,12 +3524,6 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;
 }
-.c-launch__pill--icon {
-  width: 36px;
-  justify-content: center;
-  padding: 0;
-  color: var(--text-neutral-02);
-}
 /* An emoji or a picture (flags.js decides), so it is centred and not put on a baseline. */
 .c-launch__pill-flag { display: flex; align-items: center; line-height: 1; }
 
@@ -3665,17 +3557,6 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 .c-launch__lang-caption svg { flex: none; opacity: 0.9; }
 
-/* A bare mark with a glow, for a mark on the gradient. */
-.c-launch__logo {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-8) 0 0;
-  color: var(--icon-brand-logo, #ffffff);   /* sanctioned: the fallback equals the value of the token; white on art that is always dark */
-  filter: drop-shadow(0 0 24px rgba(124, 88, 255, 0.55)); /* sanctioned: glow on the fixed gradient */
-}
-
 .c-launch__carousel {
   flex: 1 1 0;
   min-height: 0;
@@ -3700,29 +3581,6 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   text-align: center;
   padding: 0 var(--spacing-8);
 }
-.c-launch__illo {
-  width: 100%;
-  max-width: 280px;
-}
-.c-launch__illo svg { display: block; width: 100%; height: auto; }
-/* A drawing inside a slide. The welcome page does not use one: its scenes are one layer behind the text
-   (launch-shell.js). */
-.c-launch__illo-img {
-  display: block;
-  /* It is square, its height is the measure and the width follows, so flex-shrink makes it smaller as one. */
-  flex: 0 1 auto;
-  min-height: 0;
-  height: min(58vw, 232px);         /* sanctioned: art measure on the 419px frame */
-  max-height: min(40vh, var(--launch-art-room, 40vh));   /* one size for all slides, when --launch-art-room is set (no page sets it now) */
-  width: auto;
-  max-width: 100%;
-  aspect-ratio: 1 / 1;
-  margin-bottom: var(--spacing-8);
-  user-select: none;
-  -webkit-user-drag: none;
-}
-.c-launch__slide[data-art-off] .c-launch__illo-img { display: none; }
-
 /* A drawing in a slide that is not on the screen holds its first frame, so that it plays when the slide comes
    into view. */
 .c-launch__slide[aria-hidden="true"] .il * { animation-play-state: paused; }
@@ -3924,7 +3782,6 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 /* A short welcome page. fitWelcome (launch-shell.js) measures it and sets data-compact; no height query. "1":
    less air, so that the scene behind the text can stay. "2": the tightest page, without a scene, because even
    the text would not fit. Must stay last in this file, because it changes the rules above. */
-.c-launch__welcome[data-compact] .c-launch__logo { display: none; }
 .c-launch__welcome[data-compact] .c-launch__dots { padding: 6px 0; }
 .c-launch__welcome[data-compact] .c-launch__top { padding-top: 0; }
 .c-launch__welcome[data-compact] .c-launch__ctas { gap: var(--spacing-8); }
@@ -4017,41 +3874,6 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   border-start-end-radius: var(--bubble-radius-origin);   /* as in the chat */
 }
 
-/* —— segmented pills (FE-only instant picks) —— */
-.c-settings-seg {
-  display: flex;
-  gap: var(--spacing-4);
-  padding: var(--spacing-4);
-  border-radius: var(--radius-full);
-  background: var(--surface-input);
-}
-.c-settings-seg__pill {
-  flex: 1;
-  min-width: 0;
-  min-height: 36px;                 /* sanctioned: seg-pill height (44 target via group padding) */
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-  /* A long word in some language takes dots inside its segment and does not widen the row. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard),
-              color var(--duration-100) var(--easing-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .c-settings-seg__pill:hover { background: var(--surface-interactive-hover); }
-}
-.c-settings-seg__pill[aria-checked='true'] {
-  background: var(--surface-action-tonal-default);
-  color: var(--text-action-default);
-}
-
 /* The tiles of the background picker: each one is the real chat canvas; its name is in the label. */
 .c-settings-swatches {
   display: flex;
@@ -4088,9 +3910,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   -webkit-mask-size: 110px 191px;
   mask-size: 110px 191px;
 }
-/* Contours and rings are 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
+/* Contours (rings) is 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
    stylesheet: the mask is on ::before, and an inline style on the face does nothing. */
-.c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='contours']::before,
 .c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='rings']::before {
   -webkit-mask-size: 140px 112px;   /* the whole drawing in small: about .35 of its 400 × 320 tile */
   mask-size: 140px 112px;
@@ -4132,7 +3953,6 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   pointer-events: none;
 }
 .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: var(--text-action-default); }
-.c-settings-appearance__custom { margin: 0; }   /* the gap of the section is the space */
 .c-settings-swatch:active { border-color: var(--outline-action-pressed); }
 .c-settings-swatch[aria-checked='true'] {
   border-color: var(--outline-action-default);
@@ -4741,41 +4561,6 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   line-height: var(--line-height-body-sm);
 }
 
-/* —— password modal content —— */
-.c-settings-backup__pw {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-8);
-  margin-top: var(--spacing-8);
-}
-.c-settings-backup__pw-label {
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-semibold);
-}
-.c-settings-backup__pw-input {
-  font: inherit;
-  color: var(--text-neutral-01);
-  background: var(--surface-input);
-  border: var(--outline-width-1) solid var(--outline-neutral-02);
-  border-radius: var(--radius-8);
-  padding: var(--spacing-8) var(--spacing-12);
-  min-height: 44px;
-  width: 100%;
-}
-.c-settings-backup__pw-input:focus-visible {
-  outline: none;
-  border-color: var(--outline-action-default);
-}
-/* The eye that shows the password is the WebView's own on Windows. It cannot take a token, so its black glyph
-   is turned light in dark. Phones do not draw it. */
-[data-theme="dark"] .c-settings-backup__pw-input::-ms-reveal { filter: invert(0.8); }
-.c-settings-backup__pw-error {
-  margin: 0;
-  color: var(--text-error);
-  font-size: var(--font-size-body-sm);
-}
-
 /* —— "Advanced", which opens —— */
 .c-settings-backup__advanced { display: flex; flex-direction: column; gap: var(--spacing-4); }
 .c-settings-backup__adv-toggle {
@@ -5118,7 +4903,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 </style><!-- ★ S17 F (#1340): the AI translation moment -->
 <style data-src="../styles/components/illo.css">
 /* The motion of the inline drawings (illustrations.js). Each drawing comes in once and then holds its last
-   frame; under reduced motion it stands still. The colours are tokens (--il-*, --rn-*); a drawing sets its own
+   frame; under reduced motion it stands still. The colours are tokens (--il-*); a drawing sets its own
    delays as inline custom properties (--o the delay, --i the place in a row). */
 
 .il { display: block; overflow: visible; }
@@ -5130,13 +4915,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .il-in { animation: ilIn .8s cubic-bezier(.2,.8,.3,1) var(--o,0s) both; }
 .il-drop { animation: ilDrop .9s cubic-bezier(.35,1.25,.55,1) var(--o,0s) both; }
 .il-fly { animation: ilFly 1.1s cubic-bezier(.3,.9,.35,1) var(--o,0s) both; }
-.il-grow { animation: ilGrow .7s cubic-bezier(.3,.8,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
 .il-draw { stroke-dasharray: var(--len) var(--len); animation: ilDraw 1s cubic-bezier(.4,0,.2,1) var(--o,0s) both; }
 .il-tw { animation: ilTw 1.6s ease-in-out calc(var(--o,1s) + var(--i) * .25s) both; transform-box: fill-box; transform-origin: center; }
-.il-dot { animation: ilDot 1.1s ease-in-out calc(var(--i) * .16s + 1.2s) 3 both; }
-.il-scan { animation: ilScan 2.2s ease-in-out var(--o,1s) both; }
-.il-glowin { animation: ilGlowIn 1.6s ease-out var(--o,0s) both; }
-.il-float { animation: ilFloat 4.6s cubic-bezier(.45,0,.55,1) calc(var(--d,0s) * -.25) both; }
 .il-rise { animation: ilRise .8s cubic-bezier(.3,1.2,.5,1) calc(var(--o,0s) + .15s) both; }
 @keyframes ilRing { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
 @keyframes ilFade { from { opacity: 0; } }
@@ -5144,31 +4924,12 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 @keyframes ilIn { from { opacity: 0; transform: translate(var(--fx,0),var(--fy,8px)); } to { opacity: 1; transform: none; } }
 @keyframes ilDrop { 0% { opacity: 0; transform: translateY(var(--dy,-34px)); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes ilFly { 0% { opacity: 0; transform: translate(var(--fx),var(--fy)) scale(.5); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes ilGrow { from { opacity: 0; transform: scaleX(.1); } to { opacity: 1; transform: none; } }
 @keyframes ilDraw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 @keyframes ilTw { 0% { opacity: 0; transform: scale(.3); } 55% { opacity: 1; transform: scale(1.2); } 100% { opacity: .9; transform: none; } }
-@keyframes ilDot { 0%, 100% { opacity: .45; } 40% { opacity: 1; } }
-@keyframes ilScan { 0% { opacity: 0; transform: translateY(calc(var(--sy) * -1)); } 15% { opacity: 1; } 55% { transform: translateY(var(--sy)); } 100% { opacity: .8; transform: none; } }
-@keyframes ilGlowIn { 0% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: .85; } }
-@keyframes ilFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
 @keyframes ilRise { from { opacity: 0; transform: translateY(22px) scale(.92); } to { opacity: 1; transform: none; } }
 
-/* the rating art (version D "Phone", rn-once): bubbles pop in, a heart lands, hearts rise
-   beside the phone — ONCE (the design file looped the idle motions twice; "plays once and
-   holds" wins), then the frame holds. */
+/* The rating art. */
 .rn-illo { display: block; width: 100%; height: auto; margin-inline: auto; overflow: visible; }
-.rn-once .rn-pop { animation: rnPopIn .5s cubic-bezier(.3,.7,.4,1) calc(var(--o) + .3s) both; transform-box: fill-box; transform-origin: left bottom; }
-.rn-once .rn-rise { animation: rnRise 5.2s cubic-bezier(.3,0,.5,1) var(--o) both; }
-.rn-once .rn-float { animation: rnFloat 5.2s cubic-bezier(.45,0,.55,1) var(--d) both; }
-.rn-once .rn-beat { animation: rnBeat 2.8s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: 50% 60%; }
-.rn-once .rn-spin { animation: rnSpin 7s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: center; }
-.rn-once .rn-tw { animation: rnTw 3.2s ease-in-out calc(var(--i) * .8s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes rnPopIn { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes rnRise { 0% { opacity: 0; transform: translate(0,0) scale(.7); } 15% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x),-84px) scale(1); } }
-@keyframes rnFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
-@keyframes rnBeat { 0%, 20%, 42%, 100% { transform: none; } 10% { transform: scale(1.07); } 30% { transform: scale(1.05); } }
-@keyframes rnSpin { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg) scale(1.04); } }
-@keyframes rnTw { 0%, 100% { opacity: .2; transform: scale(.55); } 50% { opacity: .9; transform: none; } }
 
 /* A drawing that has played its entrance (data-held, illustrations.js) shows its end when it starts again: the
    delay lies 60 seconds in the past. Not `animation: none`, which would show the first state. */
@@ -5176,11 +4937,10 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 
 @media (prefers-reduced-motion: reduce) {
   .il *, .rn-illo * { animation: none !important; }
-  .rn-rise, .rn-pop { opacity: .9; }
 }
 
-/* ═══ The motion of the scenes in What's new (wn-), About (ab-), the calm chest (ch-), the Moment sheets (mo-)
-   and the Contributors heart (ct-). Ported from docs/renders/whats-new. ═══ */
+/* ═══ The motion of the scenes in What's new (wn-), About (ab-), the Moment sheets (mo-) and the Contributors
+   heart (ct-). Ported from docs/renders/whats-new. ═══ */
 
 /* ---------- roots ---------- */
 /* a layer fills its panel (bg under fg, both absolute); the slice roots clip, the What's new foreground may overhang */
@@ -5196,56 +4956,26 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .il-wn-knob { animation: ilWnKnob .45s cubic-bezier(.3, 1.3, .5, 1) var(--o, 0s) both; }
 .il-wn-dim { animation: ilWnDim .6s ease var(--o, 0s) both; }
 .il-wn-tap { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ilWnTap .8s ease-out var(--o, 0s) both; }
-.il-ch-in { animation: ilChIn .7s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-ch-lid { transform-box: fill-box; transform-origin: 50% 100%; animation: ilChLid 1s cubic-bezier(.25, .8, .25, 1) .35s both; }
-.il-ch-rise { animation: ilChRise .9s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-mo-in { animation: ilMoIn .7s cubic-bezier(.2, .75, .2, 1) calc(var(--o, 0s) + .25s) both; }
-.il-mo-ring { stroke-dashoffset: 100; animation: ilMoRing 1.6s cubic-bezier(.4, 0, .2, 1) .9s both; }
 @keyframes ilWnPulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
 @keyframes ilWnNudge { 0% { transform: translateX(-10px); opacity: 0; } 22% { opacity: 1; transform: none; } 55% { transform: translateX(20px); } 100% { transform: none; } }
 @keyframes ilWnOff { to { opacity: 0; } }
 @keyframes ilWnKnob { to { transform: translateX(-24px); } }
 @keyframes ilWnDim { to { opacity: .6; } }
 @keyframes ilWnTap { 0% { transform: scale(.4); opacity: 0; } 30% { opacity: .6; } 100% { transform: scale(1.8); opacity: 0; } }
-@keyframes ilChIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes ilChLid { from { transform: scaleY(.3); } to { transform: none; } }
-@keyframes ilChRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes ilMoIn { from { opacity: 0; transform: translateY(14px) scale(.94); } }
-@keyframes ilMoRing { to { stroke-dashoffset: 0; } }
 
 /* the end frame once held (illo.css's `.il[data-held] *` already does this; listed so the s17 set states it itself) */
 .il[data-held] .il-wn-pulse, .il[data-held] .il-wn-nudge, .il[data-held] .il-wn-off, .il[data-held] .il-wn-knob,
-.il[data-held] .il-wn-dim, .il[data-held] .il-wn-tap, .il[data-held] .il-ch-in, .il[data-held] .il-ch-lid,
-.il[data-held] .il-ch-rise, .il[data-held] .il-mo-in, .il[data-held] .il-mo-ring { animation-delay: -60s !important; }
+.il[data-held] .il-wn-dim, .il[data-held] .il-wn-tap { animation-delay: -60s !important; }
 
 /* ---------- LOOPS (.wn-loop; ≤ 0.5 Hz; transform / opacity only; delay in --ld) ---------- */
 .wn-drift { --ld: 0s; animation: wnDrift var(--d, 16s) ease-in-out var(--ld) infinite alternate; }
-.wn-tw { --ld: calc(var(--i, 0) * -.7s); animation: wnTw 3.6s ease-in-out var(--ld) infinite alternate; }
-.wn-rise { --ld: 0s; animation: wnRise var(--d, 12s) ease-in-out var(--ld) infinite alternate; }
-.wn-bar { --ld: calc(var(--i, 0) * -.17s); transform-box: fill-box; transform-origin: center; animation: wnBar 2.6s ease-in-out var(--ld) infinite alternate; }
-.wn-pan { --ld: 0s; animation: wnPan 28s ease-in-out var(--ld) infinite alternate; }
-.wn-ripple { --ld: var(--o, 0s); transform-box: fill-box; transform-origin: center; animation: wnRipple 6s ease-out var(--ld) infinite; }
-.wn-orbit { --ld: 0s; transform-box: view-box; transform-origin: 200px 120px; animation: wnOrbit 90s linear var(--ld) infinite; }
-.wn-orbit--rev { animation-duration: 70s; animation-direction: reverse; }
 .wn-bob { --ld: var(--bd, 1.6s); animation: wnBob var(--d, 5s) ease-in-out var(--ld) infinite alternate; }
-.ch-float { --ld: 2.2s; animation: chFloat var(--d, 7s) ease-in-out var(--ld) infinite alternate; }
-.mo-float { --ld: 1.2s; animation: moFloat var(--d, 14s) ease-in-out var(--ld) infinite alternate; }
-.mo-tw { --ld: calc(var(--i, 0) * -.7s); animation: moTw 3.2s ease-in-out var(--ld) infinite alternate; }
 .ct-tw { --ld: calc(var(--i, 0) * -.6s); animation: ctTw 3.4s ease-in-out var(--ld) infinite alternate; }
 @keyframes wnDrift { to { transform: translate(var(--dx), var(--dy)); } }
-@keyframes wnTw { from { opacity: .12; } to { opacity: .9; } }
-@keyframes wnRise { to { transform: translateY(-34px); } }
-@keyframes wnBar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
-@keyframes wnPan { to { transform: translate(-64px, -40px); } }
-@keyframes wnRipple { from { transform: scale(.6); opacity: .55; } to { transform: scale(5); opacity: 0; } }
-@keyframes wnOrbit { to { transform: rotate(360deg); } }
 @keyframes wnBob { to { transform: translateY(-5px); } }
-@keyframes chFloat { to { transform: translateY(-3px); } }
 /* The Contributors heart moves twice as far as the shared .wn-bob, at the same speed. */
 .il.ct-l .wn-bob { animation-name: ctBob; }
 @keyframes ctBob { to { transform: translateY(-10px); } }
-@keyframes moFloat { to { transform: translateY(var(--dy, 4px)); } }
-@keyframes moTw { from { opacity: .25; } to { opacity: 1; } }
 @keyframes ctTw { from { opacity: .2; } to { opacity: .95; } }
 
 /* a held drawing: loops keep their own delay (no jump); paused on demand */
@@ -5258,24 +4988,12 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   .il .il-wn-off { opacity: 0; }
   .il .il-wn-knob { transform: translateX(-24px); }
   .il .il-wn-dim { opacity: .6; }
-  .il .il-mo-ring { stroke-dashoffset: 0; }
   /* il-wn-pulse · il-wn-tap: their base opacity 0 is the end frame */
 }
 
 /* ART PACK: begin */
 /* The drawings with an entrance of their own. Each plays once, and its last frame is the drawing without
    motion. */
-/* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
-.il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }
-/* the coin: one hop along its dotted arc, a turn and a grow, then still (end frame = transform:none) */
-.il-wallet-coin { animation: ilWalletCoin 1.1s cubic-bezier(.4,.1,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilWalletCoin { 0% { opacity: 0; transform: translate(-105.73px,30.38px) rotate(-120deg) scale(0.5); } 40% { transform: translate(-64.69px,-16.92px) rotate(-50deg) scale(0.78); } 70% { transform: translate(-26.89px,-20.63px) rotate(-12deg) scale(0.96); } 18% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-/* backup: the shackle drops into the body (a short click); restore: it lifts straight out (one leg out) */
-.il-backup-shut { animation: ilBackupShut .42s cubic-bezier(.5,0,.6,1.6) var(--o,0s) both; }
-@keyframes ilBackupShut { from { transform: translateY(-6px); } to { transform: none; } }
-.il-restore-open { animation: ilRestoreOpen .6s cubic-bezier(.3,1.5,.5,1) var(--o,0s) both; }
-@keyframes ilRestoreOpen { from { transform: translateY(9px); } to { transform: none; } }
 /* the Explore banner: the tiles open one after the other */
 .il-explore-fan { animation: ilExFan .6s cubic-bezier(.2, .8, .3, 1) var(--d, 0s) both; }
 @keyframes ilExFan { from { transform: rotate(var(--r)); } to { transform: none; } }
@@ -5574,7 +5292,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours and Waves in dark only (chat-pattern.css) */
+  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours in dark only (chat-pattern.css) */
   overflow: hidden;
 }
 .c-chat-canvas::before {
@@ -6452,7 +6170,7 @@ button.c-round:active { filter: brightness(0.88); }
 
 </style><!-- .c-chat-canvas paint for the appearance preview -->
 <!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
-<link rel="stylesheet" href="spixi.chat-pattern.css"><!-- generated pattern tile (contours, #997) for the preview canvas -->
+<link rel="stylesheet" href="spixi.chat-pattern.css"><!-- the generated pattern tiles, for the preview canvas -->
 <style data-src="../styles/components/bottomnav.css">
 /* c-bottomnav — mirrors Figma nav-bot / nav-item (selected = "super selected":
    tonal pill around stacked icon + label). Height: --layout-bar-bottom. */
@@ -6739,8 +6457,8 @@ button.c-round:active { filter: brightness(0.88); }
 
 </style><!-- #314 (Damir screenshots): showToast ran UNSTYLED here — "Settings saved" rendered in document flow under the bottom bar -->
 <style data-src="../styles/components/wallet-receive.css">
-/* Receive and request money. The QR card is near white in both themes (--surface-qr, with --on-qr for the
-   modules), because a scanner needs the contrast. The rest follows the send page. */
+/* Receive and request money. The look follows the send page. The sheet with the address and its code is in
+   soft-sheet.css. */
 
 .c-wallet-receive {
   display: flex;
@@ -6749,24 +6467,6 @@ button.c-round:active { filter: brightness(0.88); }
   padding: var(--spacing-16);
 }
 
-/* —— QR card —— */
-.c-wallet-receive__qrcard {
-  align-self: center;
-  width: min(325px, 86vw, 100%);   /* 100 % too: inside the desktop dialog 86vw can be wider than the sheet's content */
-  padding: var(--spacing-16);
-  box-sizing: border-box;
-  border-radius: var(--radius-24);
-  background: var(--surface-qr);
-  box-shadow: var(--elevation-1);
-}
-.c-wallet-receive__qrcard .c-qr { display: block; width: 100%; height: auto; }   /* scoped here, because qr.js has no stylesheet of its own */
-.c-wallet-receive__caption {
-  margin: 0;
-  text-align: center;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
 /* The hidden live region: it says the changes of the page and "request sent". */
 .c-wallet-receive__live {
   position: absolute;
@@ -6776,36 +6476,6 @@ button.c-round:active { filter: brightness(0.88); }
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-/* the address chip, in the style of the member sheet */
-.c-wallet-receive__addr {
-  display: flex; align-items: center; gap: var(--spacing-8);
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-neutral-02);
-}
-.c-wallet-receive__addrvalue {
-  flex: 1; min-width: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  overflow-wrap: anywhere;                         /* the full address: it is what the user compares */
-}
-.c-wallet-receive__copy {
-  flex: none;
-  width: 32px; height: 32px;                       /* looks 32px; the hit area is larger, see below */
-  position: relative;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-action-default);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.c-wallet-receive__copy::after { content: ''; position: absolute; inset: -6px; }
-@media (hover: hover) and (pointer: fine) { .c-wallet-receive__copy:hover { background: var(--surface-interactive-hover); } }
-.c-wallet-receive__copy:active { background: var(--surface-interactive-pressed); }   /* the pressed wash */
 
 /* Step 1: who, and Continue. Step 2: the From chip, the amount and the keypad (rules in wallet-send.css). */
 .c-wallet-receive__step { display: flex; flex-direction: column; gap: var(--spacing-16); }
@@ -6869,305 +6539,271 @@ button.c-round:active { filter: brightness(0.88); }
   color: var(--text-neutral-02);
 }
 
-/* The address sheet (Receive, Account, a contact): the QR code, the address, Copy and Share. The content is a
-   scroll region of its own with a height limit, and the code shrinks with the window. */
-.c-addr-sheet {
-  display: flex; flex-direction: column; gap: var(--spacing-16);
-  max-height: min(72dvh, 640px);            /* the sheet title + handle sit above; the rest scrolls */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-inline: var(--spacing-2);         /* room for the chip's focus ring inside the scroller */
-  margin-inline: calc(-1 * var(--spacing-2));
-}
-/* Phones: space between the title and the first line. The desktop dialog has its own. */
-:root:not([data-desktop]) .c-addr-sheet { padding-block-start: var(--spacing-8); }
-@supports not (height: 1dvh) { .c-addr-sheet { max-height: min(72vh, 640px); } }
-/* On a phone the sheet is a flex column limited by its container, and the content shrinks inside it. Without
-   the limit a tall sheet grows past the top edge, and the handle, the title and the close button are cut off. */
-:root:not([data-desktop]) .c-sheet--addr {
-  display: flex;
-  flex-direction: column;
-  /* Subtract the keyboard and the status bar here too: this file loads after overlay.css and this selector has
-     the weight of its .c-sheet rule, so this max-height wins. Without the terms the keyboard lifts the sheet
-     but does not shorten it, and its top leaves the screen. Keep the expression equal to the one in
-     overlay.css. */
-  max-height: calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px));
-  box-sizing: border-box;
-}
-/* createSheet puts the content in .c-sheet__content, so that wrapper is the flex item. It shrinks, and the
-   scroll region inside gives up its height. */
-:root:not([data-desktop]) .c-sheet--addr > .c-sheet__content {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-/* The sheet is as high as its content; `min-height: 0` lets it shrink and scroll on a short window. */
-:root:not([data-desktop]) .c-addr-sheet {
-  flex: 0 1 auto;
-  min-height: 0;
-  max-height: none;
-}
-/* A fixed space around the code. Not an auto margin: that is whatever is left over, so it changes with the
-   screen and the language and looks like a hole on a tall phone. */
-:root:not([data-desktop]) .c-addr-sheet__qrwrap {
-  padding-block: var(--spacing-24);
-}
-/* The close button, over the sheet's own padding in the title row, so it moves nothing. */
-.c-addr-sheet__dismiss {
-  position: absolute;
-  top: var(--spacing-8);
-  inset-inline-end: var(--spacing-8);
-  width: 40px; height: 40px;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-neutral-02);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-@media (hover: hover) { .c-addr-sheet__dismiss:hover { background: var(--surface-interactive-hover); color: var(--icon-neutral-01); } }
-/* Desktop has it too: Esc and a click outside also close the dialog, but neither can be seen. */
-/* the title must not run under the button — both presentations now */
-.c-sheet--addr .c-sheet__title { padding-inline-end: 44px; }
-/* the title stands as far from the content as the blocks of the content from each other */
-.c-sheet--addr .c-sheet__title { margin-bottom: var(--spacing-16); }
-:root[data-desktop] .c-sheet--addr { width: min(440px, 92%); }
-/* The desktop dialog is a flex column, and the scroll region gives up height first. A fixed number for the
-   height of the title would be wrong as soon as a long language wraps it to two lines. */
-:root[data-desktop] .c-sheet--addr {
-  display: flex;
-  flex-direction: column;
-}
-:root[data-desktop] .c-sheet--addr > .c-sheet__content {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-:root[data-desktop] .c-addr-sheet { flex: 1 1 auto; min-height: 0; max-height: none; }
-/* Account's card with its safety line is about 574px high, so this dialog may use the window minus 16px on each
-   side, and the code shrinks with the window, never under 185px, which a scanner still reads. The numbers are
-   the rest of the dialog, measured with a title of one line, plus 8px for the font of another engine: 397 + 8
-   without a name, 476 + 8 with the avatar and the name. In a lower window the region scrolls. Without dvh the
-   code keeps its base size. */
-:root[data-desktop] .c-sheet.c-sheet--addr { max-height: calc(100% - 2 * var(--spacing-16)); }
-:root[data-desktop] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 405px); }
-:root[data-desktop] [data-who] .c-addr-sheet__qrcard { max-width: max(185px, 100dvh - 484px); }
-/* The dialog itself clips, so that .c-addr-sheet is the only scroller, and its thumb stays visible while it
-   overflows. */
-:root[data-desktop] .c-sheet--addr { overflow-y: hidden; }
-/* Only the colours of the thumb stand outside the pointer query. A ::-webkit-scrollbar width here would take
-   layout space on a desktop with a touch screen, where .u-scroll reserves no gutter, and push the content
-   sideways. */
-:root[data-desktop] .c-addr-sheet.u-scroll {
-  scrollbar-color: var(--outline-neutral-02) transparent;
-}
-:root[data-desktop] .c-addr-sheet.u-scroll::-webkit-scrollbar-thumb {
-  background: var(--outline-neutral-02);
-}
-/* The sheet's own live region. */
-.c-addr-sheet__live {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  margin: 0;
-}
-
-/* The geometry of the QR code. The card has no padding: the encoder already draws the quiet zone of 4 modules that
-   ISO/IEC 18004 asks for, and scanners fail below it. Measured with the encoder at a width of 185px:
-     34 to 42 characters: 5.00px per cell, 20.00px quiet zone · 43 to 62, an Ixian address: 4.51px per cell, 18.05px quiet zone
-     63 to 76 characters: 4.11px per cell, 16.44px quiet zone
-   The 16px radius cuts at most R(√2−1) = 6.63px at a corner and stays inside the quiet zone in every case. A larger
-   radius, or a longer payload, needs these numbers again. */
-.c-addr-sheet__qrwrap { display: flex; justify-content: center; }
-.c-addr-sheet__qrcard {
-  /* The code scales with both sides of the window, so that a short window shrinks it before it pushes the
-     address out of view. The colour stays near white in dark. */
-  width: min(216px, 40dvh, 62vw, 100%);
-  padding: 0;
-  border-radius: var(--radius-16);
-  box-shadow: var(--elevation-1);
-}
-@supports not (height: 1dvh) { .c-addr-sheet__qrcard { width: min(216px, 40vh, 62vw, 100%); } }
-.c-addr-sheet__caption {
-  font-size: var(--font-size-label-md);
-  line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-}
-/* The address as a chip with a hairline. In the address sheet the rules at the end of this file replace this
-   look. */
-.c-addr-sheet__addr {
-  padding-block: var(--spacing-12);
-  padding-inline: var(--spacing-16) var(--spacing-8);
-  border-radius: var(--radius-16);
-  border: var(--outline-width-1) solid var(--outline-neutral-01);
-}
-.c-addr-sheet__addr .c-wallet-receive__addrvalue {
-  font-size: var(--font-size-body-md);
-  line-height: var(--line-height-body-md);
-  letter-spacing: 0.01em;
-}
-.c-addr-sheet__addr .c-wallet-receive__copy { width: 40px; height: 40px; }
-.c-addr-sheet__addr .c-wallet-receive__copy[data-state='ok'] { color: var(--icon-success); }
-.c-addr-sheet__addr .c-wallet-receive__copy[data-state='fail'] { color: var(--icon-error); }
-/* The base size. In the address sheet Share has the full width below the card (the end of this file). */
-.c-addr-sheet__sharebtn { width: 40px; height: 40px; }
-/* An explanation block: a grid with one column for the glyph and one for the text. In the address sheet the
-   rules at the end of this file replace it. */
-.c-addr-sheet__explain {
-  display: grid;
-  /* a fixed width: with `auto` it would follow the size of the glyph */
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: start;
-  column-gap: var(--spacing-12);
-  padding: var(--spacing-12);
-  border-radius: var(--radius-16);
-  background: var(--surface-neutral-02);
-}
-/* The safety line. Inside .c-addr-sheet the rule at the end of this file takes the fill and the line away
-   again. */
-.c-addr-sheet__explain--safe {
-  background: var(--surface-success-inverse);
-  /* a shadow and not a border: a border would move the text by 1px against the block above */
-  box-shadow: inset 0 0 0 var(--outline-width-1) var(--outline-success-inverse);
-}
-.c-addr-sheet__explainicon { margin-top: 1px; color: var(--icon-info); display: inline-flex; justify-self: center; }
-.c-addr-sheet__explainicon--safe { color: var(--text-success); margin-top: 2px; }
-.c-addr-sheet__info {
-  margin: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-.c-addr-sheet__info--safe { color: var(--text-neutral-01); }
-
 /* the width of the content column on desktop, as in wallet-send.css */
 :root[data-desktop] .c-wallet-receive { max-width: 560px; margin-inline: auto; width: 100%; box-sizing: border-box; }
 
-/* The identity card: a band of colour, the avatar cut into it with the name (Account gives them), one quiet
-   line of explanation, the code on its white plate, and the shortened address with a Copy pill. Share is the
-   filled button below the card, the safety line a quiet line at the foot. */
-.c-addr-sheet__card {
-  position: relative;
+</style><!-- the family of openAddressSheet -->
+<style data-src="../styles/components/empty-state.css">
+/* c-empty-state: a drawing, a headline, a line and a button, for every empty list. The drawing has a size
+   between two limits, so that it neither fills a small phone nor gets lost in a wide pane. Desktop has its own
+   sizes by :root[data-desktop], never by a viewport query. */
+
+.c-empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-12);
-  padding: 0 var(--spacing-16) var(--spacing-16);
-  border-radius: var(--radius-24);
-  background: var(--surface-settings-card);
-  box-shadow: var(--elevation-1);
-  overflow: hidden;
+  justify-content: center;
   text-align: center;
-  flex: none;
+  gap: var(--spacing-8);
+  padding: var(--spacing-32) var(--spacing-24) var(--spacing-48);
+  margin-inline: auto;
+  /* The block stands at the top of its page, and it decides that itself: the auto margin takes the free space
+     before the justify-content of the page can share it out. So the drawing is at the same place on every page,
+     also in a list that centres its content. In a page that is not a flex column the margin is 0. */
+  margin-block-end: auto;
+  max-width: 360px;                 /* measure: the supporting line stays 2–3 lines */
 }
-[data-theme='dark'] .c-addr-sheet__card { background: var(--surface-sheet-card); }   /* the dark sheet IS the settings-card grey — a card lifts one rung */
-.c-addr-sheet__band {
-  align-self: stretch;
-  margin-inline: calc(-1 * var(--spacing-16));
-  height: 44px;   /* sanctioned: the band without an identity (Wallet › Receive, a contact) */
-  background: var(--identity-band);   /* the token that the New group page uses too */
+
+/* in-list variant (rendered inside a scroller that already has its own padding) */
+.c-empty-state[data-compact] { padding-block: var(--spacing-16) var(--spacing-24); }
+
+/* —— illustration —————————————————————————————————————————————————————— */
+.c-empty-state__illo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(140px, 46vw, 220px);
+  aspect-ratio: 1 / 1;
+  margin-block-end: var(--spacing-8);
+  color: var(--icon-neutral-02);
 }
-.c-addr-sheet__card[data-who] .c-addr-sheet__band { height: 62px; }   /* sanctioned: room for the avatar's top half */
-.c-addr-sheet__avatar {
-  margin-block-start: -44px;   /* sanctioned: half the 64 px avatar + the card gap — cut into the band */
-  box-shadow: 0 0 0 4px var(--surface-settings-card), var(--identity-avatar-lift);   /* the ring and the shadow */
+.c-empty-state[data-compact] .c-empty-state__illo { width: clamp(120px, 38vw, 180px); }
+
+.c-empty-state__illo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-select: none;
 }
-[data-theme='dark'] .c-addr-sheet__avatar { box-shadow: 0 0 0 4px var(--surface-sheet-card), var(--identity-avatar-lift); }   /* the dark ring */
-.c-addr-sheet__name {
-  margin: calc(-1 * var(--spacing-4)) 0 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-neutral-01);
+
+/* asset missing / blocked → the token-styled glyph tile (never an empty hole) */
+.c-empty-state__illo[data-placeholder] {
+  width: 96px;
+  height: 96px;
+  aspect-ratio: auto;
+  border-radius: var(--radius-24);
+  background: var(--surface-neutral-02);
+}
+
+/* —— copy ——————————————————————————————————————————————————————————————— */
+.c-empty-state__title {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-heading-xs);
-  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading-xs);
+  letter-spacing: var(--tracking-heading-xs);
+  color: var(--text-neutral-01);
+  text-wrap: balance;
 }
-/* the explainer: one quiet line under the name — no box, no glyph (the hook classes stay for the order pins) */
-.c-addr-sheet__card .c-addr-sheet__explain { display: block; padding: 0; background: none; max-width: 36ch; }
-.c-addr-sheet__card .c-addr-sheet__explainicon { display: none; }
-.c-addr-sheet__card .c-addr-sheet__info { text-align: center; }
-/* the QR sits in the card's rhythm (the sheet's own block padding is for a QR on the bare sheet) */
-:root .c-addr-sheet__card .c-addr-sheet__qrwrap { padding-block: var(--spacing-4) 0; }
-.c-addr-sheet__card .c-addr-sheet__qrcard { box-shadow: 0 0 0 var(--outline-width-1) var(--outline-neutral-01); }
-[data-theme='dark'] .c-addr-sheet__card .c-addr-sheet__qrcard { box-shadow: none; }
-/* the address: ONE start…end group + the Copy pill; a tap shows the whole value (selectable) */
-.c-addr-sheet__card .c-addr-sheet__addr {
+
+.c-empty-state__body {
+  margin: 0;
+  font-size: var(--font-size-body-md);
+  line-height: var(--line-height-body-md);
+  letter-spacing: var(--tracking-body-md);
+  color: var(--text-neutral-02);
+}
+
+/* —— CTAs ——————————————————————————————————————————————————————————————— */
+.c-empty-state__action { margin-block-start: var(--spacing-16); }
+/* The second, quieter button stands close below the first, because both answer the same question. A text button
+   has its own padding, so the gap is small. */
+.c-empty-state__action--secondary { margin-block-start: var(--spacing-4); }
+
+/* A desktop pane is lower and wider, so there is less air and the block does not scroll. */
+:root[data-desktop] .c-empty-state { padding-block: var(--spacing-24) var(--spacing-32); }
+:root[data-desktop] .c-empty-state__illo { width: clamp(132px, 22vw, 200px); }
+
+</style>
+<style data-src="../styles/components/soft-sheet.css">
+/* The look of the address sheet, the details of a payment and "Missing a payment?" (soft-sheet.js), and the page of the
+   declined requests. All of it hangs on `c-sheet--soft`: how a sheet moves, closes, rises for the keyboard and becomes a
+   dialog on a computer stays in overlay.css. */
+
+/* sanctioned-block: light on the colours of the identity band, which has no scale of its own; the shadow of the plate is a cool one */
+:root {
+  --soft-field-strength: 0.72;                              /* the identity band is strong for so large a field */
+  --soft-field-line: rgba(255, 255, 255, 0.75);             /* the thin rings in the field */
+  --soft-photo-ring: rgba(255, 255, 255, 0.55);
+  --soft-close-surface: rgba(255, 255, 255, 0.6);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.85);
+  --soft-code-shadow: 0 18px 40px -16px rgba(30, 20, 90, 0.45), 0 2px 6px rgba(20, 20, 50, 0.08);
+}
+[data-theme="dark"] {
+  --soft-field-strength: 1;
+  --soft-field-line: rgba(255, 255, 255, 0.13);
+  --soft-close-surface: rgba(255, 255, 255, 0.16);
+  --soft-close-surface-hover: rgba(255, 255, 255, 0.26);
+}
+
+/* —— the sheet: one scroll region, the buttons under it —— */
+/* .c-sheet twice: the weight of the phone rules and of the desktop rules in overlay.css */
+:root .c-sheet.c-sheet--soft {
+  --soft-foot: calc(var(--spacing-24) + max(0px, var(--safe-bottom, 0px) - var(--kb-inset, 0px)));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-8);
+  max-width: 480px;
   padding: 0;
-  border: 0;
-  background: none;
-  align-self: stretch;
+  overflow: hidden;
 }
-.c-addr-sheet__short {
-  border: 0;
-  background: none;
-  padding: var(--spacing-4) var(--spacing-8);
-  border-radius: var(--radius-8);
-  color: var(--text-neutral-01);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: .02em;
+:root .c-sheet--soft > .c-sheet__handle { flex: none; margin: var(--spacing-8) auto 0; background: currentColor; color: var(--text-neutral-01); opacity: 0.35; }
+.c-sheet--soft > .c-sheet__content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.c-soft-sheet__scroll {
+  flex: 1 1 auto; min-height: 0;
+  padding: var(--spacing-20) var(--spacing-20) var(--soft-foot);
+  overscroll-behavior: contain;
+  /* sanctioned-block: a mask reads only the alpha. What scrolls fades out at both edges; at rest there is only padding there */
+  -webkit-mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+  mask-image: linear-gradient(transparent, #000 var(--spacing-12), #000 calc(100% - var(--spacing-12)), transparent);
+}
+.c-soft-sheet__scroll:not(:last-child) { padding-block-end: var(--spacing-12); }
+.c-soft-sheet__scroll:focus-visible { outline-offset: -2px; border-radius: var(--radius-24); }
+.c-soft-sheet__actions { flex: none; display: flex; gap: var(--spacing-12); padding: var(--spacing-12) var(--spacing-20) var(--soft-foot); }
+.c-soft-sheet__actions > .c-button { flex: 1 1 0; min-width: 0; }
+.c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1.35; }
+/* two buttons on a small phone: the same width, and on the smallest one no icons, so that a long word stands inside its button */
+@media (max-width: 380px) { .c-soft-sheet__actions > .c-button + .c-button { flex-grow: 1; } }
+@media (max-width: 340px) { .c-soft-sheet__actions > .c-button:not(:only-child) .c-button__icon { display: none; } }
+.c-soft-sheet__close {
+  position: absolute; z-index: 2;
+  inset-block-start: var(--spacing-12); inset-inline-end: var(--spacing-12);
+  width: var(--size-target-min); height: var(--size-target-min);
+  display: grid; place-items: center;
+  border: 0; border-radius: var(--radius-full);
+  background: var(--soft-close-surface);
+  color: var(--icon-neutral-01);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.c-addr-sheet__short:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
-.c-addr-sheet__card .c-addr-sheet__addr:not([data-full]) .c-wallet-receive__addrvalue {   /* in the DOM for screen readers, off screen */
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
-}
-.c-addr-sheet__card .c-addr-sheet__addr[data-full] .c-addr-sheet__short { display: none; }
-.c-addr-sheet__card .c-addr-sheet__addr[data-full] .c-wallet-receive__addrvalue {
-  flex: none;
-  max-width: 32ch;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;
-  -webkit-user-select: text;
-  user-select: text;
-  cursor: text;
-}
-.c-addr-sheet__card .c-wallet-receive__copy.c-addr-sheet__copy {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-4);
-  width: auto;
-  height: 36px;   /* sanctioned: the pill (44 hit area through the card's padding is not needed: it is a 36 tall labelled control with 12 px around it) */
-  padding-inline: var(--spacing-12) var(--spacing-16);
-  border-radius: var(--radius-full);
-  background: var(--surface-action-tonal-default);
-  color: var(--text-action-default);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-}
-.c-addr-sheet__card .c-wallet-receive__copy.c-addr-sheet__copy[data-state='ok'] { background: var(--surface-success-inverse); color: var(--text-success); }
-.c-addr-sheet__card .c-wallet-receive__copy.c-addr-sheet__copy[data-state='fail'] { background: var(--surface-error-inverse); color: var(--text-error); }
-/* Share: the one filled action, full width under the card */
-.c-addr-sheet > .c-addr-sheet__sharebtn { flex: none; width: 100%; height: 56px; }
-/* the safety line: one quiet line at the foot (no green box) */
-.c-addr-sheet .c-addr-sheet__explain--safe {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--spacing-4);
-  padding: 0 var(--spacing-8);
-  background: none;
-  box-shadow: none;
-}
-.c-addr-sheet .c-addr-sheet__explain--safe .c-addr-sheet__info { color: var(--text-neutral-02); font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm); text-align: center; }
+@media (hover: hover) and (pointer: fine) { .c-soft-sheet__close:hover { background: var(--soft-close-surface-hover); } }
+.c-soft-sheet__status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-</style><!-- ★ Batch E (d) (#557): openAddressSheet (.c-addr-sheet / __qrcard) — unstyled here without it (the toast.css lesson) -->
+/* nearly the whole phone, so that the buttons stand at the bottom; on a very tall screen it stops growing */
+:root:not([data-desktop]) .c-sheet--soft[data-look="tall"] { height: min(100% - var(--safe-top, 0px) - var(--spacing-20), 820px); }
+/* a phone on its side: too low for a fixed bar, so the buttons scroll with the content */
+@media (max-height: 420px) {
+  :root:not([data-desktop]) .c-sheet--soft > .c-sheet__content { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  :root:not([data-desktop]) .c-soft-sheet__scroll { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+}
+/* a computer: a dialog that may use the whole height of a low window */
+:root[data-desktop] .c-sheet.c-sheet--soft { --soft-foot: var(--spacing-24); width: min(440px, 92%); max-height: calc(100% - 2 * var(--spacing-16)); }
+/* The thumb stays visible on a computer while there is more to see. .u-scroll keeps 6px for it; here on both sides, so that the
+   content stays on the axis of the sheet and as wide as the buttons. */
+:root[data-desktop] .c-soft-sheet__scroll { scrollbar-color: var(--outline-neutral-02) transparent; scrollbar-gutter: stable both-edges; padding-inline: calc(var(--spacing-20) - 6px); }
+:root[data-desktop] .c-soft-sheet__scroll::-webkit-scrollbar-thumb { background: var(--outline-neutral-02); }
+
+/* —— the field of colour —— under everything else, and it fades out before its lower edge */
+.c-soft-sheet__field {
+  position: absolute; inset: 0 0 auto; z-index: -1;
+  height: 190px;
+  background: var(--identity-band);
+  opacity: var(--soft-field-strength);
+  /* sanctioned-block: a mask reads only the alpha */
+  -webkit-mask-image: linear-gradient(#000 45%, transparent);
+  mask-image: linear-gradient(#000 45%, transparent);
+  pointer-events: none;
+}
+.c-sheet--soft[data-look="tall"] > .c-soft-sheet__field { height: min(330px, 46%); }
+.c-soft-sheet__field::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-radial-gradient(circle at 50% 100%, transparent 0 69px, var(--soft-field-line) 70px 71px);
+  /* sanctioned-block: a mask reads only the alpha */
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+  mask-image: linear-gradient(transparent, #000 30%, transparent 90%);
+}
+
+/* —— who —— */
+.c-soft-sheet__photo { box-shadow: 0 0 0 3px var(--soft-photo-ring), var(--identity-avatar-lift); }
+.c-soft-sheet__name {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--font-primary);
+  font-size: 22px;   /* sanctioned: between heading-sm and heading-md */
+  line-height: 28px;
+  font-weight: var(--font-weight-bold);
+  color: var(--text-neutral-01);
+}
+.c-soft-sheet__sub { margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-01); }
+
+/* —— the address —— */
+.c-addr { display: flex; flex-direction: column; align-items: center; min-height: 100%; text-align: center; }
+.c-addr > * { flex: none; }
+.c-addr > .c-soft-sheet__name { padding-inline: 44px; box-sizing: border-box; white-space: normal; }   /* the title alone: clear of the close button, whole in any language */
+.c-addr > .c-soft-sheet__photo + .c-soft-sheet__name { margin-block-start: var(--spacing-12); padding-inline: 0; white-space: nowrap; }
+.c-addr > .c-soft-sheet__sub { margin-block-start: var(--spacing-2); }
+/* The geometry of the QR code. The encoder draws the quiet zone of 4 modules that ISO/IEC 18004 asks for, and scanners fail
+   below it. Measured with the encoder at a width of 185px:
+     34 to 42 characters: 5.00px per cell, 20.00px quiet zone · 43 to 62, an Ixian address: 4.51px per cell, 18.05px quiet zone
+     63 to 76 characters: 4.11px per cell, 16.44px quiet zone
+   The 28px radius of the plate cuts at most R(√2−1) = 11.60px at a corner, and stays inside the quiet zone in every case. A
+   larger radius, or a longer payload, needs these numbers again. */
+/* The code is black on white in both themes. The svg brings its quiet zone; the plate adds 8px. It shrinks
+   with the window so that what stands under it is in view, but the code itself never gets narrower than 185px, which a
+   scanner still reads: 185 + 16 = 201. --addr-rest is the height of everything else in the sheet, less without photo and name. */
+.c-addr { --addr-rest: 364px; }
+.c-addr > .c-soft-sheet__photo ~ .c-addr__code { --addr-rest: 470px; }
+.c-addr__code {
+  width: min(264px, 100%, max(201px, 100vh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  width: min(264px, 100%, max(201px, 100dvh - var(--addr-rest) - var(--safe-top, 0px) - var(--safe-bottom, 0px)));
+  box-sizing: border-box;
+  margin-block-start: var(--spacing-20);
+  padding: var(--spacing-8);
+  border-radius: 28px;   /* sanctioned: see the geometry above */
+  background: var(--surface-qr);
+  box-shadow: var(--soft-code-shadow);
+}
+.c-addr__code .c-qr { display: block; width: 100%; height: auto; }
+.c-addr__short, .c-addr__whole {
+  max-width: 100%;
+  margin: var(--spacing-12) 0 0;
+  padding: var(--spacing-8) var(--spacing-12);
+  border: 0; border-radius: var(--radius-12);
+  background: none;
+  color: var(--text-neutral-01);
+  font-family: var(--font-mono);
+  direction: ltr; unicode-bidi: isolate;   /* an address reads from left to right in any language */
+}
+.c-addr__short { cursor: pointer; min-height: var(--size-target-min); font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) and (pointer: fine) { .c-addr__short:hover { background: var(--surface-interactive-hover); } }
+.c-addr__whole { cursor: text; max-width: 36ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); word-break: break-all; -webkit-user-select: text; user-select: text; }
+.c-addr__whole:focus:not(:focus-visible) { outline: none; }
+.c-addr__short[hidden], .c-addr__whole[hidden] { display: none; }
+.c-addr__line { scroll-margin-block: var(--spacing-16); margin: var(--spacing-4) 0 0; max-width: 34ch; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); text-wrap: balance; }
+.c-addr__line[data-state="fail"] { color: var(--text-error); }
+.c-addr__safe {
+  display: flex; align-items: center; justify-content: center; gap: var(--spacing-8);
+  margin: auto 0 0;                        /* just above the buttons */
+  padding-block-start: var(--spacing-16);
+  font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm);
+  color: var(--text-neutral-02);
+}
+.c-addr__safe svg { flex: none; color: var(--text-success); }
+
+/* —— the page "Declined requests" —— */
+.c-settings__ignored { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-20); overflow: hidden; }
+.c-settings__ignored-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; padding: var(--spacing-12) var(--spacing-16); }
+.c-settings__ignored-row + .c-settings__ignored-row { border-block-start: var(--outline-width-1) solid var(--outline-neutral-01); }
+.c-settings__ignored-addr { flex: 1 1 9ch; white-space: normal; font-family: var(--font-mono); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); direction: ltr; text-align: start; }
+@media (max-width: 360px) { .c-settings__ignored-addr { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); } }   /* two lines, broken at the dots */
+/* the button looks 32px; its touch area is 44px */
+.c-settings__ignored-row .c-button { position: relative; height: auto; min-height: 32px; }
+.c-settings__ignored-row .c-button::after { content: ''; position: absolute; inset: -7px -4px; }
+
+</style>
 <style>
   /* Production shell: fill the WebView. Internal views (hub = root · danger /
      about / how-to = takeovers) swap client-side inside #settings-root.
@@ -7797,11 +7433,9 @@ button.c-round:active { filter: brightness(0.88); }
     // Chat-appearance swatch pre-selects what the chat actually shows.
     const desktop = document.documentElement.hasAttribute('data-desktop');
     let pattern = 1, textScale = 1;   // · scale M  ★ Session I (#735③): pattern default-ON in light on EVERY platform (was desktop ? 0 : 1)
-    /* ★★ #835: ONE style. Doodles and Live flow are retired, so this ladder — the THIRD of
-       the #690 three (chat.html's head script and its live re-resolve are the others) —
-       answers the ONE style (contours since #997) for every stored value, which is what makes a device holding
-       'doodles' or 'flow' fall through instead of rendering nothing. */
-    let patternStyle = 'contours';    // ★ #997: the only style left (the data matrix retired)
+    /* The third of the three ladders of the pattern (chat.html's head script and its live re-resolve are the
+       others): 'dunes' for nothing stored and for every name that is not in PATTERN_STYLES. */
+    let patternStyle = 'dunes';
     /* ★★ THE LIGHT CANVAS IS SOLID, and 'flat' is the ONLY value this ladder admits.
        THIS IS THE THIRD LADDER (#690): chat.html's pre-paint script and its live re-resolve
        are the other two, and all three must agree or the picker shows a selection the chat
@@ -7817,9 +7451,7 @@ button.c-round:active { filter: brightness(0.88); }
       const t = parseFloat(localStorage.getItem(CHAT_PREFS.textScale));
       if (!isNaN(t)) textScale = clampTextScale(t);
       const st = localStorage.getItem(CHAT_PREFS.patternStyle);
-      // ★ #835: 'triangles', 'lineart', 'doodles' and 'flow' are all retired and
-      // deliberately absent here, so any of them falls through to the default above.
-      if (st === 'contours' || st === 'rings' || st === 'dunes') patternStyle = st;   // the ids of PATTERN_STYLES; any other stored value falls through
+      if (st === 'rings') patternStyle = st;
       const gr = localStorage.getItem(CHAT_PREFS.ground);
       /* ★ Session J (Damir, Windows: "sometimes it shows the gradient selected but doesn't have it
          applied"): this line only ever set 'gradient'. Since Session I the DEFAULT is 'gradient',
@@ -8353,8 +7985,8 @@ button.c-round:active { filter: brightness(0.88); }
 
       /* ★ #443, refolded by ★ Batch E (d) (#557): "What is this address?" opens the
          SAME address sheet the Show-QR row opens — openAddressSheet already carries
-         the explainer copy (addressInfoBody + addressInfoSafety, EXACT keys), the
-         code, the full address and Share. ONE surface, two doors; the hand-built
+         the words about the address and its safety, the code,
+         the full address and Share. ONE surface, two doors; the hand-built
          second sheet this handler used to assemble is gone (#443/#453's point). */
       onAddressInfo: () => {
         openAddressSheet({

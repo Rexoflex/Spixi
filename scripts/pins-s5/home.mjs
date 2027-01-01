@@ -192,7 +192,7 @@ export default async function (h) {
     const hpT = stripCode(rd('Spixi/Pages/Home/HomePage.xaml.cs'));
     const uiT = stripCode(rd('Spixi/Utils/UIHelpers.cs'));
     r.csMarksBothEdges = /SReactionFlags\.has\(fmh\.walletAddress\)\.ToString\(\), typingEdge \? "1" : ""\);/.test(hpT)
-      && /home\.updateChat\(friend, true\);/.test(uiT)
+      && /refreshChatRowLive\(Friend friend\) => rowLive\(friend, true, /.test(uiT) && /home\.updateChat\(friend, typingEdge\);/.test(uiT)
       && (uiT.match(/\.updateChat\(friend\);/g) || []).length === 4;   // the message-event callers stay unmarked
     r.shellReadsMarker = /typingEdge === '1'/.test(stripCode(rd('src/shells/home.html')));
     s.push('addChat', ...chatArgs(C, 'Carol', now + 9, '', { excerpt: 'new message' }));
@@ -271,7 +271,8 @@ export default async function (h) {
       typingNoFlag: !/shouldRefreshContacts/.test(typing) && (typing.match(/UIHelpers\.refreshChatRowLive\(friend\);/g) || []).length === 2,
       reactionNoFlag: !/shouldRefreshContacts/.test(reaction) && /UIHelpers\.flagChatsUnlessHomeLive\(\);/.test(reaction),
       receiptOneRow: /UIHelpers\.updateReactions\(friend, ch, fm\.id\);\s*UIHelpers\.flagChatsUnlessHomeLive\(\);/.test(receipt),
-      helpersFallBackToFlag: /public static void refreshChatRowLive\(Friend friend\)\s*\{\s*try\s*\{\s*HomePage\? home = liveHome\(\);\s*if \(home != null\)\s*\{\s*home\.updateChat\(friend, true\);\s*return;\s*\}\s*\}\s*catch \(Exception ex\)\s*\{[^}]*\}\s*shouldRefreshContacts = true;/.test(ui)
+      helpersFallBackToFlag: /public static void refreshChatRowLive\(Friend friend\) => rowLive\(friend, true, "refreshChatRowLive"\);/.test(ui)
+        && /private static void rowLive\(Friend friend, bool typingEdge, string caller\)\s*\{\s*try\s*\{\s*HomePage\? home = liveHome\(\);\s*if \(home != null\)\s*\{\s*home\.updateChat\(friend, typingEdge\);\s*return;\s*\}\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\(caller \+ ": " \+ ex\.GetType\(\)\.Name\);\s*\}\s*shouldRefreshContacts = true;\s*\}/.test(ui)
         && /public static void flagChatsUnlessHomeLive\(\)\s*\{\s*try\s*\{\s*if \(liveHome\(\) != null\)\s*\{\s*return;\s*\}\s*\}\s*catch \(Exception\)\s*\{\s*\}\s*shouldRefreshContacts = true;/.test(ui),
     };
     ok(Object.values(r).every((v) => v === true),

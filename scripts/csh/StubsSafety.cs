@@ -9,14 +9,6 @@ using System.Security.Cryptography;
 
 namespace IXICore
 {
-    /** IxiVarInt.ReadIxiNumber / WriteIxiNumber (Ixian-Core Utils/IxiVarInt.cs:214-240) — never called by the mini-app files. */
-    public class IxiNumber
-    {
-        private readonly byte[] b;
-        public IxiNumber(byte[] b) { this.b = b; }
-        public byte[] getBytes() => b;
-    }
-
     /** MiniAppManager: the package checksum (sha256OfFile) · MiniApp: publicKey / signature hex (stringToHash). */
     public static class Crypto
     {
@@ -66,7 +58,8 @@ namespace IXICore.Streaming
     /** MiniAppManager.acceptAppRequest / rejectAppRequest. */
     public static class FriendList
     {
-        public static Friend? getFriend(IXICore.Address a) => gone ? null : one != null && one.walletAddress.ToString() == a.ToString() ? one : new Friend();
+        public static Func<IXICore.Address, Friend?>? lookup;   // PaymentAmountsTests: who is a contact
+        public static Friend? getFriend(IXICore.Address a) => lookup != null ? lookup(a) : gone ? null : one != null && one.walletAddress.ToString() == a.ToString() ? one : new Friend();
         public static readonly System.Collections.Generic.List<Friend> friends = new System.Collections.Generic.List<Friend>();   // locked by the callers; revfix15 reads the groups in it
         public static Friend? one;   // LastMessageTests: the contact that is asked for
         public static bool gone;   // revfix12

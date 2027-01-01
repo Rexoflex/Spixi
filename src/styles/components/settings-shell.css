@@ -130,69 +130,6 @@
   text-align: center;
 }
 
-/* This page draws no QR code of its own: the "Show QR" row opens the shared address sheet, whose card and
-   geometry stand in wallet-receive.css. The chevron does not turn, because the row opens a dialog and nothing
-   folds out. */
-.c-settings__qr-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  min-height: 44px;
-  padding: 0 var(--spacing-4);
-  border: 0;
-  background: transparent;
-  color: var(--text-action-default);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  border-radius: var(--radius-8);
-}
-.c-settings__qr-chevron {
-  margin-inline-start: auto;
-}
-
-.c-settings__address-row {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  max-width: 100%;
-  min-width: 0;
-  padding-block: var(--spacing-8);
-  padding-inline: var(--spacing-12) var(--spacing-8);
-  border-radius: var(--radius-12);
-  background: var(--surface-input);
-}
-.c-settings__address-value {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-01);
-  word-break: break-all;            /* the full address: it is what the user compares */
-  text-align: start;
-}
-.c-settings__copy {                 /* looks 32px; the hit area is larger, see below */
-  flex: none;
-  position: relative;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--icon-action-default);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard);
-}
-.c-settings__copy::after { content: ''; position: absolute; inset: -6px; }   /* hit area */
-@media (hover: hover) and (pointer: fine) {
-  .c-settings__copy:hover { background: var(--surface-interactive-hover); }
-}
-.c-settings__copy:active { background: var(--surface-interactive-pressed); }
-
 /* The groups are cards. */
 .c-settings__groupwrap { display: flex; flex-direction: column; }
 .c-settings__group {
@@ -772,19 +709,15 @@
   .c-settings__switch, .c-settings__switch-knob { transition: none; }
 }
 
-/* "What is this address?" is a text button under the address, not a third icon in it. */
-.c-settings__addrinfo { align-self: center; }
-
 /* The note about the push service is a footnote of its card: 8px below the card and 16px from its side. */
 .c-settings-notifs__push-note {
   margin-block-start: var(--spacing-8);
   padding-inline: var(--spacing-16);
 }
 
-/* Declined requests: the note and the empty line have the look of a second line; a row is a plain row with the
-   shortened address and an Unblock button. */
-.c-settings__ignored-note,
-.c-settings__ignored-empty {
+/* Declined requests: the note has the look of a second line; a row is a plain row with the shortened address and
+   the button "Allow again". */
+.c-settings__ignored-note {
   margin: 0;
   padding: var(--spacing-12) var(--spacing-16) var(--spacing-8);
   color: var(--text-neutral-02);
@@ -872,13 +805,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressed="row"]::before,
 html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: var(--surface-account-row-pressed);
 }
-/* The two large discs (the logo of About, the heart of Contributors) keep their size and take the same shape in
-   proportion; without this the row rule above would shrink them. */
-.c-account .c-disc.c-settings-about__logo,
-.c-account .c-disc.c-settings-contrib__art-disc { width: 64px; height: 64px; border-radius: 19px; }
-.c-account .c-disc.c-settings-about__logo > svg,
-.c-account .c-disc.c-settings-contrib__art-disc > svg { width: 32px; height: 32px; }
-
 /* The tiles of "Delete data": the disc takes the gradient of its kind of data, with the shared shade and a
    white glyph. */
 .c-disc[data-dd-tile='history'] { --disc-grad: var(--dd-tile-history); }

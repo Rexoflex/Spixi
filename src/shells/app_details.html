@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Head-top theme: set data-theme SYNCHRONOUSLY before any paint (kills the
-     light<->dark flip). The body-tail theme block is now redundant but harmless. -->
+     light<->dark flip). -->
 <script>(function(){var n='*SL{SpixiThemeName}';if(n==='light'||n==='dark'){document.documentElement.dataset.theme=n;return;}var a='';try{a=localStorage.getItem('spixi.appearance')||'';}catch(e){}document.documentElement.dataset.theme=a==='1'?'light':a==='2'?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
 <!-- #228 platform type flag: desktop OS → compact desktop type/density (tokens.css
      :root[data-desktop]); set BEFORE first paint, constant across window resize
@@ -54,23 +54,11 @@
   #topbar-slot { flex: none; }
   #app-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
   #app-scroll > .c-app-details { flex: 1; }
-  /* Boot spinner — static, theme-colored loader shown during the ~1MB bundle
-     parse / before first render (mirrors contact_details.html); the first
-     replaceChildren render swaps it out, so the load gap is never blank. */
-  .boot { flex: 1; min-height: 100%; display: flex; align-items: center; justify-content: center; }
-  .boot__spinner {
-    width: 28px; height: 28px; border-radius: var(--radius-full);
-    border: 3px solid var(--outline-neutral-02);
-    border-top-color: var(--icon-action-default, var(--surface-action-default));
-    animation: boot-spin var(--duration-700, 700ms) linear infinite;
-  }
-  @keyframes boot-spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .boot__spinner { animation: none; } }
 </style>
 </head>
 <body>
   <div id="topbar-slot"></div>
-  <div id="app-scroll"><div class="boot"><div class="boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
+  <div id="app-scroll"><div class="c-page-boot"><div class="c-page-boot__spinner" role="status" aria-label="Loading" data-sl-aria="loading"></div></div></div>
 
 <script src="../components/icons.iife.js"></script>
 <script src="../demo/strings.iife.js"></script>
@@ -132,20 +120,6 @@
     createMomentClient, momentBeforeAction,   // ★ S19 F5: the app moment before Install / the first Open
     } = window.Spixi;
   const strings = window.SL || {};
-
-  // Boot theme: honor the user's chosen appearance (persisted to localStorage by
-  // the Account screen — same Resources/Raw/html origin) so a light/dark pick
-  // propagates to every shell; fall back to the OS scheme when 'auto'/unset.
-  (function () {
-    // The head-top boot script already resolved the theme (C#-substituted theme
-    // name when running in the app — see ThemeManager.loadTheme — else
-    // localStorage / OS scheme). Only re-derive here if it somehow didn't run.
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
 
   /* —— bridge transport ———————————————————————————————————————————————————— */
   const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'

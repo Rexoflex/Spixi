@@ -49,9 +49,8 @@
      settings swatches can override it per element). Two dials, orthogonal:
      style picks the SOURCE, the intensity pref keeps mapping to opacity, and
      "Off" lives ONLY in the intensity dial (there is no fourth style).
-     ★ #835 → #997: ONE style is left (contours; the data matrix retired). A stored 'matrix', 'doodles', 'flow',
-     'triangles' or 'lineart' matches no allowlist below and lands on contours
-     before first paint — the fall-through, not a migration (#422 rule). -->
+     Two styles: 'dunes', the default, and 'rings' (the user reads "Contours"). Any other stored name matches
+     no allowlist below and lands on dunes before first paint — a fall-through, not a migration. -->
 <!-- ★ N81 (#422): the level is an INDEX (0 Off / 1 Default / 2 Strong) and the
      alpha comes from the theme's own --chat-pattern-alpha-N. The old dark ×0.36
      derivation is GONE from every script — CSS resolves var() under the current
@@ -73,7 +72,7 @@
         ★ S8 (#1237): four values now — flat · gradient · green · blue — each with a light AND a dark
         rule; this is ladder 1 of the #690 three (readPatternPrefs below · settings.html readChatPrefs). -->
 <!-- ★ S17 C (#1334): ladder 1 of the #690 three also reads the NEW keys — spixi.chat.sentcolour (6 ids, else no attribute = the canvas's Auto colour) and spixi.chat.corners (4–22 px, else the token 18) — and admits the new ground ids (aurora · dusk · ocean) and the new pattern id (rings); the text-size floor is 0.75 (the 12 px end of the slider). -->
-<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='contours'&&s!=='rings'&&s!=='dunes')s='contours';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
+<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='rings')s='dunes';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
 <style>
   /* Paint the screen surface IMMEDIATELY — before tokens.css/base.css load and
      before the JS bundle parses — so entering a chat doesn't flash an empty
@@ -119,6 +118,7 @@
 <link rel="stylesheet" href="../styles/components/reactions.css">
 <link rel="stylesheet" href="../styles/components/typing-indicator.css">
 <link rel="stylesheet" href="../styles/components/scroll-latest.css">
+<link rel="stylesheet" href="../styles/components/float-date.css">
 <link rel="stylesheet" href="../styles/components/message-menu.css">
 <link rel="stylesheet" href="../styles/components/chat-select.css"><!-- multi-select: check circles + selection topbar -->
 <link rel="stylesheet" href="../styles/components/system-notice.css">
@@ -623,7 +623,7 @@
    * ————————————————————————————————————————————————————————————————————————— */
   const {
     createTopbar, setTopbarSub, createMessageBubble, createDateSeparator,
-    createComposer, setComposerCost, createTypingIndicator, createScrollToLatest,
+    createComposer, setComposerCost, createTypingIndicator, createScrollToLatest, createFloatDate,
     setComposerContext, getComposerContext,   // M1 reply-to (#441): the quote strip above the input
     shrinkComposer, isFieldLarge,
     cancelComposerContext,          // ★ 7b (#1219): Back closes the strip through the ✕ path
@@ -633,11 +633,11 @@
     setReplyQuoteTile,                    // ★ 7b (#1215): a quote's tile patched in place (message-bubble.js)
     setScrollLatestCount,           // N53: unread badge on the scroll-to-latest chevron (shipped #74, wired here)
     attachPressFeedback,
-    setMessageStatus, replayStatusChange, removeMessage,
+    setMessageStatus, replayStatusChange,
     createFileBubble, setFileProgress,
     createFileGoneBubble,           // ★ #1190
     createImageFileBubble, isPhotoFileName, setImageFileThumb, resetPhotoQuiet,   // ★ A5 #1124 (#1133): an image file on the media tile
-    createMediaBubble, setMediaSrc, setTileHead, createPhotoView,
+    createMediaBubble, setTileHead, createPhotoView,
     findOpenViewer,                 // ★ #1166 V-3: the viewer a viewerImage push answers (media-viewer.js)
     openMediaStrip, MEDIA_CAPTION_MAX,   // ★ S10 P1 (#1254): the paste / attach strip (media-strip.js — the S9 sheet is gone)
     setComposerMedia,               // ★ S10 P1: the composer's strip state — Send with photos, the caption cap (composer.js)
@@ -672,7 +672,6 @@
     realNick,                       // the ONE rule for the shown name of a contact or a member
     clampTextScale,
     fiatLine,                       // ★ #1040: the fiat sub-line takes the one fiat rule (money.js)
-    formatIxiAmount,                // ★ C6 (Session AD): the tip total ("Tipped 5 IXI"), the #77 amount rule
     createNativeBridge, installExecuteUiCommand,
     /* ★ N81 (#422) — MISSED IN THE FIRST CUT, caught by the #46 audit executing the
      * BUILT artifact. readPatternPrefs() runs at module top level, so an unimported
@@ -763,15 +762,9 @@
     // ★ N81 (#422): p is a LEVEL INDEX now. readPatternLevel migrates the legacy
     // fractional alphas (0.3/0.5/0.7) and clamps. ★ S19 F1: unset = 1 on every platform, as the head script + settings (#690)
     p = readPatternLevel(p, 1);
-    /* ★★ #835: ONE style left. The allowlist IS the migration for every retired style —
-       'triangles' and 'lineart' (#690), and now 'doodles' and 'flow' — because a stored
-       value that matches nothing falls through to the default instead of rendering
-       nothing, which is the failure #835 named. The stale string stays in localStorage
-       until the next pick overwrites it; it is never read back as anything but "not in
-       the list". `de` no longer gates anything here: Live flow was the only desktop-only
-       style. */
-    // ★★ #997: CONTOURS replace the data matrix — a stored 'matrix' falls through like every retired style
-    if (s !== 'contours' && s !== 'rings' && s !== 'dunes') s = 'contours';   // the ids of PATTERN_STYLES; any other value = Waves
+    /* The ids of PATTERN_STYLES: 'rings' stays, every other value (nothing stored, or a retired style) is the
+       default 'dunes', so a pattern is always drawn. The stored text stays until the next pick. */
+    if (s !== 'rings') s = 'dunes';
     /* ★★ #835 (Damir, 2026-09-09): "we will remove the gradient on light, it's too busy."
        THE DEFAULT FLIPS; THE OPTION STAYS. He ruled the other way on 2026-08-30 — "leave
        the gradient as an option in chat appearance on light mode", recorded verbatim at
@@ -841,20 +834,6 @@
    * stands only in Contact details and in the payments. */
   const identityTitle = () => identity.name || truncateAddressMiddle(identity.address);
 
-  // Boot theme: honor the user's chosen appearance (persisted to localStorage by
-  // the Account screen — same Resources/Raw/html origin) so a light/dark pick
-  // propagates to every shell; fall back to the OS scheme when 'auto'/unset.
-  (function () {
-    // The head-top boot script already resolved the theme (C#-substituted theme
-    // name when running in the app — see ThemeManager.loadTheme — else
-    // localStorage / OS scheme). Only re-derive here if it somehow didn't run.
-    if (document.documentElement.dataset.theme) return;
-    var a = ''; try { a = localStorage.getItem('spixi.appearance') || ''; } catch (e) {}
-    if (a === '1') document.documentElement.dataset.theme = 'light';
-    else if (a === '2') document.documentElement.dataset.theme = 'dark';
-    else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
-  })();
-
   /* —— bridge transport ———————————————————————————————————————————————————— */
   const bridge = createNativeBridge();          // default sink: location.href = 'ixian:…'
   /* ★ S17 F (#1340, P28 · flag SpixiFlags.S17Moments, cap `moments`): the Moment sheets' ask / answer client. The chat
@@ -882,7 +861,7 @@
   const titlePanel = createTitlePanel({ getBar: () => topbarHost, getStrings: () => window.SL, onChange: () => syncChatOverlay() });   // not on the shared overlay stack: C# hears of it here
   const threads = createChatThreads({
     getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel, panel: titlePanel,
-    getName: identityTitle, getAddress: () => identity.address, onNew: () => focusNewThread(),
+    getName: identityTitle, getAddress: () => identity.address, onNew: () => focusComposer(),
     onTitle: () => renderTopbar(),
     onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); headFollows(); },
   });
@@ -1584,14 +1563,15 @@
   /* ★ S10 #46 m-3: the last ✕ and Escape leave focus in the composer field (never on the body) */
   function focusComposerInput() {
     const inp = composerEl && composerEl.querySelector('.c-composer__input');
-    if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
+    if (inp) focusField(inp);
   }
+  function focusField(inp) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }   // the log does not move with it
   /* ★ S10 P1: the composer text is the CAPTION — over MEDIA_CAPTION_MAX it does not send (composer.js) and says so */
   const mediaCaptionCap = {
     maxLength: MEDIA_CAPTION_MAX,
     onTooLong: () => {
       const sl = window.SL || {};
-      try { showToast({ text: sl.mediaCaptionTooLong || 'This caption is too long.', tone: 'error', host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(sl.mediaCaptionTooLong || 'This caption is too long.', 'error');
     },
   };
   /* ★ S10 P1: the composer's Send with the strip open → ONE ixian:mediaSend:<id>:<keys in strip order>:<b64url caption>;
@@ -1724,12 +1704,6 @@
     }
     return out();
   }
-  // msg-ids I've liked THIS session. The bridge's addReactions sends only
-  // key:count (no per-user flag — C5), so a fresh reaction can't tell the shell
-  // that *I* reacted; tracking my own likes locally lets the pill show the
-  // selected "you reacted" state immediately (Damir F5). Historical own-state
-  // (a like from a previous session, re-pushed on load) still needs the C5 flag.
-  const myLikes = new Set();
   let loadedMedia = new Set();   // remote-media URLs the user opened — SESSION ONLY (security sweep C-1; never persisted)
   // installed multi-user apps pushed by C# loadApps (addApp) — feed the attach
   // → "App invite" picker (legacy parity: legacy showed an app option in the
@@ -2134,7 +2108,7 @@
     quoteJumpWait = setTimeout(() => {
       quoteJumpWait = 0;
       const sl = window.SL || {};
-      try { showToast({ text: sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.', host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.');
     }, QUOTE_JUMP_WAIT_MS);
   }
   function cancelQuoteJumpWait() { if (quoteJumpWait) { clearTimeout(quoteJumpWait); quoteJumpWait = 0; } }
@@ -2246,11 +2220,12 @@
   /* ★ #1166 #1151 (W-A2): a "show in chat" jump is SMOOTH only for a LOADED row within SMOOTH_JUMP_SCREENS log heights;
      far, unmeasurable, reduced motion or a fresh open → instant (R3-3). Re-pins stand down for SMOOTH_JUMP_HOLD_MS. */
   const SMOOTH_JUMP = true;           // false = every jump instant again (the R3-3 behaviour): one token
+  function reducedMotion() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   const SMOOTH_JUMP_SCREENS = 3;
   const SMOOTH_JUMP_HOLD_MS = 900;    // > a browser smooth scroll of ≤ 3 screens; nearBottom() reads false until then
   function smoothJumpFits(row) {
     if (!SMOOTH_JUMP || !row) return false;
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (reducedMotion()) return false;
     const h = box.clientHeight;
     if (!(h > 0)) return false;       // no layout to measure → instant (the safe direction)
     const b = box.getBoundingClientRect();
@@ -2299,7 +2274,7 @@
   });
   function jumpToRow(id, onArrive, instant) {
     const first = rows.get(id); if (!first) return false;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = reducedMotion();
     /* ★ #1106 (#46 r2 R2-3): `instant` for a fresh "show in chat" open — the log starts at the bottom, and a SMOOTH scroll
        leaves frames in which every "at the bottom → stay at the bottom" re-pin (media load, re-render, composer height)
        still sees the bottom and snaps back */
@@ -3070,7 +3045,7 @@
      picture that could not be decoded) keeps `ixian:openfile`: decided at the TAP, so a tile that completed in place takes the view. */
   const VIEWER_URI_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
   const VIEWER_URI_MAX = 1700000;   // ≥ the base64 of C#'s ViewerImage.MaxJpegBytes (1 200 000 → 1 600 000) + the prefix
-  const sayToast = (text, tone) => { try { showToast({ text, tone, host: overlayHost, strings: window.SL || {} }); } catch (e) {} };
+  function sayToast(text, tone) { try { showToast({ text, tone, host: overlayHost, strings: window.SL || {} }); } catch (e) {} }   // a toast that fails stops nothing
   function viewerFailedToast() { sayToast((window.SL || {}).viewerFailed || 'This image could not be opened.'); }
   const viewThumbOf = (rec) => (photoPreviews && rec.kind === 'file' && rec.fstate === 'complete' && !rec.localGone && isPhotoFileName(rec.name) ? fileThumbOf(rec.id) : undefined);
   const albumOf = (rec) => gridGroups.get(gridMembers.get(String(rec.id))) || null;
@@ -3532,6 +3507,10 @@
     });
   }
 
+  /* a payment that completes while the chat is open draws its check once; history never does */
+  function noteCompleted(rec, before) {
+    if (before !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;
+  }
   /* ★ #1009 (10a): the live-completion flag is ONE-SHOT — the first render after the flip
    * draws the check; any later re-render (a reaction, a scroll re-flush) shows it static. */
   function takeCelebrate(rec) {
@@ -3657,9 +3636,9 @@
    * `like` contextAction (xaml.cs:1045). Tips carry a txid, not a display amount
    * (xaml.cs:979/1607), so we can't show the value — but we DO render a tip pill
    * (heart-handshake glyph + "Tipped", Damir F5) so a tip is visible on the
-   * bubble. C5: the bridge's trailing own arg (";"-joined keys I reacted with) is
-   * authoritative; myLikes stays as the optimistic/old-exe fallback. */
-  function parseReactions(str, id, ownStr, tipTotal) {
+   * bubble. The bridge's trailing own arg (";"-joined keys I reacted with) is
+   * authoritative. */
+  function parseReactions(str, ownStr, tipTotal) {
     const reactions = [];
     let tipCount = 0;
     /* ★★ L2 (#641): the SAME push carries the receipt counts. C# emits every reaction
@@ -3674,20 +3653,15 @@
     let seenCount = 0;
     let downloadedCount = 0;
     const ownKeys = new Set(String(ownStr || '').split(';').filter(Boolean));
-    // C5: when the bridge supplies the own-keys arg (new exe) it is AUTHORITATIVE —
-    // honor it exclusively so a stale local myLikes can't override an authoritative
-    // negative (e.g. a reaction removed on another device). myLikes is used ONLY on
-    // old exes that don't send the arg (ownStr === undefined).
+    // C#'s own arg alone says which reaction is mine; with none in it, none is mine.
     /* ★ S8 (#1232): emoji reactions. C# pushes one `like:<emoji>:<count>;` per emoji and marks mine in the own arg
        as `like:<emoji>`; the legacy forms (`like:<n>` / own `like`) still mean ❤️. ONE reaction per person, so
-       `ownEmoji` is a single value. An old exe without the own arg → myLikes (a heart only). */
+       `ownEmoji` is a single value. */
     let ownEmoji = '';
-    if (ownStr !== undefined) {
-      for (const k of ownKeys) {
-        if (k === 'like') { ownEmoji = '❤️'; break; }
-        if (k.startsWith('like:')) { ownEmoji = reactionEmoji(k.slice(5)); break; }
-      }
-    } else if (myLikes.has(String(id))) ownEmoji = '❤️';
+    for (const k of ownKeys) {
+      if (k === 'like') { ownEmoji = '❤️'; break; }
+      if (k.startsWith('like:')) { ownEmoji = reactionEmoji(k.slice(5)); break; }
+    }
     const byEmoji = new Map();   // emoji → pill (two entries that fold to ❤️ add up)
     for (const tok of String(str || '').split(';')) {
       if (!tok) continue;
@@ -3740,8 +3714,7 @@
   }
 
   /* React to a message with a like (the ONE reaction the bridge supports —
-   * xaml.cs:1045). Records my like locally for the own-state (C5 interim), emits
-   * the toggle, and optimistically reflects it on the row so the pill shows
+   * xaml.cs:1045). Emits the toggle, and optimistically reflects it on the row so the pill shows
    * selected immediately (C#'s addReactions re-emit lands the authoritative
    * count next). Shared by the context-menu React action AND tapping a pill. */
   /* ★ S8 (#1232): `emoji` picks the reaction — its INDEX in QUICK_REACTIONS (message-menu.js) is what crosses the
@@ -3758,7 +3731,6 @@
     if (ownReaction(rec)) return;                      // ★ S8: one reaction per person — no second send
     const index = QUICK_REACTIONS.indexOf(emoji == null ? '❤️' : String(emoji));
     if (index < 0) return;
-    if (emoji === '❤️' || emoji == null) { myLikes.add(id); saveLikes(); }   // the old-exe own-state fallback knows hearts only (C5 interim)
     bridge.send('ixian:contextAction:react:' + id + ':' + index);
     if (!rec) return;
     const em = QUICK_REACTIONS[index];
@@ -4042,7 +4014,7 @@
   function focusStripInput(kind) {
     const inp = composerEl && composerEl.querySelector('.c-composer__input');
     if (!inp) return;
-    try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+    focusField(inp);
     const desk = document.documentElement.hasAttribute('data-desktop');
     growProbe(kind, inp, desk);
     if (!desk) return;
@@ -4058,7 +4030,7 @@
       if (moved || !inp.isConnected || sig(getComposerContext(composerEl)) !== want || document.activeElement === inp) return;
       const ae = document.activeElement;
       if (ae && ae !== document.body && (isEditableTarget(ae) || (ae.closest && ae.closest('.c-sheet, .c-modal, .c-mviewer, [role="dialog"]')))) return;
-      try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+      focusField(inp);
     };
     requestAnimationFrame(again);
     setTimeout(again, 100);
@@ -4144,7 +4116,7 @@
     const inp = putBack(String(text || ''));
     if (inp) {
       saveDraft(inp.value);
-      try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
+      focusField(inp);
     }
     showToast({ text: sl.editNoLonger || 'This message can no longer be edited. Your text stays in the message field.', host: overlayHost, strings: sl });
   }
@@ -5594,9 +5566,8 @@
   let riseH = 0;
   let riseAt = 0;
   let riseClear = 0;
-  const enterReduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function armSendEnter(multi) {
-    sendEnterUntil = enterReduced() ? 0 : performance.now() + SEND_ENTER_WINDOW_MS;
+    sendEnterUntil = reducedMotion() ? 0 : performance.now() + SEND_ENTER_WINDOW_MS;
     sendEnterMulti = !!multi && sendEnterUntil > 0;
   }
   function sendRowPending() { return risePending || performance.now() < sendEnterUntil; }
@@ -6328,7 +6299,7 @@
   let olderPageTimerRows = 0;    // ★ photo1b fix r3 (R3-4): the rows of a page the burst safety timer painted before its messagesDone
   const LAZY_HISTORY_MIN_PX = 160;   // the trigger band: one screen from the top, never less than this
   function olderPillMode() {
-    return olderFailed || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    return olderFailed || reducedMotion();
   }
   function settleOlder(n) {      // the lazy trigger's promise ends here (n = rows that landed; 0 = no auto re-check)
     const r = olderResolve;
@@ -6617,6 +6588,15 @@
     return true;
   }
 
+  /* a new or changed row goes to the log: a row of an older page leaves the typing pill alone; an arrival is counted before the log is drawn */
+  function landRow(existing, rec) {
+    model.set(rec.id, rec);
+    orderInsert(rec.id);
+    if (!prependBatch) hideTyping();
+    noteArrival(existing, rec);
+    renderLog();
+  }
+
   /* CREATE a file transfer row (legacy addFile). Keyed by message id like text
    * rows; fileIndex maps the transfer's fileid → this id so updateFile finds it. */
   function upsertFile(id, ts, dir, fileid, name, fstate, progress, extra) {
@@ -6663,11 +6643,7 @@
     if (!existing) claimHeldThumb(rec);   // ★ #1166 R3-N2: a preview that landed before this row
     noteLiveVoice(existing, rec);   // ★ #46 r1 (S8 picks M-2): a voice FILE that arrived live
     if (!existing && !rec.fromLoad && !prependBatch) { noteAlbum(rec); if (rec.group) { rec.cameAt = Date.now(); setTimeout(() => paintAlbum(id), ACCEPT_GUARD_MS + 50); } }
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* CREATE an app invite/session row (legacy addAppRequest). Static once added
@@ -6688,11 +6664,7 @@
       if (extra.senderNick !== undefined) rec.senderNick = extra.senderNick || '';
       if (extra.senderAddress !== undefined) rec.senderAddress = extra.senderAddress || '';
     }
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* CREATE/UPSERT a payment card (legacy addPaymentRequest). extra carries the
@@ -6716,11 +6688,7 @@
       if (extra.senderNick !== undefined) rec.senderNick = extra.senderNick || '';
       if (extra.senderAddress !== undefined) rec.senderAddress = extra.senderAddress || '';
     }
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* CREATE a call event row (legacy addCall). missed = the bridge `declined`
@@ -6742,11 +6710,7 @@
     if (declinedLocal !== undefined) rec.declinedLocal = !!declinedLocal;
     rec.active = !!active;   // ★ C4: re-pushed false when the call ends (endVoIPSession → insertMessage)
     rec.declinedRemote = !!declinedRemote;   // ★ #1080 F11: the peer declined (the caller's card)
-    model.set(id, rec);
-    orderInsert(id);
-    if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
-    noteArrival(existing, rec);   // N53: count a live arrival while scrolled up (pre-render read)
-    renderLog();
+    landRow(existing, rec);
   }
 
   /* Q4-③ (#270): the Batch-A call-ui glue is GONE — calls (ring + bar) present
@@ -6982,10 +6946,6 @@
       model.clear();
       rows.clear();
       fileIndex.clear();
-      // NOTE: do NOT clear myLikes here — a C# re-flush (clearMessages→re-add)
-      // must keep my own-reaction state, else the pill reverts to un-selected
-      // while the heart+count survive (Damir 2026-07-07). myLikes is (re)loaded
-      // per-peer from storage in onChatScreenReady; peer-switch resets it there.
       // Q1 review (#267 loop): a re-flush drops the pane; a STILL-pending peer
       // re-arms it via its own showContactRequest push (accept no longer relies
       // on this path — C# doesn't re-flush on accept; see markRequestResolved).
@@ -7325,7 +7285,6 @@
       disarmSendEnter();                   // ★ S15 E (#1301): a send to peer A never animates peer B's row
       if (!identity.name) renderTopbar();
       maybeRestoreDraft();                 // address known → bring back any saved draft (CH7)
-      loadLikes();                         // address known → restore my own-reaction state (per-peer)
       resetLoadedMedia();                  // per-peer reset, and drop any set an older build persisted
       fileThumbs.clear(); fileThumbChars = 0;   // ★ A5 #1124: per-peer reset (C# starts its once-per-document set again at this push)
       syncMediaKeep();                          // per-peer reset
@@ -7334,7 +7293,7 @@
       heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear(); comingAlbums.clear(); albumRuns.clear(); aloneIds.clear(); photoView.keep(() => false);   // ★ #1166 R3-N2 / R3-N3: per-peer reset
       resetPhotoQuiet();                   // #46 r2 R2-MAJ1: the photo quiet waits too — desktop A → B → A re-waits, no glyph-then-swap
       loadDeclinedApps();                  // ★ S8 (#1233): reset the optimistic set for this peer (C# holds the state)
-      loadCanceledApps();                  // ★ B2: …and which own invites they canceled
+      canceledApps.load();                 // ★ B2: …and which own invites they canceled
       groupRoster.clear();                 // per-peer reset: don't leak peer A's roster into B (desktop reparent)
       groupNicks.clear();                  // per-peer reset (repopulated by this peer's updateGroupChatNicks burst)
       groupOwner = '';                     // #248 per-peer reset (re-pushed by this peer's setGroupOwner)
@@ -7497,7 +7456,7 @@
       /* ★ #46 r1 (§7): sendfail = a refused / failed SEND — the clip is kept, the bar stays (C# pushes stopped next) */
       if (st === 'sendfail') {
         releaseComposerRecording(composerEl);   // ★ #46 r2 (MINOR-2): ✕ / ➤ answer at once — the `stopped` that follows does not change the state
-        try { showToast({ text: sl.voiceSendFailed || 'The voice message could not be sent.', tone: 'error', host: overlayHost, strings: sl }); } catch (e) {}
+        sayToast(sl.voiceSendFailed || 'The voice message could not be sent.', 'error');
         return;
       }
       setComposerRecording(composerEl, 'idle', 0);
@@ -7506,7 +7465,7 @@
         : st === 'error' ? (sl.voiceRecError || 'The voice message could not be recorded.')
         : '';
       if (text) {
-        try { showToast({ text, tone: st === 'error' ? 'error' : undefined, host: overlayHost, strings: sl }); } catch (e) {}
+        sayToast(text, st === 'error' ? 'error' : undefined);
       }
     },
     /* ★★ S8 (#1239, NEW push): voiceRecLevel(level) — the mic level 0..100 (C#: ~every 100 ms (10/s, #46 picks r1) while recording; a number
@@ -7757,11 +7716,11 @@
         // toast waits for it — an optimistic green toast beside a red failure was the
         // exact contradiction that rule exists for. The toast is also the announcement
         // (r1 m-3): the modal's opener was re-rendered away, focus context is gone.
-        try { showToast({ text: (window.SL && window.SL.inviteCanceled) || 'Invite canceled', tone: 'success', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+        sayToast((window.SL && window.SL.inviteCanceled) || 'Invite canceled', 'success');
         return;
       }
-      if (canceledApps.delete(lid)) { saveCanceledApps(); renderLog(); }
-      try { showToast({ text: (window.SL && window.SL.cancelInviteFailed) || 'The invite could not be canceled.', tone: 'error', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+      if (canceledApps.delete(lid)) { canceledApps.save(); renderLog(); }
+      sayToast((window.SL && window.SL.cancelInviteFailed) || 'The invite could not be canceled.', 'error');
     },
     // payRequest outcome (request-in card). 'ok' needs nothing — the status pushes
     // flip the card. 'cancel'/'fail' re-render to release the Pay oneShot latch.
@@ -7785,11 +7744,11 @@
       if (st === 'ok') return;
       renderLog();
       if (st === 'gone') {
-        try { showToast({ text: msg || (window.SL && window.SL.payRequestGone) || 'This request can no longer be paid.', tone: 'error', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+        sayToast(msg || (window.SL && window.SL.payRequestGone) || 'This request can no longer be paid.', 'error');
         return;
       }
       if (st === 'fail' && msg) {
-        try { showToast({ text: msg, tone: 'error', host: overlayHost, strings: window.SL || {} }); } catch (e) { /* toast optional */ }
+        sayToast(msg, 'error');
       }
     },
 
@@ -7807,7 +7766,7 @@
         const v = txView(cardsOf(txid));   // C# says "pending" with each answer: the state of the payment that this card hides stays
         if (rec.pstatus === 'pending' && v.told.includes(rec) && v.hidden.some((p) => p.pstatus === 'completed')) rec.pstatus = 'completed';
       }
-      if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009: a LIVE completion draws its check once
+      noteCompleted(rec, prevStatus);
       rec.enableView = asBool(enableView);
       renderLog();
     },
@@ -7820,7 +7779,7 @@
       for (const rec of cards) {
         const prevStatus = rec.pstatus;
         rec.pstatus = paymentStatusFrom(statusEnum, statusIcon);
-        if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009
+        noteCompleted(rec, prevStatus);
       }
       renderLog();
     },
@@ -7881,7 +7840,7 @@
       requestAnimationFrame(() => {
         if (tryJump()) return;
         const sl = window.SL || {};
-        try { showToast({ text: sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.', host: overlayHost, strings: sl }); } catch (e) {}
+        sayToast(sl.sharedJumpTooFar || 'This message is further back. Scroll up to find it.');
       });
     },
 
@@ -8132,14 +8091,14 @@
         fileTooBig: sl.fileTooBig50 || 'This file is over 50 MB and can’t be sent.',   // ★ S10 P2 (#1254): the free send cap is 50 MB (C# PhotoRules.maxFileBytes(Free))
       })[c];
       if (!text || !Object.prototype.hasOwnProperty.call(MEDIA_ERROR_TONE, c)) return;
-      try { showToast({ text, tone: MEDIA_ERROR_TONE[c] || undefined, host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(text, MEDIA_ERROR_TONE[c] || undefined);
     },
     /* ★ S9 (#1244 / #1138 (16), 🟡 NEW push): fileNotice(kind) — "videoLocation" after a VIDEO went out through Send file:
      * one toast. Any other kind is ignored. */
     fileNotice(kind) {
       if (String(kind) !== 'videoLocation') return;
       const sl = window.SL || {};
-      try { showToast({ text: sl.videoLocationNote || 'Videos are sent as they are, with any location data inside.', host: overlayHost, strings: sl }); } catch (e) {}
+      sayToast(sl.videoLocationNote || 'Videos are sent as they are, with any location data inside.');
     },
 
     // CALL event (chat.js addCall:1496): (id, text, declined, time) + C4 trailing
@@ -8180,12 +8139,11 @@
     // REACTIONS (chat.js addReactions:549) — ;-joined "key:count". Store on the
     // record (so re-renders keep them) + apply to the live row with a pop. The
     // bridge re-emits the FULL list each time, so parse-replace is correct.
-    // C5: trailing `own` arg = ;-joined keys the local user reacted with
-    // (undefined on an old exe → myLikes fallback inside parseReactions).
+    // The trailing `own` arg = ;-joined keys the local user reacted with.
     addReactions(id, reactions, own, tipTotal) {
       const rec = model.get(String(id));
       if (!rec) { dbg('addReactions: unknown', id); return; }
-      const parsed = parseReactions(reactions, id, own, tipTotal);
+      const parsed = parseReactions(reactions, own, tipTotal);
       rec.reactions = parsed.reactions;
       rec.tip = parsed.tip;
       rec.tipN = parsed.tipN;   // ★ S9 #46 M2: a photo group sums its members' tips
@@ -8487,7 +8445,7 @@
   const stl = createScrollToLatest({ target: box });
   let toEndUntil = 0;   // the smooth way to the end is under way: a growing answer takes the reader along
   stl.addEventListener('click', () => { toEndUntil = performance.now() + SMOOTH_JUMP_HOLD_MS; });
-  box.closest('.c-chat-canvas').append(stl);
+  box.closest('.c-chat-canvas').append(stl, createFloatDate({ target: box }));
 
   /* N53: feed the chevron's unread badge (setScrollLatestCount shipped in #74 and
    * was never fed). Counts every INCOMING row created while the user is scrolled
@@ -8601,11 +8559,11 @@
    * usually the nearest scroll), pulsing it; each subsequent tap steps to the next-older
    * unseen (Damir: jumping to the earliest first felt backwards). A mention becomes
    * "seen" once it scrolls into view (or is jumped to). The seen set is PERSISTED per
-   * peer (localStorage, same pattern as myLikes) so a caught-up mention does
+   * peer (localStorage, same pattern as drafts) so a caught-up mention does
    * not resurface on the next open — mirrors Telegram's durable unread-mention marker.
    * No baseline seed: on first open, all not-yet-seen mentions (anywhere in the log)
    * surface, which IS the desired catch-up. */
-  const mentionSeen = new Set();      // message ids whose @me has been seen (persisted per peer)
+  const mentionSeen = peerSet('spixi.mentions.seen.');   // message ids whose @me has been seen (persisted per peer)
 
   /* does a message text @-mention the LOCAL user? (boundary-checked, case-insensitive) */
   function textMentionsMe(text) {
@@ -8646,7 +8604,7 @@
         mentionSeen.add(id); changed = true;
       }
     }
-    if (changed) saveMentionSeen();                      // persist catch-up progress
+    if (changed) mentionSeen.save();                      // persist catch-up progress
     const unseen = ids.filter((id) => !mentionSeen.has(id));
     const n = unseen.length;
     mentionFab.toggleAttribute('data-visible', n > 0);
@@ -8656,13 +8614,13 @@
     const base = (window.SL && window.SL.jumpToMention) || 'Jump to mention';
     mentionFab.setAttribute('aria-label', n > 1 ? base + ', ' + n : base);
   }
-  function resetMentionTracking() { loadMentionSeen(); }   // per-peer: restore the durable seen set
+  function resetMentionTracking() { mentionSeen.load(); }   // per-peer: restore the durable seen set
   mentionFab.addEventListener('click', () => {
     const id = mentionFab._next; if (!id) return;
     // M1 (#441): the scroll-and-pulse body now lives in jumpToRow, shared with the
     // reply quote so the two can never drift.
     if (!jumpToRow(id, updateMentionFab)) return;
-    mentionSeen.add(id); saveMentionSeen();              // viewing it counts as seen (persisted) → next tap advances
+    mentionSeen.add(id); mentionSeen.save();              // viewing it counts as seen (persisted) → next tap advances
     updateMentionFab();
   });
   let mentionFabRaf = 0;
@@ -8685,9 +8643,9 @@
    * markers, and the address inside spixi.pins all survived a removal. C# now answers both
    * with the result commands HomePage already pushes, and these handlers do the sweep.
    * ⚠ Prefix-driven, not a list: every `spixi.*` key whose name ENDS with `.<address>`
-   * goes, which is the shape every per-peer family in this shell shares (draft · likes ·
-   * mentions.seen · app.declined · app.canceled · hidereq · hsstage — and any legacy
-   * exdel key a pre-Session-AD build left behind), so a family
+   * goes, which is the shape every per-peer family in this shell shares (draft ·
+   * mentions.seen · app.declined · app.canceled · hidereq · hsstage — and any likes or
+   * exdel key that an older build left behind), so a family
    * added later is covered by construction. THIS BODY IS A TWIN of the one in
    * contact_details.html — keep the two in step.
    * ⚠ The length guard is load-bearing: an empty address makes the suffix "." and matches
@@ -8899,32 +8857,6 @@
    * (UIHelpers.refreshChatRow), so the list is authoritative again. No key of that
    * family is written any more; home.html sweeps the legacy ones once at boot. */
 
-  /* —— own-reaction persistence (C5 interim). The bridge's addReactions re-emit
-   * carries NO per-user flag, so "I reacted" is FE-remembered in myLikes. A C#
-   * re-flush (clearMessages→re-add) or reopening the chat must NOT drop it, else
-   * the pill loses its selected state while the heart+count survive (Damir F5,
-   * 2026-07-07). Persisted keyed by peer address — same origin/pattern as drafts;
-   * a like is the user's own action metadata, SECURITY.md-OK to cache. */
-  const LIKE_PREFIX = 'spixi.likes.';
-  function likeKey() { return identity.address ? LIKE_PREFIX + identity.address : ''; }
-  function saveLikes() {
-    const k = likeKey();
-    if (!k) return;
-    try {
-      if (myLikes.size) localStorage.setItem(k, JSON.stringify([...myLikes]));
-      else localStorage.removeItem(k);
-    } catch (_) {}
-  }
-  function loadLikes() {
-    myLikes.clear();                            // reset for THIS peer (desktop peer-switch safe)
-    const k = likeKey();
-    if (!k) return;
-    try {
-      const arr = JSON.parse(localStorage.getItem(k) || '[]');
-      if (Array.isArray(arr)) arr.forEach((id) => myLikes.add(String(id)));
-    } catch (_) {}
-  }
-
   /* Remote media (GIF/image) load policy: from an allow-listed host only (ALLOWED_MEDIA_URL,
      above), and only while "Load pictures and GIFs" is on. Two sources say so, and the
      stricter one wins: C#'s word in the setCaps list (mediaWord) and this page's key
@@ -8964,30 +8896,15 @@
    * the card (feels like it vanished), the invite stays and flips to a terminal
    * "Declined" state. Remembered per peer so it survives a C# re-flush (loadMessages
    * re-pushes the invite as 'invite'/'missing') and re-opening the chat. Same
-   * origin/pattern as myLikes — the user's own action metadata, SECURITY.md-OK. */
+   * origin/pattern as drafts — the user's own action metadata, SECURITY.md-OK. */
   /* ★ B2: the CANCELED set — my own invites I withdrew — same origin/pattern as the
      declined set (the user's own action metadata, SECURITY.md-OK). Loaded beside it. */
-  let canceledApps = new Set();
-  const CANCELED_APP_PREFIX = 'spixi.app.canceled.';
-  function canceledAppKey() { return identity.address ? CANCELED_APP_PREFIX + identity.address : ''; }
-  function loadCanceledApps() {
-    canceledApps = new Set();
-    const k = canceledAppKey();
-    if (!k) return;
-    try {
-      const arr = JSON.parse(localStorage.getItem(k) || '[]');
-      if (Array.isArray(arr)) arr.forEach((id) => canceledApps.add(String(id)));
-    } catch (_) {}
-  }
-  function saveCanceledApps() {
-    const k = canceledAppKey();
-    if (k) { try { localStorage.setItem(k, JSON.stringify([...canceledApps])); } catch (_) {} }
-  }
+  const canceledApps = peerSet('spixi.app.canceled.');
   function cancelApp(id) {
     id = String(id);
     if (canceledApps.has(id)) return;
     canceledApps.add(id);
-    saveCanceledApps();
+    canceledApps.save();
     renderLog();                                 // repaint the card as 'canceled'
   }
   /* ★ S8 (#1233): the DECLINED state is C#'s now (a Spixi pref; addAppRequest pushes app_state "Declined"), so the
@@ -9005,28 +8922,25 @@
     renderLog();                                 // repaint the card as 'declined'
   }
 
-  /* —— @ jump-to-mention seen-state persistence (Telegram-style catch-up, Damir
-   * 2026-07-09). Which of MY mentions the user has already caught up on, keyed by
-   * peer address — so a mention doesn't resurface on re-open. Same origin/pattern
-   * as myLikes; it's the user's own read-progress metadata, SECURITY.md-OK to cache. */
-  const MENTION_SEEN_PREFIX = 'spixi.mentions.seen.';
-  function mentionSeenKey() { return identity.address ? MENTION_SEEN_PREFIX + identity.address : ''; }
-  function saveMentionSeen() {
-    const k = mentionSeenKey();
-    if (!k) return;
-    try {
-      if (mentionSeen.size) localStorage.setItem(k, JSON.stringify([...mentionSeen]));
-      else localStorage.removeItem(k);
-    } catch (_) {}
-  }
-  function loadMentionSeen() {
-    mentionSeen.clear();                        // reset for THIS peer (desktop peer-switch safe)
-    const k = mentionSeenKey();
-    if (!k) return;
-    try {
-      const arr = JSON.parse(localStorage.getItem(k) || '[]');
-      if (Array.isArray(arr)) arr.forEach((id) => mentionSeen.add(String(id)));
-    } catch (_) {}
+  /* One set of row ids for each peer, kept in the page store (like the drafts: the user's own marks, SECURITY.md-OK; the wipe list of settings.html
+   * names both prefixes): which @ mentions were seen, so that a caught-up one does not come back at the next open, and which own app invites
+   * were canceled. */
+  function peerSet(prefix) {
+    const set = new Set(), key = () => (identity.address ? prefix + identity.address : '');
+    set.load = () => {                          // the set of THIS peer (a desktop page goes from peer to peer)
+      set.clear();
+      const k = key();
+      if (!k) return;
+      try {
+        const arr = JSON.parse(localStorage.getItem(k) || '[]');
+        if (Array.isArray(arr)) arr.forEach((id) => set.add(String(id)));
+      } catch (_) {}
+    };
+    set.save = () => {
+      const k = key();
+      if (k) { try { localStorage.setItem(k, JSON.stringify([...set])); } catch (_) {} }
+    };
+    return set;
   }
 
   let composerEl = null;
@@ -9138,7 +9052,7 @@
       if (ctx && ctx.kind === 'edit') {   // ★ S10 #46 m-5: a picture cannot go into an EDIT — refused (a text paste is unchanged)
         /* ★ S11 C (#1262): the refusal says so */
         const sl = window.SL || {};
-        try { showToast({ text: sl.editPastePhotoRefused || 'Finish editing to add photos.', host: overlayHost, strings: sl }); } catch (err) {}
+        sayToast(sl.editPastePhotoRefused || 'Finish editing to add photos.');
         return;
       }
       bridge.send('ixian:pasteImage');
@@ -9309,69 +9223,13 @@
     }
   }
 
-  /* Put the caret in the composer so the user can type on entry without tapping.
-   * Q10a (Damir): DESKTOP ONLY — on mobile an entry autofocus pops the soft
-   * keyboard over the fresh conversation; on desktop (physical keyboard, #228
-   * flag) the caret is free. Called from onChatScreenLoaded; guarded so a
-   * missing input or a non-focusable state (e.g. a modal open) never throws. */
-  /* ★ Session I (#733①, Damir: "caret active on chat entry — caret WITHOUT the keyboard,
-     same as WhatsApp and TG"). Desktop keeps the #252 Q10 autofocus as-is. MOBILE: the
-     field is focused with inputmode=none so the caret shows and NO soft keyboard rises;
-     the first real tap on the field swaps inputmode back to text and refocuses, and the
-     keyboard rises then (once, latched — after that the field behaves as it always did).
-     The #303 --kb-inset levers are untouched: with inputmode=none no keyboard exists, so
-     visualViewport never shrinks and nothing lifts. ⚠ #215: inputmode=none behaves
-     differently per engine (Android WebView honours it; WKWebView honours it since
-     iOS 13) — this is a walk row on BOTH devices before it is called done. */
-  /* ★★ Session J (walk A19, #747) — THE SECOND SHAPE, and the tray flicker it caused.
-     ① Android WebView drew NO caret for the focused inputmode=none field. The one more
-        shape #215 allows before the dial is dropped: the SAME focus, then a programmatic
-        collapsed selection at the end (setSelectionRange) in the next frame — Blink
-        starts the caret blink timer on a selection change, not only on focus — plus an
-        explicit caret-color (never inherit-from-nothing on a transparent field).
-     ② THE FLICKER WAS THIS FUNCTION, NOT THE SLOT. The first-tap `arm` did
-        `blur(); focus()` in a timeout: the tap's own focus had already asked for the
-        keyboard (the viewport shrank → #721 dropped the tray, seamless), then the
-        blur HID that keyboard (the viewport grew → the bar dropped) and the re-focus
-        raised it again (the bar rose) — "closes the tray, drops the bar, rises again",
-        Damir's exact words, and only on the FIRST tap after entry, which is the walk's
-        order. Android adjustResize never writes --kb-inset, so the 280 ms margin
-        transition the handoff suspected cannot run there. The arm flips inputmode on
-        pointerdown and does NOTHING else: a tap on an already-focused editable asks
-        Chromium for the IME with the attribute it reads at that moment. No blur, no
-        second focus, nothing for #721 to lose.
-     REVERSAL (Damir: "else drop it and say so"): CARET_WITHOUT_KEYBOARD = false restores
-     the pre-Session-I mobile behaviour (no entry focus; desktop autofocus untouched). */
-  /* ★ Walk 2026-09-03, A3 FAIL: shape 2 did not blink either on the Motorola. Damir's rule was
-     "one more shape, else drop it and say so" — DROPPED. Mobile has no entry focus again
-     (the pre-Session-I behaviour); the machinery stays behind this constant as the record. */
-  const CARET_WITHOUT_KEYBOARD = false;
-  let caretArmed = false;
-  /* a new thread waits for the first words. On a phone the caret comes without the keyboard, as in a chat that opens */
-  function focusNewThread() { caretArmed = false; focusComposer(); }
+  /* Put the caret in the composer, so that the user can type on entry without a tap.
+   * Desktop only: on a phone the focus would raise the keyboard over the conversation.
+   * Guarded, so that a missing input or a state that takes no focus (an open modal) never throws. */
   function focusComposer() {
     try {
       const input = composerEl && composerEl.querySelector('.c-composer__input');
-      if (!input) return;
-      if (document.documentElement.hasAttribute('data-desktop')) { input.focus(); return; }
-      if (!CARET_WITHOUT_KEYBOARD || caretArmed) return;
-      caretArmed = true;
-      input.setAttribute('inputmode', 'none');
-      const arm = () => {
-        input.setAttribute('inputmode', 'text');
-        input.removeEventListener('pointerdown', arm);
-        input.removeEventListener('touchstart', arm);
-      };
-      input.addEventListener('pointerdown', arm, { passive: true });
-      input.addEventListener('touchstart', arm, { passive: true });
-      input.focus({ preventScroll: true });
-      requestAnimationFrame(() => {
-        try {
-          if (document.activeElement !== input) return;
-          const n = input.value.length;
-          input.setSelectionRange(n, n);
-        } catch (_) {}
-      });
+      if (input && document.documentElement.hasAttribute('data-desktop')) input.focus();
     } catch (_) {}
   }
 
@@ -9559,7 +9417,7 @@
     let stickRaf = 0, stickEnd = 0;
     function stickDuring(ms) {
       // #328 loop fix: reduced-motion has no transition to track — one write.
-      if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reducedMotion()) {
         pinLogEnd();   // ★ 7b (#1219): the three keyboard sticks (vv apply, Android resize, __setKbInset) honour the reply hold
         return;
       }

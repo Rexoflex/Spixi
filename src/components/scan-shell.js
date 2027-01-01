@@ -40,16 +40,9 @@ import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createTopbar } from './topbar.js';
 import { createButton, setLoading } from './button.js';
+import { onceCtrl } from './once-ctrl.js';
 
 const scanState = new WeakMap(); // el → { state, delivered, requesting, opts, els }
-
-function scanCtrl(onDone, onFail) {              // one-shot (contactsCtrl grammar)
-  let used = false;
-  return {
-    done: (payload) => { if (used) return; used = true; onDone(payload); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
 
 const STATES = ['starting', 'prompt', 'denied', 'scanning'];
 const START_WAIT_MS = 2000;                      // a granted camera opens well inside this; past it, ask
@@ -143,7 +136,7 @@ export function createScanView({
       const on = torch.getAttribute('aria-pressed') !== 'true';
       torch.setAttribute('aria-pressed', String(on));   // optimistic
       torchBusy = true;
-      const ctrl = scanCtrl(
+      const ctrl = onceCtrl(
         () => { torchBusy = false; },
         () => { torchBusy = false; torch.setAttribute('aria-pressed', String(!on)); },
       );
@@ -192,7 +185,7 @@ export function createScanView({
     if (st.requesting) return;
     st.requesting = true;
     setLoading(cta, true);
-    const ctrl = scanCtrl(
+    const ctrl = onceCtrl(
       () => { st.requesting = false; setLoading(cta, false); setScanState(el, 'scanning'); },
       () => { st.requesting = false; setLoading(cta, false); setScanState(el, 'denied'); },
     );

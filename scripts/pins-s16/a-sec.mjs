@@ -208,7 +208,8 @@ export default async function (h) {
   /* ── F8: type-only logs ── */
   const DL = rd('Spixi/Pages/Downloads/DownloadsPage.xaml.cs');
   const SET = rd('Spixi/Pages/Settings/SettingsPage.xaml.cs');
-  const dlLogs = [...DL.matchAll(/Logging\.\w+\(([^;]*)\);/g)].map((m) => m[1]);
+  const NAME = body(rd('Spixi/Utils/SpixiContentPage.Downloads.cs'), 'protected static string downloadNameFromUrl(string raw_url, string decoded_url, string prefix)');   // the one function of the two screens
+  const dlLogs = [...(DL + NAME).matchAll(/Logging\.\w+\(([^;]*)\);/g)].map((m) => m[1]);
   const mute = blockFrom(HP, HP.indexOf('else if (current_url.StartsWith("ixian:mutechat:", StringComparison.Ordinal))')).text;
   const muteWarn = ((mute.match(/Logging\.warn\(("ixian:mutechat: unrecognised state[^;]*)\);/) || [])[1]) || '';
   /* ★ #46 r1 (R4-10): an operand ALLOW-list — string literals and `verb.Length` only */
@@ -218,12 +219,12 @@ export default async function (h) {
     noWholeEx: dlLogs.every((a) => !/\+ (ex|e)\s*$/.test(a.trim()) && !/\+ (ex|e)\.(Message|ToString\(\))/.test(a)),
     threeTypes: ['opening a download', 'deleting a download', 'unescape a download file name'].every((w) => dlLogs.some((a) => a.includes(w) && /\+ ex\.GetType\(\)\.Name$/.test(a.trim()))),
     muteLen: operands.length === 3 && operands.every((o) => /^"[^"]*"$/.test(o) || o === 'verb.Length') && operands.includes('verb.Length'),
-    /* ★ #46 r1 (R1-n3): the two Settings twins */
-    settings: /Logging\.error\("wipe: downloads threw: " \+ ex\.GetType\(\)\.Name\);/.test(SET) && /Logging\.warn\("Could not unescape a download file name: " \+ ex\.GetType\(\)\.Name\);/.test(SET)
-      && !/"wipe: downloads threw: " \+ ex\)|"Could not unescape a download file name: " \+ ex\)/.test(SET),
+    /* ★ #46 r1 (R1-n3): the wipe of Settings, and the file name of a download word */
+    settings: /Logging\.error\("wipe: downloads threw: " \+ ex\.GetType\(\)\.Name\);/.test(SET) && /Logging\.warn\("Could not unescape a download file name: " \+ ex\.GetType\(\)\.Name\);/.test(NAME)
+      && !/"wipe: downloads threw: " \+ ex\)|"Could not unescape a download file name: " \+ ex\)/.test(SET + NAME) && !/UnescapeDataString/.test(SET + DL),
   };
   ok(Object.values(f8).every(Boolean),
-    '★ S16 F8 (#1320): DownloadsPage + the two SettingsPage twins log exception TYPES only (open / delete / unescape / the wipe — the message can carry the peer file name or path); the mutechat warn is literals + verb.Length only, never the token — ' + JSON.stringify(f8));
+    '★ S16 F8 (#1320): DownloadsPage, the wipe of SettingsPage and downloadNameFromUrl log exception TYPES only (open / delete / unescape / the wipe — the message can carry the peer file name or path); the mutechat warn is literals + verb.Length only, never the token — ' + JSON.stringify(f8));
 
   /* ── MAJOR #9: the Android capture grant ── */
   const WVR = rd('Spixi/Platforms/Android/WebViewRenderer.cs');

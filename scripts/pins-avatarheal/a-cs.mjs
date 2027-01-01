@@ -5,7 +5,7 @@
  *   h2 messages — the question goes out from one line, with the contact's own address; nobody else calls it; the own picture goes out by Core's sendAvatar; both only while the node runs and a network node is connected.
  *   h3 marks   — the store that no backup takes and that the account wipe empties; a contact that is gone takes his row along; no log line of the feature holds more than an exception type.
  *   h4 switch  — read once, looked at only in the rules; the last row of the Developer page, with its key in the label.
- *   n1 reads   — each place of the app that takes a member's name from the list of a room: SMemberName.of, or a place that is named here.
+ *   n1 reads   — each place of the app that takes a member's name from the list of a room: SMemberName.of, its orContact (the list, else the own contact), or a place that is named here.
  *   n2 rooms   — only a private group that shows its members is looked at.
  *   n3 sent    — the message "createGroup" gets its names through the rule.
  * LIMITS (#1735): text, not compiled code: an alias, reflection or a helper with another name is not seen. Deliberate breaks (#802): scripts/pins-avatarheal/breaks.mjs. */
@@ -48,18 +48,18 @@ export default async function (h) {
   });
 
   row('n1', 'each name from the list of a room goes through the rule', {
-    rule: where(/\bSMemberName\.of\(/g) === ['ContactDetails.xaml.cs', 'ContactDetails.xaml.cs', 'HomePage.xaml.cs', 'HomePage.xaml.cs', 'Node.cs', 'SingleChatPage.xaml.cs', 'SingleChatPage.xaml.cs', 'SingleChatPage.xaml.cs', 'SingleChatPage.xaml.cs', 'SingleChatPage.xaml.cs'].join(),
-    // the name itself behind its test (3), two that stand inside SMemberName.of, the address for a tip found by a name, the new name in a bot room, the rule's own read
-    others: where(/\.getNick\(/g) === 'ContactDetails.xaml.cs,HomePage.xaml.cs,Node.cs,SMemberName.cs,SingleChatPage.xaml.cs,SingleChatPage.xaml.cs,SingleChatPage.xaml.cs,StreamProcessor.cs',
+    rule: where(/\bSMemberName\.of\(/g) === ['ContactDetails.xaml.cs', 'ContactDetails.xaml.cs', 'HomePage.xaml.cs', 'SingleChatPage.xaml.cs', 'SingleChatPage.xaml.cs', 'SingleChatPage.xaml.cs', 'SingleChatPage.xaml.cs'].join(),
+    // two that stand inside SMemberName.of, the address for a tip found by a name, the new name in a bot room, the rule's own read
+    others: where(/\.getNick\(/g) === 'ContactDetails.xaml.cs,SMemberName.cs,SingleChatPage.xaml.cs,SingleChatPage.xaml.cs,StreamProcessor.cs',
     inside: CH.includes('resolveNick(SMemberName.of(friend, contact.Value.getNick()), contactAddress);') && rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs').includes('string nick = SMemberName.of(friend, contact.Value.getNick());'),
-    tested: HP.includes('if (SMemberName.of(friend, reactor_address) != "") { nick = friend.users.getUser(reactor_address).getNick(); }') && ND.includes('if (SMemberName.of(friend, who) != "") { member = friend.users.getUser(who).getNick(); }')
-      && CH.includes('if (SMemberName.of(friend, typist) != "") { nick = friend.users.getUser(typist).getNick(); }'),
+    orContact: where(/\bSMemberName\.orContact\(/g) === 'HomePage.xaml.cs,Node.cs,SingleChatPage.xaml.cs' && HP.includes('nick = SMemberName.orContact(friend, reactor_address);') && ND.includes('member = SMemberName.orContact(friend, who);') && CH.includes('nick = SMemberName.orContact(friend, typist);')
+      && rd('Spixi/Utils/SMemberName.cs').includes('orContact(Friend room, Address member) => of(room, member) is { Length: > 0 } name ? name : ofContact(member);'),
     tip: CH.includes('var contactNick = contact.Value?.getNick(); if (string.IsNullOrEmpty(contactNick) || contactNick != nick)'),
     dialogs: CH.includes('nick = SMemberName.of(friend, address); } } catch (Exception) { } var t = SConfirm.textsFor(verb, nick, address.ToString());') && rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs').includes('nick = SMemberName.of(friend, a); } } catch (Exception) { } confirmThen(verb, null, act, nick, a.ToString(),'),
   });
   row('n2', 'the rule is for private groups, also one that hides its members; a bot room keeps its names', {
     room: rd('Spixi/Utils/SMemberName.cs').includes('MemberNameRule.ofRoom(name, room.type == FriendType.Group);') && where(/\bMemberNameRule\.ofRoom\(/g) === 'SMemberName.cs',
-    contact: where(/\bSMemberName\.ofContact\(/g) === 'HomePage.xaml.cs,HomePage.xaml.cs,Node.cs' && rd('Spixi/Utils/SMemberName.cs').includes('ofContact(Address member) => MemberNameRule.shown(FriendList.getFriend(member)?.nickname);'),
+    contact: where(/\bSMemberName\.ofContact\(/g) === 'HomePage.xaml.cs' && rd('Spixi/Utils/SMemberName.cs').includes('ofContact(Address member) => MemberNameRule.shown(FriendList.getFriend(member)?.nickname);'),
   });
   row('n3', 'an address does not go out as a name', {
     sent: HP.includes('x => (string?)MemberNameRule.shown(FriendList.getFriend(x.RoutingAddress)?.nickname), new AddressComparer());') && where(/SpixiMessageCode\.createGroup, new CreateGroupMessage\(/g) === 'HomePage.xaml.cs' && where(/\bGroupChat\.CreateGroup\(/g) === 'HomePage.xaml.cs',

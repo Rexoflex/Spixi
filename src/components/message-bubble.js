@@ -43,7 +43,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, markFace, hashHue, identityIndex, truncateAddressMiddle, safeImageSrc } from './avatar.js';
-import { createCodeCopy, createRound, loadCta, paintRing } from './bubble-parts.js';
+import { createClock, createTick, createCodeCopy, createRound, loadCta, paintRing } from './bubble-parts.js';
 
 /* ★ Session K (walk J2 T1): the group-sender avatar's size is the `--bubble-avatar-size`
    token (tokens.css) — read once from :root and cached; 24 when unreadable (jsdom, a stale
@@ -59,16 +59,12 @@ function bubbleAvatarSize() {
 }
 import { createStatusIcon } from './chatlist-item.js';
 import { createBadge } from './badge.js';
-import { dayBucketLabel, docLocale, formatFileSize, timeOpts } from './timestamp.js';
+import { dayBucketLabel, formatFileSize } from './timestamp.js';
 import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
 import { fileNameAria, createFileTile } from './typed-bubbles.js';   // ★ #1166 r5 NIT-1: the ONE file-name rule (build + live)
 import { renderFormat } from './msg-format.js';   // ★ S20 F (#1378): *bold* _italic_ ~strike~ `code` ``` blocks
 import { LINKIFY_MAX, urlSpans } from './link-rule.js';   // ★ S20 F (#46 r1): the one link rule (linkify + the format pass)
 import { isMediaUrl } from './media-bubble.js';   // the media-origin URL the shell admitted under its cap
-
-function bubbleTime(d) {
-  return d.toLocaleTimeString(docLocale(), timeOpts());   // ★ Session I: follows the device's 12/24-hour setting
-}
 
 /* linkify (Damir 2026-07-03; EXTENDED 2026-07-10 #231c): URLs become BUTTONS
    routed through onLinkClick (the shell's existing external-link warning) —
@@ -531,27 +527,10 @@ export function createMessageBubble({
     ed.textContent = strings.edited || 'edited';
     meta.append(ed);
   }
-  if (timestamp != null) {
-    const d = new Date(timestamp);
-    if (!isNaN(d)) { // audit r2: one malformed bridge ts crashed the whole render
-      const t = document.createElement('time');
-      t.setAttribute('datetime', d.toISOString());
-      t.textContent = bubbleTime(d);
-      meta.append(t);
-    }
-  }
-  if (direction === 'sent' && status) {
-    const st = createStatusIcon(status);
-    if (st) {
-      st.setAttribute('width', 14);
-      st.setAttribute('height', 14);
-      // announce delivery state (audit: glyphs were aria-hidden = invisible to SRs)
-      st.removeAttribute('aria-hidden');
-      st.setAttribute('role', 'img');
-      st.setAttribute('aria-label', strings['status-' + status] || status);
-      meta.append(st);
-    }
-  }
+  const clock = createClock(timestamp);
+  if (clock) meta.append(clock);
+  const tick = direction === 'sent' && status ? createTick(status, strings) : null;
+  if (tick) meta.append(tick);
   /* A2 (#302): paid marker. AFTER the status icon deliberately — setMessageStatus
      finds the tick via `.c-bubble__meta .c-status-icon` and replaceWith()s it, so a
      glyph appended before it would break that lookup; appended after, both survive.
@@ -641,13 +620,8 @@ export function setMessageStatus(row, status, strings = getStrings(), opts = {})
   }
   const st = row.querySelector(TICK_HOST_SEL);
   if (!st) return; // received rows / no meta — nothing to tick
-  const next = createStatusIcon(status);
+  const next = createTick(status, strings);
   if (!next) return;
-  next.setAttribute('width', 14);
-  next.setAttribute('height', 14);
-  next.removeAttribute('aria-hidden');
-  next.setAttribute('role', 'img');
-  next.setAttribute('aria-label', strings['status-' + status] || status);
   const changed = st.getAttribute('aria-label') !== next.getAttribute('aria-label');
   /* ★ #1035 (#46 auditor B, M1): an UNCHANGED status is a no-op. It used to swap the glyph for an identical
      one and drop the ghost — so in a group, where every member's receipt re-pushes the same `delivered`, the

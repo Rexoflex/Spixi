@@ -72,41 +72,6 @@
   border-start-end-radius: var(--bubble-radius-origin);   /* as in the chat */
 }
 
-/* —— segmented pills (FE-only instant picks) —— */
-.c-settings-seg {
-  display: flex;
-  gap: var(--spacing-4);
-  padding: var(--spacing-4);
-  border-radius: var(--radius-full);
-  background: var(--surface-input);
-}
-.c-settings-seg__pill {
-  flex: 1;
-  min-width: 0;
-  min-height: 36px;                 /* sanctioned: seg-pill height (44 target via group padding) */
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--text-neutral-02);
-  font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
-  /* A long word in some language takes dots inside its segment and does not widen the row. */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--duration-100) var(--easing-standard),
-              color var(--duration-100) var(--easing-standard);
-}
-@media (hover: hover) and (pointer: fine) {
-  .c-settings-seg__pill:hover { background: var(--surface-interactive-hover); }
-}
-.c-settings-seg__pill[aria-checked='true'] {
-  background: var(--surface-action-tonal-default);
-  color: var(--text-action-default);
-}
-
 /* The tiles of the background picker: each one is the real chat canvas; its name is in the label. */
 .c-settings-swatches {
   display: flex;
@@ -143,9 +108,8 @@
   -webkit-mask-size: 110px 191px;
   mask-size: 110px 191px;
 }
-/* Contours and rings are 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
+/* Contours (rings) is 400 × 320, shown at about 0.35, so that a tile shows the whole drawing. Set it in a
    stylesheet: the mask is on ::before, and an inline style on the face does nothing. */
-.c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='contours']::before,
 .c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='rings']::before {
   -webkit-mask-size: 140px 112px;   /* the whole drawing in small: about .35 of its 400 × 320 tile */
   mask-size: 140px 112px;
@@ -187,7 +151,6 @@
   pointer-events: none;
 }
 .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: var(--text-action-default); }
-.c-settings-appearance__custom { margin: 0; }   /* the gap of the section is the space */
 .c-settings-swatch:active { border-color: var(--outline-action-pressed); }
 .c-settings-swatch[aria-checked='true'] {
   border-color: var(--outline-action-default);

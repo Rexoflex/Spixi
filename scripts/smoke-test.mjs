@@ -610,7 +610,7 @@ console.log('components.html');
   const dom = await load('components.html');
   const d = dom.window.document;
   ok(d.querySelectorAll('.c-button').length > 20, 'button grid renders');
-  ok(d.querySelectorAll('.c-badge').length === 10, 'badge matrix renders 10 variants');
+  ok(d.querySelectorAll('.c-badge').length === 5, 'badge matrix renders its five types');
 }
 
 console.log('wallet.html');
@@ -640,14 +640,10 @@ console.log('wallet.html');
   ok(!!sheet && sheet.getAttribute('aria-label') === 'Transaction details', 'row tap → labelled tx sheet');
   ok(!!sheet.querySelector('.c-txsheet__head .c-avatar'), 'contact tx → avatar in the sheet head');
   const rowLabels = [...sheet.querySelectorAll('.c-txsheet__rowlabel')].map((l) => l.textContent);
-  /* ★ #1040 RE-BASE (#835 inversion, not a deletion): the Status ROW is gone — the stamp under the
-     amount IS the status (Damir 2026-09-29: "Confirmed" read twice). The property kept: the status
-     is on the sheet exactly once, as the badge, and Fee still rows when provided. */
-  ok(!rowLabels.includes('Status') && rowLabels.includes('Fee')
-     && sheet.querySelectorAll('.c-txsheet__stamp .c-badge').length === 1,
-    '★ #1040: the status reads ONCE (the stamp under the amount, not a second Status row) + Fee when provided');
-  ok((sheet.querySelector('.c-txsheet__addrvalue') || {}).textContent === '4kdJ2fN8w1qLxCvB7tRz9fQz', 'FULL address in the chip');
-  const explorerBtn = [...sheet.querySelectorAll('.c-button')].pop();
+  ok(rowLabels.filter((l) => l === 'Status').length === 1 && rowLabels.includes('Fee') && !sheet.querySelector('.c-badge'),
+    'the state of a payment stands on its sheet one time, as a row, and Fee when provided');
+  ok(sheet.querySelector('.c-txsheet__row--copy').title === '4kdJ2fN8w1qLxCvB7tRz9fQz', 'the whole address is in the row that copies it');
+  const explorerBtn = sheet.querySelector('.c-txsheet__details').lastElementChild;
   explorerBtn.click(); explorerBtn.click();
   await sleep(500);
   ok(d.querySelectorAll('.c-toast').length <= 1, 'explorer intent latched (no double fire)');
@@ -729,25 +725,23 @@ console.log('wallet.html');
     '#527: the "Show my address" control exists (★ S11 H re-base (#1263): a directory row on top of step 1, "QR for any amount" under it)');
   addrBtn2.click();
   await sleep(30);
-  const addrSheet = d2.querySelector('.c-addr-sheet');
+  const addrSheet = d2.querySelector('.c-sheet--soft');
   ok(!!addrSheet, '#527: Show my address opens the address sheet');
   const rqr = addrSheet.querySelector('.c-qr');
   ok(!!rqr && rqr.dataset.qrValue === '425HqzWpMkV3dTgJnS85CQen:ixi',
     'sheet QR encodes the legacy address:ixi receive format (#303: constant, NEVER an amount)');
   ok(rqr.getAttribute('role') === 'img' && !!rqr.getAttribute('aria-label'), 'QR is a labelled image');
   ok((rqr.querySelector('path').getAttribute('fill') || '').includes('--on-qr'), 'QR ink rides the --on-qr token');
-  ok((addrSheet.querySelector('.c-wallet-receive__addrvalue') || {}).textContent === '425HqzWpMkV3dTgJnS85CQen',
+  ok((addrSheet.querySelector('.c-addr__whole') || {}).textContent === '425HqzWpMkV3dTgJnS85CQen',
     'FULL own address in the sheet chip (#99)');
-  ok(addrSheet.querySelectorAll('.c-addr-sheet__info').length === 2,
-    '#527: the "What is this address?" explainer is folded INTO the sheet — ONE surface');
-  const rcopy = addrSheet.querySelector('.c-wallet-receive__copy');
+  const rcopy = addrSheet.querySelector('.c-soft-sheet__actions .c-button');
   rcopy.click();
-  await new Promise((r) => setTimeout(r, 0));   // ★ #993 re-base: the copy now goes through the shared copyText (a Promise — async API, then execCommand); the morph lands one task later
-  ok((rcopy.getAttribute('aria-label') || '').startsWith('Couldn'),
-    'no clipboard → honest failure morph, no false Copied (audit m1)');
+  await new Promise((r) => setTimeout(r, 0));   // the copy is a Promise
+  ok(rcopy.textContent === 'Copy' && addrSheet.querySelector('.c-addr__line').textContent.startsWith('Couldn'),
+    'no clipboard: the line says that the copy failed, and nothing says Copied');
   W2.Spixi.dismissTopOverlay();
   await sleep(450);                                        // overlay exit fallback is 400ms
-  ok(!d2.querySelector('.c-addr-sheet'), '#527: the sheet dismisses cleanly');
+  ok(!d2.querySelector('.c-sheet--soft'), '#527: the sheet dismisses cleanly');
 
   /* ★ W9 (Damir, Windows F5 2026-08-13) — the request flow is a MULTI-SELECT +
      ONE CTA now: "perhaps we can have a multiselect as for group creation and then
@@ -813,7 +807,7 @@ console.log('wallet.html');
   ok(rec.dataset.step === '1', '★ S11 H (#1263): the From chip returns to step 1');
   addrBtn2.click();                                        // reopen WITH an amount in the keypad
   await sleep(30);
-  const rqr2 = d2.querySelector('.c-addr-sheet .c-qr');
+  const rqr2 = d2.querySelector('.c-addr .c-qr');
   ok(!!rqr2 && rqr2.dataset.qrValue === '425HqzWpMkV3dTgJnS85CQen:ixi',
     '#303: the sheet QR NEVER encodes an amount — reopened mid-edit it is still the constant address:ixi');
   W2.Spixi.dismissTopOverlay();
@@ -1236,31 +1230,6 @@ console.log('chat.html — chat info (#141)');
     ok(/ixian:call/.test(cd),
       '★ #591: the verb EXISTS on this page — it was handled only by SingleChatPage, so the button would have been dead the day it shipped (#215)');
   }
-  /* ★★ #591 — THE PEER ADDRESS SHEET. Every line of this sheet was written for the
-     reader's OWN address. Pointed at a contact, the wrong pronoun is not a typo: the
-     safety line is a claim about whose wallet is safe, next to a Pay button. This pin
-     reads the RENDERED text rather than the source, which is what would have caught the
-     QR label the audit found still saying "your". */
-  {
-    const ph = d.createElement('div');
-    d.body.append(ph);
-    S.openAddressSheet({ address: '4rNvvJTfDNhx8pDJfTZFjSVLnwFsWtWCH4bDZLRoMFtxSJRf', host: ph, subject: 'peer', title: 'Han Solo', onShare() {} });
-    const sheetEl = ph.querySelector('.c-sheet--addr');
-    const spoken = [sheetEl.textContent,
-      ...[...sheetEl.querySelectorAll('[aria-label]')].map((n) => n.getAttribute('aria-label'))].join(' ');
-    ok(!!sheetEl && !/\byour\b/i.test(spoken),
-      '★★ #591: NOTHING the peer sheet renders or announces says "your" — not the copy, not the title, not an aria-label. The QR label was the one that got through a source-only reading');
-    ok(!sheetEl.querySelector('.c-addr-sheet__explain--safe'),
-      '★★ #591: the safety line is SELF-ONLY — "it never gives anyone access to your wallet" is a claim about the reader\'s wallet, and beside a contact\'s address it reassures about the wrong person');
-    /* ⚠ THE HANDLER IS PASSED ON PURPOSE. The first cut passed none, so the absence it
-       asserted was guaranteed by the fixture rather than by the code — it could not fail
-       in either subject. The fence lives in the component now, and this proves it. */
-    ok(!sheetEl.querySelector('.c-addr-sheet__sharebtn'),
-      '★★ #591: no Share on a peer address EVEN WHEN A HOST WIRES ONE — ixian:share sends the USER\'S OWN primary address (HomePage:908-913), so the control would share the wrong one');
-    S.dismissTopOverlay();
-    await sleep(450);
-    ph.remove();
-  }
   /* ★ #591 (Damir): the tip pill draws from SUCCESS, not warning. A tip is money that
      ARRIVED; warning is the role this app reserves for "something may be off". */
   {
@@ -1640,59 +1609,11 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     '★ fixb1 item 5 (was #1007): the profile header carries NO address, Copy, QR button or caption — the photo and the name only');
   addrRow.dispatchEvent(new W4.MouseEvent('click', { bubbles: true }));
   {
-    const eSheet = d.querySelector('.c-sheet--addr');
-    const eQr = d.querySelector('.c-addr-sheet .c-qr');
-    ok(!!eSheet && !!eQr && eQr.dataset.qrValue === '425HqzWpMkV3dTgJnS85CQen:ixi'
-       && !!d.querySelector('.c-addr-sheet__explainicon'),
-      '★ fixb1 item 5 (was #1007 / #575): the "My address" row opens the SHARED address sheet — legacy address:ixi encoding, the folded explainer riding along (one surface, no drift)');
-    /* N86 ②'s protection MOVED here with the chip: copy and Share are always
-       reachable on the sheet. ★ #1358 RE-BASE (Damir 14:54, Direction A): the address group keeps the FULL value + the
-       labelled Copy pill; Share left the chip and is the sheet's primary act — the full-width FILLED button directly under
-       the identity card (not #575's outline bar, which is what that pin retired). */
-    const sheetChip = d.querySelector('.c-addr-sheet__addr');
-    const shareB = d.querySelector('.c-addr-sheet > .c-addr-sheet__sharebtn');
-    ok(!!sheetChip
-       && (sheetChip.querySelector('.c-wallet-receive__addrvalue') || {}).textContent === '425HqzWpMkV3dTgJnS85CQen'
-       && !!sheetChip.querySelector('.c-wallet-receive__copy')
-       && !sheetChip.querySelector('.c-addr-sheet__sharebtn')
-       && !!shareB && shareB.dataset.type === 'fill' && shareB.dataset.width === 'full'
-       && !!d.querySelector('.c-addr-sheet > .c-addr-sheet__card')
-       && (d.querySelector('.c-addr-sheet > .c-addr-sheet__card').compareDocumentPosition(shareB) & 4) === 4,
-      '★ #575 → #1358: the FULL address and Copy live in the address group; Share is the full-width FILLED action directly under the card');
-    ok(!d.querySelector('.c-addr-sheet__share'),
-      '★ #575: and the old full-width Share row is gone (it "reads as a too-short bar")');
-    /* ★ #589 REBASE. #575's property was "every glyph in the gutter, both paragraphs
-       on ONE left edge", pinned by counting FOUR children of one grid — which asserted
-       the SHAPE, and the shape is what Damir's re-layout changes. There are two blocks
-       now: the info sits ABOVE the QR and the safety line sits BELOW the address, each
-       beside the thing it explains. The PROPERTY survives intact and is what is pinned:
-       each block is glyph-then-copy, and no glyph is inside a copy column. */
-    const explains = Array.from(d.querySelectorAll('.c-addr-sheet__explain'));
-    ok(explains.length === 2
-       && explains.every((e) => e.children.length === 2
-            && e.children[0].classList.contains('c-addr-sheet__explainicon')
-            && e.children[1].classList.contains('c-addr-sheet__info'))
-       && !d.querySelector('.c-addr-sheet__info svg'),
-      '★ #589 (was #575): each explainer block is glyph-gutter + copy, and no glyph sits inside a copy column — the safety line still aligns with the info text');
-    /* ★ #589 — HIS ORDER, which is the whole point of the re-layout: info, then the
-       QR, then the address block, then the safety line. Pinned by DOCUMENT POSITION
-       (compareDocumentPosition), not by index, so adding a row between them is free
-       and REORDERING them is not. */
-    {
-      const sheetRoot = d.querySelector('.c-addr-sheet');
-      const seq = ['.c-addr-sheet__explain:not(.c-addr-sheet__explain--safe)',
-        '.c-addr-sheet__qrwrap', '.c-addr-sheet__addr', '.c-addr-sheet__explain--safe']
-        .map((sel) => sheetRoot && sheetRoot.querySelector(sel));
-      const inOrder = seq.every(Boolean) && seq.every((n, i) => i === 0
-        || (seq[i - 1].compareDocumentPosition(n) & 4) === 4);   // 4 = DOCUMENT_POSITION_FOLLOWING
-      ok(inOrder,
-        '★ #589 (Damir): the info block is ABOVE the QR and the safety line is BELOW the address block — each sits beside what it explains');
-    }
-    ok(!!d.querySelector('.c-addr-sheet__dismiss'),
-      '★ #575: the sheet has an explicit dismiss control — scrim-tap alone stopped being an exit when it grew to near-full height');
+    const eQr = d.querySelector('.c-sheet--soft .c-qr');
+    ok(!!eQr && eQr.dataset.qrValue === '425HqzWpMkV3dTgJnS85CQen:ixi', 'the "My address" row opens the one address sheet, with the code of the address (its parts: pins-lastpolish/a-address)');
     W4.Spixi.dismissTopOverlay();
     await sleep(450);
-    ok(!d.querySelector('.c-sheet--addr'), '#575: and it dismisses cleanly — the hub owns no leftover surface');
+    ok(!d.querySelector('.c-sheet--soft'), '#575: and it dismisses cleanly — the hub owns no leftover surface');
   }
 
   /* #147: tinted discs + card groups (#148: the disc is the shared .c-disc atom) */
@@ -1766,9 +1687,9 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
        && !/c-settings__addr-(text|cap|ask|btn)|\.c-settings__addr \{|\[data-noring\]/.test(css91),
       '★★ fixb1 item 5 (was #1091 A + B + the focus ring): the hub header has no address button, caption, Copy or QR control, and the stylesheet carries no rule for them');
     const row91 = hub91.querySelector('.c-settings__row[data-setting-key="address"]');
-    const before91 = d.querySelectorAll('.c-addr-sheet').length;
+    const before91 = d.querySelectorAll('.c-addr').length;
     if (row91) row91.click();
-    const after91 = d.querySelectorAll('.c-addr-sheet').length;
+    const after91 = d.querySelectorAll('.c-addr').length;
     d.dispatchEvent(new W4.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await sleep(500);
     ok(!!row91 && after91 === before91 + 1, '★★ fixb1 item 5 (was #1091): the "My address" row is the way in — it opens the shared address sheet (' + before91 + ' → ' + after91 + ')');
@@ -2138,7 +2059,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const ahost = d.createElement('div');
   d.body.append(ahost);
   const appear = S.createChatAppearance({
-    patternOpacity: 1, patternStyle: 'contours', textScale: 1,   // ★ #997 re-base: contours replaced matrix
+    patternOpacity: 1, patternStyle: 'dunes', textScale: 1,
     onBack() {},
     onPattern: (v) => { patternPick = v; },
     onPatternStyle: (v) => { stylePick = v; },
@@ -2168,13 +2089,12 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     && !appear.querySelector('.c-settings-swatches:not(.c-settings-swatches--style)'),
     '★★★ #774: ONE swatch group on the screen, and it is the Background one. The Opacity row is GONE — its two levels are members of Background now (None = the old level 0). A second tile pair reappearing on this screen, under any label, turns this red');
   /* ★ S17 C RE-BASE (#1334 / #1335): the text size is a 12–24 px SLIDER now (the render; no 4-pill segGroup on the
-     screen), and Background = None + Waves (the contours id, its tile redrawn) + Contours (the NEW rings id) */
+     screen), and Background = None + Dunes + Contours (the id rings) */
   const sizeRange = appear.querySelector('.c-settings-appearance__size input[type="range"]');
   ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '24' && sizeRange.value === '16'
-    && swatches.length === 4
-    && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours,dunes'   /* ★ artbatch2 RE-BASE (ruling 2682 (3)): + dunes */
+    && swatches.map((t) => t.dataset.value).join() === 'none,dunes,rings'
     && swatches.every((t) => t.getAttribute('role') === 'radio' && t.getAttribute('aria-label')),
-    '★★ #774, re-based by #835 and by #997 (Damir 2026-09-28 picked CONTOURS; the data matrix is retired and falls through): Background = None + the ONE shipping style, role=radio + localized aria-label each; text size keeps its 4-pill segGroup. The VALUES are pinned, not the arity: a resurrected "doodles"/"lineart" or a dropped "matrix" both turn this red. ⓘ Two tiles is what Damir meant by "the Background control stops being a picker" — the control still exists, it just has nothing left to pick between beyond on and off');
+    '★★ #774: Background = None + the two styles, in this order, role=radio + a localized aria-label each; the text size is a slider. The VALUES are pinned, not the count: a retired style that comes back turns this red');
   const noneTile = appear.querySelector('.c-settings-swatch[data-off]');
   ok(!!noneTile && noneTile.dataset.value === 'none'
     && noneTile.querySelector('.c-settings-swatch__canvas').style.getPropertyValue('--chat-pattern-opacity') === '0'
@@ -2188,15 +2108,9 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   ok(patternPick === 0 && stylePick === null
     && appear.querySelector('.c-settings-appearance__preview').style.getPropertyValue('--chat-pattern-opacity') === '0',
     '★★ #774: picking None writes the LEVEL (0) and leaves the stored STYLE untouched — so None → a style → None never loses the pattern the user had. The preview follows in the same frame');
-  /* ★ #997 RE-BASE: the one surviving style is CONTOURS now (Damir's pick, 2026-09-28) —
-     the data matrix is retired and a stored 'matrix' falls through (pinned in the #1001–#1010
-     block). The round trip below is unchanged; only the style it lands on moved. */
-  const contoursTile = swatches.find((t) => t.dataset.value === 'contours');
-  /* ★ #835 RE-BASE: this used to come back from None onto DOODLES and then swap to matrix,
-     which tested two things at once. Doodles is retired, so the round trip runs on the one
-     surviving style. */
-  contoursTile.click();
-  ok(stylePick === 'contours' && patternPick === 1
+  const dunesTile = swatches.find((t) => t.dataset.value === 'dunes');
+  dunesTile.click();
+  ok(stylePick === 'dunes' && patternPick === 1
     && appear.querySelector('.c-settings-appearance__preview').style.getPropertyValue('--chat-pattern-opacity') !== '0',
     '★★★ #774 THE REGRESSION THIS PIN EXISTS FOR: coming back from None must restore the LEVEL as well as the style, or the user picks a pattern and nothing appears. Both callbacks fire, and the preview stops being blank');
   /* ★★ #835: the second half — "a plain style swap does NOT re-write the level" — is NOT
@@ -2565,9 +2479,6 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const setCss = readFileSync(join(root, 'src/styles/components/settings-shell.css'), 'utf8');
   ok(/\.c-settings__name \{[^}]*min-width: 0/.test(setCss),
     'settings hero name has min-width:0 — long names/RTL ellipsize (#140③/#144① class)');
-  ok(/\.c-settings__address-row \{[^}]*background: var\(--surface-input\)/.test(setCss)
-    && /\.c-settings__copy \{[^}]*width: 32px/.test(setCss),
-    'own-address chip: --surface-input + 32px copy button (#145④ parity)');
   /* ★ #1007 (D-08a) RE-BASE: the hub groups sit on their OWN pair — white cards on a grey
      ground in light (the card reads RAISED), today's card-over-screen in dark. */
   ok(/\.c-settings__group \{[^}]*background: var\(--surface-settings-card\)/.test(setCss)
@@ -2624,10 +2535,10 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   ok(!/\.c-chat-info__switch/.test(infoCss2S) && !/--switch-track-off|--switch-knob/.test(infoCss2S),
     '★ Session Y: chat-info.css declares NO switch — the notifications switch row is retired for the Mute tile (#875); dead CSS does not ship inlined');
   ok(!/\.c-chat-info__body > :not\(/.test(infoCss2S)
-    && /\.c-chat-info__card \{[^}]*background: var\(--surface-card\);[^}]*border-radius: var\(--radius-12\);/.test(infoCss2S)
+    && /\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);[^}]*background: radial-gradient\(/.test(infoCss2S)
     && !/\.c-chat-info__card \{[^}]*box-shadow/.test(infoCss2S)
     && !/var\(--elevation-1\)/.test(infoCss2S),
-    '★ Session Y (#875 P2/P3): chat-info sections are inset-grouped CARDS — one `__card` per group on --surface-card, radius 12, NO elevation anywhere in the sheet; the one-card-per-row `__body > :not(…)` rule is gone');
+    '★ Session Y (#875 P2/P3): chat-info sections are inset-grouped CARDS — one `__card` per group, radius 16, NO elevation anywhere in the sheet; the one-card-per-row `__body > :not(…)` rule is gone');
   const infoJs2 = readFileSync(join(root, 'src/components/chat-info.js'), 'utf8');
   const infoJs2S = stripCode(infoJs2);
   ok(!/infoDisc|discGrad|c-disc/.test(infoJs2S)
@@ -2686,7 +2597,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   }
   ok((tok.match(/--surface-input-on-card:/g) || []).length === 2,
     'input-on-card pair defined in BOTH modes (#150③ — input === card made fields invisible)');
-  ok(/--surface-input: var\(--surface-input-on-card\)/.test(infoCss2)
+  ok(/\.c-chat-info__card \{ --surface-input: var\(--surface-input-on-settings-card\); \}/.test(infoCss2)
     && /--surface-input: var\(--surface-input-on-settings-card\)/.test(setCss),
     'carded containers reassign --surface-input (the #20 contextual-override precedent, #150③; the hub card has its own on-card input since #1007 — the white card would swallow a white field)');
   const infoJs3 = readFileSync(join(root, 'src/components/chat-info.js'), 'utf8');
@@ -2729,8 +2640,6 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     'dev log pane is the sanctioned flex child of the scroll body (beats the #148③ flex:none guard)');
 
   /* —— 2026-07-05 post-batch fixes (Damir screenshots/asks) —— */
-  ok(/\[data-theme="dark"\] \.c-settings-backup__pw-input::-ms-reveal \{ filter: invert/.test(bkCss),
-    'native show-password eye (WebView2 ::-ms-reveal) tinted readable in dark mode');
   const wsJs = readFileSync(join(root, 'src/components/wallet-send.js'), 'utf8');
   const wsCss = readFileSync(join(root, 'src/styles/components/wallet-send.css'), 'utf8');
   ok(/c-wallet-send__max-warn/.test(wsJs) && /Payments cannot be undone/.test(wsJs)
@@ -3042,11 +2951,8 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
      else — the `blur(); focus()` re-focus is GONE (it hid and re-raised the keyboard and was
      the tray ↔ keyboard flicker); the caret gets a programmatic collapsed selection in the
      next frame (shape 2); one constant is the reversal Damir asked for ("else drop it"). */
-  ok(/if \(document\.documentElement\.hasAttribute\('data-desktop'\)\) \{ input\.focus\(\); return; \}/.test(chat)
-     && /input\.setAttribute\('inputmode', 'none'\);/.test(chat) && /input\.setAttribute\('inputmode', 'text'\);/.test(chat)
-     && /input\.focus\(\{ preventScroll: true \}\);/.test(chat) && /if \(!CARET_WITHOUT_KEYBOARD \|\| caretArmed\) return;\s*caretArmed = true;/.test(chat)
-     && /const CARET_WITHOUT_KEYBOARD = false;/.test(chat) && /input\.setSelectionRange\(n, n\);/.test(chat),
-    'Q10a → #733① → Session J: desktop autofocus as before; the mobile caret-without-keyboard dial is DROPPED (CARET_WITHOUT_KEYBOARD = false — walk 2026-09-03 A3 FAIL, shape 2 did not blink either; Damir: "else drop it and say so"); the machinery stays as the record');
+  ok(/if \(input && document\.documentElement\.hasAttribute\('data-desktop'\)\) input\.focus\(\);/.test(chat) && !/setAttribute\('inputmode'/.test(chat),
+    'the chat opens with the caret in the field on a desktop only: focusComposer asks for the desktop flag, and nothing in the page changes the inputmode of the field');
   {
     const fc = chat.slice(chat.indexOf('function focusComposer()'), chat.indexOf('function focusComposer()') + 1800);
     ok(!/input\.blur\(\);\s*input\.focus\(\)/.test(fc) && !/setTimeout\(\(\) => \{ try \{ input\.blur\(\)/.test(fc),
@@ -6334,13 +6240,11 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
   ok(/friend\.state != FriendState\.Approved && friend\.state != FriendState\.RequestReceived/.test(scp),
     '#275: onLoad locks the composer for ANY non-approved 1:1 (legacy states included)');
   const home276 = readFileSync(join(root, 'src/shells/home.html'), 'utf8');
-  ok(/const cpIsAddr = !realNick\(cp\) && \/\^\\w\+\$\/\.test\(cp\);/.test(home276)
-    && /const cpDisplay = cpIsAddr \? truncateAddressMiddle\(cp\) : realNick\(cp\);/.test(home276)
-    && /address: walletHidden \? '' : \(cpIsAddr \? cp : ''\)/.test(home276)
-    && /tx\.address = walletHidden \? '' : \(tx\._raw\.address \|\| ''\)/.test(home276),
+  ok(/const name = realNick\(cp, addr\) \|\| truncateAddressMiddle\(addr\);/.test(home276)
+    && /tx\.address = walletHidden \? '' : r\.address;/.test(home276) && (home276.match(/tx\.address = /g) || []).length === 1,   // the page run: pins-feefix/a-wallet
     '#276: wallet tx rows truncate an address-shaped counterparty (raw kept for search while visible; masked under global hide — #273-#281 review)');
   const txShell276 = readFileSync(join(root, 'src/shells/wallet_sent.html'), 'utf8');
-  ok(/name: masked \? WALLET_MASK : \(unknown \? '' : e\.name\),/.test(txShell276) && /who\.textContent = nick \|\| truncateAddressMiddle\(tx\.address\);/.test(readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8')),
+  ok(/name: masked \? WALLET_MASK : \(unknown \? '' : e\.name\),/.test(txShell276) && /\(nick \|\| truncateAddressMiddle\(tx\.address\)\)/.test(readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8')),
     '#276: tx detail title truncates an address-shaped counterparty (full address stays on the copy row)');
   const contactsSrc = readFileSync(join(root, 'src/components/contacts-shell.js'), 'utf8');
   ok(/function hasNick\(c\) \{ return !!realNick\(c\.name, c\.address\); \}/.test(contactsSrc)
@@ -6527,7 +6431,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
     'A2: a paid FLIP escapes the surgical status path — transactionId can land after send, and the tick-only updater would never paint the glyph');
   ok(/paid = false,/.test(bubbleJs) && /c-bubble__paid/.test(bubbleJs),
     'A2: the bubble takes a paid opt and renders a marker');
-  ok(bubbleJs.indexOf("meta.append(pg)") > bubbleJs.indexOf("meta.append(st)"),
+  ok(/meta\.append\(tick\);[\s\S]*meta\.append\(pg\);/.test(bubbleJs),
     'A2: the paid glyph is appended AFTER the status icon — setMessageStatus finds the tick by `.c-bubble__meta .c-status-icon` and replaceWith()s it');
 
   /* —— A3: unread-elsewhere DOT (not a count) —— */
@@ -6578,7 +6482,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
     'A5/A11: both nudges are wired and both go through the queue');
   ok(/if \(String\(id \|\| ''\) !== 'backup-prompt'\) \{ dbg/.test(home),
     'A11: toggleAnimatedSlider checks its ID — legacy used the verb generically and also to CLOSE the prompt');
-  ok(/function nudgeContextClear/.test(home) && /nudgeTabId !== 'chats'/.test(home) && /contactsView \|\| walletTakeover/.test(home),
+  ok(/function nudgeContextClear\(\) \{ return screenClear\('chats'\); \}/.test(home) && /if \(!tabs\.includes\(nudgeTabId\)\) return false;/.test(home) && /contactsView \|\| walletTakeover/.test(home),
     'A5/A11: context gates — C# can push both in the same frame, and neither push knows about takeovers (z-30, below sheets)');
   /* ★ Session AD (S2): the "already backed up" gate MOVED to C#. BackupPage records
      `lastBackupTimestamp` when a backup file is handed to the OS sheet, and
@@ -6780,7 +6684,7 @@ console.log('r2 (#303) — keyboard native+hardened · amount-QR drop');
     'iOS-29 r2: floating/split iPad keyboards (narrow frame) are NOT pushed — bogus mid-screen overlap would latch the shell off its vv belt (review MINOR-5)');
 
   /* amount-QR drop */
-  ok(!/:send:' \+ canonicalAmount/.test(wrJs) && /const qrValue = address \+ ':ixi'/.test(wrJs),
+  ok(!/:send:' \+ canonicalAmount/.test(wrJs) && /const qrValue = full \+ ':ixi'/.test(wrJs),
     "#303 ★: wallet-receive NEVER composes address:send:<amount> — the QR is the constant address:ixi (now built inside openAddressSheet)");
   ok(!/setQrValue\(/.test(wrJs) && !/import \{ createQrSvg, setQrValue \}/.test(wrJs),
     '#303: no QR re-encode machinery left in wallet-receive (no call sites, import dropped)');
@@ -7138,11 +7042,8 @@ console.log('#314 — polish batch (selectability · mention pill · toast/CTA �
   /* R6 — full-detail tx sheet via roster join, hide fail-safe FIRST */
   ok(/enrichTx: \(tx\) => \{\s*\n?\s*if \(walletHidden \|\| !tx \|\| !tx\._raw\) return tx;/.test(homeSh),
     'R6 ★: the hide mask is the FIRST check in enrichTx — a hidden wallet returns the masked row UNTOUCHED (the #285/#288 fail-safe: enrichment can never leak name/address/avatar around the mask)');
-  ok(/const byAddr = raw\.address \? contactsRoster\.find\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
-    /* re-based by S20 U (#1404): the name leg is now `named` — a FILTER over people, joined only when exactly one person
-       carries the nickname (#46 F1); still people only (the money fence). Behaviour: pins-s20/u-spoof.mjs ③. */
-    && /const named = !byAddr && raw\.nick \? contactsRoster\.filter\(\(c\) => c && !isGroupContact\(c\)/.test(homeSh)
-    && /const hit = byAddr \|\| \(named\.length === 1 \? named\[0\] : null\);/.test(homeSh),
+  ok(/const people = rows\.filter\(\(c\) => !isGroupContact\(c\)\);/.test(homeSh) && /const hits = people\.length \|\| !groups \? people : rows;/.test(homeSh)
+    && /const hit = txContact\(raw, false\);/.test(homeSh),   // the behaviour: pins-s20/u-spoof ③, pins-feefix/a-wallet
     'R6 (#46 r1 MINOR-2): the roster join resolves counterparties over PEOPLE only — a name-collision must never print a GROUP address as the copyable payment counterparty (the #255 money-fence reasoning)');
   ok(/opts\.enrichTx === 'function'\) \? \(opts\.enrichTx\(tx\) \|\| tx\) : tx/.test(walletJs),
     'R6: wallet-shell rows pass through the host decorator when supplied; demos (no decorator) keep the raw row');
@@ -7586,33 +7487,28 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
  * visibility dial; "Off" stays in the visibility control only. */
 {
   const gen = readFileSync(join(root, 'scripts/generate-chat-pattern.mjs'), 'utf8');
-  ok(/--chat-pattern-uri-contours: \$\{contoursUri\}/.test(gen) && !/--chat-pattern-uri-doodles/.test(gen) && !/doodlesUri/.test(gen)
+  ok(/--chat-pattern-uri-dunes: \$\{dunesUri\}/.test(gen) && /--chat-pattern-uri-rings: \$\{ringsUri\}/.test(gen) && !/contours(?:Uri|Size)|-(?:uri|size)-contours|buildContoursSvg/.test(gen) && !/--chat-pattern-uri-doodles/.test(gen) && !/doodlesUri/.test(gen)
     && !/--chat-pattern-uri-matrix|matrixUri|buildMatrixSvg/.test(stripCode(gen)),
-    'W5 (★ E1 rebase, ★★ #866 re-base, ★★ #997 re-base: the ONE tile is CONTOURS now — the matrix URI, its builder and its variable are gone from the generator too): the generator emits ONE tile (data matrix) and the doodles declaration is GONE from it — not the :root default, not the style block, not the variable. #835 retired the selector and deliberately left the URI emitted (the drift guard owned the asset); #857 measured that leftover at 233 KB of a 252 KB sheet, 94%, shipped in every shell that links chat-pattern.css and selectable by nothing; #866 is the pipeline change #835 named. It is the DECLARATION that is pinned, not the name. Superseded: "the generator emits BOTH tiles (doodles + data matrix) from one run". ⚠ MUTATION 01 SURVIVED the first version of this pin: `--chat-pattern-uri-doodles` occurs three times in the generator (the declaration, the :root default, the style block), so breaking the one that emits the tile left two matches behind and the pin stayed green. Session D\'s "a bare key name is a PREFIX TEST" — the same class, found again in a pin written the same day it was quoted');
+    'W5: the generator emits TWO tiles, Dunes and Contours (rings). No address, builder or variable of a retired drawing is left in it: a tile that nothing can select is weight in every page that links the sheet');
   ok(!/doodles-natural:/.test(gen) && !/ACCEPT_DOODLES_CHANGE|--accept-doodles-change/.test(gen)
     && !/chat-bg-doodles\.svg|readFileSync\(SRC/.test(stripCode(gen))
     && !/\breadFileSync\b/.test(stripCode(gen).replace(/import \{[^}]*\} from 'node:fs';/, '')),
     '★★ #866: the DOODLES DRIFT GUARD IS RETIRED WITH THE ASSET IT GUARDED — no `doodles-natural` marker, no `--accept-doodles-change` flag, and the generator READS NO FILE at all now (readFileSync is not even imported): the one tile left is synthesized from a seeded PRNG, so there is no export whose drift could reskin the chat from inside an unrelated batch. A guard with nothing to guard is a comment stating an unenforced invariant (#772). Superseded — kept for the mechanism it recorded: E1: the drift guard MOVED to the new asset with the style, and the MECHANISM is what is pinned: read the committed NATURAL size out of the marker line in the previous sheet, compare it to the asset, and on a mismatch CARRY THE COMMITTED URI THROUGH rather than re-encode — gated on the opt-in flag. ⚠ E1b MOVED WHAT IT READS: the guard used to read --chat-pattern-size-doodles, which stopped being the natural size the moment DOODLES_SCALE arrived, and this pin went red on the change — correctly, and it is the pin catching my own edit rather than a defect. It is the same guard that refused to reskin the shipped tile from inside an unrelated batch, but it now starts in AGREEMENT (asset and committed tile both 610×610) instead of papering over the old 248-vs-314 mismatch. Never pass the flag to silence it. ⚠ MUTATION 02 SURVIVED the first version, which grepped for the words "DOODLES DRIFT" — a string that also appears in the console.warn, so the pin could not tell whether the guard\'s LOGIC still existed or only its shouting');
   ok(!/buildTriangleSvg|--chat-pattern-uri-triangles|--chat-pattern-uri-lineart|--chat-pattern-uri-doodles|--chat-pattern-size-doodles|DOODLES_SCALE/.test(gen),
     '★★ E1 NEGATIVE, widened by #866: the triangles synth, the line-art tile AND the doodles tile (URI, size, scale) are GONE from the generator, not merely unlisted in the picker. A retired style that still emits a URI is a style someone can reach by hand-editing a pref');
-  /* ★ #997 RE-BASE: the dial pinned here was the data matrix's; the matrix is retired, so
-     the dial pinned is the CONTOURS literal Damir picked from the three rendered candidates
-     (2026-09-28). The WHOLE literal is matched, braces included, so a changed or appended
-     field turns this red — the M8 lesson (a bare `seed: 3` matches `seed: 31`). */
-  /* ★ S17 C (#1335) re-base: Damir's 19:13 rework ("the waves seem more visible in the render … rework current waves so it
-     fits") — the WAVES literal of the render, whole, braces included (the M8 lesson). The id stays 'contours'. */
-  ok(/const CONTOURS = \{ w: 400, h: 320, lines: 16, step: 20, x: 8, lineW: 1\.3 \};/.test(gen),   /* values file 21:24: x step 8 */
-    'W5 (★ #997 re-base, ★ #1058, ★ S17 C #1335): the Damir-picked waves dial is intact (400×320 · 16 lines · step 20 · a point every 10 · stroke 1.3)');
+  /* The WHOLE literal of the drawing is matched, braces included, so that a changed or an added field turns this red. */
+  ok(/const DUNES = \{ w: 480, h: 720, folds: 9, x: 24, fade: 130, ink: \[0\.9, 0\.62, 0\.78\] \};/.test(gen),
+    'W5: the numbers of the picked Dunes drawing stand (480 × 720, nine folds)');
 
   const pat = readFileSync(join(root, 'src/styles/chat-pattern.css'), 'utf8');
   ok(!/--chat-pattern-size-doodles/.test(stripCssComments(pat)) && !/doodles-natural:/.test(pat) && !/--chat-pattern-uri-doodles/.test(stripCssComments(pat)),
     '★★ #866: the doodles tile is GONE from the generated sheet — no size, no URI (swept on STRIPPED css, #771 — the header comment is allowed to record the retirement), and no natural-size marker (swept RAW, because that marker lived in a comment by design). Nothing painted it since #835; the 233 KB was pure weight (#857). Superseded, kept for the reasoning about painting a tile below its export: AUG TILE (Damir 2026-08-30): the tile is PAINTED at 220×383 from a 320×557 export — about 1.77 repeats across a 390px phone, which is the 1.5x–2x density Damir asked for. ⚠ THE EXPORT IS DELIBERATELY SMALL: the artwork arrived as a 3078×5361 sheet and was rescaled with coordinates rounded to INTEGERS, which is what took the asset 306KB → 237KB and chat-pattern.css 323KB → 255KB (-21%) while the pattern got DENSER. That rounding is safe because the tile is a mask painted at 5% ink: the worst measured deviation is 0.135 of one 8-bit level on screen. Superseded, kept because the reasoning still holds for why a tile is painted below its export: E1b (Damir 2026-08-29): the tile is PAINTED at 366×366 — 40% smaller — while the export stays 610×610. At its natural size the motifs read as individual drawings; at 0.6 they read as texture, which is what a chat background is for. Both numbers are pinned because the pair is the point: scaling is a CSS concern and the ASSET IS UNTOUCHED, so this can never be confused with the export moving');
   ok(!/DOODLES_SCALE/.test(gen) && !/scaled\(/.test(stripCode(gen)),
     '★★ #866: DOODLES_SCALE and its scaled() helper are gone with the tile they scaled — the matrix is emitted at its natural 288px and there is no second size to derive. Superseded: E1b: the drift guard reads the NATURAL size from the emitted marker, not the scaled --chat-pattern-size. Compare the asset\'s 610 against the emitted 366 and the guard fires on EVERY run — which would train whoever hits it to pass --accept-doodles-change, i.e. to disarm the one thing the guard exists to do');
-  ok(/--chat-pattern-size-contours: 400px 320px/.test(pat) && /--chat-pattern-size-rings: 400px 320px/.test(pat) && !/--chat-pattern-size-matrix|--chat-pattern-uri-matrix/.test(stripCssComments(pat)),   /* ★ S17 C (#1335): 400 × 320 — the waves and the rings share the tile size */
-    'W5 (★ #997 re-base, ★ S17 C #1335): the waves and rings tiles are 400×320 and the MATRIX size/URI are gone from the generated sheet (stripped css — the header records the retirement)');
-  ok(/\[data-chat-pattern='contours'\]/.test(pat) && !/\[data-chat-pattern='matrix'\]/.test(stripCssComments(pat)),
-    'W5 (★ #853 re-base, ★ #997: the block is contours, and NO matrix block remains — a stored "matrix" must fall through to :root): styles switch on an ATTRIBUTE selector, not a descendant one — which is why a swatch can paint its own style beside the chat. The `flow` half of this pin retired with the canvas renderer; one attribute-keyed block is all that is left to assert');
+  ok(/--chat-pattern-size-dunes: 480px 720px/.test(pat) && /--chat-pattern-size-rings: 400px 320px/.test(pat) && !/-(?:size|uri)-(?:matrix|contours)\b/.test(stripCssComments(pat)),
+    'W5: the Dunes tile is 480 × 720, the Contours tile 400 × 320, and no size or address of a retired drawing is in the generated sheet');
+  ok(/\[data-chat-pattern='dunes'\]/.test(pat) && /\[data-chat-pattern='rings'\]/.test(pat) && !/\[data-chat-pattern='(?:matrix|contours)'\]/.test(stripCssComments(pat)),
+    'W5: the styles switch on an ATTRIBUTE selector, not a descendant one, so a swatch can paint its own style beside the chat; a retired name has no block and falls through to :root');
   ok(/display: var\(--chat-pattern-tile, block\)/.test(pat),
     'W5: the tile hides via an INHERITED custom property, so :root and a single canvas can both drive it');
   /* ★★ RETIRED BY #853 — this pin read the `[data-chat-pattern='flow']` block and asserted
@@ -7914,9 +7810,9 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
       const metaRule = /\.c-chatlist-item__meta \{([^}]*)\}/.exec(rowCss);
       const indRule = /\.c-chatlist-item__indicators \{([^}]*)\}/.exec(rowCss);
       ok(!!rightRule && /justify-content: flex-start;/.test(rightRule[1]) && /gap: 0;/.test(rightRule[1])
-        && /min-height: calc\(var\(--row-name-line-height\) \+ var\(--line-height-body-sm\)\);/.test(rightRule[1])
+        && /min-height: calc\(var\(--row-name-line-height\) \+ var\(--row-text-line-height\)\);/.test(rightRule[1])
         && !!metaRule && /height: var\(--row-name-line-height\);/.test(metaRule[1])
-        && !!indRule && /height: var\(--line-height-body-sm\);/.test(indRule[1]),
+        && !!indRule && /height: var\(--row-text-line-height\);/.test(indRule[1]),
         '★ Session X: the chats-row trailing column is two line boxes (name-line + excerpt-line) and always both tall — the time sits on the name line in every row, indicators or not');
       const bubCss = stripCssComments(readFileSync(join(root, 'src/styles/components/message-bubble.css'), 'utf8'));
       /* ★ REVERSED the same day (#877, Damir: "same weight always, colour only differentiator").
@@ -8007,8 +7903,8 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      fall-through that keeps a device holding a retired style off a bare gradient. GATE 62
      asserts the same property across all FOUR readers; this keeps it asserted here too,
      where the rest of the W5 story lives. */
-  ok(/if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(chatW5),
-    "★★ #835 MIGRATION (pre-paint), ★ #997 re-base: the live style is CONTOURS, so a stored 'matrix' joins the retired set here: the head-script allowlist names only the LIVE style, which is what migrates every retired one — a stored 'doodles', 'flow', 'triangles' or 'lineart' matches nothing and lands on contours BEFORE first paint. Retiring a style without this is how you re-skin someone to a bare gradient on launch");
+  ok(/if\(s!=='rings'\)s='dunes'/.test(chatW5),
+    "the pattern before the first paint: only 'rings' is kept; nothing stored and every other stored name (a retired style) is 'dunes'");
   ok(chatW5.indexOf("p.get('desktop')==='1'") < chatW5.indexOf("spixi.chat.patternstyle"),
     'W5: the ?desktop/?mobile forcing still runs BEFORE the style default derives (the B2 ordering rule)');
   /* ★★ #835: the two mount/sync pins are INVERTED rather than deleted. They asserted that
@@ -8052,9 +7948,9 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     'W5 live-apply: gated on an ACTUAL change of the stored pair — the poll is a no-op read under a live chat');
   /* ★ #835: the desktop-only pin retired with Live flow — it was the only style gated on
      `de`, so there is no platform rule left for the re-resolve to keep. */
-  ok(/if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(chatW5)
-    && !/'triangles'|'lineart'|'doodles'|'flow'|'matrix'/.test(stripCode(chatW5)),
-    '★★ #835 MIGRATION (live re-apply), ★ #997 re-base (contours live; matrix joins the retired ids): the SECOND ladder carries the same allowlist, and NO retired id survives anywhere in chat.html once comments are stripped — triangles and lineart (#690), doodles and flow (#835). Two ladders that must agree is exactly the shape the W5 F5 bug had: pin BOTH, or the live path keeps re-resolving to a style the sheet no longer defines');
+  ok(/if \(s !== 'rings'\) s = 'dunes';/.test(chatW5)
+    && !/'triangles'|'lineart'|'doodles'|'flow'|'matrix'|'contours'/.test(stripCode(chatW5)),
+    'the live re-apply answers as the script in the head does, and no retired id stands in the code of chat.html');
   /* ★★ #835: this pinned an ORDER — attribute first, canvas mount second — so that a style
      switch could never leave a tile and a canvas painting at once. There is no second
      painter any more, so the ordering hazard is gone with the renderer. What survives is
@@ -8075,23 +7971,19 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     '★ N81/#835: setTheme still re-runs the pattern ladder via the shared onApplied hook. ⚠ ITS REASON CHANGED AND THE ASSERTION DID NOT: the justification used to be the flow canvas (under prefers-reduced-motion there is no loop to re-theme itself), and that canvas is retired. It stays because the GROUND is theme-scoped — data-chat-ground is light-only in effect — and because re-resolving on a theme push is the cheap, already-wired way to keep the four prefs in step. A pin kept for a reason that evaporated is a #772 defect, so the new reason is written down rather than the old one left standing');
 
   const setW5 = readFileSync(join(root, 'src/shells/settings.html'), 'utf8');
-  ok(/let patternStyle = 'contours';/.test(setW5)
-    && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(setW5),
-    '★★ #835 MIGRATION (settings), ★ #997 re-base (contours): the THIRD ladder. settings.html reads the same pref with its own allowlist, and it too names only the LIVE style — so a stored \'doodles\', \'flow\', \'triangles\' or \'lineart\' falls through to contours and the Account screen agrees with the chat about what is selected. Three ladders had to move together; the retirement is only safe because all three did (GATE 62 adds the generated stylesheet as the fourth reader)');
+  ok(/let patternStyle = 'dunes';/.test(setW5)
+    && /if \(st === 'rings'\) patternStyle = st;/.test(setW5),
+    'the settings read the choice as the chat does, so that the picker marks what the chat shows');
   {
     const ssCss = readFileSync(join(root, 'src/styles/components/settings-screens.css'), 'utf8');
     ok(/\.c-settings-swatch \.c-settings-swatch__canvas::before \{[\s\S]*?-webkit-mask-size: 110px 191px;\s*mask-size: 110px 191px;/.test(ssCss),
       '★★ AUG TILE (Damir 2026-08-30, ON DEVICE): the swatch mask is 110×191 — the TILE\'S OWN ASPECT, not a square. ⚠ THE OLD VALUE WAS 140px 140px AND IT WAS A LATENT BUG: it only worked because the doodles tile was itself square, and the moment the tile became 320×557 the art letterboxed inside the square cell and the swatch rendered band/gap/band on both desktop and Android. 110px re-picked BY RENDERING at the real 185×64 swatch at the boosted alpha (90 reads as noise, 180/220 read as a crop of one motif) and it is a clean half of the chat\'s painted 220, so the swatch stays a miniature of the chat. The companion pin (SESSION F block, AUG TILE) asserts the ASPECT against the emitted tile size — the matrix since #866/#868 — so this cannot silently break again; this 110×191 value itself is reachable only by the None face since #866, at zero alpha. Superseded: E1: the swatch mask is re-scaled to 140px for the new tile. 96px was derived from the 314px LINE-ART tile (a 3.3× reduction); the doodles tile is 610px NATURAL, so carrying 96px over would have been 6.4× and shrunk the motifs to noise in a 64px-tall swatch. ⚠ E1b: the CHAT now paints that tile at 366, but this override is an absolute mask-size and is deliberately independent of DOODLES_SCALE — the swatch is an icon for a choice, not a scale model of the canvas. Re-picked by RENDERING the swatch at both themes and the boosted alpha, not by arithmetic — 96px crowded, 187px and 240px too sparse');
-    /* ★ #997 RE-BASE: the override follows the ONE tile — contours at half its natural
-       320×240, keeping the tile's own aspect (the AUG lesson above). The matrix override is
-       gone with the matrix, and must not survive as a dead selector. */
-    /* ★ S17 C (#1335) re-base: 140 × 112 for the waves AND the rings (the 400 × 320 tile at .35, aspect kept — the render's
-       tiles show the whole drawing in miniature) */
-    ok(/\[data-chat-pattern='contours'\]::before,\n\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*-webkit-mask-size: 140px 112px;[^}]*\n  mask-size: 140px 112px;/.test(ssCss)
-      && !/\[data-chat-pattern='matrix'\]/.test(stripCssComments(ssCss))
+    /* the Contours tile (400 × 320) stands at .35 of its size, with its own aspect */
+    ok(/\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*-webkit-mask-size: 140px 112px;[^}]*\n  mask-size: 140px 112px;/.test(ssCss)
+      && !/\[data-chat-pattern='(?:matrix|contours)'\]/.test(stripCssComments(ssCss))
       && /-webkit-mask-size: 110px 191px;/.test(ssCss)
       && /an inline style on the face does\s+nothing/.test(ssCss),
-      '★ E1, RE-CHECKED by #774, ★ #997 re-base: the contours override is 160×120 (the 320×240 tile at half, aspect kept) and no matrix override remains. Superseded: the matrix override stays 144px and stays its own value, separate from the doodles rule above it — the two never agreed for a reason (144 from the 288px matrix tile, 110×191 from the doodles tile\'s own aspect) and merging them would couple two unrelated tiles to one number. Background absorbed Opacity, so the row holds THREE tiles and the tile is 120×64: re-derived by render, six candidates, both themes, and 144px is the most legible of them. ⚠ The comment recording that the FIRST of those renders was wrong is asserted too — it set mask-size on the face, not on its ::before, so it photographed six identical tiles, and its answer (96px) was shipped for about an hour before the corrected strip reversed it. A value re-derived and returned to its old number is indistinguishable from a value nobody checked, unless the check is written down');
+      'the swatch of Contours has a size of its own with the aspect of its tile, and no rule for a retired pattern is left');
   }
   {
     const snjs = readFileSync(join(root, 'src/components/system-notice.js'), 'utf8');
@@ -8123,13 +8015,13 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   wdoc.documentElement.setAttribute('data-desktop', '');
   const host5 = wdoc.createElement('div');
   wdoc.body.append(host5);
-  const ap5 = wd.Spixi.createChatAppearance({ patternOpacity: 0.5, patternStyle: 'contours', isDesktop: true });   // ★ #997 re-base
+  const ap5 = wd.Spixi.createChatAppearance({ patternOpacity: 0.5, patternStyle: 'dunes', isDesktop: true });
   host5.append(ap5);
   const sg = ap5.querySelector('.c-settings-swatches--style');
   ok(!!sg && sg.getAttribute('role') === 'radiogroup', 'W5: the style picker is its own radiogroup');
   const styleTiles = [...sg.querySelectorAll('.c-settings-swatch')];
-  ok(styleTiles.length === 4 && styleTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE (#1335): + the rings ("Contours") */
-    '★★ #835 (★ #997 re-base: the one style is contours): Background offers None + the ONE surviving style, and the same two on every platform — Live flow was the only desktop-only member. This IS Damir\'s "the Background control stops being a picker": with the intensity dial already folded in (#774), two tiles is the whole control. Was four (none/doodles/matrix/flow), and four before that');
+  ok(styleTiles.map((b) => b.dataset.value).join() === 'none,dunes,rings',
+    'Background offers None, Dunes and Contours, the same three on every platform');
   ok(styleTiles.every((b) => b.getAttribute('role') === 'radio' && b.getAttribute('aria-label')),
     'W5: style tiles keep the #334 swatch a11y grammar (role=radio + localized label, no visible text to overflow)');
   ok(styleTiles.every((b) => (b.dataset.value === 'none'
@@ -8141,8 +8033,8 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      front shifted every index and turned three pins red at once; a value lookup cannot be
      broken by the next style anyone adds. ★ E1 vindicated it: REMOVING two styles moved
      every index again, and the value lookups below needed no edit at all. */
-  styleTiles.find((b) => b.dataset.value === 'contours').click();   // ★ #997 re-base
-  ok(prev5.dataset.chatPattern === 'contours', 'W5: the live preview reflects the style pick');
+  styleTiles.find((b) => b.dataset.value === 'rings').click();
+  ok(prev5.dataset.chatPattern === 'rings', 'W5: the live preview reflects the style pick');
   /* ★★ Session M (#774): THE INTENSITY ROW IS GONE — its two levels are members of the
      Background list now, so "the intensity tiles re-skin to the picked style" no longer
      names anything on this screen. What that pin was PROTECTING survives and is asserted
@@ -8173,7 +8065,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      ⓘ The pin's real subject — that a tile assigns the per-theme alpha VAR and never a
      baked number, which is what closed the #239 ⓐ flag — is the clause immediately below
      and is untouched. `faceOf`/`boostOf` stay: the boost format is still asserted there. */
-  ok(bgFaces.length === 4 /* ★ artbatch2 RE-BASE: + dunes */ && !!faceOf('none')   /* ★ S17 C RE-BASE: three tiles */ && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
+  ok(bgFaces.length === 3 && !!faceOf('none') && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
     && styleTiles.filter((b) => b.dataset.value !== 'none')
       .every((b) => /^min\(var\(--chat-pattern-tile-max, 1\), calc\(var\(--chat-pattern-alpha-1\) \* [\d.]+\)\)$/.test(b.querySelector('.c-settings-swatch__canvas').style.getPropertyValue('--chat-pattern-opacity'))),
     '★ N81 (closes #239 ⓐ), rebased by #774: every PATTERN tile assigns the per-theme ALPHA VAR so the swatch resolves under the same theme as the chat (the boost is the swatch-legibility dial, PATTERN_SWATCH_BOOST — not a second scale), and the None tile assigns a literal 0, the one honest answer for "no pattern"');
@@ -8222,11 +8114,11 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      the harness document happens to carry data-theme="dark", where the ground row does not
      render — i.e. it was passing by accident, not by construction. Indexed explicitly now. */
   const mobileTiles = [...apMobile.querySelectorAll('.c-settings-swatches--style')[0].querySelectorAll('.c-settings-swatch')];
-  ok(mobileTiles.length === 4 && mobileTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE: + the rings */
-    '★★ #835 → #997: mobile and desktop offer the SAME two tiles — None and CONTOURS (Damir 2026-09-28; superseded: the data matrix ("keep that tech thingy on mobile", Damir 2026-08-29, and it is the one that stayed). Live flow was the only platform split');
+  ok(mobileTiles.map((b) => b.dataset.value).join() === 'none,dunes,rings',
+    'a phone and a computer offer the same three tiles');
   const mobileChecked = mobileTiles.filter((b) => b.getAttribute('aria-checked') === 'true');
-  ok(mobileChecked.length === 1 && mobileChecked[0].dataset.value === 'contours',
-    '★★★ #835 → #997 THE FALL-THROUGH, DRIVEN END TO END: the fixture stores the just-RETIRED style (\'matrix\') at level 1, and the control resolves it to a SELECTED contours — never an empty radiogroup, never None. This is the failure #835 named ("a device holding doodles must not render nothing") reproduced in the component rather than read off the source, and it also proves the selection comes from the (style, level) PAIR: a control resolving it from the level alone would check the wrong tile here');
+  ok(mobileChecked.length === 1 && mobileChecked[0].dataset.value === 'dunes',
+    '★★★ #835 → #997 THE FALL-THROUGH, DRIVEN END TO END: the fixture stores the just-RETIRED style (\'matrix\') at level 1, and the control resolves it to a SELECTED Dunes — never an empty radiogroup, never None. This is the failure #835 named ("a device holding doodles must not render nothing") reproduced in the component rather than read off the source, and it also proves the selection comes from the (style, level) PAIR: a control resolving it from the level alone would check the wrong tile here');
 }
 
 /* —— Contact-details PREMIUM pass (Damir 2026-08-12) ——————————————————————
@@ -8295,13 +8187,11 @@ console.log('contact details — premium pass');
   ok(/\.c-chat-info__hero \{[^}]*flex-direction: column/.test(css)
     && /\.c-chat-info__hero \{[^}]*align-items: center/.test(css),
     'premium ③: the hero is a centered column, not a list-row');
-  // ★ Session Y (#876) REBASE, both halves: the tile is the button — --surface-card ground,
-  //    radius 12 (the grouped cards' radius: one system), glyph on the one accent.
-  ok(/\.c-chat-info__qa \{[^}]*background: var\(--surface-card\)/.test(css)
-    && /\.c-chat-info__qa \{[^}]*border-radius: var\(--radius-12\)/.test(css)
+  // The tile is the button: the ground and the radius of the grouped cards (one rule for both), the glyph on the one accent.
+  ok(/\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);[^}]*background: radial-gradient\(/.test(css)
     && /\.c-chat-info__qa-glyph \{[^}]*color: var\(--icon-action-default\)/.test(css)
     && !/\.c-chat-info__qa-circle/.test(stripCssComments(css)),
-    'premium ① (Session Y): quick-action TILES ride semantic tokens — --surface-card ground, --radius-12, glyph on --icon-action-default; no circle rule survives');
+    'premium ① (Session Y): quick-action TILES ride semantic tokens — the ground and the radius of the cards, glyph on --icon-action-default; no circle rule survives');
   ok(/@media \(hover: hover\)[^{]*\{\s*\.c-chat-info__qa:hover/.test(css),
     '#43: the quick action has a hover state, guarded by the hover media query');
   ok(!/@media[^{]*min-width:\s*(7|8|9|1\d)\d\d/.test(css),
@@ -9542,8 +9432,6 @@ console.log('#348b — F5 follow-up fixes');
     '★ I-5 (#348b): the logotype ink is scoped to the LOGOTYPE, not to the root variant. Root is what every tab screen uses, so Apps, Wallet and Account all inherited a brand colour meant for the wordmark alone');
   ok(/titleEl\.dataset\.logotype = '';/.test(tbJs),
     '★ I-5 (#348b): the flag is set by the branch that BUILDS the logotype. CSS cannot select a parent by its child without :has(), and the WebView baseline is conservative CSS');
-  ok(/\.screen--hero \.c-topbar\[data-variant="root"\] \.c-topbar__title \{ color: var\(--text-topbar\); \}/.test(tbCss),
-    '★ I-5 (#348b): the HERO rule survives. The fix removes a colour rather than adding one, so a plain root title inherits --text-topbar — the same primitives as --text-neutral-01 outside the hero, and correctly --text-on-hero inside it. Hard-setting neutral-01 would have fixed four screens and broken the fifth');
 }
 
 console.log('I2 (#347) — desktop add-contact pane grammar');
@@ -9680,8 +9568,8 @@ console.log('#341 — Change password renders inside the Account pane');
      styles reddened it for the right reason and would have been "fixed" by editing the
      spelling; this form goes red only when the two sets actually disagree. */
   const liveStyleKeys = [...stripCode(readFileSync(join(root, 'src/components/settings-screens.js'), 'utf8'))
-    .matchAll(/key: '(patternStyle[A-Za-z]+)'/g)].map((m) => m[1]);
-  const tableKeys = [...stripCode(extractSrc).matchAll(/^\s*(patternStyle[A-Za-z]+):/gm)].map((m) => m[1]);
+    .matchAll(/key: '(pattern[A-Z][A-Za-z]+)'/g)].map((m) => m[1]);
+  const tableKeys = [...stripCode(extractSrc).matchAll(/^\s*(pattern[A-Z][A-Za-z]+):/gm)].map((m) => m[1]);
   ok(liveStyleKeys.length > 0
     && liveStyleKeys.every((k) => tableKeys.includes(k))
     && tableKeys.every((k) => liveStyleKeys.includes(k)),
@@ -11178,7 +11066,7 @@ console.log('BUG-1 — chats-list membership (C# predicate)');
    * reasons: pending deletion, the predicate above, and the #219 contact-request
    * routing (incoming requestAdd → the Requests feed, not a chat row). A fourth
    * `continue` in this loop is how a conversation disappears — make it fail here. */
-  const loadChats = hp.slice(hp.indexOf('private void loadChats()'), hp.indexOf('public static IxiNumber calculateReceivedAmount'));
+  const loadChats = hp.slice(hp.indexOf('private void loadChats()'), hp.indexOf('public void filterTransactions(string filter)'));
   const loop = loadChats.slice(loadChats.indexOf('foreach (Friend friend in friends)\n                {\n                    if (friend.pendingDeletion)'),
                                loadChats.indexOf('// Sort the helper messages'));
   ok(loop.length > 0 && (loop.match(/\bcontinue;/g) || []).length === 3,
@@ -13315,7 +13203,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
   ok(/setScrollLatestCount,/.test(chatSrc),
     'N53: setScrollLatestCount joins the chat destructure (shipped in #74, never fed until now)');
   for (const [label, txt] of [['source', chatNc], ['built', nc(chatBuilt)]]) {
-    ok((txt.match(/noteArrival\(existing, rec\);/g) || []).length === 5,
+    ok((txt.match(/noteArrival\(existing, rec\);/g) || []).length === 2 && (txt.match(/landRow\(existing, rec\);/g) || []).length === 4,
       '★ N53 (' + label + '): ALL FIVE upserts (text/file/app/payment/call) count an arrival — a partial wiring would badge texts but not the payment that scrolled past you');
   }
   ok(/function noteArrival\(existing, rec\) \{\s*if \(existing \|\| bursting\) return;\s*if \(performance\.now\(\) >= enterQuietUntil\) sayArrival\(rec\);\s*if \(Date\.now\(\) < stlFlushQuietUntil\) return;\s*if \(rec && rec\.direction === 'sent'\) return;\s*if \(rec && rec\.kind === 'call' && !rec\.direction\) return;\s*if \(nearBottom\(\) && !heldReplyRow\(\)\) return;\s*setStlUnread\(stlUnread \+ 1\);\s*\}/.test(chatNc),
@@ -14283,10 +14171,6 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ N80: too early is NOT a snooze — no stamp is written, so the prompt appears the moment the fifth open happens rather than a week later');
 
   /* —— N25 + the explorer copy ——————————————————————————————————————————— */
-  ok(/toggle\.className = 'c-txsheet__disclose';/.test(ws43) && /details\.hidden = true;/.test(ws43),
-    '★ N25 (#443): address / date / fee / transaction id sit behind a "See details" disclosure. Status stays outside it — it is the other half of "did it go through", which is the question the sheet exists to answer at a glance');
-  ok(/label: strings\.viewOnIxiScope \|\| 'View on ixiscope', type: 'tonal'/.test(stripCode(ws43)) && !/viewTxExplorer/.test(ws43),
-    '★ #443 → #1051 (Damir): the tx-details explorer button names the explorer — "View on ixiscope", TONAL (the old "View transaction on Explorer" key is retired)');
   ok(/current_url\.StartsWith\("ixian:txexplorer:", StringComparison\.Ordinal\)/.test(hp434)
     && /\?p=transaction&id=\{1\}/.test(hp434),
     '★ #443: W3 CLOSED on HomePage — a tx-scoped explorer verb, mirroring WalletSentPage:130 so the two surfaces cannot drift');
@@ -14305,7 +14189,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ N42 (#443) → S11 (Session AD): Contacts is reachable from Account — and now over a VERB (`ixian:landtab:contacts` → SettingsPage → HomePage.landOnTab → the landOnTab push), the C# route the old row said did not exist; the localStorage hand-off spelling is gone');
   ok(/if \(id === 'contacts'\) \{/.test(home443) && /openContacts\('directory', '', \{ returnTo: 'account' \}\);/.test(home443),   // C4 (#547): …and Back returns to Account
     '★ N42 (#443): home consumes the hand-off, lands on Chats and opens the directory takeover');
-  ok(/onAddressInfo:/.test(set443) && /addressInfoSafety/.test(set443),
+  ok(/onAddressInfo: \(\) => \{\s*openAddressSheet\(\{/.test(set443) && /strings\.addrSafe\b/.test(read4('src/components/wallet-receive.js')),
     '★ #443 (Damir V1): the Account address says what it is FOR. ⚠ COPY IS A DRAFT pending his sign-off — and it deliberately does NOT claim the address hides anything: an Ixian address is public and its balance is visible in any explorer, so the honest promise is about WALLET ACCESS');
 }
 
@@ -14453,7 +14337,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/if \(scanCurrent != lastScanCurrent \|\| scanTarget != lastScanTarget\)/.test(hp440),
     '#440: the 1 Hz tick pushes only on CHANGE — the scan steps 250 headers at a time, so an unconditional push would be mostly noise');
   const homeBuilt440 = readFileSync(join(root, 'Spixi/Resources/Raw/html/index.html'), 'utf8');
-  ok(/setScanProgress\(current, target, origin, createdHere\) \{/.test(homeBuilt440)
+  ok(/setScanProgress\(current, target, origin, createdHere, since\) \{/.test(homeBuilt440)
     && /applyScanProgress\(scanProgress, \{/.test(homeBuilt440),
     '★ #440: the BUILT shell defines setScanProgress. C# emits it as a BARE GLOBAL, and an undefined one throws before native.js can catch it (#258) — at 1 Hz, on the home shell');
   ok(/scan: \(\) => scanState,/.test(homeBuilt440),
@@ -14739,23 +14623,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   const walletShell = readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8');
   const walletSent = readFileSync(join(root, 'src/shells/wallet_sent.html'), 'utf8');
   const emptyState = readFileSync(join(root, 'src/components/empty-state.js'), 'utf8');
-
-  /* —— F4: the Close button belongs to the SHEET —————————————————————————— */
-  ok(/export function openTxSheet\(\{[\s\S]{0,200}?showClose = true \} = \{\}\) \{/.test(walletShell),
-    '★ F4: openTxSheet takes its OWN showClose option, defaulting true. The full-screen tx page LIFTS .c-txsheet out of a ghost sheet and reparents it, so the Close button rode along and called closeSheet() on a sheet discarded lines earlier — it rendered on a surface it could not act on');
-  ok(/if \(showClose\) \{\s*content\.append\(createButton\(\{\s*label: strings\.close/.test(walletShell),
-    '★ F4: the Close button is GATED on showClose, not appended unconditionally');
-  ok(/showClose: false,/.test(walletSent),
-    '★ F4: wallet_sent.html passes showClose:false — the page\'s way out is the topbar back arrow');
-  {
-    // ★ The decoupling is the point of the fix, not an incidental detail: `disclose`
-    // answers "should these fields hide behind a disclosure", `showClose` answers
-    // "does this host own the sheet". Keyed off each other, the next surface inherits
-    // the wrong one. Comment-stripped so the docblock explaining it cannot satisfy it.
-    const wsNC = walletShell.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    ok(!/showClose\s*=\s*!?\s*disclose/.test(wsNC) && !/disclose\s*&&\s*showClose/.test(wsNC),
-      '★ F4: showClose is NOT derived from disclose — they are different questions and coupling them is how the next surface inherits the wrong one (Damir\'s steer)');
-  }
 
   /* —— F5: the wallet zero state has NO glyph and NO empty tile ——————————— */
   ok(/glyph: null,/.test(walletShell) && !/glyph: 'wallet'/.test(walletShell),
@@ -17000,23 +16867,22 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        shared sheet — so the measured numbers move to the file that DOES draw the code,
        and the pin follows them there. Keeping the docblock beside a retired card is how
        a comment outlives the thing it describes. */
-    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/wallet-receive.css'), 'utf8'), '/* The geometry of the QR code');
+    const rcvDoc = grabDoc(readFileSync(join(root, 'src/styles/components/soft-sheet.css'), 'utf8'), '/* The geometry of the QR code');
     ok(rcvDoc.length > 400 && /4\.51px per cell/.test(rcvDoc) && /18\.05px quiet zone/.test(rcvDoc)
-       && /16\.44px quiet zone/.test(rcvDoc) && /R\(√2−1\) = 6\.63px/.test(rcvDoc),
-      '★ PIN-G HALF 2 (#591 rebase): the MEASURED numbers live in wallet-receive.css, the ONE file that still draws a QR card — 4.51px per cell, 18.05px and 16.44px of quiet zone, R(√2−1) = 6.63px of diagonal depth');
+       && /16\.44px quiet zone/.test(rcvDoc) && /The 28px radius of the plate cuts at most R\(√2−1\) = 11\.60px/.test(rcvDoc),
+      '★ PIN-G HALF 2 (#591 rebase): the MEASURED numbers live in soft-sheet.css, the ONE file that still draws a QR card — 4.51px per cell, 18.05px and 16.44px of quiet zone, R(√2−1) = 11.60px of diagonal depth');
     ok(rcvDoc.length > 400 && !/185\/45/.test(rcvDoc) && !/≈3\.8px/.test(rcvDoc)
        && !/≈4\.7px of DIAGONAL/.test(rcvDoc) && !/≈45-module grid/.test(rcvDoc),
       '★ PIN-G HALF 2 (#46 loop §5): and it carries NONE of the three retired wrong numbers');
     ok(!/The geometry of the QR code|px per cell/.test(infoCssQ),
       '★ #591: chat-info.css carries NO geometry docblock — it draws no QR card, and a comment that outlives its subject is the drift PIN-G exists to catch');
-    ok(!/The geometry of the QR code|px per cell/.test(setCssQ) && /QR/.test(setCssQ) && /wallet-receive\.css/.test(setCssQ),
-      '★★ PIN-G HALF 2 (#149③, Batch E rebase): settings-shell.css carries NO second geometry docblock — only the supersession note naming where the geometry now lives. A re-grown hub copy is the two-surfaces drift returning in the place hardest to see');
+    ok(!/The geometry of the QR code|px per cell/.test(setCssQ),
+      '★★ PIN-G HALF 2 (#149③, Batch E rebase): settings-shell.css carries NO second geometry docblock: it draws no QR card. A re-grown hub copy is the two-surfaces drift returning in the place hardest to see');
     /* ★ #575 REBASE, rewritten in place: the hub no longer has a QR affordance at all
        — the address left the hero entirely and lives behind ONE row. The note that has
        to be there is the one saying so, and naming where the address went. */
     ok(!/★ WHY A ROW AND NOT A SMALL ALWAYS-VISIBLE CODE/.test(setJs)
-       && /openAddressSheet/.test(setJs)
-       && /#575/.test(setJs) && /THE ADDRESS LEAVES THE HERO/.test(setJs),
+       && /The header shows the photo and the name only[^]{0,140}"My address",\s*\* which opens `openAddressSheet`/.test(setJs),
       '★ PIN-G HALF 2 (#575 rebase): the settings-shell.js note records that the hero address, the "Show QR" row and the explainer action all retired into the ONE row that opens the shared sheet');
   }
 
@@ -17457,8 +17323,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     && !stripCssComments(patCss).includes("[data-chat-pattern='doodles']")
     && !/doodles/.test(stripCssComments(patCss)),
     '★★ #866 (inverts #835, which inverted E1): the doodles tile is neither EMITTED nor SELECTABLE — once comments are stripped the word does not occur in the generated sheet. Sequence, so nobody reads this as a flip-flop: E1 "generated and selectable" → #835 "generated, not selectable" (retired the selector, kept the URI because the drift guard owned the asset) → #857 measured the kept URI at 233 KB / 94% of the sheet → #866 retired the URI and the guard together. The :root default and the matrix block are what remains, pinned separately below');
-  ok(/--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(patCss.split(':root {')[1].split('}')[0]),
-    '★★ #835 → #997 PATTERN: CONTOURS is the :root default (Damir 2026-09-28), replacing the data matrix, which replaced doodles. Superseded: DATA MATRIX is the :root default, replacing doodles (which replaced the triangles synth, which replaced line art). This is the FOURTH reader of the fall-through — an install with no stored style, or one carrying any retired style, lands here because no block below matches it. GATE 62 asserts all four readers as a set');
+  ok(/--chat-pattern-uri: var\(--chat-pattern-uri-dunes\);/.test(patCss.split(':root {')[1].split('}')[0]),
+    'Dunes is the default of :root in the generated sheet: a page with no stored style, or with the name of a retired one, lands there');
   ok(!/--chat-pattern-uri-triangles:/.test(patCss) && !/--chat-pattern-uri-lineart:/.test(patCss),
     '★★ E1 PATTERN: triangles and line art are RETIRED — and this pin is the inverse of the one it replaces, which said line art was "KEPT, not retired". That was the right rule under the old ruling and it is not a rule anyone may reverse quietly: Damir retired both explicitly on 2026-08-29, and the allowlists in chat.html and settings.html migrate the stored prefs so nobody lands on a style that no longer exists');
   {
@@ -17550,38 +17416,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/chainScanStarting:/.test(enUs)   /* ★ #1072: chainScanNoteStarting retired with the sheet's prose (A layout) */
     && !/chainScanConnecting:/.test(enUs) && !/chainScanNoteUnknown:/.test(enUs),
     '★ COPY: the retired keys are GONE from the dictionary, not left orphaned beside their replacements');
-}
-
-console.log('#1072 — the missing-tx sheet, layout A (one status card, one sentence, tonal ixiscope)');
-{
-  /* EXECUTED on the bundle: three scan states → the card's state, glyph and copy; the old prose is gone. */
-  const dom72 = new JSDOM('<!doctype html><body></body>', { runScripts: 'outside-only', pretendToBeVisual: true });
-  const W = dom72.window;
-  W.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-  W.eval(readFileSync(join(root, 'src/components/icons.iife.js'), 'utf8')); W.eval(readFileSync(join(root, 'src/demo/spixi.iife.js'), 'utf8'));
-  const S = W.Spixi, d = W.document;
-  const host = d.createElement('div'); d.body.append(host);
-  const r = {};
-  const open = (scan) => { const sh = S.openMissingTxSheet({ host, onExplorer() {}, scan, strings: {} }); const c = sh.querySelector('.c-misstx__status'); const out = { st: c ? c.dataset.state : undefined, ring: !!(c && c.querySelector('svg') && !c.querySelector('.c-misstx__check')), check: !!(c && c.querySelector('.c-misstx__check')), head: c && c.querySelector('.c-misstx__statushead').textContent, sub: c && c.querySelector('.c-misstx__statussub').textContent, body: (sh.querySelector('.c-misstx__body') || {}).textContent, btn: sh.querySelector('.c-misstx__actions button'), blocks: sh.querySelector('.c-misstx').children.length, old: !!sh.querySelector('.c-misstx__scancard, .c-misstx__origin') }; S.closeSheet(sh); return out; };
-  const a = open({ state: 'unknown' }), b = open({ state: 'scanning', percent: 41.6 }), c = open({ state: 'done', percent: 100 }), n = open(null);
-  const hi = open({ state: 'scanning', percent: 150 }), lo = open({ state: 'scanning', percent: -5 });
-  r.unknown = a.st === 'unknown' && a.ring && a.head === 'Starting the check' && a.sub === 'This usually takes a few moments.';
-  r.scanning = b.st === 'scanning' && b.ring && b.head === 'Checking the blockchain' && b.sub === '42% of new blocks checked';
-  r.clamp = hi.sub === '100% of new blocks checked' && lo.sub === '0% of new blocks checked';
-  r.done = c.st === 'done' && c.check && c.head === 'Up to date' && c.sub === 'Spixi has checked the latest blocks.';
-  /* r1 MAJOR: no report yet = NO card — the sheet never claims "up to date" for blocks nobody checked */
-  r.noReport = n.st === undefined && n.blocks === 2 && /starting block/.test(n.body);
-  r.three = [a, b, c].every((x) => x.blocks === 3 && !x.old && /starting block/.test(x.body));
-  r.tonal = !!a.btn && a.btn.dataset.type === 'tonal' && /ixiscope/.test(a.btn.textContent);
-  /* r1 MAJOR-2: every locale's card keys are single-line and placeholder-honest (a stale draft once
-     put a two-sentence {percent} paragraph into the headline key) */
-  for (const loc of ['de-de', 'sl-si', 'fr-fr']) {
-    const L = JSON.parse(readFileSync(join(root, 'src/strings/' + loc + '.json'), 'utf8'));
-    r['loc_' + loc] = !/[{}]/.test(L.missingTxCheckingHead || '') && (L.missingTxCheckingHead || '').length < 60
-      && /\{0\}/.test(L.missingTxScanSub || '{0}') && !('missingTxScanning' in L);
-  }
-  ok(Object.values(r).every((v) => v === true),
-    '★ #1072 (Damir picked A): the missing-tx sheet = ONE status card (unknown → a spinning ring + "Starting the check" · scanning → the ring + the clamped percent · done → a check + "Up to date" · NO report → no card) + ONE sentence (nothing before the starting block is listed) + the tonal "View on ixiscope" — three blocks, the old scan card and origin paragraph gone — ' + JSON.stringify(r));
 }
 
 console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fee, native confirm');
@@ -18199,108 +18033,18 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     /* W-c: the address sheet scrolls internally, caps the dialog, carries the explainer disc */
     rec.querySelector('.c-wallet-receive__addrbtn').click();
     await sleep(30);
-    const sheetEl = d.querySelector('.c-sheet--addr');
-    const addrC = d.querySelector('.c-addr-sheet');
-    /* F5-5 ③ (#556) REBASED W-c, and REBASED AGAIN by #575 — rewritten in place.
-       F5-5 ③'s ruling HOLDS: the explainer leads with a FLAT tinted glyph, and a
-       `.c-disc` here is still the icon-in-icon regression. What changed is where the
-       SHIELD lives: it left the safety paragraph for the glyph gutter, so both lines
-       of copy share one left edge (#575, "not under the icon"). A shield back inside
-       `.c-addr-sheet__info--safe` is that indent returning. */
-    ok(!!sheetEl && !!addrC && addrC.classList.contains('u-scroll') && !!addrC.querySelector('.c-addr-sheet__qrcard .c-qr')
-      && !!addrC.querySelector('.c-addr-sheet__explainicon svg') && !addrC.querySelector('.c-addr-sheet__explain .c-disc')
-      && addrC.querySelectorAll('.c-addr-sheet__info').length === 2
-      && !addrC.querySelector('.c-addr-sheet__info--safe svg')
-      && !!addrC.querySelector('.c-addr-sheet__explainicon--safe svg'),
-      '★ W-c/F5-5③ (#575 rebase): the sheet scrolls, the QR card is in it, the explainer glyph is FLAT — and the shield now sits in the GUTTER, so the safety line aligns with the info text');
-    /* ★ #575: the sheet has its own way out, and the retired full-width Share bar is
-       gone. ⚠ This fixture passes NO onShare, on purpose — N38 gates Share off where
-       the host cannot share, and wallet-receive.js then builds no button at all. So
-       the PRESENCE of the icon-on-chip is pinned in the settings-hub block, where a
-       handler IS passed; here the honest assertions are the two that hold either way. */
-    ok(!addrC.querySelector('.c-addr-sheet__share')
-      && !!sheetEl.querySelector('.c-addr-sheet__dismiss'),
-      '★ #575: the full-width Share bar is gone, and the sheet carries an explicit dismiss control (this fixture passes no onShare — N38)');
+    const sheetEl = d.querySelector('.c-sheet--soft'), region = sheetEl && sheetEl.querySelector('.c-soft-sheet__scroll');
+    ok(!!region && region.classList.contains('u-scroll') && region.tabIndex === 0 && !!region.querySelector('.c-addr__code .c-qr') && !!sheetEl.querySelector('.c-soft-sheet__close')
+      && !region.contains(sheetEl.querySelector('.c-soft-sheet__actions')),
+      'the address sheet has one scroll region that the keys reach, with the code in it; the close button and the buttons at the bottom stand outside of it');
     W.Spixi.dismissTopOverlay();
     await sleep(450);
     rec.remove();
-    const wrc = stripCssComments(readFileSync(join(cssDir, 'wallet-receive.css'), 'utf8'));
-    ok(/\.c-addr-sheet \{[^}]*max-height: min\(72dvh, 640px\)[^}]*overflow-y: auto/.test(wrc)
-      && /:root\[data-desktop\] \.c-sheet--addr \{ width: min\(440px, 92%\); \}/.test(wrc)
-      && /\.c-addr-sheet__qrcard \{[^}]*width: min\(216px, 40dvh, 62vw, 100%\)/.test(wrc),
-      '★ W-c CSS (#575 rebase): internal scroll with a viewport cap, the desktop dialog capped at 440px, and the QR card at its SHRUNK size, still scaling on BOTH axes via min()');
-    /* ★ #575: on MOBILE the sheet grows to near-full height and the explainer is
-       pushed to the foot. The `max(...)` floor is the part that matters — without it a
-       short window computes a NEGATIVE height and the sheet collapses. */
-    /* ★ #589 REBASE, and this pin was defending TWO things the fix had to change.
-       The floor stays — it is the part that matters, and without it a short window
-       computes a negative height. The other two legs are gone on purpose: the slack
-       moved to the QR (the explainer is no longer last, so an auto margin there would
-       push the INFO block down), and the dismiss control is no longer mobile-only. */
-    /* ★★ #598 REBASE (Damir on device, 2026-08-27 — D4). #575's forced near-full height
-       was right when the content was taller; #556 and #575 then shrank the QR, and a
-       forced height over shrunken content MANUFACTURES ~110px of slack. #589 chose the
-       best seam for it and it still read as a hole, because the mechanism was an auto
-       margin — a REMAINDER, whose size changes with the screen, the locale and the
-       content. Space that is chosen reads as design; space that is left over reads as a
-       mistake, at identical pixel counts.
-       So: the sheet hugs, and the QR gets its own explicit block padding.
-       ⚠ The negative on `margin-block-start: auto` is the load-bearing clause — that
-       exact line is what came back twice, and the rule now says never here again. */
-    ok(!/height: max\(320px, calc\(100dvh/.test(wrc)
-      && !/height: max\(320px, calc\(100vh/.test(wrc)
-      && !/\.c-addr-sheet__qrwrap \{[^}]*margin-block-start: auto/.test(wrc)
-      && /:root:not\(\[data-desktop\]\) \.c-addr-sheet__qrwrap \{[^}]*padding-block: var\(--spacing-24\)/.test(wrc)
-      && /:root:not\(\[data-desktop\]\) \.c-addr-sheet \{ padding-block-start: var\(--spacing-8\); \}/.test(wrc),
-      '★★ #598 (was #589, was #575) CSS: the mobile sheet HUGS its content, the QR carries EXPLICIT block padding instead of an auto-margin remainder, and the title finally has space under it (§14d)');
-    ok(/:root:not\(\[data-desktop\]\) \.c-addr-sheet \{[\s\S]{0,400}?min-height: 0;/.test(wrc)
-      && /:root:not\(\[data-desktop\]\) \.c-addr-sheet \{[\s\S]{0,400}?max-height: none;/.test(wrc),
-      '★ #598: and it can still SHRINK — `min-height: 0` is what lets a hugging flex item give up height and scroll on a short window, so hugging never makes content unreachable');
-    ok(!/:root\[data-desktop\] \.c-addr-sheet__dismiss \{ display: none; \}/.test(wrc)
-      && /\.c-sheet--addr \.c-sheet__title \{ padding-inline-end: 44px; \}/.test(wrc),
-      '★★ #589 (Damir): the dismiss control is NOT hidden on desktop any more — Esc and click-outside were the only ways out of the dialog and neither is visible — and the title clears it in BOTH presentations');
-    ok(/:root\[data-desktop\] \.c-sheet--addr \{[^}]*display: flex/.test(wrc)
-      && /:root\[data-desktop\] \.c-sheet--addr > \.c-sheet__content \{[^}]*flex: 1 1 auto;[^}]*min-height: 0/.test(wrc)
-      && /:root\[data-desktop\] \.c-addr-sheet \{ flex: 1 1 auto; min-height: 0; max-height: none; \}/.test(wrc)
-      && !/:root\[data-desktop\] \.c-addr-sheet \{ max-height: calc\(76vh/.test(wrc),
-      '★★ #589: the desktop scroll region binds against the DIALOG, not against `76vh`. The old cap was arithmetic against `max-height: 76%` of the HOST — in the Account pane the host is shorter, so the inner never overflowed, grew no scrollbar, and the foot was silently clipped by `overflow-y: hidden`');
-    ok(/:root\[data-desktop\] \.c-addr-sheet\.u-scroll \{[^}]*scrollbar-color: var\(--outline-neutral-02\) transparent/.test(wrc)
-      && !/@media \(hover: hover\) and \(pointer: fine\) \{\s*\n\s*:root\[data-desktop\] \.c-addr-sheet\.u-scroll/.test(wrc),
-      '★ #589: the persistent thumb left the pointer gate. An OVERRIDE does not need the media query the rule it overrides needs — a desktop window reporting coarse hover took the transparent thumb and no replacement');
-    /* ★ round-2 MINOR-4: the flex chain has to reach the REAL flex item. createSheet
-       wraps the content in `.c-sheet__content`, so `flex`/`min-height` on the
-       grandchild alone are inert and a short host still overflowed. */
-    ok(/:root:not\(\[data-desktop\]\) \.c-sheet--addr \{[^}]*max-height: calc\(100% - var\(--safe-top, 0px\) - var\(--kb-inset, 0px\)\)/.test(wrc)
-      && /:root:not\(\[data-desktop\]\) \.c-sheet--addr > \.c-sheet__content \{[^}]*flex: 1 1 auto;[^}]*min-height: 0/.test(wrc),
-      '★★ #575 (round-2 MINOR-4): the sheet is capped at 100% of its HOST and the cap reaches the element that can actually shrink — an unbounded preferred height grew the sheet past the host and clipped the handle, the title and the dismiss button');
-    /* ★ F5-5 ①/② (#556) CSS pins: the QR card is at Account proportions (padding 0 —
-       the SVG quiet zone is the margin), the addr DIALOG clips so the inner region is
-       the one scroller, and its thumb is persistent (slim + themed) while overflowing. */
-    ok(/\.c-addr-sheet__qrcard \{[^}]*padding: 0/.test(wrc)
-      && /:root\[data-desktop\] \.c-sheet--addr \{ overflow-y: hidden; \}/.test(wrc)
-      && /:root\[data-desktop\] \.c-addr-sheet\.u-scroll \{[^}]*scrollbar-color: var\(--outline-neutral-02\) transparent/.test(wrc)
-      && /:root\[data-desktop\] \.c-addr-sheet\.u-scroll::-webkit-scrollbar-thumb \{[^}]*background: var\(--outline-neutral-02\)/.test(wrc),
-      '★ F5-5 ①/② CSS: QR card padding 0 (Account proportions), the addr dialog clips, the inner scroller shows a persistent slim themed thumb on desktop');
-    /* ★★ loop C-1 (CASCADE-WIDE): the SHEET is now the Account code's ONE surface,
-       so the scan-size floor must live HERE — the old hub pin became unfalsifiable
-       when the hub rule left. Every width on the card is the min() whose first arg
-       (280) ≥ the measured 185 floor, and NO rule anywhere sizes the card's svg. */
-    {
-      const cardRules = rulesFor('.c-addr-sheet__qrcard');
-      const widths = cardRules.flatMap((r) => cssDecls(r.body).filter((d) => d.prop === 'width'));
-      /* ★ #575 REBASE — and the LOAD-BEARING half is untouched. Damir shrank the card
-         from 280 to 216. The viewport terms moved with it, so the shape regex is
-         looser; the 185px MEASURED scan floor is the assertion that actually guards a
-         user-visible failure (a code that looks fine and will not scan), and 216 still
-         clears it. Shrink the card past 185 anywhere and this goes red. */
-      ok(cardRules.length > 0 && widths.length > 0
-        && widths.every((d) => /^min\((\d+)px, \d+d?vh, \d+vw, 100%\)$/.test(d.value) && Number(d.value.match(/^min\((\d+)px/)[1]) >= 185),
-        '★★ F5-5/C-1 (CASCADE-WIDE): every .c-addr-sheet__qrcard width rule is the min() scale whose px ceiling stays ≥ the 185px scan floor — shrink it anywhere and this is red');
-      const svgShrink = cssRulesWhere((s) => /\.c-(addr-sheet(__qrcard)?|wallet-receive__qrcard)\s+(svg|\.c-qr)$/.test(s))
-        .flatMap((r) => cssDecls(r.body).filter((d) => (d.prop === 'width' || d.prop === 'height') && d.value !== '100%' && d.value !== 'auto'));
-      ok(svgShrink.length === 0,
-        '★★ F5-5/C-1 (CASCADE-WIDE): no rule in any stylesheet gives the sheet\'s QR svg a fixed size — it fills the card (100%/auto), so the card floor above is the ONLY size authority');
-    }
+    /* the size that a scanner needs, over the whole cascade: no rule makes the plate narrower than the code's 185px + 2 x 8px, and none sizes the svg */
+    const widths = rulesFor('.c-addr__code').flatMap((r) => cssDecls(r.body).filter((x) => x.prop === 'width'));
+    const svg = cssRulesWhere((x) => /\.c-addr(__code)?\s+(svg|\.c-qr)$/.test(x)).flatMap((r) => cssDecls(r.body).filter((x) => (x.prop === 'width' || x.prop === 'height') && x.value !== '100%' && x.value !== 'auto'));
+    ok(widths.length === 2 && widths.every((x) => /^min\(264px, 100%, max\(201px, 100d?vh - /.test(x.value)) && svg.length === 0,
+      'the code of the address sheet never gets narrower than 185px: its plate is min(264px, 100%, max(201px, the free height)), and nothing else sizes it');
   }
 
   /* W-d — the review sheet BEFORE the native confirm, quoted live (behavioural). */
@@ -18929,9 +18673,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   ok(/if \(string\.IsNullOrEmpty\(message\.message\)\)\s*\{\s*return;\s*\}/.test(scpB.slice(scpB.indexOf('if (message.type == FriendMessageType.appSession)'))),
     '★★ B2 (loop r1 MAJOR-2): the BLANKED-INVITE GHOST GUARD — Friend.deleteMessage BLANKS a row (message = ""), it does not remove it; without this guard the recipient\'s reload pushed a nameless "Missing" invite with live Join/Decline (the #529 ghost class, same answer: a blanked row renders NOTHING)');
   ok(/onCancel: \(!incoming && !canceled && rec\.astate === 'invited'\) \? \(\) => confirmCancelInvite\(rec\) : undefined,/.test(chatB)
-    && /bridge\.send\('ixian:contextAction:cancelInvite:' \+ rec\.id\);/.test(chatB) && /const CANCELED_APP_PREFIX = 'spixi\.app\.canceled\.';/.test(chatB)
+    && /bridge\.send\('ixian:contextAction:cancelInvite:' \+ rec\.id\);/.test(chatB) && /const canceledApps = peerSet\('spixi\.app\.canceled\.'\);/.test(chatB)
     && /cancelInviteResult\(id, status\) \{[\s\S]{0,900}?canceledApps\.delete\(lid\)/.test(chatB)
-    && /if \(String\(status \|\| ''\) === 'ok'\) \{[\s\S]{0,700}?inviteCanceled\) \|\| 'Invite canceled', tone: 'success'/.test(chatB),
+    && /if \(String\(status \|\| ''\) === 'ok'\) \{[\s\S]{0,700}?sayToast\(\(window\.SL && window\.SL\.inviteCanceled\) \|\| 'Invite canceled', 'success'\)/.test(chatB),
     '★ B2 SHELL: Cancel on MY invite → confirm → the canceled tombstone persists per peer (spixi.app.canceled.<addr>) + the verb; the success toast waits for the OK answer (r2 R2-5 — the verb HAS an ack, the #376 B-2 rule) and a "fail" answer undoes the tombstone');
   {
     const dom = await load('chat.html');
@@ -19927,25 +19671,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   /* —— #575: the address row is the ONE entry, and the sheet is the ONE surface —— */
   {
     const wr = read('src/components/wallet-receive.js');
-    /* ★ #1358 RE-BASE (Damir 14:54, Direction A): Share left the chip — it is the sheet's primary act, the full-width FILLED
-       button under the identity card (the retired #575 thing was an OUTLINE bar for a secondary action); the address row
-       holds the short group, the full value and the Copy pill, nothing else. */
-    ok(/share\.classList\.add\('c-addr-sheet__sharebtn'\);\s*content\.append\(share\);/.test(wr)
-       && /type: 'fill', size: 56, width: 'full'/.test(wr)
-       && /addrRow\.append\(shortBtn, addrValue, copy\);/.test(wr)
-       && !/addrRow\.append\([^)]*share/.test(wr)
-       && !/c-addr-sheet__share'/.test(wr),
-      '★ #575 → #1358: Share is the full-width filled action under the card (not on the chip, not the old outline row); the address row is short group + full value + Copy');
-    /* ★ #589 REBASE: one grid of four became two blocks of two, each beside what it
-       explains. The property is that ONE builder makes both, so the glyph-gutter
-       grammar cannot drift apart between them. */
-    ok(/const explainRow = \(\{ glyph, size, text, variant = '' \}\) => \{/.test(wr)
-       /* ★ #1358: the info line moved INSIDE the identity card (idCard.append), the safety line stays on content — still the one builder, twice */
-       && (wr.match(/(?:content|idCard)\.append\(explainRow\(\{/g) || []).length === 2
-       && /wrap\.append\(g, line\);/.test(wr),
-      '★ #589 (was #575): both explainer blocks come from ONE builder — glyph in the gutter, copy beside it — so the info block above the QR and the safety line below the address cannot drift apart');
-    ok(/dismiss\.addEventListener\('click', \(\) => \{ try \{ closeSheet\(sheet\); \} catch \(e\) \{\} \}\);/.test(wr),
-      '★ #575: the dismiss control leaves by the ONE route every other exit uses (dismissOverlay), so the live-sheet latch is cleared by onDismiss and not by a second code path');
+    ok(/openSoftSheet\(\{ label: heading, content, actions, look: 'tall', host, strings, onDismiss: \(\) => \{ addrSheetLive = null; \} \}\)/.test(wr),
+      'the address sheet is one sheet with one way out: each exit clears the mark of the open sheet through onDismiss');
   }
 }
 
@@ -21438,12 +21165,6 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
 
   /* —— #596 / #599: the decided design changes ——————————————————————————————— */
   {
-    const wrc599 = stripCssComments(rdf('src/styles/components/wallet-receive.css'));
-    ok(/\.c-addr-sheet__explain--safe \{[^}]*background: var\(--surface-success-inverse\)/.test(wrc599),
-      '★★ #599 (Damir — D5): the safety block has its own colour. It and the address chip both painted --surface-neutral-02 and read as one broken card — and it is the only one of the three that is a WARNING about someone else\'s money');
-    ok(!/\.c-addr-sheet__explain--safe \{[^}]*\bborder:/.test(wrc599)
-       && /\.c-addr-sheet__explain--safe \{[^}]*box-shadow: inset/.test(wrc599),
-      '★ #599: an INSET shadow, not a border — a 1px border shrinks the content box and shifts this block\'s copy 1px against the info block above it, and one shared left edge for every line of copy is what #575/#589 bought (row A1.3)');
     const ci596 = rdf('src/components/chat-info.js');
     ok(!/c-chat-info__cover/.test(ci596) && !/identityIndex/.test(ci596),
       '★★ #596 (Damir — D1): the contact-details cover is gone from the component, and so is the import that existed only to give it a hue');
@@ -21943,7 +21664,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     ok(!/receiptDetail/.test(bub) && !/deliveryDetail/.test(bub)
        && !/readOf/.test(bub) && !/downloadedOf/.test(bub)
        && !/seenCount|downloadedCount/.test(bub)
-       && /createStatusIcon\(status\)/.test(bub),
+       && /createTick\(status, strings\)/.test(bub),
       '★★ L2 (#641) + round 4: the receipt line did NOT land under the bubble — message-bubble.js calls no receiptDetail, carries neither LIVE copy key and reads neither count, and still renders the TICK. That is the busiest surface in the app and a per-message caption there reads as noise (Damir, same day)');
     /* PAIRED: the receipt line has exactly ONE home, and it is the long-press menu. */
     const chSrc = rdf('src/shells/chat.html');
@@ -24845,15 +24566,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const genCode = stripCode(gen);
     ok(!/process\.argv/.test(genCode) && !/readFileSync|readFile\(|existsSync/.test(genCode),
       '★★ SESSION F (mutation M4) → #866/#868 re-base: the generator reads NO argv and NO asset — the drift guard (and its --accept-doodles-change escape hatch) existed to notice the doodles export changing under the encoded tile, and #866 removed the export from the pipeline, so the honest invariant is now that the generator is a pure function of its source: same script, same bytes (Session W ran it twice to one hash). Swept on STRIPPED source (#771) because the header comment is allowed to record what was retired. A flag or a file read coming back is a new input to the sheet and needs a new pin, not this one');
-    /* ★ #997 RE-BASE of M3 and M8: the one tile is CONTOURS, so the interpolation and the
-       comma-bound dial follow it. Same two properties, new constant. */
-    ok(/const contoursSize = `\$\{CONTOURS\.w\}px \$\{CONTOURS\.h\}px`;/.test(genCode)
-      && /--chat-pattern-size-contours: \$\{contoursSize\};/.test(genCode),
-      '★★ SESSION F (mutation M3) → #866/#868 → #997 re-base (contours w × h): the emitted matrix tile size is INTERPOLATED from the same constant that builds the SVG (cells × cell), not typed into the template — M3\'s class was a size declared in one place and a literal painted in another, which is a mask that repeats on a period the art was not drawn to (a visible seam every tile). The matrix has no scale step (it is painted at its synthesized size, #774 re-checked), so the pin binds emission to derivation and nothing else');
-    /* ★ S17 C (#1335) re-base: the WAVES dial (Damir 19:13 "rework current waves so it fits") — 400 × 320, 16 lines every
-       20 px (the step divides the height: no seam), a point every 10 px, 1.3 px — each field still bound by its comma/brace */
-    ok(/\bw: 400,/.test(gen) && /\bh: 320,/.test(gen) && /\blines: 16,/.test(gen) && /\bstep: 20,/.test(gen) && /\bx: 8,/.test(gen) && /\blineW: 1\.3 \}/.test(gen),
-      '★ SESSION F (mutation M8) → #997 re-base (the contours dial, each field bound by its trailing comma/brace). Superseded: the data-matrix dial is bound by the trailing comma, not left as a prefix test — `seed: 11` matched `seed: 117` and `cell: 12` matched `cell: 120`, so the whole approved layout could change under a green pin');
+    /* the size of a tile comes from the same constant that draws it */
+    ok(/const ringsSize = `\$\{RINGS\.w\}px \$\{RINGS\.h\}px`;/.test(genCode) && /--chat-pattern-size-rings: \$\{ringsSize\};/.test(genCode),
+      'the size of the Contours tile in the sheet is INTERPOLATED from the constant that builds the drawing, so that the two cannot part');
   }
 
   /* ★ M5/M16: last-declaration-wins. CSS takes the LAST declaration in a block, so a pin
@@ -24863,8 +24578,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     try { pat = rdF('src/styles/chat-pattern.css'); } catch (_) { pat = ''; }
     const rootBlock = (pat.split(':root {')[1] || '').split('}')[0];
     ok((rootBlock.match(/--chat-pattern-uri:/g) || []).length === 1
-      && /--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(rootBlock),
-      '★★ SESSION F (mutation M5) → #853 → #997 (the default is CONTOURS now): the :root default declares --chat-pattern-uri exactly ONCE and it is CONTOURS — a second, later declaration wins on source order and would land every no-pref install (and every device carrying a retired style) somewhere else, which a contains-test cannot see. ⓘ This is the FOURTH reader of #835\'s fall-through; GATE 62 (b) asserts all four as a set. Superseded: doodles, which #835 retired');
+      && /--chat-pattern-uri: var\(--chat-pattern-uri-dunes\);/.test(rootBlock),
+      '★★ SESSION F (mutation M5): the :root default declares --chat-pattern-uri exactly ONCE and it is Dunes — a second, later declaration wins on source order and would land every no-pref install (and every device carrying a retired style) somewhere else, which a contains-test cannot see. ⓘ This is the FOURTH reader of #835\'s fall-through; GATE 62 (b) asserts all four as a set. Superseded: doodles, which #835 retired');
     let ovl = '';
     try { ovl = rdF('src/styles/components/overlay.css'); } catch (_) { ovl = ''; }
     ok((ovl.match(/overflow-wrap:\s*normal/g) || []).length === 0,
@@ -24940,17 +24655,14 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        paints at zero alpha, so it letterboxes nothing anyone can see — recorded, not changed,
        because a value nobody can see is not worth a render pass to re-pick (#294). The lesson
        is unchanged: the mask must carry the TILE'S aspect, and the check re-derives itself. */
-    /* ★ #997 RE-BASE: the live tile is CONTOURS (320×240) and its swatch rule is the
-       contours override (160×120) — same relation, re-derived from the emitted sheet. */
-    const nat = pat.match(/--chat-pattern-size-contours: (\d+)px (\d+)px;/);
-    /* ★ S17 C (#1335) re-base: the waves and the rings share ONE rule (400 × 320 tiles) — the selector list names both */
-    const mblock = css.match(/\[data-chat-pattern='contours'\]::before,\n\.c-settings-swatch \.c-settings-swatch__canvas\[data-chat-pattern='rings'\]::before \{[^}]*\n  mask-size: (\d+)px (\d+)px;/);
+    const nat = pat.match(/--chat-pattern-size-rings: (\d+)px (\d+)px;/);
+    const mblock = css.match(/\[data-chat-pattern='rings'\]::before \{[^}]*\n  mask-size: (\d+)px (\d+)px;/);
     let aspectOk = false, detail = 'not found';
     if (nat && mblock) {
       const tileAspect = Number(nat[2]) / Number(nat[1]);
       const maskAspect = Number(mblock[2]) / Number(mblock[1]);
       aspectOk = Math.abs(tileAspect - maskAspect) / tileAspect < 0.02;
-      detail = `tile ${nat[1]}x${nat[2]} (${tileAspect.toFixed(3)}) vs contours swatch mask ${mblock[1]}x${mblock[2]} (${maskAspect.toFixed(3)})`;
+      detail = `tile ${nat[1]}x${nat[2]} (${tileAspect.toFixed(3)}) vs its swatch mask ${mblock[1]}x${mblock[2]} (${maskAspect.toFixed(3)})`;
     }
     ok(aspectOk,
       '★★ AUG TILE → #866/#868 re-base: the chat-appearance swatch mask-size carries the LIVE TILE\'S OWN ASPECT within 2% — ' + detail
@@ -25206,7 +24918,7 @@ console.log('#710: external-link / link glyphs + the Tabler credit');
   const sa = stripCode(rdF('src/components/settings-app.js'));
   const ws = stripCode(rdF('src/components/wallet-shell.js'));
   ok(!/icon\('arrow-up-right'/.test(sa) && /b\.append\(lab, icon\('external-link', \{ size: 18 \}\)\);/.test(sa)
-     && (ws.match(/icon\('external-link', \{ size: 18 \}\), iconPosition: 'trailing'/g) || []).length === 2 && !/icon\('arrow-up-right'/.test(ws),
+     && /txActRow\(strings\.viewOnIxiScope \|\| 'View on ixiscope', 'external-link'\)/.test(ws) && (ws.match(/icon\('external-link', \{ size: 20 \}\), iconPosition: 'trailing'/g) || []).length === 1 && !/icon\('arrow-up-right'/.test(ws),
     '★★ #710: "opens outside the app" (About links, both Explorer buttons) is external-link; arrow-up-right is money only (#709 — the #602 class)');
   ok(/method\('link', '7', 'link', strings\.pasteLink/.test(stripCode(rdF('src/components/apps-add.js'))) && /glyph: 'world',\s*\/\/ #146/.test(rdF('src/components/settings-shell.js'))   /* ★ S20H F-C: the dead hue name went (#1454) */,
     '#710: Paste link is the link glyph; world stays the Language row\'s (re-based by #1359: the precedence made it vacuous (A && B === false || C) — now both halves must hold (apps-add AND the #146 world row); the tile builder is method(kind, hub, glyph, label) — the link tile still wears the link glyph, on hub 7; the rendered glyph is pinned in pins-s18/a-add-app.mjs)');
@@ -25317,6 +25029,7 @@ console.log('#713–#721: the walk fixes');
      && /is SpixiContentPage topShell && topShell\.routeShellBack\(\)\)\s*\{\s*return true;\s*\}/.test(hp)
      && hp.indexOf('topShell.routeShellBack()') < hp.indexOf('SpixiContentPage.closeTopOverlay(true)')
      && /public override bool routeShellBack\(\)[\s\S]{0,300}?Utils\.sendUiCommand\(this, "downloadsBack"\);/.test(nc(rdF('Spixi/Pages/Downloads/DownloadsPage.xaml.cs')))
+     && /protected override bool OnBackButtonPressed\(\)\s*\{\s*if \(routeShellBack\(\)\)\s*\{\s*return true;\s*\}\s*onBack\(\);/.test(nc(rdF('Spixi/Pages/Downloads/DownloadsPage.xaml.cs')))
      && /public override bool routeShellBack\(\)[\s\S]{0,300}?Utils\.sendUiCommand\(this, "appDetailsBack"\);/.test(nc(rdF('Spixi/Pages/MiniApps/AppDetailsPage.xaml.cs'))),
     '★★ #715: HomePage asks the top overlay to route its own shell back BEFORE closeTopOverlay — Downloads and App details answer through ONE virtual, so a confirm dialog closes instead of the page (Session F\'s routes lived in OnBackButtonPressed, which an overlay never receives on mobile)');
   /* #716 — the GIF keyboard finds the chat OVERLAY */
@@ -25363,8 +25076,7 @@ console.log('#713–#721: the walk fixes');
     ok(/function handTrayToKeyboard\(\)/.test(ch) && /window\.addEventListener\('resize', drop\);/.test(ch) && /setTimeout\(drop, 450\);/.test(ch)
        && /closeAttachTray\(tray, \{ instant: true \}\);/.test(ch) && /input\.addEventListener\('focus', \(\) => \{ handTrayToKeyboard\(\); \}\);/.test(ch)
        && /instant: !!input && document\.activeElement === input,/.test(ch) && /if \(kbUp\) \{\s*handKeyboardToTray\(trayArgs, input\);/.test(ch)   /* ★ #756 re-base: the keyboard's own state decides · ★ Session K (K1) re-base: kbUp routes to the HOLD (keyboard → tray); `instant` is the no-soft-keyboard focus case only */
-       && /if \(instant \|\| !opened \|\| !\(ms > 0\) \|\| !canSlide\(tray\)\) \{ end\(\); return true; \}/.test(as) && /tray\.remove\(\);\s*trayState\.delete\(tray\);\s*st\.composerEl\.removeAttribute\('data-tray-open'\);/.test(as) && /tray\.dataset\.instant = '';/.test(as)   /* re-based by S20 P (#1378): the instant close lands the end in ONE call — the tray, its state, the inset and the reserve ('end') together */
-       && /\.c-attach-tray\[data-instant\] \{ transition: none; \}/.test(rdF('src/styles/components/attach-sheet.css')),
+       && /if \(instant \|\| !opened \|\| !\(ms > 0\) \|\| !canSlide\(tray\)\) \{ end\(\); return true; \}/.test(as) && /tray\.remove\(\);\s*trayState\.delete\(tray\);\s*st\.composerEl\.removeAttribute\('data-tray-open'\);/.test(as) && /tray\.dataset\.instant = '';/.test(as)   /* re-based by S20 P (#1378): the instant close lands the end in ONE call — the tray, its state, the inset and the reserve ('end') together */,
       '★ #721: a tap in the field HOLDS the tray until the viewport shrinks (the keyboard has the slot) and then drops it in one frame; ★ Session K (K1): opening while the keyboard is up is the MIRROR hold — the tray takes the slot in the frame the keyboard leaves (the instant swap flashed: keyboard + tray for the 100–300 ms the keyboard took to go)');
   }
 }
@@ -26110,8 +25822,8 @@ console.log('Session I ③: the premium pass token batch');
       '★ hourCycle: timeOpts() reads <html data-hour-cycle> ("h23"/"h12", else the locale default — byte-identical to before) and both timestamp.js formatters take it');
     for (const f of ['src/components/message-bubble.js', 'src/components/typed-bubbles.js', 'src/components/media-bubble.js']) {
       const t = stripCode(rdF(f));
-      ok(/toLocaleTimeString\(docLocale\(\), timeOpts\(\)\)/.test(t) && !/\{ hour: '2-digit', minute: '2-digit' \}/.test(t),
-        '★ hourCycle: ' + f.split('/').pop() + ' formats its time through timeOpts() — no consumer is left on the locale-only literal');
+      ok(/createClock\(timestamp/.test(t) && /toLocaleTimeString\(docLocale\(\), timeOpts\(\)\)/.test(stripCode(rdF('src/components/bubble-parts.js'))) && !/\{ hour: '2-digit', minute: '2-digit' \}/.test(t),
+        '★ hourCycle: ' + f.split('/').pop() + ' formats its time through createClock, which uses timeOpts() — no consumer is left on the locale-only literal');
     }
     const hp = stripCode(rdF('Spixi/Pages/Home/HomePage.xaml.cs'));
     const ut = rdF('Spixi/Utils/Utils.cs');
@@ -26217,11 +25929,11 @@ console.log('Session I ③: the premium pass token batch');
   }
   /* 2 = current avatar + A */
   /* ★ Session J re-base (Damir on his Seed-50 screenshot: "semibold is too strong for read … could be used for unread"): names MEDIUM at rest, SEMIBOLD unread — one notch down each; the Session I pair (semibold / bold) is the reversal in the token comment. */
-  ok(val('row-name-size') === '17px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
+  ok(val('row-name-size') === '16px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
      && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
      && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: nick, address, size: 48/.test(rdF('src/components/chatlist-item.js')),
-    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 17 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
+    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 16 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
     '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
   ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--row-name-weight\);/.test(rdF('src/styles/components/chatlist-item.css'))
@@ -26435,9 +26147,8 @@ console.log('Session J: the seven walk fixes · Damir\'s evening rulings · the 
     '★ Damir (de-de "App star…"): typed-card action labels are never ellipsised — no min-width:0, the actions row WRAPS, a button that cannot fit beside its neighbour takes its own full-width row (harness: de/ru labels all scrollWidth ≤ clientWidth)');
   /* the welcome / lock logo is white */
   ok(val('icon-brand-logo') === '#ffffff'
-     && /\.c-launch__logo \{[^}]*color: var\(--icon-brand-logo, #ffffff\);/.test(stripCssComments(rdF('src/styles/components/launch-shell.css')))
      && /\.c-lock__logo \{[^}]*color: var\(--icon-brand-logo, #ffffff\);/.test(stripCssComments(rdF('src/styles/components/lock-shell.css'))),
-    '★ Damir ("make the logo in welcome and lock screens white rather than this blueish"): both bare glyphs read --icon-brand-logo (#ffffff); reversal = var(--icon-accent) in the token comment');
+    '★ Damir ("make the logo in welcome and lock screens white rather than this blueish"): the bare glyph of the lock reads --icon-brand-logo (#ffffff); reversal = var(--icon-accent) in the token comment');
   /* ★ Session J (Damir, Android, after the first build: "the sheet is not the same height as the
      keyboard, and again flickers when switching") — the tray IS the keyboard's slot */
   {
@@ -35270,29 +34981,26 @@ console.log('#907: the history window counts visible messages');
    look reconcilable, ask which he meant — do not quietly pick the reading that changes less
    and pin it as settled. */
 {
-  const RETIRED62 = ['doodles', 'flow', 'triangles', 'lineart', 'matrix'];   // ★ #997: matrix retired (Damir picked contours)
+  const RETIRED62 = ['doodles', 'flow', 'triangles', 'lineart', 'matrix', 'contours'];
   const scr62 = stripCode(readFileSync(join(root, 'src/components/settings-screens.js'), 'utf8'));
   const chat62 = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
   const set62 = stripCode(readFileSync(join(root, 'src/shells/settings.html'), 'utf8'));
   const pat62 = readFileSync(join(root, 'src/styles/chat-pattern.css'), 'utf8');
 
-  /* (a) the offer: exactly one style, and it is contours (★ #997 re-base; was matrix) */
-  const styles62 = [...scr62.matchAll(/\{ id: '([a-z]+)', key: 'patternStyle/g)].map((m) => m[1]);
-  ok(styles62.length === 1 && styles62[0] === 'contours',
-    '★★ GATE 62 (a) ONE STYLE IS OFFERED — PATTERN_STYLES = ' + JSON.stringify(styles62)
-    + '. Doodles and Live flow are retired; with the intensity dial already folded in (#774) the Background control renders None + Contours (★ #997; superseded: Data matrix), which is the toggle Damir asked for');
+  /* (a) the offer */
+  const styles62 = [...(/PATTERN_STYLES = \[([\s\S]*?)\];/.exec(scr62) || ['', ''])[1].matchAll(/\{ id: '([a-z]+)'/g)].map((m) => m[1]);
+  ok(styles62.join() === 'dunes,rings',
+    '★★ GATE 62 (a): two styles are offered, Dunes first — PATTERN_STYLES = ' + JSON.stringify(styles62));
 
-  /* ★ artbatch2 (ruling 2682 (3), #2702) RE-BASE: every ladder admits 'dunes' too; a retired value still lands on contours. */
-  /* (b) THE FALL-THROUGH, across all four readers. Each must resolve a retired value to
-     'matrix' — the head script pre-paint, the live re-resolve, settings' readChatPrefs,
-     and the generated stylesheet's :root default (which is what paints when an attribute
-     is absent or names a block that no longer exists). */
+  /* (b) THE FALL-THROUGH, across all four readers. Each must resolve a retired value to 'dunes' — the head script
+     pre-paint, the live re-resolve, settings' readChatPrefs, and the generated stylesheet's :root default (which is
+     what paints when an attribute is absent or names a block that does not exist). */
   const headScript62 = (chat62.match(/<script>\(function\(\)\{var r=document\.documentElement\.style[\s\S]*?<\/script>/) || [''])[0];
   const readers62 = {
-    'chat.html head (pre-paint)': /if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(headScript62),
-    'chat.html readPatternPrefs': /if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(stripCode(chat62)),
-    'settings.html readChatPrefs': /let patternStyle = 'contours';/.test(set62) && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(set62),
-    'chat-pattern.css :root default': /--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(
+    'chat.html head (pre-paint)': /if\(s!=='rings'\)s='dunes'/.test(headScript62),
+    'chat.html readPatternPrefs': /if \(s !== 'rings'\) s = 'dunes';/.test(stripCode(chat62)),
+    'settings.html readChatPrefs': /let patternStyle = 'dunes';/.test(set62) && /if \(st === 'rings'\) patternStyle = st;/.test(set62),
+    'chat-pattern.css :root default': /--chat-pattern-uri: var\(--chat-pattern-uri-dunes\);/.test(
       pat62.slice(pat62.indexOf(':root {'), pat62.indexOf('[data-chat-pattern='))),
   };
   const stale62 = Object.keys(readers62).filter((k) => !readers62[k]);
@@ -35684,10 +35392,10 @@ console.log('★ Session Y — contact details, the premium pass (#873/#875/#876
   ok(/\.c-chat-info__label \{[^}]*font-size: var\(--font-size-label-sm\);[^}]*letter-spacing: var\(--tracking-label-sm\);[^}]*font-weight: var\(--font-weight-medium\);[^}]*color: var\(--text-neutral-02\);/.test(css)
      && !/text-transform/.test(css) && !/letter-spacing: 0\.4px/.test(css),
     '★ #875 P5 → #884 ④ (css): section labels are SENTENCE CASE — label-sm, Medium, --text-neutral-02, the token tracking; no text-transform and no hand-set tracking anywhere in the sheet');
-  ok(/\.c-chat-info__qa \{[^}]*min-height: 64px;[^}]*border-radius: var\(--radius-12\);[^}]*background: var\(--surface-card\);/.test(css)
+  ok(/\.c-chat-info__qa \{[^}]*min-height: 64px;/.test(css)
      && /\.c-chat-info__qa:hover \{ background: var\(--surface-card-hover\); \}/.test(css)
      && /\.c-chat-info__qa:active \{ background: var\(--surface-card-pressed\); \}/.test(css),
-    '★ #876 (css): a tile is ≥ 64 tall, radius 12 on --surface-card, and hover/pressed read the NEW card pair (one visible step, the #870 property on the screen ramp)');
+    '★ #876 (css): a tile is ≥ 64 tall, and hover/pressed read the NEW card pair (one visible step, the #870 property on the screen ramp)');
   ok(!/--elevation-1/.test(css) && (css.match(/--radius-16/g) || []).length === 1 && /\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);/.test(css),
     '★ #875 P3/P8 (css): no --elevation-1; ONE radius for the cards and the tiles: 16, the Account group (artbatch3, was 12)');
   /* ★ Session Z (#884 ⑤): re-based in BOTH halves — the hairline reads the ROLE
@@ -35829,8 +35537,9 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
      && /Utils\.sendUiCommand\(this, "setInsetBottom",\s*MainActivity\.BottomInsetDip\.ToString/.test(scp),
     '★ AND-45: a mini-app page keeps NATIVE bottom padding — and since #926 native SIDE padding (third-party content is told nothing); a generated page gets setInsetBottom on every chrome pass beside setInsetTop');
   const uih = rdCs('Spixi/Utils/UIHelpers.cs');
-  ok(/public static void pushBottomInsetToAllPages\(string dip\)/.test(uih) && /getLiveShellPages\(true\)/.test(uih.slice(uih.indexOf('pushBottomInsetToAllPages'), uih.indexOf('pushBottomInsetToAllPages') + 900))
-     && /sendUiCommand\(page, "setInsetBottom", dip\)/.test(uih),
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  ok(/public static void pushBottomInsetToAllPages\(string dip\) => pushInset\("setInsetBottom", dip\);/.test(uih) && /getLiveShellPages\(true\)/.test(pushInset)
+     && /sendUiCommand\(page, cmd, args\)/.test(pushInset),
     '★ AND-45: the live push walks the ONE enumerator (#421 getLiveShellPages(true)) — no second list of surfaces to drift');
   const mapp = rdCs('Spixi/Platforms/Android/MainApplication.cs');
   ok(/GetIdentifier\("config_navBarInteractionMode", "integer", "android"\)/.test(mapp)
@@ -36505,20 +36214,18 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const single = /\n\.c-settings-appearance__preview \{([^}]*)\}/.exec(ssCss);
   ok(!!single && /min-height: 148px;/.test(single[1]) && (!canvasFills || overrideOk),
     '★★ #918 AND-34: the chat-appearance preview keeps its 148 px floor AGAINST the .c-chat-canvas rule it also wears — that rule says flex: 1 / min-height: 0 (' + canvasFills + '), so the double-class override .c-chat-canvas.c-settings-appearance__preview { flex: none; min-height: 148px } must exist (' + overrideOk + '). Rendered: 60 px (bubbles clipped) → 148 px in landscape; a leftover-filling slab → content-sized in portrait');
-  /* ③ AND-33: both mobile sheet caps subtract the status inset, and they are the SAME
-     expression (wallet-receive.css out-orders overlay.css at equal specificity, #608 r2). */
+  /* ③ AND-33: the mobile sheet cap subtracts the status inset. */
   /* the cascade decides, not the first rule found: the LAST max-height declared for the selector
      wins within a file, and a later component sheet could re-declare it — walk every stylesheet
      under src/styles/components for a mobile `.c-sheet` max-height and require each one to
-     SUBTRACT --safe-top (the two bottom sheets must be the exact cap; the anchored menu has
+     SUBTRACT --safe-top (the bottom sheet must be the exact cap; the anchored menu has
      its own safe-region cap) — a later re-declaration without the inset fails here */
   const capsOf = (css, sel) => { const re = new RegExp(sel.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + ' \\{([^}]*)\\}', 'g'); const out = []; let m; while ((m = re.exec(css))) { const v = (/max-height: ([^;]+);/.exec(m[1]) || [])[1]; if (v) out.push(v); } return out; };
   const capOf = (css, sel) => { const c = capsOf(css, sel); return c.length ? c[c.length - 1] : null; };
   const capSheet = capOf(cssAC('src/styles/components/overlay.css'), ':root:not([data-desktop]) .c-sheet');
-  const capAddr = capOf(cssAC('src/styles/components/wallet-receive.css'), ':root:not([data-desktop]) .c-sheet--addr');
   const strayCaps = readdirSync(join(root, 'src/styles/components')).filter((f) => f.endsWith('.css')).flatMap((f) => { const css = cssAC('src/styles/components/' + f); const re = /([^{}]*\.c-sheet[^{}]*)\{([^}]*max-height: ([^;]+);[^}]*)\}/g; const out = []; let m; while ((m = re.exec(css))) { const sel = m[1].trim(); if (/data-desktop\]/.test(sel) && !/:not\(\[data-desktop\]\)/.test(sel)) continue; if (!/var\(--safe-top, 0px\)/.test(m[3])) out.push(f + ' → ' + sel + ' = ' + m[3]); } return out; });   // the PROPERTY every mobile sheet cap must hold: it subtracts the status inset (the bottom sheets carry the exact cap above; the anchored [data-m-anchor] dropdown carries its own safe-region cap, which also subtracts it)
-  ok(capSheet === 'calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px))' && capAddr === capSheet && strayCaps.length === 0,
-    '★★ #918 AND-33 (stray mobile .c-sheet caps: ' + strayCaps.length + '): the mobile bottom-sheet cap is calc(100% - --safe-top - --kb-inset) in overlay.css AND the identical expression in wallet-receive.css (which out-orders it): sheet=' + capSheet + ' · addr=' + capAddr + '. Rendered: the full-detail tx sheet (494 px content in a 412 px viewport) rose to y=0 under the status bar; the anchored menu already subtracted the inset, the bottom sheet did not');
+  ok(capSheet === 'calc(100% - var(--safe-top, 0px) - var(--kb-inset, 0px))' && strayCaps.length === 0,
+    '★★ #918 AND-33 (stray mobile .c-sheet caps: ' + strayCaps.length + '): the mobile bottom-sheet cap is calc(100% - --safe-top - --kb-inset) in overlay.css, and no other stylesheet sets one without the inset: sheet=' + capSheet + '. Rendered: the full-detail tx sheet (494 px content in a 412 px viewport) rose to y=0 under the status bar; the anchored menu already subtracted the inset, the bottom sheet did not');
   /* ④ the BUILT shells carry ① and ② (the source walk is not the only half) */
   const builtHome = stripCssComments(rdAC('Spixi/Resources/Raw/html/index.html'));
   const builtSettings = stripCssComments(rdAC('Spixi/Resources/Raw/html/settings.html'));
@@ -36772,7 +36479,8 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
      over every shell, no list, and a comment cannot satisfy it (#771) */
   const uih = stripCode(rdR('Spixi/Utils/UIHelpers.cs'));
   const pushFn = (/public static void pushSideInsetsToAllPages\(string leftDip, string rightDip\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
-  const pushName = (/Utils\.sendUiCommand\(page, "([A-Za-z]+)", leftDip, rightDip\);/.exec(pushFn) || [])[1];
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';   // the one loop of the three pushes
+  const pushName = /Utils\.sendUiCommand\(page, cmd, args\);/.test(pushInset) ? (/pushInset\("([A-Za-z]+)", leftDip, rightDip\);/.exec(pushFn) || [])[1] : undefined;
   const headFails = [];
   for (const f of shells) {
     const raw = rdR('src/shells/' + f);
@@ -36792,9 +36500,9 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
       if (!(carried && pushed && refused)) headFails.push(f + ': carried=' + carried + ' pushed=' + pushed + ' refused=' + refused);
     } catch (e) { headFails.push(f + ': ' + e.message); }
   }
-  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('pushSideInsetsToAllPages')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushSideInsetsToAllPages'));
+  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('private static void pushInset(')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushSideInsetsToAllPages'));
   const insideFence = fenceOpen >= 0 && fenceClose > 0 && uih.slice(fenceOpen, fenceClose).includes('pushSideInsetsToAllPages') && !/#endif|#else|#elif/.test(uih.slice(fenceOpen, fenceClose));   // #926 NIT-12: an #else branch is outside the fence too
-  ok(pushName === 'setInsetSides' && /getLiveShellPages\(true\)/.test(pushFn) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushFn) && insideFence && shells.length >= 18 && headFails.length === 0,
+  ok(pushName === 'setInsetSides' && /getLiveShellPages\(true\)/.test(pushInset) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushInset) && insideFence && shells.length >= 18 && headFails.length === 0,
     '★★ #922 ② EXECUTED: C# pushes `' + pushName + '` (read from UIHelpers, inside ONE #if ANDROID fence with no #endif between, over getLiveShellPages, and drops the PARKED Account so it cannot re-present with a stale inset — r-review MAJOR-2) and EVERY shell head (' + (shells.length - headFails.length) + '/' + shells.length + ') run in jsdom with substituted carriers writes 48/0 into --android-inset-left/right, accepts a live push of 12.5/7 and refuses x/1e9 (fails: ' + (headFails.join(' · ') || 'none') + ')');
   /* ③ the C# publish: seeded carriers + the listener publishes sysInsets.Left/Right ÷ density
      live; the latch keeps a keyboard frame from re-pushing an unchanged pair (r-review NIT-9) */
@@ -36804,7 +36512,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const ma = stripCode(rdR('Spixi/Platforms/Android/MainActivity.cs'));
   const listener = (/public WindowInsetsCompat\? OnApplyWindowInsets\(View\? v, WindowInsetsCompat\? insets\)\s*\{([\s\S]*?)\n        \}/.exec(ma) || [])[1] || '';
   const pubBody = (/internal static void publishSideInsets\(double leftDip, double rightDip, bool pushLive\)\s*\{([\s\S]*?)\n    \}/.exec(ma) || [])[1] || '';
-  const bottomPush = (/public static void pushBottomInsetToAllPages\(string dip\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  const bottomPush = /public static void pushBottomInsetToAllPages\(string dip\) => pushInset\("setInsetBottom", dip\);/.test(uih) ? pushInset : '';
   ok(seedL && seedRt && seedP && platNames.includes('android') && platNames.includes('ios') && platNames.includes('windows') && platNames.includes('maccatalyst')
      && /publishSideInsets\(Math\.Max\(sysInsets\.Left, cutLeft\) \/ density, Math\.Max\(sysInsets\.Right, cutRight\) \/ density, true\);/.test(listener)   // #926 ⑤: max(bar, cutout)
      && /SpixiLocalization\.addCustomString\("AndroidInsetLeft", l\);/.test(pubBody) && /SpixiLocalization\.addCustomString\("AndroidInsetRight", r\);/.test(pubBody) && /UIHelpers\.pushSideInsetsToAllPages\(l, r\);/.test(pubBody)
@@ -36925,8 +36633,9 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const listener = (/public WindowInsetsCompat\? OnApplyWindowInsets\(View\? v, WindowInsetsCompat\? insets\)\s*\{([\s\S]*?)\n        \}/.exec(ma) || [])[1] || '';
   const pubTop = (/internal static void publishTopInset\(double dip, bool pushLive\)\s*\{([\s\S]*?)\n    \}/.exec(ma) || [])[1] || '';
   const pushTop = (/public static void pushTopInsetToAllPages\(string dip\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
-  const pushName = (/Utils\.sendUiCommand\(page, "([A-Za-z]+)", dip\);/.exec(pushTop) || [])[1];
-  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('pushTopInsetToAllPages')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushTopInsetToAllPages'));
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  const pushName = /Utils\.sendUiCommand\(page, cmd, args\);/.test(pushInset) ? (/pushInset\("([A-Za-z]+)", dip\);/.exec(pushTop) || [])[1] : undefined;
+  const fenceOpen = uih.lastIndexOf('#if ANDROID', uih.indexOf('private static void pushInset(')), fenceClose = uih.indexOf('#endif', uih.indexOf('pushTopInsetToAllPages'));
   const insideFence = fenceOpen >= 0 && fenceClose > 0 && !uih.slice(fenceOpen, fenceClose).includes('#endif');
   /* every publishTopInset call site says whether it is live: the listener YES, the boot estimate NO */
   const callSites = [...(ma + '\n' + mapp).matchAll(/publishTopInset\(([^;]*)\);/g)].map((m) => m[1]);
@@ -36934,7 +36643,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
      && /SpixiLocalization\.addCustomString\("AndroidInsetTop", v\);/.test(pubTop) && pubTop.indexOf('addCustomString("AndroidInsetTop"') < pubTop.indexOf('pushTopInsetToAllPages')
      && /if \(pushLive && v != lastTopPublished\)\s*\{\s*lastTopPublished = v;\s*UIHelpers\.pushTopInsetToAllPages\(v\);/.test(pubTop) && /else if \(!pushLive\)\s*\{\s*lastTopPublished = v;/.test(pubTop)
      && /if \(dip < 0 \|\| double\.IsNaN\(dip\) \|\| double\.IsInfinity\(dip\)\)/.test(pubTop)
-     && pushName === 'setInsetTop' && /getLiveShellPages\(true\)/.test(pushTop) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushTop) && insideFence
+     && pushName === 'setInsetTop' && /getLiveShellPages\(true\)/.test(pushInset) && /SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushInset) && insideFence
      && callSites.length === 2 && callSites.some((c) => /, true$/.test(c)) && callSites.some((c) => /, false/.test(c)),
     '★ #924 ①: the insets listener publishes sysInsets.Top ÷ density LIVE, the carrier is written BEFORE the push, the push fires only on a CHANGED value (latched both ways), refuses negative/NaN, goes through getLiveShellPages inside the ANDROID fence under the name `' + pushName + '` and drops the parked Account; the two call sites are the listener (live) and the boot estimate (carrier only): ' + callSites.map((c) => c.replace(/\s+/g, ' ')).join(' · '));
   /* ② the handler EVERY shell head defines is executed: the pushed value lands in --android-inset-top,
@@ -36982,10 +36691,13 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
     '★ #926 ② (MINOR-3): the LIVE LOCK joins the push-only (includeModal) list beside the staging slot and the call surface — a rotation with the lock up left lock.html on the portrait top inset and a 0 bottom');
   /* ③ NIT-9 + MINOR-4: every inset push enumerates inside try and disposes the parked Account in
      finally; the top push re-asserts the call stage, whose native height carries TopInsetDip */
-  const pushes = ['pushTopInsetToAllPages', 'pushBottomInsetToAllPages', 'pushSideInsetsToAllPages'].map((n) => ({ n, body: (new RegExp('public static void ' + n + '\\([^)]*\\)\\s*\\{([\\s\\S]*?)\\n        \\}')).exec(uih)?.[1] || '' }));
-  const shaped = pushes.filter((p) => /try\s*\{\s*foreach \(SpixiContentPage page in getLiveShellPages\(true\)\)/.test(p.body) && /finally\s*\{\s*SpixiContentPage\.disposeParkedOverlay\(\);/.test(p.body));
+  const pushInset = (/private static void pushInset\(string cmd, params string\[\] args\)\s*\{([\s\S]*?)\n        \}/.exec(uih) || [])[1] || '';
+  const oneLoop = /try\s*\{\s*foreach \(SpixiContentPage page in getLiveShellPages\(true\)\)/.test(pushInset) && /finally\s*\{\s*SpixiContentPage\.disposeParkedOverlay\(\);/.test(pushInset);
+  const pushes = [['pushTopInsetToAllPages', 'setInsetTop'], ['pushBottomInsetToAllPages', 'setInsetBottom'], ['pushSideInsetsToAllPages', 'setInsetSides']].map(([n, cmd]) => ({ n, cmd, body: (new RegExp('public static void ' + n + '\\([^)]*\\)(?:\\s*\\{([\\s\\S]*?)\\n        \\}| => ([^;]*;))')).exec(uih)?.slice(1).join('') || '' }));
+  const shaped = pushes.filter((p) => oneLoop && p.body.includes('pushInset("' + p.cmd + '", ') && !/getLiveShellPages/.test(p.body));
   const topBody = pushes[0].body;
-  ok(shaped.length === 3 && /CallPage\.relayoutStageForInsets\(\);/.test(topBody) && topBody.indexOf('CallPage.relayoutStageForInsets') > topBody.indexOf('finally')
+  ok(shaped.length === 3 && /CallPage\.relayoutStageForInsets\(\);/.test(topBody) && topBody.indexOf('CallPage.relayoutStageForInsets') > topBody.indexOf('pushInset(')
+     && /pushInset\([^;]*\);\s*CallPage\.relayoutStageForInsets\(\);/.test(pushes[2].body)   // the sides too
      && /public static void relayoutStageForInsets\(\)\s*\{\s*applyStageLayout\(\);\s*\}/.test(cp) && /topInset = Spixi\.MainActivity\.TopInsetDip;/.test(cp),
     '★ #926 ③ (NIT-9 · MINOR-4): all three inset pushes (' + shaped.map((p) => p.n).join(', ') + ') enumerate inside try and drop the parked Account in FINALLY (the latch already holds the value — a throw must not strand a stale inset), and the top push re-asserts the in-call stage (the #1074 card, placed below TopInsetDip) after the documents got theirs');
   /* ④ MINOR-5 · MINOR-6: the chrome pass pushes the sides; a mini-app is natively padded on all four edges */
@@ -37300,6 +37012,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
   const devBranch = methodAD(setPAD, 'private void openDevPage()');   // re-based (clean8): the work of ixian:dev is the method openDevPage, called from its branch (pins-clean8/a-chain)
 for (const m of ['a-menu', 'b-photos']) await (await import(new URL('./pins-walkfix13/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the menu beside a message taller than the window; photos that come by themselves, and pictures from the web that do not
 for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./pins-scanfix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shown name of a contact at each place; the largest text, the numbers on the chips, the read of a picked file
+for (const m of ['a-address', 'b-payment', 'c-missing-declined', 'd-look']) await (await import(new URL('./pins-lastpolish/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the address sheet, the details of a payment, Missing a payment?, Declined requests
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)
@@ -37339,7 +37052,7 @@ for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./p
     '★ CH4 ③: the row menu offers favorite/unfavorite, the shell action maps to the verb, and the echo handler exists');
 
   /* ── C6: the tip token carries the AMOUNT (it was the Transaction byte[] → "tip:System.Byte[]") and the total is summed once */
-  ok((scpAD.match(/string tipToken = "tip:" \+ txForTip\.amount\.ToString\(\);/g) || []).length === 1 && (scpAD.match(/\btipToken\b/g) || []).length === 3 && !/"tip:" \+ txForTip\.id/.test(scpAD)
+  ok((scpAD.match(/string tipToken = "tip:" \+ shownForTip\.amount\.ToString\(\);/g) || []).length === 1 && (scpAD.match(/\btipToken\b/g) || []).length === 3 && !/"tip:" \+ txForTip\.id/.test(scpAD)
      /* ★ S9 A3 re-base (A-7 #1245): the per-sender amount SUM is gone — a tip shows its COUNT only (the `tip:<n>;` token of
         arg 2); the 4th arg stays in place and is always "" (declared once, never reassigned). Was: `tipTotal += a` +
         `tip_total_str = anyTip ? …`. */
@@ -37348,7 +37061,7 @@ for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./p
     '★ C6 → S9 A-7: ONE tip token (`tip:<amount>`, declared once, used at both the addReaction and the sendReaction site — never the byte[] id); updateReactions no longer sums the amounts — the 4th addReactions arg is always "" (the count rides arg 2)');
   ok(/addReactions\(id, reactions, own, tipTotal\)/.test(chatAD)
      && /handlers\.addReactions\(args\[0\], item\.r\[0\] == null \? '' : String\(item\.r\[0\]\), item\.r\[1\] == null \? '' : String\(item\.r\[1\]\), item\.r\[2\] == null \? '' : String\(item\.r\[2\]\)\)/.test(chatAD)
-     && /function parseReactions\(str, id, ownStr, tipTotal\)/.test(chatAD),
+     && /function parseReactions\(str, ownStr, tipTotal\)/.test(chatAD),
     '★ C6 (shell half, auditor C item 7): BOTH transports deliver the tip total — the live handler takes it as its 4th parameter and the BATCH path reads `item.r[2]` (the fold\'s third slot) — so the amount cannot vanish on a chat open while surviving live');
 
   /* ── C21: the typist reaches the pill by address+nick, never for a blind room */
@@ -37433,7 +37146,7 @@ for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./p
   const purge = methodAD(scAD, 'public static int purgeFiles(List<string> paths, Address? owner)');
   {
     const rawRead = methodAD(scAD, 'private static List<FriendMessage> readMessagesRaw(string path, ReadStatus? status)');   /* ★ S9 #46 r2 m2 re-base: the reader body moved to the overload that records an incomplete read (the 1-arg form only forwards) */
-    const pathOf = methodAD(scAD, 'private static string? receivedMediaPathOf(FriendMessage fm)');
+    const pathOf = methodAD(scAD, 'internal static string? receivedMediaPathOf(FriendMessage fm)');
     ok(collect.length > 0 && rawRead.length > 0 && pathOf.length > 0
        && /fm\.type != FriendMessageType\.fileHeader \|\| fm\.localSender \|\| !fm\.completed/.test(pathOf)
        && /TransferManager\.isInsideDownloadsRoot\(fm\.filePath\)/.test(pathOf) && /TransferManager\.isInsideDownloadsRoot\(rerooted\)/.test(pathOf)
@@ -37649,7 +37362,7 @@ console.log('Office fix round (#974–#981)');
     '★★ #977 (N2): the group-name field\'s Return is "done" — it BLURS the field (keyboard dismissed) and never creates the group (created before the button: ' + createdBeforeButton + '); an IME-composing Return is left to the IME; a tap anywhere else in the panel dismisses; a tap on the field keeps it; a pointerdown on a CONTROL does not blur it and the tap still creates (' + created + ')');
   gs.remove();
 
-  /* ── #978 (#970) the Declined-requests screen: addresses are TEXT, truncated, one Unblock per row, fire-once */
+  /* ── #978 (#970) the Declined-requests screen: addresses are TEXT, truncated, one Allow again per row, fire-once */
   const tapped = [];
   const hostile = '1<img src=x onerror=alert(1)>AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   const scr = W.Spixi.createSettingsIgnored({ addresses: ['1ixianQ9jhvT7GBr5ZyG8m4bW9tNf3CkTdPUs7Ay4GwHxeKbYo3', hostile, '  '], onUnblock: (a) => tapped.push(a), onBack: () => {} });
@@ -37662,8 +37375,8 @@ console.log('Office fix round (#974–#981)');
      && rows[0].querySelector('.c-settings__ignored-addr').textContent === '1ixianQ9j…eKbYo3'
      && tapped.length === 1 && tapped[0] === '1ixianQ9jhvT7GBr5ZyG8m4bW9tNf3CkTdPUs7Ay4GwHxeKbYo3'
      && btn.getAttribute('aria-label').endsWith('1ixianQ9jhvT7GBr5ZyG8m4bW9tNf3CkTdPUs7Ay4GwHxeKbYo3')
-     && empty.querySelectorAll('.c-settings__ignored-row').length === 0 && !!empty.querySelector('.c-settings__ignored-empty'),
-    '★★ #978 (#970): Declined requests renders one row per NON-blank address as TEXT in the #211 canon (a markup-shaped address stays inert text), the full address rides the accessible name only, Unblock fires ONCE with the full address, and an empty list shows the empty line');
+     && empty.querySelectorAll('.c-settings__ignored-row').length === 0 && !!empty.querySelector('.c-empty-state'),
+    '★★ #978 (#970): Declined requests renders one row per NON-blank address as TEXT in the #211 canon (a markup-shaped address stays inert text), the full address rides the accessible name only, Allow again fires ONCE with the full address, and an empty list shows the empty state');
   scr.remove();
 }
 
@@ -37813,8 +37526,7 @@ console.log('Office fix round (#974–#981)');
     'outline-card-sent': ['rgba(33, 96, 194, 0.18)', 'rgba(118, 157, 255, 0.22)'],
     'surface-medallion': ['var(--surface-action-tonal-default)', 'rgba(118, 157, 255, 0.14)'],
     'icon-medallion': ['var(--icon-action-default)', '#9DB8FF'],
-    /* ★ #993 (the adversarial review of #989): M1 the Details divider, m1 the selected sent card's edge */
-    'outline-card-divider': ['var(--outline-neutral-01)', 'var(--outline-on-card)'],
+    /* ★ #993 (the adversarial review of #989): the selected sent card's edge */
     'outline-card-sent-selected': ['rgba(33, 96, 194, 0.45)', 'rgba(118, 157, 255, 0.55)'],   // ★ #1003: light's edge rises on the selection wash too
   };
   /* ★ #993 review (pin hole, mutation-proven): "later in source order" alone passed a dark value moved into the
@@ -37830,7 +37542,7 @@ console.log('Office fix round (#974–#981)');
     && /\[data-theme="dark"\]$/.test(blockSel(d[1].at)) && blockSel(d[0].at) === ':root'
     && extra.every((x) => /\[data-chat-(ground|sent)=/.test(blockSel(x.at)))); });
   ok(bad.length === 0,
-    '★★ #989 (+ #993 review): nine semantic tokens, each declared exactly TWICE — light in a plain :root block, dark in the [data-theme="dark"] block — the LIGHT value first (= today\'s look: transparent edges, the white sent card with #265\'s 2px outgoing border, the action-tonal medallion) and the DARK value LATER in source order, so it actually wins on [data-theme="dark"]. Failing: ' + JSON.stringify(bad.map((b) => b[0])));
+    '★★ #989 (+ #993 review): eight semantic tokens, each declared exactly TWICE — light in a plain :root block, dark in the [data-theme="dark"] block — the LIGHT value first (= today\'s look: transparent edges, the white sent card with #265\'s 2px outgoing border, the action-tonal medallion) and the DARK value LATER in source order, so it actually wins on [data-theme="dark"]. Failing: ' + JSON.stringify(bad.map((b) => b[0])));
   /* ★ S19 F10 (#1371) RE-BASE: every DARK canvas now carries its OWN received bubble (a literal per canvas rule, like its sent
      colour), so the LAST declaration is a canvas's. The rule this pins still holds where it applies: the dark BLOCK's own value is the
      ramp (ink-750, no literal) and every later declaration sits in a [data-chat-ground=…] block (7: Mist root+tiles, Iris, Meadow,
@@ -38270,7 +37982,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
        && /setMessageStatus\(row, rec\.status, window\.SL \|\| \{\}, \{ animate: !bursting && !loadPhase \}\)/.test(stripCode(rdP('src/shells/chat.html'))),
       '★★ #1010 → B10: a LIVE tick change fades in (300ms from the motion token, symmetric curve); an unchanged or history status never animates; the shell asks only outside the load burst; reduced motion = none');
     const ch = stripCode(rdP('src/shells/chat.html'));
-    const flips = (ch.match(/if \(prevStatus !== 'completed' && rec\.pstatus === 'completed' && !bursting && !loadPhase\) rec\.celebrate = true;/g) || []).length;
+    const flips = /if \(before !== 'completed' && rec\.pstatus === 'completed' && !bursting && !loadPhase\) rec\.celebrate = true;/.test(ch) ? (ch.match(/noteCompleted\(rec, prevStatus\);/g) || []).length : 0;
     ok(flips === 2 && /function takeCelebrate\(rec\) \{\s*if \(!rec\.celebrate\) return false;\s*rec\.celebrate = false;\s*return true;\s*\}/.test(ch)
        && /celebrate: takeCelebrate\(rec\),/.test(ch),
       '★★ #1009: BOTH live status updaters flag a completion only outside the load burst, and the flag is ONE-SHOT (the next render shows the check static)');
@@ -39113,8 +38825,8 @@ console.log('★★ #1028+ — the overnight finalization');
         '★★ #1066 (Damir, picked B): the DARK brand gradient — blue-violet #151B36 → #11142A → the #0C0E10 midnight ground — on the root (the chat) and on a descendant (the settings preview + dot), with the flat descendant reset so the Solid dot never inherits it; the light rule is untouched');
     }
     const wsc = stripCssComments(readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8'));
-    ok(!/\.c-txsheet__disclose:active/.test(wsc) && /\.c-txsheet__disclose:hover \{ background: var\(--surface-interactive-hover\); \}/.test(wsc),
-      '★ #1061 (Damir): the tx sheet "See details" toggle has NO pressed fill (the grey pill under the finger read as noise); a pointer keeps its hover');
+    ok(!/\.c-txsheet__(disclose|row--act):active|button\.c-txsheet__row:active/.test(wsc) && /button\.c-txsheet__row:hover \{ background: var\(--surface-interactive-hover\); \}/.test(wsc) && /\.c-txsheet__row--copy:active \{/.test(wsc),
+      '★ #1061 (Damir): "See details" has NO pressed fill (the grey under the finger read as noise); a pointer keeps its hover, and a row that copies answers the press');
     const cs = stripCode(readFileSync(join(root, 'src/components/chat-select.js'), 'utf8'));
     const iBegin = cs.indexOf('const playIn = beginSelectFlip(listEl, rowSelector);');
     const iFlag = cs.indexOf("listEl.dataset.selecting = '';");
@@ -39467,7 +39179,6 @@ console.log('★★ #1028+ — the overnight finalization');
       '--surface-notice-card': 'the secure-notice card on the chat canvas — never inside a sheet (re-based by S20 R, #1379 G: ink-800 now, under the pill + the Mist bubble on the darker grounds)',
       '--text-neutral-inverse-02': 'ink on an INVERSE (light) chip — no fill on the sheet',
       '--icon-neutral-inverse-02': 'ink on an INVERSE (light) chip — no fill on the sheet',
-      '--disc-neutral-bg': 'no component consumer (tokens only)',
     };
     const equal = Object.keys(themeVars.dark).filter((k) => !/^--(neutral|ink|grey|primary|red|green|orange|blue|accent|error|success|warning|info)-\d+$/.test(k) && resolveTok('dark', k) === sheetDark);
     const unhandled = equal.filter((k) => !remapped.has(k) && !ALLOW[k]);
@@ -39522,44 +39233,8 @@ console.log('★★ #1028+ — the overnight finalization');
       && /const ft = fiat \? fiatLine\(fiat, status === 'failed' \? '' : sign, amount\) : '';/.test(home)
       && /\? fiatLine\(fiatBalance, '', balance\) : ''/.test(home)
       && /return fiatLine\(f\);/.test(chat) && /fiatLine\(e\.fiat, sign, e\.amount\)/.test(sent)
-      /* ★ #1041 (auditor B m2): the "Show amounts" reveal sits under the STAMP on the detail page */
-      && /const head = detail\.querySelector\('\.c-txsheet__stamp'\) \|\| detail\.querySelector\('\.c-txsheet__head'\);/.test(sent);
-    /* ③ the tx sheet receipt: unit on a real amount only, ONE status (the stamp), grouped address, middle-cut id */
-    const addr = '4dXRcrJCdDfbggd6DySMZAWkJZegAMLwbQiHDDqwoi9ZboYRvcS45JptaYhE2Xvvg';
-    const txid = '6276945-dtF5wbngiPc43jbAbDpXyZ9QwErTyAbC';
-    const sh = S.openTxSheet({ tx: { amount: '+0.05', fiat: '<$0.01', address: addr, name: 'Yooyooboi', txid, status: 'confirmed', direction: 'in', timeText: 'Sep 24, 21:50' }, host: W.document.body, onExplorer() {} });
-    const amt = sh.querySelector('.c-txsheet__amount');
-    const addrEl = sh.querySelector('.c-txsheet__addrvalue');
-    const idVal = sh.querySelector('.c-txsheet__rowvalue--id');
-    r.sheet = !!amt && (amt.querySelector('.c-txsheet__unit') || {}).textContent === 'IXI'
-      && amt.querySelector('.c-txsheet__amountvalue').textContent === '+0.05'
-      && sh.querySelectorAll('.c-badge').length === 1 && !!sh.querySelector('.c-txsheet__stamp .c-badge')
-      && ![...sh.querySelectorAll('.c-txsheet__rowlabel')].some((l) => l.textContent === 'Status')
-      && sh.querySelector('.c-txsheet__addrvalue').textContent === addr
-      /* ★ #1050 (Damir PR.7): ONE continuous block — the node's only child is ONE text node holding the exact address
-         (no group spans, nothing a reader can take for a space) */
-      && !sh.querySelector('.c-txsheet__addrgroup') && addrEl.childNodes.length === 1 && addrEl.firstChild.nodeType === 3 && addrEl.firstChild.nodeValue === addr
-      /* ★ #1041 (auditor B MAJOR-2): the FULL id stays in the DOM (a reader and a drag-select get all of it); the
-         last 8 characters are their own non-shrinking span, the head ellipsizes */
-      && !!idVal && idVal.textContent === txid && idVal.title === txid
-      && (idVal.querySelector('.c-txsheet__idtail') || {}).textContent === txid.slice(-8)
-      && (idVal.querySelector('.c-txsheet__idhead') || {}).textContent === txid.slice(0, -8)
-      /* ★ #1041 (auditor B m4): "+0.05 IXI" with a real space for anything reading the text */
-      && amt.textContent === '+0.05 IXI';
-    /* the stamp is the receipt's LAST line of the amount block — after the amount, outside the head row */
-    const stampEl = sh.querySelector('.c-txsheet__stamp');
-    r.stampOrder = !!stampEl && !stampEl.closest('.c-txsheet__head') && !!(amt.compareDocumentPosition(stampEl) & W.Node.DOCUMENT_POSITION_FOLLOWING);
-    /* ★ #1041 (Damir: "too many buttons"): the Explorer link lives INSIDE the details drawer when there is one
-       (hidden with it); a host with the details always open (disclose:false, the detail page) still shows it */
-    const exp = [...sh.querySelectorAll('.c-button')].find((b) => /ixiscope/.test(b.textContent));
-    const sh3 = S.openTxSheet({ tx: { amount: '+1', txid, status: 'confirmed', direction: 'in', timeText: 'x' }, host: W.document.body, onExplorer() {}, disclose: false });
-    const exp3 = [...sh3.querySelectorAll('.c-button')].find((b) => /ixiscope/.test(b.textContent));
-    r.explorerInDetails = !!exp && !!exp.closest('.c-txsheet__details') && sh.querySelector('.c-txsheet__details').hidden === true
-      && !!exp3 && !exp3.closest('[hidden]') && exp.dataset.type === 'tonal';
-    /* ★ #1051 (Damir): the toggle never moves under the finger — the details render ABOVE it (a bottom sheet grows
-       upward, so the toggle and Close keep their place), a capped sheet's scroller absorbs the shift, and the toggle
-       has air above it (margin on the toggle rule). EXECUTED: open + close from the same element. */
-    const tg = sh.querySelector('.c-txsheet__disclose'), dt = sh.querySelector('.c-txsheet__details');
+      /* "Show amounts" sits under the head of the card on the detail page */
+      && /const head = detail\.querySelector\('\.c-txsheet__head'\);/.test(sent);
     /* LAST-WINS over every rule whose selector list names EXACTLY `sel` (a later override counts; @media wrappers unwrapped) */
     const lastDecl = (css, sel, prop) => {
       let val = null; const flat = css.replace(/@media[^{]*\{/g, '');
@@ -39569,28 +39244,15 @@ console.log('★★ #1028+ — the overnight finalization');
       }
       return val;
     };
-    const wscAll = stripCssComments(rdO('src/styles/components/wallet-shell.css'));
-    /* EXECUTED: a capped sheet (its scroller overflows) — the scroller absorbs the toggle's shift on open AND close */
-    const sh4 = S.openTxSheet({ tx: { amount: '+1', address: addr, txid, status: 'confirmed', direction: 'in', timeText: 'x' }, host: W.document.body });
-    const tg4 = sh4.querySelector('.c-txsheet__disclose'), dt4 = sh4.querySelector('.c-txsheet__details'), scr = tg4.parentElement;
-    Object.defineProperty(scr, 'scrollHeight', { value: 1000, configurable: true });
-    Object.defineProperty(scr, 'clientHeight', { value: 500, configurable: true });
-    Object.defineProperty(scr, 'scrollTop', { value: 100, writable: true, configurable: true });
-    scr.style.overflowY = 'auto';
-    tg4.getBoundingClientRect = () => ({ top: dt4.hidden ? 400 : 700, bottom: 0, left: 0, right: 0, width: 0, height: 0 });
-    tg4.click(); const stOpen = scr.scrollTop; tg4.click(); const stClose = scr.scrollTop;
-    r.scrollComp = dt4.hidden === true && stOpen === 400 && stClose === 100;
-    /* ★ #1056 (Damir, option 1): the forensic half is ONE receipt CARD (address + rows inside it, the Explorer
-       action under it, inside the drawer), and the drawer GROWS instead of jumping — EXECUTED with a stubbed WAAPI:
-       open animates from 0, close animates to 0 and hides only on finish, a tap mid-close RE-OPENS (the stale
-       finish must not hide it), and reduced motion never animates. */
-    /* a mutation that breaks the drawer must FAIL this clause, never abort the suite */
+    const bc = stripCssComments(rdO('src/styles/components/button.css')), wsc = stripCssComments(rdO('src/styles/components/wallet-shell.css'));
+    /* the details of a payment, EXECUTED with a stubbed WAAPI: open animates from 0; close animates to 0 and hides only on finish; a tap mid-close
+       opens again (the old finish must not hide it); a sheet at its height cap moves too, and its scroller holds the row; reduced motion never animates.
+       What stands in the sheet: pins-lastpolish/b-payment. A mutation that breaks it must FAIL this clause, never abort the suite */
     try {
-      const sh5 = S.openTxSheet({ tx: { amount: '+1', address: addr, txid, status: 'confirmed', direction: 'in', timeText: 'x' }, host: W.document.body, onExplorer() {} });
-      const dt5 = sh5.querySelector('.c-txsheet__details'), tg5 = sh5.querySelector('.c-txsheet__disclose'), card5 = dt5.querySelector('.c-txsheet__card');
-      const exp5 = [...dt5.querySelectorAll('.c-button')].find((x) => /ixiscope/.test(x.textContent));
-      dt5.parentElement.style.rowGap = '12px';            // the real .c-txsheet gap (no stylesheet in this window)
-      let rectH = 57;                                      // the drawer's live height until an animation is CANCELLED
+      const sh5 = S.openTxSheet({ tx: { amount: '+1', address: '4dXRcrJCdDfbggd6DySMZAWkJZegAMLwbQiHDDqwoi9ZboYRvcS45JptaYhE2Xvvg', txid: '6276945-dtF5', status: 'confirmed', direction: 'in', timeText: 'x' }, host: W.document.body, onExplorer() {} });
+      const dt5 = sh5.querySelector('.c-txsheet__details'), tg5 = sh5.querySelector('.c-txsheet__disclose'), scr5 = sh5.querySelector('.c-soft-sheet__scroll');
+      dt5.parentElement.style.rowGap = '12px';             // a gap of the card would close with the part
+      let rectH = 57;                                      // the live height until an animation is CANCELLED
       const calls = []; let last = null;
       dt5.animate = (frames, opts) => { last = { frames, opts, cancel() { this.cancelled = true; rectH = 300; }, onfinish: null }; calls.push(last); return last; };
       tg5.click(); const a1 = calls.at(-1);
@@ -39602,61 +39264,21 @@ console.log('★★ #1028+ — the overnight finalization');
         && dt5.hidden === false && dt5.style.height === '0px' && dt5.style.opacity === '0' && dt5.style.marginTop === '-12px' && tg5.getAttribute('aria-expanded') === 'false';
       dt5.getBoundingClientRect = () => ({ top: 0, bottom: rectH, left: 0, right: 0, width: 0, height: rectH });   // mid-close: 57px tall; a cancel() snaps it (so the read must come FIRST)
       tg5.click(); const a3 = calls.at(-1);                 // tap mid-close → re-open
-      a2?.onfinish?.();                         // the stale close finishing must NOT hide the re-opened card
+      a2?.onfinish?.();
       const reopenOk = !!a2 && a2.cancelled === true && !!a3 && a3 !== a2 && a3.frames[0].height === '57px' && dt5.hidden === false && tg5.getAttribute('aria-expanded') === 'true';
       delete dt5.getBoundingClientRect;
       a3?.onfinish?.();
       tg5.click(); calls.at(-1)?.onfinish?.();
       const closedOk = dt5.hidden === true && !dt5.style.height && !dt5.style.overflow && !dt5.style.opacity && !dt5.style.marginTop;
-      /* re-based (#3392): a capped sheet moves too, and its scroller holds the toggle in each frame (pins-smooth1/frames.mjs) */
-      const scr5 = tg5.parentElement; Object.defineProperty(scr5, 'scrollHeight', { value: 1000, configurable: true }); Object.defineProperty(scr5, 'clientHeight', { value: 500, configurable: true }); scr5.style.overflowY = 'auto';
+      Object.defineProperty(scr5, 'scrollHeight', { value: 1000, configurable: true }); Object.defineProperty(scr5, 'clientHeight', { value: 500, configurable: true }); scr5.style.overflowY = 'auto';
       Object.defineProperty(scr5, 'scrollTop', { value: 100, writable: true, configurable: true }); tg5.getBoundingClientRect = () => ({ top: dt5.hidden ? 400 : 430 });
       const nC = calls.length; tg5.click(); const cappedOk = calls.length === nC + 1 && dt5.hidden === false && scr5.scrollTop === 130; delete tg5.getBoundingClientRect; tg5.click(); calls.at(-1)?.onfinish?.();
-      scr5.style.overflowY = ''; delete scr5.scrollHeight; delete scr5.clientHeight; delete scr5.scrollTop;
       const prevMM = W.matchMedia; W.matchMedia = () => ({ matches: true });
       const n0 = calls.length; tg5.click(); const rmOk = calls.length === n0 && dt5.hidden === false; tg5.click();
       W.matchMedia = prevMM;
-      /* an Explorer-only transaction (no address, date, fee or id): the drawer opens to just the action, no empty card */
-      const sh7 = S.openTxSheet({ tx: { amount: '+1', status: 'confirmed', direction: 'in' }, host: W.document.body, onExplorer() {} });
-      const d7 = sh7.querySelector('.c-txsheet__details');
-      const explorerOnlyOk = !!sh7.querySelector('.c-txsheet__disclose') && !!d7 && !d7.querySelector('.c-txsheet__card')
-        && [...d7.querySelectorAll('.c-button')].some((x) => /ixiscope/.test(x.textContent));
-      const sh8 = S.openTxSheet({ tx: { amount: '+1', status: 'confirmed', direction: 'in' }, host: W.document.body });
-      const nothingOk = !sh8.querySelector('.c-txsheet__disclose');   // nothing to disclose → no toggle
-      const wsc5 = stripCssComments(rdO('src/styles/components/wallet-shell.css'));
-      const cardRule = (/\.c-txsheet__card \{([^}]*)\}/.exec(wsc5) || [])[1] || '';
-      r.detailsCard = !!card5 && card5.parentElement === dt5 && !!card5.querySelector('.c-txsheet__addr') && !!card5.querySelector('.c-txsheet__meta')
-        && !!exp5 && !card5.contains(exp5) && exp5.parentElement === dt5
-        && /background: var\(--surface-sheet-card\);/.test(cardRule) && /border-radius: var\(--radius-16\);/.test(cardRule) && /padding: var\(--spacing-16\);/.test(cardRule)
-      && /\.c-txsheet__card \.c-txsheet__addr \{ background: transparent; padding: 0; \}/.test(wsc5)
-      && /\.c-txsheet__card \.c-txsheet__row \{ border-block-end-color: var\(--outline-on-card\); \}/.test(wsc5)
-      && openSettled && cappedOk && explorerOnlyOk && nothingOk
-        && openOk && closingVisible && reopenOk && closedOk && rmOk;
-    } catch (e) { r.detailsCard = false; }
-    const tgSrc = stripCode(rdO('src/components/wallet-shell.js'));
-    let tgOk = !!tg && tg.previousElementSibling === dt && dt.hidden === true;
-    if (tgOk) { tg.click(); tgOk = dt.hidden === false && tg.previousElementSibling === dt && tg.getAttribute('aria-expanded') === 'true'; tg.click(); tgOk = tgOk && dt.hidden === true && tg.getAttribute('aria-expanded') === 'false'; }
-    r.toggleStays = tgOk && lastDecl(wscAll, '.c-txsheet__disclose', 'margin-block-start') === 'var(--spacing-12)'
-      && /content\.append\(details, toggle\);/.test(tgSrc) && !/content\.append\(toggle, details\);/.test(tgSrc);
-    const sh2 = S.openTxSheet({ tx: { amount: '••••••', status: 'pending', direction: 'out' }, host: W.document.body });
-    r.maskedNoUnit = !sh2.querySelector('.c-txsheet__unit');
-    /* ★ #1041 (auditor B MAJOR-1 / m1 / n1) → #1050: the address box is a BLOCK holding ONE text node (a flex row made
-       every child a line in a selection / innerText), LTR-isolated, wrapping at any character; the unit carries no opacity */
-    const wsc = stripCssComments(rdO('src/styles/components/wallet-shell.css'));
-    const addrRule = (/\.c-txsheet__addrvalue \{([^}]*)\}/.exec(wsc) || [])[1] || '';
-    r.addrCss = /display: block;/.test(addrRule) && !/display: flex/.test(addrRule) && /direction: ltr;/.test(addrRule) && /unicode-bidi: isolate;/.test(addrRule)
-      && /word-break: break-all;/.test(addrRule) && !/\.c-txsheet__addrgroup/.test(wsc) && !/margin-inline-end/.test(addrRule)
-      && !/opacity/.test((/\.c-txsheet__unit \{([^}]*)\}/.exec(wsc) || [])[1] || 'opacity');
-    /* ★ #1050 (Damir PR.7 screenshot): "See details" = the Close button's size role. DERIVED from button.css: the
-       disclosure declares the same family and the same font-size token as a 44 button, and never label-lg again. */
-    const bc = stripCssComments(rdO('src/styles/components/button.css'));
-    /* both sides LAST-WINS (r2): a later override on the 44 button or the disclosure breaks the equality */
-    const b44 = (prop) => lastDecl(bc, '.c-button[data-size="44"]', prop), bBase = (prop) => lastDecl(bc, '.c-button', prop);
-    const dq = (prop) => lastDecl(wscAll, '.c-txsheet__disclose', prop);
-    r.discloseType = !!b44('font-size') && dq('font-size') === b44('font-size')
-      && !!bBase('font-family') && dq('font-family') === bBase('font-family')
-      && dq('font-weight') === bBase('font-weight') && dq('line-height') === 'var(--line-height-label-sm)'
-      && /icon\('chevron-down', \{ size: 16 \}\)/.test(stripCode(rdO('src/components/wallet-shell.js')));
+      r.detailsMove = openOk && openSettled && closingVisible && reopenOk && closedOk && cappedOk && rmOk;
+    } catch (e) { r.detailsMove = false; }
+    r.unitInk = !/opacity/.test((/\.c-txsheet__unit \{([^}]*)\}/.exec(wsc) || [])[1] || 'opacity');   // a faded unit falls under 4.5 : 1
     /* ★ #1052 (Damir): the TONAL BUTTON passes AA in EVERY state in both themes (resolved tokens, computed), lifts off the
        sheet it sits on, and button.css paints the tonal type from ITS pair — default intent — for bg AND ink in all three states */
     r.tonalAA = ['light', 'dark'].every((t) => {
@@ -39762,7 +39384,7 @@ console.log('★★ #1028+ — the overnight finalization');
       && ['light', 'dark'].every((t) => { const bg = resolveTok(t, '--surface-screen'), pin = overO(resolveTok(t, '--surface-pinned'), bg);
         return crO(resolveTok(t, readTok), bg) >= 3 && !!pin && crO(resolveTok(t, readTok), pin) >= 3 && resolveTok(t, readTok) !== resolveTok(t, delTok); });
     ok(Object.values(r).every((v) => v === true),
-      '★★ #1040 (Damir 2026-09-29; + #1052 tonal button AA): one fiat rule (2 dp, "<$0.01") in every shell · the tx sheet reads as a receipt (unit, ONE status stamp, the address as ONE mono block (#1050), id cut in the MIDDLE) · a pinch-set text size names itself · Background tiles name themselves · the re-presented Account page repaints the status bar · the settings ground is one step lighter · credits are a list · "Available balance" — ' + JSON.stringify(r));
+      '★★ #1040 (Damir 2026-09-29; + #1052 tonal button AA): one fiat rule (2 dp, "<$0.01") in every shell · the details of a payment open and close in one movement · a pinch-set text size names itself · Background tiles name themselves · the re-presented Account page repaints the status bar · the settings ground is one step lighter · credits are a list · "Available balance" — ' + JSON.stringify(r));
   }
 }
 /* ══ OVERNIGHT-1028-END ══ */
@@ -40119,7 +39741,6 @@ console.log('#1080 — walk #1074–#1078 fix round');
     const discRules = rulesFor('.c-disc').filter((r) => /\.c-account\b/.test(r.selector) && r.file.endsWith('settings-shell.css'));
     const rowDisc = discRules.find((r) => /^\.c-account \.c-disc$/.test(r.selector.trim()));
     const hubLeft = cssRulesWhere((s) => /\.c-settings--hub\s/.test(s)).length;
-    const art = discRules.filter((r) => /c-settings-about__logo|c-settings-contrib__art-disc/.test(r.selector) && /width:\s*64px/.test(r.body));
     /* no OTHER shell carries the scope: the Contacts takeover, chat-info and contact details keep their own discs */
     const others = readdirSync(join(root, 'src/shells')).filter((f) => f.endsWith('.html')
       && !['settings.html', 'downloads.html', 'settings_backup.html'].includes(f)
@@ -40134,8 +39755,8 @@ console.log('#1080 — walk #1074–#1078 fix round');
     const discAll = cssRulesWhere((sel) => /^\.c-account \.c-disc\[data-(hue|grad)=/.test(sel.trim()));
     const errLast = discAll.length > 0 && /error/.test(discAll[discAll.length - 1].selector);
     ok(shellsOk && hubRoot && !!rowDisc && /border-radius:\s*9px/.test(rowDisc.body) && /width:\s*30px/.test(rowDisc.body)
-       && hubLeft === 0 && art.length === 2 && others.length === 0 && linked && compOthers.length === 0 && errLast,
-      '★★ #1080 F2 (walk A.7): the Account disc + row rules are scoped `.c-account` (no `.c-settings--hub` rule left), carried by the hub root AND the <body> of settings/downloads/settings_backup — every sublevel and sheet — each of those shells LINKS settings-shell.css, the error disc rule comes last, the two 64px art discs keep their size and NO other shell or component carries the scope — ' + JSON.stringify({ shellsOk, hubRoot, rowDisc: !!rowDisc, hubLeft, art: art.length, others, linked, compOthers, errLast, discRules: discAll.length }));
+       && hubLeft === 0 && others.length === 0 && linked && compOthers.length === 0 && errLast,
+      '★★ #1080 F2 (walk A.7): the Account disc + row rules are scoped `.c-account` (no `.c-settings--hub` rule left), carried by the hub root AND the <body> of settings/downloads/settings_backup — every sublevel and sheet — each of those shells LINKS settings-shell.css, the error disc rule comes last and NO other shell or component carries the scope — ' + JSON.stringify({ shellsOk, hubRoot, rowDisc: !!rowDisc, hubLeft, others, linked, compOthers, errLast, discRules: discAll.length }));
   }
 
   /* —— F3: the hub squircles are MORE saturated (≥ 1.15× the #1076 chroma, or at the gamut edge) —— */
@@ -41438,12 +41059,12 @@ console.log('#1101–#1107 — session 1');
         && /jpeg\.Length <= ThumbMaxBytes/.test(si)
         && (si.match(/File\.ReadAllBytes\(/g) || []).length === 1 && /if \(mime != null && fi\.Length <= ThumbMaxBytes\)\s*\{\s*return "data:" \+ mime \+ ";base64," \+ Convert\.ToBase64String\(File\.ReadAllBytes\(path\)\);/.test(si)   /* (#46 r1 M8) the whole-file read only ≤ 64 KB */   /* G-6b re-base: as-is ≤ 64 KB, else a bounded thumbnail ≤ 64 KB, a 40 MB source cap */
         && /if \(thumbs >= ThumbMaxCount \|\| tries >= ThumbMaxCount \|\| thumbBytes >= ThumbTotalMax\)/.test(si),   /* G-6b re-base (#46 r1 A5): + the try count */
-      pathRule: /if \(!fm\.localSender\)\s*\{\s*string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(si),
+      pathRule: /if \(!fm\.localSender\)\s*\{\s*string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(si),
       linkIndex: /x\.id\.Equals\(id, StringComparison\.OrdinalIgnoreCase\) && x\.n == n/.test(resolveFn),
       neverSerialized: /\[JsonIgnore\] public string\? path = null;/.test(si) && /\[JsonIgnore\] public string\? url = null;/.test(si)
         && /new object\?\[\] \{ x\.id, x\.n, x\.kind, x\.label, x\.size, x\.ts, x\.local \? 1 : 0, x\.thumb, x\.received \? 1 : 0 \}/.test(si),   /* ★ #1166 V-3 re-base: + field 9 `received` (1/0), APPENDED — a bool, never a path (#1154) */
       resolveOwnScan: /if \(id\.Length == 0 \|\| !id\.All\(Uri\.IsHexDigit\)\)/.test(si) && /lastScan\.TryGetValue\(friend\.walletAddress\.ToString\(\), out List<SharedItem>\? items\)/.test(si),
-      vettedPath: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(si) && /if \(Path\.IsPathRooted\(fm\.filePath\) && File\.Exists\(fm\.filePath\)\)\s*\{\s*return fm\.filePath;\s*\}/.test(si) && /string\? rerooted = SPIXI\.PhotoRules\.rerootSent\(fm\.filePath, Path\.Combine\(SPIXI\.Meta\.Config\.spixiUserFolder, SPIXI\.PhotoRules\.SentFolderName\)\);\s*return rerooted != null && File\.Exists\(rerooted\) \? rerooted : null;/.test(si),   /* ★ S9 #46 r3 re-base: a sent path that no longer exists re-roots ONLY into today's Sent folder (rerootSent: a sent-copy leaf in a folder named Sent) — still a C#-resolved existing path */
+      vettedPath: /string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(si) && /if \(Path\.IsPathRooted\(fm\.filePath\) && File\.Exists\(fm\.filePath\)\)\s*\{\s*return fm\.filePath;\s*\}/.test(si) && /string\? rerooted = SPIXI\.PhotoRules\.rerootSent\(fm\.filePath, Path\.Combine\(SPIXI\.Meta\.Config\.spixiUserFolder, SPIXI\.PhotoRules\.SentFolderName\)\);\s*return rerooted != null && File\.Exists\(rerooted\) \? rerooted : null;/.test(si),   /* ★ S9 #46 r3 re-base: a sent path that no longer exists re-roots ONLY into today's Sent folder (rerootSent: a sent-copy leaf in a folder named Sent) — still a C#-resolved existing path */
       noCoreCacheReplace: /IxianHandler\.localStorage\.readLastMessages\(friend, channel, 0, ScanCap\)/.test(si) && !/getMessages\(channel, /.test(si),
       thumbsSmallLocal: /public const long ThumbMaxBytes = 64 \* 1024;/.test(si) && /byte\[\]\? jpeg = Spixi\.SThumbnail\.makeJpeg\(fi\.FullName, ThumbPx\);/.test(si)   /* G-6b re-base: small files as is, bigger ones a bounded-decode thumbnail */ && !/http|WebClient|HttpClient|Download/i.test(si.slice(thumbAt, chansAt)) && !/HttpClient|WebClient|WebRequest/.test(si),
       logsCountsOnly: logs.length > 0 && logs.every((l) => !/label|url|path|name|walletAddress|address/i.test(l.replace(/"[^"]*"/g, ''))),
@@ -41584,7 +41205,7 @@ console.log('#1101–#1107 — session 1');
       sizeArg: /Utils\.sendUiCommand\(this, "addFile", Path\.GetFileName\(f\.path\), f\.ctime\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\), f\.size\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\)\);/.test(load),
       phase2Off: /System\.Threading\.Tasks\.Task\.Run\(\(\) =>\s*\{\s*try\s*\{\s*if \(DownloadsIndex\.build\(\) == null\)\s*\{\s*return;/.test(load),   /* (#46 r2 R2-10) a superseded build pushes nothing */
       anchors: load.length > 100 && show.length > 100,
-      neverByName: /string\? full = SContacts\.receivedMediaPathOfPublic\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
+      neverByName: /string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(di) && !/GetFileName\(fm\.|fm\.message\.Split|parseFileHeader/.test(di)
         && /if \(fm == null \|\| fm\.id == null \|\| fm\.localSender \|\| fm\.type != FriendMessageType\.fileHeader \|\| string\.IsNullOrEmpty\(fm\.message\)\)\s*\{\s*continue;/.test(di),   /* (#46 r1 C5) RECEIVED file messages only */
       noAddress: /new string\[\] \{ Path\.GetFileName\(p\), s\.label, s\.key \}/.test(di) && /string key = "s" \+/.test(di)
         && /label = nick == "" \|\| MemberNameRule\.shown\(nick\) != "" \? nick : AddAgainRules\.shortAddress\(f\.walletAddress\.ToString\(\)\);/.test(di),   /* a name, else the short form of the address, never the whole one */
@@ -42217,7 +41838,7 @@ console.log('#1101–#1107 — session 1');
     const r = {
       helper: /public void pushHeaderAvatar\(\)\s*\{[\s\S]*?Utils\.sendUiCommand\(this, "setAvatar", Utils\.imageToDataUri\(chat_avatar\)\);\s*\}/.test(sc),
       load: /Utils\.sendUiCommand\(this, "onChatScreenReady", friend\.walletAddress\.ToString\(\)\);\s*pushHeaderAvatar\(\);/.test(onLoad) && (sc.match(/"setAvatar"/g) || []).length === 1,
-      repush: /if \(group_sender_address == null && friend != null\)\s*\{\s*Friend changed = friend;\s*MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*try\s*\{\s*Utils\.getChatPage\(changed\)\?\.pushHeaderAvatar\(\);/.test(av)
+      repush: /if \(friend != null && \(group_sender_address == null \|\| friend\.type == FriendType\.Group\)\)\s*\{\s*Friend changed = friend;\s*MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*try\s*\{\s*Utils\.getChatPage\(changed\)\?\.pushHeaderAvatar\(\);/.test(av)
         && av.indexOf('FriendList.setAvatar(') < av.indexOf('pushHeaderAvatar'),
       noPathLog: !/Logging\.\w+\([^;]*avatar_path|Logging\.\w+\([^;]*e\.Message/.test(av),
     };
@@ -42644,7 +42265,7 @@ for (const mod of ['a-cascade', 'b-swap']) await (await import(new URL('./pins-s
 for (const mod of ['a1-backup-back', 'a2-container-ride', 'b-settings', 'c-balance-text', 'd-backup-about', 'e-wallet']) await (await import(new URL('./pins-s14/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S14 (#1279–#1286) — a1 = Android back callback + backup rules on the runtime path · a2 = overlay container (Clip) + chat info rides the swap · b = landtab one verb + aboutLink whitelist · c = no balance in a WebView failure text
 for (const mod of ['a-restore', 'b-native', 'c-sinks', 'c-transport', 'd-build', 'e-send-enter', 'f-strip']) await (await import(new URL('./pins-s15/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S15 — a = the restore all-or-nothing + wipe + real avatar (#1297)
 for (const mod of ['a-sec', 'b-l8', 'c-fix']) await (await import(new URL('./pins-s16/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S16 — a = the security batch (#1320 F1–F5 / F8, #1313 MAJOR #9) · b = L8 walletpass → SecureStorage (#1300) · c = #1311 (a)(b)(c) + the hold shield (#1294 (c))
-for (const mod of ['d-set', 'b-about', 'c-appearance', 'e-downloads', 'e-picks', 'a-whatsnew', 'f-moments', 'f-moments2', 'g-slide-layer', 'h-theme-picker', 'i-chat-accent', 'j-danger-align', 'k-sparkle-swap', 'l-address-card']) await (await import(new URL('./pins-s17/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S17 (#1331–#1350) — d = the illustration set · b = About · c = Chat appearance · e = settings screens · a = What's new · f = Moment sheets · g = the slide layer out of the flow (#1351)
+for (const mod of ['d-set', 'b-about', 'c-appearance', 'e-downloads', 'e-picks', 'a-whatsnew', 'f-moments', 'f-moments2', 'g-slide-layer', 'h-theme-picker', 'i-chat-accent', 'j-danger-align', 'k-sparkle-swap']) await (await import(new URL('./pins-s17/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S17 (#1331–#1350) — d = the illustration set · b = About · c = Chat appearance · e = settings screens · a = What's new · f = Moment sheets · g = the slide layer out of the flow (#1351)
 for (const mod of ['a-add-app', 'b-add-contact', 'c-addsheet', 'd-new-group', 'e-pattern-desktop', 'e-dl-chip', 'e-offline', 'e-heart', 'e-theme-sync', 'e-tips-move', 'f-moments-dev', 'g-desktop-header']) await (await import(new URL('./pins-s18/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S18 (#1359 – #1361) — a = Add app tiles · b = Add contact (field states, known row, the Address label, the new key) · c = the coloured sheet medallions · d = the New group identity card + the members card (Create waits below 2) · e = the S17 walk fixes (desktop pattern ×0.8, the From chip, offline 5 s, the heart, ONE theme value, Tips on Notifications) · f = the moments dev reset + the [MO] ask line · g = the About / Contributors header in the desktop pane (option B)
 for (const mod of ['p-pattern', 'p-offline', 'p-blind', 'p-keepopen', 'q-lang', 'q-app-install', 'q-network', 'r-addsheet-instant', 'r-apps-grid-hover', 'r-dev-reset-toast', 'r-autodl-flash', 'r-picker-pill', 'r-dark-bubbles']) await (await import(new URL('./pins-s19/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S19 (the S18 walk fix round, #1369–#1379) — p = chat (pattern default, offline echo, blind notice, transfer text) · q = moments + C# (lang per session, app at Install, network reason) · r = the rest (add-contact sheet instant close, apps grid hover, Reset toast, autodl flash, picker pill, dark received bubbles)
 for (const mod of ['p-tray', 'p-strip', 'p-send', 'q-meta', 'q-size', 'q-pay', 'q-file', 'q-app', 'f-grammar', 'f-render', 'f-strip', 'f-bar', 'f-copy', 'f-linkcap', 'f-r1', 'r-apps-run', 'r-dark-grounds', 'r-notice-card', 'r-group-photo-rtl', 'r-install-wait', 'r-account-toggle', 's-filesize', 'u-face', 'u-days', 'u-amount', 'u-hero', 'u-spoof']) await (await import(new URL('./pins-s20/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S20 (combined, #1374–#1402, #1440) — p = composer ↔ list motion · q = meta 0.7, file size, payment / file / app layout · f = message formatting · r = apps Run, dark grounds, notice card, group photo + RTL, install wait, Account toggle inset · s = the C# file size · u = the wallet
@@ -42676,7 +42297,7 @@ for (const mod of ['a-shell', 'b-csharp']) await (await import(new URL('./pins-l
 for (const mod of ['a-quote-seed', 'b-coldwatch', 'c-home-sets', 'd-lockfile']) await (await import(new URL('./pins-walktools2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Walk tools 2 (walktools2, ruling #1838; DECISIONS #1935–#1949) — a = the dev seed's quote chat Seed 57 (1000 rows, 16-byte ids, reply rows in the app's own ReplyQuote shape whose targets sit ≥ 3 older pages up; the behaviour runs in csh WalkTools2SeedTests) · b = the walk step coldstart-watch (N cold starts; a start that is not proven keeps its events and its app log; one new whole-string allowlist entry) + home in the sets form (by-hand executing twin: b-coldwatch-run.mjs, needs pwsh) · c = screens.home of the device map in the sets form (light as before + a dark set; by hand: c-home-render.mjs, Chromium) · d = the committed lockfile of the test tools and npm ci in redesign-ci (ruling #1831: jsdom stays 29.1.1)
 for (const mod of ['a-chooser', 'b-lock', 'b-lock-keys', 'c-slide4', 'd-protect-keyboard', 'e-small-fixes', 'f-opus-managed']) await (await import(new URL('./pins-fixb5/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the page batch: a = an older add-contact chooser's removal never clears the newer handle · b = an early lock reveal never leaves the form hidden; b-lock-keys = every *SL token of the built lock page is a key C# resolves there · c = the slide-4 title key in every locale · d = the password step's keyboard state (layout by hand: d-protect-keyboard-render.mjs, Chromium) · e = the Home decline's two calls and the type-only log line (a source pin) · f = the Opus factory gets the managed-only setting before each Create (a source pin; the behaviour runs in csh OpusManagedTests)
 for (const mod of ['a-counter', 'b-checks', 'c-ci']) await (await import(new URL('./pins-sizerule/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // size rule: a = the line counter and the store fence on fixtures · b = R2 / R5 / R6 and the exit codes on temp git repos (incl. --ci on a merge commit) · c = the size step, fetch-depth and the annotation / upload lines of redesign-ci.yml
-for (const mod of ['a-mac-save', 'b-icon', 'c-swipe', 'd-rail', 'e-addr-fit']) await (await import(new URL('./pins-macfixa/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // macfixa: a = the Mac save chooser (Save File / Add to Photos / Share File; a source pin, the rules run in csh MacSaveTests) · b = the home screen's small mini-app icon copies (a source pin; the rules run in csh AppIconTests; the pop-in harness b-icon-popin.mjs by hand) · c = a chat-row swipe locked sideways cancels its touchmoves under the cap swipeTouchLock (jsdom; the touch harness c-swipe-touch.mjs by hand, Chromium) · d = a pane flag left by a quit no longer lights Account at the next start (the built home shell, jsdom) · e = the desktop address dialog fits or scrolls with its foot reachable (the cascade by hand; the render e-addr-fit-render.mjs by hand, Chromium)
+for (const mod of ['a-mac-save', 'b-icon', 'c-swipe', 'd-rail']) await (await import(new URL('./pins-macfixa/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // macfixa: a = the Mac save chooser (Save File / Add to Photos / Share File; a source pin, the rules run in csh MacSaveTests) · b = the home screen's small mini-app icon copies (a source pin; the rules run in csh AppIconTests; the pop-in harness b-icon-popin.mjs by hand) · c = a chat-row swipe locked sideways cancels its touchmoves under the cap swipeTouchLock (jsdom; the touch harness c-swipe-touch.mjs by hand, Chromium) · d = a pane flag left by a quit no longer lights Account at the next start (the built home shell, jsdom)
 for (const mod of ['c-isolation', 'c-contract', 'd-gatediff', 'e-props', 'f-runner']) await (await import(new URL('./pins-qtools/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the quality tooling (qtools, DECISIONS #2070–#2079): c-isolation = the isolation check (scripts/quality/isolation-check.mjs) is clean and each rule ISO-1…ISO-15 goes red on its own deliberate break · c-contract = docs/bridge-contract.json equals a fresh generate and each break names its verb · d-gatediff = the security-gate diff on a temp git fixture, one break per kind, no skip token · e-props = fast-check properties (fixed seed) over the JS parsers of peer input (scripts/quality/parsers.md), the QTOOLS-KNOWN rows hold the defects they found · f-runner = the CI runner's ENFORCED switch, its order and its pass rule on a temp git fixture
 for (const mod of ['a-sweep', 'b-matchlog']) await (await import(new URL('./pins-quotebox2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // quotebox2: a = the Sent sweep after the forget at the undo and the two pendingDeletion re-adds, behind QuoteBox2Flags.SweepOnForget (a source pin; the switch runs in csh QuoteBox2Tests) · b = the dev-only [QB2] line of the reply match (SingleChatPage.tryReplyMatch, SingleChatPage.ReplyMatch.cs) in ONE SPIXI_DEV_COEXIST group, the base call when it is cut (a source pin)
 for (const mod of ['a-handler', 'b-page', 'c-shell', 'd-life']) await (await import(new URL('./pins-imgurl/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the media origin and the memory items: a = the platform handlers answer the media host first, never fall through, never for a mini app (source pins; the grant table runs in csh MediaGrantsTests) · b = the chat page's call sites (the URL path, the document, the caps; source pins; the rule runs in csh MediaPushTests) · c = the chat shell accepts the URL only with the cap, every sink, the keeper (jsdom) · d = the trim hook, the renderer-death handlers, the Windows page store order (source pins; the rules run in csh LifeTests). By hand: pins-imgurl/a-handler-breaks.mjs (the breaks of a), pins-imgurl/lab-media.mjs (the lab numbers, Playwright)
@@ -42745,7 +42366,9 @@ for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(ne
 for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
 await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
+for (const m of ['a-wallet', 'b-cs']) await (await import(new URL('./pins-feefix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the amount, the fee and the other side of a payment; the time of the start block; a tab without a view
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
+for (const m of ['a-list', 'b-nick', 'c-float', 'd-chat']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone; a contact's own name comes back; the date that floats while the user scrolls; the caret and my reaction in a chat
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

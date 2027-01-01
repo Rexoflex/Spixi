@@ -9,7 +9,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours and Waves in dark only (chat-pattern.css) */
+  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours in dark only (chat-pattern.css) */
   overflow: hidden;
 }
 .c-chat-canvas::before {

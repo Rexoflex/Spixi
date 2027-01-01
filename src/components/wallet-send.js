@@ -70,19 +70,8 @@ import { setOverlayOpts, isOverlayOpen } from './overlay.js';
 import { icon } from './icons.js';
 import { createContactRow, createGlyphRow } from './contact-row.js';   // ★ W-j shared row
 import { createAmountPad, createAmountDisplay } from './amount-pad.js';   // ★ #1263: the in-app keypad (#607/#609 closed by construction)
-import { toUnits, canonicalAmount, groupAmountDisplay, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
+import { toUnits, fromUnits, strictUnits, canonicalAmount, groupAmountDisplay, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
 import { foreignAmount } from './money.js';   // the rule for an amount that comes from outside the keypad
-
-/* fromUnits is wallet-send-only (Max display); its inverse toUnits + the
-   sanitize/canonical helpers now live in money.js (#143 dedupe). */
-function fromUnits(u) {
-  const neg = u < 0n;
-  const a = neg ? -u : u;
-  const i = (a / 100000000n).toString();
-  const d = (a % 100000000n).toString().padStart(8, '0').replace(/0+$/, '');
-  return (neg ? '-' : '') + i + (d ? '.' + d : '');
-}
-
 
 let walletSendSeq = 0;                                     // aria-controls ids (receive-audit n2)
 
@@ -569,15 +558,8 @@ export function createWalletSend({
   // are the ECHO of the asked pair — a fee is applied ONLY when it answers the pair
   // on screen (loop MAJOR: no stale-recipient fee). Calls without an echo (tests,
   // legacy) apply to the current pair.
-  // Loop r3 R3-2/R3-3 (the same rule as the review sheet's safeUnits): a bridge value
-  // is a number ONLY as a raw canonical decimal — anything else is dropped, never thrown
-  // (a throw here stranded the compose on "Calculating…" with Back as the only exit) and
-  // never coerced; the recipient echo compares string-exact.
-  const strictUnits = (v) => {
-    const t = String(v == null ? '' : v).trim();
-    if (!/^\d+(\.\d+)?$/.test(t)) return null;
-    try { return toUnits(t); } catch (e) { return null; }
-  };
+  // A bridge value is a number ONLY by strictUnits (money.js): anything else is dropped, never thrown (a throw here
+  // would leave the compose on "Calculating…" with Back as the only exit); the recipient echo compares string-exact.
   el._applySendQuote = ({ fee: qFee, balance: qBal, max: qMax, address: qAddr, amount: qAmt, error: qErr } = {}) => {
     const b = strictUnits(qBal);
     if (b !== null) { balU = b; renderAvail(); }
@@ -705,18 +687,11 @@ export function openPaymentReview({
   // loop r1 m7: the amount is SANITIZED here, not trusted — a grouped/localized or
   // empty value must not throw before the sheet exists (the caller's controller
   // would never be assigned and the card latch would never release).
-  // Loop r2 R2-2: the guard GATES, it does not coerce — only a raw canonical decimal
-  // (digits, one '.') is a number here; 'abc', '1e3', '-1', a grouped '1,234' are
-  // null. C# pushes IxiNumber.ToString() (invariant) — anything else is not a fee.
-  const safeUnits = (v) => {
-    const t = String(v == null ? '' : v).trim();
-    if (!/^\d+(\.\d+)?$/.test(t)) return null;
-    try { return toUnits(t); } catch (e) { return null; }
-  };
-  const aU = safeUnits(amount);
+  // strictUnits GATES, it does not coerce. C# pushes IxiNumber.ToString() (invariant) — anything else is not a fee.
+  const aU = strictUnits(amount);
   if (aU === null || aU <= 0n) return null;              // loop r1 A-4: a zero/unparseable amount has no sheet
-  let feeU = (fee === null || fee === undefined || fee === '') ? null : safeUnits(fee);
-  let balU = (balance === null || balance === undefined || balance === '') ? null : safeUnits(balance);
+  let feeU = (fee === null || fee === undefined || fee === '') ? null : strictUnits(fee);
+  let balU = (balance === null || balance === undefined || balance === '') ? null : strictUnits(balance);
   let sending = false;
   let attempt = 0;
   let sent = false;                                      // terminal: done() ran (loop r1 M5)
@@ -873,19 +848,19 @@ export function openPaymentReview({
       // the echo pair must be THIS pair — a quote for another recipient/amount is dropped
       if (qAddr !== undefined && String(qAddr) !== String(r.address || '')) return;   // loop r2 R2-4: string-exact
       if (qAmt !== undefined && qAmt !== null && String(qAmt) !== '') {
-        const echoedU = safeUnits(qAmt);                 // loop r1 m2: a non-numeric echo never throws
+        const echoedU = strictUnits(qAmt);                 // loop r1 m2: a non-numeric echo never throws
         if (echoedU === null || echoedU !== aU) return;
       }
       if (sending || sent) return;                       // loop r1 M1: nothing changes under an in-flight send
       if (quoteWait) { clearTimeout(quoteWait); quoteWait = 0; }
-      if (qBal !== null && qBal !== undefined && qBal !== '') { const b = safeUnits(qBal); if (b !== null) balU = b; }
+      if (qBal !== null && qBal !== undefined && qBal !== '') { const b = strictUnits(qBal); if (b !== null) balU = b; }
       if (qErr === 'address') {
         quoteDead = true;
         showErr(strings.badAddress || 'That doesn\u2019t look like an Ixian address.');
         render();                                        // loop r1 M2: the fee row leaves "Calculating…"
         return;
       }
-      const f = (qFee !== null && qFee !== undefined && qFee !== '') ? safeUnits(qFee) : null;
+      const f = (qFee !== null && qFee !== undefined && qFee !== '') ? strictUnits(qFee) : null;
       if (f !== null) { feeU = f; if (quoteDead) { quoteDead = false; clearErr(); } }   // loop r2 n1: only a QUOTE error is the quote's to clear
       else if (feeU === null) { quoteFailed(); return; } // an echo-matched EMPTY fee = no estimate (loop r1 A-4)
       render();

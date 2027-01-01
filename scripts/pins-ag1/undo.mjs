@@ -13,7 +13,7 @@ const HEAL = [
   [/\s+SAvatarHeal\.(?:restored\(\)|clear\(\)|step\(\)|chatOpened\(friend\));/g, ''], ['            if (peer != null) SAvatarHeal.forget(peer);\n', ''], [/\s+SAvatarHeal\.answered\(friend, group_sender_address\);/, ''],
   ['resolveNick(SMemberName.of(friend, contact.Value.getNick()), contactAddress)', 'resolveNick(contact.Value.getNick(), contactAddress)'], ['string nick = SMemberName.of(friend, contact.Value.getNick());', 'string nick = contact.Value.getNick();'],
   [/((?:return|nick =) )SMemberName\.of\(friend, (who|address|a)\);/g, '$1friend.users.getUser($2)?.getNick() ?? "";'], ['var tmp_nick = SMemberName.of(friend, senderAddress);', 'var tmp_nick = friend.users.getUser(senderAddress)?.getNick();'],
-  ['var rosterNick = SMemberName.of(friend, addr);', 'var rosterNick = friend.users?.getUser(addr)?.getNick();'], [/if \(SMemberName\.of\(friend, (typist|reactor_address|who)\) != ""\)/g, 'if (friend.users.hasUser($1) && friend.users.getUser($1).getNick() != "")'],
+  ['var rosterNick = SMemberName.of(friend, addr);', 'var rosterNick = friend.users?.getUser(addr)?.getNick();'],
   ['(string?)MemberNameRule.shown(FriendList.getFriend(x.RoutingAddress)?.nickname)', 'FriendList.getFriend(x.RoutingAddress)?.nickname'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
 ];
 const SEEN = [

@@ -27,7 +27,6 @@ import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad } from './disc.js';
 import { formatTxTimestamp, dayBucketLabel, docLocale, timeOpts } from './timestamp.js';   // iOS-55/#328: epoch ctimes → localized display
-import { createTopbar } from './topbar.js';
 import { openLegalDoc } from './launch-shell.js';   // iOS-23: ONE source for the legal copy (#169)
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createSearchField } from './search-field.js';
@@ -39,15 +38,8 @@ import { unfold, keepInPlace } from './unfold.js';
 import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the file type tile, shared with chat info › Files (its CSS: file-tile.css)
 import { createAvatar, safeImageSrc } from './avatar.js';                 // ★ S10 F7 (#1254): the From sheet's sender avatars
 import { illoChatsEmpty, illoAddContact, illoSendIxi, illoAppsEmpty, illoBackup, illoPriv, illoAboutGlass, illoContribHeart } from './illustrations.js';   // ★ S12 B (#1267): the How-to step art (the S11 set)
-
-// one-shot ctrl (#138 m1) — module-local unique name (house collision rule)
-function appCtrl(onDone, onFail) {
-  let used = false;
-  return {
-    done: () => { if (used) return; used = true; onDone(); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
+import { screenShell } from './settings-screens.js';
+import { onceCtrl } from './once-ctrl.js';
 
 /**
  * ★ #502 (Damir, 2026-08-25) — THIRD-PARTY ASSET CREDITS, kept SEPARATE from the names.
@@ -122,21 +114,6 @@ export const CONTRIBUTORS = [
 
 const SEARCH_MIN = 8;            // search appears once the list needs scanning
 const SENDER_SEARCH_MIN = 8;     // ★★ #1107: the From sheet gets a search field past this many entries
-
-// view-takeover shell — settings-screens grammar (module-local, house collision rule)
-function appScreenShell(className, title, onBack) {
-  const el = document.createElement('div');
-  el.className = className;
-  el.append(createTopbar({ variant: 'view', title, onBack }));
-  const body = document.createElement('div');
-  body.className = 'c-settings__body u-scroll';
-  el.append(body);
-  const live = document.createElement('p');
-  live.className = 'c-settings__live';
-  live.setAttribute('aria-live', 'polite');
-  el.append(live);
-  return { el, body, live };
-}
 
 /**
  * Downloads — createSettingsDownloads({ files, host, onBack, onOpenFile,
@@ -235,7 +212,7 @@ export function createSettingsDownloads({
   awaitSenders = false,          // ★ W-12: phase 2 will answer — reserve the From row until it does
   strings = getStrings(),
 } = {}) {
-  const { el, body, live } = appScreenShell(
+  const { el, body, live } = screenShell(
     'c-settings-dl', strings.downloads || 'Downloads', onBack);
   let sendersPending = !!awaitSenders;
   let sendersBackstop = 0;
@@ -861,7 +838,7 @@ export function createSettingsDev({
   onSendLog,                     // (ctrl) — §9: OS email/share with the log attached
   strings = getStrings(),
 } = {}) {
-  const { el, body, live } = appScreenShell(
+  const { el, body, live } = screenShell(
     'c-settings-dev', strings.developer || 'Developer', onBack);
 
   const note = document.createElement('p');
@@ -910,7 +887,7 @@ export function createSettingsDev({
         if (sending || !pane.textContent) return;
         sending = true;
         setLoading(sendBtn, true);
-        const ctrl = appCtrl(
+        const ctrl = onceCtrl(
           () => setTimeout(() => { sending = false; setLoading(sendBtn, false); }, 1000),
           (msg) => {
             sending = false;
@@ -949,6 +926,20 @@ export function setDevLog(el, text) {
   if (el._devApply) el._devApply(text);
 }
 
+/* A screen with a coloured header under its top bar: the bar turns solid once most of the header has scrolled away, and onHeader(over) hears
+   each change, the start included. */
+function watchHeader(el, body, onHeader) {
+  const bar = el.querySelector('.c-topbar');
+  let over = null;
+  const say = (v) => { if (onHeader && over !== v) { over = v; try { onHeader(v); } catch (e) { /* presentation only */ } } };
+  body.addEventListener('scroll', () => {
+    const solid = body.scrollTop > Math.max(0, (body.firstElementChild ? body.firstElementChild.offsetHeight : 0) * 0.55);
+    if (bar) bar.toggleAttribute('data-solid', solid);
+    say(!solid);
+  }, { passive: true });
+  say(true);
+}
+
 /**
  * Contributors — createSettingsContributors({ contributors, credits, onBack, strings }).
  * ★ S17 E (#1336, downloads-contributors-render.html, LOCKED): the thank-you screen —
@@ -971,18 +962,10 @@ export function createSettingsContributors({
   onBack,
   strings = getStrings(),
 } = {}) {
-  const { el, body } = appScreenShell(
+  const { el, body } = screenShell(
     'c-settings-contrib', strings.contributors || 'Contributors', onBack);
   el.classList.add('c-settings-contrib--hdr');
-  const bar = el.querySelector('.c-topbar');
-  const solidAt = () => Math.max(0, (body.firstElementChild ? body.firstElementChild.offsetHeight : 0) * 0.55);
-  let overHdr = null;
-  body.addEventListener('scroll', () => {
-    const solid = body.scrollTop > solidAt();
-    if (bar) bar.toggleAttribute('data-solid', solid);
-    if (onHeader && overHdr !== !solid) { overHdr = !solid; try { onHeader(overHdr); } catch (e) { /* presentation only */ } }
-  }, { passive: true });
-  if (onHeader) { overHdr = true; try { onHeader(true); } catch (e) { /* presentation only */ } }
+  watchHeader(el, body, onHeader);
 
   /* the header — decoration (aria-hidden); "Thank you" below is the heading */
   const band = document.createElement('div');
@@ -1208,23 +1191,14 @@ export function createSettingsAbout({
   onBack,
   strings = getStrings(),
 } = {}) {
-  const { el, body } = appScreenShell(
+  const { el, body } = screenShell(
     'c-settings-about', strings.about || 'About', onBack);
   /* ★ S17 B (#1332, kit-render.html "About · full-bleed header", art = Glass, LOCKED): the band grew into a FULL-BLEED
      header under the status bar and the top bar. The top bar floats over it with white ink (the region tokens are
-     re-assigned in scope, the .screen--hero precedent, #20) and turns SOLID again once the header has scrolled under
+     re-assigned in scope) and turns SOLID again once the header has scrolled under
      it, so the title never sits white-on-white over the cards. */
   el.classList.add('c-settings-about--hdr');
-  const bar = el.querySelector('.c-topbar');
-  const solidAt = () => Math.max(0, (body.firstElementChild ? body.firstElementChild.offsetHeight : 0) * 0.55);
-  let overHdr = null;
-  const onScroll = () => {
-    const solid = body.scrollTop > solidAt();
-    if (bar) bar.toggleAttribute('data-solid', solid);
-    if (onHeader && overHdr !== !solid) { overHdr = !solid; try { onHeader(overHdr); } catch (e) { /* presentation only */ } }
-  };
-  body.addEventListener('scroll', onScroll, { passive: true });
-  if (onHeader) { overHdr = true; try { onHeader(true); } catch (e) { /* presentation only */ } }
+  watchHeader(el, body, onHeader);
 
   /* hero card */
   const hero = document.createElement('div');
@@ -1452,7 +1426,7 @@ export function createSettingsHowTo({
   onBack,
   strings = getStrings(),
 } = {}) {
-  const { el, body } = appScreenShell(
+  const { el, body } = screenShell(
     'c-settings-howto', strings.howToUse || 'How to use Spixi', onBack);
 
   const intro = document.createElement('p');

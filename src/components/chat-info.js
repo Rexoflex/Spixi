@@ -80,6 +80,7 @@ import { openMediaViewer } from './media-viewer.js';
 import { formatLastSeen } from './timestamp.js';
 import { createSharedSection } from './shared-items.js';
 import { p1Shown } from './p1.js';   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+import { onceCtrl } from './once-ctrl.js';
 
 const SEARCH_FROM = 8;         // search = a filter from 8 members (#142 — no caps)
 /* ★ S8 (#1204 b): a room of up to 11 members lists them ABOVE the shared section (#1141: the roster of a small
@@ -93,14 +94,6 @@ const SELF_DESTRUCT_OPTIONS = [        // seconds; 0 = off (§9 — no bridge co
   { value: 86400, key: 'sdDay', label: '1 day' },
   { value: 604800, key: 'sdWeek', label: '1 week' },
 ];
-
-function ctrlFor(onDone, onFail) {
-  let used = false;            // one-shot per attempt (#138 m1)
-  return {
-    done: () => { if (used) return; used = true; onDone(); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
 
 function sectionLabel(text) {
   const l = document.createElement('h3');
@@ -444,15 +437,28 @@ export function createChatInfo({
     nickErr.hidden = true;
     idCol.append(nickErr);
 
+    const nickHint = document.createElement('span');
+    nickHint.className = 'c-chat-info__nick-hint';
+    nickHint.id = overlayId('c-chat-info-nick-hint');
+    nickHint.textContent = strings.nicknameResetHint || 'Leave it empty to use the contact’s own name.';
+    nickHint.hidden = true;
+    nameRow.after(nickHint);
+
+    /* The field opens with the name that is shown; a contact without a name opens it empty. Saved as it opened, it
+       sends nothing. Saved empty, it sends '' = back to the contact's own name. */
     function startNickEdit() {
       if (nameRow.querySelector('.c-chat-info__nick-input')) return;
       nickErr.hidden = true;
+      nickHint.hidden = false;
+      const opened = nickname || given;
       const input = document.createElement('input');
       input.className = 'c-chat-info__nick-input';
       input.type = 'text';
-      input.value = nickname;
+      input.value = opened;
+      const start = input.value.trim();               // as the field holds it: a line break of the name is not in it
       input.setAttribute('aria-label', strings.nickname || 'Nickname');
-      input.placeholder = given || shownName();
+      input.setAttribute('aria-describedby', nickHint.id);
+      input.placeholder = (nickname && given) || strings.nickname || 'Nickname';
       nameEl.hidden = true;
       pencil.hidden = true;
       ghost.hidden = true;
@@ -462,28 +468,31 @@ export function createChatInfo({
       let committing = false;      // audit #141-M1: Enter disables the input,
                                    // Chrome blurs it, blur re-ran commit — two
                                    // ctrls for one edit. Latch until resolve.
+      /* After a key the focus goes back to the pencil, but never from another control; the page does not scroll for it. */
+      const pencilFocus = () => { if (document.activeElement === document.body) pencil.focus({ preventScroll: true }); };
       const closeEdit = () => {
         if (closed) return;
         closed = true;
         input.remove();
+        nickHint.hidden = true;
         nameEl.hidden = false;
         pencil.hidden = false;
         ghost.hidden = false;
       };
-      const commit = () => {
+      const commit = (byKey) => {
         if (closed || committing) return;
         const nick = input.value.trim();
-        if (nick === nickname) { closeEdit(); return; }
+        if (nick === start) { closeEdit(); return; }
         committing = true;
         input.disabled = true;                        // locked until resolve (spec)
-        onNickname(nick, ctrlFor(
+        onNickname(nick, onceCtrl(
           () => {
             nickname = nick;
             nameEl.textContent = shownName();
             sub.textContent = (nickname && nickname !== given) ? given : '';
             sub.hidden = !sub.textContent;
             closeEdit();
-            pencil.focus();                           // #137 M3: never drop focus
+            if (byKey) pencilFocus();                 // left by a tap or by Tab: the focus is where the user went
           },
           (msg) => {
             committing = false;
@@ -495,16 +504,16 @@ export function createChatInfo({
         ));
       };
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); commit(); }
+        if (e.key === 'Enter') { e.preventDefault(); commit(true); if (closed) pencilFocus(); }
         else if (e.key === 'Escape') {
           e.stopPropagation();
           if (committing) return;   // M1: no escape hatch mid-flight — the
                                     // bridge outcome must land somewhere real
           closeEdit();
-          pencil.focus();
+          pencilFocus();
         }
       });
-      input.addEventListener('blur', commit);         // Enter/blur commit (spec)
+      input.addEventListener('blur', () => commit(false));         // Enter/blur commit (spec)
     }
   }
 
@@ -599,7 +608,7 @@ export function createChatInfo({
         muted = !muted;
         paint();                                       // optimistic (the switch's spec)
         // the switch's contract was `next` = notifications ON; a muted tile is OFF
-        onNotifications(!muted, ctrlFor(
+        onNotifications(!muted, onceCtrl(
           () => { inFlight = false; },
           () => {                                      // revert on fail
             muted = !muted;
@@ -690,7 +699,7 @@ export function createChatInfo({
           spinner.className = 'c-button__spinner';       // reuse the button spinner; inherits the success ink from the slot
           spinner.setAttribute('aria-hidden', 'true');
           status.append(spinner);                        // lands in the check slot, not before the label
-          onSelfDestruct(o.value, ctrlFor(
+          onSelfDestruct(o.value, onceCtrl(
             () => {
               selfDestruct = o.value;
               sdVal.textContent = sdLabelFor(o.value);
@@ -1271,7 +1280,7 @@ export function createChatInfo({
             // audit m4: a synchronous throw in the shell callback would wedge
             // a fully-locked modal (Esc/scrim/Cancel all dead) — route it to fail
             try {
-              run(ctrlFor(
+              run(onceCtrl(
                 () => { dismissOverlay(modal); if (onDone) onDone(); },
                 fail,
               ));

@@ -31,6 +31,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 }
 const FILES = [
   'src/components/p1.js',            // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: first, so every hook's p1* is initialised
+  'src/components/once-ctrl.js',     // the one-shot control of an async callback (no imports)
   'src/components/strings-runtime.js', // Phase 3 #3: getStrings/setStrings — window.SL default source, before every consumer
   'src/components/theme-runtime.js', // ★ N71 (#421): applyPushedTheme — the one live setTheme body, no deps (L5 retired ignorePushedTheme with its last two callers)
   'src/components/money.js',        // #143: shared money helpers — before every consumer
@@ -59,6 +60,7 @@ const FILES = [
   'src/components/txlist-item.js',
   'src/components/overlay.js',
   'src/components/sheet.js',
+  'src/components/soft-sheet.js',   // the look of the address sheet and the payment sheets: after sheet.js, before wallet-shell and wallet-receive
   'src/components/modal.js',
   'src/components/unfold.js',       // a part that opens in its place (no imports): before every component that has one
   'src/components/desktop-anchors.js', // Batch C (#256 M6): desktop overlay anchoring (no imports — pure DOM)
@@ -77,6 +79,7 @@ const FILES = [
   'src/components/reactions.js',
   'src/components/typing-indicator.js',
   'src/components/scroll-latest.js',
+  'src/components/float-date.js',
   'src/components/message-menu.js',
   'src/components/media-bubble.js',
   'src/components/system-notice.js',
@@ -136,6 +139,7 @@ const FILES = [
   'src/components/scan-shell.js',       // Phase 1 #3: scan takeover (mock camera in the demo)
   'src/components/lock-shell.js',       // Phase 1 #4: unlock/confirm + change-encryption-password
   'src/components/settings-shell.js',   // #146: exports backupStatusParts — must precede settings-backup
+  'src/components/settings-ignored.js',   // the page "Declined requests"
   'src/components/settings-backup.js',
   'src/components/settings-screens.js', // #147: chat appearance · privacy · notifications · security tiers
   'src/components/settings-app.js',     // §9b: downloads · dev log · contributors (imports settingsConfirm from settings-shell)

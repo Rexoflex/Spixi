@@ -48,6 +48,22 @@ export function toUnits(v) {
   return neg ? -u : u;
 }
 
+/** The inverse of toUnits: exact 1e-8 units → the shortest plain decimal. */
+export function fromUnits(u) {
+  const neg = u < 0n;
+  const a = neg ? -u : u;
+  const i = (a / 100000000n).toString();
+  const d = (a % 100000000n).toString().padStart(8, '0').replace(/0+$/, '');
+  return (neg ? '-' : '') + i + (d ? '.' + d : '');
+}
+
+/** The units of a number that C# sends: a raw canonical decimal (digits, one '.'), or null. 'abc', '1e3', '-1' and a grouped
+ *  '1,234' are null: it never throws and never guesses. */
+export function strictUnits(v) {
+  const t = String(v == null ? '' : v).trim();
+  return /^\d+(\.\d+)?$/.test(t) ? toUnits(t) : null;
+}
+
 /** Canonical payload form of a sanitized amount. */
 export function canonicalAmount(amount) {
   let s = String(amount || '');

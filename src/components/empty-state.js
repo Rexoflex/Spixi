@@ -32,8 +32,6 @@
  *                          // empty state into a menu; two is the cap.
  *   compact = false,       // tighter vertical rhythm (in-list, not full-screen)
  * }) → section.c-empty-state
- *
- * setEmptyStateCopy(el, { title, body }) — free fn (#44), for a live copy swap.
  */
 import { createButton } from './button.js';
 import { icon } from './icons.js';
@@ -208,15 +206,5 @@ export function createEmptyState({
     el.append(wrap2);
   }
 
-  return el;
-}
-
-/** Live copy swap (#44) — e.g. a filter-scoped empty state reusing one node. */
-export function setEmptyStateCopy(el, { title, body } = {}) {
-  if (!el) return el;
-  const h = el.querySelector('.c-empty-state__title');
-  const p = el.querySelector('.c-empty-state__body');
-  if (h && title != null) h.textContent = title;
-  if (p && body != null) p.textContent = body;
   return el;
 }

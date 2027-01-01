@@ -18,7 +18,7 @@
  *   group friend — WalletRecipientPage(payment:false) listed groups too), and the
  *   topbar back leaves the picker outright (there is no browse state to fall back
  *   to). No action rows — the picker IS the task.
- *   Free fns (#44): setPickerMode(el, 'browse'|'multi') · getPickerSelection(el)
+ *   Free fns (#44): setPickerMode(el, 'browse'|'multi')
  *                   · setPickerSelection(el, addresses) · setPickerContacts(el, contacts)
  *
  * createAddContact({ onCheckAddress, onSendRequest, onScan, onOpened, onBack, strings })
@@ -52,14 +52,7 @@ import { createSheet } from './sheet.js';   // ★ #863: the add-contact chooser
 import { createEmptyState } from './empty-state.js';
 import { illoAddContact } from './illustrations.js';   // ★ S11 B (#1262): the add-contact sheet art
 import { trackRowHover, snapRowHover, carryRowHover, restoreRowFocus } from './chatlist-item.js';   // ★ #1171: hover + focus across a roster re-flush
-
-function contactsCtrl(onDone, onFail) {          // one-shot (settingsCtrl grammar)
-  let used = false;
-  return {
-    done: (payload) => { if (used) return; used = true; onDone(payload); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
-}
+import { onceCtrl } from './once-ctrl.js';
 
 function disc(hue, glyph) {
   const d = document.createElement('span');
@@ -84,17 +77,6 @@ function hasNick(c) { return !!realNick(c.name, c.address); }
 function displayName(c) {
   if (hasNick(c)) return c.name;
   return c.address ? truncateAddressMiddle(c.address, 9, 6) : (c.name || '');
-}
-
-// List-row identity subline (spec §7①: no usernames in Spixi — a named row shows
-// the Ixian address beneath the nickname). Middle-truncate so it reads as an
-// identity token, not a name, and both ends stay visible (CSS end-ellipsis would
-// hide the tail). Full address lives in the profile. §9: to show the contact's
-// ORIGINAL nick under a user-set custom name, the roster must send both names —
-// today addContact() carries one resolved nickname only (bridge-audit-A.md:540).
-function shortAddress(a) {
-  const s = String(a || '');
-  return s.length > 17 ? s.slice(0, 9) + '…' + s.slice(-6) : s;
 }
 
 function sortedContacts(contacts) {
@@ -146,10 +128,11 @@ function pickerRow(c, st) {
       : (c.pending ? (strings.noGroupPending || 'Can’t be added until they accept') : ''));
   const sub = document.createElement('span');
   sub.className = 'c-contacts__sub';
+  // a named row shows its address cut in the middle under the name, with both ends in sight
   sub.textContent = blockedReason
     // #276: name === address (C# echo) is NOT a nick — those rows title as the
     // truncated address, so the sub must not repeat it; they read "Address-only".
-    || (hasNick(c) ? shortAddress(c.address) : (strings.addressOnly || 'Address-only contact'));
+    || (hasNick(c) ? truncateAddressMiddle(c.address, 9, 6) : (strings.addressOnly || 'Address-only contact'));
   col.append(sub);
   row.append(col);
 
@@ -624,14 +607,6 @@ export function setPickerMode(el, mode) {
   renderPickerList(st);
 }
 
-/** Selected contact objects (multi mode). */
-export function getPickerSelection(el) {
-  const st = pickerState.get(el);
-  if (!st) return [];
-  // F2 belt-and-braces: same falsy-address guard as onNext
-  return st.contacts.filter((c) => c.address && st.selected.has(c.address));
-}
-
 /** Restore a selection (back from group setup — spec §3c keeps it intact). */
 export function setPickerSelection(el, addresses) {
   const st = pickerState.get(el);
@@ -920,7 +895,7 @@ export function createAddContact({
       scanBtn.disabled = false;
       knownBtn.disabled = false;
     };
-    const ctrl = contactsCtrl(
+    const ctrl = onceCtrl(
       () => {
         restore();
         latched = true;
@@ -960,7 +935,7 @@ export function createAddContact({
     if (v.length < ADDR_MIN || v.length > ADDR_MAX) return;
     checkTimer = setTimeout(() => {
       lastChecked = v;   // #435(b): staleness key for the async onKnownAddress answer
-      const ctrl = contactsCtrl(
+      const ctrl = onceCtrl(
         // stale-reply guard + F1: never reveal ✓ while a request is in flight
         // (a slow checkAddress reply must not flash valid on a disabled/latched field)
         // ★ #46 R2-NOTE2/3: nor after a success latch, nor over a shown error line
@@ -1001,7 +976,7 @@ export function createAddContact({
       input.disabled = false;
       scanBtn.disabled = false;
     };
-    const ctrl = contactsCtrl(
+    const ctrl = onceCtrl(
       () => {
         restore();
         latched = true;                                 // latched: one request per screen visit
@@ -1124,7 +1099,7 @@ export function createGroupSetup({
   const pickPhoto = () => {
     if (!onPickAvatar || avatarBusy) return;
     avatarBusy = true;
-    const ctrl = contactsCtrl(
+    const ctrl = onceCtrl(
       (src) => { avatarBusy = false; if (src) setGroupAvatar(el, src); },
       () => { avatarBusy = false; },
     );
@@ -1280,7 +1255,7 @@ export function createGroupSetup({
     setLoading(createBtn, true);
     // ★ #1361: setLoading(false) restores the button it disabled — a chip removed mid-flight must not leave Create live below 2
     const settle = () => { inFlight = false; setLoading(createBtn, false); createBtn.disabled = list.length < GROUP_MIN_MEMBERS; };
-    const ctrl = contactsCtrl(
+    const ctrl = onceCtrl(
       () => { settle(); },
       (msg) => {
         settle();
@@ -1391,7 +1366,7 @@ export function createPendingContact({
     inFlight = true;
     err.hidden = true;
     setLoading(cancelBtn, true);
-    const ctrl = contactsCtrl(
+    const ctrl = onceCtrl(
       () => { inFlight = false; setLoading(cancelBtn, false); },  // caller closes/updates roster
       (msg) => {
         inFlight = false;

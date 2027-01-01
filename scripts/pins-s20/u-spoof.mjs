@@ -8,11 +8,11 @@
  *   · control: Alice's own payment (her nickname, unique) still shows her photo and "Alice" in the sheet;
  *   · F3: a person and a group with the same name → the person's face (people first; a group only when no person matches).
  * DELIBERATE BREAKS (each run once, the pin failed for exactly that reason, then restored — see the S20 U F1 report):
- *   ① home.html faceOf: drop `|| (r.address && txAddrSpoofed(r.address))` — X's row wears Alice's photo.
- *   ② home.html enrichTx: drop the `txAddrSpoofed(raw.address)) return tx;` guard — the sheet says "Alice" with her photo.
- *   ③ home.html enrichTx: `named.length === 1 ? named[0] : null` → `named[0] || null` — the copied nickname joins Alice.
- *   ⑤ home.html enrichTx: drop `!isGroupContact(c) && ` from the name leg — the sheet joins the group (fence).
- *   ④ home.html faceOf: drop the people-first step (`hits = ppl.length ? ppl : …`) — the person loses its face (F3). */
+ *   ① home.html faceOf: drop the `txTextUnsure(r)` line — X's row wears Alice's photo.
+ *   ② home.html enrichTx: drop the `txTextUnsure(raw)` line — the sheet says "Alice" with her photo.
+ *   ③ home.html txContact: `r.address || hits.length === 1` → `true` — the copied nickname joins Alice.
+ *   ⑤ home.html enrichTx: `txContact(raw, false)` → `txContact(raw, true)` — the sheet joins the group (fence).
+ *   ④ home.html txContact: `people.length || !groups ? people : rows` → `rows` — the person loses its face (F3). */
 import { aKit } from '../pins-s11/a-kit.mjs';
 export default async function (h) {
   const { ok, sleep } = h;

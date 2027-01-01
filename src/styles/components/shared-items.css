@@ -70,13 +70,6 @@
   pointer-events: none;
 }
 .c-shared__panel > .c-shared__all { align-self: center; min-height: 44px; padding: 0 var(--spacing-16); font-weight: var(--font-weight-semibold); }
-.c-shared__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-8);
-  padding-inline-end: var(--spacing-4);
-}
 .c-shared__all {
   min-height: 32px;
   padding: 0 var(--spacing-8);

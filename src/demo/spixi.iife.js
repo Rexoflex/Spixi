@@ -9,7 +9,8 @@
 /* Log lines about the speed, in a developer build only; temporary, to go out as a whole. Without `<html data-p1>`
  * (*SL{SpixiP1} === '1') nothing is installed and every function does nothing. A line goes out with console.warn and
  * holds only fixed words and numbers, never a text, an id or a name: p1Log tests that, and drops a line that does
- * not fit. */
+ * not fit.
+ * The logs name that console.warn by its line, spixi.bundle.js:47, and a pin reads the number: keep it there. */
 
 const P1_TOKEN = /^[a-z0-9_.=-]{1,40}$/;
 const P1_TAP_WINDOW = 2000;   // a tap longer ago than this is not the reason
@@ -1250,9 +1251,9 @@ function formatFileSize(bytes, strings = getStrings()) {
 
 /* ---- src/components/v1-flags.js ---- */
 /* Switches for changes that are only in the pages; all others come from C#. The bundle is the same in every build,
- * so a developer build is known by `<html data-p1>` (see p1.js), and there every switch is ON. A release takes the
- * value of V1_RELEASE_DEFAULTS, and a name that is not in it is OFF. When p1.js goes, this needs another sign for a
- * developer build. */
+ * so a developer build is known by `<html data-p1>`, which the head of a page sets when `*SL{SpixiP1}` is '1'. There
+ * every switch is ON. A release takes the value of V1_RELEASE_DEFAULTS, and a name that is not in it is OFF. When
+ * p1.js goes, this needs another sign for a developer build. */
 
 const V1_RELEASE_DEFAULTS = { groupavatars: false };
 

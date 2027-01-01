@@ -30,7 +30,8 @@
  *      line survives outside a notice run; per line the carriers and licence words are the same in both texts; the qrcode-generator
  *      banner (run of `//` lines around "Copyright (c) 2009 Kazuhiko Arase") is on the same lines, byte for byte; every kept
  *      comment of jsKeptComments(committed) is in the package on its line; carrierDiff([]) for EVERY shipped html / css / js.
- *  C6  the size claim: the packaged bundle is ≥ 30 % smaller in bytes.
+ *  C6  the size of the packaged bundle: a limit in bytes, and never more than the committed one. Not a share: a share falls
+ *      each time a comment leaves the tree.
  *  C7  deliberate breaks of the PACKAGE, `--check … --lean-js`: (a) newline lost after line 30000, (b) newline lost before line 47,
  *      (c) text moved to the next line (count kept), and (g) the NO-FLAG `--check` on a no-flag package with (a) and (b).
  *  C8  deliberate breaks of the PACKAGE: (d) the committed spixi.icons.js put back, (e) one character of a string of
@@ -824,7 +825,7 @@ export default async function (h) {
       const tabInfo = [];
       const units = { [BUNDLE]: 0, [STRINGS]: 0, [ICONS]: 0 };
       for (const f of EXTERNAL_JS) units[f] = jsKeptComments(pk(f), { file: f }).length;
-      if (units[BUNDLE] !== 19 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 19 / 2 / 1 — a change needs a look, not a silent re-base)');
+      if (units[BUNDLE] !== 20 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 20 / 2 / 1 — a change needs a look, not a silent re-base)');
       // review round 2: the two `tabler` comments (keepReason keeps the word, any case), the comment kept by rule K (a tail), and the icons.js one — each found by its text, byte for byte on its line
       for (const [file, needle, why] of [[BUNDLE, '/* tabler "backspace"', 'tabler (block comment)'], [BUNDLE, '; // tabler check', 'tabler (line comment)'], [BUNDLE, '// blocks per ms', 'rule K: a comment after `(cur - c0) / elapsed`'], [ICONS, 'filled Tabler set', 'tabler (spixi.icons.js)']]) {
         const x = lc(committed[file]), y = lc(pk(file));
@@ -841,9 +842,13 @@ export default async function (h) {
     {
       const p = [];
       const a = Buffer.byteLength(committed[BUNDLE], 'utf8'), b = Buffer.byteLength(pk(BUNDLE), 'utf8');
-      const pct = Math.round((1 - b / a) * 1000) / 10;
-      if (!(b <= a * 0.7)) p.push('the packaged bundle is only ' + pct + ' % smaller (' + a + ' → ' + b + ', want ≥ 30 %)');
-      row('the size claim is real: the packaged bundle is at least 30 % smaller in bytes', p, a + ' → ' + b + ' bytes, −' + pct + ' %');
+      const PACKED_MAX = 1_550_000;   // bytes of the packaged bundle. Over it: look at what grew before the number moves
+      const says = (n) => (n <= PACKED_MAX ? '' : 'the packaged bundle has ' + n + ' bytes, over the limit of ' + PACKED_MAX);
+      if (says(b)) p.push(says(b));
+      if (!(b <= a)) p.push('packaged ' + b + ' bytes is more than committed ' + a);
+      // the break: the package grows until it is one byte over the limit
+      if (!says(Buffer.byteLength(pk(BUNDLE) + ' '.repeat(Math.max(0, PACKED_MAX - b) + 1), 'utf8'))) p.push('a package that grew past the limit is not seen');
+      row('the packaged bundle has a size limit of its own: ' + b + ' bytes, at most ' + PACKED_MAX + ' (committed: ' + a + ')', p);
     }
 
     /* ===================== C7 / C8 · deliberate breaks of the PACKAGE ===================== */

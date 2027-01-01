@@ -1,7 +1,8 @@
 /* Log lines about the speed, in a developer build only; temporary, to go out as a whole. Without `<html data-p1>`
  * (*SL{SpixiP1} === '1') nothing is installed and every function does nothing. A line goes out with console.warn and
  * holds only fixed words and numbers, never a text, an id or a name: p1Log tests that, and drops a line that does
- * not fit. */
+ * not fit.
+ * The logs name that console.warn by its line, spixi.bundle.js:47, and a pin reads the number: keep it there. */
 
 const P1_TOKEN = /^[a-z0-9_.=-]{1,40}$/;
 const P1_TAP_WINDOW = 2000;   // a tap longer ago than this is not the reason

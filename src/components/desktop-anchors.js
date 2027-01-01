@@ -1,11 +1,9 @@
-/** Where a menu stands. The overlay itself (the dark layer, the focus, Esc) stays what it is: here a sheet only gets
- * a mark and a place.
- * attachContextMenuAnchors({ host, rows }) → detach(), for a desktop: a right click on a row is remembered, and the
- * next menu that opens within CTX_FRESH_MS stands there, above the row if it fits, else below; its row is marked
- * ([data-dt-ctx-source]). A menu that opens another way stands in the middle.
- * anchorSheetAbove(sheet, trigger, { host, width }), for a desktop: a sheet that rises from a button.
- * anchorSheetToRow(sheet, row, { host, align, width }), for a phone: the menu stands at the row instead of at the
- * foot, above it if it fits, so it never covers what it acts on. Without a measure it stays at the foot. */
+/** Where a menu stands. The overlay stays what it is: here a sheet only gets a mark and a place. On a desktop
+ * attachContextMenuAnchors({ host, rows }) puts a menu that opens within CTX_FRESH_MS after a right click at its
+ * row, above it if it fits, else below; any other stands in the middle. anchorSheetAbove(sheet, trigger, …) lets a
+ * sheet rise from a button.
+ * On a phone anchorSheetToRow(sheet, row, …) puts the menu at the row, so that it does not cover what it acts on.
+ * What cannot be measured stays at the foot. */
 import { isOverlayOpen } from './overlay.js';   // a menu that closes is not moved
 
 export function isDesktopPresentation() {

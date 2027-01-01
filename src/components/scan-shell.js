@@ -1,11 +1,9 @@
 /** The view of the scanner: the card that asks for the camera, the frame, the light. The camera itself is in
- * src/bridge/scan-page.js.
- * createScanView({ state, onRequestPermission(ctrl), onDecode(text), onTorch(on, ctrl), onCancel, strings });
- * setScanState(el, state) with 'starting' | 'prompt' | 'denied' | 'scanning'; deliverScanResult(el, text) brings a
- * code. 'starting' = the camera was allowed before: no card, a dark view, and after START_WAIT_MS without an answer
- * the card.
- * One code for each view. An empty text is not sent, and neither is one that holds 'ixian:qrresult:': a code is a
- * text of a stranger and must not look like a command. */
+ * src/bridge/scan-page.js. createScanView({ state, onRequestPermission(ctrl), onDecode(text), onTorch(on, ctrl),
+ * onCancel, strings }); setScanState(el, state) with 'starting' | 'prompt' | 'denied' | 'scanning';
+ * deliverScanResult(el, text) brings a code. 'starting' = the camera was allowed before: no card, a dark view, and
+ * after START_WAIT_MS without an answer the card. One code for each view. An empty text is not sent, and neither is
+ * one that holds 'ixian:qrresult:': a code is a text of a stranger and must not look like a command. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createTopbar } from './topbar.js';

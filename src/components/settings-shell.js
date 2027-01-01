@@ -1,9 +1,8 @@
 /** The Account page: the photo and the name, the rows of the settings, and the page "Delete data". The pages behind
  * the rows are in settings-screens.js and settings-app.js; a row that needs a command of C# shows only with its
- * capability.
- * Each row saves by itself, there is no need for Save: a name or a photo → ixian:save:<nickname> · the theme →
- * ixian:appearance:<0 system | 1 light | 2 dark> · the language → ixian:language:<code>. To switch the lock off
- * takes the password: the switch waits until C# has asked for it.
+ * capability. Each row saves by itself, there is no need for Save: a name or a photo → ixian:save:<nickname> · the
+ * theme → ixian:appearance:<0 system | 1 light | 2 dark> · the language → ixian:language:<code>. To switch the lock
+ * off takes the password: the switch waits until C# has asked for it.
  * An async callback gets (payload, ctrl) with a one-shot ctrl. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';

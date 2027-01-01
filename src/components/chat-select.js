@@ -1,12 +1,9 @@
-/** Select several messages, copy or delete them. The bar stands over the top bar of the chat; a tap on a row ticks
- * it, and with no row left the mode ends.
- * The selection is kept by the ID of a message, not by its element, because the page builds all rows again at each
- * change; after that it calls refresh().
+/** Select several messages, copy or delete them. The selection is kept by the ID of a message, because the page
+ * builds all rows again at each change; after that it calls refresh().
  * enterChatSelect(listEl, { initialRow, host, rowSelector, idOf, selectable, deletable, textOf, senderOf, strings,
  * onCopy, onDelete, onExit }) → { exit, refresh, count }. onCopy(count, ok): ok = false means that nothing was
- * copied, and the page must say so. onDelete(items) asks the user and deletes; this file does neither.
- * Copy: one message as it is, several as "Sender: text", one in a line. When such a copy is pasted into the message
- * field, attachSplitPaste(composerEl, { onSendEach, strings }) offers to send it as separate messages. */
+ * copied, and the page must say so. onDelete(items) asks the user and deletes. When a copy of several is pasted into
+ * the message field, attachSplitPaste offers to send them as separate messages. */
 import { getStrings } from './strings-runtime.js';
 import { createButton } from './button.js';
 import { icon } from './icons.js';

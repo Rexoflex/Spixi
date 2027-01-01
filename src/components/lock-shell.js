@@ -1,10 +1,9 @@
-/** The lock screen, the same screen to confirm an action, and the screen that changes the password.
- * A password lives only in its field, as short as possible: it is cleared on success, on Back and when the page is
- * hidden. Nothing here writes to a log or to a storage. The page only sends what the user typed; C# checks it.
- * createLockScreen({ mode, biometrics, onUnlock, onBiometricRetry, onCancel, strings }); setLockMode(el, mode) with
- * 'unlock' | 'confirm' | 'locked'. onUnlock(password, ctrl): ctrl.done() or ctrl.fail(msg); without an answer the
- * button is free again after UNLOCK_RELEASE_MS.
- * createEncPassScreen({ onChangePassword(old, new, ctrl), onBack, strings, host }). */
+/** The lock screen, the same screen to confirm an action, and the screen that changes the password. A password lives
+ * only in its field: it is cleared on success, on Back and when the page is hidden. Nothing here writes to a log or
+ * to a storage. The page only sends what the user typed; C# checks it.
+ * createLockScreen({ …, onUnlock(password, ctrl) }); setLockMode(el, 'unlock' | 'confirm' | 'locked'); without
+ * ctrl.done() or ctrl.fail(msg) the button is free again after UNLOCK_RELEASE_MS. createEncPassScreen({
+ * onChangePassword(old, new, ctrl), … }). */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createTopbar } from './topbar.js';

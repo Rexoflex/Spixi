@@ -522,10 +522,9 @@ function attachAmountKeyboardDismiss(input) {
 /* ---- src/components/amount-pad.js ---- */
 /* The keypad and the large amount of Send and Receive. No text field, so no keyboard opens and there is no cursor to
  * lose. What is held is the plain amount with a '.'; the key for the decimal sign and the display both take the sign
- * of the language.
- * On a computer the keys of the keyboard do the same while the owner says that the pad is live (_keysOn), and a
- * paste replaces the amount, or changes nothing when it is not clearly one. Never for a field, a sheet or a dialog.
- * Enter is the main action, unless a control has the focus.
+ * of the language. On a computer the keys of the keyboard do the same while the owner says that the pad is live
+ * (_keysOn), and a paste replaces the amount, or changes nothing when it is not clearly one. Never for a field, a
+ * sheet or a dialog. Enter is the main action, unless a control has the focus.
  * The pad: _value() · _set(raw) · _press(key) · _keysOn(isLive, { primary }) · _keysOff(). */
 
 
@@ -1511,9 +1510,8 @@ function renderPlaceholder(el, { name, address, size, group }) {
 }
 
 /* The one test for a picture whose address came from another person. Every component asks here, so that none can
- * forget it.
- * A data:image/ is local and always allowed. An http(s) address tells the other server the IP address and the moment
- * of reading: only when the caller allows it. Anything else gives '': no relative path, no '//host/x', no
+ * forget it. A data:image/ is local and always allowed. An http(s) address tells the other server the IP address and
+ * the moment of reading: only when the caller allows it. Anything else gives '': no relative path, no '//host/x', no
  * 'javascript:', 'blob:' or 'file:'. The browser's own parser reads the address, so this test and the request cannot
  * differ.
  * createAvatar does not ask here: its photo comes from C#. */
@@ -1585,15 +1583,10 @@ function createAvatar({ src = null, name = '', address = '', size = 48, online =
 
 /* ---- src/components/pressable.js ---- */
 /** Press feedback for every page: one set of listeners on the document and one block in base.css. A new component
- * joins with its class in PRESSABLE_ROW or PRESSABLE_CONTROL.
- * Why not `:active`: on iOS it needs a touch handler and does not stop when the user scrolls. Why not `click`: it
- * comes at the release. touchstart is bound beside pointerdown, because Android makes pointer events out of touch
- * events and can send them late.
- * A press that becomes a scroll shows nothing: a row waits PRESS_PAINT_DELAY_MS before it paints. A tap that counts
- * fills the row to the end and then fades, also when it was very short. A control paints and lets go at once. With
- * reduced motion the durations are 0 and the tint is flat.
- * Call attachPressFeedback() once for each page; order does not matter. Never on two roots, one inside the other:
- * both would get the same events. Returns detach(). */
+ * joins with its class in PRESSABLE_ROW or PRESSABLE_CONTROL. Not `:active`, which does not stop on iOS when the
+ * user scrolls. touchstart is bound beside pointerdown, because Android can send pointer events late.
+ * A press that becomes a scroll shows nothing: a row waits PRESS_PAINT_DELAY_MS before it paints.
+ * attachPressFeedback() once for each page, never on two roots, one inside the other. Returns detach(). */
 
 /* Rows get a tint only: a list row that scales looks like a button. */
 const PRESSABLE_ROW = [
@@ -2522,12 +2515,10 @@ function momentAiEntry(n) {
 /* ---- src/components/illustrations.js ---- */
 /** The drawings of the app as inline SVG, so that the colours of the theme (`--il-*`, tokens.css) reach them and
  * nothing is loaded. One function for each, ({ className }) → an element that is hidden from a screen reader;
- * illustrationFor(name) finds one by its name.
- * Each id in a drawing ends in `@@`, and every call puts a new number there: two drawings with the same id would
- * share a gradient, and lose it together.
- * A drawing moves in one time (illo.css). Afterwards `data-held` keeps it at its last picture, because a hidden tab
- * that shows again would start every animation anew. The markup is a constant of this file, never a text of a user,
- * so innerHTML is safe here. */
+ * illustrationFor(name) finds one by its name. Each id in a drawing ends in `@@`, and every call puts a new number
+ * there: two drawings with the same id would share a gradient, and lose it together. A drawing moves in one time
+ * (illo.css). Afterwards `data-held` keeps it at its last picture, because a hidden tab that shows again would start
+ * every animation anew. The markup is a constant of this file, never a text of a user, so innerHTML is safe here. */
 
 
 const IL_NS = 'http://www.w3.org/2000/svg';
@@ -3698,12 +3689,10 @@ function createTxItem({
 /* ---- src/components/overlay.js ---- */
 /** The layer for everything that stands above a page: the dark layer (scrim), the stack, Esc and Back, the focus that
  * stays inside and goes back afterwards, and the page below that does not scroll. An overlay goes into a HOST,
- * document.body by default.
- * Options (setOverlayOpts): `lightDismiss` = a tap on the dark layer closes it; `escDismiss` = Esc and Back close
- * it; `blurDismiss` = on a desktop a click in another pane closes it, for small menus; `onDismiss` runs when it is
- * gone.
- * They are read at the moment they count, so an open sheet can be locked while money is on its way: with
- * `escDismiss: false` Back is taken and does nothing. */
+ * document.body by default. Options (setOverlayOpts): `lightDismiss` = a tap on the dark layer closes it;
+ * `escDismiss` = Esc and Back close it; `blurDismiss` = on a desktop a click in another pane closes it, for small
+ * menus; `onDismiss` runs when it is gone. They are read at the moment they count, so an open sheet can be locked
+ * while money is on its way: with `escDismiss: false` Back is taken and does nothing. */
 
 
 
@@ -3993,13 +3982,12 @@ function dismissOverlay(el, { instant = false } = {}) {
   return true;
 }
 
-/* ——— Panels that cover a page ——— A panel over a page that is no overlay, such as Contacts or Send on the home
- * page. coverPage(el) is called when it is in its host and ends by itself when it leaves. Meanwhile every other
- * child of the host is `inert`, so rows that are drawn again under it are covered too; overlays above it and the
- * rail of a desktop are not.
- * `inert` comes after the slide, because it styles the whole page again; until then, and in a browser without it,
- * the focus listener brings the focus back. The focus goes into the panel, and at the end back to the control that
- * had it, but after a touch never into a text field. Panels can lie over panels and end in any order. */
+/* ——— Panels that cover a page ——— Panels that are no overlay, such as Contacts or Send on the home page.
+ * coverPage(el) is called when one is in its host and ends by itself when it leaves. Meanwhile every other child of
+ * the host is `inert`, but not the overlays above it and the rail of a desktop.
+ * `inert` comes after the slide, because it styles the whole page again; until then a focus listener brings the
+ * focus back. At the end the focus goes back to the control that had it, but after a touch never into a text field.
+ * Panels can lie over panels. */
 const COVER_MS = 300;           // longer than the slide (subscreen-slide.js)
 const covers = [];              // { el, host, opener }, the newest last
 const coveredNodes = new Set(); // inert because of a panel; one that was inert before is never in here
@@ -4341,14 +4329,12 @@ function keepInPlace(row, change) {
 }
 
 /* ---- src/components/desktop-anchors.js ---- */
-/** Where a menu stands. The overlay itself (the dark layer, the focus, Esc) stays what it is: here a sheet only gets
- * a mark and a place.
- * attachContextMenuAnchors({ host, rows }) → detach(), for a desktop: a right click on a row is remembered, and the
- * next menu that opens within CTX_FRESH_MS stands there, above the row if it fits, else below; its row is marked
- * ([data-dt-ctx-source]). A menu that opens another way stands in the middle.
- * anchorSheetAbove(sheet, trigger, { host, width }), for a desktop: a sheet that rises from a button.
- * anchorSheetToRow(sheet, row, { host, align, width }), for a phone: the menu stands at the row instead of at the
- * foot, above it if it fits, so it never covers what it acts on. Without a measure it stays at the foot. */
+/** Where a menu stands. The overlay stays what it is: here a sheet only gets a mark and a place. On a desktop
+ * attachContextMenuAnchors({ host, rows }) puts a menu that opens within CTX_FRESH_MS after a right click at its
+ * row, above it if it fits, else below; any other stands in the middle. anchorSheetAbove(sheet, trigger, …) lets a
+ * sheet rise from a button.
+ * On a phone anchorSheetToRow(sheet, row, …) puts the menu at the row, so that it does not cover what it acts on.
+ * What cannot be measured stays at the foot. */
 
 
 function isDesktopPresentation() {
@@ -5162,15 +5148,11 @@ function urlSpans(text) {
 }
 
 /* ---- src/components/msg-format.js ---- */
-/** The marks in a message: *bold* _italic_ ~struck~ `code` ```block```. It builds DOM nodes and text nodes only; the
- * text is never read as HTML. C# removes the marks by the same rules, and both are tested with
- * scripts/pins-s20/f-vectors.json.
- * parseFormat(text) → a tree: a string, ['b'|'i'|'s', …children], ['code', text], ['pre', text]; renderFormat(text,
- * { onText }) → a fragment, where onText(run, parent) gets each plain run; stripFormat(text) → the text without the
- * marks.
- * No mark begins or ends inside an address (link-rule.js). Every search is bounded, so a text made of thousands of
- * signs cannot stop the chat; above LINKIFY_MAX characters only the first FMT_MAX marks count, because each is a box
- * of its own. */
+/** The marks in a message: *bold* _italic_ ~struck~ `code` ```block```. It builds DOM nodes and text nodes; the text
+ * is never read as HTML. C# removes the marks by the same rules (scripts/pins-s20/f-vectors.json tests both).
+ * parseFormat(text) → a tree, renderFormat(text, { onText }) → a fragment, stripFormat(text) → the text without
+ * marks. No mark begins or ends inside an address (link-rule.js). Every search is bounded, so a text of thousands of
+ * signs cannot stop the chat; above LINKIFY_MAX characters only the first FMT_MAX marks count. */
 
 
 
@@ -5533,13 +5515,12 @@ function paintRing(host, mode, pct = 0) {
 }
 
 /* ---- src/components/message-bubble.js ---- */
-/** A chat message: text, quote, link preview or voice, with its time and state.
- * createMessageBubble(opts) → the row. Most options stand with their comment below. `position` ('single' | 'first' |
- * 'middle' | 'last') is the place in a run of one sender. `onSenderClick` makes the name and the photo of a sender
- * buttons. `reply` = { sender, address, text, kind, thumb | tile } comes ready from the page. `linkPreview` = { url,
- * title, domain, image } is made by the SENDER: there is no server that could do it.
- * Everything in a message is text of another person: textContent only, never markup. A link is a button and never an
- * <a>, so that no click gets past the question of the page. */
+/** A chat message: text, quote, link preview or voice, with its time and state. createMessageBubble(opts) → the row.
+ * Most options stand with their comment below. `position` ('single' | 'first' | 'middle' | 'last') is the place in a
+ * run of one sender. `onSenderClick` makes the name and the photo of a sender buttons. `reply` = { sender, address,
+ * text, kind, thumb | tile } comes ready from the page. `linkPreview` = { url, title, domain, image } is made by the
+ * SENDER: there is no server that could do it. Everything in a message is text of another person: textContent only,
+ * never markup. A link is a button and never an <a>, so that no click gets past the question of the page. */
 
 
 
@@ -6337,10 +6318,9 @@ function setVoiceBubble(row, patch, strings = getStrings()) {
 /* ---- src/components/format-bar.js ---- */
 /** The small bar with Bold, Italic, Strike and Code of the message field, and the button "Aa" that opens it. A button
  * puts the marks around the selection, or takes them away when they are there. On a desktop also Ctrl+B, Ctrl+I and
- * Ctrl+Shift+X (Cmd on a Mac).
- * It opens with a selection and closes without one; opened with the button it stays until the button or Esc. On a
- * phone it stands UNDER the field, because the menu of the system floats above a selection. A press on it never
- * takes the focus from the field, so the keyboard stays.
+ * Ctrl+Shift+X (Cmd on a Mac). It opens with a selection and closes without one; opened with the button it stays
+ * until the button or Esc. On a phone it stands UNDER the field, because the menu of the system floats above a
+ * selection. A press on it never takes the focus from the field, so the keyboard stays.
  * mountFormatBar(composerEl, { field, input, strings }); applyFormat(input, 'bold' | 'italic' | 'strike' | 'code'). */
 
 
@@ -6599,12 +6579,10 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
 /* ---- src/components/composer.js ---- */
 /** The message field: attach, the text that grows to five lines, and one round button at the end. That button is
  * Send, or Save while a message is edited, the microphone with an empty field (when the page allows voice), Stop
- * while an agent works, or Send of a recording.
- * No sound runs here: C# records, and the recording bar shows what C# says. The setters below change the field from
- * outside.
- * maxLength (0 = no limit) is held HERE and not in the page: send() empties the field after onSend, so a page that
- * says no would lose the text. Over the limit nothing is sent, the text stays, and onTooLong(length, max) tells the
- * page. */
+ * while an agent works, or Send of a recording. No sound runs here: C# records, and the recording bar shows what C#
+ * says. The setters below change the field from outside. maxLength (0 = no limit) is held HERE and not in the page:
+ * send() empties the field after onSend, so a page that says no would lose the text. Over the limit nothing is sent,
+ * the text stays, and onTooLong(length, max) tells the page. */
 
 
 
@@ -9269,13 +9247,11 @@ function attachMessageMenu(row, opts = {}) {
 }
 
 /* ═══ A reply without the menu: a swipe on a phone, a double click on a computer ═══ Both call onReply, like the
- * menu, which stays for who can do neither.
- * The swipe is a press that MOVED: the same 10 px stop the long press, so a press is a swipe, a scroll or a long
- * press, never two of them.
- * Touch only, because a mouse marks text. Not within REPLY_SWIPE_EDGE_PX of the left edge, which belongs to the back
- * swipe of iOS. It counts from REPLY_SWIPE_TRIGGER_PX sideways and more than two times the way up or down. A press
- * that goes up or down first is a scroll. Not in select mode, not under an overlay. With reduced motion the row does
- * not follow. */
+ * menu, which stays for who can do neither. The swipe is a press that MOVED: the same 10 px stop the long press, so
+ * a press is a swipe, a scroll or a long press, never two of them. Touch only, because a mouse marks text. Not
+ * within REPLY_SWIPE_EDGE_PX of the left edge, which belongs to the back swipe of iOS. It counts from
+ * REPLY_SWIPE_TRIGGER_PX sideways and more than two times the way up or down. A press that goes up or down first is
+ * a scroll. Not in select mode, not under an overlay. With reduced motion the row does not follow. */
 const REPLY_SWIPE_EDGE_PX = 24;
 const REPLY_SWIPE_TRIGGER_PX = 56;
 const REPLY_SWIPE_MAX_PX = 72;
@@ -9488,14 +9464,11 @@ function attachReplyDoubleClick(row, { onReply } = {}) {
 }
 
 /* ---- src/components/media-bubble.js ---- */
-/** A picture or a GIF in a chat. No server stands in between: to load a picture from the web tells that server the IP
- * address of the reader. So the tile waits for a tap, unless `autoload` is given, and shows the blurred `preview`
- * that came with the message.
- * createMediaBubble(opts) → row; setMediaSrc(row, src, sizeHint) when the picture comes later. States (data-state):
- * idle (tap to load) → loading → loaded, or failed (a tap tries again). A tap on a loaded one calls onOpen.
- * `ariaFor(state, el)` gives the words for a screen reader when the tile is a file. `sizeHint` { w, h } is the size
- * of a picture that is not loaded yet, so the tile does not change its form. With `onSrcError` a picture that cannot
- * be drawn is dropped and the caller told. */
+/** A picture or a GIF in a chat. To load a picture from the web tells its server the IP address of the reader. So the
+ * tile waits for a tap, unless `autoload` is given, and shows the blurred `preview` that came with the message.
+ * createMediaBubble(opts) → row; setMediaSrc(row, src, sizeHint) when the picture comes later. data-state: idle →
+ * loading → loaded, or failed (a tap tries again); a tap on a loaded one calls onOpen. With `onSrcError` a picture
+ * that cannot be drawn is dropped and the caller told. */
 
 
 
@@ -9842,10 +9815,9 @@ function setTileHead(row, { position = 'single', label = null, avatar = null } =
 /* ═══ An album: one bubble for the photos that were sent together, and under them their caption. ═══ The cells are
  * the photo rows of the page (createImageFileBubble), each with its own state, tap and menu; here they get their
  * places, up to MOSAIC_MAX in rows of one to four. The pattern is fixed, because the size of a photo that is not
- * here yet is not known. More photos: "+N" on the last cell.
- * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }): count = the places drawn, more
- * = photos beyond them, total = all. The page adds the cells AFTER the name of the sender, which looks for the first
- * `c-mbubble-anchor`. */
+ * here yet is not known. More photos: "+N" on the last cell. createPhotoGridBubble({ direction, count, more, total,
+ * caption, gutter, strings }): count = the places drawn, more = photos beyond them, total = all. The page adds the
+ * cells AFTER the name of the sender, which looks for the first `c-mbubble-anchor`. */
 const MOSAIC_MAX = 10;
 const MOSAIC_ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [2, 3, 3], 9: [3, 3, 3], 10: [3, 3, 4] };
 /** How many photos stand in each row, for 1 to 10. */
@@ -10081,13 +10053,12 @@ function createSystemNotice({
 }
 
 /* ---- src/components/agent-format.js ---- */
-/** The text of an agent, formatted: text → DOM nodes. Every other chat uses msg-format.js. The text is a stranger's:
- * it becomes text nodes only, it names no tag, class, id, style or attribute, and nothing here asks the network.
- * Blocks: titles (#), code (``` or ~~~), lists (- * + 1.), quotes (>), a line (---), tables (|). In a line:
- * **bold**, *italic*, ~~struck~~, `code`. Anything else stays the text that it is, HTML too.
- * A line with an address is read by msg-format.js and link-rule.js, as in every chat, so a link here is always the
- * one that a normal chat has; "[label](address)" stays text, so a label can never name another address. Limits:
- * AGF_PARTS, AGF_COLS, AGF_ROWS, AGF_DEPTH and 64 000 characters; beyond them the text is plain. */
+/** The text of an agent, formatted: text → DOM nodes. It is a stranger's text: it becomes text nodes only, it names
+ * no tag, class, id, style or attribute, and nothing here asks the network. Titles, code, lists, quotes, lines and
+ * tables; bold, italic, struck and code in a line. Anything else stays the text that it is.
+ * A line with an address is read by msg-format.js and link-rule.js, as in every chat; "[label](address)" stays text,
+ * so a label can never name another address. Limits: AGF_PARTS, AGF_COLS, AGF_ROWS, AGF_DEPTH and 64 000 characters;
+ * beyond them the text is plain. */
 
 
 
@@ -10507,12 +10478,11 @@ function growAgentText(root, text) {
 
 /* ---- src/components/agent-work.js ---- */
 /** "Working" and Stop in a chat with an agent: the line at the end of the log, the round button of the message field,
- * and the line after a stop. The label is a word of the agent: a text node only.
- * createAgentWork({ getLog, getRow, getComposer, getStrings, send, say, paint, onLine }) → { on, setAgentWork(on,
- * thread, line, label, stop, note, after), keep() }. C# calls setAgentWork: on "1" = something shows; stop "1" = the
- * button stops it, "2" = it is stopping; note = how the last stop ended ("stopped" | "silent" | ""); after = the row
- * above the line. keep() puts the lines back after a drawing. say(text) goes to a screen reader, one time for each
- * turn. */
+ * and the line after a stop. The label is a word of the agent: a text node only. createAgentWork({ getLog, getRow,
+ * getComposer, getStrings, send, say, paint, onLine }) → { on, setAgentWork(on, thread, line, label, stop, note,
+ * after), keep() }. C# calls setAgentWork: on "1" = something shows; stop "1" = the button stops it, "2" = it is
+ * stopping; note = how the last stop ended ("stopped" | "silent" | ""); after = the row above the line. keep() puts
+ * the lines back after a drawing. say(text) goes to a screen reader, one time for each turn. */
 
 
 
@@ -10578,10 +10548,9 @@ function createAgentWork({ getLog, getRow, getComposer, getStrings, send, say, p
 /* ---- src/components/agent-field.js ---- */
 /** The message field of a chat with an agent: the text above, a row of tools below, and from LARGE_FROM_LINES lines
  * on a button that makes the field as large as the chat. The same button, Back, Esc, sending and recording make it
- * small again.
- * The sizes are in agent.css, on `data-agent-field` of the message field and `data-agent-large` of its place; the
- * only height that is set here is the one of the text. It is one text element in both forms, so the cursor, the undo
- * and a word that is being built stay.
+ * small again. The sizes are in agent.css, on `data-agent-field` of the message field and `data-agent-large` of its
+ * place; the only height that is set here is the one of the text. It is one text element in both forms, so the
+ * cursor, the undo and a word that is being built stay.
  * setAgentField(composerEl, on, strings); isFieldLarge(composerEl). */
 
 
@@ -10912,9 +10881,8 @@ function createAgentChat({ root, getLog, getName, getAddress, getStrings, getCom
  * phone the bar grows down over the messages, on a computer a card stands under the name.
  * createTitlePanel({ getBar, getStrings, onChange }) → { isOpen, keysOnTitle, open({ label, note, byKeys, onClosed
  * }) → the element for the rows, rowsCame(wait), foot(node | null), close(), dress(bar, { words, count, dot, waits
- * }) }. getBar() is asked each time, because the bar can be built anew.
- * titlePanelRow({ sign, name, line, time, count, dot, waits, onPick }) → a row. Names and lines come from other
- * people: text nodes only. */
+ * }) }. getBar() is asked each time, because the bar can be built anew. titlePanelRow({ sign, name, line, time,
+ * count, dot, waits, onPick }) → a row. Names and lines come from other people: text nodes only. */
 
 
 
@@ -11389,13 +11357,11 @@ function attachLazyHistory(box, { onLoadMore, threshold = 160, strings = getStri
 
 /* ---- src/components/attach-sheet.js ---- */
 /** What the plus button of the message field opens: tiles for a photo, the camera, a file, a mini app, Pay and
- * Request. On a desktop a sheet (openAttachSheet), on a phone a tray under the message field (openAttachTray); the
- * same tiles in both. onAction(id) — 'photo' | 'camera' | 'file' | 'app' | 'pay' | 'request'.
- * attachTilesFor(flags) says which tiles there are. One rule for three places: what is drawn, whether the plus
- * button shows at all (hasAttachTiles), and whether a tap still counts, because the kind of the room can come from
- * C# while the sheet is open. So it must stay without side effects.
- * A flag that is missing takes its default, and for three of them that is YES. A page that does not know its room
- * yet must send a plain false for each. */
+ * Request; on a desktop in a sheet (openAttachSheet), on a phone in a tray under the field (openAttachTray).
+ * attachTilesFor(flags) says which tiles there are, for what is drawn, for the plus button itself and for a tap,
+ * because the kind of the room can come while the sheet is open. So it must stay without side effects.
+ * A flag that is missing takes its default, for three of them YES: a page that does not know its room yet must send
+ * false for each. */
 
 
 
@@ -11715,13 +11681,12 @@ function attachEdgeBack({ onBack, target = document } = {}) {
 }
 
 /* ---- src/components/subscreen-slide.js ---- */
-/* The slide of a view that a page opens inside itself, such as Send or Contacts. It has the same times and curves as
- * the slide of C# between pages (SpixiContentPage), or the two would look like different kinds of screens.
- * The stylesheet decides whether there is a motion: none on a desktop and with reduced motion. This file reads the
- * computed animation, and then only swaps the views.
- * In, the new view slides over the old one, which goes away afterwards; out, the view below is there already.
- * `animationend` can be missing (a hidden page, an element that was removed), so a timer ends each slide too. A page
- * that draws again during a slide calls settleSubscreenSlide(host) first. */
+/* The slide of a view that a page opens inside itself, such as Send or Contacts, with the times and curves of the
+ * slide of C# between pages (SpixiContentPage). The stylesheet decides whether there is a motion: none on a desktop
+ * and with reduced motion; this file reads the computed animation.
+ * In, the new view slides over the old one; out, the view below is there already. `animationend` can be missing (a
+ * hidden page), so a timer ends each slide too. A page that draws again during a slide calls
+ * settleSubscreenSlide(host) first. */
 
 
 
@@ -12090,16 +12055,11 @@ function openMemberSheet({
 }
 
 /* ---- src/components/media-viewer.js ---- */
-/** One photo, or the photos of an album, in full screen: a bar at the top, the photo, its caption, the small pictures
- * of the album, and the actions. It is an overlay (overlay.js). `items` and `index` make an album; each new page
- * calls onPage(item), and the page asks C# for that picture.
- * `headOf(item)` → { name, line, face }, `captionOf(item)` → text; `actions` and `menu` = [{ id, glyph, word,
- * run(item, el, button), shown(item), mark(item) }]. What an action does is up to the page.
+/** One photo, or the photos of an album (`items`, `index`), in full screen, as an overlay. Each new page calls
+ * onPage(item), and the page asks C# for that picture. What an action does is up to the page.
  * With a `token` C# still makes the picture: a ring shows until el.setSrc(uri) or el.setFailed(), VIEWER_WAIT_MS at
- * most. Without one `src` is the picture. Also: el.items(), el.refresh(), el.removeItem(id), el.pop(button,
- * content), el.close().
- * Gestures: two fingers zoom (1 to 4 times), a double tap zooms and back, sideways turns the page, down closes, a
- * tap beside the photo closes. A neighbour shows only what this view has already: nothing is asked for it. */
+ * most. Without one `src` is the picture. Two fingers or a double tap zoom, sideways turns the page, a swipe down or
+ * a tap beside the photo closes. A neighbour shows only what this view has already: nothing is asked for it. */
 
 
 
@@ -12753,21 +12713,12 @@ function openMediaViewer({
 }
 
 /* ---- src/components/photo-view.js ---- */
-/**
- * photo-view: a photo of a chat in full screen (media-viewer.js): who sent it and when, its caption, and what can be done with it. The page of the
- * chat owns the messages; it gives this module its own functions, so Reply, React and Delete are the ones of the message menu, with their guards.
- *
- * createPhotoView(chat) → { open(rec, all), openRemote(rec, media), gone(id), keep(still), changed(id), done(what, ok, bad) }
- *   chat = { host, strings(), cap(name), send(verb), toast(text, tone), recOf(id), thumbOf(rec), whoOf(rec) → { name, address, src }, captionOf(rec),
- *            canReply(rec), reply(rec), canReact(rec), mine(rec), react(rec, emoji), canDelete(rec), askDelete(id, host), focus(id), onUrlFailed }
- *   open       — a photo that is on this device; `all` = the photos of its album that can be shown, in their order (one or none = this photo alone)
- *   openRemote — a picture from the net that the user loaded (a GIF): no file is here, so no Save, no Share and no Details
- *   gone       — a message was deleted, here or by the other side: its photo leaves the view
- *   keep       — the log was made anew: a photo whose message is not in it leaves the view (`still(id)` → is it there)
- *   changed    — a reaction came: the sign of React follows
- *   done       — C#'s one answer for a request ("save" | "share", how many worked, how many did not)
- * Each action names ONE message: the photo on the screen at the tap. "Save all" and "Share all" name the photos that are in the view at the tap.
- */
+/** A photo of a chat in full screen (media-viewer.js): who sent it and when, its caption, and what can be done with
+ * it. The page of the chat owns the messages and gives its own functions, so Reply, React and Delete are the ones of
+ * the message menu.
+ * createPhotoView(chat) → { open(rec, all), openRemote(rec, media), gone(id), keep(still), changed(id), done(what,
+ * ok, bad) }. openRemote: a GIF from the net, so no file is here and nothing to save. keep: the log was made anew,
+ * and a photo without its message leaves the view. An action names the photo that is on the screen at the tap. */
 
 
 
@@ -12864,11 +12815,10 @@ function createPhotoView(chat) {
 /* ---- src/components/media-strip.js ---- */
 /** The photos that wait above the message field until they are sent, each with an x, a "+" and "3 of 10". C# has made
  * them small and without hidden data (mediaPicked); the page has tested each one. The text in the message field is
- * their caption.
- * openMediaStrip({ host, items: [{ k, thumb, pending }], strings, onRemove(k), onAdd, onEmpty }) → { el,
- * setItems(items), keys(), count(), pending(), close() }. The x on the last photo calls onEmpty and not onRemove:
- * the page ends the whole batch. `pending` = C# still works on it. setItems keeps the tile of a key that stays. This
- * file sends nothing to C#. */
+ * their caption. openMediaStrip({ host, items: [{ k, thumb, pending }], strings, onRemove(k), onAdd, onEmpty }) → {
+ * el, setItems(items), keys(), count(), pending(), close() }. The x on the last photo calls onEmpty and not
+ * onRemove: the page ends the whole batch. `pending` = C# still works on it. setItems keeps the tile of a key that
+ * stays. This file sends nothing to C#. */
 
 
 
@@ -13601,10 +13551,9 @@ function setRequestAccepting(row, strings = getStrings()) {
 }
 
 /* ---- src/components/chats-row-menu.js ---- */
-/* The row under an open menu stands above the dark layer.
- * The mark goes on `.c-swipe`, the outer element of a row, and not on the row inside: the drawer inside uses
- * transform and will-change, which make a stacking context that would hold the row down, and `.c-swipe` itself cuts
- * at its edge. Without a drawer the row itself gets it.
+/* The row under an open menu stands above the dark layer. The mark goes on `.c-swipe`, the outer element of a row,
+ * and not on the row inside: the drawer inside uses transform and will-change, which make a stacking context that
+ * would hold the row down, and `.c-swipe` itself cuts at its edge. Without a drawer the row itself gets it.
  * Only when the menu stands at the row (`sheet.dataset.mAnchor`): not for a bottom sheet, not on desktop. The value
  * is 'row', because a chat row needs a ground of its own; a message has none, so that the canvas shows around the
  * bubble (message-menu.css). */
@@ -13701,9 +13650,8 @@ function liftedRowAddress() {
 }
 
 /** The menu of a chat row: pin, mute, favourite, chat info, delete. A long press of 500 ms (stopped by a move of more
- * than 10 px) or a right click opens it.
- * Each entry with a capability shows only when C# has the command; Chat info is always there. A row that still
- * shakes hands has no menu.
+ * than 10 px) or a right click opens it. Each entry with a capability shows only when C# has the command; Chat info
+ * is always there. A row that still shakes hands has no menu.
  * openChatRowMenu({ chat, row, host, onAction, strings, capabilities }) → sheet. With `row` the menu stands at it on
  * a phone, without it is a bottom sheet. onAction gets 'pin' | 'mute' | 'favorite' | 'info' | 'delete' |
  * 'revokeRequest'. attachChatRowMenu(row, opts) wires a row. */
@@ -14402,12 +14350,9 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
 /* ---- src/components/chats-shell.js ---- */
 /** The chats list: the model and how it is drawn. Filter and search work on the model, never on the DOM.
  * chat: { name, address, online, pinned, muted, favorite, type, timestamp, status, unread, mention, handshaking,
- * request, agent, agentOffline, excerpt: { type, text, sender } }; `request` = a request of ours that is not
- * answered yet. request: { name, address, avatar, timestamp }. state: { chats, requests, filter, query, fold }.
- * A request that the user accepts becomes a chat that still shakes hands: it cannot be opened, swiped or changed
- * until C# says that it is ready (completeHandshake).
- * An action that needs C# shows only with its capability. onNewChat = the button of the empty list; `sections`,
- * `onFold` and `hoverActions` are for a desktop. */
+ * request, agent, agentOffline, excerpt: { type, text, sender } }; state: { chats, requests, filter, query, fold }.
+ * `request` = a request of ours without an answer; `handshaking` = an accepted one that cannot be opened until C#
+ * says that it is ready (completeHandshake). An action that needs C# shows only with its capability. */
 
 
 
@@ -15338,9 +15283,8 @@ function openAppMenu({ app = {}, host, onAction, allowInvite = false, strings = 
 
 /* ---- src/components/apps-shell.js ---- */
 /** The list of the installed mini apps, as rows or as cards: the model ({ apps, query, layout }) and how it is drawn.
- * The search works on the model.
- * Options: onLaunch(app), onOpen(app) (details), onUninstall(app), onAddApp, emptyIllustration, appRun (a tap opens
- * the details and a button starts the app; no menu), zeroReady.
+ * The search works on the model. Options: onLaunch(app), onOpen(app) (details), onUninstall(app), onAddApp,
+ * emptyIllustration, appRun (a tap opens the details and a button starts the app; no menu), zeroReady.
  * A row is used again as long as nothing that shows has changed: C# sends the whole list each time the tab opens,
  * and a new <img> would decode its large picture again. The rows outlive the empty moment between clearApps and the
  * first addApp. */
@@ -15910,8 +15854,7 @@ function setAddError(el, msg) {
  * createAppDetails({ app, strings, host, onInstall, onUninstall, onLaunch, onReport, onInstalled, onCopyUrl,
  * beforeInstall }). onInstall(app, { done, fail }) runs the install and then calls one of the two.
  * beforeInstall(app, { install, confirm, settle }) comes first when it is given: install() goes on, confirm() asks
- * the user, settle() ends the wait without either.
- * Names, texts and pictures come from the maker of the app. */
+ * the user, settle() ends the wait without either. Names, texts and pictures come from the maker of the app. */
 
 
 
@@ -17107,13 +17050,11 @@ function setScanProgress(el, { current, target, origin, strings = getStrings() }
 
 /* ---- src/components/wallet-shell.js ---- */
 /** The wallet page: the list of payments with its chips and search, the sheet with the details of a payment, and the
- * sheet "Missing a payment?".
- * A payment: { txid, direction 'in' | 'out', status 'confirmed' | 'pending' | 'failed' | 'unknown', name, contact?,
- * address?, avatar?, timestamp, amount, fiat, fee? }. Amounts come as finished text from C#. state: { txs, filter:
- * 'all' | 'sent' | 'received', query }.
- * The host gives: onTx(tx) = the page of a payment opens (ixian:txdetails:<txid>); without it, or for a row with no
- * txid, the sheet opens here · onReceive() = the button of the empty list, which shows the own address ·
- * onExplorer(tx or null) = the explorer, after a question. */
+ * sheet "Missing a payment?". A payment: { txid, direction 'in' | 'out', status 'confirmed' | 'pending' | 'failed' |
+ * 'unknown', name, contact?, address?, avatar?, timestamp, amount, fiat, fee? }. Amounts come as finished text from
+ * C#. state: { txs, filter: 'all' | 'sent' | 'received', query }. The host gives: onTx(tx) = the page of a payment
+ * opens (ixian:txdetails:<txid>); without it, or for a row with no txid, the sheet opens here · onReceive() = the
+ * button of the empty list, which shows the own address · onExplorer(tx or null) = the explorer, after a question. */
 
 
 
@@ -17417,14 +17358,12 @@ function createWalletTools(state, opts = {}) {
   return el;
 }
 
-/** The balance card gets small when the user scrolls down and large again at the top.
- * The card stands BESIDE the scroller, not in it: when it gets small, the scroller gets higher and its last position
- * moves up by that much. A short list would then jump to the top, which would open the card again, and so on for
- * ever. Two things prevent it. A spacer at the end of the list fills what is missing, and no more, so a long list
- * gets none. And an event in which the sizes changed is never taken for a finger.
- * The card gets small after `collapseAfter` px downward in sum, not at a position: a short list could never reach a
- * position. The heights are measured, never written down. When a list ends up with nothing to scroll, no event would
- * ever open the card, so releaseIfMoot does it. Returns detach(). */
+/** The balance card gets small when the user scrolls down and large again at the top. It stands BESIDE the scroller:
+ * when it gets small, the scroller gets higher, a short list would jump to its top, and that would open the card
+ * again, for ever. So a spacer at the end of the list fills what is missing, and an event in which the sizes changed
+ * is never taken for a finger.
+ * It gets small after `collapseAfter` px downward in sum. When a list has nothing left to scroll, no event would
+ * open the card, so releaseIfMoot does it. Returns detach(). */
 function attachWalletScroll(scrollEl, { hero, tools, collapseAfter = 12, reveal = 24 } = {}) {
   /* The motion. The sizes change one time; what stands below the card is moved by transform so that nothing jumps.
    * Small: the new layout at once, and the rest slides up. Large: the small layout is held ([data-held]) while the
@@ -17806,13 +17745,10 @@ function txActRow(label, glyph) {
 
 let txSheetSeq = 0;   // a new id for each block of details
 
-/**
- * openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet
- *   disclose — false: the details stand open, without "See details" (the page of a payment, which takes the .c-txsheet out
- *              of the sheet and shows it as its own card)
- * A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of the amount and no
- * address; then the sheet shows no unit, no fee and nobody's name.
- */
+/** openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet disclose — false: the details stand
+ * open, without "See details" (the page of a payment, which takes the .c-txsheet out of the sheet and shows it as
+ * its own card) A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of
+ * the amount and no address; then the sheet shows no unit, no fee and nobody's name. / */
 function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true } = {}) {
   const status = STATUS_META[tx.status] ? tx.status : 'unknown';
   const meta = STATUS_META[status];
@@ -18061,15 +17997,12 @@ function createGlyphRow({ glyph = 'qrcode', label = '', className = '', onClick 
 }
 
 /* ---- src/components/wallet-send.js ---- */
-/** Send IXI in two steps. Step 1: who gets it, from the contacts, an address or a scan. Step 2: the amount on a
- * keypad of our own (amount-pad.js), then Review. The review is a sheet (openPaymentReview), which the chat uses too
- * when a request is paid.
- * The page sends an INTENT only. C# signs, tests the numbers again and shows its own native confirm: that one
- * counts. The fee here is an estimate of C#. `fee: null` = not known yet: then no fee is shown, and Max and Review
- * stay off.
- * onQuote(address, amount) asks C# for the fee, setSendQuote(el, …) brings the answer. onSend(payload, ctrl): done()
- * ends it; fail(text) shows an error and the user can try again; fail('') says nothing, because he cancelled the
- * native confirm. */
+/** Send IXI in two steps: who (a contact, an address or a scan) and how much, then the review, a sheet
+ * (openPaymentReview) which the chat uses too when a request is paid. The page sends an INTENT only. C# signs, tests
+ * the numbers again and shows its own native confirm: that one counts.
+ * onQuote(address, amount) asks C# for the fee, setSendQuote(el, …) brings it; without one Max and Review stay off.
+ * onSend(payload, ctrl): done() ends it, fail(text) shows an error, fail('') says nothing, because the user
+ * cancelled the native confirm. */
 
 
 
@@ -20223,13 +20156,11 @@ function setQrValue(svg, text, { ecc = 'M', quiet = 4, label } = {}) {
 }
 
 /* ---- src/components/wallet-receive.js ---- */
-/** Ask for IXI, in two steps like Send. Step 1: "Show my address" and the contacts to ask, several at once. Step 2:
- * the amount on the keypad, and one button that sends. There is no fee and no test of the balance: a request is a
- * message. The address itself stands in the sheet openAddressSheet, further down.
- * onSendRequest({ contact, amount }) runs ONE TIME FOR EACH contact (ixian:sendrequest:<address>:<amount>), with the
- * plain amount; false or a throw means that this one did not go. Those stay ticked, and the button tries them again.
- * Only when all went out comes onRequestsSent({ amount, contacts, text }), and the page closes this view.
- * view._stepBack(): Back from step 2 to step 1. setRequestAmount(el, amount) sets the amount from outside. */
+/** Ask for IXI, in two steps like Send: who, several at once, and how much. There is no fee and no test of the
+ * balance: a request is a message. The address itself stands in the sheet openAddressSheet, further down.
+ * onSendRequest({ contact, amount }) runs ONE TIME FOR EACH contact, with the plain amount; false or a throw means
+ * that this one did not go: it stays ticked, and the button tries it again. Only when all went out comes
+ * onRequestsSent({ amount, contacts, text }), and the page closes this view. */
 
 
 
@@ -20628,16 +20559,12 @@ function createWalletReceive({
 
 let addrSheetLive = null;   // one at a time
 
-/**
- * The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
- *
- *   subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the app's
- *             share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
- *   title   — in place of "Your Ixian address" / "Ixian address"
- *   name, avatar — whose address it is. Without a name the title is the headline.
- *   onShare({ address, amount, value }) — none on a computer; Copy then has the whole width
- * No address: no sheet, and never a code that nobody can use. The code holds no amount.
- */
+/** The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
+ * subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the
+ * app's share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
+ * title — in place of "Your Ixian address" / "Ixian address" name, avatar — whose address it is. Without a name the
+ * title is the headline. onShare({ address, amount, value }) — none on a computer; Copy then has the whole width No
+ * address: no sheet, and never a code that nobody can use. The code holds no amount. / */
 function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
   const full = String(address);
   if (!full.trim()) return null;
@@ -21029,15 +20956,12 @@ function openRequestSheet({ onRequest, ...opts } = {}) {
 }
 
 /* ---- src/components/chat-select.js ---- */
-/** Select several messages, copy or delete them. The bar stands over the top bar of the chat; a tap on a row ticks
- * it, and with no row left the mode ends.
- * The selection is kept by the ID of a message, not by its element, because the page builds all rows again at each
- * change; after that it calls refresh().
+/** Select several messages, copy or delete them. The selection is kept by the ID of a message, because the page
+ * builds all rows again at each change; after that it calls refresh().
  * enterChatSelect(listEl, { initialRow, host, rowSelector, idOf, selectable, deletable, textOf, senderOf, strings,
  * onCopy, onDelete, onExit }) → { exit, refresh, count }. onCopy(count, ok): ok = false means that nothing was
- * copied, and the page must say so. onDelete(items) asks the user and deletes; this file does neither.
- * Copy: one message as it is, several as "Sender: text", one in a line. When such a copy is pasted into the message
- * field, attachSplitPaste(composerEl, { onSendEach, strings }) offers to send it as separate messages. */
+ * copied, and the page must say so. onDelete(items) asks the user and deletes. When a copy of several is pasted into
+ * the message field, attachSplitPaste offers to send them as separate messages. */
 
 
 
@@ -21765,9 +21689,8 @@ function createSharedList({ items = [], tab = 'media', strings = getStrings(), o
  * settings and sections, members, groups in common, payments, the destructive card, shared items.
  * `context`: 'chat' = opened over a conversation · 'contact' = opened from the contacts or from a member; there
  * Message leads and Request can show. A room shows Message only when the host gives onMessage: chat.html does not,
- * because the user is in that chat already.
- * A section shows when its data and its capability are there. An async callback gets (payload, ctrl) with a one-shot
- * ctrl: done() or fail(text), once for each try. */
+ * because the user is in that chat already. A section shows when its data and its capability are there. An async
+ * callback gets (payload, ctrl) with a one-shot ctrl: done() or fail(text), once for each try. */
 
 
 
@@ -22855,14 +22778,12 @@ function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, online = fal
 }
 
 /* ---- src/components/contacts-shell.js ---- */
-/** Contacts: the picker, Add contact, the setup of a group, the profile of a pending contact, the sheet with the two
- * ways to add.
- * `purpose` of the picker: 'start' (the round button: a tap opens the chat, and a group can be made) · 'directory'
- * (Contacts: a tap opens the details) · 'app' (who gets the invite of a mini app: opens in select mode, exactly ONE
- * target, a contact or a group, and Back leaves the picker).
- * For C#: a group goes out as ixian:select:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused
- * here. ixian:checkAddress answers only when the address is good or known: there is no "invalid" answer to show.
- * Each async callback gets a one-shot ctrl, and a throw of the host counts as its fail. */
+/** Contacts: the picker, Add contact, the setup of a group, the profile of a pending contact. `purpose` of the
+ * picker: 'start' (a tap opens the chat, and a group can be made), 'directory' (a tap opens the details), 'app' (who
+ * gets the invite of a mini app: exactly ONE, and Back leaves the picker).
+ * A group goes out as ixian:select:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused here.
+ * ixian:checkAddress answers only when the address is good or known: there is no "invalid" to show. Each ctrl takes
+ * one answer, and a throw of the host counts as its fail. */
 
 
 
@@ -24155,13 +24076,12 @@ function createAddContactSheet({
 }
 
 /* ---- src/bridge/contacts-page.js ---- */
-/** Contacts over the home page: the picker with its callbacks as commands for C#. The home page gives { host, bridge,
- * strings, getRoster, onClose }; nothing else of it is known here.
- * Open a chat → ixian:chat:<address> · details → ixian:details:<address> · make a group, in this page →
- * ixian:creategroup:<1|0 for blind><name>:|address|address… and ixian:groupavatar for the photo · mini app →
- * ixian:startappwith:<appId>:|<address>, with one address, because C# starts a session with one friend or group.
- * It is a layer over the page, not a page of its own: Back never sends a command. To open a chat or make a group
- * closes it. Contact details and the page for a new contact leave it open below, so the user comes back to it. */
+/** Contacts over the home page: the picker and its commands for C#: ixian:chat:<address> · ixian:details:<address> ·
+ * ixian:creategroup:<1|0 for blind><name>:|address|address… and ixian:groupavatar ·
+ * ixian:startappwith:<appId>:|<address>, one address only, because C# starts one session.
+ * It is a layer over the page and no page of its own: Back never sends a command. Opening a chat or making a group
+ * closes it; contact details and the page for a new contact leave it open below, so the user comes back to it. The
+ * home page gives { host, bridge, strings, getRoster, onClose }. */
 // The bundler (build-demo-bundle) takes an import out by its one line and knows no `as`: each import here must stand on
 // ONE line with plain names, or the build stops.
 
@@ -24407,13 +24327,11 @@ function mountContacts({
 
 /* ---- src/components/scan-shell.js ---- */
 /** The view of the scanner: the card that asks for the camera, the frame, the light. The camera itself is in
- * src/bridge/scan-page.js.
- * createScanView({ state, onRequestPermission(ctrl), onDecode(text), onTorch(on, ctrl), onCancel, strings });
- * setScanState(el, state) with 'starting' | 'prompt' | 'denied' | 'scanning'; deliverScanResult(el, text) brings a
- * code. 'starting' = the camera was allowed before: no card, a dark view, and after START_WAIT_MS without an answer
- * the card.
- * One code for each view. An empty text is not sent, and neither is one that holds 'ixian:qrresult:': a code is a
- * text of a stranger and must not look like a command. */
+ * src/bridge/scan-page.js. createScanView({ state, onRequestPermission(ctrl), onDecode(text), onTorch(on, ctrl),
+ * onCancel, strings }); setScanState(el, state) with 'starting' | 'prompt' | 'denied' | 'scanning';
+ * deliverScanResult(el, text) brings a code. 'starting' = the camera was allowed before: no card, a dark view, and
+ * after START_WAIT_MS without an answer the card. One code for each view. An empty text is not sent, and neither is
+ * one that holds 'ixian:qrresult:': a code is a text of a stranger and must not look like a command. */
 
 
 
@@ -24621,13 +24539,12 @@ function deliverScanResult(el, text) {
 }
 
 /* ---- src/components/lock-shell.js ---- */
-/** The lock screen, the same screen to confirm an action, and the screen that changes the password.
- * A password lives only in its field, as short as possible: it is cleared on success, on Back and when the page is
- * hidden. Nothing here writes to a log or to a storage. The page only sends what the user typed; C# checks it.
- * createLockScreen({ mode, biometrics, onUnlock, onBiometricRetry, onCancel, strings }); setLockMode(el, mode) with
- * 'unlock' | 'confirm' | 'locked'. onUnlock(password, ctrl): ctrl.done() or ctrl.fail(msg); without an answer the
- * button is free again after UNLOCK_RELEASE_MS.
- * createEncPassScreen({ onChangePassword(old, new, ctrl), onBack, strings, host }). */
+/** The lock screen, the same screen to confirm an action, and the screen that changes the password. A password lives
+ * only in its field: it is cleared on success, on Back and when the page is hidden. Nothing here writes to a log or
+ * to a storage. The page only sends what the user typed; C# checks it.
+ * createLockScreen({ …, onUnlock(password, ctrl) }); setLockMode(el, 'unlock' | 'confirm' | 'locked'); without
+ * ctrl.done() or ctrl.fail(msg) the button is free again after UNLOCK_RELEASE_MS. createEncPassScreen({
+ * onChangePassword(old, new, ctrl), … }). */
 
 
 
@@ -25058,10 +24975,9 @@ function createEncPassScreen({
 /* ---- src/components/settings-shell.js ---- */
 /** The Account page: the photo and the name, the rows of the settings, and the page "Delete data". The pages behind
  * the rows are in settings-screens.js and settings-app.js; a row that needs a command of C# shows only with its
- * capability.
- * Each row saves by itself, there is no need for Save: a name or a photo → ixian:save:<nickname> · the theme →
- * ixian:appearance:<0 system | 1 light | 2 dark> · the language → ixian:language:<code>. To switch the lock off
- * takes the password: the switch waits until C# has asked for it.
+ * capability. Each row saves by itself, there is no need for Save: a name or a photo → ixian:save:<nickname> · the
+ * theme → ixian:appearance:<0 system | 1 light | 2 dark> · the language → ixian:language:<code>. To switch the lock
+ * off takes the password: the switch waits until C# has asked for it.
  * An async callback gets (payload, ctrl) with a one-shot ctrl. */
 
 
@@ -27679,9 +27595,8 @@ const SENDER_SEARCH_MIN = 8;     // the same in the sheet "From"
  * as it is). The list always comes whole: setDownloads(el, files, { sendersKnown }).
  * It comes in two parts: the files, then the same files with their senders. `waiting` holds back "no files" until
  * the first part. `awaitSenders` keeps a free row for the filter "From", so that the second part moves nothing; if
- * it never comes, the row goes after DL_SENDERS_BACKSTOP_MS.
- * A file opens at a tap. Delete and "Show in chat" stand in select mode: the button in the bar, a long press or a
- * right click. */
+ * it never comes, the row goes after DL_SENDERS_BACKSTOP_MS. A file opens at a tap. Delete and "Show in chat" stand
+ * in select mode: the button in the bar, a long press or a right click. */
 const DL_LONG_PRESS_MS = 500;
 const DL_LEGEND_MAX = 4;          // the kinds with a name of their own in the legend; the rest is "Other"
 const DL_SENDERS_BACKSTOP_MS = 12000;   // by then the senders will not come any more
@@ -31108,13 +31023,11 @@ function createWhatsNew({
 }
 
 /* ---- src/components/moment-sheet.js ---- */
-/** The sheets that explain something at the moment when it first matters, each one time. showMomentSheet({ id, host,
- * strings, ctx, onClose }) → the sheet, or null for an unknown id; onClose(choice) runs one time when it is gone,
- * 'dismiss' for every quiet way out. The names in `ctx` come from other people: textContent only.
- * C# decides whether one shows. setMoments {seen, apps, lang, session, …} comes at the start; the page asks with
- * ixian:moment:<id>[:<arg>]; C# answers momentAnswer(id, arg, "1"|"0", caps) and has stored "seen" BEFORE it says
- * "1". No answer within ASK_WAIT_MS, or no state at all: the action of the user simply goes on.
- * createMomentClient({ bridge, onSessionEnd }) → { setState, pending, sessionTaken, seen, ask, answer, … }. */
+/** The sheets that explain something when it first matters, each one time: showMomentSheet({ id, host, strings, ctx,
+ * onClose }) → the sheet, or null for an unknown id. The names in `ctx` come from other people: textContent only.
+ * C# decides whether one shows: the page asks with ixian:moment:<id>[:<arg>], C# answers momentAnswer(id, arg,
+ * "1"|"0", caps) and has stored "seen" BEFORE it says "1". No answer within ASK_WAIT_MS, or no state at all
+ * (setMoments): the action of the user simply goes on. */
 
 
 
@@ -31528,10 +31441,9 @@ function wordTipsDone(json) {
 /** The bridge to C#, and nothing else: no component is used here (p1.js writes log lines only).
  * Page to C#: location.href = "ixian:<command>[:<params>]", sent as it is given. C# decodes the whole command ONE
  * time, so the caller encodes a part with free text (encodeURIComponent). Passwords go out as they are, on purpose:
- * C# encrypts the wallet with what it reads (LaunchPage.xaml.cs). Never encode them.
- * C# to page: executeUiCommand(fn, 'base64', …). The texts arrive as they are and are NOT made safe for HTML: a page
- * puts them in with textContent only. `SPIXI_ENV.capabilities` says what this app can do; a name that is missing
- * means no. */
+ * C# encrypts the wallet with what it reads (LaunchPage.xaml.cs). Never encode them. C# to page:
+ * executeUiCommand(fn, 'base64', …). The texts arrive as they are and are NOT made safe for HTML: a page puts them
+ * in with textContent only. `SPIXI_ENV.capabilities` says what this app can do; a name that is missing means no. */
 
 
 
@@ -32126,9 +32038,8 @@ function mountScanPage({ host, bridge, strings, camera } = {}) {
 /** The lock screen and the page for a new password, with their commands for C#. ixian:unlock:<password> ·
  * ixian:change = Cancel, only when an action is confirmed · ixian:onload again = ask for the finger once more ·
  * ixian:changepass:<ENC_DELIM><old><ENC_DELIM><new>, with the delimiter in front too, because C# takes the parts 1
- * and 2.
- * C# tells a wrong password in a window of the system and sends nothing. So the screen frees its button after some
- * time; for the new password this file does it after RELEASE_MS. When it worked, C# closes the page.
+ * and 2. C# tells a wrong password in a window of the system and sends nothing. So the screen frees its button after
+ * some time; for the new password this file does it after RELEASE_MS. When it worked, C# closes the page.
  * `SPIXI_ENV.biometrics` says whether the button for the finger shows. */
 
 

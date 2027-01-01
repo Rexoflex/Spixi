@@ -1,10 +1,9 @@
-/** The text of an agent, formatted: text → DOM nodes. Every other chat uses msg-format.js. The text is a stranger's:
- * it becomes text nodes only, it names no tag, class, id, style or attribute, and nothing here asks the network.
- * Blocks: titles (#), code (``` or ~~~), lists (- * + 1.), quotes (>), a line (---), tables (|). In a line:
- * **bold**, *italic*, ~~struck~~, `code`. Anything else stays the text that it is, HTML too.
- * A line with an address is read by msg-format.js and link-rule.js, as in every chat, so a link here is always the
- * one that a normal chat has; "[label](address)" stays text, so a label can never name another address. Limits:
- * AGF_PARTS, AGF_COLS, AGF_ROWS, AGF_DEPTH and 64 000 characters; beyond them the text is plain. */
+/** The text of an agent, formatted: text → DOM nodes. It is a stranger's text: it becomes text nodes only, it names
+ * no tag, class, id, style or attribute, and nothing here asks the network. Titles, code, lists, quotes, lines and
+ * tables; bold, italic, struck and code in a line. Anything else stays the text that it is.
+ * A line with an address is read by msg-format.js and link-rule.js, as in every chat; "[label](address)" stays text,
+ * so a label can never name another address. Limits: AGF_PARTS, AGF_COLS, AGF_ROWS, AGF_DEPTH and 64 000 characters;
+ * beyond them the text is plain. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createCodeCopy } from './bubble-parts.js';

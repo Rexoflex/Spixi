@@ -1,10 +1,9 @@
-/** A chat message: text, quote, link preview or voice, with its time and state.
- * createMessageBubble(opts) → the row. Most options stand with their comment below. `position` ('single' | 'first' |
- * 'middle' | 'last') is the place in a run of one sender. `onSenderClick` makes the name and the photo of a sender
- * buttons. `reply` = { sender, address, text, kind, thumb | tile } comes ready from the page. `linkPreview` = { url,
- * title, domain, image } is made by the SENDER: there is no server that could do it.
- * Everything in a message is text of another person: textContent only, never markup. A link is a button and never an
- * <a>, so that no click gets past the question of the page. */
+/** A chat message: text, quote, link preview or voice, with its time and state. createMessageBubble(opts) → the row.
+ * Most options stand with their comment below. `position` ('single' | 'first' | 'middle' | 'last') is the place in a
+ * run of one sender. `onSenderClick` makes the name and the photo of a sender buttons. `reply` = { sender, address,
+ * text, kind, thumb | tile } comes ready from the page. `linkPreview` = { url, title, domain, image } is made by the
+ * SENDER: there is no server that could do it. Everything in a message is text of another person: textContent only,
+ * never markup. A link is a button and never an <a>, so that no click gets past the question of the page. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, markFace, hashHue, identityIndex, truncateAddressMiddle, safeImageSrc } from './avatar.js';

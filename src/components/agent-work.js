@@ -1,10 +1,9 @@
 /** "Working" and Stop in a chat with an agent: the line at the end of the log, the round button of the message field,
- * and the line after a stop. The label is a word of the agent: a text node only.
- * createAgentWork({ getLog, getRow, getComposer, getStrings, send, say, paint, onLine }) → { on, setAgentWork(on,
- * thread, line, label, stop, note, after), keep() }. C# calls setAgentWork: on "1" = something shows; stop "1" = the
- * button stops it, "2" = it is stopping; note = how the last stop ended ("stopped" | "silent" | ""); after = the row
- * above the line. keep() puts the lines back after a drawing. say(text) goes to a screen reader, one time for each
- * turn. */
+ * and the line after a stop. The label is a word of the agent: a text node only. createAgentWork({ getLog, getRow,
+ * getComposer, getStrings, send, say, paint, onLine }) → { on, setAgentWork(on, thread, line, label, stop, note,
+ * after), keep() }. C# calls setAgentWork: on "1" = something shows; stop "1" = the button stops it, "2" = it is
+ * stopping; note = how the last stop ended ("stopped" | "silent" | ""); after = the row above the line. keep() puts
+ * the lines back after a drawing. say(text) goes to a screen reader, one time for each turn. */
 import { icon } from './icons.js';
 import { setComposerStop } from './composer.js';
 

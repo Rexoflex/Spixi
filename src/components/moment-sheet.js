@@ -1,10 +1,8 @@
-/** The sheets that explain something at the moment when it first matters, each one time. showMomentSheet({ id, host,
- * strings, ctx, onClose }) → the sheet, or null for an unknown id; onClose(choice) runs one time when it is gone,
- * 'dismiss' for every quiet way out. The names in `ctx` come from other people: textContent only.
- * C# decides whether one shows. setMoments {seen, apps, lang, session, …} comes at the start; the page asks with
- * ixian:moment:<id>[:<arg>]; C# answers momentAnswer(id, arg, "1"|"0", caps) and has stored "seen" BEFORE it says
- * "1". No answer within ASK_WAIT_MS, or no state at all: the action of the user simply goes on.
- * createMomentClient({ bridge, onSessionEnd }) → { setState, pending, sessionTaken, seen, ask, answer, … }. */
+/** The sheets that explain something when it first matters, each one time: showMomentSheet({ id, host, strings, ctx,
+ * onClose }) → the sheet, or null for an unknown id. The names in `ctx` come from other people: textContent only.
+ * C# decides whether one shows: the page asks with ixian:moment:<id>[:<arg>], C# answers momentAnswer(id, arg,
+ * "1"|"0", caps) and has stored "seen" BEFORE it says "1". No answer within ASK_WAIT_MS, or no state at all
+ * (setMoments): the action of the user simply goes on. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { illoMoment } from './illustrations.js';

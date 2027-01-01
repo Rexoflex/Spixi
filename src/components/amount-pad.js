@@ -1,9 +1,8 @@
 /* The keypad and the large amount of Send and Receive. No text field, so no keyboard opens and there is no cursor to
  * lose. What is held is the plain amount with a '.'; the key for the decimal sign and the display both take the sign
- * of the language.
- * On a computer the keys of the keyboard do the same while the owner says that the pad is live (_keysOn), and a
- * paste replaces the amount, or changes nothing when it is not clearly one. Never for a field, a sheet or a dialog.
- * Enter is the main action, unless a control has the focus.
+ * of the language. On a computer the keys of the keyboard do the same while the owner says that the pad is live
+ * (_keysOn), and a paste replaces the amount, or changes nothing when it is not clearly one. Never for a field, a
+ * sheet or a dialog. Enter is the main action, unless a control has the focus.
  * The pad: _value() · _set(raw) · _press(key) · _keysOn(isLive, { primary }) · _keysOff(). */
 import { getStrings } from './strings-runtime.js';
 import { localeSeps, groupAmountDisplay, sanitizeAmount, ungroupAmountInput } from './money.js';

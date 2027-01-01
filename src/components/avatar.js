@@ -217,9 +217,8 @@ function renderPlaceholder(el, { name, address, size, group }) {
 }
 
 /* The one test for a picture whose address came from another person. Every component asks here, so that none can
- * forget it.
- * A data:image/ is local and always allowed. An http(s) address tells the other server the IP address and the moment
- * of reading: only when the caller allows it. Anything else gives '': no relative path, no '//host/x', no
+ * forget it. A data:image/ is local and always allowed. An http(s) address tells the other server the IP address and
+ * the moment of reading: only when the caller allows it. Anything else gives '': no relative path, no '//host/x', no
  * 'javascript:', 'blob:' or 'file:'. The browser's own parser reads the address, so this test and the request cannot
  * differ.
  * createAvatar does not ask here: its photo comes from C#. */

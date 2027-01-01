@@ -1,13 +1,8 @@
 /** Press feedback for every page: one set of listeners on the document and one block in base.css. A new component
- * joins with its class in PRESSABLE_ROW or PRESSABLE_CONTROL.
- * Why not `:active`: on iOS it needs a touch handler and does not stop when the user scrolls. Why not `click`: it
- * comes at the release. touchstart is bound beside pointerdown, because Android makes pointer events out of touch
- * events and can send them late.
- * A press that becomes a scroll shows nothing: a row waits PRESS_PAINT_DELAY_MS before it paints. A tap that counts
- * fills the row to the end and then fades, also when it was very short. A control paints and lets go at once. With
- * reduced motion the durations are 0 and the tint is flat.
- * Call attachPressFeedback() once for each page; order does not matter. Never on two roots, one inside the other:
- * both would get the same events. Returns detach(). */
+ * joins with its class in PRESSABLE_ROW or PRESSABLE_CONTROL. Not `:active`, which does not stop on iOS when the
+ * user scrolls. touchstart is bound beside pointerdown, because Android can send pointer events late.
+ * A press that becomes a scroll shows nothing: a row waits PRESS_PAINT_DELAY_MS before it paints.
+ * attachPressFeedback() once for each page, never on two roots, one inside the other. Returns detach(). */
 
 /* Rows get a tint only: a list row that scales looks like a button. */
 export const PRESSABLE_ROW = [

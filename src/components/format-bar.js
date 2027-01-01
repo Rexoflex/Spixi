@@ -1,9 +1,8 @@
 /** The small bar with Bold, Italic, Strike and Code of the message field, and the button "Aa" that opens it. A button
  * puts the marks around the selection, or takes them away when they are there. On a desktop also Ctrl+B, Ctrl+I and
- * Ctrl+Shift+X (Cmd on a Mac).
- * It opens with a selection and closes without one; opened with the button it stays until the button or Esc. On a
- * phone it stands UNDER the field, because the menu of the system floats above a selection. A press on it never
- * takes the focus from the field, so the keyboard stays.
+ * Ctrl+Shift+X (Cmd on a Mac). It opens with a selection and closes without one; opened with the button it stays
+ * until the button or Esc. On a phone it stands UNDER the field, because the menu of the system floats above a
+ * selection. A press on it never takes the focus from the field, so the keyboard stays.
  * mountFormatBar(composerEl, { field, input, strings }); applyFormat(input, 'bold' | 'italic' | 'strike' | 'code'). */
 import { icon } from './icons.js';
 import { formatSpans } from './msg-format.js';

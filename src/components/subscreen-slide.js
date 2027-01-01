@@ -1,10 +1,9 @@
-/* The slide of a view that a page opens inside itself, such as Send or Contacts. It has the same times and curves as
- * the slide of C# between pages (SpixiContentPage), or the two would look like different kinds of screens.
- * The stylesheet decides whether there is a motion: none on a desktop and with reduced motion. This file reads the
- * computed animation, and then only swaps the views.
- * In, the new view slides over the old one, which goes away afterwards; out, the view below is there already.
- * `animationend` can be missing (a hidden page, an element that was removed), so a timer ends each slide too. A page
- * that draws again during a slide calls settleSubscreenSlide(host) first. */
+/* The slide of a view that a page opens inside itself, such as Send or Contacts, with the times and curves of the
+ * slide of C# between pages (SpixiContentPage). The stylesheet decides whether there is a motion: none on a desktop
+ * and with reduced motion; this file reads the computed animation.
+ * In, the new view slides over the old one; out, the view below is there already. `animationend` can be missing (a
+ * hidden page), so a timer ends each slide too. A page that draws again during a slide calls
+ * settleSubscreenSlide(host) first. */
 
 import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
 

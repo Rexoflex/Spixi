@@ -72,9 +72,8 @@ const SENDER_SEARCH_MIN = 8;     // the same in the sheet "From"
  * as it is). The list always comes whole: setDownloads(el, files, { sendersKnown }).
  * It comes in two parts: the files, then the same files with their senders. `waiting` holds back "no files" until
  * the first part. `awaitSenders` keeps a free row for the filter "From", so that the second part moves nothing; if
- * it never comes, the row goes after DL_SENDERS_BACKSTOP_MS.
- * A file opens at a tap. Delete and "Show in chat" stand in select mode: the button in the bar, a long press or a
- * right click. */
+ * it never comes, the row goes after DL_SENDERS_BACKSTOP_MS. A file opens at a tap. Delete and "Show in chat" stand
+ * in select mode: the button in the bar, a long press or a right click. */
 const DL_LONG_PRESS_MS = 500;
 const DL_LEGEND_MAX = 4;          // the kinds with a name of their own in the legend; the rest is "Other"
 const DL_SENDERS_BACKSTOP_MS = 12000;   // by then the senders will not come any more

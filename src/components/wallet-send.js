@@ -1,12 +1,9 @@
-/** Send IXI in two steps. Step 1: who gets it, from the contacts, an address or a scan. Step 2: the amount on a
- * keypad of our own (amount-pad.js), then Review. The review is a sheet (openPaymentReview), which the chat uses too
- * when a request is paid.
- * The page sends an INTENT only. C# signs, tests the numbers again and shows its own native confirm: that one
- * counts. The fee here is an estimate of C#. `fee: null` = not known yet: then no fee is shown, and Max and Review
- * stay off.
- * onQuote(address, amount) asks C# for the fee, setSendQuote(el, …) brings the answer. onSend(payload, ctrl): done()
- * ends it; fail(text) shows an error and the user can try again; fail('') says nothing, because he cancelled the
- * native confirm. */
+/** Send IXI in two steps: who (a contact, an address or a scan) and how much, then the review, a sheet
+ * (openPaymentReview) which the chat uses too when a request is paid. The page sends an INTENT only. C# signs, tests
+ * the numbers again and shows its own native confirm: that one counts.
+ * onQuote(address, amount) asks C# for the fee, setSendQuote(el, …) brings it; without one Max and Review stay off.
+ * onSend(payload, ctrl): done() ends it, fail(text) shows an error, fail('') says nothing, because the user
+ * cancelled the native confirm. */
 import { getStrings } from './strings-runtime.js';
 import { createAvatar, realNick, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading, setSuccess } from './button.js';

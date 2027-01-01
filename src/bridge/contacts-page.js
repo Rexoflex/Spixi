@@ -1,10 +1,9 @@
-/** Contacts over the home page: the picker with its callbacks as commands for C#. The home page gives { host, bridge,
- * strings, getRoster, onClose }; nothing else of it is known here.
- * Open a chat → ixian:chat:<address> · details → ixian:details:<address> · make a group, in this page →
- * ixian:creategroup:<1|0 for blind><name>:|address|address… and ixian:groupavatar for the photo · mini app →
- * ixian:startappwith:<appId>:|<address>, with one address, because C# starts a session with one friend or group.
- * It is a layer over the page, not a page of its own: Back never sends a command. To open a chat or make a group
- * closes it. Contact details and the page for a new contact leave it open below, so the user comes back to it. */
+/** Contacts over the home page: the picker and its commands for C#: ixian:chat:<address> · ixian:details:<address> ·
+ * ixian:creategroup:<1|0 for blind><name>:|address|address… and ixian:groupavatar ·
+ * ixian:startappwith:<appId>:|<address>, one address only, because C# starts one session.
+ * It is a layer over the page and no page of its own: Back never sends a command. Opening a chat or making a group
+ * closes it; contact details and the page for a new contact leave it open below, so the user comes back to it. The
+ * home page gives { host, bridge, strings, getRoster, onClose }. */
 // The bundler (build-demo-bundle) takes an import out by its one line and knows no `as`: each import here must stand on
 // ONE line with plain names, or the build stops.
 import { createContactsPicker, setPickerContacts, createGroupSetup, setGroupAvatar, setPickerMode, createAddContact, setAddContactAddress, setAddContactKnown, createAddContactSheet } from '../components/contacts-shell.js';

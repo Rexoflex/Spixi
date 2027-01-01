@@ -1,11 +1,8 @@
 /** The chats list: the model and how it is drawn. Filter and search work on the model, never on the DOM.
  * chat: { name, address, online, pinned, muted, favorite, type, timestamp, status, unread, mention, handshaking,
- * request, agent, agentOffline, excerpt: { type, text, sender } }; `request` = a request of ours that is not
- * answered yet. request: { name, address, avatar, timestamp }. state: { chats, requests, filter, query, fold }.
- * A request that the user accepts becomes a chat that still shakes hands: it cannot be opened, swiped or changed
- * until C# says that it is ready (completeHandshake).
- * An action that needs C# shows only with its capability. onNewChat = the button of the empty list; `sections`,
- * `onFold` and `hoverActions` are for a desktop. */
+ * request, agent, agentOffline, excerpt: { type, text, sender } }; state: { chats, requests, filter, query, fold }.
+ * `request` = a request of ours without an answer; `handshaking` = an accepted one that cannot be opened until C#
+ * says that it is ready (completeHandshake). An action that needs C# shows only with its capability. */
 import { getStrings } from './strings-runtime.js';
 import { createChatItem, trackRowHover, snapRowHover, carryRowHover, restoreRowFocus, clearRowHover } from './chatlist-item.js';   // the hover and the focus stay on their row when it is replaced
 import { realNick, setAvatarBadge } from './avatar.js';

@@ -1,11 +1,9 @@
 /** What the plus button of the message field opens: tiles for a photo, the camera, a file, a mini app, Pay and
- * Request. On a desktop a sheet (openAttachSheet), on a phone a tray under the message field (openAttachTray); the
- * same tiles in both. onAction(id) — 'photo' | 'camera' | 'file' | 'app' | 'pay' | 'request'.
- * attachTilesFor(flags) says which tiles there are. One rule for three places: what is drawn, whether the plus
- * button shows at all (hasAttachTiles), and whether a tap still counts, because the kind of the room can come from
- * C# while the sheet is open. So it must stay without side effects.
- * A flag that is missing takes its default, and for three of them that is YES. A page that does not know its room
- * yet must send a plain false for each. */
+ * Request; on a desktop in a sheet (openAttachSheet), on a phone in a tray under the field (openAttachTray).
+ * attachTilesFor(flags) says which tiles there are, for what is drawn, for the plus button itself and for a tap,
+ * because the kind of the room can come while the sheet is open. So it must stay without side effects.
+ * A flag that is missing takes its default, for three of them YES: a page that does not know its room yet must send
+ * false for each. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';

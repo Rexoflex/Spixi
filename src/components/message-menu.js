@@ -288,13 +288,11 @@ export function attachMessageMenu(row, opts = {}) {
 }
 
 /* ═══ A reply without the menu: a swipe on a phone, a double click on a computer ═══ Both call onReply, like the
- * menu, which stays for who can do neither.
- * The swipe is a press that MOVED: the same 10 px stop the long press, so a press is a swipe, a scroll or a long
- * press, never two of them.
- * Touch only, because a mouse marks text. Not within REPLY_SWIPE_EDGE_PX of the left edge, which belongs to the back
- * swipe of iOS. It counts from REPLY_SWIPE_TRIGGER_PX sideways and more than two times the way up or down. A press
- * that goes up or down first is a scroll. Not in select mode, not under an overlay. With reduced motion the row does
- * not follow. */
+ * menu, which stays for who can do neither. The swipe is a press that MOVED: the same 10 px stop the long press, so
+ * a press is a swipe, a scroll or a long press, never two of them. Touch only, because a mouse marks text. Not
+ * within REPLY_SWIPE_EDGE_PX of the left edge, which belongs to the back swipe of iOS. It counts from
+ * REPLY_SWIPE_TRIGGER_PX sideways and more than two times the way up or down. A press that goes up or down first is
+ * a scroll. Not in select mode, not under an overlay. With reduced motion the row does not follow. */
 export const REPLY_SWIPE_EDGE_PX = 24;
 export const REPLY_SWIPE_TRIGGER_PX = 56;
 export const REPLY_SWIPE_MAX_PX = 72;

@@ -2,9 +2,8 @@
  * phone the bar grows down over the messages, on a computer a card stands under the name.
  * createTitlePanel({ getBar, getStrings, onChange }) → { isOpen, keysOnTitle, open({ label, note, byKeys, onClosed
  * }) → the element for the rows, rowsCame(wait), foot(node | null), close(), dress(bar, { words, count, dot, waits
- * }) }. getBar() is asked each time, because the bar can be built anew.
- * titlePanelRow({ sign, name, line, time, count, dot, waits, onPick }) → a row. Names and lines come from other
- * people: text nodes only. */
+ * }) }. getBar() is asked each time, because the bar can be built anew. titlePanelRow({ sign, name, line, time,
+ * count, dot, waits, onPick }) → a row. Names and lines come from other people: text nodes only. */
 import { icon } from './icons.js';
 import { formatCount } from './chatlist-item.js';
 

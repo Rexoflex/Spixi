@@ -1,12 +1,8 @@
-/** The marks in a message: *bold* _italic_ ~struck~ `code` ```block```. It builds DOM nodes and text nodes only; the
- * text is never read as HTML. C# removes the marks by the same rules, and both are tested with
- * scripts/pins-s20/f-vectors.json.
- * parseFormat(text) → a tree: a string, ['b'|'i'|'s', …children], ['code', text], ['pre', text]; renderFormat(text,
- * { onText }) → a fragment, where onText(run, parent) gets each plain run; stripFormat(text) → the text without the
- * marks.
- * No mark begins or ends inside an address (link-rule.js). Every search is bounded, so a text made of thousands of
- * signs cannot stop the chat; above LINKIFY_MAX characters only the first FMT_MAX marks count, because each is a box
- * of its own. */
+/** The marks in a message: *bold* _italic_ ~struck~ `code` ```block```. It builds DOM nodes and text nodes; the text
+ * is never read as HTML. C# removes the marks by the same rules (scripts/pins-s20/f-vectors.json tests both).
+ * parseFormat(text) → a tree, renderFormat(text, { onText }) → a fragment, stripFormat(text) → the text without
+ * marks. No mark begins or ends inside an address (link-rule.js). Every search is bounded, so a text of thousands of
+ * signs cannot stop the chat; above LINKIFY_MAX characters only the first FMT_MAX marks count. */
 
 import { LINKIFY_MAX, urlSpans } from './link-rule.js';
 

@@ -1,11 +1,8 @@
-/** A picture or a GIF in a chat. No server stands in between: to load a picture from the web tells that server the IP
- * address of the reader. So the tile waits for a tap, unless `autoload` is given, and shows the blurred `preview`
- * that came with the message.
- * createMediaBubble(opts) → row; setMediaSrc(row, src, sizeHint) when the picture comes later. States (data-state):
- * idle (tap to load) → loading → loaded, or failed (a tap tries again). A tap on a loaded one calls onOpen.
- * `ariaFor(state, el)` gives the words for a screen reader when the tile is a file. `sizeHint` { w, h } is the size
- * of a picture that is not loaded yet, so the tile does not change its form. With `onSrcError` a picture that cannot
- * be drawn is dropped and the caller told. */
+/** A picture or a GIF in a chat. To load a picture from the web tells its server the IP address of the reader. So the
+ * tile waits for a tap, unless `autoload` is given, and shows the blurred `preview` that came with the message.
+ * createMediaBubble(opts) → row; setMediaSrc(row, src, sizeHint) when the picture comes later. data-state: idle →
+ * loading → loaded, or failed (a tap tries again); a tap on a loaded one calls onOpen. With `onSrcError` a picture
+ * that cannot be drawn is dropped and the caller told. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { safeImageSrc } from './avatar.js';
@@ -352,10 +349,9 @@ export function setTileHead(row, { position = 'single', label = null, avatar = n
 /* ═══ An album: one bubble for the photos that were sent together, and under them their caption. ═══ The cells are
  * the photo rows of the page (createImageFileBubble), each with its own state, tap and menu; here they get their
  * places, up to MOSAIC_MAX in rows of one to four. The pattern is fixed, because the size of a photo that is not
- * here yet is not known. More photos: "+N" on the last cell.
- * createPhotoGridBubble({ direction, count, more, total, caption, gutter, strings }): count = the places drawn, more
- * = photos beyond them, total = all. The page adds the cells AFTER the name of the sender, which looks for the first
- * `c-mbubble-anchor`. */
+ * here yet is not known. More photos: "+N" on the last cell. createPhotoGridBubble({ direction, count, more, total,
+ * caption, gutter, strings }): count = the places drawn, more = photos beyond them, total = all. The page adds the
+ * cells AFTER the name of the sender, which looks for the first `c-mbubble-anchor`. */
 export const MOSAIC_MAX = 10;
 const MOSAIC_ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [3, 4], 8: [2, 3, 3], 9: [3, 3, 3], 10: [3, 3, 4] };
 /** How many photos stand in each row, for 1 to 10. */

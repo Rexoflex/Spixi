@@ -3,8 +3,7 @@
  * createAppDetails({ app, strings, host, onInstall, onUninstall, onLaunch, onReport, onInstalled, onCopyUrl,
  * beforeInstall }). onInstall(app, { done, fail }) runs the install and then calls one of the two.
  * beforeInstall(app, { install, confirm, settle }) comes first when it is given: install() goes on, confirm() asks
- * the user, settle() ends the wait without either.
- * Names, texts and pictures come from the maker of the app. */
+ * the user, settle() ends the wait without either. Names, texts and pictures come from the maker of the app. */
 import { getStrings } from './strings-runtime.js';
 import { createAppIcon } from './apps-icon.js';
 import { hashHue, safeImageSrc } from './avatar.js';

@@ -1,13 +1,8 @@
-/** One photo, or the photos of an album, in full screen: a bar at the top, the photo, its caption, the small pictures
- * of the album, and the actions. It is an overlay (overlay.js). `items` and `index` make an album; each new page
- * calls onPage(item), and the page asks C# for that picture.
- * `headOf(item)` → { name, line, face }, `captionOf(item)` → text; `actions` and `menu` = [{ id, glyph, word,
- * run(item, el, button), shown(item), mark(item) }]. What an action does is up to the page.
+/** One photo, or the photos of an album (`items`, `index`), in full screen, as an overlay. Each new page calls
+ * onPage(item), and the page asks C# for that picture. What an action does is up to the page.
  * With a `token` C# still makes the picture: a ring shows until el.setSrc(uri) or el.setFailed(), VIEWER_WAIT_MS at
- * most. Without one `src` is the picture. Also: el.items(), el.refresh(), el.removeItem(id), el.pop(button,
- * content), el.close().
- * Gestures: two fingers zoom (1 to 4 times), a double tap zooms and back, sideways turns the page, down closes, a
- * tap beside the photo closes. A neighbour shows only what this view has already: nothing is asked for it. */
+ * most. Without one `src` is the picture. Two fingers or a double tap zoom, sideways turns the page, a swipe down or
+ * a tap beside the photo closes. A neighbour shows only what this view has already: nothing is asked for it. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { openOverlay, dismissOverlay, setOverlayOpts, isOverlayOpen, topOverlayEl } from './overlay.js';

@@ -1,11 +1,9 @@
-/** Contacts: the picker, Add contact, the setup of a group, the profile of a pending contact, the sheet with the two
- * ways to add.
- * `purpose` of the picker: 'start' (the round button: a tap opens the chat, and a group can be made) · 'directory'
- * (Contacts: a tap opens the details) · 'app' (who gets the invite of a mini app: opens in select mode, exactly ONE
- * target, a contact or a group, and Back leaves the picker).
- * For C#: a group goes out as ixian:select:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused
- * here. ixian:checkAddress answers only when the address is good or known: there is no "invalid" answer to show.
- * Each async callback gets a one-shot ctrl, and a throw of the host counts as its fail. */
+/** Contacts: the picker, Add contact, the setup of a group, the profile of a pending contact. `purpose` of the
+ * picker: 'start' (a tap opens the chat, and a group can be made), 'directory' (a tap opens the details), 'app' (who
+ * gets the invite of a mini app: exactly ONE, and Back leaves the picker).
+ * A group goes out as ixian:select:<1|0 for blind><name>:|address|address…, so a name with ':|' is refused here.
+ * ixian:checkAddress answers only when the address is good or known: there is no "invalid" to show. Each ctrl takes
+ * one answer, and a throw of the host counts as its fail. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { discGrad } from './disc.js';

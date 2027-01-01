@@ -1,9 +1,8 @@
 /** The lock screen and the page for a new password, with their commands for C#. ixian:unlock:<password> ·
  * ixian:change = Cancel, only when an action is confirmed · ixian:onload again = ask for the finger once more ·
  * ixian:changepass:<ENC_DELIM><old><ENC_DELIM><new>, with the delimiter in front too, because C# takes the parts 1
- * and 2.
- * C# tells a wrong password in a window of the system and sends nothing. So the screen frees its button after some
- * time; for the new password this file does it after RELEASE_MS. When it worked, C# closes the page.
+ * and 2. C# tells a wrong password in a window of the system and sends nothing. So the screen frees its button after
+ * some time; for the new password this file does it after RELEASE_MS. When it worked, C# closes the page.
  * `SPIXI_ENV.biometrics` says whether the button for the finger shows. */
 import { createLockScreen, createEncPassScreen, setLockMode, ENC_DELIM } from '../components/lock-shell.js';
 import { createNativeBridge } from './native.js';

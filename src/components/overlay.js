@@ -1,11 +1,9 @@
 /** The layer for everything that stands above a page: the dark layer (scrim), the stack, Esc and Back, the focus that
  * stays inside and goes back afterwards, and the page below that does not scroll. An overlay goes into a HOST,
- * document.body by default.
- * Options (setOverlayOpts): `lightDismiss` = a tap on the dark layer closes it; `escDismiss` = Esc and Back close
- * it; `blurDismiss` = on a desktop a click in another pane closes it, for small menus; `onDismiss` runs when it is
- * gone.
- * They are read at the moment they count, so an open sheet can be locked while money is on its way: with
- * `escDismiss: false` Back is taken and does nothing. */
+ * document.body by default. Options (setOverlayOpts): `lightDismiss` = a tap on the dark layer closes it;
+ * `escDismiss` = Esc and Back close it; `blurDismiss` = on a desktop a click in another pane closes it, for small
+ * menus; `onDismiss` runs when it is gone. They are read at the moment they count, so an open sheet can be locked
+ * while money is on its way: with `escDismiss: false` Back is taken and does nothing. */
 
 import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
 
@@ -295,13 +293,12 @@ export function dismissOverlay(el, { instant = false } = {}) {
   return true;
 }
 
-/* ——— Panels that cover a page ——— A panel over a page that is no overlay, such as Contacts or Send on the home
- * page. coverPage(el) is called when it is in its host and ends by itself when it leaves. Meanwhile every other
- * child of the host is `inert`, so rows that are drawn again under it are covered too; overlays above it and the
- * rail of a desktop are not.
- * `inert` comes after the slide, because it styles the whole page again; until then, and in a browser without it,
- * the focus listener brings the focus back. The focus goes into the panel, and at the end back to the control that
- * had it, but after a touch never into a text field. Panels can lie over panels and end in any order. */
+/* ——— Panels that cover a page ——— Panels that are no overlay, such as Contacts or Send on the home page.
+ * coverPage(el) is called when one is in its host and ends by itself when it leaves. Meanwhile every other child of
+ * the host is `inert`, but not the overlays above it and the rail of a desktop.
+ * `inert` comes after the slide, because it styles the whole page again; until then a focus listener brings the
+ * focus back. At the end the focus goes back to the control that had it, but after a touch never into a text field.
+ * Panels can lie over panels. */
 const COVER_MS = 300;           // longer than the slide (subscreen-slide.js)
 const covers = [];              // { el, host, opener }, the newest last
 const coveredNodes = new Set(); // inert because of a panel; one that was inert before is never in here

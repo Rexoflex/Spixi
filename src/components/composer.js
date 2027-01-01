@@ -1,11 +1,9 @@
 /** The message field: attach, the text that grows to five lines, and one round button at the end. That button is
  * Send, or Save while a message is edited, the microphone with an empty field (when the page allows voice), Stop
- * while an agent works, or Send of a recording.
- * No sound runs here: C# records, and the recording bar shows what C# says. The setters below change the field from
- * outside.
- * maxLength (0 = no limit) is held HERE and not in the page: send() empties the field after onSend, so a page that
- * says no would lose the text. Over the limit nothing is sent, the text stays, and onTooLong(length, max) tells the
- * page. */
+ * while an agent works, or Send of a recording. No sound runs here: C# records, and the recording bar shows what C#
+ * says. The setters below change the field from outside. maxLength (0 = no limit) is held HERE and not in the page:
+ * send() empties the field after onSend, so a page that says no would lose the text. Over the limit nothing is sent,
+ * the text stays, and onTooLong(length, max) tells the page. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createAvatar, safeImageSrc } from './avatar.js';

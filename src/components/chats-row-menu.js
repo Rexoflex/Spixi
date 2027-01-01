@@ -1,7 +1,6 @@
-/* The row under an open menu stands above the dark layer.
- * The mark goes on `.c-swipe`, the outer element of a row, and not on the row inside: the drawer inside uses
- * transform and will-change, which make a stacking context that would hold the row down, and `.c-swipe` itself cuts
- * at its edge. Without a drawer the row itself gets it.
+/* The row under an open menu stands above the dark layer. The mark goes on `.c-swipe`, the outer element of a row,
+ * and not on the row inside: the drawer inside uses transform and will-change, which make a stacking context that
+ * would hold the row down, and `.c-swipe` itself cuts at its edge. Without a drawer the row itself gets it.
  * Only when the menu stands at the row (`sheet.dataset.mAnchor`): not for a bottom sheet, not on desktop. The value
  * is 'row', because a chat row needs a ground of its own; a message has none, so that the canvas shows around the
  * bubble (message-menu.css). */
@@ -98,9 +97,8 @@ export function liftedRowAddress() {
 }
 
 /** The menu of a chat row: pin, mute, favourite, chat info, delete. A long press of 500 ms (stopped by a move of more
- * than 10 px) or a right click opens it.
- * Each entry with a capability shows only when C# has the command; Chat info is always there. A row that still
- * shakes hands has no menu.
+ * than 10 px) or a right click opens it. Each entry with a capability shows only when C# has the command; Chat info
+ * is always there. A row that still shakes hands has no menu.
  * openChatRowMenu({ chat, row, host, onAction, strings, capabilities }) → sheet. With `row` the menu stands at it on
  * a phone, without it is a bottom sheet. onAction gets 'pin' | 'mute' | 'favorite' | 'info' | 'delete' |
  * 'revokeRequest'. attachChatRowMenu(row, opts) wires a row. */

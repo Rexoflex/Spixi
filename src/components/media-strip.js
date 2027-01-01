@@ -1,10 +1,9 @@
 /** The photos that wait above the message field until they are sent, each with an x, a "+" and "3 of 10". C# has made
  * them small and without hidden data (mediaPicked); the page has tested each one. The text in the message field is
- * their caption.
- * openMediaStrip({ host, items: [{ k, thumb, pending }], strings, onRemove(k), onAdd, onEmpty }) → { el,
- * setItems(items), keys(), count(), pending(), close() }. The x on the last photo calls onEmpty and not onRemove:
- * the page ends the whole batch. `pending` = C# still works on it. setItems keeps the tile of a key that stays. This
- * file sends nothing to C#. */
+ * their caption. openMediaStrip({ host, items: [{ k, thumb, pending }], strings, onRemove(k), onAdd, onEmpty }) → {
+ * el, setItems(items), keys(), count(), pending(), close() }. The x on the last photo calls onEmpty and not
+ * onRemove: the page ends the whole batch. `pending` = C# still works on it. setItems keeps the tile of a key that
+ * stays. This file sends nothing to C#. */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 

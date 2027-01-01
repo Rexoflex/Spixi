@@ -1,11 +1,9 @@
 /** The wallet page: the list of payments with its chips and search, the sheet with the details of a payment, and the
- * sheet "Missing a payment?".
- * A payment: { txid, direction 'in' | 'out', status 'confirmed' | 'pending' | 'failed' | 'unknown', name, contact?,
- * address?, avatar?, timestamp, amount, fiat, fee? }. Amounts come as finished text from C#. state: { txs, filter:
- * 'all' | 'sent' | 'received', query }.
- * The host gives: onTx(tx) = the page of a payment opens (ixian:txdetails:<txid>); without it, or for a row with no
- * txid, the sheet opens here · onReceive() = the button of the empty list, which shows the own address ·
- * onExplorer(tx or null) = the explorer, after a question. */
+ * sheet "Missing a payment?". A payment: { txid, direction 'in' | 'out', status 'confirmed' | 'pending' | 'failed' |
+ * 'unknown', name, contact?, address?, avatar?, timestamp, amount, fiat, fee? }. Amounts come as finished text from
+ * C#. state: { txs, filter: 'all' | 'sent' | 'received', query }. The host gives: onTx(tx) = the page of a payment
+ * opens (ixian:txdetails:<txid>); without it, or for a row with no txid, the sheet opens here · onReceive() = the
+ * button of the empty list, which shows the own address · onExplorer(tx or null) = the explorer, after a question. */
 import { getStrings } from './strings-runtime.js';
 import { copyText } from './clipboard.js';
 import { createTxItem } from './txlist-item.js';
@@ -309,14 +307,12 @@ export function createWalletTools(state, opts = {}) {
   return el;
 }
 
-/** The balance card gets small when the user scrolls down and large again at the top.
- * The card stands BESIDE the scroller, not in it: when it gets small, the scroller gets higher and its last position
- * moves up by that much. A short list would then jump to the top, which would open the card again, and so on for
- * ever. Two things prevent it. A spacer at the end of the list fills what is missing, and no more, so a long list
- * gets none. And an event in which the sizes changed is never taken for a finger.
- * The card gets small after `collapseAfter` px downward in sum, not at a position: a short list could never reach a
- * position. The heights are measured, never written down. When a list ends up with nothing to scroll, no event would
- * ever open the card, so releaseIfMoot does it. Returns detach(). */
+/** The balance card gets small when the user scrolls down and large again at the top. It stands BESIDE the scroller:
+ * when it gets small, the scroller gets higher, a short list would jump to its top, and that would open the card
+ * again, for ever. So a spacer at the end of the list fills what is missing, and an event in which the sizes changed
+ * is never taken for a finger.
+ * It gets small after `collapseAfter` px downward in sum. When a list has nothing left to scroll, no event would
+ * open the card, so releaseIfMoot does it. Returns detach(). */
 export function attachWalletScroll(scrollEl, { hero, tools, collapseAfter = 12, reveal = 24 } = {}) {
   /* The motion. The sizes change one time; what stands below the card is moved by transform so that nothing jumps.
    * Small: the new layout at once, and the rest slides up. Large: the small layout is held ([data-held]) while the
@@ -698,13 +694,10 @@ function txActRow(label, glyph) {
 
 let txSheetSeq = 0;   // a new id for each block of details
 
-/**
- * openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet
- *   disclose — false: the details stand open, without "See details" (the page of a payment, which takes the .c-txsheet out
- *              of the sheet and shows it as its own card)
- * A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of the amount and no
- * address; then the sheet shows no unit, no fee and nobody's name.
- */
+/** openTxSheet({ tx, host, strings, onExplorer, disclose }) → the open sheet disclose — false: the details stand
+ * open, without "See details" (the page of a payment, which takes the .c-txsheet out of the sheet and shows it as
+ * its own card) A row stands only for a field that is there. With hidden amounts the caller gives a mask in place of
+ * the amount and no address; then the sheet shows no unit, no fee and nobody's name. / */
 export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer, disclose = true } = {}) {
   const status = STATUS_META[tx.status] ? tx.status : 'unknown';
   const meta = STATUS_META[status];

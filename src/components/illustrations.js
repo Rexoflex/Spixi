@@ -1,11 +1,9 @@
 /** The drawings of the app as inline SVG, so that the colours of the theme (`--il-*`, tokens.css) reach them and
  * nothing is loaded. One function for each, ({ className }) → an element that is hidden from a screen reader;
- * illustrationFor(name) finds one by its name.
- * Each id in a drawing ends in `@@`, and every call puts a new number there: two drawings with the same id would
- * share a gradient, and lose it together.
- * A drawing moves in one time (illo.css). Afterwards `data-held` keeps it at its last picture, because a hidden tab
- * that shows again would start every animation anew. The markup is a constant of this file, never a text of a user,
- * so innerHTML is safe here. */
+ * illustrationFor(name) finds one by its name. Each id in a drawing ends in `@@`, and every call puts a new number
+ * there: two drawings with the same id would share a gradient, and lose it together. A drawing moves in one time
+ * (illo.css). Afterwards `data-held` keeps it at its last picture, because a hidden tab that shows again would start
+ * every animation anew. The markup is a constant of this file, never a text of a user, so innerHTML is safe here. */
 import { S17_ART, momentAiEntry } from './illustrations-s17.js';
 
 const IL_NS = 'http://www.w3.org/2000/svg';

@@ -1,7 +1,6 @@
 /** The list of the installed mini apps, as rows or as cards: the model ({ apps, query, layout }) and how it is drawn.
- * The search works on the model.
- * Options: onLaunch(app), onOpen(app) (details), onUninstall(app), onAddApp, emptyIllustration, appRun (a tap opens
- * the details and a button starts the app; no menu), zeroReady.
+ * The search works on the model. Options: onLaunch(app), onOpen(app) (details), onUninstall(app), onAddApp,
+ * emptyIllustration, appRun (a tap opens the details and a button starts the app; no menu), zeroReady.
  * A row is used again as long as nothing that shows has changed: C# sends the whole list each time the tab opens,
  * and a new <img> would decode its large picture again. The rows outlive the empty moment between clearApps and the
  * first addApp. */

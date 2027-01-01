@@ -1,9 +1,8 @@
 /** The message field of a chat with an agent: the text above, a row of tools below, and from LARGE_FROM_LINES lines
  * on a button that makes the field as large as the chat. The same button, Back, Esc, sending and recording make it
- * small again.
- * The sizes are in agent.css, on `data-agent-field` of the message field and `data-agent-large` of its place; the
- * only height that is set here is the one of the text. It is one text element in both forms, so the cursor, the undo
- * and a word that is being built stay.
+ * small again. The sizes are in agent.css, on `data-agent-field` of the message field and `data-agent-large` of its
+ * place; the only height that is set here is the one of the text. It is one text element in both forms, so the
+ * cursor, the undo and a word that is being built stay.
  * setAgentField(composerEl, on, strings); isFieldLarge(composerEl). */
 import { icon } from './icons.js';
 import { getStrings } from './strings-runtime.js';

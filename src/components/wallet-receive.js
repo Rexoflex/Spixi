@@ -1,10 +1,8 @@
-/** Ask for IXI, in two steps like Send. Step 1: "Show my address" and the contacts to ask, several at once. Step 2:
- * the amount on the keypad, and one button that sends. There is no fee and no test of the balance: a request is a
- * message. The address itself stands in the sheet openAddressSheet, further down.
- * onSendRequest({ contact, amount }) runs ONE TIME FOR EACH contact (ixian:sendrequest:<address>:<amount>), with the
- * plain amount; false or a throw means that this one did not go. Those stay ticked, and the button tries them again.
- * Only when all went out comes onRequestsSent({ amount, contacts, text }), and the page closes this view.
- * view._stepBack(): Back from step 2 to step 1. setRequestAmount(el, amount) sets the amount from outside. */
+/** Ask for IXI, in two steps like Send: who, several at once, and how much. There is no fee and no test of the
+ * balance: a request is a message. The address itself stands in the sheet openAddressSheet, further down.
+ * onSendRequest({ contact, amount }) runs ONE TIME FOR EACH contact, with the plain amount; false or a throw means
+ * that this one did not go: it stays ticked, and the button tries it again. Only when all went out comes
+ * onRequestsSent({ amount, contacts, text }), and the page closes this view. */
 import { getStrings } from './strings-runtime.js';
 import { createButton } from './button.js';
 import { createSearchField } from './search-field.js';
@@ -403,16 +401,12 @@ export function createWalletReceive({
 
 let addrSheetLive = null;   // one at a time
 
-/**
- * The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
- *
- *   subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the app's
- *             share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
- *   title   — in place of "Your Ixian address" / "Ixian address"
- *   name, avatar — whose address it is. Without a name the title is the headline.
- *   onShare({ address, amount, value }) — none on a computer; Copy then has the whole width
- * No address: no sheet, and never a code that nobody can use. The code holds no amount.
- */
+/** The one sheet with an Ixian address: photo and name, the QR code, the short address, one line, Copy and Share.
+ * subject — 'self' (my address) or 'peer' (the address of a contact). A contact's sheet has no Share, because the
+ * app's share sends the user's own address, and no safety line, because that line is about the reader's own wallet.
+ * title — in place of "Your Ixian address" / "Ixian address" name, avatar — whose address it is. Without a name the
+ * title is the headline. onShare({ address, amount, value }) — none on a computer; Copy then has the whole width No
+ * address: no sheet, and never a code that nobody can use. The code holds no amount. / */
 export function openAddressSheet({ address = '', strings = getStrings(), host, onShare, subject = 'self', title = '', name = '', avatar = null } = {}) {
   const full = String(address);
   if (!full.trim()) return null;

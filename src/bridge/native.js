@@ -1,10 +1,9 @@
 /** The bridge to C#, and nothing else: no component is used here (p1.js writes log lines only).
  * Page to C#: location.href = "ixian:<command>[:<params>]", sent as it is given. C# decodes the whole command ONE
  * time, so the caller encodes a part with free text (encodeURIComponent). Passwords go out as they are, on purpose:
- * C# encrypts the wallet with what it reads (LaunchPage.xaml.cs). Never encode them.
- * C# to page: executeUiCommand(fn, 'base64', …). The texts arrive as they are and are NOT made safe for HTML: a page
- * puts them in with textContent only. `SPIXI_ENV.capabilities` says what this app can do; a name that is missing
- * means no. */
+ * C# encrypts the wallet with what it reads (LaunchPage.xaml.cs). Never encode them. C# to page:
+ * executeUiCommand(fn, 'base64', …). The texts arrive as they are and are NOT made safe for HTML: a page puts them
+ * in with textContent only. `SPIXI_ENV.capabilities` says what this app can do; a name that is missing means no. */
 
 import { p1Sent } from '../components/p1.js';   // temporary, goes out with the other [P1] log lines
 

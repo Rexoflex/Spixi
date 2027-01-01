@@ -75,11 +75,11 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
 
   const infoTick = body(INFO, 'public override void updateScreen()');
   row('a4', 'the chat info page: one push per tick, also reached for a group; the latch resets first in onLoad', {
-    site: count(INFO, PUSH) === 1 && order(infoTick, PUSH, 'if (isGroup) { return; }'),
+    site: count(INFO, PUSH) === 1 && order(infoTick, PUSH, 'pushChanges();'),
     reset: body(INFO, 'private void onLoad()').startsWith('{ shellOverlayOpen = false; agentPushed = AgentChatRules.InfoUnsent;') && count(INFO, 'agentPushed = AgentChatRules.InfoUnsent;') === 2,
   });
 
-  const flush = body(HOME, 'private void loadChats()'), lone = body(HOME, 'public void updateChat(Friend friend, bool typingEdge = false)');
+  const flush = body(HOME, 'private void loadChats()'), lone = body(HOME, 'public bool updateChat(Friend friend, bool typingEdge = false)');
   row('a5', 'the chats rows: the word is noted before each push and added only behind the arguments of the base', {
     lone: /SAgentChat\.noteRow\(friend, fmh\.walletAddress\); SAgentChat\.sendUiCommand\(this, "addChat", fmh\.walletAddress, [^;]*typingEdge \? "1" : ""\);/.test(lone),
     flushNote: count(flush, 'helper_msgs.Add(helper_msg); SAgentChat.noteRow(friend, helper_msg.walletAddress);') === 1,

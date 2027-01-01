@@ -2999,9 +2999,9 @@ console.log('chats-list polish batch — Q12 / Q5 / M5 (2026-07-11)');
   const scpAD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'utf8');
   ok(/public static void refreshChatRow\(Friend friend\)/.test(uihAD)
     && /shouldRefreshContacts = true;/.test((uihAD.match(/public static void refreshChatRow\(Friend friend\)[\s\S]*?\n        \}/) || [''])[0])
-    && /updateChat\(friend\)/.test((uihAD.match(/public static void refreshChatRow\(Friend friend\)[\s\S]*?\n        \}/) || [''])[0])
+    && /pushChatRowLive\(friend\);/.test((uihAD.match(/public static void refreshChatRow\(Friend friend\)[\s\S]*?\n        \}/) || [''])[0])
     && /refreshChatRow\(friend\);/.test((uihAD.match(/public static void deleteMessage\([\s\S]*?\n        \}/) || [''])[0]),
-    'C16 (the C# half): refreshChatRow exists, re-pushes the row through HomePage.updateChat AND arms the refresh flag as the belt, and the REMOTE-delete path (UIHelpers.deleteMessage) calls it');
+    'C16 (the C# half): refreshChatRow exists, re-pushes the row (pushChatRowLive → HomePage.updateChat) AND arms the refresh flag as the belt, and the REMOTE-delete path (UIHelpers.deleteMessage) calls it');
   {
     // the LOCAL delete: the contextAction branch calls refreshChatRow after Core's deleteMessage succeeds
     const at = scpAD.indexOf('case "deleteMessage"');
@@ -11050,7 +11050,7 @@ console.log('BUG-1 — chats-list membership (C# predicate)');
 {
   const hp = readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml.cs'), 'utf8');
   const helper = hp.slice(hp.indexOf('private FriendMessageHelper? getFriendMessageHelper'),
-                          hp.indexOf('public void updateChat(Friend friend'));   // ★ #1166 r1 re-base: updateChat gained `bool typingEdge = false`
+                          hp.indexOf('public bool updateChat(Friend friend'));   // ★ #1166 r1 re-base: updateChat gained `bool typingEdge = false`
   ok(helper.length > 0, 'getFriendMessageHelper — the chats-list predicate — is where the suite expects it');
 
   /* ① THE PREDICATE. Returning null = "not a chat row", and the ONLY membership
@@ -37013,6 +37013,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
 for (const m of ['a-menu', 'b-photos']) await (await import(new URL('./pins-walkfix13/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the menu beside a message taller than the window; photos that come by themselves, and pictures from the web that do not
 for (const m of ['a-names', 'b-small', 'c-cs']) await (await import(new URL('./pins-scanfix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shown name of a contact at each place; the largest text, the numbers on the chips, the read of a picked file
 for (const m of ['a-address', 'b-payment', 'c-missing-declined', 'd-look']) await (await import(new URL('./pins-lastpolish/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the address sheet, the details of a payment, Missing a payment?, Declined requests
+for (const m of ['a-page', 'b-cs']) await (await import(new URL('./pins-onerow1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // a new message changes one row of the Chats list; Chat info sends only what changed
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)
@@ -37084,7 +37085,7 @@ for (const m of ['a-address', 'b-payment', 'c-missing-declined', 'd-look']) awai
     '★ CO3/CO4: ContactNewPage answers all three refusals with onRequestResult("0", …) and echoes the checked address on onValidAddress; the shell consumes both');
 
   /* ── CI2: the activity push carries the four-state status + a direction enum, LAST */
-  ok(/sendUiCommand\(this, "addPaymentActivity", transaction\.getTxIdString\(\), tx_type, time, amount\.ToString\(\), confirmed, outgoing \? "out" : "in"\)/.test(cdAD)
+  ok(/rows\.Add\(new\[\] \{ transaction\.getTxIdString\(\), tx_type, time, amount\.ToString\(\), confirmed, outgoing \? "out" : "in" \}\);/.test(cdAD) && /foreach \(string\[\] row in rows\)\s*\{\s*Utils\.sendUiCommand\(this, "addPaymentActivity", row\);/.test(cdAD)
      && /addPaymentActivity\(txid, type, time, amount, confirmed, direction\)/.test(cdShAD) && /function activityStatus\(confirmed\)/.test(cdShAD),
     '★ CI2: ContactDetails pushes the wallet tab\'s four-state status and an in|out direction as the 5th/6th args; the shell maps the status and prefers the direction over the label');
 
@@ -40710,9 +40711,9 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
     const fnW = fn.replace(/\s+/g, ' ');   /* r3 n2: whitespace-normalised, so `File.Exists (path)` cannot walk past the negatives */
     ok(/string file = path;\s*int q = file\.LastIndexOf\("\?t=", StringComparison\.Ordinal\);\s*if \(q > 0\)\s*\{\s*file = file\.Substring\(0, q\);\s*\}/.test(fn)
        && /if \(!File\.Exists\(file\)\) return path;/.test(fn) && /File\.ReadAllBytes\(file\)/.test(fn)
-       && /File\.GetLastWriteTimeUtc\(file\)/.test(fn) && /imageUriCache\[file\] = \(mtime, uri\);/.test(fn)
+       && /File\.GetLastWriteTimeUtc\(file\)/.test(fn) && /imageUriCache\[file\] = \(mtime, bytes\.Length, uri, System\.Diagnostics\.Stopwatch\.GetTimestamp\(\)\);/.test(fn)
        && !/File\s?\.\s?\w+\s?\(\s?path\s?\)/.test(fnW) && !/imageUriCache\s?\.\s?\w+\s?\(\s?path/.test(fnW) && !/imageUriCache\s?\[\s?path\s?\]/.test(fnW)
-       && /if \(imageUriCache\.Count >= ImageUriCacheMax\)\s*\{\s*imageUriCache\.Clear\(\);\s*\}/.test(fn) && /private const int ImageUriCacheMax = \d+;/.test(ut) && core,
+       && /while \(\(imageUriCache\.Count > ImageUriCacheMax \|\| imageUriCache\.Values\.Sum\(e => \(long\)e\.uri\.Length\) > ImageUriCacheChars\)\s*&& imageUriCache\.OrderBy\(e => e\.Value\.at\)\.FirstOrDefault\(\)\.Key is string oldest\)\s*\{\s*imageUriCache\.TryRemove\(oldest, out _\);\s*\}/.test(fn) && /private const int ImageUriCacheMax = \d+, ImageUriCacheChars = [^;]+;/.test(ut) && core,
       '★★ #1086 (Damir: the full-screen call and the call card always showed INITIALS): localStorage.getAvatarPath returns "…/<addr>_128.jpg?t=NN" (Ixian-Core adds a cache-buster by default), and File.Exists on that string is FALSE — so Utils.imageToDataUri handed back the raw path. call.html accepts only data:/http, so it drew initials; shells that accept a path hid the miss on WinUI/Android (iOS resolves no raw path at all — the reason X1 exists). The query is dropped for every file operation and the cache key; nothing reads the query-carrying string as a file; only the "?t=" suffix is cut, so a Windows \\\\?\\ long path survives');
   }
 

@@ -4,7 +4,7 @@
  * Deliberate breaks (#802) — each fails exactly the named pin:
  *   home.html addChat: `Number(unread) || 0` → `|| 1`                         → #1175 shell (a lone zero clears)
  *   SingleChatPage.updateMessagesReadStatus: drop pushZeroedChatRow()        → #1175 C#
- *   UIHelpers.rowLive (pushChatRowLive): drop the `return;` after home.updateChat       → #1175 C# (#46 F1-2: no full flush when live)
+ *   UIHelpers.rowLive (pushChatRowLive): drop the `return;` of a row that was taken         → #1175 C# (#46 F1-2: no full flush when live)
  *   SingleChatPage.updateMessagesReadStatus: drop the literal-0 setContactStatus → #1175 C# (#46 F1-1)
  *   chat.html markPausedTile: drop `rec.transferStarted ||`                  → #1177 shell (Paused never returns on a re-render)
  *   chat.html markPausedTile: drop the aria-label rewrite                     → #1177 shell (the card's name says Paused)
@@ -80,7 +80,7 @@ export default async function (h) {
     const helper = /private void pushZeroedChatRow\(\)\s*\{\s*try\s*\{\s*UIHelpers\.pushChatRowLive\(friend\);\s*\}\s*catch\s*\(Exception e\)\s*\{\s*UIHelpers\.shouldRefreshContacts\s*=\s*true;/.test(sc);
     const ui = stripCode(rd('Spixi/Utils/UIHelpers.cs'));
     const live = /public static void pushChatRowLive\(Friend friend\) => rowLive\(friend, false, "pushChatRowLive"\);/.test(ui)
-      && /private static void rowLive\(Friend friend, bool typingEdge, string caller\)\s*\{\s*try\s*\{\s*HomePage\? home = liveHome\(\);\s*if \(home != null\)\s*\{\s*home\.updateChat\(friend, typingEdge\);\s*return;\s*\}\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\(caller \+ ": " \+ ex\.GetType\(\)\.Name\);\s*\}\s*shouldRefreshContacts = true;\s*\}/.test(ui);
+      && /private static void rowLive\(Friend friend, bool typingEdge, string caller\)\s*\{\s*if \(MainThread\.IsMainThread\)\s*\{\s*System\.Threading\.Tasks\.Task\.Run\(\(\) => rowLive\(friend, typingEdge, caller\)\);\s*return;\s*\}\s*try\s*\{\s*HomePage\? home = liveHome\(\);\s*bool taken = home != null && home\.updateChat\(friend, typingEdge\);\s*if \(ChatRowRule\.isDone\(home != null, taken, typingEdge, App\.isInForeground\)\)\s*\{\s*return;\s*\}\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\(caller \+ ": " \+ ex\.GetType\(\)\.Name\);\s*\}\s*shouldRefreshContacts = true;\s*\}/.test(ui);
     const urs = sc.slice(sc.indexOf('public void updateMessagesReadStatus()'));
     const readStatus = /if\s*\(friend\.metaData\.unreadMessageCount\s*>\s*0\)\s*\{\s*friend\.metaData\.unreadMessageCount\s*=\s*0;\s*friend\.saveMetaData\(\);\s*UIHelpers\.setContactStatus\(friend\.walletAddress,\s*friend\.online,\s*0,\s*"",\s*0\);\s*pushZeroedChatRow\(\);\s*\}/.test(urs.slice(0, 1500));
     ok(zeroBlock && afterLock && helper && live && readStatus,

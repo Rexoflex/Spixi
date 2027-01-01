@@ -7123,7 +7123,7 @@ button.c-round:active { filter: brightness(0.88); }
     language: 'en-us',           // until setLanguage comes
     dirtyNick: false,            // the name was changed and is not stored yet
     dirtyAvatar: false,          // a new photo waits to be taken over
-    // The app lock is only stored when C# saves (ixian:lock changes its value in memory), so a change of it counts as
+    // The app lock is only stored when C# saves (the switch changes its value in memory), so a change of it counts as
     // not stored. Theme and language are stored at once.
     dirtyLock: false,
     /* The switches for notifications. C# owns them, sends them at the start and after each change; here they are only

@@ -6819,7 +6819,7 @@
   const PEER_KEYS_KEPT_ON_HISTORY = ['spixi.hidereq.', 'spixi.hsstage.'];
   function forgetPeerStorage(addr, scope) {
     const a = String(addr || '');
-    if (a.length < 8) return;                     // a short or empty address removes nothing
+    if (a.length < 8) return;                     // ⚠ never with a short or empty address: the end of the name would match almost every key
     const suffix = '.' + a;
     try {
       const doomed = [];
@@ -6830,9 +6830,9 @@
         if (scope === 'history' && PEER_KEYS_KEPT_ON_HISTORY.some((pfx) => k.indexOf(pfx) === 0)) continue;
         doomed.push(k);
       }
-      // removed after the loop: a removal inside it moves the others, and some would be left out
+      // after the walk: a removal changes the numbers of the keys
       for (const k of doomed) localStorage.removeItem(k);
-      if (scope === 'history') return;            // only the history was deleted: the contact and its pin stay
+      if (scope === 'history') return;            // the contact stays, and its pin
       const pins = JSON.parse(localStorage.getItem('spixi.pins') || '[]');
       if (Array.isArray(pins) && pins.indexOf(a) !== -1) {
         localStorage.setItem('spixi.pins', JSON.stringify(pins.filter((p) => p !== a)));

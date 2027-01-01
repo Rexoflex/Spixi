@@ -177,8 +177,9 @@
 
   /* Forget a person: the keys of this page that end with `.<address>`, whatever their first part is. So a new kind of
      key is covered too, as long as its name has the form spixi.<name>.<address>. C# reports a removal only to the page
-     that asked, so home.html does not hear of this one; it reads the list of pins again when it changes. ⚠ The function
-     in home.html must do the same.
+     that asked, so home.html does not hear of this one; it reads the list of pins again when it changes. ⚠ The
+     functions in home.html and chat.html must do the same; the one in chat.html stays equal letter by letter, comments
+     too, because a check compares them.
      'contact': the contact is gone, everything goes, the pin too. 'history': only the messages are gone; the two keys
      about the contact itself and the pin stay. */
   const PEER_KEYS_KEPT_ON_HISTORY = ['spixi.hidereq.', 'spixi.hsstage.'];

@@ -9315,7 +9315,7 @@ console.log('#348b — F5 follow-up fixes');
 
   /* —— ★ D-10 / I-7: the tip result channel, and the frozen-sheet hazard it creates —— */
   ok(/onTip: \(payload, ctrl\) => \{[\s\S]{0,900}?tipCtrl = ctrl;/.test(chB)
-    && !/onTip: \(payload, ctrl\) => \{[\s\S]{0,400}?ctrl\.done\(\);/.test(chB),
+    && /^(?:(?!ctrl\.done)[\s\S]){0,300}?\bif \(!bridge\.cap\('tipResult'\)\) \{[^}]*ctrl\.done\(\);\s*return;\s*\}(?:(?!ctrl\.done\(\)|\}, 12000\);)[\s\S])*\}, 12000\);/.test(chB.split('onTip: (payload, ctrl) => {')[1] || ''),   // done at once only where no answer will come
     '★ D-10 (#348b): the tip sheet WAITS for C#. ctrl.done() used to fire the instant the verb was emitted, so a failed tip showed a green "Tipped" under an Insufficient Balance dialog — the UI claiming a payment happened when it had not');
   ok(/setTipResult\(status, body, msgId\)/.test(chB) && /c\.fail\(body \|\| sl\.tipFailed/.test(chB),
     '★ D-10 (#348b): the shell renders the FAILURE BODY inline through the sheet\'s own fail() path — the path that has existed since #74 and was never called');

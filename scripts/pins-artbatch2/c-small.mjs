@@ -1,5 +1,5 @@
 /* ==== artbatch2 item 3 (rulings 2682 (1) (2), 2607; DECISIONS #2703) — the small pieces ====
- *  (1) names in a group: two tones per identity hue, bold; EVERY tone and every mix between them ≥ 4.55 : 1 on the light received bubble
+ *  (1) names in a group: two tones per identity hue, weight 500; EVERY tone and every mix between them ≥ 4.55 : 1 on the light received bubble
  *      and ≥ 5.9 : 1 on the received bubble of every dark canvas; by the cascade: a name in a bubble takes the light pair, any name in
  *      dark the dark pair, a light name on the canvas (above a big emoji, above a file) keeps its old colour; the fallback is a plain colour
  *  (2) a link ≥ 4.5 : 1 on the received bubbles, the card, the sheet and the screen, both themes, rest and hover; the Owner chip wins
@@ -59,10 +59,10 @@ export default async function (h) {
     const plain = /^hsl\(var\(--sender-h/;
     const r1 = { pairs: pairs === 12, light: low.light[0] >= 4.55, dark: low.dark[0] >= 5.9,
       inBubble: L[0] === 'var(--name-a)|var(--name-la)', canvasKeeps: plain.test(L[1]) && plain.test(L[2]), darkAll: D.every((x) => x === 'var(--name-a)|var(--name-da)'),
-      bold: [inB, onE, onT].every((e) => /--font-weight-bold/.test(C.win(e, 'font-weight'))),
+      medium: [inB, onE, onT].every((e) => /--font-weight-medium/.test(C.win(e, 'font-weight'))),
       clip: /@supports \(\(-webkit-background-clip: text\) or \(background-clip: text\)\) \{[\s\S]*?-webkit-text-fill-color: transparent;[\s\S]*?\.c-bubble__sender\[data-idhue\] > \* \{ -webkit-text-fill-color: currentColor; \}[\s\S]*?forced-colors: active/.test(mb),
       reply: !/--name-[ab]/.test((mb.match(/\.c-bubble__reply[^{]*\{[^}]*\}/g) || []).join('')) };
-    ok(all(r1), '★ artbatch2 (S1): a group name has two tones of the person\'s hue, bold; every tone and mix holds 4.55 : 1 on the light bubble (lowest ' + low.light.join(' ') + ') and 5.9 : 1 on the dark one (lowest ' + low.dark.join(' ') + '); in light a name on the canvas keeps its colour; an old engine gets the plain first tone' + rep(r1));
+    ok(all(r1), '★ artbatch2 (S1): a group name has two tones of the person\'s hue; every tone and mix holds 4.55 : 1 on the light bubble (lowest ' + low.light.join(' ') + ') and 5.9 : 1 on the dark one (lowest ' + low.dark.join(' ') + '); in light a name on the canvas keeps its colour; an old engine gets the plain first tone' + rep(r1));
     /* (2) */
     const links = {}; let linkOk = true;
     for (const th of ['light', 'dark']) { R.setAttribute('data-theme', th); R.setAttribute('data-chat-ground', 'flat');

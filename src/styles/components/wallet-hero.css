@@ -18,13 +18,13 @@
   font-size: var(--font-size-heading-sm);     /* one size for every page title */
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
-  font-weight: var(--font-weight-semibold);   /* heading roles are semibold (t-heading-*) */
+  font-weight: var(--font-weight-medium);
 }
 /* The balance in the title row, while the head is small. */
 .c-wallet-hero__compactbal {
   margin-inline-start: auto;
   font-family: var(--font-display);  /* the same face as the large amount */
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-body-lg);
   opacity: 0;
   transition: opacity var(--duration-200) var(--easing-standard);
@@ -85,13 +85,12 @@
   font-family: var(--font-display);
   font-size: var(--font-size-heading-lg);
   line-height: var(--line-height-heading-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-heading-lg);  /* -1px: sanctioned, the tracking of a large amount */
   overflow-wrap: anywhere;
 }
 .c-wallet-hero__unit {
   font-size: 0.62em;                           /* sanctioned: a share of the amount, so that the unit shrinks with it */
-  font-weight: var(--font-weight-bold);
   margin-inline-start: var(--spacing-8);
 }
 .c-wallet-hero__eye {
@@ -119,7 +118,7 @@
   cursor: pointer;
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   -webkit-tap-highlight-color: transparent;
 }
 .c-wallet-hero__qacircle {

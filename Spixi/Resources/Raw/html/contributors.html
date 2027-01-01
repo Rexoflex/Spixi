@@ -64,7 +64,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -218,7 +218,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -231,7 +231,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -249,14 +248,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -365,7 +366,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -467,7 +468,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -529,7 +530,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -540,7 +541,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font: inherit;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -610,7 +611,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
+  font-weight: var(--font-weight-medium);   /* one step stronger than the second line */
 }
 .c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
@@ -798,7 +799,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   background: transparent;
   color: var(--text-link);
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -851,7 +852,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   color: var(--icon-success);
 }
 .c-settings__opt-check { visibility: hidden; }
-.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
 /* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
@@ -1024,7 +1025,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-weight: var(--font-weight-medium);
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
-.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
+.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); }
 .c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
@@ -1103,7 +1104,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
    the texts of the rows start. */
@@ -1125,7 +1126,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-danger__confirm-warn svg { flex: none; }
 .c-settings-danger__confirm-error {
@@ -1610,7 +1611,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -1728,7 +1729,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-action-default);
   font: inherit;
   font-size: 15px;                  /* sanctioned: the bar action */
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1747,7 +1748,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-01);
   font-size: 26px;                  /* sanctioned: the summary figure */
   line-height: 1.15;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
 }
 .c-settings-dl__total { color: var(--text-neutral-02); font-size: 15px; line-height: 1.3; }
@@ -1809,7 +1810,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-error);
   font: inherit;
   font-size: 14.5px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1841,7 +1842,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-01);
   font: inherit;
   font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1876,7 +1877,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-02);
   font-size: 14px;
   line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__grid:first-child,
 .c-settings-dl__group + .c-settings-dl__group > .c-settings-dl__files:first-child { margin-block-start: var(--spacing-16); }
@@ -1952,7 +1953,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: #1b2340;                   /* sanctioned: dark ink on the white tag */
   font-size: 9px;
   line-height: 1.4;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: .02em;
 }
 .c-settings-dl__sz {
@@ -1966,7 +1967,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: #fff;   /* sanctioned: a fixed ink, lift or scrim on a picture */
   font-size: 11px;                  /* sanctioned: the size badge */
   line-height: 1.4;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -2061,7 +2062,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .32s;
 }
 .c-settings-dl__selbar[data-on] { transform: none; visibility: visible; transition: transform .32s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
-.c-settings-dl__selcount { flex: 1; min-width: 0; color: var(--text-neutral-01); font-size: 15px; font-weight: var(--font-weight-semibold); }
+.c-settings-dl__selcount { flex: 1; min-width: 0; color: var(--text-neutral-01); font-size: 15px; font-weight: var(--font-weight-medium); }
 .c-settings-dl__selbar button {
   flex: none;
   display: inline-flex;
@@ -2073,7 +2074,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   border-radius: 22px;
   font: inherit;
   font-size: 14px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -2146,7 +2147,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-01);
   font-size: 26px;                  /* sanctioned: the heading */
   line-height: 1.2;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
 }
 .c-settings-contrib__lead {
@@ -2203,7 +2204,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: 13px;
   line-height: 1;
   font-style: normal;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   text-shadow: 0 1px 1px rgba(0, 0, 0, .2);   /* sanctioned: a fixed ink, lift or scrim on a picture */
 }
 .c-settings-contrib__initial[data-tone="1"] { background: var(--dc-av-1); }
@@ -2214,7 +2215,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-settings-contrib__name {
   font-size: 15px;
   line-height: 1;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 .c-settings-contrib__spark {
@@ -2280,7 +2281,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-01);
   font-size: 15.5px;
   line-height: 1.3;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-contrib__credit-who {
   color: var(--text-neutral-02);
@@ -2298,7 +2299,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-action-default);
   font-size: 12px;
   line-height: 1.3;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }
 @media (prefers-reduced-motion: reduce) {
   .c-settings-contrib__chip, .c-settings-contrib__chip.is-burst { animation: none; }
@@ -2373,7 +2374,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-display-md);
   line-height: var(--line-height-display-md);
   letter-spacing: -0.6px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 /* desktop's display-md is 44 px — too loud in a pane; the name keeps the pre-banner desktop size there */
@@ -2401,7 +2402,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 .c-settings-about__version-num {
   color: var(--text-accent);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* One entrance: the gradient of the band drifts into place while the icon grows from .92 to 1.
    createSettingsAbout then sets `data-held`, so that a new layout does not play it again. Under reduced motion
@@ -2467,7 +2468,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   flex-direction: column;
   gap: var(--spacing-2);
 }
-.c-settings-links__label { font-weight: var(--row-title-weight); overflow-wrap: anywhere; }
+.c-settings-links__label { font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 /* A label that stands directly in a row takes the free width, so that the chevron stays at the end; in the rows
    with a tile the text column does that. */
 .c-settings-links__row > .c-settings-links__label { flex: 1; }
@@ -2499,7 +2500,7 @@ button.c-settings-howto__join:disabled .c-settings-links__label { color: var(--t
   color: var(--text-neutral-02);
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-howto__bar {
   flex: 1;
@@ -2581,8 +2582,9 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-settings-about--hdr > .c-topbar:not([data-solid]) .c-topbar__title,
 .c-settings-contrib--hdr > .c-topbar:not([data-solid]) .c-topbar__title {
   font-size: 22px;
-  font-weight: var(--font-weight-bold);
-  text-shadow: 0 1px 2px rgba(0, 20, 70, .25);   /* sanctioned: a fixed ink, lift or scrim on a picture */
+  /* A soft shade round the letters: with it they read 4.5:1 on the picture at the top of the page, and the picture stays
+     as it is. */
+  text-shadow: 0 0 4px var(--ab-scrim), 0 0 4px var(--ab-scrim), 0 0 8px var(--ab-scrim), 0 0 8px var(--ab-scrim);
 }
 .c-settings-about--hdr > .c-settings__body,
 .c-settings-contrib--hdr > .c-settings__body { padding-block-start: 0; }
@@ -2608,7 +2610,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 

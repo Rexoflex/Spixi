@@ -78,7 +78,7 @@
 .c-agent-ask { flex: none; display: flex; justify-content: center; padding: var(--spacing-16) var(--spacing-16) var(--spacing-4); }
 .c-agent-ask__card { box-sizing: border-box; width: 100%; max-width: 420px; padding: var(--spacing-16); border-radius: var(--radius-16); background: var(--surface-bubble-received); box-shadow: var(--elevation-1); text-align: center; font-family: var(--font-secondary); }
 .c-agent-ask[data-enter] > .c-agent-ask__card { animation: c-agent-ask-in var(--duration-200) var(--easing-decelerate) both; }
-.c-agent-ask__title { margin: 0; color: var(--text-neutral-01); font-family: inherit; font-size: calc(var(--font-size-label-lg) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-label-lg) * var(--chat-text-scale, 1)); letter-spacing: var(--tracking-label-lg); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.c-agent-ask__title { margin: 0; color: var(--text-neutral-01); font-family: inherit; font-size: calc(var(--font-size-label-lg) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-label-lg) * var(--chat-text-scale, 1)); letter-spacing: var(--tracking-label-lg); font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }
 .c-agent-ask__body { text-wrap: balance; margin: var(--spacing-4) 0 0; color: var(--text-neutral-02); font-size: calc(var(--font-size-body-sm) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-body-sm) * var(--chat-text-scale, 1)); letter-spacing: var(--tracking-body-sm); overflow-wrap: anywhere; }
 .c-agent-ask__acts { display: flex; flex-wrap: wrap-reverse; gap: var(--spacing-8); margin-block-start: var(--spacing-12); }   /* a long pair stacks, "yes" on top */
 .c-agent-ask__acts .c-button { flex: 1 1 0; padding-inline: var(--spacing-12); }
@@ -92,7 +92,7 @@
 @media (hover: hover) and (pointer: fine) { .c-agent-asked__pill:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
 .c-agent-asked__pill:active { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
 .c-agent-asked__pill:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: var(--spacing-2); }
-.c-agent-asked__go { color: var(--text-neutral-01); font-weight: var(--font-weight-semibold); text-decoration: underline; text-underline-offset: var(--spacing-2); }
+.c-agent-asked__go { color: var(--text-neutral-01); font-weight: var(--font-weight-medium); text-decoration: underline; text-underline-offset: var(--spacing-2); }
 
 /* ═══ C · the mark, the label, the chat list, the chat info ═══ */
 /* The mark: a robot head in the place of the presence dot (avatar.css), in the neutral ink: it says what a contact is, never
@@ -139,6 +139,7 @@
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-xs);
   line-height: var(--line-height-body-xs);
+  font-weight: var(--font-weight-regular);   /* the same in an unread row */
   white-space: nowrap;
 }
 /* on one line the message gives way first, then a sender; on a dense row also the name (the line is never narrower than the label) */
@@ -391,7 +392,7 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 /* ═══ G · the first page of a new thread (chat-threads.js); the list of the threads is title-panel.css ═══ */
 #messages > .c-agent-seat { flex: none; margin-top: auto; }
 #messages > .c-agent-first { margin-block: auto; padding: var(--spacing-24); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-16); text-align: center; }
-.c-agent-first__title { margin: 0; color: var(--text-neutral-01); font-size: var(--font-size-heading-sm); line-height: var(--line-height-heading-sm); letter-spacing: var(--tracking-heading-sm); font-weight: var(--font-weight-semibold); text-wrap: balance; }
+.c-agent-first__title { margin: 0; color: var(--text-neutral-01); font-size: var(--font-size-heading-sm); line-height: var(--line-height-heading-sm); letter-spacing: var(--tracking-heading-sm); font-weight: var(--font-weight-medium); text-wrap: balance; }
 
 /* ═══ H · "Working" and Stop (agent-work.js, the button: composer.js) ═══ */
 /* the line stands where the answer comes, as high as one line of it: the first words take its place without a jump */

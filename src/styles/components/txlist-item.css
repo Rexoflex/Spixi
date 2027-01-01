@@ -86,7 +86,7 @@
   font-size: var(--tx-name-size);
   line-height: var(--line-height-body-lg);
   letter-spacing: var(--tracking-body-lg);
-  font-weight: var(--tx-name-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -140,7 +140,7 @@
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
   letter-spacing: var(--tracking-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-txlist-item__fiat {

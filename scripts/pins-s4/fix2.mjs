@@ -14,14 +14,13 @@ export default async function (h) {
     const tok = stripCssComments(rd('src/styles/tokens.css'));
     const shipped = rd('Spixi/Resources/Raw/html/spixi.tokens.css');
     const r = {
-      src: /--chip-weight:\s*var\(--font-weight-medium\);/.test(tok) && !/--chip-weight:\s*var\(--font-weight-semibold\)/.test(tok),
       medium500: /--font-weight-medium:\s*500;/.test(tok),
-      shipped: /--chip-weight:\s*var\(--font-weight-medium\)/.test(shipped),
-      chipReads: /\.c-chip\s*\{[^}]*font-weight:\s*var\(--chip-weight\);/.test(stripCssComments(rd('src/styles/components/chip.css'))),
+      shipped: /--font-weight-medium:\s*500;/.test(shipped),
+      chipReads: /\.c-chip\s*\{[^}]*font-weight:\s*var\(--font-weight-medium\);/.test(stripCssComments(rd('src/styles/components/chip.css'))),
       noSelectedOverride: !/\.c-chip\[aria-pressed="true"\][^{]*\{[^}]*font-weight/.test(stripCssComments(rd('src/styles/components/chip.css'))),
     };
     ok(Object.values(r).every(Boolean),
-      '★ #1148 (1) (Damir walk: chip text 600 → 500, supersedes #735 P.S.): --chip-weight = medium (500) in the source and the SHIPPED tokens, every c-chip reads it, and the selected chip sets no weight of its own (its fill shows the state) — ' + JSON.stringify(r));
+      '★ #1148 (1) (Damir walk: chip text 600 → 500, supersedes #735 P.S.): medium is 500 in the source and the SHIPPED tokens, every c-chip reads it, and the selected chip sets no weight of its own (its fill shows the state) — ' + JSON.stringify(r));
   }
 
   /* —— (2) the photo tile edge per side: received = the incoming bubble's edge, mine = the outgoing bubble's —— */

@@ -36,7 +36,7 @@
 .c-wallet-receive__asklabel {
   margin: 0;
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 /* The contact list has its full length and looks like the directory card. The page scrolls, not the list: a

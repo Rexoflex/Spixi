@@ -74,7 +74,7 @@
   color: var(--text-neutral-01);
   font-family: var(--font-display);         /* the lock is a brand moment, so the title has the display face */
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-lock__copy {
   margin: 0;

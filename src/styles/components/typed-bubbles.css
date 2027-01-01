@@ -34,7 +34,7 @@
 .c-tcard__app-name {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
@@ -42,7 +42,7 @@
 .c-tcard__label {
   font-size: var(--tcard-label-size);
   line-height: 1.4;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   overflow-wrap: anywhere;
 }
@@ -84,7 +84,7 @@
    wraps, "IXI" first and then the number, and never leaves the bubble. */
 .c-tcard__amount {
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--tcard-amount-size);
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -99,7 +99,7 @@
 .c-tcard__amount[data-tone="neutral"] { color: var(--text-neutral-01); }
 .c-tcard__amount[data-tone="void"] { color: var(--text-neutral-02); }
 .c-tcard__amount[data-strike] .c-tcard__num { text-decoration: line-through; text-decoration-thickness: 2px; }
-.c-tcard__unit { font-size: var(--tcard-unit-size); font-weight: var(--font-weight-semibold); letter-spacing: 0; }
+.c-tcard__unit { font-size: var(--tcard-unit-size); letter-spacing: 0; }
 /* Paid: a small tick after the time. A payment that completes while the chat is open draws it once. */
 .c-tcard__tick { display: inline-flex; color: var(--icon-success); }
 @keyframes c-tcard-check-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -156,7 +156,7 @@
 .c-tcard__app-initial {
   font-size: var(--font-size-label-lg);
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
 /* an open invite: the cover in the colours of the app (its picture's, else its name's: .c-idhue), the sign on it */
@@ -187,7 +187,7 @@
 .c-tcard__cover > .c-tcard__app-icon { position: relative; box-shadow: var(--elevation-2); }
 .c-tcard__cover > .c-tcard__app-icon.c-tcard__app-icon--mono { background: #fff; color: color-mix(in srgb, var(--av-c2), #000 25%); }   /* sanctioned: a white sign, the letter in the app's colour */
 .c-tcard__cover .c-tcard__app-initial { font-size: 26px; text-shadow: none; }
-.c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; font-weight: var(--font-weight-bold); }
+.c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; }
 /* An invite that is over is quiet. */
 .c-tcard[data-void] .c-tcard__app-icon { opacity: var(--opacity-disabled); }
 .c-tcard[data-void] .c-tcard__app-name { color: var(--text-neutral-02); }
@@ -241,7 +241,7 @@
   white-space: nowrap;
   font-size: 11px;         /* sanctioned: the extension on the tile, smaller than every text size on purpose */
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0.02em;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
@@ -257,7 +257,7 @@
 .c-fbubble__name {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -270,7 +270,7 @@
 .c-fbubble[data-state="failed"] .c-fbubble__meta { color: var(--text-error); }
 /* the offer's line: the size in the quiet ink, the action in the action ink; a break between the two units */
 .c-fbubble__size, .c-fbubble__go { display: inline-block; }
-.c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-semibold); }
+.c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-medium); }
 
 /* My file that is not on this device: a compact card that does not answer to a tap. */
 .c-fbubble[data-unavailable] { cursor: default; }
@@ -346,7 +346,7 @@
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-unread-divider > span { min-width: 0; overflow-wrap: anywhere; }   /* one long word of a long translation wraps INSIDE the pill */
 /* same fallback as the day pill — see message-bubble.css. */
@@ -368,7 +368,7 @@
   font-family: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: var(--radius-8);
 }

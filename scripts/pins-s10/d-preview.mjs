@@ -6,7 +6,7 @@
  *   · '2' → the excerpt is ONE inline flow (computed: -webkit-box, clamp 2, overflow-wrap anywhere, sender + text
  *     inline, 2 lines tall, the trailing column grows with it); '1' → the single nowrap line (unchanged)
  *   · a group row reads "Han Solo: text" (a real space after the colon, outside the sender span "Han Solo:"); the
- *     glyph carries a gap in the inline flow; unread keeps the text bold
+ *     glyph carries a gap in the inline flow; an unread line is medium in the full ink
  *   · settings.html Chat appearance: ★ S11 re-base (#1261/#1263) — a "Message preview" segmented control right under
  *     Text size (radiogroup, "1 line | 2 lines", "1 line" checked by default); a tap writes '1' | '2' and the check
  *     follows; a stored '2' re-opens on "2 lines"; an invalid stored value reads "1 line"
@@ -47,7 +47,7 @@ export default async function (h) {
         && /^calc\(2 \* var\(--row-text-line-height\)\)$/.test(cs(g).minHeight),
       inline: cs(sender).display === 'inline' && cs(g && g.querySelector('.c-excerpt__text')).display === 'inline' && cs(g && g.querySelector('.c-excerpt__text')).whiteSpace === 'normal',
       glyphGap: !!f && /var\(--spacing-4\)/.test(cs(f.querySelector(':scope > svg')).marginInlineEnd || cs(f.querySelector(':scope > svg')).getPropertyValue('margin-inline-end')),
-      unreadBold: /semibold/.test(cs(g && g.querySelector('.c-excerpt__text')).fontWeight),
+      unread: /medium/.test(cs(g).fontWeight) && /--text-neutral-01/.test(cs(g).color),
       rightGrows: /\+ 2 \* var\(--row-text-line-height\)/.test(cs(g && g.closest('.c-chatlist-item').querySelector('.c-chatlist-item__right')).minHeight),
     };
     /* (#46 r1 R3-2) the peer name and the peer text are bidi-isolated in the inline flow */
@@ -97,7 +97,7 @@ export default async function (h) {
     r.noErrors = s.errs.filter((e) => /ReferenceError|TypeError/.test(e)).length === 0;
     s.dom.window.close();
     ok(Object.values(r).every(Boolean),
-      '★ S10 P4 (2B): in 2-line mode the chats-row excerpt is ONE inline flow — "Han Solo: text" (a real space, the sender span still "Han Solo:"), -webkit-box vertical clamp 2 overflow hidden, overflow-wrap anywhere, the peer name + text bidi-isolated, a name over 24 graphemes shown capped (full name = text + title), 2 lines tall, the glyph with its gap, unread bold, the trailing column grown; home re-reads the key on storage / visibilitychange / pageshow, and "1" is the single nowrap line — ' + JSON.stringify(r));
+      '★ S10 P4 (2B): in 2-line mode the chats-row excerpt is ONE inline flow — "Han Solo: text" (a real space, the sender span still "Han Solo:"), -webkit-box vertical clamp 2 overflow hidden, overflow-wrap anywhere, the peer name + text bidi-isolated, a name over 24 graphemes shown capped (full name = text + title), 2 lines tall, the glyph with its gap, an unread line in the full ink, the trailing column grown; home re-reads the key on storage / visibilitychange / pageshow, and "1" is the single nowrap line — ' + JSON.stringify(r));
 
     /* —— (#46 r1 R3-3) an engine WITHOUT Intl.Segmenter caps by code points: a surrogate pair is never cut —— */
     const sn = await boot('index.html', { storage: {}, noSegmenter: true });

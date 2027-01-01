@@ -68,5 +68,5 @@
   box-shadow: 0 0 0 2px var(--surface-menu); /* ring vs the button surface */
   font-size: var(--font-size-label-xs);
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }

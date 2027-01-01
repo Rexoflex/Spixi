@@ -272,7 +272,7 @@
     background: var(--surface-menu, var(--surface-card));
     color: var(--text-action-default, var(--text-neutral-01));
     font-size: var(--font-size-label-sm, 13px);
-    font-weight: var(--font-weight-semibold, 600);
+    font-weight: var(--font-weight-medium);
     font-family: inherit;
     cursor: pointer;
     box-shadow: var(--elevation-1, 0 1px 2px rgba(0,0,0,.12));
@@ -398,7 +398,7 @@
   .chat-app-picker__item:active { background: var(--surface-interactive-pressed); }
   .chat-app-picker__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .chat-app-picker__name, .chat-app-picker__pub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chat-app-picker__name { font-weight: 600; }
+  .chat-app-picker__name { font-weight: var(--font-weight-medium); }
   .chat-app-picker__pub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
   [dir="rtl"] .chat-app-picker__go { transform: scaleX(-1); }   /* #46 r1 NIT: the chevron points inward in RTL (member-sheet precedent) */
   .chat-app-picker__go { flex: none; color: var(--icon-neutral-02); }
@@ -467,7 +467,7 @@
        REVERSAL: back to --text-neutral-on-action and the count goes unreadable in dark. */
     background: var(--surface-error); color: var(--text-neutral-on-error);
     box-shadow: 0 0 0 2px var(--surface-menu);
-    font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-medium);
   }
 
   /* pulse the target message on jump.

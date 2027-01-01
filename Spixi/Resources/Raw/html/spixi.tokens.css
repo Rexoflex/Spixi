@@ -146,9 +146,8 @@
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Roboto Mono", monospace;   /* addresses in groups of four: the platform's own mono, nothing embedded */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
+  --font-weight-semibold: 600;   /* only for bold that a person or an agent wrote */
+  --font-weight-bold: 700;       /* only for the wordmark */
 }
 
 /* ==========================================================================
@@ -351,7 +350,7 @@
   /* On desktop the bubble may grow to this width: the percentage of --bubble-max-pct binds on modest panes, and
      this limit binds on wide ones. */
   --layout-bubble-max: 680px;
-  /* list rows: desktop keeps its own sizes; the weights come from the shared row tokens */
+  /* list rows: desktop keeps its own sizes */
   --row-name-size: var(--font-size-body-lg);
   --row-name-line-height: var(--line-height-body-lg);
   --row-text-size: var(--font-size-body-sm);
@@ -378,9 +377,8 @@
   --tracking-body-xs: -0.25px;
 }
 
-/* Weight-per-role (from "typography" composites):
-   display/heading = --font-primary semibold; label = --font-secondary semibold
-   (label-xs bold); body = --font-secondary regular. Utility classes live in base.css. */
+/* Weight per role: a title, a label, a name, an amount and a button are medium, running text is regular. No text of
+   the app is heavier; size, colour and place show what leads. Utility classes live in base.css. */
 
 /* ==========================================================================
    3. TOKENS — semantic tier ("tokens" collection). Light on :root,
@@ -533,7 +531,7 @@
      2.6:1, so each has its own ink here. Each role belongs to one fill and gives its contrast; measure again
      before a second fill uses it. */
   /* on --surface-error — light --error-600 #b12525 = 6.36:1 · dark --error-400 #f1786e = 6.72:1.
-     Consumers: bottomnav unread badge (11px bold), scroll-latest badge, chat.html mention FAB. */
+     Consumers: bottomnav unread badge (11px), scroll-latest badge, chat.html mention FAB. */
   --text-neutral-on-error: var(--neutral-10);
   /* on --surface-success: 5.98:1 in light, 9.45:1 in dark. Read by the label of .c-button[data-success]. */
   --text-neutral-on-success: var(--neutral-10);
@@ -542,7 +540,7 @@
   --text-neutral-on-destructive: var(--neutral-10);
   /* on --surface-neutral-inverse-01 — light --neutral-900 #13171b = 17.23:1 · dark
      --neutral-100 #e8ecee = 15.51:1. Consumer: the chats-swipe MUTE action label
-     (12px semibold — white ink on it measured 1.14:1, i.e. not readable at all). */
+     (12px medium — white ink on it measured 1.14:1, i.e. not readable at all). */
   --text-neutral-on-inverse: var(--neutral-10);
   --text-neutral-on-disabled: var(--neutral-460);
   --text-action-default: var(--primary-600);
@@ -563,7 +561,7 @@
   /* Links have their own role, an indigo, so that they can differ from the action blue. */
   --text-link: #3A4BBF;
   --text-link-hover: #2B3999;
-  /* 700, not 600: the tonal badge is 12px bold text on --success-100, where 600 reads 4.28:1 and misses 4.5;
+  /* 700, not 600: the tonal badge is 12px text on --success-100, where 600 reads 4.28:1 and misses 4.5;
      700 reads 6.59:1. */
   --text-success: var(--success-700);
   /* A received amount. --text-success is so dark that it looks black beside the sent amounts (1.91:1 from the
@@ -1052,22 +1050,16 @@
   --bubble-avatar-inset: var(--spacing-8);            /* equals the inline padding of the composer (composer.css), so that the avatar and the bar share one left edge: change both together */
   --bubble-elevation: 0 1px 0.5px rgba(0, 0, 0, 0.13);  /* a faint lift in light; dark has its own value below. Never `none`: the value stands in a list of shadows, where `none` makes the whole list invalid */
   --bubble-tracking: -0.2px;                          /* a slightly tighter tracking for Roboto */
-  --bubble-meta-weight: var(--font-weight-medium, 500);
 
-  /* List rows (chats, contacts, transactions): the avatar is 48px. Desktop sets its own sizes above and takes
-     only the weights. */
+  /* List rows (chats, contacts, transactions): the avatar is 48px. Desktop sets its own sizes above. */
   --row-name-size: 16px;
   --row-name-line-height: 26px;
   --row-text-size: 15px;                              /* the message line of the chats list; name and message lines are 48px together, so a row is 76px */
   --row-text-line-height: 22px;
-  --row-name-weight: var(--font-weight-medium, 500);  /* medium at rest, so that semibold can mean "unread" */
-  --row-name-weight-unread: var(--font-weight-semibold);
   --row-pad-y: 14px;
   --row-time-size: 12px;
   --row-time-line-height: 16px;
   --tx-name-size: 15px;
-  --tx-name-weight: var(--row-title-weight);          /* the names of all lists have one weight */
-  --chip-weight: var(--font-weight-medium);           /* every filter chip; the selected one keeps this weight, its fill shows the state */
 
   /* Row heights of the info and settings pages: 48 for a navigation or static row, 56 for a row with a switch
      or with a 48px avatar, 60 for a navigation row with a second line. */
@@ -1075,7 +1067,6 @@
   --row-h-switch: 56px;
   --row-h-member: 56px;
   --icon-brand-logo: #ffffff;                          /* the bare mark on the launch and lock gradients, which are dark in both themes */
-  --row-title-weight: var(--font-weight-medium, 500);   /* the label of a row is medium, one step stronger than its second line */
   --row-h-stacked: 60px;                              /* a navigation row with a label and a second line */
   --screen-gap: 12px;
   --screen-pad: 12px;

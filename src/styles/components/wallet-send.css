@@ -11,7 +11,7 @@
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-wallet-send__max-warn svg { flex: none; }
 
@@ -25,7 +25,7 @@
 .c-wallet-send__label {
   margin: 0;
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-wallet-send__label:focus, .c-wallet-receive__asklabel:focus { outline: none; }   /* a target for the focus after a tap on a phone, not a control */
@@ -118,7 +118,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 .c-wallet-send__pickedname, .c-wallet-receive__chipnames {
   flex: 0 1 auto; min-width: 0; font-family: var(--font-secondary); font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold); color: var(--text-neutral-01);
+  font-weight: var(--font-weight-medium); color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .c-wallet-send__pickedaddr {
@@ -136,7 +136,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-wallet-send__fiat, .c-wallet-receive__fiat { margin: 0; font-size: var(--font-size-body-md); color: var(--text-neutral-02); }
 .c-wallet-send__amountrow { display: flex; align-items: center; justify-content: center; gap: var(--spacing-12); }
 .c-wallet-send__over { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8); text-align: center; }
-.c-wallet-send__over .c-wallet-send__error { font-weight: var(--font-weight-semibold); }
+.c-wallet-send__over .c-wallet-send__error { font-weight: var(--font-weight-medium); }
 .c-wallet-send__section--amount .c-wallet-send__meta { text-align: center; }
 .c-wallet-send__meta { text-align: center; }
 .c-wallet-send__meta {
@@ -160,7 +160,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-sendreview__name {
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-sendreview__addr {
@@ -190,7 +190,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-amount__row {
   display: inline-flex; align-items: center; font-family: var(--font-primary);
   font-size: 56px; line-height: 64px;                   /* render A · the step: fitAmount (amount-pad.js) */
-  font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
+  font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
 }
 .c-amount[data-size="m"] .c-amount__row { font-size: 44px; line-height: 52px; }
 .c-amount[data-size="s"] .c-amount__row { font-size: 32px; line-height: 40px; }
@@ -202,7 +202,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 @keyframes c-amount-blink { 50% { opacity: 0; } }
 .c-amount__unit {
   font-family: var(--font-primary); font-size: var(--font-size-label-lg); line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold); color: var(--text-neutral-02);
+  font-weight: var(--font-weight-medium); color: var(--text-neutral-02);
 }
 .c-amount[data-error] .c-amount__row { color: var(--text-error); }
 .c-amount[data-error] .c-amount__caret { background: var(--text-error); }

@@ -68,7 +68,7 @@
   font-size: var(--font-size-display-md);
   line-height: var(--line-height-display-md);
   letter-spacing: var(--tracking-heading-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-callin__sub {
   font-size: var(--font-size-body-md);
@@ -97,7 +97,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
@@ -147,7 +147,7 @@
 .c-callin__label {
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--call-ink);
 }
 

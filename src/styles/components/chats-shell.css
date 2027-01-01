@@ -28,7 +28,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-chats-section svg { flex: none; color: var(--icon-neutral-02); }

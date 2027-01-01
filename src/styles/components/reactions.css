@@ -55,7 +55,7 @@
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   position: relative;
   -webkit-tap-highlight-color: transparent;
@@ -133,7 +133,7 @@
 .c-reactmenu__count {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-reactmenu__senders {

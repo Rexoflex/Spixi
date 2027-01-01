@@ -55,7 +55,7 @@
 .c-empty-state__title {
   margin: 0;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
   letter-spacing: var(--tracking-heading-xs);

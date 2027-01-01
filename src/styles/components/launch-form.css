@@ -68,7 +68,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-xs);
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--launch-label);
 }
 .c-launch__progress { flex: none; display: flex; gap: 6px; margin: var(--spacing-4) var(--spacing-24) 0; }
@@ -122,7 +122,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-display);            /* a brand moment, so the display face (with the wider Latin set of launch-font.css) */
   font-size: 28px;
   line-height: 1.15;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -135,7 +135,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   line-height: 1.4;
   text-wrap: balance;
 }
-.c-launch__nick { font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }   /* the nickname on step 2 */
+.c-launch__nick { font-weight: var(--font-weight-medium); color: var(--text-neutral-01); }   /* the nickname on step 2 */
 /* The drawing of the restore page is inline and takes its dark set. */
 .c-launch__hero-illo {
   display: block;
@@ -228,7 +228,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-text-tag);
   font-family: var(--font-secondary);
   font-size: 13px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__tag svg { flex: none; opacity: 0.85; }
 
@@ -260,11 +260,11 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-secondary);
   font-size: 12px;
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   pointer-events: none;
   transition: top var(--duration-200) var(--easing-standard), font-size var(--duration-200) var(--easing-standard);
 }
-.c-launch__field[data-empty]:not([data-focus]) .c-launch__field-label { top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: var(--font-weight-medium); }
+.c-launch__field[data-empty]:not([data-focus]) .c-launch__field-label { top: 50%; transform: translateY(-50%); font-size: 16px; }
 /* the shared input, re-skinned inside the field (lock-shell.css keeps its own look elsewhere) */
 .c-launch__field .c-launch__field-input {
   position: absolute;
@@ -305,7 +305,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-secondary);
   font-size: 13.5px;
   line-height: 18px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__ferr svg { flex: none; margin-top: 1px; }
 
@@ -326,7 +326,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-label);
   font-family: var(--font-secondary);
   font-size: 13px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__meter[data-level="1"] .c-launch__meter-label { color: var(--launch-meter-text-1); }
 .c-launch__meter[data-level="2"] .c-launch__meter-label { color: var(--launch-meter-text-2); }
@@ -392,7 +392,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-on-tile);
   background: var(--launch-warn);
 }
-.c-launch__banner-title { margin: 0 0 3px; color: var(--launch-text-warn-title); font-family: var(--font-secondary); font-size: 15px; line-height: 20px; font-weight: var(--font-weight-bold); }
+.c-launch__banner-title { margin: 0 0 3px; color: var(--launch-text-warn-title); font-family: var(--font-secondary); font-size: 15px; line-height: 20px; font-weight: var(--font-weight-medium); }
 .c-launch__banner-body { margin: 0; color: var(--launch-text-body); font-family: var(--font-secondary); font-size: 14px; line-height: 19px; }
 
 /* the restore file card (no outline) */
@@ -425,10 +425,10 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   .c-launch__filecard[data-file-set]:hover:not(:disabled) { background-image: linear-gradient(rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03)); }   /* sanctioned: the AA-safe wash on green */
 }
 .c-launch__filecard-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.c-launch__filecard-title { font-family: var(--font-secondary); font-size: 16px; line-height: 21px; font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }   /* untrusted file names — never overflow */
+.c-launch__filecard-title { font-family: var(--font-secondary); font-size: 16px; line-height: 21px; font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }   /* untrusted file names — never overflow */
 .c-launch__filecard-sub { color: var(--launch-label); font-family: var(--font-secondary); font-size: 13px; line-height: 17px; }
 .c-launch__filecard-end { flex: none; display: flex; align-items: center; color: var(--launch-label); }
-.c-launch__filecard-change { color: var(--text-accent); font-weight: var(--font-weight-semibold); }
+.c-launch__filecard-change { color: var(--text-accent); font-weight: var(--font-weight-medium); }
 
 /* notes: the address note above Continue, the restore honesty line under the field */
 .c-launch__fnote {

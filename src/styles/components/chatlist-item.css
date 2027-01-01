@@ -1,5 +1,5 @@
-/* The rows of the chats list (docs/chat-list-spec.md). An unread row has no tint: its name gets heavier and a
-   badge stands at the end. */
+/* The rows of the chats list (docs/chat-list-spec.md). An unread row has no tint and no bold: its message
+   line takes the full ink, its time the accent, and a badge stands at the end. */
 
 .c-chatlist-item {
   display: flex;
@@ -50,7 +50,7 @@
   font-size: var(--row-name-size);
   line-height: var(--row-name-line-height);
   letter-spacing: var(--tracking-body-lg);
-  font-weight: var(--row-name-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -58,7 +58,6 @@
   padding-block-end: 2px;         /* the cut stands 2 px lower, for the marks under Arabic, Thai and Khmer letters; */
   margin-block-end: -2px;         /* the row keeps its height */
 }
-.c-chatlist-item[data-unread] .c-chatlist-item__name { font-weight: var(--row-name-weight-unread); }
 
 /* The column at the end has the two line boxes of the text column: the time and the ticks on the line of the
    name, the badges on the line of the excerpt. It is always two lines high, so the time stands on the same line
@@ -169,7 +168,9 @@
   padding-block-end: 2px;         /* as the name of the row */
   margin-block-end: -2px;
 }
-.c-chatlist-item[data-unread] .c-excerpt__text { font-weight: var(--font-weight-semibold); }
+/* The message line of an unread chat. A line with a colour of its own (a file, typing, a missed call) keeps it. */
+.c-chatlist-item[data-unread] .c-excerpt { font-weight: var(--font-weight-medium); }
+.c-chatlist-item[data-unread] .c-excerpt:not([data-type="call-missed"]) { color: var(--text-neutral-01); }
 /* The spoken "Reply:" before an excerpt: for screen readers only. */
 .c-excerpt__sr {
   position: absolute;
@@ -227,7 +228,7 @@
 .c-excerpt[data-type="call-missed"] svg { color: var(--icon-error); }
 /* A declined call is not red: the user chose it. Red is for a missed call. */
 .c-excerpt[data-type="call-declined"] svg { color: var(--icon-neutral-02); }
-.c-excerpt__draft { color: var(--text-error); font-weight: var(--font-weight-semibold); }
+.c-excerpt__draft { color: var(--text-error); font-weight: var(--font-weight-medium); }
 
 /* While the keys of a new contact are being exchanged the row cannot be opened, and its excerpt pulses. */
 .c-chatlist-item[data-handshaking] { cursor: default; }
@@ -339,6 +340,9 @@
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__content { flex-direction: row; align-items: center; gap: var(--spacing-8); }   /* centred: on a baseline an excerpt with a glyph would stand too high */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__name { flex: 0 1 auto; max-width: 55%; }   /* a long name leaves room for the preview */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item__content > .c-excerpt { flex: 1 1 0; min-width: 0; }
+/* Here the message stands on the line of the name, so it keeps the quiet ink when the chat is unread: a font without the
+   medium weight would show the two as one text. The time and the badge say "unread". */
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item[data-unread] .c-excerpt:not([data-type="call-missed"]) { color: var(--text-neutral-02); }
 /* On a dense row the excerpt is short, so 40 % of it would cut even a short name: a name of about 7 letters
    stays whole. */
 :root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-excerpt__sender { max-width: max(40%, 7ch); }

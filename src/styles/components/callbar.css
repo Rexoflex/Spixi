@@ -62,7 +62,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-label-md);
   overflow: hidden;
   text-overflow: ellipsis;

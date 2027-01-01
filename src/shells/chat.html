@@ -7293,7 +7293,7 @@
       heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear(); comingAlbums.clear(); albumRuns.clear(); aloneIds.clear(); photoView.keep(() => false);   // ★ #1166 R3-N2 / R3-N3: per-peer reset
       resetPhotoQuiet();                   // #46 r2 R2-MAJ1: the photo quiet waits too — desktop A → B → A re-waits, no glyph-then-swap
       loadDeclinedApps();                  // ★ S8 (#1233): reset the optimistic set for this peer (C# holds the state)
-      loadCanceledApps();                  // ★ B2: …and which own invites they canceled
+      canceledApps.load();                 // ★ B2: …and which own invites they canceled
       groupRoster.clear();                 // per-peer reset: don't leak peer A's roster into B (desktop reparent)
       groupNicks.clear();                  // per-peer reset (repopulated by this peer's updateGroupChatNicks burst)
       groupOwner = '';                     // #248 per-peer reset (re-pushed by this peer's setGroupOwner)
@@ -7719,7 +7719,7 @@
         sayToast((window.SL && window.SL.inviteCanceled) || 'Invite canceled', 'success');
         return;
       }
-      if (canceledApps.delete(lid)) { saveCanceledApps(); renderLog(); }
+      if (canceledApps.delete(lid)) { canceledApps.save(); renderLog(); }
       sayToast((window.SL && window.SL.cancelInviteFailed) || 'The invite could not be canceled.', 'error');
     },
     // payRequest outcome (request-in card). 'ok' needs nothing — the status pushes
@@ -8563,7 +8563,7 @@
    * not resurface on the next open — mirrors Telegram's durable unread-mention marker.
    * No baseline seed: on first open, all not-yet-seen mentions (anywhere in the log)
    * surface, which IS the desired catch-up. */
-  const mentionSeen = new Set();      // message ids whose @me has been seen (persisted per peer)
+  const mentionSeen = peerSet('spixi.mentions.seen.');   // message ids whose @me has been seen (persisted per peer)
 
   /* does a message text @-mention the LOCAL user? (boundary-checked, case-insensitive) */
   function textMentionsMe(text) {
@@ -8604,7 +8604,7 @@
         mentionSeen.add(id); changed = true;
       }
     }
-    if (changed) saveMentionSeen();                      // persist catch-up progress
+    if (changed) mentionSeen.save();                      // persist catch-up progress
     const unseen = ids.filter((id) => !mentionSeen.has(id));
     const n = unseen.length;
     mentionFab.toggleAttribute('data-visible', n > 0);
@@ -8614,13 +8614,13 @@
     const base = (window.SL && window.SL.jumpToMention) || 'Jump to mention';
     mentionFab.setAttribute('aria-label', n > 1 ? base + ', ' + n : base);
   }
-  function resetMentionTracking() { loadMentionSeen(); }   // per-peer: restore the durable seen set
+  function resetMentionTracking() { mentionSeen.load(); }   // per-peer: restore the durable seen set
   mentionFab.addEventListener('click', () => {
     const id = mentionFab._next; if (!id) return;
     // M1 (#441): the scroll-and-pulse body now lives in jumpToRow, shared with the
     // reply quote so the two can never drift.
     if (!jumpToRow(id, updateMentionFab)) return;
-    mentionSeen.add(id); saveMentionSeen();              // viewing it counts as seen (persisted) → next tap advances
+    mentionSeen.add(id); mentionSeen.save();              // viewing it counts as seen (persisted) → next tap advances
     updateMentionFab();
   });
   let mentionFabRaf = 0;
@@ -8899,27 +8899,12 @@
    * origin/pattern as drafts — the user's own action metadata, SECURITY.md-OK. */
   /* ★ B2: the CANCELED set — my own invites I withdrew — same origin/pattern as the
      declined set (the user's own action metadata, SECURITY.md-OK). Loaded beside it. */
-  let canceledApps = new Set();
-  const CANCELED_APP_PREFIX = 'spixi.app.canceled.';
-  function canceledAppKey() { return identity.address ? CANCELED_APP_PREFIX + identity.address : ''; }
-  function loadCanceledApps() {
-    canceledApps = new Set();
-    const k = canceledAppKey();
-    if (!k) return;
-    try {
-      const arr = JSON.parse(localStorage.getItem(k) || '[]');
-      if (Array.isArray(arr)) arr.forEach((id) => canceledApps.add(String(id)));
-    } catch (_) {}
-  }
-  function saveCanceledApps() {
-    const k = canceledAppKey();
-    if (k) { try { localStorage.setItem(k, JSON.stringify([...canceledApps])); } catch (_) {} }
-  }
+  const canceledApps = peerSet('spixi.app.canceled.');
   function cancelApp(id) {
     id = String(id);
     if (canceledApps.has(id)) return;
     canceledApps.add(id);
-    saveCanceledApps();
+    canceledApps.save();
     renderLog();                                 // repaint the card as 'canceled'
   }
   /* ★ S8 (#1233): the DECLINED state is C#'s now (a Spixi pref; addAppRequest pushes app_state "Declined"), so the
@@ -8937,28 +8922,25 @@
     renderLog();                                 // repaint the card as 'declined'
   }
 
-  /* —— @ jump-to-mention seen-state persistence (Telegram-style catch-up, Damir
-   * 2026-07-09). Which of MY mentions the user has already caught up on, keyed by
-   * peer address — so a mention doesn't resurface on re-open. Same origin/pattern
-   * as drafts; it's the user's own read-progress metadata, SECURITY.md-OK to cache. */
-  const MENTION_SEEN_PREFIX = 'spixi.mentions.seen.';
-  function mentionSeenKey() { return identity.address ? MENTION_SEEN_PREFIX + identity.address : ''; }
-  function saveMentionSeen() {
-    const k = mentionSeenKey();
-    if (!k) return;
-    try {
-      if (mentionSeen.size) localStorage.setItem(k, JSON.stringify([...mentionSeen]));
-      else localStorage.removeItem(k);
-    } catch (_) {}
-  }
-  function loadMentionSeen() {
-    mentionSeen.clear();                        // reset for THIS peer (desktop peer-switch safe)
-    const k = mentionSeenKey();
-    if (!k) return;
-    try {
-      const arr = JSON.parse(localStorage.getItem(k) || '[]');
-      if (Array.isArray(arr)) arr.forEach((id) => mentionSeen.add(String(id)));
-    } catch (_) {}
+  /* One set of row ids for each peer, kept in the page store (like the drafts: the user's own marks, SECURITY.md-OK; the wipe list of settings.html
+   * names both prefixes): which @ mentions were seen, so that a caught-up one does not come back at the next open, and which own app invites
+   * were canceled. */
+  function peerSet(prefix) {
+    const set = new Set(), key = () => (identity.address ? prefix + identity.address : '');
+    set.load = () => {                          // the set of THIS peer (a desktop page goes from peer to peer)
+      set.clear();
+      const k = key();
+      if (!k) return;
+      try {
+        const arr = JSON.parse(localStorage.getItem(k) || '[]');
+        if (Array.isArray(arr)) arr.forEach((id) => set.add(String(id)));
+      } catch (_) {}
+    };
+    set.save = () => {
+      const k = key();
+      if (k) { try { localStorage.setItem(k, JSON.stringify([...set])); } catch (_) {} }
+    };
+    return set;
   }
 
   let composerEl = null;

@@ -18673,7 +18673,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   ok(/if \(string\.IsNullOrEmpty\(message\.message\)\)\s*\{\s*return;\s*\}/.test(scpB.slice(scpB.indexOf('if (message.type == FriendMessageType.appSession)'))),
     '★★ B2 (loop r1 MAJOR-2): the BLANKED-INVITE GHOST GUARD — Friend.deleteMessage BLANKS a row (message = ""), it does not remove it; without this guard the recipient\'s reload pushed a nameless "Missing" invite with live Join/Decline (the #529 ghost class, same answer: a blanked row renders NOTHING)');
   ok(/onCancel: \(!incoming && !canceled && rec\.astate === 'invited'\) \? \(\) => confirmCancelInvite\(rec\) : undefined,/.test(chatB)
-    && /bridge\.send\('ixian:contextAction:cancelInvite:' \+ rec\.id\);/.test(chatB) && /const CANCELED_APP_PREFIX = 'spixi\.app\.canceled\.';/.test(chatB)
+    && /bridge\.send\('ixian:contextAction:cancelInvite:' \+ rec\.id\);/.test(chatB) && /const canceledApps = peerSet\('spixi\.app\.canceled\.'\);/.test(chatB)
     && /cancelInviteResult\(id, status\) \{[\s\S]{0,900}?canceledApps\.delete\(lid\)/.test(chatB)
     && /if \(String\(status \|\| ''\) === 'ok'\) \{[\s\S]{0,700}?sayToast\(\(window\.SL && window\.SL\.inviteCanceled\) \|\| 'Invite canceled', 'success'\)/.test(chatB),
     '★ B2 SHELL: Cancel on MY invite → confirm → the canceled tombstone persists per peer (spixi.app.canceled.<addr>) + the verb; the success toast waits for the OK answer (r2 R2-5 — the verb HAS an ack, the #376 B-2 rule) and a "fail" answer undoes the tombstone');

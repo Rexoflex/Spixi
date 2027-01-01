@@ -60,7 +60,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -214,7 +214,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -227,7 +227,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -245,14 +244,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -361,7 +362,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -730,7 +731,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -792,7 +793,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -803,7 +804,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font: inherit;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -873,7 +874,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
+  font-weight: var(--font-weight-medium);   /* one step stronger than the second line */
 }
 .c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
@@ -1061,7 +1062,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: transparent;
   color: var(--text-link);
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -1114,7 +1115,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--icon-success);
 }
 .c-settings__opt-check { visibility: hidden; }
-.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
 /* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
@@ -1287,7 +1288,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-weight: var(--font-weight-medium);
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
-.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
+.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); }
 .c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
@@ -1366,7 +1367,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
    the texts of the rows start. */
@@ -1388,7 +1389,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-danger__confirm-warn svg { flex: none; }
 .c-settings-danger__confirm-error {
@@ -1607,7 +1608,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   margin: 0;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-settings-backup__copy {
@@ -1625,7 +1626,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: var(--surface-input);
   color: var(--text-neutral-02);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 
 /* —— What is inside a backup: tiles, two by two —— */
@@ -1634,7 +1635,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -1660,7 +1661,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   margin-top: var(--spacing-4);
   color: var(--text-neutral-01);
   font-size: var(--font-size-label-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-backup__inside-sub {
   color: var(--text-neutral-02);
@@ -1687,7 +1688,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: transparent;
   color: var(--text-action-default);
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: var(--radius-8);
   -webkit-tap-highlight-color: transparent;
@@ -1926,7 +1927,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */

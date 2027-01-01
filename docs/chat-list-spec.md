@@ -68,17 +68,17 @@ Each maps 1:1 from the bridge excerpt string + type glyph (§4 `addChat` args). 
 | State | Treatment |
 |---|---|
 | default | screen surface |
-| **unread** | name + excerpt step up to semibold; row surface appears tinted (`--surface-neutral-02`?) — **confirm ①** |
+| **unread** | the message line in `--text-neutral-01` at weight 500, the time in `--text-accent`, the count; the name does not change, the row has no tint |
 | pressed | `--surface-interactive-pressed` |
 | selected (desktop split) | `--surface-interactive-selected` |
 | contact request | distinct block: tinted surface, "Wants to connect", Decline (outline 32) + Accept (fill 32, check icon) |
 
 ## 7. Flags for Damir (③ = needs decision)
 
-1. **① Unread row**: is the tinted background intentional (which token), or only bold text?
+1. **① Unread row**: answered: no tint and no bold, see the table above.
 2. **② `size/avatar/48` missing** — list avatar is 48px; keys have 24/32/40/56/96. Add 48 (and scale/48 exists already).
 3. **③ Indicator drift in Figma**: the mention "@" indicator uses body/xs at 14/20 semibold while count uses 12/16 regular — same 18px circle, two text styles. Unify?
-4. **④ Name weight**: `body/lg regular` in component, but unread rows render bold — treat weight as state-driven (regular read / semibold unread)?
+4. **④ Name weight**: answered: 500 in every state.
 
 ## 8. Build plan (after review)
 

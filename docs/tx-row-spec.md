@@ -4,7 +4,7 @@
 
 ## c-badge (Figma-complete)
 
-`span.c-badge[data-type][data-weight]` → optional 16 icon · label-xs bold · optional trailing 16 icon. Padding 2×8, gap 4, `radius-8`.
+`span.c-badge[data-type][data-weight]` → optional 16 icon · label-xs medium · optional trailing 16 icon. Padding 2×8, gap 4, `radius-8`.
 
 | weight | surface | ink |
 |---|---|---|

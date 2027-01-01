@@ -15,7 +15,7 @@
 .c-scanring__label {
   fill: var(--text-neutral-01);
   font-size: 15px;                  /* sanctioned: inside a 56px ring, scales with it */
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* In dark the token of the track equals the card in the sheet and is only 1.11:1 on the row, so the ring would
    have no groove: one step stronger. */

@@ -1482,7 +1482,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #3391 | 🟡 The format bar that rises with the field is not in the branch: stopped after the last review round. |
 | #3392 | One function for a part that opens in its place (`unfold.js`); the tapped row stays as far as the page can scroll. |
-| #3393 | The names of all lists: weight 500 by `--row-title-weight`. Digits of one width only where a number runs or is typed: one rule in `base.css`. |
+| #3393 | The names of all lists: weight 500 (the token and the exceptions: replaced by #3671). Digits of one width only where a number runs or is typed: one rule in `base.css`. |
 | #3394 | The review. |
 
 ### The list of threads and channels (`selector2`, 2026-12-29, #3441–#3443, L486, no packet) — in force when Damir merges
@@ -1668,6 +1668,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3661 | Comments only, all 18 pages of `src/shells`; the proof is `scripts/quality/html-equal.mjs`; dead code stays. |
 | #3662 | Checks that read words of old comments read the code or the new words, with the same rule; 8884 stays. |
 | #3663 | The review. |
+
+### Calm 1 (`calm1`, 2027-01-01, #3671–#3674, L507, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3671 | Every text has weight 400 or 500 (`--font-weight-medium`); only the word Spixi, bold that a person or an agent wrote, and drawings are heavier. No role tokens for a weight. |
+| #3672 | An unread chat shows by the full ink of its message line, its blue time and its number. |
+| #3673 | No state shows by weight alone; the white titles on a picture have a shade round the letters. |
+| #3674 | `pins-calm1/a-weights` holds the rule; the review. |
 
 ### Spixi Next (`next1`, 2027-01-01, #3681–#3684, L508, P188) — in force after the merge
 | # | Rule |

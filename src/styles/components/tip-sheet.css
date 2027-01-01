@@ -14,7 +14,7 @@
   margin: 0;
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   /* The sentence wraps and only the name is cut: in many languages the name comes first, and cutting the
      sentence would lose the verb. */
@@ -22,7 +22,8 @@
 }
 /* The name: one line with dots at its end. inline-block gives it a box that can overflow, and max-width keeps
    it inside the title, so that the sheet cannot scroll sideways. */
-/* The words beside the name are one step lighter and quieter, so that the line reads as "who" and then "what". */
+/* The words beside the name are one step lighter and quieter, so that the line reads as "who" and then "what", also
+   where a language puts the name first. */
 .c-tipsheet__titleverb {
   font-weight: var(--font-weight-regular);
   color: var(--text-neutral-02);
@@ -34,9 +35,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* Bold, so that the name stands apart from the words. Some languages put the name first, and without this the
-     two would read as one string. */
-  font-weight: var(--font-weight-bold);
 }
 .c-tipsheet__excerpt {
   margin: 0;
@@ -88,7 +86,7 @@
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-md);                  /* the amount is the largest text here, as in Send */
   line-height: var(--line-height-heading-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-tipsheet__custom:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
@@ -98,7 +96,7 @@
 .c-tipsheet__unit {
   flex: none;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 

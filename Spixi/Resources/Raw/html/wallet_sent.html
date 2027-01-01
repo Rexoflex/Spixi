@@ -60,7 +60,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -214,7 +214,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -227,7 +227,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -245,14 +244,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -361,7 +362,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -508,7 +509,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -600,7 +601,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -945,7 +946,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-action-default);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
@@ -971,7 +972,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   height: var(--spacing-16);
   font-size: var(--font-size-body-md);
   line-height: var(--spacing-16);
-  font-weight: var(--font-weight-bold);
   text-align: center;
 }
 /* In a very narrow pane even the glyph would be cut off at the end of the row: the script measures it and sets
@@ -992,7 +992,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-secondary);
   font-size: 13px;
   line-height: var(--line-height-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 
@@ -1033,7 +1033,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1074,7 +1074,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-primary);
   font-size: 40px;   /* sanctioned: between heading-lg and display-md, the one number of the sheet */
   line-height: 48px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
@@ -1082,7 +1082,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-txsheet__amount[data-long] { font-size: 24px; line-height: 32px; }
 .c-txsheet__unit {
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
   letter-spacing: 0;
   color: var(--text-neutral-02);
 }
@@ -1144,7 +1143,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-txsheet__fail { color: var(--text-error); }
 .c-txsheet__full { font-family: var(--font-mono); direction: ltr; word-break: break-all; -webkit-user-select: text; user-select: text; }
 .c-txsheet__row[data-copied] .c-txsheet__rowvalue, .c-txsheet__row[data-copied] .c-txsheet__copyicon { color: var(--text-success); }
-.c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-semibold); text-align: center; }
+.c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-medium); text-align: center; }
 .c-txsheet__row--act svg { flex: none; }
 .c-txsheet__disclose svg { transition: transform var(--duration-200) var(--easing-standard); }
 .c-txsheet__disclose[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -1157,7 +1156,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-misstx__card { margin-block-start: var(--spacing-20); padding: var(--spacing-16); border-radius: var(--radius-20); background: var(--surface-sheet-card); }
@@ -1183,7 +1182,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-misstx__text { min-width: 0; }
 .c-misstx__marks + .c-misstx__text { margin-block-start: var(--spacing-16); }
 .c-misstx__head, .c-misstx__sub, .c-misstx__body { margin: 0; }
-.c-misstx__head { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }
+.c-misstx__head { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); }
 .c-misstx__sub { margin-block-start: var(--spacing-2); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 .c-misstx__body { margin-block-start: var(--spacing-16); text-wrap: balance; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); color: var(--text-neutral-02); }
 
@@ -1294,7 +1293,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
   font-family: var(--font-primary);
   font-size: 22px;   /* sanctioned: between heading-sm and heading-md */
   line-height: 28px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-soft-sheet__sub { margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-01); }

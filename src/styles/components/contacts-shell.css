@@ -134,7 +134,7 @@
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -241,7 +241,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-contacts-add__field {
   display: flex;
@@ -471,7 +471,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -488,7 +488,7 @@
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-align: center;
 }
 .c-contacts-group__name::placeholder { color: var(--text-neutral-02); }
@@ -508,7 +508,7 @@
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-contacts-group__members-count { font-weight: var(--font-weight-medium); }
@@ -542,7 +542,7 @@
   max-width: 100%;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;

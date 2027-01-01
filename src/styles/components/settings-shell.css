@@ -38,7 +38,7 @@
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -100,7 +100,7 @@
   min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -111,7 +111,7 @@
   font: inherit;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -181,7 +181,7 @@
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
+  font-weight: var(--font-weight-medium);   /* one step stronger than the second line */
 }
 .c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
@@ -369,7 +369,7 @@
   background: transparent;
   color: var(--text-link);
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -422,7 +422,7 @@
   color: var(--icon-success);
 }
 .c-settings__opt-check { visibility: hidden; }
-.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
 /* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
@@ -595,7 +595,7 @@
   font-weight: var(--font-weight-medium);
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
-.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
+.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); }
 .c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
@@ -674,7 +674,7 @@
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
    the texts of the rows start. */
@@ -696,7 +696,7 @@
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-danger__confirm-warn svg { flex: none; }
 .c-settings-danger__confirm-error {

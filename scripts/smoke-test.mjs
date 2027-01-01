@@ -6250,14 +6250,13 @@ console.log('#275 composer lock (legacy states) · #276 address-truncation sweep
   ok(/function hasNick\(c\) \{ return !!realNick\(c\.name, c\.address\); \}/.test(contactsSrc)
     && /truncateAddressMiddle\(c\.address, 9, 6\)/.test(contactsSrc),
     '#276: contacts rows title nameless/echo contacts as the truncated address');
-  // #277: tx-row title = chat-row parity (body-lg regular); amount keeps label-lg semibold.
+  // The name of a payment has the size and the weight of a name; the amount has label-lg.
   const txCss = readFileSync(join(root, 'src/styles/components/txlist-item.css'), 'utf8');
-  /* the tx name stands at --tx-name-size (15 mobile / 14 desktop) with the weight of all names (#3393); the amount keeps its
-     emphasis. */
+  /* the tx name stands at --tx-name-size (15 mobile / 14 desktop) with the weight of all names; the amount is larger. */
   ok(/\.c-txlist-item__name \{[^}]*var\(--tx-name-size\)/s.test(txCss)
-    && /\.c-txlist-item__name \{[^}]*font-weight: var\(--tx-name-weight\)/s.test(txCss)
+    && /\.c-txlist-item__name \{[^}]*font-weight: var\(--font-weight-medium\)/s.test(txCss)
     && /\.c-txlist-item__amount \{[^}]*var\(--font-size-label-lg\)/s.test(txCss),
-    '#277 → Session I: tx-row name rides --tx-name-size at --tx-name-weight (500, as every name of a list); amount keeps its emphasis');
+    '#277 → Session I: tx-row name rides --tx-name-size at weight 500, as every name of a list; the amount leads by its size');
   // #278: misstx pill collapses by MEASUREMENT (pane-width aware), not viewport only.
   const walletJs = readFileSync(join(root, 'src/components/wallet-shell.js'), 'utf8');
   const walletCss = readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8');
@@ -21075,7 +21074,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        && /\.c-tipsheet__chips \.c-chip \.c-chip__label \{[^}]*text-overflow: ellipsis/.test(ts610)
        && /\.c-tipsheet__chips \.c-chip \.c-chip__label \{[^}]*min-width: 0/.test(ts610),
       '★★ #610 (screenshot 12c): the amount chips can WRAP. `flex: 1 1 0` made every chip\'s hypothetical size zero, so four always "fit" one line and the flex-wrap above could never fire — in de-de the fourth chip ran off the screen and was cut. A layout defect, not a translation-length one');
-    ok(/\.c-tipsheet__payee \{[^}]*font-weight: var\(--font-weight-bold\)/.test(ts610)
+    ok(/\.c-tipsheet__title \{[^}]*font-weight: var\(--font-weight-medium\)/.test(ts610) && /\.c-tipsheet__titleverb \{[^}]*font-weight: var\(--font-weight-regular\)/.test(ts610)
        && /\.c-tipsheet__titleverb \{[^}]*color: var\(--text-neutral-02\)/.test(ts610),
       '★★ #610 (screenshot 12d): the payee NAME and the action VERB are no longer typographically identical. The name was a bare span inheriting the title, so "Testan…oo Trinkgeld geben" read as a repeated label with nothing marking where the name ended');
   }
@@ -25813,7 +25812,7 @@ console.log('Session I ③: the premium pass token batch');
      && /margin-top: var\(--bubble-meta-margin-top\);/.test(bub),
     '★ 1a: message-bubble.css reads every bubble dial from its token (padding, radius, line-height × text-scale, both gaps, the meta tail)');
   /* the timestamp: 11px Medium + the DEVICE 12/24-hour cycle */
-  ok(val('bubble-meta-size') === '11px' && val('bubble-meta-line-height') === '14px' && /font-size: var\(--bubble-meta-size\);/.test(bub) && /font-weight: var\(--bubble-meta-weight\);/.test(bub),
+  ok(val('bubble-meta-size') === '11px' && val('bubble-meta-line-height') === '14px' && /font-size: var\(--bubble-meta-size\);/.test(bub) && /font-size: var\(--bubble-meta-size\);[^}]*font-weight: var\(--font-weight-medium\);/.test(bub),
     '★ Damir "reduce the timestamp": the meta is 11/14 Medium (was body-xs 12/16 regular) — measured: TG/WA/ours digits were the SAME 21 px; the " PM" width was the difference');
   {
     const ts = stripCode(rdF('src/components/timestamp.js'));
@@ -25913,7 +25912,7 @@ console.log('Session I ③: the premium pass token batch');
   ok(val('surface-bubble-sent', light) === '#2160c2' && val('gradient-bubble-sent', light) === '#2160c2' && /#1956b2 is the next stronger step/.test(rdF('src/styles/tokens.css')),
     '★ 1d = A: sent blue #2160C2 in both tokens (white text 5.97:1, meta 5.05:1), #1956b2 kept in the comments as the reversal (#735⑥ "reversibly")');
   /* 1e = (a′) Roboto tuned */
-  ok(val('bubble-tracking') === '-0.2px' && /letter-spacing: var\(--bubble-tracking, var\(--tracking-body-md\)\);/.test(bub) && /--bubble-meta-weight: var\(--font-weight-medium, 500\);/.test(light),
+  ok(val('bubble-tracking') === '-0.2px' && /letter-spacing: var\(--bubble-tracking, var\(--tracking-body-md\)\);/.test(bub),
     '★ 1e = (a′): Roboto tuned — bubble tracking −0.2px + Medium meta; the OEM Moto face is unreachable from a WebView (§6 settled by Damir\'s Font-style screenshot), Source Sans 3 stays retired (#226)');
   /* emoji-only = sticker, flags detected */
   {
@@ -25928,16 +25927,15 @@ console.log('Session I ③: the premium pass token batch');
       '★ sticker grammar (#731): an emoji-only message has NO bubble (surface, lift, hairline all off) and its time sits in a canvas chip');
   }
   /* 2 = current avatar + A */
-  /* ★ Session J re-base (Damir on his Seed-50 screenshot: "semibold is too strong for read … could be used for unread"): names MEDIUM at rest, SEMIBOLD unread — one notch down each; the Session I pair (semibold / bold) is the reversal in the token comment. */
-  ok(val('row-name-size') === '16px' && val('row-name-weight') === 'var(--font-weight-medium, 500)' && val('row-name-weight-unread') === 'var(--font-weight-semibold)' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
+  ok(val('row-name-size') === '16px' && val('row-pad-y') === '14px'   /* ★ #1063 (Damir, beside WhatsApp): 11 → 14 */
      && /:root:not\(\[data-desktop\]\) \.c-chats-header__search \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css')) && /:root:not\(\[data-desktop\]\) \.c-chats-header__filters \{ padding-block-end: var\(--spacing-16\); \}/.test(rdF('src/styles/components/chats-header.css'))
-     && val('tx-name-size') === '15px' && val('tx-name-weight') === 'var(--row-title-weight)' /* re-based (#3393): the names of all lists are 500 */ && val('chip-weight') === 'var(--font-weight-medium)' /* ★ #1148 (1) re-base: chips 600 → 500 */
+     && val('tx-name-size') === '15px'
      && /--size-avatar-48: 48px;/.test(light) && /createAvatar\(\{ src: avatar, name: nick, address, size: 48/.test(rdF('src/components/chatlist-item.js')),
-    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 16 MEDIUM / SEMIBOLD unread (Damir 2026-09-02; was semibold / bold) · row pad 11 (pitch 76 = TG\'s 191 px) · tx names 15 MEDIUM (#3393) · chips MEDIUM (#1148 (1), was semibold #735 P.S.)');
+    '★★ 2 = "current avatar and everything else from A" → Session J: avatar stays 48 · names 16 · row pad 14 · tx names 15; their weight is the one of every text (pins-calm1/a-weights)');
   ok(/--row-name-size: var\(--font-size-body-lg\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))) && /--row-pad-y: var\(--spacing-12\);/.test(tok.slice(tok.indexOf(':root[data-desktop] {'))),
-    '★ 2: desktop keeps the #227 sizes (names 14, pad 12) and takes only the weights — the desktop block re-points the size tokens');
-  ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--row-name-weight\);/.test(rdF('src/styles/components/chatlist-item.css'))
-     && /padding: var\(--row-pad-y\) var\(--spacing-12\);/.test(rdF('src/styles/components/chatlist-item.css')) && /font-weight: var\(--chip-weight\);/.test(rdF('src/styles/components/chip.css')),
+    '★ 2: desktop keeps the #227 sizes (names 14, pad 12) — the desktop block re-points the size tokens');
+  ok(/font-size: var\(--row-name-size\);/.test(rdF('src/styles/components/chatlist-item.css')) && /\.c-chatlist-item__name \{[^}]*font-weight: var\(--font-weight-medium\);/.test(rdF('src/styles/components/chatlist-item.css'))
+     && /padding: var\(--row-pad-y\) var\(--spacing-12\);/.test(rdF('src/styles/components/chatlist-item.css')) && /\.c-chip \{[^}]*font-weight: var\(--font-weight-medium\);/.test(rdF('src/styles/components/chip.css')),
     '★ 2: chatlist-item.css and chip.css read the row tokens');
   /* 2b = D */
   {
@@ -26136,11 +26134,10 @@ console.log('Session J: the seven walk fixes · Damir\'s evening rulings · the 
   ok(val('surface-input-on-card', light) === '#ffffff' && val('surface-input-on-card', tok.slice(tok.lastIndexOf('[data-theme="dark"] {'))) === 'var(--neutral-900)',   /* the #150③ pair lives in the SECOND :root / dark pair near the end of the file */
     '★ Damir (Add contact / New group screenshots): --surface-input-on-card is pure white in light (neutral-100 on the neutral-50 card measured 1.02:1 — invisible); dark keeps its inset neutral-900. Reversal = var(--neutral-100)');
   /* row titles one notch over the sub */
-  ok(val('row-title-weight') === 'var(--font-weight-medium, 500)'
-     && /\.c-settings__row-label \{[^}]*font-weight: var\(--row-title-weight\);/.test(stripCssComments(rdF('src/styles/components/settings-shell.css')))
+  ok(/\.c-settings__row-label \{[^}]*font-weight: var\(--font-weight-medium\);/.test(stripCssComments(rdF('src/styles/components/settings-shell.css')))
      && /\.c-settings__row-sub \{ font-weight: var\(--font-weight-regular, 400\); \}/.test(rdF('src/styles/components/settings-shell.css'))
-     && /\.c-chat-info__row-label \{[^}]*font-weight: var\(--row-title-weight\);/.test(stripCssComments(rdF('src/styles/components/chat-info.css'))),
-    '★ Damir ("titles one weight stronger than subtitles, just subtly"): settings + chat-info row labels are Medium via --row-title-weight; the sub is pinned regular so it cannot inherit the notch; reversal = 400');
+     && /\.c-chat-info__row-label \{[^}]*font-weight: var\(--font-weight-medium\);/.test(stripCssComments(rdF('src/styles/components/chat-info.css'))),
+    '★ Damir ("titles one weight stronger than subtitles, just subtly"): settings + chat-info row labels are Medium; the sub is pinned regular so it cannot inherit the notch; reversal = 400');
   /* typed-card buttons are never truncated: the row wraps, the label keeps its width */
   ok(/\.c-tcard__actions \{[^}]*flex-wrap: wrap;/.test(typed) && /\.c-tcard__actions \.c-button \{ flex: 1 1 auto; \}/.test(typed)
      && /\.c-tcard__actions \.c-button \.c-button__label \{ white-space: nowrap; \}/.test(typed) && !/text-overflow: ellipsis/.test(typed.slice(typed.indexOf('.c-tcard__actions'), typed.indexOf('.c-tcard__note'))),
@@ -42365,6 +42362,7 @@ for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await impo
 for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
 for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
 for (const m of ['a-motion', 'b-names']) await (await import(new URL('./pins-smooth1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // smooth1: a part that opens in its place moves what stands under it; one weight for names; digits of one width only where a number runs
+for (const m of ['a-weights']) await (await import(new URL('./pins-calm1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // calm1: every text has weight 400 or 500; an unread chat shows by its ink
 await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
 await (await import(new URL('./pins-revfix15/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix15 (P187): who has the keys under a lock on Windows, the folders of Delete account, the notices of the iPhone and the Mac, the declined invites
 for (const m of ['a-wallet', 'b-cs']) await (await import(new URL('./pins-feefix/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the amount, the fee and the other side of a payment; the time of the start block; a tab without a view

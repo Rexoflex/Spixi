@@ -60,7 +60,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -214,7 +214,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -227,7 +227,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -245,14 +244,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -361,7 +362,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -508,7 +509,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -600,7 +601,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -967,7 +968,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--tx-name-size);
   line-height: var(--line-height-body-lg);
   letter-spacing: var(--tracking-body-lg);
-  font-weight: var(--tx-name-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1021,7 +1022,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
   letter-spacing: var(--tracking-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-txlist-item__fiat {
@@ -1253,7 +1254,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;                     /* without it the minimum is the width of the unwrapped text, so a long name would never get its dots and would push the pencil off the screen */
   font-size: var(--font-size-heading-sm);   /* centered hero carries one step more presence */
   line-height: var(--line-height-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -1323,7 +1324,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font: inherit;
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -1482,7 +1483,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   color: var(--icon-success);       /* success token — theme-correct (light 600 / dark 400); spinner inherits it */
 }
 .c-chat-info__sd-check { visibility: hidden; }
-.c-chat-info__sd-option[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-chat-info__sd-option[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-chat-info__sd-option[aria-checked='true'] .c-chat-info__sd-check { visibility: visible; }
 .c-chat-info__sd-option[data-loading] .c-chat-info__sd-check { display: none; }   /* the spinner takes the slot */
 .c-chat-info__row-label {
@@ -1492,7 +1493,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* the weight of the row titles in the settings */
+  font-weight: var(--font-weight-medium);   /* the weight of the row titles in the settings */
 }
 @media (prefers-reduced-motion: reduce) {
   .c-chat-info__txs-chevron { transition: none; }
@@ -1560,7 +1561,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1594,7 +1595,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   background: transparent;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: 0;
   text-align: start;
@@ -1619,7 +1620,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   background: transparent;
   color: var(--text-action-default);
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: var(--radius-8);
   text-align: center;
@@ -1639,7 +1640,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   color: var(--text-neutral-01);
   font-family: inherit;
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   text-align: start;
   cursor: pointer;
   transition: background-color var(--duration-100) var(--easing-standard);
@@ -1847,7 +1848,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1954,7 +1955,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-contacts-add__field {
   display: flex;
@@ -2184,7 +2185,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -2201,7 +2202,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-align: center;
 }
 .c-contacts-group__name::placeholder { color: var(--text-neutral-02); }
@@ -2221,7 +2222,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-contacts-group__members-count { font-weight: var(--font-weight-medium); }
@@ -2255,7 +2256,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   max-width: 100%;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -2608,7 +2609,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
@@ -2627,7 +2628,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   color: var(--text-neutral-02);
 }
@@ -2698,7 +2699,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-member__blind-title {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-member__blind-sub {
@@ -2748,7 +2749,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-wallet-receive__asklabel {
   margin: 0;
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 /* The contact list has its full length and looks like the directory card. The page scrolls, not the list: a
@@ -3196,7 +3197,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3274,7 +3275,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   margin: 0 0 var(--spacing-4);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-remove-contact__row {
@@ -3293,7 +3294,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   flex: 1; min-width: 0;
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -3412,7 +3413,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3479,7 +3480,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-wallet-send__max-warn svg { flex: none; }
 
@@ -3493,7 +3494,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-wallet-send__label {
   margin: 0;
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-wallet-send__label:focus, .c-wallet-receive__asklabel:focus { outline: none; }   /* a target for the focus after a tap on a phone, not a control */
@@ -3586,7 +3587,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 .c-wallet-send__pickedname, .c-wallet-receive__chipnames {
   flex: 0 1 auto; min-width: 0; font-family: var(--font-secondary); font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold); color: var(--text-neutral-01);
+  font-weight: var(--font-weight-medium); color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .c-wallet-send__pickedaddr {
@@ -3604,7 +3605,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-wallet-send__fiat, .c-wallet-receive__fiat { margin: 0; font-size: var(--font-size-body-md); color: var(--text-neutral-02); }
 .c-wallet-send__amountrow { display: flex; align-items: center; justify-content: center; gap: var(--spacing-12); }
 .c-wallet-send__over { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8); text-align: center; }
-.c-wallet-send__over .c-wallet-send__error { font-weight: var(--font-weight-semibold); }
+.c-wallet-send__over .c-wallet-send__error { font-weight: var(--font-weight-medium); }
 .c-wallet-send__section--amount .c-wallet-send__meta { text-align: center; }
 .c-wallet-send__meta { text-align: center; }
 .c-wallet-send__meta {
@@ -3628,7 +3629,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-sendreview__name {
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-sendreview__addr {
@@ -3658,7 +3659,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-amount__row {
   display: inline-flex; align-items: center; font-family: var(--font-primary);
   font-size: 56px; line-height: 64px;                   /* render A · the step: fitAmount (amount-pad.js) */
-  font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
+  font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
 }
 .c-amount[data-size="m"] .c-amount__row { font-size: 44px; line-height: 52px; }
 .c-amount[data-size="s"] .c-amount__row { font-size: 32px; line-height: 40px; }
@@ -3670,7 +3671,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 @keyframes c-amount-blink { 50% { opacity: 0; } }
 .c-amount__unit {
   font-family: var(--font-primary); font-size: var(--font-size-label-lg); line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold); color: var(--text-neutral-02);
+  font-weight: var(--font-weight-medium); color: var(--text-neutral-02);
 }
 .c-amount[data-error] .c-amount__row { color: var(--text-error); }
 .c-amount[data-error] .c-amount__caret { background: var(--text-error); }
@@ -3844,7 +3845,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   color: var(--text-neutral-01);
   font-size: 21px;                         /* sanctioned: the title of the sheet */
   line-height: 1.25;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -.2px;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -3918,7 +3919,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   margin: 0;
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   /* The sentence wraps and only the name is cut: in many languages the name comes first, and cutting the
      sentence would lose the verb. */
@@ -3926,7 +3927,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 /* The name: one line with dots at its end. inline-block gives it a box that can overflow, and max-width keeps
    it inside the title, so that the sheet cannot scroll sideways. */
-/* The words beside the name are one step lighter and quieter, so that the line reads as "who" and then "what". */
+/* The words beside the name are one step lighter and quieter, so that the line reads as "who" and then "what", also
+   where a language puts the name first. */
 .c-tipsheet__titleverb {
   font-weight: var(--font-weight-regular);
   color: var(--text-neutral-02);
@@ -3938,9 +3940,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* Bold, so that the name stands apart from the words. Some languages put the name first, and without this the
-     two would read as one string. */
-  font-weight: var(--font-weight-bold);
 }
 .c-tipsheet__excerpt {
   margin: 0;
@@ -3992,7 +3991,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-md);                  /* the amount is the largest text here, as in Send */
   line-height: var(--line-height-heading-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-tipsheet__custom:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
@@ -4002,7 +4001,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-tipsheet__unit {
   flex: none;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 
@@ -4027,7 +4026,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   background: var(--surface-neutral-01);
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
-  font-weight: var(--chip-weight);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -4237,7 +4236,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   border-radius: calc(var(--radius-12) - 1px);
   pointer-events: none;
 }
-.c-shared__panel > .c-shared__all { align-self: center; min-height: 44px; padding: 0 var(--spacing-16); font-weight: var(--font-weight-semibold); }
+.c-shared__panel > .c-shared__all { align-self: center; min-height: 44px; padding: 0 var(--spacing-16); }
 .c-shared__all {
   min-height: 32px;
   padding: 0 var(--spacing-8);
@@ -4297,7 +4296,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.c-shared__row-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--row-title-weight); }
+.c-shared__row-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); }
 .c-shared__row-sub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 @media (hover: hover) and (pointer: fine) {
   .c-shared__row:hover, .c-shared__all:hover { background: var(--surface-card-hover); }
@@ -4388,14 +4387,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   font-size: 9px;                   /* sanctioned: the tag with the format */
   line-height: 1.4;
   font-style: normal;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 .c-file-name {
   color: var(--text-neutral-01);
   font-size: 15.5px;                /* sanctioned: the name of a file */
   line-height: 1.3;
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4514,7 +4513,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   font-family: var(--font-primary);
   font-size: 22px;   /* sanctioned: between heading-sm and heading-md */
   line-height: 28px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-soft-sheet__sub { margin: 0; font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-01); }
@@ -4633,7 +4632,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   .cd-remove-blocked {
     margin: var(--spacing-8) 0 var(--spacing-12);
     padding-inline-start: var(--spacing-24);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-medium);
     max-height: 40vh;
     overflow-y: auto;
   }

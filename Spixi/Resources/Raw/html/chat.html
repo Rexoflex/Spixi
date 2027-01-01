@@ -91,7 +91,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -245,7 +245,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -258,7 +258,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -276,14 +275,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -392,7 +393,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -539,7 +540,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -743,7 +744,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: hsl(var(--sender-h, 220), var(--sender-label-s), var(--sender-label-l));
   margin-bottom: var(--spacing-2);
 }
@@ -772,13 +773,10 @@ button.c-bubble__sender {
   align-items: center;
   gap: var(--spacing-8);
 }
-/* Two classes on purpose: badge.css loads after this sheet in every shell, so one class would lose the tie on
-   font-weight. */
 .c-badge.c-bubble__role {
   flex: none;
   margin-inline-start: auto;
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold); /* bold label-xs reads oversized inside a bubble */
 }
 /* the chip in the family's indigo, over badge.css, which loads after this sheet: (0,4,0) */
 .c-bubble__sender .c-badge.c-bubble__role[data-type] { background: #E8ECFB; color: #3A4BBF; }   /* sanctioned: the pair of the inline-code chip (format-bar.css) */
@@ -896,7 +894,7 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--reply-line);
 }
 .c-bubble__reply-text {
@@ -940,15 +938,18 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
 }
 .c-bubble-row[data-direction="sent"] .c-bubble__link { color: var(--text-bubble-sent); }
 
-/* A mention of a person: bold on a tonal pill, readable on both bubbles. A mention of the reader (data-self)
+/* A mention of a person: medium on a tonal pill, readable on both bubbles. A mention of the reader (data-self)
    takes the stronger warning colours. */
 .c-bubble__mention {
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
   border-radius: 4px;
   padding: 0 3px;
   color: var(--text-action-default);
   background: var(--surface-action-tonal-default);
 }
+/* a name inside a text that is bold: a person's, or an agent's bold, heading or table head */
+.c-fmt-b .c-bubble__mention, .c-agent-md strong .c-bubble__mention, .c-agent-md__h1 .c-bubble__mention,
+.c-agent-md__h2 .c-bubble__mention, .c-agent-md th .c-bubble__mention { font-weight: inherit; }
 .c-bubble__mention[data-self] {
   color: var(--text-warning);
   background: var(--surface-warning-inverse);
@@ -990,7 +991,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 .c-bubble__linkpreview-title {
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1018,7 +1019,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   transform: translateY(2px); /* optical baseline alignment with the text */
   font-size: var(--bubble-meta-size);
   line-height: var(--bubble-meta-line-height);
-  font-weight: var(--bubble-meta-weight);
+  font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-body-xs);
 }
 [dir="rtl"] .c-bubble__meta { float: left; }
@@ -1132,7 +1133,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }/* Without a blur: the opaque chip. Both spellings are tested, because WebKit had the prefixed form long before the plain one. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .c-datesep__pill {
@@ -1188,12 +1189,12 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 [data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 6.97 · 4.70 */
 [data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 6.94 · 4.62 */
 
-/* The name in two tones of the person's own colour, bold, like the avatar. Every tone reads 4.55:1 or more on
+/* The name in two tones of the person's own colour, like the avatar. Every tone reads 4.55:1 or more on
    the light bubble and 5.9:1 on the dark one (pins-artbatch2/c-small). In light a name on the canvas (above a
    file or a big emoji) keeps the darker colour above. An engine without background-clip: text shows the first
    tone. */
 /* sanctioned-block: the two tones of the twelve identity hues, light a b · dark a b */
-.c-bubble__sender[data-idhue] { font-weight: var(--font-weight-bold); letter-spacing: -.1px; }
+.c-bubble__sender[data-idhue] { letter-spacing: -.1px; }
 .c-bubble__sender[data-idhue="0"] { --name-la: #DE275A; --name-lb: #D34303; --name-da: #FF8386; --name-db: #FE895A; }
 .c-bubble__sender[data-idhue="1"] { --name-la: #D34303; --name-lb: #B26108; --name-da: #FD8A56; --name-db: #F3950B; }
 .c-bubble__sender[data-idhue="2"] { --name-la: #B95B08; --name-lb: #9C6B0D; --name-da: #F3950B; --name-db: #D5A713; }
@@ -1429,7 +1430,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   text-align: start;
   font-size: var(--bubble-meta-size);
   line-height: var(--bubble-meta-line-height);
-  font-weight: var(--bubble-meta-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-voice[data-away] .c-voice__time { cursor: pointer; }   /* its words take the tap */
 .c-bubble-row[data-direction="received"] .c-voice__time { color: var(--text-bubble-received-meta); }
@@ -1601,7 +1602,7 @@ button.c-round:active { filter: brightness(0.88); }
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);
   white-space: nowrap;
   overflow: hidden;
@@ -1963,7 +1964,7 @@ button.c-round:active { filter: brightness(0.88); }
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-warning);
 }
 .c-composer__rec-hint:empty { display: none; }
@@ -2012,7 +2013,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-composer__rec-dot { width: 9px; height: 9px; background: #ff5a6a; box-shadow: 0 0 0 5px rgba(255, 90, 106, .22); margin-inline: 4px; }
 .c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation: rec-ring 1.4s var(--easing-standard) infinite; }
 @keyframes rec-ring { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 106, .55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255, 90, 106, 0); } }
-.c-composer__rec-time { font-weight: 600; letter-spacing: -.01em; }
+.c-composer__rec-time { font-weight: var(--font-weight-medium); letter-spacing: -.01em; }
 .c-composer__rec-wave { height: 30px; gap: 2.5px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); }
 .c-composer__rec-bar { flex-basis: 3px; width: 3px; height: calc(3px + var(--rec-h, 0) * .27px); }
 [dir="rtl"] .c-composer__rec-wave { -webkit-mask-image: linear-gradient(270deg, transparent, #000 34%); mask-image: linear-gradient(270deg, transparent, #000 34%); }
@@ -2042,7 +2043,7 @@ button.c-round:active { filter: brightness(0.88); }
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -2090,7 +2091,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-tcard__app-name {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
@@ -2098,7 +2099,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-tcard__label {
   font-size: var(--tcard-label-size);
   line-height: 1.4;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   overflow-wrap: anywhere;
 }
@@ -2140,7 +2141,7 @@ button.c-round:active { filter: brightness(0.88); }
    wraps, "IXI" first and then the number, and never leaves the bubble. */
 .c-tcard__amount {
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--tcard-amount-size);
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -2155,7 +2156,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-tcard__amount[data-tone="neutral"] { color: var(--text-neutral-01); }
 .c-tcard__amount[data-tone="void"] { color: var(--text-neutral-02); }
 .c-tcard__amount[data-strike] .c-tcard__num { text-decoration: line-through; text-decoration-thickness: 2px; }
-.c-tcard__unit { font-size: var(--tcard-unit-size); font-weight: var(--font-weight-semibold); letter-spacing: 0; }
+.c-tcard__unit { font-size: var(--tcard-unit-size); letter-spacing: 0; }
 /* Paid: a small tick after the time. A payment that completes while the chat is open draws it once. */
 .c-tcard__tick { display: inline-flex; color: var(--icon-success); }
 @keyframes c-tcard-check-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -2212,7 +2213,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-tcard__app-initial {
   font-size: var(--font-size-label-lg);
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
 /* an open invite: the cover in the colours of the app (its picture's, else its name's: .c-idhue), the sign on it */
@@ -2243,7 +2244,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-tcard__cover > .c-tcard__app-icon { position: relative; box-shadow: var(--elevation-2); }
 .c-tcard__cover > .c-tcard__app-icon.c-tcard__app-icon--mono { background: #fff; color: color-mix(in srgb, var(--av-c2), #000 25%); }   /* sanctioned: a white sign, the letter in the app's colour */
 .c-tcard__cover .c-tcard__app-initial { font-size: 26px; text-shadow: none; }
-.c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; font-weight: var(--font-weight-bold); }
+.c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; }
 /* An invite that is over is quiet. */
 .c-tcard[data-void] .c-tcard__app-icon { opacity: var(--opacity-disabled); }
 .c-tcard[data-void] .c-tcard__app-name { color: var(--text-neutral-02); }
@@ -2297,7 +2298,7 @@ button.c-round:active { filter: brightness(0.88); }
   white-space: nowrap;
   font-size: 11px;         /* sanctioned: the extension on the tile, smaller than every text size on purpose */
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0.02em;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the shadow of the avatar initials */
 }
@@ -2313,7 +2314,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-fbubble__name {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2326,7 +2327,7 @@ button.c-round:active { filter: brightness(0.88); }
 .c-fbubble[data-state="failed"] .c-fbubble__meta { color: var(--text-error); }
 /* the offer's line: the size in the quiet ink, the action in the action ink; a break between the two units */
 .c-fbubble__size, .c-fbubble__go { display: inline-block; }
-.c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-semibold); }
+.c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-medium); }
 
 /* My file that is not on this device: a compact card that does not answer to a tap. */
 .c-fbubble[data-unavailable] { cursor: default; }
@@ -2402,7 +2403,7 @@ button.c-round:active { filter: brightness(0.88); }
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-unread-divider > span { min-width: 0; overflow-wrap: anywhere; }   /* one long word of a long translation wraps INSIDE the pill */
 /* same fallback as the day pill — see message-bubble.css. */
@@ -2424,7 +2425,7 @@ button.c-round:active { filter: brightness(0.88); }
   font-family: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: var(--radius-8);
 }
@@ -2869,7 +2870,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   position: relative;
   -webkit-tap-highlight-color: transparent;
@@ -2947,7 +2948,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-reactmenu__count {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-reactmenu__senders {
@@ -2997,7 +2998,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-typing__name {
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 
@@ -3112,7 +3113,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   box-shadow: 0 0 0 2px var(--surface-menu); /* ring vs the button surface */
   font-size: var(--font-size-label-xs);
   line-height: 1;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }
 
 </style>
@@ -3246,7 +3247,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3324,7 +3325,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   margin: 0 0 var(--spacing-4);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-remove-contact__row {
@@ -3343,7 +3344,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   flex: 1; min-width: 0;
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -3547,7 +3548,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
 }
 .c-chatselect-bar__actions { display: flex; align-items: center; gap: var(--spacing-4); flex: none; }
@@ -3645,7 +3646,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-sysnotice__text {
@@ -3659,7 +3660,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   border: 0;
   background: transparent;
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   color: var(--text-action-default);
   cursor: pointer;
@@ -3771,7 +3772,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   text-align: center;
 }
@@ -3823,7 +3824,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   margin: 0;
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   /* The sentence wraps and only the name is cut: in many languages the name comes first, and cutting the
      sentence would lose the verb. */
@@ -3831,7 +3832,8 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 }
 /* The name: one line with dots at its end. inline-block gives it a box that can overflow, and max-width keeps
    it inside the title, so that the sheet cannot scroll sideways. */
-/* The words beside the name are one step lighter and quieter, so that the line reads as "who" and then "what". */
+/* The words beside the name are one step lighter and quieter, so that the line reads as "who" and then "what", also
+   where a language puts the name first. */
 .c-tipsheet__titleverb {
   font-weight: var(--font-weight-regular);
   color: var(--text-neutral-02);
@@ -3843,9 +3845,6 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* Bold, so that the name stands apart from the words. Some languages put the name first, and without this the
-     two would read as one string. */
-  font-weight: var(--font-weight-bold);
 }
 .c-tipsheet__excerpt {
   margin: 0;
@@ -3897,7 +3896,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-md);                  /* the amount is the largest text here, as in Send */
   line-height: var(--line-height-heading-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-tipsheet__custom:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
@@ -3907,7 +3906,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
 .c-tipsheet__unit {
   flex: none;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 
@@ -3932,7 +3931,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: var(--surface-neutral-01);
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
-  font-weight: var(--chip-weight);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -4109,7 +4108,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
@@ -4128,7 +4127,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-transform: uppercase;
   color: var(--text-neutral-02);
 }
@@ -4199,7 +4198,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-member__blind-title {
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-member__blind-sub {
@@ -4351,7 +4350,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 
 .c-app-icon__initial {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: 18px;
   user-select: none;
   -webkit-user-select: none;
@@ -4446,7 +4445,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-contact-request__name {
   font-size: var(--font-size-body-lg); line-height: var(--line-height-body-lg);
   letter-spacing: var(--tracking-body-lg);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -4560,7 +4559,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   overflow-wrap: anywhere;
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 
@@ -4574,7 +4573,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   color: var(--text-on-scrim); /* the same in both themes, like the scrim */
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-mbubble__badge,
 .c-mbubble__time { position: absolute; }
@@ -4668,13 +4667,13 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   text-overflow: ellipsis;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-mbubble__cap[data-pct] { font-variant-numeric: tabular-nums; }
 .c-mbubble__cta {
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);
 }
 .c-mbubble__hint {
@@ -4811,7 +4810,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   background: var(--surface-scrim);
   color: var(--text-on-scrim);
   font-size: var(--font-size-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   pointer-events: none;
 }
 /* the place of a photo that has not come yet */
@@ -4842,7 +4841,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   font-family: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-align: start;
   -webkit-tap-highlight-color: transparent;
 }
@@ -5321,17 +5320,16 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 .c-titlepanel__sign { flex: none; width: var(--spacing-16); margin-inline-end: calc(-1 * var(--spacing-4)); text-align: center; color: var(--text-neutral-02); font-size: var(--font-size-body-lg); font-weight: var(--font-weight-regular); }
 .c-titlepanel__main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-2); }
 .c-titlepanel__name, .c-titlepanel__line { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
-.c-titlepanel__name { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--row-name-weight); }
+.c-titlepanel__name { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); }
 .c-titlepanel__line { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 .c-titlepanel__side { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-4); padding-top: var(--spacing-4); }
 .c-titlepanel__time { font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs); color: var(--text-neutral-02); }
 .c-titlepanel__here { display: inline-flex; color: var(--icon-action-default); }
-.c-titlepanel__count { direction: ltr; box-sizing: border-box; flex: none; min-width: var(--spacing-20); height: var(--spacing-20); padding-inline: var(--spacing-4); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--surface-accent); color: var(--text-neutral-inverse-01); font-family: var(--font-secondary); font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-semibold); }
+.c-titlepanel__count { direction: ltr; box-sizing: border-box; flex: none; min-width: var(--spacing-20); height: var(--spacing-20); padding-inline: var(--spacing-4); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--surface-accent); color: var(--text-neutral-inverse-01); font-family: var(--font-secondary); font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-medium); }
 .c-titlepanel__point { flex: none; width: 8px; height: 8px; margin-inline: var(--spacing-4); border-radius: var(--radius-full); background: var(--icon-accent); }
 /* a channel has one line: its sign and its mark stand on the middle of it */
 .c-titlepanel__row--one > .c-titlepanel__side { justify-content: center; padding-top: 0; }
 .c-titlepanel__row--one { min-height: var(--row-h-nav); }
-.c-titlepanel__row[data-waits]:not([aria-current]) .c-titlepanel__name { font-weight: var(--row-name-weight-unread); }
 .c-titlepanel__row[aria-current] { background-color: var(--surface-press-row); }
 .c-titlepanel__row[aria-current] .c-titlepanel__count, .c-titlepanel__row[aria-current] .c-titlepanel__point { display: none; }
 @media (hover: hover) and (pointer: fine) { .c-titlepanel__row:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
@@ -5346,11 +5344,11 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 
 .c-titlepanel__why { padding: var(--spacing-12) var(--spacing-12) var(--spacing-8); overflow-wrap: anywhere; }
 .c-titlepanel__why > p { margin: 0; }
-.c-titlepanel__why-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-semibold); }
+.c-titlepanel__why-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); }
 .c-titlepanel__why > .c-titlepanel__why-text { margin-top: var(--spacing-4); color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
 
 .c-titlepanel__foot { flex: none; position: relative; padding: var(--spacing-8) var(--spacing-16) var(--spacing-16); }
-.c-titlepanel__foot > .c-button { background: var(--surface-press-row); color: var(--text-action-default); font-weight: var(--font-weight-medium); }
+.c-titlepanel__foot > .c-button { background: var(--surface-press-row); color: var(--text-action-default); }
 @media (hover: hover) and (pointer: fine) { .c-titlepanel__foot > .c-button:hover { background: var(--surface-press-row-hover); color: var(--text-action-hover); } }
 .c-titlepanel__foot > .c-button:active { background: var(--surface-press-row-hover); color: var(--text-action-pressed); }
 /* there is more under the edge */
@@ -5448,7 +5446,7 @@ html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__ro
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--icon-neutral-02);
-  font: var(--font-weight-semibold) var(--font-size-body-sm)/1 var(--font-secondary);
+  font: var(--font-weight-medium) var(--font-size-body-sm)/1 var(--font-secondary);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
@@ -5494,7 +5492,7 @@ html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__ro
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.c-fmtbar__btn[data-fmt="bold"] { font-weight: var(--font-weight-semibold); }
+.c-fmtbar__btn[data-fmt="bold"] { font-weight: var(--font-weight-medium); }
 .c-fmtbar__btn[data-fmt="italic"] { font-style: italic; }
 .c-fmtbar__btn[data-fmt="strike"] { text-decoration: line-through; }
 
@@ -5533,7 +5531,7 @@ html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__ro
 [data-selecting] .c-code-copy { pointer-events: none; }
 .c-code-copy__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* inline code: a small tile in the colours of the code block (no outline); square corners and the code font keep it apart from the round @-mention */
-.c-fmt-code { padding: 2px 6px 3px; border-radius: 7px; font-size: .88em; font-weight: 500; box-shadow: none; background: var(--code-chip); color: var(--code-chip-ink); --code-chip: #e8ecfb; --code-chip-ink: #3a4bbf; }
+.c-fmt-code { padding: 2px 6px 3px; border-radius: 7px; font-size: .88em; font-weight: var(--font-weight-medium); box-shadow: none; background: var(--code-chip); color: var(--code-chip-ink); --code-chip: #e8ecfb; --code-chip-ink: #3a4bbf; }
 [data-theme="dark"] .c-fmt-code { --code-chip: #3a4160; --code-chip-ink: #cdd6ff; }
 .c-bubble-row[data-direction="sent"] .c-fmt-code { --code-chip: rgba(8, 12, 40, .34); --code-chip-ink: #fff; }
 /* ART PACK: end */
@@ -5575,7 +5573,7 @@ html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__ro
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5642,7 +5640,7 @@ html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__ro
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-wallet-send__max-warn svg { flex: none; }
 
@@ -5656,7 +5654,7 @@ html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__ro
 .c-wallet-send__label {
   margin: 0;
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 .c-wallet-send__label:focus, .c-wallet-receive__asklabel:focus { outline: none; }   /* a target for the focus after a tap on a phone, not a control */
@@ -5749,7 +5747,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 }
 .c-wallet-send__pickedname, .c-wallet-receive__chipnames {
   flex: 0 1 auto; min-width: 0; font-family: var(--font-secondary); font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold); color: var(--text-neutral-01);
+  font-weight: var(--font-weight-medium); color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .c-wallet-send__pickedaddr {
@@ -5767,7 +5765,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-wallet-send__fiat, .c-wallet-receive__fiat { margin: 0; font-size: var(--font-size-body-md); color: var(--text-neutral-02); }
 .c-wallet-send__amountrow { display: flex; align-items: center; justify-content: center; gap: var(--spacing-12); }
 .c-wallet-send__over { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-8); text-align: center; }
-.c-wallet-send__over .c-wallet-send__error { font-weight: var(--font-weight-semibold); }
+.c-wallet-send__over .c-wallet-send__error { font-weight: var(--font-weight-medium); }
 .c-wallet-send__section--amount .c-wallet-send__meta { text-align: center; }
 .c-wallet-send__meta { text-align: center; }
 .c-wallet-send__meta {
@@ -5791,7 +5789,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-sendreview__name {
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-sendreview__addr {
@@ -5821,7 +5819,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-amount__row {
   display: inline-flex; align-items: center; font-family: var(--font-primary);
   font-size: 56px; line-height: 64px;                   /* render A · the step: fitAmount (amount-pad.js) */
-  font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
+  font-weight: var(--font-weight-medium); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
 }
 .c-amount[data-size="m"] .c-amount__row { font-size: 44px; line-height: 52px; }
 .c-amount[data-size="s"] .c-amount__row { font-size: 32px; line-height: 40px; }
@@ -5833,7 +5831,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 @keyframes c-amount-blink { 50% { opacity: 0; } }
 .c-amount__unit {
   font-family: var(--font-primary); font-size: var(--font-size-label-lg); line-height: var(--line-height-label-lg);
-  font-weight: var(--font-weight-semibold); color: var(--text-neutral-02);
+  font-weight: var(--font-weight-medium); color: var(--text-neutral-02);
 }
 .c-amount[data-error] .c-amount__row { color: var(--text-error); }
 .c-amount[data-error] .c-amount__caret { background: var(--text-error); }
@@ -5917,7 +5915,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   color: var(--text-neutral-01);
   font-size: 21px;                         /* sanctioned: the title of the sheet */
   line-height: 1.25;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -.2px;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -6066,7 +6064,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     background: var(--surface-menu, var(--surface-card));
     color: var(--text-action-default, var(--text-neutral-01));
     font-size: var(--font-size-label-sm, 13px);
-    font-weight: var(--font-weight-semibold, 600);
+    font-weight: var(--font-weight-medium);
     font-family: inherit;
     cursor: pointer;
     box-shadow: var(--elevation-1, 0 1px 2px rgba(0,0,0,.12));
@@ -6161,7 +6159,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   .chat-app-picker__item:active { background: var(--surface-interactive-pressed); }
   .chat-app-picker__text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .chat-app-picker__name, .chat-app-picker__pub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .chat-app-picker__name { font-weight: 600; }
+  .chat-app-picker__name { font-weight: var(--font-weight-medium); }
   .chat-app-picker__pub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
   [dir="rtl"] .chat-app-picker__go { transform: scaleX(-1); }   /* in a right-to-left language the arrow points the other way */
   .chat-app-picker__go { flex: none; color: var(--icon-neutral-02); }
@@ -6220,7 +6218,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        the light red of the dark theme. */
     background: var(--surface-error); color: var(--text-neutral-on-error);
     box-shadow: 0 0 0 2px var(--surface-menu);
-    font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-medium);
   }
 
   /* Two movements of a row. My own message rises: the rows start lower by the height of the new row (--rise-h) and

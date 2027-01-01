@@ -69,14 +69,14 @@
   color: var(--glass-card-eyebrow);
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-glass-card__title {
   color: var(--text-neutral-01);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-glass-card__text {
   color: var(--text-neutral-02);
@@ -98,7 +98,7 @@
   font: inherit;
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -198,14 +198,12 @@
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: 0.2px;
-  font-weight: var(--font-weight-semibold);
 }
 .c-glass-card[data-variant="update"] .c-glass-card__title {
   color: var(--glass-card-on);
   font-size: var(--font-size-label-lg);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-lg);
-  font-weight: var(--font-weight-bold);
 }
 .c-glass-card[data-variant="update"] .c-glass-card__text {
   color: var(--glass-card-on-2);
@@ -229,7 +227,7 @@
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

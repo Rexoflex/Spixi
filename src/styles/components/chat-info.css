@@ -191,7 +191,7 @@
   min-width: 0;                     /* without it the minimum is the width of the unwrapped text, so a long name would never get its dots and would push the pencil off the screen */
   font-size: var(--font-size-heading-sm);   /* centered hero carries one step more presence */
   line-height: var(--line-height-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -261,7 +261,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font: inherit;
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -420,7 +420,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   color: var(--icon-success);       /* success token — theme-correct (light 600 / dark 400); spinner inherits it */
 }
 .c-chat-info__sd-check { visibility: hidden; }
-.c-chat-info__sd-option[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-chat-info__sd-option[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-chat-info__sd-option[aria-checked='true'] .c-chat-info__sd-check { visibility: visible; }
 .c-chat-info__sd-option[data-loading] .c-chat-info__sd-check { display: none; }   /* the spinner takes the slot */
 .c-chat-info__row-label {
@@ -430,7 +430,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* the weight of the row titles in the settings */
+  font-weight: var(--font-weight-medium);   /* the weight of the row titles in the settings */
 }
 @media (prefers-reduced-motion: reduce) {
   .c-chat-info__txs-chevron { transition: none; }
@@ -498,7 +498,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -532,7 +532,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   background: transparent;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: 0;
   text-align: start;
@@ -557,7 +557,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   background: transparent;
   color: var(--text-action-default);
   font-size: var(--font-size-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   border-radius: var(--radius-8);
   text-align: center;
@@ -577,7 +577,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   color: var(--text-neutral-01);
   font-family: inherit;
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
   text-align: start;
   cursor: pointer;
   transition: background-color var(--duration-100) var(--easing-standard);

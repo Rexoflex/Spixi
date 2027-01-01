@@ -3491,6 +3491,13 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
 
+## Session calm1 (`calm1`, #3671–#3674) — weights of texts and one ink (no packet)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `src/styles/**`, five style lines in three pages | none: style rules only, no script and no C# | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
 ## Session next1 (`next1`, #3681–#3684) — Spixi Next, a second app beside Spixi, behind a build property (P188)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|

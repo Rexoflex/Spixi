@@ -38,7 +38,7 @@
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-sysnotice__text {
@@ -52,7 +52,7 @@
   border: 0;
   background: transparent;
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   color: var(--text-action-default);
   cursor: pointer;

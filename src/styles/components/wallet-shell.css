@@ -64,7 +64,7 @@
   color: var(--text-action-default);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--duration-100) var(--easing-standard);
@@ -90,7 +90,6 @@
   height: var(--spacing-16);
   font-size: var(--font-size-body-md);
   line-height: var(--spacing-16);
-  font-weight: var(--font-weight-bold);
   text-align: center;
 }
 /* In a very narrow pane even the glyph would be cut off at the end of the row: the script measures it and sets
@@ -111,7 +110,7 @@
   font-family: var(--font-secondary);
   font-size: 13px;
   line-height: var(--line-height-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
 }
 
@@ -152,7 +151,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -193,7 +192,7 @@
   font-family: var(--font-primary);
   font-size: 40px;   /* sanctioned: between heading-lg and display-md, the one number of the sheet */
   line-height: 48px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.5px;
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
@@ -201,7 +200,6 @@
 .c-txsheet__amount[data-long] { font-size: 24px; line-height: 32px; }
 .c-txsheet__unit {
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
   letter-spacing: 0;
   color: var(--text-neutral-02);
 }
@@ -263,7 +261,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-txsheet__fail { color: var(--text-error); }
 .c-txsheet__full { font-family: var(--font-mono); direction: ltr; word-break: break-all; -webkit-user-select: text; user-select: text; }
 .c-txsheet__row[data-copied] .c-txsheet__rowvalue, .c-txsheet__row[data-copied] .c-txsheet__copyicon { color: var(--text-success); }
-.c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-semibold); text-align: center; }
+.c-txsheet__row--act { justify-content: center; color: var(--text-action-default); font-weight: var(--font-weight-medium); text-align: center; }
 .c-txsheet__row--act svg { flex: none; }
 .c-txsheet__disclose svg { transition: transform var(--duration-200) var(--easing-standard); }
 .c-txsheet__disclose[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -276,7 +274,7 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
   font-family: var(--font-primary);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
 }
 .c-misstx__card { margin-block-start: var(--spacing-20); padding: var(--spacing-16); border-radius: var(--radius-20); background: var(--surface-sheet-card); }
@@ -302,6 +300,6 @@ button.c-txsheet__row:focus-visible { outline-offset: -2px; border-radius: var(-
 .c-misstx__text { min-width: 0; }
 .c-misstx__marks + .c-misstx__text { margin-block-start: var(--spacing-16); }
 .c-misstx__head, .c-misstx__sub, .c-misstx__body { margin: 0; }
-.c-misstx__head { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }
+.c-misstx__head { font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); font-weight: var(--font-weight-medium); color: var(--text-neutral-01); }
 .c-misstx__sub { margin-block-start: var(--spacing-2); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 .c-misstx__body { margin-block-start: var(--spacing-16); text-wrap: balance; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); color: var(--text-neutral-02); }

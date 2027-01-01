@@ -90,7 +90,7 @@
   border: 0;
   border-radius: var(--radius-full);
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
@@ -244,7 +244,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-primary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   font-size: var(--font-size-heading-sm);
   line-height: var(--line-height-heading-sm);
   letter-spacing: var(--tracking-heading-sm);
@@ -257,7 +257,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
-  font-weight: var(--font-weight-bold);
   /* The display face is not set here: any title of a root bar would take it. Only the wordmark has it, see
      below. */
 }
@@ -275,14 +274,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The display face is for the wordmark alone. */
+/* The display face and the bold are for the wordmark alone. */
 .c-topbar[data-variant="root"] .c-topbar__title > .c-topbar__word {
   font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
 }
 /* While the title shows the state of the connection it is text of the UI and not the wordmark, so it takes the
-   UI font. */
+   font and the weight of a title. */
 .c-topbar[data-variant="root"] .c-topbar__title[data-connecting] > span {
   font-family: var(--font-secondary);
+  font-weight: var(--font-weight-medium);
 }
 /* Three dots that step, so that the state looks alive. Only the opacity moves and not the text, so a screen
    reader stays quiet. Under reduced motion the dots stand still. */
@@ -391,7 +392,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
   letter-spacing: var(--tracking-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-topbar);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -538,7 +539,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 
 .c-avatar__initials {
   font-family: var(--font-secondary);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: 0;
   user-select: none;
   -webkit-user-select: none; /* WebKit honors only the prefixed form */
@@ -1016,7 +1017,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--text-neutral-01);
   font-family: var(--font-display);         /* the lock is a brand moment, so the title has the display face */
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-lock__copy {
   margin: 0;
@@ -1254,7 +1255,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
   letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-02);
   padding-inline-start: var(--spacing-4);
 }
@@ -1316,7 +1317,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;                     /* lets a long name shrink and take its dots */
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   white-space: nowrap;
   overflow: hidden;
@@ -1327,7 +1328,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font: inherit;
   font-size: var(--font-size-heading-xs);
   line-height: var(--line-height-heading-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-neutral-01);
   background: var(--surface-input);
   border: var(--outline-width-1) solid var(--outline-action-default);
@@ -1397,7 +1398,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);   /* one step stronger than the second line */
+  font-weight: var(--font-weight-medium);   /* one step stronger than the second line */
 }
 .c-settings__row-sub { font-weight: var(--font-weight-regular, 400); }   /* the second line does not inherit the medium weight of the title */
 .c-settings__row-value {
@@ -1585,7 +1586,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: transparent;
   color: var(--text-link);
   font: inherit;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -1638,7 +1639,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   color: var(--icon-success);
 }
 .c-settings__opt-check { visibility: hidden; }
-.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-semibold); }
+.c-settings__opt[aria-checked='true'] { font-weight: var(--font-weight-medium); }
 .c-settings__opt[aria-checked='true'] .c-settings__opt-check { visibility: visible; }
 .c-settings__opt[data-loading] .c-settings__opt-check { display: none; }
 /* The rich option: a 40px avatar, a label and a second line, and the selected row is tinted. Only rows with
@@ -1811,7 +1812,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   font-weight: var(--font-weight-medium);
 }
 @media (max-width: 359px) { .c-theme-pick__name { font-size: var(--font-size-label-sm); } }   /* 320 px phones: ru «Системная» / sl «Sistemska» fit the 76 px tile */
-.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }
+.c-theme-pick__tile[aria-checked='true'] .c-theme-pick__name { color: var(--text-action-default); }
 .c-theme-pick__status { display: inline-flex; align-items: center; flex: none; }   /* the place of the spinner while the choice is saved */
 .c-theme-pick__status:empty { display: none; }
 .c-theme-pick__tile:focus-visible { outline: none; }
@@ -1890,7 +1891,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   min-height: 24px;
   color: var(--text-error);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 /* The 20px glyph stands in a box of 30px, the size of a disc, so that the title and the line below start where
    the texts of the rows start. */
@@ -1912,7 +1913,7 @@ html:root .c-modal:not([data-open]) * {   /* the dialog too: a second tap would 
   background: var(--disc-error-bg);
   color: var(--disc-error-ink);
   font-size: var(--font-size-body-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-danger__confirm-warn svg { flex: none; }
 .c-settings-danger__confirm-error {
@@ -2238,7 +2239,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-security__tier-name {
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--row-title-weight);
+  font-weight: var(--font-weight-medium);
 }
 .c-settings-security__tier-desc {
   color: var(--text-neutral-02);
@@ -2269,7 +2270,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   padding: var(--spacing-16) 18px 6px;   /* sanctioned: the 18 px card inset */
   font-size: var(--font-size-label-sm);
   line-height: var(--line-height-label-sm);
-  font-weight: 650;
   letter-spacing: .02em;
   color: var(--text-action-default);
 }
@@ -2309,7 +2309,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-size: var(--font-size-label-xs);
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2330,7 +2330,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: block;
   margin-block-end: 1px;
   font-size: .82em;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);    /* the name keeps its own ink and never takes the bubble colour */
 }
 .c-settings-appearance__meta {
@@ -2405,13 +2405,13 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-appearance__range::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--surface-action-default); }
 .c-settings-appearance__range::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(20, 30, 80, .3); }   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
 .c-settings-appearance__range:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
-.c-settings-appearance__a { font-weight: var(--font-weight-bold); color: var(--text-neutral-02); }
+.c-settings-appearance__a { font-weight: var(--font-weight-medium); color: var(--text-neutral-02); }
 .c-settings-appearance__a--s { font-size: 12px; }    /* sanctioned: the slider's end marks ARE its range */
 .c-settings-appearance__a--l { font-size: 20px; }    /* sanctioned: as above */
 .c-settings-appearance__val {
   min-inline-size: 26px;
   text-align: end;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   color: var(--text-action-default);
 }
 .c-settings-appearance__cn { flex: none; width: 22px; height: 18px; border: 2.2px solid var(--text-neutral-02); border-inline-start: 0; border-block-end: 0; }
@@ -2489,7 +2489,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: rgba(255, 255, 255, .82); /* sanctioned: the name pill on a picture, both themes */
   color: #1b1d2a;                       /* sanctioned: dark ink on that pill */
   font-size: 11px;
-  font-weight: 650;
+  font-weight: var(--font-weight-medium);
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -2525,7 +2525,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   background: rgba(255, 255, 255, .82); /* sanctioned: the label pill on a picture */
   color: #1b1d2a;                       /* sanctioned */   /* sanctioned: a fixed colour in a picture of a theme, on a thumb or in a lift */
   font-size: 11px;
-  font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2556,7 +2555,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   box-shadow: inset 0 -3px 6px rgba(0, 0, 0, .18), inset 0 2px 3px rgba(255, 255, 255, .25);   /* sanctioned: the gloss */
   color: var(--text-bubble-sent);
   font-size: var(--font-size-label-sm);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2625,7 +2624,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-appearance__minitx { flex: 1; display: flex; flex-direction: column; gap: 4px; padding-block-start: 2px; }
 .c-settings-appearance__minit, .c-settings-appearance__minil { display: block; height: 5px; border-radius: 3px; background: var(--text-neutral-02); opacity: .35; }
 .c-settings-appearance__minit { width: 60%; opacity: .7; }
-.c-settings-appearance__line-name { position: absolute; inset-inline-start: 12px; inset-block-end: 10px; font-size: var(--font-size-label-sm); font-weight: var(--font-weight-semibold); }
+.c-settings-appearance__line-name { position: absolute; inset-inline-start: 12px; inset-block-end: 10px; font-size: var(--font-size-label-sm); font-weight: var(--font-weight-medium); }
 /* List density, desktop only: three small lists for Comfortable, Compact and Dense. The tiles are those of the
    message preview; only the lists inside differ. */
 .c-settings-appearance__density { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -2747,7 +2746,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-family: var(--font-secondary);
   font-size: 12px;
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__lang-caption svg { flex: none; opacity: 0.9; }
 
@@ -2785,7 +2784,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-family: var(--font-display);         /* the launch is a brand moment, so the title has the display face */
   font-size: var(--font-size-heading-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__slide-copy {
   flex: none;                       /* the text never gives way, the drawing does */
@@ -2834,7 +2833,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   color: var(--text-neutral-01);
   font-family: var(--font-primary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__terms-h:first-child { margin-top: 0; }
 /* The headings of the sub-sections (4.1 …) are one step smaller than those of the sections. */
@@ -2842,7 +2841,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   margin-top: var(--spacing-12);
   font-size: var(--font-size-body-sm);
 }
-.c-launch__terms-body strong { font-weight: var(--font-weight-semibold); }
 .c-launch__terms-list {
   margin: 0 0 var(--spacing-12);
   padding-left: var(--spacing-20);
@@ -3064,7 +3062,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-xs);
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   color: var(--launch-label);
 }
 .c-launch__progress { flex: none; display: flex; gap: 6px; margin: var(--spacing-4) var(--spacing-24) 0; }
@@ -3118,7 +3116,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-display);            /* a brand moment, so the display face (with the wider Latin set of launch-font.css) */
   font-size: 28px;
   line-height: 1.15;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -3131,7 +3129,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   line-height: 1.4;
   text-wrap: balance;
 }
-.c-launch__nick { font-weight: var(--font-weight-semibold); color: var(--text-neutral-01); }   /* the nickname on step 2 */
+.c-launch__nick { font-weight: var(--font-weight-medium); color: var(--text-neutral-01); }   /* the nickname on step 2 */
 /* The drawing of the restore page is inline and takes its dark set. */
 .c-launch__hero-illo {
   display: block;
@@ -3224,7 +3222,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-text-tag);
   font-family: var(--font-secondary);
   font-size: 13px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__tag svg { flex: none; opacity: 0.85; }
 
@@ -3256,11 +3254,11 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-secondary);
   font-size: 12px;
   line-height: 16px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
   pointer-events: none;
   transition: top var(--duration-200) var(--easing-standard), font-size var(--duration-200) var(--easing-standard);
 }
-.c-launch__field[data-empty]:not([data-focus]) .c-launch__field-label { top: 50%; transform: translateY(-50%); font-size: 16px; font-weight: var(--font-weight-medium); }
+.c-launch__field[data-empty]:not([data-focus]) .c-launch__field-label { top: 50%; transform: translateY(-50%); font-size: 16px; }
 /* the shared input, re-skinned inside the field (lock-shell.css keeps its own look elsewhere) */
 .c-launch__field .c-launch__field-input {
   position: absolute;
@@ -3301,7 +3299,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   font-family: var(--font-secondary);
   font-size: 13.5px;
   line-height: 18px;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__ferr svg { flex: none; margin-top: 1px; }
 
@@ -3322,7 +3320,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-label);
   font-family: var(--font-secondary);
   font-size: 13px;
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
 }
 .c-launch__meter[data-level="1"] .c-launch__meter-label { color: var(--launch-meter-text-1); }
 .c-launch__meter[data-level="2"] .c-launch__meter-label { color: var(--launch-meter-text-2); }
@@ -3388,7 +3386,7 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   color: var(--launch-on-tile);
   background: var(--launch-warn);
 }
-.c-launch__banner-title { margin: 0 0 3px; color: var(--launch-text-warn-title); font-family: var(--font-secondary); font-size: 15px; line-height: 20px; font-weight: var(--font-weight-bold); }
+.c-launch__banner-title { margin: 0 0 3px; color: var(--launch-text-warn-title); font-family: var(--font-secondary); font-size: 15px; line-height: 20px; font-weight: var(--font-weight-medium); }
 .c-launch__banner-body { margin: 0; color: var(--launch-text-body); font-family: var(--font-secondary); font-size: 14px; line-height: 19px; }
 
 /* the restore file card (no outline) */
@@ -3421,10 +3419,10 @@ html[dir="rtl"] .c-launch__meter i::after { transform-origin: right; }
   .c-launch__filecard[data-file-set]:hover:not(:disabled) { background-image: linear-gradient(rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.03)); }   /* sanctioned: the AA-safe wash on green */
 }
 .c-launch__filecard-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.c-launch__filecard-title { font-family: var(--font-secondary); font-size: 16px; line-height: 21px; font-weight: var(--font-weight-bold); overflow-wrap: anywhere; }   /* untrusted file names — never overflow */
+.c-launch__filecard-title { font-family: var(--font-secondary); font-size: 16px; line-height: 21px; font-weight: var(--font-weight-medium); overflow-wrap: anywhere; }   /* untrusted file names — never overflow */
 .c-launch__filecard-sub { color: var(--launch-label); font-family: var(--font-secondary); font-size: 13px; line-height: 17px; }
 .c-launch__filecard-end { flex: none; display: flex; align-items: center; color: var(--launch-label); }
-.c-launch__filecard-change { color: var(--text-accent); font-weight: var(--font-weight-semibold); }
+.c-launch__filecard-change { color: var(--text-accent); font-weight: var(--font-weight-medium); }
 
 /* notes: the address note above Continue, the restore honesty line under the field */
 .c-launch__fnote {

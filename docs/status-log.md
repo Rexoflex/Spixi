@@ -1268,6 +1268,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
 - **2027-01-01 · Session Clean 15** (MC `clean15`; `work/clean15` on `work/lean4` @ `7931538f`; #3661–#3663, L506, no packet). The comments of the 18 pages of `src/shells`: what, why, the one warning; 11,338 → 5,100 comment lines. No code changes (`html-equal`), no C#, no walk.
   - Baselines on the branch: smoke `CLEAN — 8884 pass` · CSH `pass=1629 fail=0` · app C# code lines 68,356 · `src/` code lines 59,609 · switches 78 · verbs 202.
   - NEXT SESSION: by Mission Control. Owed: the join with `clean14` and with the head of the train. `CLAUDE.md` is not changed: the join writes its lines.
+- **2027-01-01 · calm 1** (MC `calm1`; `work/calm1` on `work/lean4` @ `7931538f`; #3671–#3674, L507, no packet). Every text has weight 400 or 500; only the word Spixi and bold that a person or an agent wrote are heavier; an unread chat shows by the full ink of its message line. Styles only, no C#.
+  - Baselines on the branch: smoke `CLEAN — 8890 pass` · CSH `pass=1629 fail=0`, app C# code lines 68,356 as the base (no C# changed) · switches 78 · verbs 202.
+  - NEXT SESSION: by Mission Control. Owed: the join, then the walk `docs/walk-calm1.md` (3 cards, about 8 minutes).
+  - Out of `CLAUDE.md`: last `2026-12-31-lastpolish`. Smoke 8884.
 - **2027-01-01 · next 1** (MC `next1`; `work/next1` on `redesign/frontend` @ `5240ae45`; #3681–#3684, L508, P188). Spixi Next: a second app beside Spixi for Android and Windows, behind the build property `SpixiNext`, with an icon, a manifest and a build script of its own. Without the property each build is the same.
   - Baselines on the branch: smoke `CLEAN — 8892 pass` · CSH `pass=1632 fail=0` · app C# code lines 68,383 · switches 78 · verbs 202.
   - NEXT SESSION: by Mission Control. Owed: the compile (ten C# files), the choice of the signing way before the first APK goes to a friend, then the walk `docs/walk-next1.md`.

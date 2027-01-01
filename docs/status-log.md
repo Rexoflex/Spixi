@@ -1263,3 +1263,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: smoke `CLEAN — 8884 pass` · CSH `pass=1629 fail=0` · app C# code lines 68,356 · `src/` code lines 59,609 · switches 78 · verbs 202.
   - NEXT SESSION: by Mission Control. Owed: the compile of `work/lean4` (it is the head of train 15), then the walk `docs/walk-train15.md`.
   - Out of `CLAUDE.md`: `work/join15` (#3631) = `work/train14` (#3561, pull request 65) + `feefix`, `lean3`, `lean1`, `lastpolish`; `lean4` starts from it. C# code lines 68,381. Last: `31-lean1`.
+- **2027-01-01 · next 1** (MC `next1`; `work/next1` on `redesign/frontend` @ `5240ae45`; #3681–#3684, L508, P188). Spixi Next: a second app beside Spixi for Android and Windows, behind the build property `SpixiNext`, with an icon, a manifest and a build script of its own. Without the property each build is the same.
+  - Baselines on the branch: smoke `CLEAN — 8892 pass` · CSH `pass=1632 fail=0` · app C# code lines 68,383 · switches 78 · verbs 202.
+  - NEXT SESSION: by Mission Control. Owed: the compile (ten C# files), the choice of the signing way before the first APK goes to a friend, then the walk `docs/walk-next1.md`.
+  - Out of `CLAUDE.md`: Train 15 = `work/lean4` (#3641) = `work/join15` (#3631) + `lean4`, on `work/train14` (pull request 65), merged as pull request 66. Smoke 8884 · CSH 1629 · C# code lines 68,356. Last: `2026-12-31-lastpolish`.

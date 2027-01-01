@@ -4919,7 +4919,7 @@ namespace SPIXI
 
         private void checkForRating()
         {
-            if (DeviceInfo.Platform == DevicePlatform.Android || DeviceInfo.Platform == DevicePlatform.iOS)
+            if (AppEdition.IsStoreSpixi && (DeviceInfo.Platform == DevicePlatform.Android || DeviceInfo.Platform == DevicePlatform.iOS))
             {
                 if (Preferences.Default.ContainsKey("rating_action"))
                 {

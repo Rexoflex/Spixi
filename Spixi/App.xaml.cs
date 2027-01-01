@@ -398,6 +398,7 @@ public partial class App : Application
 
     private void movePersonalFiles()
     {
+        if (!AppEdition.IsStoreSpixi) return;   // on a PC both apps see the Documents folder, and the file is the one of Spixi
         string path = System.Environment.GetFolderPath(Environment.SpecialFolder.Personal);
         if (File.Exists(Path.Combine(path, "spixi.wal")) && !File.Exists(Path.Combine(Config.spixiUserFolder, Config.walletFile)))
         {

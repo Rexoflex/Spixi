@@ -20,6 +20,7 @@
  * Deliberate breaks (F2), each failed its key: AddCallback under #if DEBUG / in the #else of #if ANDROID (notInIf; under #if
  * ANDROID stays green) · `cb.Enabled = false` / `.Remove()` in OnCreate (neverOff) · the bracket's Enabled = false dropped
  * (neverOff + refusedDefault) · route word "Default" (logGrammar). */
+import { EDITION, androidDataFolder } from '../lib/app-edition.mjs';
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
@@ -52,7 +53,7 @@ export default async function (h) {
 
   // The names, read from the code that creates them.
   const cfg = stripCode(rd('Spixi/Meta/Config.cs'));
-  const spixiName = (cfg.match(/public static string spixiUserFolder = Path\.Combine\(System\.Environment\.GetFolderPath\(System\.Environment\.SpecialFolder\.Personal\), "([^"]+)"\);/) || [])[1];
+  const spixiName = androidDataFolder(rd(EDITION), cfg);
   const USER = PERSONAL + '/' + spixiName;
   const cfgFolders = [...cfg.matchAll(/(?:headers|activity)FolderPath = Path\.Combine\(spixiUserFolder, "([\w-]+)"\);/g)].map((m) => m[1]);
   const walletFile = (cfg.match(/public static string walletFile = "([^"]+)";/) || [])[1];

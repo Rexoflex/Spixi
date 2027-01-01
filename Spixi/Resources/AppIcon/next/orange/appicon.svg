@@ -1,0 +1,11 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- Spixi Next, another ground: orange. The background layer of the Android icon: full bleed, as in ../../appicon.svg. -->
+<defs>
+  <radialGradient id="spixiIconBg" gradientUnits="userSpaceOnUse" cx="1024" cy="0" r="1448.1">
+    <stop offset="0.1313" stop-color="#FFB366" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="#5A1E00" stop-opacity="0.2"/>
+  </radialGradient>
+</defs>
+<rect width="1024" height="1024" fill="#E4570B"/>
+<rect width="1024" height="1024" fill="url(#spixiIconBg)"/>
+</svg>

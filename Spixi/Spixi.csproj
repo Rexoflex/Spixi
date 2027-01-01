@@ -899,4 +899,6 @@
 			<Compile Include="Platforms\iOS\SThumbnail.cs" />
 		</ItemGroup>
 	</Target>
+	<!-- Spixi Next (-p:SpixiNext=true): a second app beside Spixi. Without the property nothing of that file is read. -->
+	<Import Project="SpixiNext.targets" Condition="'$(SpixiNext)' != '' or $(DefineConstants.Contains('SPIXI_NEXT'))" />
 </Project>

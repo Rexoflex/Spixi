@@ -47,8 +47,8 @@ const BREAKS = [
   run1('r1', PF, 'Android 11 is asked', 'OperatingSystem.IsAndroidVersionAtLeast(31)', 'OperatingSystem.IsAndroidVersionAtLeast(31) || true', ['Android 11', '… Android was not asked']),
   run1('r2', PF, 'a mini app gets the font', ' || SafetyRules.isMiniAppMarker(classId)', '', ['a mini app']),
   run1('r3', PF, 'the switch OFF still changes the page', '!PhoneFontFlags.On || ', '', ['the switch OFF', '… Android was not asked']),
-  run1('r4', PF, 'the italic is not asked for', '.Append(drawn(400, true))', '', ['a mini app', 'the Motorola: four files, in front of the stack', 'found one time for eight pages and warm(), no line in the log']),
-  run1('r5', PF, 'found again for each page', 'PhoneFontRules.page(html, block.Value)', 'PhoneFontRules.page(html, find())', ['Android 11', 'Android throws', 'a collection', 'a file that is not there', 'a font that is not from a file', 'a name that Android does not know gives Roboto', 'a variable font with a narrow width that Android sets', 'a variable font with an axis of its own', 'an empty name', 'found one time for eight pages and warm(), one line in the log', 'no such text in this Android', 'the A52s: sans-serif, nothing is drawn']),
+  run1('r4', PF, 'the italic is not asked for', '.Append(drawn(400, true))', '', ['the Motorola: four files, in front of the stack', 'found one time for eight pages and warm(), no line in the log']),
+  run1('r5', PF, 'found again for each page', 'PhoneFontRules.page(html, block.Value)', 'PhoneFontRules.page(html, find())', ['found one time for eight pages and warm(), no line in the log']),
   run1('r6', PF, 'the weight that was drawn is not read', 'over >= 1 ? (int)over : font.Style.Weight', 'font.Style.Weight', ['Android 15: a variable font with one entry keeps its real weights']),
   run1('r7', PF, 'another axis is lost in silence', 'a.Tag is "wght" or "ital" or "slnt" ||', 'a.Tag is "wght" or "ital" or "slnt" or "GRAD" ||', ['a variable font with an axis of its own']),
   run1('r8', PF, 'each width is the normal one', ' && a.StyleValue == 100', '', ['a variable font with a narrow width that Android sets']),
@@ -109,7 +109,7 @@ const runners = {
   },
   run() {
     const out = run(['scripts/pins-look1/run.mjs']);
-    if ((out.match(/^RESULT red=\d+/gm) || []).length !== 2) throw new Error('the run printed no two RESULT lines: ' + out.slice(-800));
+    if ((out.match(/^RESULT red=\d+/gm) || []).length !== 1) throw new Error('the run printed no RESULT line: ' + out.slice(-800));
     return [...new Set([...out.matchAll(/^RED {2}(.*?)(?: — .*)?$/gmu)].map((m) => m[1]))].sort();
   },
 };

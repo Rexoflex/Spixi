@@ -33,7 +33,7 @@ const BREAKS = [
   { id: 'l16', file: ND, why: 'the loop fetches also after a start that failed', find: '&& fetchMayBegin())', replace: '&& (fetchMayBegin() || true))', pins: { a4: ['asks'] }, run: ['Delete account, a pass comes', 'the start of the node fails'] },
   { id: 's1', file: CH, why: 'the page is silent', find: "savePhotoFailed() { photoView.done('save', 0, 1); }", replace: 'savePhotoFailed() { }', pins: { b1: ['said'] } },
   { id: 's2', file: 'Spixi/Pages/Chat/SingleChatPage.Photos.cs', why: 'the page does not hear of it', find: 'if (S11MediaRules.saveFailed(code)) Utils', replace: 'if (false) Utils', other: ['pins-s12/d-save'] },
-  { id: 's3', file: MR, why: 'a cancel is told', find: ' && code != SaveCancel && code != BackupSaveRules.Unknown', replace: ' && code != BackupSaveRules.Unknown', csh: ['Small2SaveTests.only_an_end_without_a_file_is_told'] },
+  { id: 's3', file: MR, why: 'a cancel is told', find: ' && code != SaveCancel && code != BackupSaveRules.Unknown', replace: ' && code != BackupSaveRules.Unknown', csh: ['PhotoViewTests.one_photo_the_gallery_speaks_and_a_window_does_not', 'Small2SaveTests.only_an_end_without_a_file_is_told'] },
   { id: 's4', file: MA, why: 'a copy that failed counts as saved', find: 'saved ? S11MediaRules.SaveOk : S11MediaRules.SaveFail', replace: 'S11MediaRules.SaveOk', other: ['pins-s11/g-cs'] },
   { id: 't1', file: ST, why: 'Account does not get the theme', find: PUSH, replace: '', pins: { t2: ['load', 'push'] } },
   { id: 't2', file: ST, why: 'the theme comes before the choice', find: PICK + PUSH, replace: PUSH + PICK, pins: { t2: ['push'] } },

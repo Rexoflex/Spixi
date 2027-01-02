@@ -30,12 +30,12 @@ You need: the Mac, the iPhone with your old Spixi on it and the app **TestFlight
    ```
    zsh scripts/device/spixi-next-ios.zsh build
    ```
-   You should see: `RESULT=PASS Spixi-Next-` … `.ipa`, and the folder where it lies.
+   You should see: `RESULT=PASS Spixi-Next-` … `.ipa`, and the folder where it lies. A NOTE can stand behind it: copy it for the main chat.
    If it is different: `RESULT=FAIL`: stop. The main chat reads `spixi-next-ios-build.txt` and `spixi-next-ios-build-log.txt` in that folder.
 4. **Mac:** Open **Transporter** and sign in. Drag the `.ipa` file into the window and click **Deliver**.
    You should see: The package is delivered, with no error. Later a mail of Apple says that it is ready. Is there a mail about a problem (a word like `ITMS-90683`): copy it for the main chat.
    If it is different: Copy the text of the error for the main chat. Do not send the same file again.
-5. **Mac:** In App Store Connect open the app, then **TestFlight**. Is there **Missing Compliance** at the build: answer as the main chat told you. Then the build must stand in your group of testers.
+5. **Mac:** In App Store Connect open the app, then **TestFlight**. Is there **Missing Compliance** at the build: answer as the main chat told you. Then open your group of testers › **Add Builds** › choose the build › **Next** › **Add**.
 6. **iPhone:** Open the mail of TestFlight with the invitation, tap **View in TestFlight**, then **Accept** and **Install**. Only the first time; later **Install** or **Update** in the app TestFlight is enough.
    You should see: A second icon, orange, with the name **Spixi Next**. The blue one is still there.
    If it is different: No mail: look in App Store Connect if you are in the group and if the build is in it.

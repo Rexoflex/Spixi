@@ -25,7 +25,7 @@
 ## 4 · Seen, not changed
 - Spixi has no privacy manifest; the file of Spixi Next fits it too (one `BundleResource` line, G-9f).
 - The two texts about the location that the app once had are out of the Info.plist. If a library still names the location, Apple can refuse the package (ITMS-90683); the first package of Spixi Next shows it, for Spixi too (`OW-H-LOC` in `docs/office-walk-sheet-v1.md`).
-- The log of both push extensions has one subsystem name, `com.ixilabs.spixi.push`: and one process name: their `[SPUSH]` lines cannot be told apart. Without effect until Spixi Next gets a push on the iPhone.
+- The log of both push extensions has one subsystem name, `com.ixilabs.spixi.push`, and one process name: their `[SPUSH]` lines cannot be told apart. Without effect until Spixi Next gets a push on the iPhone.
 
 ## 5 · Owed
 The steps at Apple; the first build on the Mac; the walk `docs/walk-next2.md` (5 cards, about 30 minutes).

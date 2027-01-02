@@ -27,3 +27,7 @@ Smoke, CSH, MSBuild harness, `pins-next1/eval.mjs --base`, `pins-next2/eval.mjs 
 
 ## 4 · Rounds
 Round 1 (readers A and B): 0 MAJOR, 7 MINOR, 13 NIT. The environment test did not see the property in other letter cases on a Mac; `look` did not test that the certificate of the profiles is the one on the Mac; no step spoke of the invitation to TestFlight, and the walk deleted the account before the card that needs it; a missing text for the location or the photo library was no check; two sentences claimed more than is so (the gate and the signing, codesign and the profile). All mended. Of the NITs each one that asks for a change was mended.
+Round 2 (one reader, the mends and the whole script): 0 MAJOR, 3 MINOR, 4 NIT. The new note of the script got lost when the list of a real program is long; two more spellings of the property in the environment passed the gate; the walk did not say how a build comes into the group of testers. All mended, NITs too. These last mends were run (the script with a long list, the gate with the spellings) and not read again.
+
+## 5 · Verdict
+**No MAJOR in two rounds, each MINOR mended.** VERDICT

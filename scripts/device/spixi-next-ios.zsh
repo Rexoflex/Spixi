@@ -36,7 +36,7 @@ prop() { sed -n "s/.*<$1[^>]*>\([^<]*\)<.*/\1/p" $targets | sed -n "${2}p" }  # 
 finish() {
   local line="RESULT=PASS $1"
   (( $#bad )) && line="RESULT=FAIL ${(j:; :)bad}"
-  print -rl -- "time_utc=$(date -u '+%Y-%m-%d %H:%M:%S')" $facts $line > $out/spixi-next-ios-$step.txt
+  print -rl -- "time_utc=$(date -u '+%Y-%m-%d %H:%M:%S')" $facts $line$note > $out/spixi-next-ios-$step.txt
   print -r -- "$line$note"
   (( $#bad == 0 ))
 }
@@ -82,7 +82,7 @@ look() {
   (( ${x:-0} >= 26 )); need $? 'Xcode 26 or newer is not there (App Store Connect takes no older one)'
   for x in dotnet node git codesign; do (( $+commands[$x] )); need $? "$x is not there"; done
   fact dotnet "$(dotnet --version 2>/dev/null)"
-  dotnet workload list 2>/dev/null | grep -qE '^(maui|ios)'; need $? '.NET has no workload maui'
+  dotnet workload list 2>/dev/null | grep -E '^(maui|ios)' > /dev/null; need $? '.NET has no workload maui'
   # The name of the package holds the commit, so the folder must be exactly that commit, with no ignored file in what the app packs whole.
   fact branch "$(git -C $repo rev-parse --abbrev-ref HEAD)"
   fact head "$(git -C $repo rev-parse HEAD)"
@@ -148,13 +148,14 @@ check() {   # the package
   else
     bad+=('the package has no Spixi.dll')
   fi
+  # (No grep -q behind a pipe: it ends at the first hit, and with pipe_fail the program before it then counts as failed.)
   # Apple can refuse a program that names the location or the photo library with no text for the question of iOS (the mail says ITMS-90683).
   for word in CLLocationManager:NSLocationWhenInUseUsageDescription PHPhotoLibrary:NSPhotoLibraryUsageDescription; do
-    nm -um $app/$(pl $app/Info.plist CFBundleExecutable) 2>/dev/null | grep -qF "_OBJC_CLASS_\$_${word%:*}" && [[ -z $(pl $app/Info.plist ${word#*:}) ]] &&
+    nm -um $app/$(pl $app/Info.plist CFBundleExecutable) 2>/dev/null | grep -F "_OBJC_CLASS_\$_${word%:*}" > /dev/null && [[ -z $(pl $app/Info.plist ${word#*:}) ]] &&
       note+=" - NOTE: the program names ${word%:*}, and the app has no ${word#*:}: send it, and watch for a mail of Apple with ITMS-90683."
   done
   # `check` can only compare the pages with the folder when the folder is at the commit of the package.
-  [[ $step == build || $1 == *-$(git -C $repo rev-parse --short=8 HEAD).ipa ]] || { fact pagesWrong 'not compared, the folder is at another commit'; return }
+  [[ $step == build || $1 == *-$(git -C $repo rev-parse --short=8 HEAD).ipa ]] || { note+=' - NOTE: the pages were not compared, the folder is at another commit than the package.'; return }
   # Each page of the repo is in the package, byte for byte, but for the one style sheet that a Release build strips.
   for page in $repo/Spixi/Resources/Raw/**/*(.); do
     rel=${page#$repo/Spixi/Resources/Raw/}
@@ -202,6 +203,7 @@ case $step in
   build) look; (( $#bad )) || build "${2:-}"; finish "$package (in $out)" ;;
   check)
     found=($out/Spixi-Next-*.ipa(om))
+    (( $#found )) && version=${${found[1]:t}#Spixi-Next-} && version=${version%%-*}   # the package can be older than the folder
     check "${found[1]:-}"
     finish "${${found[1]:-}:t}, build $number" ;;
 esac

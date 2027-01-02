@@ -218,7 +218,7 @@ public class PerfB1SpareRearmTests
         var m = new Model();
         m.chatsFlush(0);
         // A 2 s tick passed its own foreground test, then App.OnSleep ran (its drop arms the spare, then isInForeground = false)
-        // BEFORE the flush it asked: the take must be refused — a warm in the background is refused `why=background` and
+        // BEFORE the flush it asked: the take must be refused — a warm in the background is refused and
         // a taken re-arm would be lost.
         m.drop("sleep");
         m.tick(1_000, () => { m.drop("sleep"); m.fg = false; });

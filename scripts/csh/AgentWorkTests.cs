@@ -257,7 +257,7 @@ public class AgentWorkTests
         FriendMessage m = row(f, 0, "next");
         Assert.IsFalse(sends(f, m, 0), "it waits");
         Thread.Sleep((int)AgentThreadWork.StopMs - 2000); Assert.IsTrue(state(f, 0).Contains("|2||"), "not yet over"); Assert.AreEqual(1, said.Length);
-        for (int i = 0; i < 500 && !state(f, 0).Contains("silent"); i++) Thread.Sleep(20);
+        for (int i = 0; i < 500 && !(state(f, 0).Contains("silent") && said.Length == 2); i++) Thread.Sleep(20);   // the message goes out after the state
         Assert.IsTrue(pushed(p).StartsWith("setAgentWork(1|0|0|terminal|0|silent|"), pushed(p));
         Assert.AreEqual("chat 0 next", said[^1], "and the message goes out");
         comes(f, stopped(0)); Assert.IsTrue(pushed(p).Contains("|0|stopped|"), "an answer that is late is still true");

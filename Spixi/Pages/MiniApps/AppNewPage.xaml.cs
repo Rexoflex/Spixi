@@ -24,23 +24,6 @@ namespace SPIXI
             loadPage(webView, "app_new.html");
         }
 
-        /* A measuring instrument for the opening of this screen (log lines [CDPERF] appnew, fixed words and
-         * integers): two stamps (onload, present), each as the time from the constructor, and on Android the
-         * frame probe for the 600 ms after the present. It goes when the other [CDPERF] lines go. */
-        private readonly System.Diagnostics.Stopwatch openClock = System.Diagnostics.Stopwatch.StartNew();
-        private static void cdperf(string what, string detail = "")
-        {
-            IXICore.Meta.Logging.info("[CDPERF] appnew " + what + (detail.Length > 0 ? " " + detail : ""));
-        }
-        protected internal override void onPreloadPresented()
-        {
-            cdperf("present", "t=" + openClock.ElapsedMilliseconds);
-#if ANDROID
-            try { SingleChatPage.CdperfFrameProbe.start(openClock, "appnew"); }
-            catch (Exception ex) { Logging.warn("[CDPERF] appnew frame probe failed to start: " + ex.Message); }
-#endif
-        }
-
         public override void recalculateLayout()
         {
             ForceLayout();
@@ -70,7 +53,6 @@ namespace SPIXI
 
             if (current_url.StartsWith("ixian:onload", StringComparison.Ordinal))
             {
-                cdperf("onload", "t=" + openClock.ElapsedMilliseconds);
                 onLoad();
             }
             else if (current_url.Equals("ixian:back", StringComparison.Ordinal))

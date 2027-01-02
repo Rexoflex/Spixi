@@ -77,7 +77,6 @@ namespace SPIXI
                 }
                 friend.metaData.setLastMessage(next, ch);
                 friend.saveMetaData();
-                P1Perf.line("chat heal cleared-last=1");
                 return true;
             }
             catch (Exception e)

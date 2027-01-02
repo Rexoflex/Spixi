@@ -41,7 +41,7 @@ public interface INetPauseEffects
 {
     long nowMs(); void arm(int ms); bool callActive(); bool transferActive(); int connected();
     void pauseClients(); void pauseStream(); void resumeClients(); void resumeStream();
-    int gate(bool forced); void setGate(bool forced, int value); void log(string line);
+    int gate(bool forced); void setGate(bool forced, int value);
 }
 
 /** The state machine over the effects: ONE lock; no public method throws; every effect call has its own try. */
@@ -73,15 +73,13 @@ public sealed class NetPauseDriver(INetPauseEffects fx)
     public void onTimer() => guard(() =>
     {
         long bg = inBg ? ago(since) : 0;
-        string word = "call";
-        bool hold = inBg && bg >= NetPauseRules.WaitMs && holds(out word);
+        bool hold = inBg && bg >= NetPauseRules.WaitMs && holds();
         int conn = 0;
         if (paused && !hold) quiet(() => conn = fx.connected());
         NetPauseStep s = NetPauseRules.step(inBg, bg, paused, hold, conn);
-        if (s == NetPauseStep.Hold) log("hold", word, bg);
-        if (s == NetPauseStep.Unpause) { undo(); log("resume", word, bg); }
-        if (s == NetPauseStep.Pause) { pause(); log("pause", entry, bg); }
-        if (s == NetPauseStep.Sweep) { quiet(fx.pauseClients); quiet(fx.pauseStream); log("sweep", "socket", bg); }
+        if (s == NetPauseStep.Unpause) undo();
+        if (s == NetPauseStep.Pause) pause();
+        if (s == NetPauseStep.Sweep) { quiet(fx.pauseClients); quiet(fx.pauseStream); }
         if (s != NetPauseStep.None) { lastRun = since + bg; arm(s == NetPauseStep.Wait ? NetPauseRules.WaitMs - bg : NetPauseRules.WaitMs); }
     });
 
@@ -89,8 +87,8 @@ public sealed class NetPauseDriver(INetPauseEffects fx)
     public void onResume() => guard(() =>
     {
         long bg = inBg ? ago(since) : -1;
-        if (NetPauseRules.thaw(inBg, bg, paused, ago(lastRun), inBg && !paused && holds(out _))) { log("thaw", "late", bg); pause(); log("pause", "thaw", bg); }
-        if (paused || held) { undo(); log("resume", "screen", bg); }
+        if (NetPauseRules.thaw(inBg, bg, paused, ago(lastRun), inBg && !paused && holds())) pause();
+        if (paused || held) undo();
         inBg = false;
         arm(-1);
     });
@@ -115,19 +113,11 @@ public sealed class NetPauseDriver(INetPauseEffects fx)
     }
 
     /** A call, else a running transfer; a read that throws holds too. */
-    private bool holds(out string word) { word = "call"; if (asks(fx.callActive)) return true; word = "transfer"; return asks(fx.transferActive); }
+    private bool holds() => asks(fx.callActive) || asks(fx.transferActive);
     private static bool asks(Func<bool> read) { try { return read(); } catch (Exception) { return true; } }
     private void guard(Action body) { try { lock (sync) body(); } catch (Exception) { } }
     private static void quiet(Action effect) { try { effect(); } catch (Exception) { } }
     private bool put(bool forced, int value) { try { fx.setGate(forced, value); return true; } catch (Exception) { return false; } }
     private long ago(long t) { try { return fx.nowMs() - t; } catch (Exception) { return 0; } }   // a clock that throws = 0
     private void arm(long ms) => quiet(() => fx.arm(ms < 0 ? -1 : (int)Math.Min(ms, int.MaxValue)));
-
-    /** Fixed words; bg = the whole seconds in the background, when known (ms >= 0). */
-    private void log(string verb, string word, long ms)
-    {
-#if SPIXI_DEV_COEXIST
-        quiet(() => fx.log("[BGPAUSE] " + verb + " why=" + word + (ms >= 0 ? " bg=" + ms / 1000 : "")));
-#endif
-    }
 }

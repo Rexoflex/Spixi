@@ -57,15 +57,8 @@ namespace SPIXI.Lang
             { "AndroidInsetRight", "0" },
             // The platform, fixed at compile time. The pages put it into `data-platform` and use it ONLY for the customs of a platform (a rail or a
             // tab bar in landscape), never for what a device CAN do: that is tested.
-            { "SpixiPlatform", PLATFORM_NAME },
-            // `data-p1` for the pages: "1" writes the [P1] timing lines, in developer builds only. Temporary: it goes with the [P1] lines.
-            { "SpixiP1", P1_FLAG }
+            { "SpixiPlatform", PLATFORM_NAME }
         };
-#if SPIXI_DEV_COEXIST
-        private const string P1_FLAG = "1";
-#else
-        private const string P1_FLAG = "0";
-#endif
 #if ANDROID
         private const string PLATFORM_NAME = "android";
 #elif IOS

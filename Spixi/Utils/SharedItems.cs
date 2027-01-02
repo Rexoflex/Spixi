@@ -112,8 +112,8 @@ namespace SPIXI
             }
         }
 
-        /* localArgOf gives the page the word for a file row: "1" = the file is here, "0" = it is not, "" = not known. `pathCase` = a word for the log
-         * line of a developer build, never the path. It runs on the UI thread for each file row of a load: so the cache folder, which does not
+        /* localArgOf gives the page the word for a file row: "1" = the file is here, "0" = it is not, "" = not known. `pathCase` = which
+         * case the stored path is (FileRowRules), never the path. It runs on the UI thread for each file row of a load: so the cache folder, which does not
          * change, is read one time (a failure = null = not known). */
         private static readonly Lazy<string?> cacheDirOnce = new Lazy<string?>(() =>
         {
@@ -359,13 +359,10 @@ namespace SPIXI
          *  scan cannot bring back items of a deleted history. */
         public static List<SharedItem> scan(Friend friend, bool remember = true)
         {
-            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             List<SharedItem> all = new List<SharedItem>();
-            int read = 0;
             foreach (int ch in channelsOf(friend))
             {
                 List<FriendMessage> hist = historyOf(friend, ch);
-                read += hist.Count;
                 int depth = 0;
                 for (int i = hist.Count - 1; i >= 0; i--, depth++)
                 {
@@ -444,7 +441,6 @@ namespace SPIXI
                     lastScan[friend.walletAddress.ToString()] = items;
                 }
             }
-            Logging.info("[SHARED] n={0} read={1} thumbs={2} ms={3}", items.Count, read, thumbs, sw.ElapsedMilliseconds);   // counts only
             return items;
         }
 

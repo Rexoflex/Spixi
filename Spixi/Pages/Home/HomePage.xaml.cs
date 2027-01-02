@@ -56,9 +56,7 @@ namespace SPIXI
      *     removecontact, leavegroup) stand ABOVE the first inherited Contains() branch: keep them there.
      *   - The lists are pushed from the tick (a pool thread) and from the UI thread: loadChats, loadContacts and
      *     updateChat under refreshLock, loadApps under appsPushLock; loadTransactions (always on a pool thread)
-     *     under txPushLock.
-     *   - The log words [P1], [CDPERF], [RESTOREDIAG], [SCANDIAG], [EXCERPTDIAG] and [CRASHDIAG] mark diagnostics;
-     *     scripts read some of these lines by their exact text. */
+     *     under txPushLock. */
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class HomePage : SpixiContentPage
     {
@@ -624,9 +622,7 @@ namespace SPIXI
 
         /* The column part of the motion. `to` is the target width. Width animates from the CURRENT width of the column
          * (a new pane over an open column is then a fade only); Push holds the column and sets `to` one time at the
-         * end. At the end of an OPEN the stage is released (it fills its column again), cancelled or not. The [P1]
-         * lines (dev only, fixed words and integers): one at the start, one `infopane done` at the end with the real
-         * time and the number of column writes. */
+         * end. At the end of an OPEN the stage is released (it fills its column again), cancelled or not. */
         private void animateInfoColumn(bool open, double to, ContactDetails pane)
         {
             ColumnMotion mode = infoPaneMotionMode();
@@ -639,20 +635,9 @@ namespace SPIXI
             {
                 mainGrid.ColumnDefinitions[2].Width = new GridLength(0);   // push close: the column goes first, then the pane moves out
             }
-            long p1T0 = P1Perf.now();
-            int writes = 0;
             bool settled = false;
-            if (P1Perf.enabled)
-            {
-                P1Perf.line("infopane " + (open ? "open" : "close") + " motion=" + (mode == ColumnMotion.Push ? "push" : "width")
-                    + " ms=" + ms + " col=" + (long)Math.Round(to)
-                    + " from=" + (long)Math.Round(from)   // the width that the column starts from
-                    + " tiles=" + (pane != null ? pane.p1MediaTiles : -1) + " previews=" + (pane != null ? pane.p1MediaPreviews : -1)   // temporary probe
-                    + " shown=" + (pane != null ? pane.p1MediaShown : -1) + " shownPreviews=" + (pane != null ? pane.p1MediaShownPreviews : -1));   // what the shell draws in place
-                P1Perf.framesAfter(open ? "infopane" : "infopane-close");
-            }
             Action<double> tick = mode == ColumnMotion.Width
-                ? (Action<double>)(v => { writes++; mainGrid.ColumnDefinitions[2].Width = new GridLength(Math.Max(0, v)); })
+                ? (Action<double>)(v => { mainGrid.ColumnDefinitions[2].Width = new GridLength(Math.Max(0, v)); })
                 : (Action<double>)(v => { });
             this.Animate(InfoPaneAnim, tick, mode == ColumnMotion.Width ? from : 0, mode == ColumnMotion.Width ? to : 1, 16, ms,
                 mode == ColumnMotion.Width ? easing : null,
@@ -669,7 +654,6 @@ namespace SPIXI
                         {
                             if (open && mode == ColumnMotion.Push)
                             {
-                                writes++;
                                 mainGrid.ColumnDefinitions[2].Width = new GridLength(to);   // push open: the one write of the width, at the end
                             }
                             else if (mode == ColumnMotion.Width)
@@ -680,11 +664,6 @@ namespace SPIXI
                         if (open)
                         {
                             SpixiContentPage.releaseStageWidth(pane);
-                        }
-                        if (P1Perf.enabled)
-                        {
-                            P1Perf.line("infopane done " + (open ? "open" : "close") + " ms=" + P1Perf.msSince(p1T0)
-                                + " writes=" + writes + " cancelled=" + (cancelled ? "1" : "0"));
                         }
                         if (open && !cancelled && run == infoPaneMotionRun)
                         {
@@ -745,7 +724,6 @@ namespace SPIXI
                 case GestureStatus.Started:
                     panStartPaneWidth = leftPaneWidth;
                     paneDividerPanning = true;
-                    Logging.info("[DIVIDER] pan started");   // did the grip get the drag? (fixed words, no geometry)
 #if WINDOWS || MACCATALYST
                     if (SpixiFlags.DividerHoverLine) { paneDividerLineState.dragStart(); applyPaneDividerLine(); }
 #endif
@@ -768,7 +746,6 @@ namespace SPIXI
                 case GestureStatus.Canceled:
                     paneDividerPanning = false;
                     Preferences.Default.Set("leftPaneWidth", leftPaneWidth);
-                    Logging.info("[DIVIDER] pan ended width=" + (int)leftPaneWidth);
 #if MACCATALYST
                     if (!Spixi.SMacCursor.hovered) Spixi.SMacCursor.pop();   // a drag that ended off the grip got no PointerExited
 #endif
@@ -818,7 +795,7 @@ namespace SPIXI
                 /* The boot cover of home.html ended its fade. Android draws the content view again
                  * (MainActivity.releaseBootHold; nothing to do after the first release). */
 #if ANDROID
-                global::Spixi.MainActivity.releaseBootHold("dropped");
+                global::Spixi.MainActivity.releaseBootHold();
 #endif
                 scheduleWalletPrePush(false);   // the wallet rows, before the first visit of the Wallet tab
                 /* The installed apps, before the first visit of the Apps tab. AFTER the release of the boot hold: the
@@ -1282,13 +1259,6 @@ namespace SPIXI
             else if (current_url.Contains("ixian:tab:"))
             {
                 currentTab = current_url.Split(new string[] { "ixian:tab:" }, StringSplitOptions.None)[1];
-                if (P1Perf.enabled)
-                {
-                    // A temporary [P1] probe: the id only when it is tab0 to tab9.
-                    string p1Tab = System.Text.RegularExpressions.Regex.IsMatch(currentTab, "^tab[0-9]\\z") ? currentTab : "other";
-                    P1Perf.line("tab " + p1Tab + " recv");
-                    P1Perf.framesAfter("tab-" + p1Tab);
-                }
                 if (suppressNextTabOverlayExit && currentTab == "tab1")
                 {
                     // The tab1 word that the reloaded shell sends at its start, not a tap of the user: skip the
@@ -1323,7 +1293,6 @@ namespace SPIXI
                 repaintOwnSystemBars();
                 if (currentTab == "tab2")
                 {
-                    probeFirstWalletVisit();   // a temporary [P1] probe
                     // Force only when this document never got the rows; else the dirty flag decides.
                     raiseTxDirtyIfRowsStale();
                     loadTransactions(!txPushedToShell);
@@ -1766,10 +1735,6 @@ namespace SPIXI
                     null, new Thickness(Math.Max(0, Width - paneW), 0, 0, 0),
                     navKey: "chatinfo:" + follow,
                     revealDelayMs: 0, slideIn: false);
-                if (P1Perf.enabled)
-                {
-                    P1Perf.line("infopane follow w=" + (long)Math.Round(paneW));   // dev only: fixed words and an integer
-                }
             }
             catch (Exception ex)
             {
@@ -2506,23 +2471,16 @@ namespace SPIXI
                 // over the detail column; narrow: the full screen). With the tag "chat" a new conversation replaces
                 // the one of before only after it is visible.
                 bool wide = rightContent.IsVisible;
-                /* The tap time is written HERE, behind the early return above, and not before
-                 * BeginInvokeOnMainThread: a time that no SingleChatPage constructor reads would stay, and the next
-                 * open would log it as its own wait. */
-                SingleChatPage.pendingTapTicks = System.Diagnostics.Stopwatch.GetTimestamp();   // [CDPERF], temporary: the time from the tap to the constructor
                 /* The spare chat page. A READY spare takes the tap: `attach` gives it the friend and runs onLoad, and
                  * SpixiContentPage presents the stage that it holds by the same overlay path (tag "chat", the same
                  * column, the same navKey). A spare that still WARMS takes the tap too and attaches at its own load;
                  * when it does not load, the tap comes back through onSpareClaimAbandoned. Each refusal goes on to the
-                 * construct below: the spare is never the only way to open a conversation. The [CDPERF] line gets
-                 * the word of the refusal. */
+                 * construct below: the spare is never the only way to open a conversation. */
                 string navKey = "chat:" + friend.walletAddress;
-                string? spareRefusal = pushSpareChat(spare => spare.attach(friend, wide ? this : null), wide ? 1 : -1, navKey);
-                if (spareRefusal == null)
+                if (pushSpareChat(spare => spare.attach(friend, wide ? this : null), wide ? 1 : -1, navKey) == null)   // null = the spare took the tap
                 {
                     return;
                 }
-                SingleChatPage.cdperfAttach(false, "why=" + spareRefusal);
                 // revealDelayMs 0: the conversation is presented at the ixian:painted of its own shell
                 // (SingleChatPage.armPresentOnPainted), not at a timer.
                 pushPageLoaded(new SingleChatPage(friend, wide ? this : null), 4000, "chat", wide ? 1 : -1,
@@ -3249,11 +3207,6 @@ namespace SPIXI
             }
         }
 
-        /* [CDPERF], temporary: what one flush of the chats list costs on the C# side, to set beside the `flush` and
-         * `done` marks of the shell's own probe. Fixed words and integers only. One line for each flush, and only
-         * for the first flushes after the start. Retire it with the [CDPERF] set. */
-        private int cdChatsRuns = 0;
-
         private void loadChats()
         {
             List<Friend> friends;
@@ -3306,7 +3259,6 @@ namespace SPIXI
                     Utils.sendUiCommand(this, "setUnreadIndicator", "0");
                 }
 
-                long cdFlushTicks = System.Diagnostics.Stopwatch.GetTimestamp();   // [CDPERF], temporary
                 /* The whole flush is ONE push, addChats(json). The shell runs clearChats and clearRequests itself, then
                  * each item below by the handler of its name (addChat, addRequest, setAvatarFor; a fixed list), then
                  * clearChatsDone. The requests are cleared in the same flush, so that the chats and the requests are
@@ -3388,13 +3340,6 @@ namespace SPIXI
                     Logging.info("[RESTOREDIAG] loadChats flushed: chats={0} requests={1} unread={2}", chatRowsPushed, requestRowsPushed, unread);
                 }
                 sendBatchOrRows("addChats", chatsBatch, new[] { "clearChats", "clearRequests" }, new[] { "clearChatsDone" });   // one push
-                if (cdChatsRuns < 4)
-                {
-                    cdChatsRuns++;
-                    /* From the head of the flush block to the end of the push. */
-                    Logging.info("[CDPERF] chats flush rows=" + chatRowsPushed + " reqs=" + requestRowsPushed
-                        + " dispatch=" + (long)System.Diagnostics.Stopwatch.GetElapsedTime(cdFlushTicks).TotalMilliseconds + "ms");
-                }
                 rearmChatSpareAfterDrop();   // before warmChatSpareAfterFirstPaint: a re-arm that is taken here lets it start its timer again
                 warmAccountAfterFirstPaint();
                 warmChatSpareAfterFirstPaint();
@@ -3566,14 +3511,13 @@ namespace SPIXI
                      * moment (on Windows: a minimized window) would else use up the one-shot and get no spare
                      * before a conversation closes; so the next flush of the chats list starts the timer again.
                      * No page is made here. stop() clears `running` BEFORE its drop, so nothing starts after a
-                     * shutdown. A log of an app in the background holds this line many times. */
+                     * shutdown. */
                     chatSpareFirstWarmScheduled = false;
-                    Logging.info("[CDPERF] chat warm refused why=background");   // [CDPERF], temporary: a warm that did not run must show in the log
                     return;
                 }
                 // The column that a chat would take NOW: the spare is staged where it will be presented, so that a
                 // READY spare attaches with no resize of its WebView (it moves only when the window mode changes in
-                // between). The gate logs each other refusal itself.
+                // between).
                 warmSpareChat(() => SingleChatPage.createSpare(), rightContent.IsVisible ? 1 : -1);
             }
             catch (Exception ex)
@@ -3690,25 +3634,14 @@ namespace SPIXI
          * document has no rows yet and Wallet is not the current tab (S10FixRules.walletPrePush). A document that
          * was reloaded in between gets nothing from this run: its own events start a new one. UI thread only. */
         private readonly S10FixRules.PrePushGate prePushGate = new S10FixRules.PrePushGate();
-        private int prePushDocGen = -1;
-        private int prePushRanGen = -1;
-        private int tab2ProbeDocGen = -1;
-        private long bootDroppedT0 = 0;
-        private int lastTxRows = 0;
-        private int lastTxRowsGen = -1;
 
         private void scheduleWalletPrePush(bool fromOnLoad)
         {
             int gen = System.Threading.Volatile.Read(ref txDocGen);
-            if (!fromOnLoad)
-            {
-                bootDroppedT0 = P1Perf.now();
-            }
             if (!(fromOnLoad ? prePushGate.onLoaded(gen) : prePushGate.onDropped(gen)))
             {
                 return;
             }
-            prePushDocGen = gen;
             Task.Delay(S10FixRules.PrePushDelayMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
             {
                 try
@@ -3717,17 +3650,11 @@ namespace SPIXI
                     {
                         return;
                     }
-                    prePushRanGen = gen;
-                    long t0 = P1Perf.now();
                     Task.Run(() =>
                     {
                         try
                         {
-                            loadTransactions(true);   // on a pool thread; the probe line comes at its end
-                            if (P1Perf.enabled)
-                            {
-                                P1Perf.line("wallet prepush rows=" + System.Threading.Volatile.Read(ref lastTxRows) + " ms=" + P1Perf.msSince(t0));   // temporary [P1]
-                            }
+                            loadTransactions(true);   // on a pool thread
                         }
                         catch (Exception e)
                         {
@@ -3742,25 +3669,6 @@ namespace SPIXI
             }));
         }
 
-        /** A temporary [P1] probe, for the first visit of the Wallet tab of a document: was it pre-pushed, how many
-         *  rows did this document get before, how long after bootDropped (-1 = no bootDropped for this document). */
-        private void probeFirstWalletVisit()
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            int gen = System.Threading.Volatile.Read(ref txDocGen);
-            if (tab2ProbeDocGen == gen)
-            {
-                return;
-            }
-            tab2ProbeDocGen = gen;
-            int rows = System.Threading.Volatile.Read(ref lastTxRowsGen) == gen ? System.Threading.Volatile.Read(ref lastTxRows) : 0;
-            long ms = prePushDocGen == gen ? P1Perf.msSince(bootDroppedT0) : -1;
-            P1Perf.line("wallet tab2 first prepushed=" + (prePushRanGen == gen ? "1" : "0") + " rows=" + rows + " ms=" + ms);
-        }
-
         /* The same for the Apps tab. Without it, the FIRST entry of the tab runs loadApps(true) on the UI thread: for
          * each app a read of its icon file, a base64 text, and a push with that data URI. A gate of its own over the
          * SAME document generation (txDocGen goes up exactly where appsPushedToShell is cleared),
@@ -3768,24 +3676,15 @@ namespace SPIXI
          * Apps is not the current tab (S11AppsRules.appsPrePush). The push is loadApps(true) on a pool thread, under
          * appsPushLock. The list and the icons are local files: no network. UI thread only. */
         private readonly S10FixRules.PrePushGate appsPrePushGate = new S10FixRules.PrePushGate();
-        private int appsPrePushDocGen = -1;
-        private int appsPrePushRanGen = -1;
-        private int appsTab3ProbeDocGen = -1;
-        private long appsBootDroppedT0 = 0;
         private bool appsPrePushing = false;   // written and read only under appsPushLock
 
         private void scheduleAppsPrePush(bool fromOnLoad)
         {
             int gen = System.Threading.Volatile.Read(ref txDocGen);
-            if (!fromOnLoad)
-            {
-                appsBootDroppedT0 = P1Perf.now();
-            }
             if (!(fromOnLoad ? appsPrePushGate.onLoaded(gen) : appsPrePushGate.onDropped(gen)))
             {
                 return;
             }
-            appsPrePushDocGen = gen;
             Task.Delay(S11AppsRules.AppsPrePushDelayMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
             {
                 try
@@ -3794,8 +3693,6 @@ namespace SPIXI
                     {
                         return;
                     }
-                    appsPrePushRanGen = gen;
-                    long t0 = P1Perf.now();
                     Task.Run(() =>
                     {
                         try
@@ -3810,16 +3707,12 @@ namespace SPIXI
                                 appsPrePushing = true;   // read by loadApps under this same lock: no chat-page reload
                                 try
                                 {
-                                    loadApps(true);   // on the pool: the burst runs here, so its end is the probe's end
+                                    loadApps(true);   // on the pool
                                 }
                                 finally
                                 {
                                     appsPrePushing = false;
                                 }
-                            }
-                            if (P1Perf.enabled)
-                            {
-                                P1Perf.line(S11AppsRules.prePushLine(installedAppCount(), P1Perf.msSince(t0)));   // TEMPORARY [P1]
                             }
                         }
                         catch (Exception e)
@@ -3840,38 +3733,9 @@ namespace SPIXI
          *  the whole list a second time. */
         private void enterAppsTab()
         {
-            long t0 = P1Perf.now();
             lock (appsPushLock)
             {
                 loadApps(!appsPushedToShell);
-            }
-            probeFirstAppsVisit(t0);   // temporary [P1]
-        }
-
-        /** A temporary [P1] probe, for the first visit of the Apps tab of a document: was it pre-pushed, how many
-         *  apps, how long after bootDropped (-1 = none for this document), and what the entry cost. */
-        private void probeFirstAppsVisit(long entryT0)
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            int gen = System.Threading.Volatile.Read(ref txDocGen);
-            if (appsTab3ProbeDocGen == gen)
-            {
-                return;
-            }
-            appsTab3ProbeDocGen = gen;
-            long ms = appsPrePushDocGen == gen ? P1Perf.msSince(appsBootDroppedT0) : -1;
-            P1Perf.line(S11AppsRules.firstVisitLine(appsPrePushRanGen == gen, installedAppCount(), ms, P1Perf.msSince(entryT0)));
-        }
-
-        private static int installedAppCount()
-        {
-            var apps = Node.MiniAppManager.getInstalledApps();
-            lock (apps)
-            {
-                return apps.Count;
             }
         }
 
@@ -3914,8 +3778,6 @@ namespace SPIXI
                 long nameSigAtPush = walletNameSignatureNow();
                 IxiNumber fiatAtPush = Node.fiatPrice;
                 int txGenAtPush = System.Threading.Volatile.Read(ref txDocGen);   // the document that these rows are for
-                long p1T0 = P1Perf.now();   // temporary [P1]: the time of the push
-                int p1Rows = 0;
                 Utils.sendUiCommand(this, "clearPaymentActivity", filterToString(transactionFilter));
 
                 void addPaymentActivity(ActivityObject activity)
@@ -3956,7 +3818,6 @@ namespace SPIXI
                     // rows.
                     string time = activity.timestamp.ToString();
                     Utils.sendUiCommand(this, "addPaymentActivity", tx.getTxIdString(), sent ? "0" : "1", tx_text, time, amount_string, fiat_amount_string, confirmed, address, PaymentAmounts.feeText(shown.fee));
-                    p1Rows++;   // temporary [P1]
                 }
 
                 foreach (var activity in Node.activityStorage.getActivitiesByStatus(IXICore.Activity.ActivityStatus.Rejected, true))
@@ -3993,18 +3854,11 @@ namespace SPIXI
                 System.Threading.Interlocked.Exchange(ref txPushedNameSig, nameSigAtPush);
                 txPushedFiat = fiatAtPush;
                 System.Threading.Interlocked.Exchange(ref txPushedGen, OpenPerfRules.walletLatchAfterBurst(pageLoaded, txGenAtPush));
-                System.Threading.Volatile.Write(ref lastTxRows, p1Rows);   // temporary [P1]: the row count for the probes
-                System.Threading.Volatile.Write(ref lastTxRowsGen, txGenAtPush);
 
                 /* The END of the push. The shell holds its empty state back until the rows are in; this word says
                  * that they are, as clearChatsDone does for the chats. The method is synchronous and each push is out,
                  * so the end is exactly here. The shell keeps a quiet-time timer for an app that does not send it. */
                 Utils.sendUiCommand(this, "clearPaymentActivityDone");
-                if (P1Perf.enabled)
-                {
-                    // Temporary [P1]: the pushes are queued here; the WebView runs them after.
-                    P1Perf.line("wallet txpush rows=" + p1Rows + " force=" + (forceRefresh ? "1" : "0") + " ms=" + P1Perf.msSince(p1T0));
-                }
             }
         }
 
@@ -4465,17 +4319,11 @@ namespace SPIXI
          * passes the id here BEFORE it runs its own exit (in the same handler), so that the home document changes
          * its tab while it is still covered. `id` is one word of a FIXED set (`chats`, `wallet`, `apps`, `contacts`;
          * not `account`); each other value is dropped here, and the warning has fixed words ("other" in the place of
-         * the value): no free text reaches the log or the push (the temporary [P1] line takes an id of [a-z0-9]{1,12}
-         * only). */
+         * the value): no free text reaches the log or the push. */
         private static readonly string[] LAND_TAB_IDS = { "chats", "wallet", "apps", "contacts" };
 
         public void landOnTab(string id)
         {
-            if (P1Perf.enabled)
-            {
-                // Temporary [P1]: the id only when it is [a-z0-9]{1,12}.
-                P1Perf.line("landtab " + (id != null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9]{1,12}\\z") ? id : "other") + " recv");
-            }
             if (id == null || Array.IndexOf(LAND_TAB_IDS, id) < 0)
             {
                 Logging.warn("landOnTab: unknown tab id (other) — ignored");
@@ -4525,7 +4373,7 @@ namespace SPIXI
                 // The chat stored its draft on the way out, and home reads the drafts only when it builds the rows
                 // again: ask for that, so that the "Draft:" excerpt shows now.
                 UIHelpers.shouldRefreshContacts = true;
-                /* The rating prompt and the frame probe of the chats list want the chats list ON THE SCREEN. A tab
+                /* The rating prompt wants the chats list ON THE SCREEN. A tab
                  * switch also closes a conversation, while the user arrives on Wallet or Apps. The warm of the spare
                  * below is NOT held back by this test: without it the next conversation opens cold. */
                 bool chatsListOnScreen = currentTab == "tab1" && !homeShellTakeoverOpen;   // a takeover of the whole shell covers the list on tab1 too
@@ -4537,26 +4385,10 @@ namespace SPIXI
                 {
                     checkForRating();
                 }
-                /* [CDPERF], temporary: the frames of the chats list in the 600 ms after a conversation closed, where
-                 * the warm of the spare starts. Only when no conversation is left (after a change of conversation it
-                 * would measure the NEW chat). Fixed words and integers. */
                 if (!SpixiContentPage.getOverlayPages().Exists(p => p is SingleChatPage))
                 {
-#if ANDROID
-                    try
-                    {
-                        if (chatsListOnScreen)   // the label says CHATS: measure the chats list only
-                        {
-                            SingleChatPage.CdperfFrameProbe.start(System.Diagnostics.Stopwatch.StartNew(), "chats-after-close");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Logging.warn("[CDPERF] chats-after-close probe failed to start: " + ex.GetType().Name);
-                    }
-#endif
                     /* Trigger A of the spare chat page (see CHAT_SPARE_WARM_AFTER_CLOSE_MS): the conversation closed
-                     * and none is left. Inside the same test as the probe on purpose: after a change of conversation
+                     * and none is left: after a change of conversation
                      * the warm would run while the NEW chat is presented. */
                     scheduleChatSpareWarm(CHAT_SPARE_WARM_AFTER_CLOSE_MS);
                 }
@@ -4670,19 +4502,12 @@ namespace SPIXI
                 infoPaneCol2Page = cd;
                 if (willSlide)
                 {
-                    /* The column moves on the slide clock (InfoPaneMotion). The [P1] lines `infopane open` and
-                     * `frames infopane` come from there. */
-                    animateInfoColumn(true, paneW, cd);
+                    animateInfoColumn(true, paneW, cd);   // the column moves on the slide clock (InfoPaneMotion)
                 }
                 else
                 {
                     setInfoColumnNow(paneW);   // a stage that did not slide gets its width at once
                     SpixiContentPage.releaseStageWidth(cd);
-                    if (P1Perf.enabled)
-                    {
-                        P1Perf.line("infopane col w=" + (long)Math.Round(paneW));   // temporary [P1]
-                        P1Perf.framesAfter("infopane");
-                    }
                 }
             }
             else

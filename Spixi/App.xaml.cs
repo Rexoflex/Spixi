@@ -59,11 +59,10 @@ public partial class App : Application
                 LockPage? up = pauseLock;
                 if (up != null)
                 {
-                    up.releaseHold("post-resume");
+                    up.releaseHold();
                 }
                 return;
             }
-            SLockDiag.mark("resume/deferred-auth-released", "activity is resumed");
             held.onForegroundReturned();
         }
         catch (Exception e)
@@ -141,10 +140,8 @@ public partial class App : Application
 
     public App()
     {        
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.CtorIn);   // ★ coldstart1 (#1680)
         InitializeComponent();
 
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ConfigIn);   // ★ coldstart1 (#1680)
         Config.init();
 
         if (IXICore.Platform.onWindows())
@@ -172,36 +169,27 @@ public partial class App : Application
             }
 
             // Init logging
-            /* `false` = no console output: each log line goes to the log file in the Spixi user folder only, in each build. The
-             * dev build of Android copies the file to logcat instead (DevLogTail, started below): with the console on, Core sets
-             * the console colour for each warn and error line, and that throws on Android and loses the line. */
+            /* `false` = no console output: each log line goes to the log file in the Spixi user folder only. With the
+             * console on, Core sets the console colour for each warn and error line, and that throws on Android and loses the line. */
             Logging.setOptions(Config.maxLogSize, Config.maxLogCount, false);
             if (!Logging.start(Config.spixiUserFolder, Config.logVerbosity))
             {
                 Environment.Exit(1);
                 return;
             }
-#if SPIXI_DEV_COEXIST && ANDROID
-            DevLogTail.startLogcatMirror(Config.spixiUserFolder);   // dev build only: the log file goes to logcat (tag DOTNET); a store build has no such thread
-#endif
             // What copyResources recorded before the logger ran is written NOW.
             flushStartupDiagnostics();
-            SPIXI.P1Perf.coldFlush();   // ★ coldstart1 (#1680)
             Logging.info("Starting Spixi {0} ({1})", Config.version, CoreConfig.version);
             Logging.info("Operating System is {0}", IXICore.Platform.getOSNameAndVersion());
             if (IXICore.Platform.onWindows())
             {
                 // the result of the per-file copy of the page files (copyContents)
                 Logging.info("copyResources: {0} copied, {1} unchanged", htmlCopied, htmlUnchanged);
-#if SPIXI_DEV_COEXIST
-                Logging.info("[START] page files: all={0} ms, of it reading={1} ms", htmlTime.ElapsedMilliseconds, htmlRead.ElapsedMilliseconds);
-#endif
             }
 
             // The switches are read ONE time, first thing after the logger. Then the read of the stored password starts, so that
             // it runs beside the rest of the start (Node.loadWallet below waits for it, with a limit). Only when a wallet file
             // is there: a new install does not build the secure store here.
-            SPIXI.P1Perf.cold(SPIXI.ColdMark.FlagsIn);   // ★ coldstart1 (#1680)
             SpixiFlags.init();
             WalletPassStore.prefetch(File.Exists(Path.Combine(Config.spixiUserFolder, Config.walletFile)));
 
@@ -235,7 +223,6 @@ public partial class App : Application
                 Preferences.Default.Set("uid", Convert.ToBase64String(CoreConfig.device_id));
             }
 
-            SPIXI.P1Perf.cold(SPIXI.ColdMark.LangIn);   // ★ coldstart1 (#1680)
             if (Preferences.Default.ContainsKey("language"))
             {
                 if (!SpixiLocalization.loadLanguage(Preferences.Default.Get("language", "en") as string))
@@ -252,14 +239,12 @@ public partial class App : Application
                 }
             }
 
-            SPIXI.P1Perf.cold(SPIXI.ColdMark.FilesIn);   // ★ coldstart1 (#1680)
             movePersonalFiles();
 
             // Load theme and appearance
             // DO NOT set UserAppTheme to Light or Dark here. Application.RequestedTheme answers UserAppTheme when that is not
             // Unspecified, and MAUI raises RequestedThemeChanged only when RequestedTheme changes: with a fixed value the handler
             // below never runs, and the app does not follow a theme change of the system. Unspecified = follow the platform.
-            SPIXI.P1Perf.cold(SPIXI.ColdMark.ThemeIn);   // ★ coldstart1 (#1680)
             Current.UserAppTheme = AppTheme.Unspecified;
             ThemeAppearance themeAppearance = ThemeAppearance.automatic;
             if (Preferences.Default.ContainsKey("appearance"))
@@ -305,11 +290,9 @@ public partial class App : Application
             };
 
             // Start Ixian code
-            SPIXI.P1Perf.cold(SPIXI.ColdMark.NodeIn);   // ★ coldstart1 (#1680)
             _ = new Node();
 
             // Attempt to load a pre-existing wallet
-            SPIXI.P1Perf.cold(SPIXI.ColdMark.WalletIn);   // ★ coldstart1 (#1680)
             bool wallet_found = Node.checkForExistingWallet();
 
             if (!wallet_found)
@@ -328,7 +311,6 @@ public partial class App : Application
                 {
                     wallet_decrypted = Node.loadWallet();
                 }
-                SPIXI.P1Perf.cold(SPIXI.ColdMark.WalletOut);   // ★ coldstart1 (#1680)
 
                 if (wallet_decrypted == false)
                 {
@@ -341,8 +323,6 @@ public partial class App : Application
                     if (isLockEnabled())
                     {
                         // Show the lock screen
-                        // a named cycle for the lock log, as each other lock path has
-                        SLockDiag.startCycle("cold-start");
                         isLockScreenActive = true;
                         var lockPage = new LockPage();
                         lockPage.authSucceeded += onUnlock;
@@ -352,15 +332,11 @@ public partial class App : Application
                     {
                         // Show the home screen
                         homeIsBootRoot = true;   // MainActivity may hold the first draw until the boot cover of Home is gone
-                        SPIXI.P1Perf.cold(SPIXI.ColdMark.HomeIn);   // ★ coldstart1 (#1680)
                         MainPage = new NavigationPage(HomePage.Instance());
-                        SPIXI.P1Perf.cold(SPIXI.ColdMark.HomeOut);   // ★ coldstart1 (#1680)
                     }
-
                 }
             }
             NavigationPage.SetHasNavigationBar(MainPage, false);
-            SPIXI.P1Perf.cold(SPIXI.ColdMark.CtorOut);   // ★ coldstart1 (#1680)
         }
         else if (IxianHandler.status == NodeStatus.stopped
                 || IxianHandler.status == NodeStatus.stopping)
@@ -530,10 +506,6 @@ public partial class App : Application
                 return;
             }
 
-            // Log only: the cycle clock starts here, so each later phase is stamped in ms since the pause.
-            SLockDiag.startCycle("pause");
-            SLockDiag.mark("pause/creating-lock");
-
             isLockScreenActive = true;
             OfflinePushMessages.resetCooldown();
             SPIXI.VoIP.VoiceClips.interruptAll("lock");   // a voice recording that runs stops (and is kept) when the app lock goes up
@@ -550,9 +522,6 @@ public partial class App : Application
             lockPage.deferAuthentication();
             lockPage.authSucceeded += onUnlock;
             pauseLock = lockPage;
-            // Log only: this path does not paint the system bars again (LockPage and dismissPauseLock do).
-            SLockDiag.barsNotRepainted("lockOnPause: no repaintSystemBarsFor on this path");
-            SLockDiag.mark("pause/push-requested");
             nav.Navigation.PushModalAsync(lockPage, false).ContinueWith(t =>
             {
                 if (!t.IsFaulted && !t.IsCanceled)
@@ -574,7 +543,7 @@ public partial class App : Application
                     /* pauseLock is cleared above, so the backstop of releaseDeferredAuth does not find this page again. If any
                      * of it is on the screen, its form is held with no time limit: show it. It only shows the form, does
                      * nothing on a page that was never shown, and never throws. */
-                    lockPage.releaseHold("not-presented");
+                    lockPage.releaseHold();
                 });
             });
         }
@@ -589,7 +558,7 @@ public partial class App : Application
             UIHelpers.refreshAppRequests = true;   // as in the handler above: the state of a live call again
             /* As in the handler above: nothing finds this page again, so its form is shown if it is on the screen. Null (the
              * throw came before the lock was built) or a page that was never shown = nothing. Never throws. */
-            failed?.releaseHold("not-presented");
+            failed?.releaseHold();
         }
     }
 
@@ -624,7 +593,7 @@ public partial class App : Application
                          * already: nothing else ends the hold. Show the form, so that the password can end the lock. This helps
                          * only for a throw BEFORE the page left the stack; after that the page is disposed, and this does
                          * nothing. */
-                        lp.releaseHold("pop-failed");
+                        lp.releaseHold();
                     }
                 });
             }
@@ -653,15 +622,15 @@ public partial class App : Application
      * clear the latch before the call or on FALSE.
      * The body is guarded, and the catch FAILS CLOSED: between the latch and the push stands `new LockPage(true, true)`, and
      * a throw there must not leave a latch with no lock and no new try. The catch does NOT call onLockPresentFailed(): that
-     * clears the latch. It only shows the call state again, which unlocks nothing. This method starts no log cycle: each caller
-     * starts its own. */
-    private bool presentAppLock(string cycleName)
+     * clears the latch. It only shows the call state again, which unlocks nothing.
+     * `path` names the caller in an error line. */
+    private bool presentAppLock(string path)
     {
         /* BEFORE any state changes: the body casts MainPage, and the sweep can come here with no NavigationPage. A latch that
          * is set before a throw would leave the app latched as locked with no lock on the screen. */
         if (MainPage is not NavigationPage)
         {
-            Logging.error("presentAppLock(" + cycleName + "): no NavigationPage — nothing to present on.");
+            Logging.error("presentAppLock(" + path + "): no NavigationPage — nothing to present on.");
             return false;
         }
         /* A present is ON ITS WAY from here until its lock is staging, shown in place or on a stack. A staged push says so at
@@ -688,7 +657,6 @@ public partial class App : Application
         // a lock. The call goes on and rings; ensureSurface sets refreshAppRequests, and the ring or bar comes back on the
         // first UI tick after the unlock.
         CallPage.hideSurface();
-        SLockDiag.mark("present/creating-lock", cycleName);
         var lockPage = new LockPage(true, true);   // an app lock: no Cancel
         lockPage.authSucceeded += onUnlock;
         // Load, then present: the lock's WebView is staged hidden on the current page, and the lock is presented when
@@ -705,8 +673,7 @@ public partial class App : Application
         catch (Exception e)
         {
             /* FAIL CLOSED: see the comment of the method. */
-            Logging.error("presentAppLock(" + cycleName + ") threw — NO LOCK IS ON SCREEN: " + e);
-            SLockDiag.mark("present/failed", cycleName + " — the latch STAYS UP, the app stays covered");
+            Logging.error("presentAppLock(" + path + ") threw — NO LOCK IS ON SCREEN: " + e);
             lastLockPresentAt = DateTime.MinValue;   // nothing is in flight: the next return or sweep need not wait
             // A live call lost its ring or bar to CallPage.hideSurface() above. To show the call state again unlocks nothing.
             UIHelpers.refreshAppRequests = true;
@@ -757,11 +724,6 @@ public partial class App : Application
             {
                 return;   // the app's own picker / save-as round trip
             }
-            // The log cycle starts HERE, at the decision; its name says which path presented the lock.
-            SLockDiag.startCycle("idle-lock");
-            // overlayLock = an authorise lock was shown in place, and the idle lock goes over it.
-            SLockDiag.mark("idle/locking", "the desktop idle window elapsed (#505) · overlayLock="
-                + SpixiContentPage.hasModalOverlay());
             showAppLock("idle-lock");
         }
         catch (Exception e)
@@ -771,8 +733,8 @@ public partial class App : Application
     }
 
     /** THE WAY OUT OF A WINDOW THAT IS COVERED BY MISTAKE (Windows, at each window activation). It assumes no cause: it asks
-     *  what the app shows — a cover over an unlocked app, a latch with no lock anywhere, or a lock with no page — and it
-     *  logs each case that it finds. A click on the window is what a user does first, and that click is the activation.
+     *  what the app shows — a cover over an unlocked app, a latch with no lock anywhere, or a lock with no page. A
+     *  click on the window is what a user does first, and that click is the activation.
      *  It never unlocks: it takes a cover down only when the app is NOT latched as locked (or the lock is switched off). */
     private void sweepStrandedCover()
     {
@@ -803,10 +765,7 @@ public partial class App : Application
 
             if (covered && !lockUp)
             {
-                // The app is UNLOCKED and still covered: nothing leaves this state on purpose. The log cycle starts before the
-                // mark, so that the line does not stand under an older cycle.
-                SLockDiag.startCycle("sweep-uncover");
-                SLockDiag.mark("sweep/uncover", "shield stranded over an unlocked app (#505 W-4.6)");
+                // The app is UNLOCKED and still covered: nothing leaves this state on purpose.
                 SpixiContentPage.hidePrivacyShield();
                 return;
             }
@@ -818,8 +777,6 @@ public partial class App : Application
             {
                 /* Latched as locked with no lock anywhere. Fail CLOSED, with a way back: present the lock again. Else the app
                  * thinks that it is locked, shows nothing, and never locks again in this session. */
-                SLockDiag.startCycle("sweep-relock");
-                SLockDiag.mark("sweep/relock", "latched locked with no lock on screen — re-presenting (#505)");
                 if (!isLockEnabled())
                 {
                     /* The lock is OFF. Nothing can re-present it, so the latch and the
@@ -828,13 +785,13 @@ public partial class App : Application
                     isLockScreenActive = false;
                     SpixiContentPage.hidePrivacyShield();
                 }
-                else if (!presentAppLock("sweep-relock"))
+                else
                 {
                     /* The latch is NOT cleared before the present. presentAppLock returns early and changes no state when
                      * MainPage is no NavigationPage: with the latch cleared first, that return would leave the app UNLOCKED.
                      * A present that starts sets the latch itself; one that does not start leaves it up, and the next window
                      * activation sweeps again. */
-                    SLockDiag.mark("sweep/relock-deferred", "the present did not start — the latch stays up (#507)");
+                    presentAppLock("sweep-relock");
                 }
                 return;
             }
@@ -842,19 +799,11 @@ public partial class App : Application
              * one wait of its watchdog, and still no `ixian:onload`. The two cases above do not see it: the app is not
              * unlocked, and a lock is in reach. The repair is that of the watchdog and the ONE thing that happens here: the
              * lock's own WebView loads again. Nothing pops, nothing clears the latch, nothing calls authSucceeded; when the
-             * count is used up the lock STAYS UP and the log says so. The test is the page's (isBlankLock): a lock in a
+             * count is used up the lock STAYS UP. The test is the page's (isBlankLock): a lock in a
              * normal load is never called blank. */
             if (lockUp && screenLock != null && screenLock.isBlankLock())
             {
-                SLockDiag.startCycle("sweep-blank-lock");
-                SLockDiag.mark("sweep/blank-lock",
-                    "a LockPage is on screen with NO UI — repairing under it (#507 W-4.6) · uiReady="
-                    + screenLock.hasWebUi() + " covered=" + covered);
-                if (!screenLock.repairBlankUi("sweep"))
-                {
-                    SLockDiag.mark("sweep/blank-lock-spent",
-                        "the reload budget is spent — the lock STAYS UP and the app stays LOCKED (#507)");
-                }
+                screenLock.repairBlankUi();
             }
         }
         catch (Exception e)
@@ -901,7 +850,6 @@ public partial class App : Application
          *   · Switch ON: the `if` runs ONLY when that value is true, and its one statement can keep it true or make it false.
          *     So this block can add a lock and can never take one down. The `&& withinGrace` makes that true by the shape
          *     of the statement, whatever the rule file holds.
-         *   · ONE reading of the second clock for each resume: `nowMono` goes to the rule and to the log line.
          *   · `stampMono` = the twin of the wall stamp from which `sinceBackground` was measured: the leaving twin, or the
          *     unlock twin when there was no leaving stamp. On Android a missing twin counts as "outside" (fail closed);
          *     where the platform has no second clock (nowMs() == null) the wall rule decides alone. */
@@ -912,23 +860,9 @@ public partial class App : Application
         {
             withinGrace = LockClockRules.withinGrace(sinceBackground.TotalSeconds, nowMono, stampMono, SpixiFlags.LockDelayOneMinute);
         }
-        /* The resume is logged in EACH case, not only inside the branch: else a log with no line can mean "OnResume did not run"
-         * as well as "no pause lock was held". */
-        SLockDiag.mark("resume/entered", "pauseLock=" + (pauseLock != null ? "held" : "null"));
         if (pauseLock != null)
         {
             LockPage held = pauseLock;
-            // Log only: the decision of this resume, with the inputs that drive it.
-            SLockDiag.mark("resume/pauseLock-held",
-                "ownIntentReturn=" + ownIntentReturn
-                + " sinceUnlock=" + ((long)sinceUnlock.TotalSeconds) + "s"
-                // both times are logged, so that the log shows which one decided; "stamped=False" names the fallback
-                + " sinceBackground=" + ((long)sinceBackground.TotalSeconds) + "s"
-                + " stamped=" + wentAway.HasValue
-                + " withinGrace=" + withinGrace
-                // ` mono=<n>s` = the whole seconds away on the second clock (-1 = a negative difference or a read that
-                // failed; -2 = no twin). "" with the switch off or with no second clock.
-                + LockClockRules.diagSuffix(secondClock, nowMono, stampMono));
             if (!(ownIntentReturn || withinGrace) || !dismissPauseLock(held))
             {
                 /* The lock STAYS UP: it is still needed, or its push is not committed (to dismiss it then would leave a lock on
@@ -943,7 +877,6 @@ public partial class App : Application
                  * leaving edge in place. */
                 backgroundedMono = wentAwayMono;   // the twin goes back as it was found, with its wall stamp (the next line)
                 backgroundedDate = wentAway;
-                SLockDiag.mark("resume/lock-stays-up", "releasing deferred auth · stamp restored (#500)");
                 /* For the Android statement `held.promptWindowOpens();` below, directly before the hand-off. The lock stays up,
                  * and the post of MainActivity will release its prompt. The lock page is told NOW, on the UI thread, that the
                  * window of the prompt opens (the push setAuthPending("1"): hold the form; the 3 s limit of the page counts
@@ -973,8 +906,6 @@ public partial class App : Application
          * lockOnIdle(). */
         if (locksOnBackground && isLockEnabled() && !withinGrace && !ownIntentReturn && MainPage != null && ((NavigationPage)MainPage).CurrentPage.GetType() != typeof(LockPage) && !isLockScreenActive)
         {
-            // The log cycle starts at the DECISION; presentAppLock starts none.
-            SLockDiag.startCycle("resume-lock");
             showAppLock("resume-lock");
             return;
         }
@@ -1248,7 +1179,6 @@ public partial class App : Application
     private static int htmlCopied = 0;
     private static int htmlUnchanged = 0;
     private static Exception? htmlFailed = null;   // the last file that could not be put there; the others are
-    private static readonly System.Diagnostics.Stopwatch htmlTime = new(), htmlRead = new();
 
     private static void recordStartupDiagnostic(string message)
     {
@@ -1290,7 +1220,7 @@ public partial class App : Application
 
         try
         {
-            htmlTime.Start(); copyContents(sourceDirectory, targetDirectory); htmlTime.Stop();
+            copyContents(sourceDirectory, targetDirectory);
             if (htmlFailed != null) throw htmlFailed;
         }
         catch (Exception ex)
@@ -1310,8 +1240,7 @@ public partial class App : Application
         {
             string destFile = Path.Combine(targetDirectory, Path.GetFileName(file));
             // read, not written, when it is ours already (PageFiles)
-            htmlRead.Start(); bool same = PageFiles.same(file, destFile); htmlRead.Stop();
-            if (same)
+            if (PageFiles.same(file, destFile))
             {
                 htmlUnchanged++;
                 continue;

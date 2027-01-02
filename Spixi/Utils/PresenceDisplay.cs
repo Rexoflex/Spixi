@@ -20,7 +20,7 @@ namespace SPIXI
      *     same clock), or, for an accepted 1:1 contact, the sighting that this device keeps across restarts
      *     (SSightingStore, 5-minute grain).
      *   · OnlineWindowSec = 150 = one keepalive (CoreConfig.clientKeepAliveInterval 100 s) + 50 s for a late or
-     *     lost packet. The [PRESENCE] probe logs the gaps between keepalives.
+     *     lost packet.
      * lastSeenEpoch = the newest sighting in LOCAL Unix seconds, 0 when none is known (Core does not persist
      * lastSeenTime: after a restart, before the first keepalive, only an accepted 1:1 contact has a kept sighting; for
      * any other contact the UI shows nothing), and 0 when the presence is hidden. The accuracy is the keepalive cadence,
@@ -32,7 +32,6 @@ namespace SPIXI
         private static readonly object heardLock = new object();
         private static readonly Dictionary<string, long> heard = new Dictionary<string, long>();   // address → network seconds
         private static readonly Dictionary<string, bool> shownLatch = new Dictionary<string, bool>();
-        private static readonly Dictionary<string, int> probeIds = new Dictionary<string, int>();   // address → c1, c2, … (this run only)
 
         /** A message from this contact reached us, created at `sentAt` (StreamMessage.timestamp, the SENDER's network
          *  seconds): a sighting at that time — never later than now. A message stored by the offline server carries its
@@ -187,49 +186,9 @@ namespace SPIXI
         {
             shown = shownOnline(friend);
             string key = friend.walletAddress.ToString();
-            bool flipped;
             lock (heardLock)
             {
-                flipped = latchFlip(shownLatch, key, shown);
-            }
-            if (flipped)
-            {
-                /* [PRESENCE] probe, TEMPORARY: the DISPLAYED dot flipped. The opaque number ties it to the
-                 * keepalive lines; age = seconds since the newest sighting; core = Core's own online flag. Integers only. */
-                long seen = lastSightingNetwork(friend);
-                long age = seen > 0 ? Clock.getNetworkTimestamp() - seen : -1;
-                Logging.info("[PRESENCE] c{0} dot={1} age={2}s core={3}", probeId(key), shown ? "on" : "off", age, friend.online ? 1 : 0);
-            }
-            return flipped;
-        }
-
-        /** [PRESENCE] probe, TEMPORARY (this method and its one call in NetworkProtocol): the logged gaps are there to
-         *  tune OnlineWindowSec. A keepalive moved lastSeenTime from `prev` to `next` (network s). Integers only. */
-        public static void probeKeepAlive(Friend friend, long prev, long next)
-        {
-            long now = Clock.getNetworkTimestamp();
-            long gap = prev > 0 ? next - prev : -1;
-            /* an opaque number per contact, never the address: the log can be shared */
-            Logging.info("[PRESENCE] c{0} keepalive gap={1}s delay={2}s", probeId(friend.walletAddress.ToString()), gap, now - next);
-        }
-
-        /** The same opaque number for the [NICK] lines, so a nick line and a presence line can be tied together. */
-        public static int probeIdOf(Friend friend)
-        {
-            return friend == null ? 0 : probeId(friend.walletAddress.ToString());
-        }
-
-        /** An opaque number per contact for this run (first seen = 1). Not stored, not derived from the address. */
-        private static int probeId(string key)
-        {
-            lock (heardLock)
-            {
-                if (!probeIds.TryGetValue(key, out int id))
-                {
-                    id = probeIds.Count + 1;
-                    probeIds[key] = id;
-                }
-                return id;
+                return latchFlip(shownLatch, key, shown);
             }
         }
     }

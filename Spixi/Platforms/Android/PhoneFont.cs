@@ -3,13 +3,10 @@
 using Android.Graphics;
 using Android.Graphics.Fonts;
 using Android.Graphics.Text;
-using IXICore.Meta;
 using SPIXI;
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Runtime.Versioning;
-using System.Threading;
 using System.Threading.Tasks;
 
 namespace Spixi;
@@ -29,31 +26,11 @@ internal static class PhoneFont
     internal static string page(string html, string? classId)
     {
         if (!PhoneFontFlags.On || SafetyRules.isMiniAppMarker(classId)) return html;
-        string css = block.Value;
-#if SPIXI_DEV_COEXIST
-        if (css.Length > 0 && Interlocked.Exchange(ref asked, 1) == 0) css += Probe;
-#endif
-        return PhoneFontRules.page(html, css);
+        return PhoneFontRules.page(html, block.Value);
     }
-
-#if SPIXI_DEV_COEXIST
-    /** A test build only: the first page says in the log if it draws with the phone's font. used = a text in the font has another width than in the
-     *  fallback alone (a file that was refused or late has the same); body = the page's own text asks for the font first. */
-    private const string Probe = """
-        <script>addEventListener("load",function(){setTimeout(function(){try{
-        var f='"Spixi Phone Font"',s=document.createElement("span"),w=function(n){s.style.fontFamily=n;return s.getBoundingClientRect().width};
-        s.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font-size:99px";s.textContent="Hamburgefonstiv 0123";document.body.appendChild(s);
-        var used=w(f+",monospace")!==w("monospace");s.remove();
-        console.info("[FONT] page used="+(used?1:0)+" body="+(getComputedStyle(document.body).fontFamily.indexOf(f)===0?1:0));
-        }catch(e){}},300)})</script>
-        """;
-    private static int asked;
-#endif
 
     private static string find()
     {
-        var watch = Stopwatch.StartNew();
-        string css = "", end = "old";   // the line in the log of a test build: Android 11 or older · no name · an exception · no change, and why · own font, and its files
         try
         {
             if (OperatingSystem.IsAndroidVersionAtLeast(31))
@@ -62,21 +39,11 @@ internal static class PhoneFont
                 var res = Android.App.Application.Context.Resources!;
                 int id = res.GetIdentifier("config_bodyFontFamily", "string", "android");
                 string? family = id == 0 ? null : res.GetString(id);
-                end = "unnamed";
-                if (PhoneFontRules.named(family))
-                {
-                    end = "error";
-                    var drawn = ask(family!.Trim());
-                    css = PhoneFontRules.block(drawn);
-                    end = css.Length == 0 ? "same " + PhoneFontRules.why(drawn) : "own files=" + string.Join(",", drawn.Select(PhoneFontRules.name).Distinct());
-                }
+                if (PhoneFontRules.named(family)) return PhoneFontRules.block(ask(family!.Trim()));
             }
         }
-        catch (Exception) { css = ""; }
-#if SPIXI_DEV_COEXIST
-        try { Logging.info("[FONT] " + end + " ms=" + watch.ElapsedMilliseconds); } catch (Exception) { }
-#endif
-        return css;
+        catch (Exception) { }
+        return "";
     }
 
     [SupportedOSPlatform("android31.0")]

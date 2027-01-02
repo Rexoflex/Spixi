@@ -25,7 +25,4 @@ internal static class TrimRules
         if (!flagOn || level < Background) return 0;
         return level >= Moderate || !spareKept ? DropSpare | DropParked : DropParked;
     }
-
-    /** The dev line: fixed words, the level number and what was really dropped. */
-    internal static string line(int level, int dropped) => "[TRIM] level=" + level + " spare=" + (dropped & DropSpare) + " parked=" + ((dropped & DropParked) >> 1);
 }

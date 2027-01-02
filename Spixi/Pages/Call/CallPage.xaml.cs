@@ -69,12 +69,6 @@ namespace SPIXI
         private const int swapRevealTimeoutMs = 600;
         private const uint swapFadeMs = 120;
         private static long swapToken = 0;            // the swap the next callPainted must match; bumped when consumed
-        private static readonly System.Diagnostics.Stopwatch swapClock = System.Diagnostics.Stopwatch.StartNew();
-        private static long swapStartedMs = 0;        // for the [CALLSWAP] log line: hidden → revealed, and by what (painted or timeout)
-        /* A probe: between the paint request and the reveal, [CALLSWAP] also logs WHEN the native layout ran, when
-         * the stage got its new height and when the call WebView did, so that the log shows where the time goes:
-         * the MAUI layout, the resize of the WebView or the paint of the page. Integers only: no address, no name. */
-        private static bool swapProbeArmed = false;
         private static readonly object speakerChainLock = new object();
         private static Task speakerChain = Task.CompletedTask;   // the speaker route switches, one after the other, off the UI thread
         public static readonly Color callGround = Color.FromArgb("#14161c");   // = surfaceColorStringFor("call.html")
@@ -229,7 +223,7 @@ namespace SPIXI
                 {
                     if (parts[2].Length <= 18 && long.TryParse(parts[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long token))
                     {
-                        showStage(token, true);
+                        showStage(token);
                     }
                     return;
                 }
@@ -773,7 +767,6 @@ namespace SPIXI
                     stage.Handler?.UpdateValue(nameof(IView.Opacity));   // at connect MAUI puts the first Opacity = 0 on the native view inside the wrapper only: put it on the permanent wrapper too
 #endif
                     grid.SizeChanged += onHostGridSizeChanged;
-                    stage.SizeChanged += onStageSizeChanged;            // for the [CALLSWAP] probe
 #if WINDOWS
                     /* On Windows the dim around the ring card is the NATIVE scrim (the WebView2 has the size of the card),
                      * so the page does not see a tap there. A tap on the scrim OUTSIDE the card sends the same `callBack`
@@ -783,7 +776,6 @@ namespace SPIXI
                     scrimTap.Tapped += onWinScrimTapped;
                     stage.GestureRecognizers.Add(scrimTap);
 #endif
-                    page.webView.SizeChanged += onCallWebViewSizeChanged;   // for the [CALLSWAP] probe
                 }
                 catch (Exception ex)
                 {
@@ -940,11 +932,6 @@ namespace SPIXI
          *  the timeout. Posted, so it runs AFTER the state pushes and the layout queued in this turn. */
         private static void requestPaint(CallPage page, long token, string mode)
         {
-            lock (callLock)
-            {
-                swapStartedMs = swapClock.ElapsedMilliseconds;   // for the [CALLSWAP] log line
-                swapProbeArmed = true;                            // arms the [CALLSWAP] probe
-            }
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 if (page.shellReady)
@@ -1003,13 +990,12 @@ namespace SPIXI
         }
 
         /** The painted signal (or the timeout) for `token`: fade the stage in. A stale token is a no-op. */
-        private static void showStage(long token, bool painted = false)
+        private static void showStage(long token)
         {
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 Border? stage;
                 string mode;
-                long waited;
                 lock (callLock)
                 {
                     if (token != swapToken || !presented || callStage == null)
@@ -1019,11 +1005,8 @@ namespace SPIXI
                     swapToken++;   // consumed: the late timeout (or a second signal) for this swap does nothing
                     stage = callStage;
                     mode = surfaceMode;
-                    waited = swapClock.ElapsedMilliseconds - swapStartedMs;
-                    swapProbeArmed = false;
                 }
                 bool snap = revealSnaps(mode);
-                Logging.info("[CALLSWAP] reveal mode={0} via={1} t={2}ms fade={3}", mode, painted ? "painted" : "timeout", waited, snap ? 0 : (int)swapFadeMs);
                 setStageInput(stage, true);
                 Microsoft.Maui.Controls.ViewExtensions.CancelAnimations(stage);
                 if (snap)
@@ -1049,21 +1032,6 @@ namespace SPIXI
 #endif
         }
 
-        /** One [CALLSWAP] stamp while a swap waits for its paint. Integers only. */
-        private static void probeSwap(string what, double value)
-        {
-            long t;
-            lock (callLock)
-            {
-                if (!swapProbeArmed)
-                {
-                    return;
-                }
-                t = swapClock.ElapsedMilliseconds - swapStartedMs;
-            }
-            Logging.info("[CALLSWAP] {0}={1} t={2}ms", what, (int)Math.Round(value), t);
-        }
-
 #if WINDOWS
         private static void onWinScrimTapped(object? sender, TappedEventArgs e)
         {
@@ -1087,22 +1055,6 @@ namespace SPIXI
         }
 
 #endif
-        private static void onStageSizeChanged(object? sender, EventArgs e)
-        {
-            if (sender is VisualElement v)
-            {
-                probeSwap("stageH", v.Height);
-            }
-        }
-
-        private static void onCallWebViewSizeChanged(object? sender, EventArgs e)
-        {
-            if (sender is VisualElement v)
-            {
-                probeSwap("webviewH", v.Height);
-            }
-        }
-
         private static void revealSurface(CallPage? owner = null)
         {
             MainThread.BeginInvokeOnMainThread(() =>
@@ -1188,7 +1140,6 @@ namespace SPIXI
                 {
                     return;
                 }
-                probeSwap("layout", mode == "bar" ? cardHeightDip : -1);   // [CALLSWAP] probe: the native layout ran
                 // The card height is a constant, and each read of the grid size has a fallback or a guard (> 0):
                 // VisualElement.Height is -1 before the first arrange, and a margin computed from it would
                 // leave the OPAQUE stage, which takes input, over the WHOLE window in "bar" mode.

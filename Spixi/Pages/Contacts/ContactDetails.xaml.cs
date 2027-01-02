@@ -24,48 +24,6 @@ namespace SPIXI
         private Friend friend = null;
         private bool customChatBtn = false;
 
-        /* A TEMPORARY probe. The [P1] lines of the log are measurements; this one asks if the CLOSE of the desktop
-         * chat-info pane flickers because of many media tiles (9 or more) or because of their previews: the count of
-         * media tiles in the LAST shared-items push of this page, and how many of them carry a preview. HomePage adds
-         * them to its `[P1] infopane` lines (integers only; -1 = no push yet). It goes when the [P1] lines go: these
-         * fields, p1NoteShared and its two calls. Written on the scan thread, read on the UI thread (ints: atomic). */
-        internal volatile int p1MediaTiles = -1;
-        internal volatile int p1MediaPreviews = -1;
-        /* What the shell DRAWS in place: at most 9 media tiles (shared-items.js SHARED_INLINE_MAX), the first 9 media rows in
-         * push order of the first 200 rows that it reads, and how many of THOSE carry a preview. */
-        private const int P1InlineMax = 9;        // = SHARED_INLINE_MAX
-        private const int P1ShellRowsRead = 200;  // = parseSharedItems rows.slice(0, 200)
-        internal volatile int p1MediaShown = -1;
-        internal volatile int p1MediaShownPreviews = -1;
-        internal System.Collections.Generic.List<SharedItem> p1NoteShared(System.Collections.Generic.List<SharedItem> items)
-        {
-            try
-            {
-                int tiles = 0, previews = 0, shown = 0, shownPreviews = 0, row = 0;
-                foreach (SharedItem it in items)
-                {
-                    if (it.kind == "media")
-                    {
-                        tiles++;
-                        if (it.thumb != null) previews++;
-                        if (row < P1ShellRowsRead && shown < P1InlineMax)
-                        {
-                            shown++;
-                            if (it.thumb != null) shownPreviews++;
-                        }
-                    }
-                    row++;
-                }
-                p1MediaTiles = tiles;
-                p1MediaPreviews = previews;
-                p1MediaShown = shown;
-                p1MediaShownPreviews = shownPreviews;
-            }
-            catch (Exception)
-            {
-            }
-            return items;
-        }
         // The desktop pane that hosts this page: "2" = the column beside the open conversation, "1" = the detail slot,
         // null = the phone or full-width page. Pushed to the shell BEFORE any content.
         private string paneCol = null;
@@ -218,9 +176,7 @@ namespace SPIXI
                  * The member COUNT goes with setGroupInfo above; the shell paints from its own state, so the order of the
                  * roster against setAddress and updateScreen does not matter.
                  * Only for a push of this page with revealDelayMs: 0 (HomePage, SingleChatPage). ContactNewPage keeps the
-                 * default reveal delay: there the reveal waits first, and the pushes of onLoad can run ahead of it.
-                 * The measurements are in docs/cdperf-2026-08-29-android.md. Before a change here measure the time to the
-                 * ROSTER too, not only the time to the presented page. */
+                 * default reveal delay: there the reveal waits first, and the pushes of onLoad can run ahead of it. */
                 signalPreloadReady();
                 Dispatcher.Dispatch(() =>
                 {
@@ -677,7 +633,7 @@ namespace SPIXI
                             deleted = true;
                         }
                         if (deleted) { ChatMediaStore.deleteSource(item.path); }   // the FILE left this device (the message stays): what was kept from that path goes too (never throws)
-                        List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // p1NoteShared: the temporary probe at the head of the class; the cache is written below, behind the gate
+                        List<SharedItem> items = SharedItems.scan(scanned, remember: false);   // the cache is written below, behind the gate
                         string json = SharedItems.toJson(items);
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
@@ -1087,7 +1043,7 @@ namespace SPIXI
                 {
                     try
                     {
-                        List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // p1NoteShared: the temporary probe at the head of the class; the cache is written below, behind the gate
+                        List<SharedItem> items = SharedItems.scan(scanned, remember: false);   // the cache is written below, behind the gate
                         string json = SharedItems.toJson(items);
                         MainThread.BeginInvokeOnMainThread(() =>
                         {

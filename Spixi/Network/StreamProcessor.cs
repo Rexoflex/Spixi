@@ -40,10 +40,6 @@ namespace SPIXI
                 string album = transfer.groupId.Length > 0 ? PhotoRules.groupArg(transfer.groupId, transfer.groupIndex, transfer.groupCount, transfer.captionId) : "";
                 FriendMessage fm = SPhotoGroups.staged(sender.ToString(), Crypto.hashToString(message_id), album,
                     () => Node.addMessageWithType(message_id, FriendMessageType.fileHeader, sender, data.channel, message_data, false, group_sender_address), out bool drawnWithAlbum);
-                if (P1Perf.enabled)   // developer builds only
-                {
-                    P1Perf.line("filehdr rx stored=" + (fm != null ? "1" : "0") + " ch=" + data.channel);   // a flag and the channel number only
-                }
                 if (fm != null)
                 {
                     // TODO this can probably be removed now
@@ -320,8 +316,6 @@ namespace SPIXI
         // S2 data from clients and, with no endpoint, from the push server (StreamProcessor.PushServer.cs)
         private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)
         {
-            // The probe of the push server's messages (developer builds only); such a message has no endpoint.
-            int p1Cls = endpoint == null ? PushFetchProbe.note(bytes) : PushFetchProbe.ClsOff;
             if (isIgnoredRequest(bytes))
             {
                 return null;
@@ -330,10 +324,6 @@ namespace SPIXI
             if (rdr == null)
             {
                 return rdr;
-            }
-            if (p1Cls != PushFetchProbe.ClsOff && rdr.spixiMessage != null)
-            {
-                PushFetchProbe.noteCode(p1Cls, (int)rdr.spixiMessage.type);   // the type of a message that came again
             }
 
             StreamMessage message = rdr.streamMessage;
@@ -802,12 +792,6 @@ namespace SPIXI
                         break;
 
                     case SpixiMessageCode.nick:
-                        // [NICK]: a temporary line for the device tests, a nickname message of a contact or of a bot room came in. Core has
-                        // stored the name already. A number for the chat and the length; never the name, never the address.
-                        if (friend.type == FriendType.Normal)
-                        {
-                            Logging.info("[NICK] received c{0} len={1}", PresenceDisplay.probeIdOf(friend), spixi_message.data?.Length ?? -1);
-                        }
                         if (friend.bot && group_sender_address != null)
                         {
                             // update UI with the new nick
@@ -830,7 +814,6 @@ namespace SPIXI
                                     friend != null && friend.approved && friend.state == FriendState.Approved, Environment.TickCount64))
                             {
                                 CoreStreamProcessor.sendAppProtocols(friend!, SpixiProtocols.ids());
-                                P1Perf.line("cap answer sent");   // fixed words
                             }
                         }
                         break;
@@ -976,10 +959,6 @@ namespace SPIXI
 
             friend.supportedProtocols = data.protocolIds;
             friend.save();
-            if (P1Perf.enabled)   // developer builds only
-            {
-                P1Perf.line("cap answer rx n=" + (data.protocolIds?.Count ?? 0) + " voice=" + (SpixiProtocols.supports(data.protocolIds, SpixiProtocols.VoiceId) ? "1" : "0"));   // a count and a flag
-            }
         }
 
         private static void handleAppData(Address sender_address, byte[] app_data_raw, Address? group_sender_address)

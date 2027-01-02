@@ -26,7 +26,6 @@ namespace SPIXI
         public const string VerbPrefix = "ixian:moment:";
         public const string CardVerb = "ixian:moment:card";
         public const string KeySeen = "moments.seen";
-        public const string KeyLangs = "moments.langs";
         public const string KeyApps = "moments.apps";
         public const int MaxApps = 200;
         public const int MaxLangs = 40;
@@ -262,10 +261,6 @@ namespace SPIXI
             if (i < 0 || k < 0 || k >= WhyWords.Length) return "";
             return "[MO] ask id=" + Ids[i] + " d=" + decisionWord(d) + " why=" + WhyWords[k];
         }
-
-        /** The one line of the Developer › Reset moment sheets action (DevPage, `ixian:devmoments:reset`). */
-        public const string DevResetVerb = "ixian:devmoments:reset";
-        public const string DevResetLine = "[MO] dev reset: moment sheets cleared";
 
         /* —— the csv lists (validated on the way in AND out: a hand-edited file cannot inject a value) —— */
         public static List<string> parseList(string? csv, Func<string, bool> valid)

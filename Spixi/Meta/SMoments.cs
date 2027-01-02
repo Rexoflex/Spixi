@@ -17,8 +17,7 @@ namespace SPIXI.Meta
     /// Store: two keys in the backup-excluded local-only file (<see cref="SLocalOnlyStore"/>, the file of the hint
     /// counters), wiped with the account by <c>SLocalOnlyStore.clearAll()</c>. Values are fixed ids and mini-app ids,
     /// validated on the way in and out. The language moment is once per language per SESSION: the set is in memory
-    /// (sessionLangs); the key `moments.langs` of an older version is not written or read any more, and the dev
-    /// reset still removes it. The session bits are in memory; a "session" ends with the process OR SessionMs after its
+    /// (sessionLangs); the key `moments.langs` of an older version is not written or read any more. The session bits are in memory; a "session" ends with the process OR SessionMs after its
     /// first moment / card (a desktop app left running is not one endless session).
     ///
     /// Security: the verbs are accepted only from the pages that host a moment (Home, a chat, Settings, Contact
@@ -305,39 +304,6 @@ namespace SPIXI.Meta
             if (!owner) return false;   // Another page's verb never uses up the owner's grant
             privacyOpen = null;
             return nowMs() <= privacyOpenUntil;
-        }
-
-        /** Developer › Reset moment sheets (`ixian:devmoments:reset`, DevPage, dev mode only) —
-         *  the three seen keys go and the in-memory bits return to a fresh process (session, card, pending language, the
-         *  one-shot privacy open). Nothing is pushed: the tester restarts the app (the open shells keep their own copy). Writes
-         *  at once (SLocalOnlyStore.remove), so a restart right after cannot lose it. One fixed log line. */
-        public static void resetForDev()
-        {
-            // SLocalOnlyStore.remove never throws — it returns false on a failed write, so the result decides
-            // the line (a failed reset must not log "cleared"). Fixed words only.
-            bool stored = true;
-            try
-            {
-                stored &= SLocalOnlyStore.remove(S17MomentRules.KeySeen);
-                stored &= SLocalOnlyStore.remove(S17MomentRules.KeyLangs);
-                stored &= SLocalOnlyStore.remove(S17MomentRules.KeyApps);
-            }
-            catch (Exception e)
-            {
-                stored = false;
-                Logging.warn("SMoments: store failed (" + e.GetType().Name + ")");
-            }
-            sessionMoment = false;
-            sessionCard = false;
-            sessionSince = 0;
-            pendingLang = "";
-            sessionLangs.clear();   // the languages of this session (memory)
-            unmarkedApps.clear();
-            privacyOpen = null;
-            privacyOpenUntil = 0;
-            askLines = 0;
-            if (stored) Logging.info(S17MomentRules.DevResetLine);
-            else Logging.warn("[MO] dev reset: store write failed");
         }
 
         /** App details' URL install put on another app than the fetched appinfo its moment showed

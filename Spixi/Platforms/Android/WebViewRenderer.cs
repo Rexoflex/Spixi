@@ -86,37 +86,6 @@ public class SpixiWebChromeClient : WebChromeClient
             try { request.Deny(); } catch (Exception) { }
         }
     }
-
-#if SPIXI_DEV_COEXIST
-    /* The console of OUR pages goes to the app log under a fixed [WEBVIEW] tag, with the level and the source line.
-     * Only in a build with SPIXI_DEV_COEXIST: the Debug configuration, and a Release build that sets
-     * -p:SpixiDevCoexist=true (Spixi.csproj). A store build has no such override.
-     * This renderer serves EVERY WebView. The console of a mini app is NOT forwarded: third-party code must not write
-     * lines into the app's log. The host test fails closed (a WebView that cannot be identified is not forwarded),
-     * and the message goes through Utils.logSafe (no line break, no address) and a cap of 400 characters. */
-    public override bool OnConsoleMessage(ConsoleMessage? consoleMessage)
-    {
-        try
-        {
-            var element = _renderer?.Element;
-            bool ourHost = element != null && element.ClassId != "miniapp";
-            if (consoleMessage != null && ourHost)
-            {
-                // logSafe with no clamp (line breaks out, long tokens redacted), then the cap of 400 with its "…"
-                // mark, so that the line still says that it was cut.
-                string msg = SPIXI.Utils.logSafe(consoleMessage.Message() ?? "", 0);
-                if (msg.Length > 400) msg = msg.Substring(0, 400) + "…";
-                // A media URL carries its grant token: the source of such a line is logged as one fixed word.
-                string source = consoleMessage.SourceId() ?? "";
-                if (source.StartsWith(MediaGrants.Host, StringComparison.OrdinalIgnoreCase)) source = "media";
-                IXICore.Meta.Logging.info("[WEBVIEW] " + consoleMessage.InvokeMessageLevel() + " " + msg
-                    + " (" + source + ":" + consoleMessage.LineNumber() + ")");
-            }
-        }
-        catch (Exception) { }
-        return base.OnConsoleMessage(consoleMessage);
-    }
-#endif
 }
 
 public class SpixiWebViewClient : WebViewClient
@@ -210,19 +179,8 @@ public class SpixiWebViewClient : WebViewClient
         return false;
     }
 
-#if SPIXI_DEV_COEXIST
-    // ★ coldstart1 (#1680): the Page mark = the first page start of the process (dev builds only); the base call first,
-    // the mark holds no argument.
-    public override void OnPageStarted(global::Android.Webkit.WebView? view, string? url, global::Android.Graphics.Bitmap? favicon)
-    {
-        base.OnPageStarted(view, url, favicon);
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.Page);   // ★ coldstart1 (#1680)
-    }
-#endif
-
     public override void OnPageFinished(global::Android.Webkit.WebView view, string url)
     {
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.PageEnd);   // ★ coldstart1 (#1680)
         if (_renderer.Element == null)// || url == AssetBaseUrl)
         {
             base.OnPageFinished(view, url);
@@ -352,9 +310,7 @@ public class SpixiWebviewRenderer2 : ViewRenderer<Microsoft.Maui.Controls.WebVie
     {
         html = PhoneFont.page(html, Element?.ClassId);
         _eventState = WebNavigationEvent.NewPage;
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.NavIn);   // ★ coldstart1 (#1680)
         Control.LoadDataWithBaseURL(baseUrl ?? AssetBaseUrl, html, "text/html", "UTF-8", null);
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.NavOut);   // ★ coldstart1 (#1680)
     }
 
     public void LoadUrl(string url)
@@ -456,11 +412,8 @@ public class SpixiWebviewRenderer2 : ViewRenderer<Microsoft.Maui.Controls.WebVie
     [PortHandler]
     protected override SpixiWebview CreateNativeControl()
     {
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.WvIn);   // ★ coldstart1 (#1680)
         var webView = new SpixiWebview(Context);
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.WvNew);   // ★ coldstart1 (#1680)
         webView.Settings.SetSupportMultipleWindows(true);
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.WvOut);   // ★ coldstart1 (#1680)
         return webView;
     }
 

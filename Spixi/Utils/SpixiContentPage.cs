@@ -67,8 +67,7 @@ namespace SPIXI
      *     belongs to preloadLock: take the lock to read or write it. The statics of the privacy shield and of the
      *     idle gate have no lock: they are for the main thread only. Touch a view on the main thread only.
      *   - In the present, hold and close paths the ORDER of the statements is the behaviour. A comment there says
-     *     why one line stands before another: keep that order.
-     * The temporary diagnostics have the log words [P1], [CDPERF], [MEMDIAG] and [WV2]; scripts read these lines. */
+     *     why one line stands before another: keep that order. */
     public partial class SpixiContentPage : ContentPage, IDisposable
     {
         public bool CancelsTouchesInView = true;
@@ -182,30 +181,11 @@ namespace SPIXI
             }
         }
 
-        /* Windows only, a temporary diagnostic: one clock per page object. wv2Stamp logs "[WV2] <file> <what> t=<ms>"
-         * (fixed words and integers) at the load, at the committed navigation and when the stage is shown. */
-#if WINDOWS
-        private readonly System.Diagnostics.Stopwatch wv2Clock = System.Diagnostics.Stopwatch.StartNew();
-        private void wv2Stamp(string what)
-        {
-            IXICore.Meta.Logging.info("[WV2] " + (loadedHtmlFileName ?? "?") + " " + what + " t=" + wv2Clock.ElapsedMilliseconds);
-        }
-#endif
-
         public void loadPage(WebView web_view, string html_file_name)
         {
             pageLoaded = false;
             _webView = web_view;
             loadedHtmlFileName = html_file_name;
-            if (!memCounted)   // [MEMDIAG]: one count per instance; a second loadPage does not count again
-            {
-                memCounted = true;
-                System.Threading.Interlocked.Increment(ref memHeld);
-                System.Threading.Interlocked.Increment(ref memLoaded);
-            }
-#if WINDOWS
-            wv2Stamp("load");
-#endif
 
             // Paint the shell's surface, in the theme of now, behind and on the WebView: a native frame before the first paint
             // then matches the shell.
@@ -298,17 +278,6 @@ namespace SPIXI
 
             // A diagnostic for the lock page only (this method runs at every page load and every theme sweep): the colours as
             // the views report them now. They are read back, not echoed: what was set is not always what is on the screen.
-            if ((loadedHtmlFileName ?? "") == "lock.html")
-            {
-#if ANDROID
-                SPIXI.Meta.SLockDiag.mark("lock/bar-surfaces", Spixi.SPlatformUtils.describeBarSurfaces());
-#endif
-                SPIXI.Meta.SLockDiag.mark("lock/surface-applied",
-                    "asked=" + pageSurfaceColorString
-                    + " page=" + (BackgroundColor != null ? BackgroundColor.ToHex() : "null")
-                    + " webViewBg=" + (_webView != null && _webView.BackgroundColor != null ? _webView.BackgroundColor.ToHex() : "null")
-                    + " windowBg=#144576(styles.xml:37→splash_screen)");
-            }
         }
 
         /** Main thread, after page.applyPageSurfaceColor (UIHelpers.pushThemeToAllPages). A page whose MAUI WebView stays
@@ -390,104 +359,13 @@ namespace SPIXI
             bool winMiniApp = SpixiFlags.WinAppMarker
                 && (SafetyRules.isMiniAppMarker((sender as WebView)?.ClassId) || SafetyRules.isMiniAppMarker(_webView.ClassId));
             coreWebView2.Settings.AreDevToolsEnabled = !winMiniApp;
-#if SPIXI_DEV_COEXIST
-            p1HookConsole(coreWebView2, (sender as WebView)?.ClassId == "miniapp" || _webView.ClassId == "miniapp");   // [P1] diagnostic, temporary
-#endif
 
 #endif
         }
-
-#if WINDOWS && SPIXI_DEV_COEXIST
-        /* Dev builds only, a temporary diagnostic (the [P1] set). WebView2 has no path from the console to the log, so the
-         * shells' "[P1] " lines reach ixian.log through the DevTools protocol (Runtime.consoleAPICalled). Our WebViews only
-         * (never ClassId "miniapp"), one hook per CoreWebView2; only a string first argument that passes
-         * P1Perf.isValidLine is logged, nothing else of the console. */
-        private CoreWebView2? p1ConsoleCore = null;
-        private CoreWebView2DevToolsProtocolEventReceiver? p1ConsoleReceiver = null;   // held so the subscription lives with the page
-        private static int p1ConsoleWarned = 0;
-
-        private async void p1HookConsole(CoreWebView2 core, bool miniApp)
-        {
-            if (miniApp || ReferenceEquals(p1ConsoleCore, core))
-            {
-                return;
-            }
-            p1ConsoleCore = core;
-            try
-            {
-                p1ConsoleReceiver = core.GetDevToolsProtocolEventReceiver("Runtime.consoleAPICalled");
-                p1ConsoleReceiver.DevToolsProtocolEventReceived += p1OnConsoleApiCalled;
-                await core.CallDevToolsProtocolMethodAsync("Runtime.enable", "{}");
-                try
-                {
-                    // No stack trace with a console event: its frames can make the event JSON longer than the limit of
-                    // p1OnConsoleApiCalled, which then drops the line.
-                    await core.CallDevToolsProtocolMethodAsync("Runtime.setMaxCallStackSizeToCapture", "{\"size\":0}");
-                }
-                catch (Exception ex)
-                {
-                    p1ConsoleWarn(ex);
-                }
-            }
-            catch (Exception ex)
-            {
-                p1ConsoleWarn(ex);
-            }
-        }
-
-        private static void p1OnConsoleApiCalled(object? sender, CoreWebView2DevToolsProtocolEventReceivedEventArgs e)
-        {
-            try
-            {
-                string json = e.ParameterObjectAsJson;
-                if (json == null || json.Length > 16384 || json.IndexOf("[P1] shell ", StringComparison.Ordinal) < 0)
-                {
-                    return;   // cheap pre-filter: only a shell [P1] line is ever parsed (16 KiB: the event JSON, not the line — the line itself is ≤ ~700 chars by the grammar)
-                }
-                using (System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(json))
-                {
-                    System.Text.Json.JsonElement root = doc.RootElement;
-                    if (root.ValueKind == System.Text.Json.JsonValueKind.Object
-                        && root.TryGetProperty("args", out System.Text.Json.JsonElement args)
-                        && args.ValueKind == System.Text.Json.JsonValueKind.Array
-                        && args.GetArrayLength() > 0)
-                    {
-                        System.Text.Json.JsonElement first = args[0];
-                        if (first.ValueKind == System.Text.Json.JsonValueKind.Object
-                            && first.TryGetProperty("value", out System.Text.Json.JsonElement value)
-                            && value.ValueKind == System.Text.Json.JsonValueKind.String)
-                        {
-                            string? s = value.GetString();
-                            // Shell lines only, through logSafe (the Android console path's rule, no clamp), grammar on its output.
-                            s = P1Perf.acceptShellConsole(s, x => Utils.logSafe(x, 0));
-                            if (s != null && P1Perf.isValidLine(s))
-                            {
-                                Logging.info(s);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                p1ConsoleWarn(ex);
-            }
-        }
-
-        // One warn per process, a fixed sentence + the exception's type name (never its message).
-        private static void p1ConsoleWarn(Exception ex)
-        {
-            if (Interlocked.Exchange(ref p1ConsoleWarned, 1) == 0)
-            {
-                Logging.warn("P1Perf: console hook failed (" + ex.GetType().Name + ")");
-            }
-        }
-#endif
 
         protected async void webViewNavigated(object? sender, WebNavigatedEventArgs e)
         {
 #if WINDOWS
-            wv2Stamp("navigated");
 #endif
             if (pageLoaded = await checkIfPageLoaded())
             {
@@ -525,10 +403,6 @@ namespace SPIXI
 
         public void sendMessage(string msg)
         {
-            if (P1Perf.enabled)
-            {
-                try { p1SpareAfterPush(msg, !(pageLoaded && _webView != null)); } catch (Exception) { }   // [P1] probe, temporary
-            }
             if (pageLoaded && _webView != null)
             {
                 evaluateJavascript(msg);
@@ -622,8 +496,6 @@ namespace SPIXI
              * for it too. The diagnostic line names this path ("pageChrome:<type>"); repaintSystemBars is the other path. */
             if (ownsSystemBarStrip)
             {
-                SPIXI.Meta.SLockDiag.barsRepainted("pageChrome:" + GetType().Name,
-                    liveSurfaceColorString(), systemBarSurfaceColorString());
                 SPlatformUtils.setEdgeToEdge(liveSurfaceColorString(), systemBarSurfaceColorString());
             }
 
@@ -742,11 +614,10 @@ namespace SPIXI
             // True while a held swap keeps this (old) chat visible with no input: its OWN hold release must not give it input
             // again under the new chat. Main thread.
             public bool swappedOut = false;
-            /* The Developer mode "Overlay container: None": this stage was made input-LIVE with no container, and its
+            /* The stored mode "no container" (S11ChatRules.ContainerNone): this stage was made input-LIVE with no container, and its
              * InputTransparent never changes (a change adds or removes the WrapperView, which gives the WebView a new parent).
              * Android, dev mode, overlays that are not held and not parked. Main thread. */
             public bool inputFixed = false;
-            public string containerWord = "";   // clip | shadow | none (Android overlay stages), "" elsewhere; for the [P1] present line
             /* On a HELD chat → chat swap, the chat info that goes with it: it stays visible (no input, swappedOut) above the old
              * chat and closes with it when the new chat's grounds come back (settleRider). settleRider takes the reference
              * (sets it null); riderHook keeps it for the close hook of closeOverlay. */
@@ -770,10 +641,6 @@ namespace SPIXI
             // that is opened FROM this overlay takes the same geometry and covers its opener exactly (getOverlayStageMargin).
             // Read under preloadLock, never from the stage's Margin property (a UI read from a background thread).
             public Thickness stageMargin = default;
-            public long p1Start = P1Perf.now();   // [P1] diagnostic, temporary: the clock of the open (reset at a spare attach)
-            public void p1Mark() { p1Start = P1Perf.now(); }   // [P1] diagnostic, temporary
-            public bool p1FromSpare = false;   // [P1] diagnostic, temporary: this op is a SPARE chat open (pushSpareChat took it)
-            public void p1MarkSpare() { p1Start = P1Perf.now(); p1FromSpare = true; }   // [P1] diagnostic, temporary: p1Mark and the spare flag
             private int done = 0;
 
             public PreloadOp(SpixiContentPage host, SpixiContentPage target, ContentView stage, View targetContent, Grid hostGrid)
@@ -1153,7 +1020,6 @@ namespace SPIXI
                 // reset of TranslationX in the `finally` of slideStageIn.
                 op.closing = false;
                 overlayStack.Add(op);
-                op.p1Mark();   // [P1] diagnostic, temporary: the clock of a re-present starts here
             }
             MainThread.BeginInvokeOnMainThread(() =>
             {
@@ -1174,7 +1040,6 @@ namespace SPIXI
                     op.stage.InputTransparent = true;
                     // The same reveal helper as a new present (the slide included), so that the two paths cannot differ.
                     revealStage(op);
-                    p1Present(op, true);   // [P1] diagnostic, temporary: the parked re-present
                     /* A chrome pass, as a new present gets while it loads: the parked page loaded long before, and on Android the
                      * glyphs of the system bars would keep the answer of the screen before. This page is the visible one now, so
                      * it is correct that it paints the one pair of bars. */
@@ -1245,7 +1110,7 @@ namespace SPIXI
         private static PreloadOp? spareChatOp = null;
         private const int SPARE_CHAT_WARM_TIMEOUT_MS = 6000;
 
-        /** Fixed-word reasons for `[CDPERF] chat attach spare=0 why=…` (temporary stamp). */
+        /** Why a chat did not get the spare page (fixed words; pushSpareChat answers one). */
         public const string SPARE_WHY_NONE = "none";
         public const string SPARE_WHY_WARMING = "warming";
         public const string SPARE_WHY_LOCK = "lock";
@@ -1379,41 +1244,36 @@ namespace SPIXI
 
         /** Stage a BLANK SingleChatPage hidden in THIS host's grid and let its shell start. Main thread only. `column` is
          *  the column that a chat would take NOW (wide → 1, narrow → -1), so the attach does not resize the WebView (the
-         *  mode is tested again at the attach). Every guard fails closed: false, nothing warmed, and ONE fixed-word line
-         *  "[CDPERF] chat warm refused why=<word>". Before the construction: exists · lock · host (this page is not the
-         *  registered host at the top of the native stack) · staging (a reservation that has no op yet) · chat (a
-         *  conversation is open or staging) · grid. After it, the page is Disposed: content · race. */
+         *  mode is tested again at the attach). Every guard fails closed: false, nothing warmed. Before the
+         *  construction: a spare is there · a lock is up · this page is not the
+         *  registered host at the top of the native stack · a reservation that has no op yet · a
+         *  conversation is open or staging · no grid. After it, the page is Disposed: no content · another op came. */
         public bool warmSpareChat(Func<SingleChatPage> make, int column)
         {
             if (spareWaitsForInputIdle())   // the idle wait FIRST; its re-check runs every refusal below again
             {
                 return false;
             }
-            string? refused = null;
+            bool refused = false;
             bool besideChatPlacement = spareMayWarmBesideOpenChat(column);   // main thread: reads the host's layout
             lock (preloadLock)
             {
-                if (spareChatOp != null) refused = "exists";
-                else if (lockCoverWaits() || modalOverlayOp != null) refused = "lock";
+                if (spareChatOp != null) refused = true;
+                else if (lockCoverWaits() || modalOverlayOp != null) refused = true;
                 else if (!(overlayHost == this
-                    && (Application.Current?.MainPage as NavigationPage)?.Navigation.NavigationStack.LastOrDefault() == this)) refused = "host";
-                else if (preloadPending) refused = "staging";   // a reservation (chat, lock, pane) that has no op yet
+                    && (Application.Current?.MainPage as NavigationPage)?.Navigation.NavigationStack.LastOrDefault() == this)) refused = true;
+                else if (preloadPending) refused = true;   // a reservation (chat, lock, pane) that has no op yet
                 else if (OpenPerfRules.warmBesideOpenChat(besideChatPlacement, activePreload != null && activePreload.target is SingleChatPage))
                 {
                     // Desktop, wide: warm BESIDE the open conversation (it does not close on a switch of chats, so the warm
                     // after a close never comes there). Still one spare (`exists` above), with its own WebView, used one time.
                 }
                 else if (overlayStack.Exists(o => o.target is SingleChatPage)
-                    || (activePreload != null && activePreload.target is SingleChatPage)) refused = "chat";
+                    || (activePreload != null && activePreload.target is SingleChatPage)) refused = true;
             }
             Grid? hostGrid = this.Content as Grid;
-            if (refused == null && hostGrid == null)
+            if (refused || hostGrid == null)
             {
-                refused = "grid";
-            }
-            if (refused != null || hostGrid == null)   // the second test is for the compiler's flow: hostGrid is non-null below
-            {
-                Logging.info("[CDPERF] chat warm refused why=" + refused);   // [CDPERF] diagnostic, temporary
                 return false;
             }
             SingleChatPage target;
@@ -1430,7 +1290,6 @@ namespace SPIXI
             if (targetContent == null)
             {
                 try { target.Dispose(); } catch { }
-                Logging.info("[CDPERF] chat warm refused why=content");   // [CDPERF] diagnostic, temporary
                 return false;
             }
             ContentView stage = new ContentView
@@ -1451,7 +1310,7 @@ namespace SPIXI
             /* On Android, a view whose InputTransparent changes gets a WrapperView container added or removed, and that
              * gives the WebView inside a new parent (a detach and an attach). A permanent container from the start
              * prevents it: see applyStageContainer. */
-            op.containerWord = applyStageContainer(stage, true);
+            applyStageContainer(stage, true);
             /* No cascade: with CascadeInputTransparent the chat WEBVIEW's own InputTransparent would change at every reveal,
              * release and close, and each change gives the WebView a new parent: Chromium drops its frame and rasters again.
              * The stage's permanent WrapperView alone stops the touch while the stage has no input. */
@@ -1474,7 +1333,6 @@ namespace SPIXI
                         target.Content = targetContent;
                         stage.Content = null;
                         try { target.Dispose(); } catch { }
-                        Logging.info("[CDPERF] chat warm refused why=race");   // [CDPERF] diagnostic, temporary
                         return false;
                     }
                     spareChatOp = op;
@@ -1493,7 +1351,6 @@ namespace SPIXI
                 try { target.Dispose(); } catch { }
                 return false;
             }
-            Logging.info("[CDPERF] chat warm start");   // [CDPERF] diagnostic, temporary
             Task.Delay(SPARE_CHAT_WARM_TIMEOUT_MS).ContinueWith(_ =>
             {
                 bool stillWarming;
@@ -1535,8 +1392,8 @@ namespace SPIXI
             }
         }
 
-        /** Dispose the spare (warming or ready). Safe when none. `why` is a fixed word for the log, never user data; it
-         *  also decides whether the spare is armed again (SpareRearmRules). A drop costs only the faster open. */
+        /** Dispose the spare (warming or ready). Safe when none. `why` is a fixed word, never user data; it
+         *  decides whether the spare is armed again (SpareRearmRules). A drop costs only the faster open. */
         public static void dropSpareChat(string why)
         {
             PreloadOp? op;
@@ -1559,7 +1416,6 @@ namespace SPIXI
             {
                 return;
             }
-            Logging.info("[CDPERF] chat warm drop why=" + why);   // [CDPERF] diagnostic, temporary
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 try
@@ -1907,7 +1763,6 @@ namespace SPIXI
             {
                 cancelPreload(yieldingWarm);
             }
-            op.p1MarkSpare();   // [P1] diagnostic, temporary: the clock of a spare open starts at the tap, not at the warm; the op is marked as a SPARE open
             if (!(op.target is SingleChatPage scp) || !scp.spareShellBooted)
             {
                 // Taken while WARMING: attach must not run onLoad into a document that has not started, so it runs at the
@@ -1953,7 +1808,6 @@ namespace SPIXI
         private void attachSpareOnBoot(PreloadOp op, Action<SingleChatPage> attach, int timeoutMs)
         {
             SingleChatPage spare = (SingleChatPage)op.target;   // pushSpareChat's spareMayAttach required a SingleChatPage
-            long t0 = P1Perf.now();
             Action run = () =>
             {
                 bool mine;
@@ -1962,7 +1816,6 @@ namespace SPIXI
                 {
                     return;   // superseded, swept or cancelled meanwhile — cancelPreload owns the teardown
                 }
-                P1Perf.line(OpenPerfRules.p1ClaimWait(P1Perf.msSince(t0)));   // [P1] diagnostic, temporary: how long this claim waited (fixed words and an integer)
                 try
                 {
                     attach(spare);
@@ -2013,7 +1866,6 @@ namespace SPIXI
             {
                 return;   // the user went elsewhere: nothing to give back
             }
-            P1Perf.line(OpenPerfRules.p1ClaimAbandon(why));   // [P1] diagnostic, temporary (a fixed word)
             if (!OpenPerfRules.takenClaimRetries(why))
             {
                 return;
@@ -2055,7 +1907,6 @@ namespace SPIXI
             }
             Interlocked.Exchange(ref op.target.spareAttachOnBoot, null);
             cancelPreload(op);
-            P1Perf.line(OpenPerfRules.p1ClaimAbandon(why));   // [P1] diagnostic, temporary (a fixed word)
             string? navKey = op.navKey;
             SpixiContentPage host = op.host;
             if (navKey == null || !OpenPerfRules.takenClaimRetries(why))
@@ -2417,7 +2268,6 @@ namespace SPIXI
 
         private static void closeOverlay(PreloadOp op, bool slideOut = false)
         {
-            long p1T0 = P1Perf.now();   // [P1] diagnostic, temporary
             SpixiContentPage? host;
             PreloadOp? evicted = null;
             bool parked = false;
@@ -2451,7 +2301,6 @@ namespace SPIXI
             }
             MainThread.BeginInvokeOnMainThread(async () =>
             {
-                string p1Kind = p1CloseStart(op, parked, slideOut);   // [P1] diagnostic, temporary
                 dropHoldShield(op);   // a close during the hold takes the shield with it
                 if (evicted != null)
                 {
@@ -2488,10 +2337,6 @@ namespace SPIXI
                             // `finally` of the slide-in skips a CLOSING stage; the exit paths give the reset (this one and
                             // the dispose branch below).
                             op.stage.TranslationX = 0;
-                        }
-                        if (stillParked)
-                        {
-                            p1CloseDone(p1Kind, p1T0);   // [P1] diagnostic, temporary: the parked stage is hidden
                         }
                     }
                     else
@@ -2573,10 +2418,7 @@ namespace SPIXI
                         await Task.Delay(OpenPerfRules.closeHideWaitMs(
                             Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.WinUI,
                             Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.Android));
-                        p1CloseStep(p1Kind, "posted", p1T0);   // [P1] close probe, temporary: the posted hide wait is over
                         op.hostGrid.Children.Remove(op.stage);
-                        p1CloseStep(p1Kind, "removed", p1T0);   // [P1] close probe, temporary: just after the Remove
-                        p1CloseDone(p1Kind, p1T0);   // [P1] diagnostic, temporary: the stage is removed
                         op.stage.TranslationX = 0;   // never give a translated stage to a reuse path
                         op.stage.Content = null;
                         op.target.Content = op.targetContent;   // reattach for a clean Dispose
@@ -2608,42 +2450,6 @@ namespace SPIXI
                     hookRider.keepThroughHook = false;
                 }
             });
-        }
-
-        /* [P1] diagnostic, temporary: "close <kind> start slide=", on the main-thread turn of the close (only a claimed
-         * close comes here). slide = the slide-out branch will run (the same test; a parked close never slides). */
-        private static string p1CloseStart(PreloadOp op, bool parked, bool slideOut)
-        {
-            string kind = P1Perf.kind(op.target);
-            if (P1Perf.enabled)
-            {
-                bool ios = Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS;
-                bool slide = !parked && slideOut && (op.slideIn || (ios && op.column < 0));
-                P1Perf.line("close " + kind + " start slide=" + (slide ? "1" : "0"));
-            }
-            return kind;
-        }
-
-        /* [P1] close probe, temporary: "close <kind> posted|removed ms=" from the SAME t0 as `done` (the closeOverlay
-         * call). Fixed words and an integer: `step` is a literal at each call. */
-        private static void p1CloseStep(string kind, string step, long t0)
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            P1Perf.line("close " + kind + " " + step + " ms=" + P1Perf.msSince(t0));
-        }
-
-        /* [P1] diagnostic, temporary: "close <kind> done ms=" and the frame window. */
-        private static void p1CloseDone(string kind, long t0)
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            P1Perf.line("close " + kind + " done ms=" + P1Perf.msSince(t0));
-            P1Perf.framesAfter("close-" + kind);
         }
 
         /* Which page has the system-bar strip when the thing above it goes away? A lock first (see below). Then the top
@@ -2710,13 +2516,11 @@ namespace SPIXI
                     string bottom = page.liveSurfaceColorString();
                     string top = page.systemBarSurfaceColorString();
                     // A diagnostic: every repaint that happens, with the page that asked and the two colours.
-                    SPIXI.Meta.SLockDiag.barsRepainted(page.GetType().Name, bottom, top);
                     SPlatformUtils.setEdgeToEdge(bottom, top);   // bottom, top: both resolved now
                 }
                 else
                 {
                     // Resolved to no page: nothing is painted, and the bars keep what the screen before asked for.
-                    SPIXI.Meta.SLockDiag.barsNotRepainted("repaintSystemBars: visibleSurfacePage resolved null");
                 }
             }
             catch (Exception ex)
@@ -2800,7 +2604,6 @@ namespace SPIXI
         /// <summary>The home shell's `ixian:coverpainted` — release the waiter, if any.</summary>
         public static void coverPainted()
         {
-            P1Perf.line("landtab cover");   // [P1] diagnostic, temporary (HomePage's ixian:coverpainted)
             int seq;
             lock (preloadLock)
             {
@@ -3066,7 +2869,7 @@ namespace SPIXI
 
         /// <summary>
         /// Called on the main thread the moment a staged page becomes visible. Empty by
-        /// default; pages override it to time their own present (the [CDPERF] probe).
+        /// default; the chat page overrides it.
         /// </summary>
         protected internal virtual void onPreloadPresented() { }
 
@@ -3123,7 +2926,6 @@ namespace SPIXI
                 if (activePreload != null && activePreload.parkOnLoad && activePreload.target is T)
                 {
                     activePreload.parkOnLoad = false;
-                    activePreload.p1Mark();   // [P1] diagnostic, temporary: the open of a claimed warm op counts from the tap
                     return true;
                 }
                 // preloadPending can be set before activePreload exists (the staging block of pushPageLoaded runs
@@ -3341,12 +3143,11 @@ namespace SPIXI
                 }
 #if ANDROID
                 /* The permanent container of an overlay stage (applyStageContainer); a held or parking stage always keeps one.
-                 * The Developer mode "None" applies ONLY to a stage that slides in, and for its probe only: such a stage has
+                 * The stored mode "no container" applies ONLY to a stage that slides in: such a stage has
                  * input from its start (PreloadOp.inputFixed). Applied before hostGrid.Children.Add (no handler yet). */
                 if (overlayMode)
                 {
-                    op.containerWord = applyStageContainer(stage, S11ChatRules.stageNeedsInputFlip(op.holdUntilDrawn, op.parkOnClose || op.parkOnLoad, op.slideIn));
-                    op.inputFixed = op.containerWord == "none";
+                    op.inputFixed = applyStageContainer(stage, S11ChatRules.stageNeedsInputFlip(op.holdUntilDrawn, op.parkOnClose || op.parkOnLoad, op.slideIn));
                     stage.CascadeInputTransparent = false;
                 }
 #endif
@@ -3559,116 +3360,6 @@ namespace SPIXI
             lock (preloadLock) { return op.parkOnLoad; }
         }
 
-        /* [P1] diagnostic, temporary: "[P1] open <kind> present ms= overlay= slide=" and the frame window. ms counts
-         * from the construction of the op (or from the spare attach). */
-        private static void p1Present(PreloadOp op, bool overlay)
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            string kind = P1Perf.kind(op.target);
-            P1Perf.line("open " + kind + " present ms=" + P1Perf.msSince(op.p1Start)
-                + " overlay=" + (overlay ? "1" : "0") + " slide=" + (overlay && op.slideIn ? "1" : "0")
-                + (op.containerWord.Length > 0 ? " container=" + op.containerWord : ""));   // clip | shadow | none (fixed words)
-            P1Perf.framesAfter("open-" + kind);
-            if (op.p1FromSpare)
-            {
-                op.target.p1SpareAfterArm();   // [P1] probe, temporary
-            }
-        }
-
-        /* [P1] probe, temporary; dev builds only (armed only when P1Perf.enabled). For P1SpareAfterWindowMs after the
-         * present of a SPARE, every C# → shell push of THIS page is logged as "[P1] spare-after push=<verb> t=<ms>
-         * q=<0|1>" (q=1 = queued: the shell was not loaded), a named work item as "[P1] spare-after work=<word> t=<ms>",
-         * and the window ends with "[P1] spare-after end n=<pushes>". <verb> is the name of the executeUiCommand
-         * function from the code, in lower case and cut to [a-z0-9_]{1,30} ("js" for a raw script): never an
-         * argument, a name or an address. */
-        private const long P1SpareAfterWindowMs = 600;
-        private long p1SpareAfterT0 = 0;    // Stopwatch timestamp of the arm; 0 = not armed (Interlocked: pushes come from any thread)
-        private int p1SpareAfterPushes = 0;
-
-        internal void p1SpareAfterArm()
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            long t0 = P1Perf.now();
-            System.Threading.Interlocked.Exchange(ref p1SpareAfterPushes, 0);
-            System.Threading.Interlocked.Exchange(ref p1SpareAfterT0, t0);
-            P1Perf.line("spare-after armed window=" + P1SpareAfterWindowMs);
-            Task.Delay((int)P1SpareAfterWindowMs).ContinueWith(_ =>
-            {
-                // only the arm that started this timer closes the window (a re-arm owns its own)
-                if (System.Threading.Interlocked.CompareExchange(ref p1SpareAfterT0, 0, t0) == t0)
-                {
-                    P1Perf.line("spare-after end n=" + System.Threading.Volatile.Read(ref p1SpareAfterPushes));
-                }
-            });
-        }
-
-        /** [P1] probe, temporary: a named work item inside the window. `what` is a literal word of the code. */
-        internal void p1SpareAfterWork(string what)
-        {
-            long ms = p1SpareAfterMs();
-            if (ms >= 0)
-            {
-                P1Perf.line("spare-after work=" + what + " t=" + ms);
-            }
-        }
-
-        /** ms since the arm while the window is open, else -1. */
-        private long p1SpareAfterMs()
-        {
-            if (!P1Perf.enabled)
-            {
-                return -1;
-            }
-            long t0 = System.Threading.Interlocked.Read(ref p1SpareAfterT0);
-            if (t0 == 0)
-            {
-                return -1;
-            }
-            long ms = P1Perf.msSince(t0);
-            return ms <= P1SpareAfterWindowMs ? ms : -1;
-        }
-
-        /** The push's verb: the executeUiCommand function name, lowercased, [a-z0-9_] only, ≤ 30; "js" otherwise. */
-        internal static string p1VerbOf(string msg)
-        {
-            const string head = "executeUiCommand(";
-            if (msg == null || !msg.StartsWith(head, StringComparison.Ordinal))
-            {
-                return "js";
-            }
-            var sb = new System.Text.StringBuilder();
-            for (int i = head.Length; i < msg.Length && sb.Length < 30; i++)
-            {
-                char c = char.ToLowerInvariant(msg[i]);
-                if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')
-                {
-                    sb.Append(c);
-                }
-                else
-                {
-                    break;
-                }
-            }
-            return sb.Length > 0 ? sb.ToString() : "js";
-        }
-
-        private void p1SpareAfterPush(string msg, bool queued)
-        {
-            long ms = p1SpareAfterMs();
-            if (ms < 0)
-            {
-                return;
-            }
-            System.Threading.Interlocked.Increment(ref p1SpareAfterPushes);
-            P1Perf.line("spare-after push=" + p1VerbOf(msg) + " t=" + ms + " q=" + (queued ? "1" : "0"));
-        }
-
         private static void presentPreload(PreloadOp op, string reason)
         {
             if (!op.tryFinish())
@@ -3810,16 +3501,12 @@ namespace SPIXI
                         // The page's own hook: it is visible now.
                         try
                         {
-#if WINDOWS
-                            op.target.wv2Stamp("present");   // [WV2] diagnostic
-#endif
                             op.target.onPreloadPresented();
                         }
                         catch (Exception ex)
                         {
                             Logging.warn("onPreloadPresented failed: " + ex.GetType().Name);
                         }
-                        p1Present(op, true);   // [P1] diagnostic, temporary
                         // The layout work of the HOST for the present, in the same frame in which the overlay becomes
                         // visible. It runs BEFORE the same-tag close below, so that the onOverlayClosed of a replaced
                         // pane sees the new one already open.
@@ -3912,7 +3599,6 @@ namespace SPIXI
                         {
                             op.target.presentedFromPreload = true;
                             await op.host.Navigation.PushAsync(op.target, Config.defaultXamarinAnimations);
-                            p1Present(op, false);   // [P1] diagnostic, temporary: the present of the push fallback (overlay=0)
 
                             // Chained navigation: push the new page, then remove the caller under it.
                             if (op.replaces != null)
@@ -4006,7 +3692,7 @@ namespace SPIXI
 
 #if ANDROID
         /* The longest that the hold of a chat present waits (for the paint answer of the shell, or for the visual-state
-         * callback). After it the hold is released all the same (the stage gets input; the log line says why=cap). On the
+         * callback). After it the hold is released all the same (the stage gets input). On the
          * default path the grounds then still wait for the draw of the WebView, at most S11ChatRules.GroundCapMs more
          * (S12GroundWait). */
         private const int HoldCapMs = 250;
@@ -4021,7 +3707,6 @@ namespace SPIXI
         {
             Android.Webkit.WebView? native = null;
             try { native = nativeWebViewOf(op.target._webView); } catch (Exception) { }   // the renderer's Control
-            string nbgPre = P1Perf.enabled ? nativeGroundToken(native) : "none";   // [P1] diagnostic, temporary: the native base at the start of the hold
             setHoldGrounds(op, native, true);
             addHoldShield(op);   // BEFORE the stage shows: a tap in the hold lands on the shield, not on the page below
             op.stage.Opacity = 1;
@@ -4029,28 +3714,23 @@ namespace SPIXI
             Android.Webkit.WebView? heldView = native;
             /* Two paths. Default: the hold asks the chat shell for a new paint (the paintAck push; the shell answers
              * with ixian:painted) and releases after that answer, or at HoldCapMs (S11PaintHold); the grounds stay
-             * transparent until S12GroundWait ends. With the Developer switch "candidate off": the path below
-             * (PresentHold). Two more Developer switches skip the write of the grounds or the change of input at the
-             * release (each then runs FlashDeferMs later). The switches work in dev mode only. */
+             * transparent until S12GroundWait ends. With the stored mode FlashCandidateOff: the path below
+             * (PresentHold). Two more stored modes skip the write of the grounds or the change of input at the
+             * release (each then runs FlashDeferMs later). The modes work in dev mode only. */
             int flash = flashBitsNow();
             int seq = ++op.holdSeq;   // the number of this hold on the stage
-            S11FlashProbe? probe = S11FlashProbe.start(native);
             if (!S11ChatRules.flashOn(flash, S11ChatRules.FlashCandidateOff))
             {
-                p1HoldProbe(op);   // [P1] diagnostic, temporary: the probe, before the hold
-                S11PaintHold.start(held, heldView, HoldCapMs, (frames, ms, why, vscSeen, ackAt, stale) =>
-                    releaseHeld(held, heldView, nbgPre, frames, ms, why, flash, true, vscSeen, ackAt, stale, seq, probe));
+                S11PaintHold.start(held, heldView, HoldCapMs, () => releaseHeld(held, heldView, flash, true, seq));
                 return;
             }
-            p1HoldProbe(op);   // [P1] diagnostic, temporary: the probe, always before the hold
-            Spixi.PresentHold.start(native, HoldCapMs, (frames, ms, why) =>
+            Spixi.PresentHold.start(native, HoldCapMs, () =>
             {
                 if (S11ChatRules.flashOn(flash, S11ChatRules.FlashSkipGrounds | S11ChatRules.FlashSkipInput))
                 {
-                    releaseHeld(held, heldView, nbgPre, frames, ms, why, flash, false, why == S11ChatRules.WhyVsc, -1, 0, seq, probe);   // a skip switch on this path
+                    releaseHeld(held, heldView, flash, false, seq);   // a skip mode on this path
                     return;
                 }
-                probe?.released(why, frames, ms, false, why == S11ChatRules.WhyVsc, -1, 0, flash);   // [P1] diagnostic, temporary: the release tick
                 try
                 {
                     setHoldGrounds(held, heldView, false);
@@ -4065,52 +3745,7 @@ namespace SPIXI
                 }
                 catch (Exception) { }
                 dropHoldShieldFor(held, seq);   // the hold is over: the stage takes the taps (or it is closing or swapped out)
-                if (P1Perf.enabled)
-                {
-                    // [P1] diagnostic, temporary: did the release change the base of the native WebView?
-                    P1Perf.line("hold release bg=" + (held.target.keepsNativeWebViewTransparent || heldView == null ? "kept" : "set"));
-                    // [P1] diagnostic, temporary: the native base at the start of the hold and after the release
-                    P1Perf.line("hold nbg pre=" + nbgPre + " post=" + nativeGroundToken(heldView) + " vg=" + groundTokenOf((heldView?.Parent as Android.Views.View)?.Background));
-                }
-                Logging.info("[CDPERF] chat held frames={0} ms={1} why={2}", frames, ms, why);   // [CDPERF] diagnostic, temporary
             });
-        }
-
-        /* [P1] diagnostic, temporary: what the hold sees when it starts. pv = the class name of the platform view,
-         * [a-z0-9] only, at most 37 characters (so "pv=<name>" fits 40), or "none". nat = 1 when nativeWebViewOf found
-         * the android.webkit.WebView that the hold drives. */
-        private static void p1HoldProbe(PreloadOp op)
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            try
-            {
-                WebView? wv = op.target._webView;
-                object? pv = wv?.Handler?.PlatformView;
-                string pvName = "none";
-                if (pv != null)
-                {
-                    System.Text.StringBuilder sb = new System.Text.StringBuilder();
-                    foreach (char c in pv.GetType().Name.ToLowerInvariant())
-                    {
-                        if (sb.Length >= 37) break;   // `pv=` + 37 = the 40-char token cap
-                        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.Append(c);
-                    }
-                    if (sb.Length > 0) pvName = sb.ToString();
-                }
-                P1Perf.line("a1 hold webview=" + (wv != null ? "1" : "0")
-                    + " handler=" + (wv?.Handler != null ? "1" : "0")
-                    + " pv=" + pvName
-                    + " incontent=" + (op.stage.Content == op.targetContent ? "1" : "0")
-                    + " stageh=" + (op.stage.Handler != null ? "1" : "0")
-                    + " page=" + P1Perf.kind(op.target)
-                    + " nat=" + (nativeWebViewOf(wv) != null ? "1" : "0"));
-            }
-            catch (Exception)
-            {
-            }
         }
 
         /** The grounds under the chat WebView: transparent while held, the page surface after. */
@@ -4216,40 +3851,9 @@ namespace SPIXI
             dropHoldShield(op);
         }
 
-        /** [P1] diagnostic, temporary: the Background of the native WebView as 8 lower-case hex digits (a ColorDrawable);
-         *  "none" for null, another drawable or a failed read (S10MediaRules.argbToken). */
-        private static string nativeGroundToken(Android.Webkit.WebView? native)
-        {
-            try
-            {
-                return groundTokenOf(native?.Background);
-            }
-            catch (Exception)
-            {
-                return S10MediaRules.argbToken(null);
-            }
-        }
+        /* ————— The hold of a chat present: the default path and the stored modes (Android only) ————— */
 
-        /** [P1] diagnostic, temporary: one drawable → 8 hex digits (a ColorDrawable) or "none". Also read for the parent
-         *  ViewGroup of the native WebView (vg=). */
-        private static string groundTokenOf(Android.Graphics.Drawables.Drawable? d)
-        {
-            try
-            {
-                if (d is Android.Graphics.Drawables.ColorDrawable cd)
-                {
-                    return S10MediaRules.argbToken(cd.Color.ToArgb());
-                }
-            }
-            catch (Exception)
-            {
-            }
-            return S10MediaRules.argbToken(null);
-        }
-
-        /* ————— The hold of a chat present: the default path, the Developer switches, the [P1] probe (Android only) ————— */
-
-        /** The bits of the Developer switches that ACT now (0 = the default: nothing switched off, nothing skipped). Read
+        /** The bits of the stored modes that ACT now (0 = the default: nothing switched off, nothing skipped). Read
          *  one time per hold; with dev mode off the answer is 0, whatever is stored. */
         private static int flashBitsNow()
         {
@@ -4267,10 +3871,10 @@ namespace SPIXI
         /* The permanent container of an overlay stage (Android). A stage keeps its WrapperView for its whole life, so
          * that a change of InputTransparent never adds or removes it (that would give the WebView a new parent). The
          * container is kept by a CLIP, not by a shadow: with a shadow, each step of a fade makes the wrapper draw the
-         * whole subtree in software. The clip is a fixed, very large rectangle and never cuts content. Developer switch
+         * whole subtree in software. The clip is a fixed, very large rectangle and never cuts content. Stored mode
          * (dev mode): Shadow, or None (no container and no change of input; only for a stage with needsInputFlip false).
-         * Main thread, before the stage gets its handler. Returns the fixed word for the [P1] present line. */
-        private static string applyStageContainer(ContentView stage, bool needsInputFlip)
+         * Main thread, before the stage gets its handler. True = no container: the input of the stage is fixed. */
+        private static bool applyStageContainer(ContentView stage, bool needsInputFlip)
         {
             int mode = S11ChatRules.ContainerClip;
             try
@@ -4295,15 +3899,14 @@ namespace SPIXI
                 double h = S11ChatRules.ContainerClipHalf;
                 stage.Clip ??= new Microsoft.Maui.Controls.Shapes.RectangleGeometry(new Microsoft.Maui.Graphics.Rect(-h, -h, 2 * h, 2 * h));
             }
-            return S11ChatRules.containerWord(pick);
+            return pick == S11ChatRules.ContainerNone;
         }
 
-        /** The release of a held stage, with the Developer switches applied: the grounds come back and the stage gets
+        /** The release of a held stage, with the stored modes applied: the grounds come back and the stage gets
          *  input (unless a close or a swap-out started), each in its own try. A SKIPPED action is not dropped: it runs
          *  FlashDeferMs later, but not when a newer hold of the same stage started meanwhile (that hold owns the grounds
-         *  and the input). Then the [P1] and [CDPERF] lines. Main thread. */
-        private static void releaseHeld(PreloadOp held, Android.Webkit.WebView? heldView, string nbgPre, int frames, long ms, string why,
-            int flash, bool candidate, bool vscSeen, int ackAt, int staleAcks, int seq, S11FlashProbe? probe)
+         *  and the input). Main thread. */
+        private static void releaseHeld(PreloadOp held, Android.Webkit.WebView? heldView, int flash, bool candidate, int seq)
         {
             bool skipGrounds = S11ChatRules.flashOn(flash, S11ChatRules.FlashSkipGrounds);
             bool skipInput = S11ChatRules.flashOn(flash, S11ChatRules.FlashSkipInput);
@@ -4331,7 +3934,6 @@ namespace SPIXI
                 {
                     if (!S11ChatRules.deferredOwns(seq, held.holdSeq))
                     {
-                        P1Perf.line("hold deferred skip=newer");
                         return;
                     }
                     if (skipGrounds)
@@ -4343,16 +3945,8 @@ namespace SPIXI
                         try { if (!held.closing && !held.swappedOut) { held.stage.InputTransparent = false; } } catch (Exception) { }
                         dropHoldShieldFor(held, seq);   // the deferred input: the shield goes with it
                     }
-                    P1Perf.line("hold deferred grounds=" + (skipGrounds ? "1" : "0") + " input=" + (skipInput ? "1" : "0"));
                 }));
             }
-            probe?.released(why, frames, ms, candidate, vscSeen, ackAt, staleAcks, flash);
-            if (P1Perf.enabled)
-            {
-                P1Perf.line("hold release bg=" + (held.target.keepsNativeWebViewTransparent || heldView == null ? "kept" : "set"));
-                P1Perf.line("hold nbg pre=" + nbgPre + " post=" + nativeGroundToken(heldView) + " vg=" + groundTokenOf((heldView?.Parent as Android.Views.View)?.Background));
-            }
-            Logging.info("[CDPERF] chat held frames={0} ms={1} why={2}", frames, ms, why);   // [CDPERF] diagnostic, temporary
         }
 
         /** After a release on the default path, the grounds come back only when the native chat WebView has DRAWN its
@@ -4367,7 +3961,6 @@ namespace SPIXI
             private readonly Android.Webkit.WebView view;
             private readonly int seq;
             private readonly long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            private int frames = 0;
             private bool ready = false;
             private int drawsAfterReady = 0;
             private int framesAfterDraw = 0;
@@ -4388,7 +3981,7 @@ namespace SPIXI
                 Android.Views.Choreographer? ch = Android.Views.Choreographer.Instance;
                 if (ch == null)
                 {
-                    w.end(S11ChatRules.GroundWhyCap);
+                    w.end();
                     return;
                 }
                 try
@@ -4409,7 +4002,7 @@ namespace SPIXI
                 }
                 try
                 {
-                    view.PostDelayed(() => w.end(S11ChatRules.GroundWhyCap), S11ChatRules.GroundCapMs);
+                    view.PostDelayed(() => w.end(), S11ChatRules.GroundCapMs);
                 }
                 catch (Exception)
                 {
@@ -4445,28 +4038,26 @@ namespace SPIXI
                 {
                     return;
                 }
-                frames++;
                 if (ready && drawsAfterReady > 0)
                 {
                     framesAfterDraw++;
                 }
                 long ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000 / System.Diagnostics.Stopwatch.Frequency;
-                string why = S11ChatRules.groundStep(ready, drawsAfterReady, framesAfterDraw, ms, S11ChatRules.GroundCapMs);
-                if (why.Length > 0)
+                if (S11ChatRules.groundStep(ready, drawsAfterReady, framesAfterDraw, ms, S11ChatRules.GroundCapMs).Length > 0)
                 {
-                    end(why);
+                    end();
                     return;
                 }
                 Android.Views.Choreographer? ch = Android.Views.Choreographer.Instance;
                 if (ch == null)
                 {
-                    end(S11ChatRules.GroundWhyCap);
+                    end();
                     return;
                 }
                 ch.PostFrameCallback(new S11FrameCb(onFrame));
             }
 
-            private void end(string why)
+            private void end()
             {
                 if (ended)
                 {
@@ -4478,50 +4069,46 @@ namespace SPIXI
                     try { if (vto != null && vto.IsAlive) { vto.RemoveOnDrawListener(drawListener); } } catch (Exception) { }
                     try { Android.Views.ViewTreeObserver? now = view.ViewTreeObserver; if (now != null && now.IsAlive) { now.RemoveOnDrawListener(drawListener); } } catch (Exception) { }
                 }
-                long ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000 / System.Diagnostics.Stopwatch.Frequency;
                 if (!S11ChatRules.deferredOwns(seq, op.holdSeq))
                 {
-                    P1Perf.line("hold grounds skip=newer");
                     return;
                 }
                 try { setHoldGrounds(op, view, false); } catch (Exception) { }
-                P1Perf.line(S11ChatRules.groundLine(why, frames, ms, ready));
             }
         }
 
         /** The hold of the default path. At its start it pushes paintAck to the held chat (the shell answers with
          *  ixian:painted) and counts Choreographer frames; it releases AckFrames frame(s) after the answer
          *  (S11ChatRules.holdStep), or at the limit. An ixian:painted before frame AckMinFrames is NOT the answer
-         *  (S11ChatRules.ackStep; counted on the release line as stale=). The visual-state callback is posted only to
-         *  report vsc=. The push names `window.paintAck`: a shell with no such handler ignores it, and the hold then ends
-         *  at the limit. It ends one time; fixed words and integers only. */
+         *  (S11ChatRules.ackStep). The visual-state callback does not end this hold (holdStep asks for it only on the older
+         *  path). The push names `window.paintAck`: a shell with no such handler ignores it, and the hold then ends
+         *  at the limit. It ends one time. */
         private sealed class S11PaintHold
         {
             private readonly PreloadOp op;
             private readonly int capMs;
-            private readonly Action<int, long, string, bool, int, int> onEnd;   // frames, ms, why, vscSeen, ackAt, staleAcks
+            private readonly Action onEnd;
             private readonly long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             private int frames = 0;
             private volatile int ackAt = -1;     // the frame count when the answer arrived (-1 = not yet)
-            private int staleAcks = 0;           // painted signals before AckMinFrames (not the answer)
             private volatile bool vscSeen = false;
             private bool ended = false;
             private Action? ackHook = null;
 
-            private S11PaintHold(PreloadOp op, int capMs, Action<int, long, string, bool, int, int> onEnd)
+            private S11PaintHold(PreloadOp op, int capMs, Action onEnd)
             {
                 this.op = op;
                 this.capMs = capMs;
                 this.onEnd = onEnd;
             }
 
-            /** MAIN THREAD. A null WebView ends at once with why=noview (the grounds come back in the same frame). */
-            public static void start(PreloadOp op, Android.Webkit.WebView? view, int capMs, Action<int, long, string, bool, int, int> onEnd)
+            /** MAIN THREAD. A null WebView ends at once (the grounds come back in the same frame). */
+            public static void start(PreloadOp op, Android.Webkit.WebView? view, int capMs, Action onEnd)
             {
                 S11PaintHold h = new S11PaintHold(op, capMs, onEnd);
                 if (view == null)
                 {
-                    h.end("noview");
+                    h.end();
                     return;
                 }
                 h.ackHook = h.onAck;
@@ -4541,7 +4128,7 @@ namespace SPIXI
                 catch (Exception)
                 {
                 }
-                view.PostDelayed(() => h.end(S11ChatRules.WhyCap), capMs);
+                view.PostDelayed(() => h.end(), capMs);
             }
 
             private long elapsedMs()
@@ -4551,12 +4138,7 @@ namespace SPIXI
 
             private void onAck()
             {
-                int f = frames;
-                if (S11ChatRules.isStaleAck(ended, ackAt, f))
-                {
-                    staleAcks++;
-                }
-                ackAt = S11ChatRules.ackStep(ended, ackAt, f);
+                ackAt = S11ChatRules.ackStep(ended, ackAt, frames);
             }
 
             private void onVisualState()
@@ -4572,16 +4154,15 @@ namespace SPIXI
                 }
                 frames++;
                 int at = ackAt;
-                string why = S11ChatRules.holdStep(true, vscSeen, at >= 0, at >= 0 ? frames - at : 0, elapsedMs(), capMs);
-                if (why.Length > 0)
+                if (S11ChatRules.holdStep(true, vscSeen, at >= 0, at >= 0 ? frames - at : 0, elapsedMs(), capMs).Length > 0)
                 {
-                    end(why);
+                    end();
                     return;
                 }
                 Android.Views.Choreographer.Instance?.PostFrameCallback(new S11FrameCb(onFrame));
             }
 
-            private void end(string why)
+            private void end()
             {
                 if (ended)
                 {
@@ -4600,120 +4181,11 @@ namespace SPIXI
                 }
                 try
                 {
-                    onEnd(frames, elapsedMs(), why, vscSeen, ackAt, staleAcks);
+                    onEnd();
                 }
                 catch (Exception ex)
                 {
                     Logging.warn("PaintHold end failed: " + ex.GetType().Name);
-                }
-            }
-        }
-
-        /** [P1] diagnostic, temporary (dev builds only; null otherwise). One "hold frame" line per Choreographer frame,
-         *  from the start of the hold to ProbePostFrames frames after the release (60 frames at most): rel= held or
-         *  released, od= the draw passes of the window (a listener on the tree of the chat WebView), dirty= the WebView's
-         *  isDirty(). No PixelCopy, no read of content. Also the "hold release" line. */
-        private sealed class S11FlashProbe
-        {
-            private readonly Android.Webkit.WebView view;
-            private readonly long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            private bool released_ = false;
-            private int frames = 0;
-            private int post = 0;
-            private int draws = 0;
-            private bool done = false;
-            private Android.Views.ViewTreeObserver? vto = null;
-            private S11DrawL? listener = null;
-
-            private S11FlashProbe(Android.Webkit.WebView view)
-            {
-                this.view = view;
-            }
-
-            public static S11FlashProbe? start(Android.Webkit.WebView? view)
-            {
-                if (!P1Perf.enabled || view == null)
-                {
-                    return null;
-                }
-                S11FlashProbe p = new S11FlashProbe(view);
-                try
-                {
-                    p.vto = view.ViewTreeObserver;
-                    p.listener = new S11DrawL(() => { p.draws++; });
-                    p.vto?.AddOnDrawListener(p.listener);
-                }
-                catch (Exception)
-                {
-                }
-                Android.Views.Choreographer.Instance?.PostFrameCallback(new S11FrameCb(p.onFrame));
-                return p;
-            }
-
-            public void released(string why, int heldFrames, long ms, bool candidate, bool vscSeen, int ackAt, int staleAcks, int flash)
-            {
-                if (done)
-                {
-                    return;
-                }
-                released_ = true;
-                P1Perf.line(S11ChatRules.holdReleaseLine(why, heldFrames, ms, candidate, vscSeen, ackAt, staleAcks, flash));
-            }
-
-            private void onFrame(long frameTimeNanos)
-            {
-                if (done)
-                {
-                    return;
-                }
-                frames++;
-                bool rel = released_;
-                if (rel)
-                {
-                    post++;
-                }
-                bool dirty = false;
-                try { dirty = view.IsDirty; } catch (Exception) { }
-                long ms = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000 / System.Diagnostics.Stopwatch.Frequency;
-                P1Perf.line(S11ChatRules.holdFrameLine(frames, ms, rel, draws, dirty));
-                if (post >= S11ChatRules.ProbePostFrames || frames >= 60)
-                {
-                    stop();
-                    return;
-                }
-                Android.Views.Choreographer.Instance?.PostFrameCallback(new S11FrameCb(onFrame));
-            }
-
-            // The listener was added to the observer that was read at the start. When that one is dead (it was merged
-            // into the window's observer at the attach, or the view got a new parent), the listener is on the view's
-            // observer of NOW: remove it there too, each in its own try.
-            private void stop()
-            {
-                done = true;
-                if (listener == null)
-                {
-                    return;
-                }
-                try
-                {
-                    if (vto != null && vto.IsAlive)
-                    {
-                        vto.RemoveOnDrawListener(listener);
-                    }
-                }
-                catch (Exception)
-                {
-                }
-                try
-                {
-                    Android.Views.ViewTreeObserver? now = view.ViewTreeObserver;
-                    if (now != null && now.IsAlive)
-                    {
-                        now.RemoveOnDrawListener(listener);
-                    }
-                }
-                catch (Exception)
-                {
                 }
             }
         }
@@ -4785,7 +4257,7 @@ namespace SPIXI
          *   SETTLE closeDeferredStale → settleRider: the rider closes at once, BEFORE the old chat. On a back in the
          *          hold it gets input again when the top open chat is still below it; else it closes.
          *   DROP   every path that does not reach TAKE closes chat info in the usual way, one time.
-         * The close hook of the new chat runs with the rider marked keepThroughHook. The [P1] lines have fixed words.
+         * The close hook of the new chat runs with the rider marked keepThroughHook.
          * Main thread. */
         private sealed class RideAlong
         {
@@ -4826,13 +4298,11 @@ namespace SPIXI
                     || modalOverlayOp != null || preloadPending || (activePreload != null && !activePreload.parkOnLoad)
                     || rideAlong != null)
                 {
-                    P1Perf.line("ride refused");
                     return false;
                 }
                 ride = new RideAlong(op, navKey);
                 rideAlong = ride;
             }
-            P1Perf.line("ride armed");
             Task.Delay(RideTimeoutMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() => rideTimedOut(ride, false)));
             Task.Delay(RideOwnedBackstopMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() => rideTimedOut(ride, true)));
             return true;
@@ -4843,7 +4313,7 @@ namespace SPIXI
 
         /** Drop the ride `only` (null = the one that is armed): chat info closes in the usual way, unless it is already
          *  closing or gone. Idempotent: the slot is taken under the lock, and a ride that was taken is never dropped. */
-        private static void dropRide(RideAlong? only, string why)
+        private static void dropRide(RideAlong? only)
         {
             RideAlong? r;
             bool open;
@@ -4857,7 +4327,6 @@ namespace SPIXI
                 rideAlong = null;
                 open = overlayStack.Contains(r.info) && !r.info.closing;
             }
-            P1Perf.line("ride drop why=" + why);
             if (open)
             {
                 closeOverlay(r.info, true);   // = popPageAsync on the info (the back-initiated slide-out)
@@ -4875,7 +4344,7 @@ namespace SPIXI
             }
             if (drops)
             {
-                dropRide(ride, backstop ? "backstop" : "timeout");
+                dropRide(ride);
             }
         }
 
@@ -4885,7 +4354,6 @@ namespace SPIXI
         {
             if (op.keepThroughHook)
             {
-                P1Perf.line("ride keep why=hook");
                 return true;
             }
             lock (preloadLock)
@@ -4897,7 +4365,6 @@ namespace SPIXI
                 }
                 r.skipUsed = true;
             }
-            P1Perf.line("ride keep why=chat");
             return true;
         }
 
@@ -4922,7 +4389,7 @@ namespace SPIXI
             }
             if (!own)
             {
-                dropRide(r, "path");
+                dropRide(r);
             }
         }
 
@@ -4938,7 +4405,7 @@ namespace SPIXI
                     return;
                 }
             }
-            dropRide(r, "cancel");
+            dropRide(r);
         }
 
         /** The held swap `op` presents and has deferred `stale` (the old chat): the info of the owned ride becomes its
@@ -4961,7 +4428,6 @@ namespace SPIXI
             {
                 bool open;
                 lock (preloadLock) { open = overlayStack.Contains(r.info) && !r.info.closing; }
-                P1Perf.line("ride drop why=gone");
                 if (open)
                 {
                     closeOverlay(r.info, true);
@@ -4973,14 +4439,13 @@ namespace SPIXI
             op.riderHook = rider;
             rider.swappedOut = true;
             try { rider.stage.InputTransparent = true; } catch (Exception) { }   // a permanent container (an info with fixed input never rides) and no cascade: no new parent
-            P1Perf.line("ride take");
-            Task.Delay(RideSettleBackstopMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() => settleRider(op, "backstop")));
+            Task.Delay(RideSettleBackstopMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() => settleRider(op)));
         }
 
         /** The end of the rider, one time (held.rider is taken under the lock). The swap completed → close it at once.
          *  The new chat is closing (back in the hold) → give it input again when the top open chat is still below it
          *  (it covers the chat that it describes again); else close it. A rider that is closing or gone is left alone. */
-        private static void settleRider(PreloadOp held, string why)
+        private static void settleRider(PreloadOp held)
         {
             PreloadOp? rider;
             int fx;
@@ -5012,14 +4477,6 @@ namespace SPIXI
             {
                 closeOverlay(rider);   // instant (no slide), together with the old chat
             }
-            if (S11ChatRules.fxHas(fx, S11ChatRules.RiderFxInputLive))
-            {
-                P1Perf.line("ride back why=" + why);
-            }
-            else
-            {
-                P1Perf.line("ride closed why=" + why);
-            }
         }
 
         /** Close the old chat(s) that a HELD swap kept visible: one time, when the grounds of the new chat come back
@@ -5029,7 +4486,7 @@ namespace SPIXI
         {
             // The chat info that rode this swap closes first: the close hook of the old chat (HomePage closes the info
             // panes of a closed chat) then finds no info pane.
-            settleRider(held, "deferred");
+            settleRider(held);
             List<PreloadOp>? stale = held.deferredStale;
             held.deferredStale = null;
             if (stale == null || stale.Count == 0)
@@ -5061,7 +4518,6 @@ namespace SPIXI
             {
                 try { closeOverlay(s); } catch (Exception ex) { Logging.warn("deferred swap close failed: " + ex.GetType().Name); }
             }
-            P1Perf.line("hold swap closed n=" + stale.Count);
         }
 
         /** True when the hold took the present over (Android, holdUntilDrawn); false = the usual reveal. A method, not
@@ -5648,9 +5104,8 @@ namespace SPIXI
             }
             else if (url.StartsWith("ixian:cdping:", StringComparison.Ordinal))
             {
-                /* [CDPERF] diagnostic, temporary: the time of one round trip over the bridge. The shell sends its own
-                 * performance.now() as an integer; this sends it back through the usual push path, and the shell measures
-                 * the loop. ASCII digits only, at most 16. Only for a page with generated content (a mini-app document has
+                /* A question of the chat shell with its answer: the number that the shell sends goes back through the usual
+                 * push path, so the answer comes after every push before it. ASCII digits only, at most 16. Only for a page with generated content (a mini-app document has
                  * no `cdpong` function). No state, no data, no effect on a page. */
                 string token = url.Substring("ixian:cdping:".Length);
                 if (hasGeneratedContent && token.Length > 0 && token.Length <= 16 && token.All(c => c >= '0' && c <= '9'))
@@ -5722,7 +5177,7 @@ namespace SPIXI
                 if (hasGeneratedContent && App.isInForeground)
                 {
                     string hapticArg = url.Substring("ixian:haptic:".Length);
-                    performHaptic(S9FixRules.hapticKind(hapticArg), S10MediaRules.hapticWord(hapticArg));   // the exact word too (for the probe and the heavy click)
+                    performHaptic(S9FixRules.hapticKind(hapticArg), S10MediaRules.hapticWord(hapticArg));   // the exact word too (for the heavy click)
                 }
             }
             else if (url.StartsWith("ixian:hangUp:"))
@@ -5789,12 +5244,6 @@ namespace SPIXI
                 hfe = -1;
             }
             int sdk = (int)Android.OS.Build.VERSION.SdkInt;
-            if (P1Perf.enabled)
-            {
-                // [P1] diagnostic, temporary: fixed words and integers only
-                P1Perf.line("haptic k=" + word + " ok=" + (ok ? "1" : "0") + " hfe=" + hfe.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " sdk=" + sdk.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            }
             if (!S10MediaRules.hapticFallback(ok, hfe, sdk) || !OperatingSystem.IsAndroidVersionAtLeast(29))
             {
                 return;
@@ -6036,15 +5485,6 @@ namespace SPIXI
          * alive when that turn comes: the abandoned branch of presentPreload can dispose the page in between. */
         protected bool isDisposed { get { return disposed; } }
 
-        /* [MEMDIAG] diagnostic, temporary: the app's own count of the pages that hold a WebView (memHeld), to compare
-         * with the "WebViews:" number of `adb shell dumpsys meminfo`. `skipped` counts the Dispose() calls that the
-         * on-stack guard passed over. */
-        private static int memHeld = 0;
-        private static int memLoaded = 0;
-        private static int memReleased = 0;
-        private static int memSkipped = 0;
-        private bool memCounted = false;
-
         public void Dispose()
         {
             Dispose(false);
@@ -6082,23 +5522,7 @@ namespace SPIXI
 
                         webView.Source = null;
                         webView.Handler?.DisconnectHandler();
-                        if (memCounted)
-                        {
-                            memCounted = false;
-                            System.Threading.Interlocked.Decrement(ref memHeld);
-                            System.Threading.Interlocked.Increment(ref memReleased);
-                        }
                     }
-                    Logging.info("[MEMDIAG] " + GetType().Name + " released held=" + memHeld
-                        + " loaded=" + memLoaded + " released=" + memReleased + " skipped=" + memSkipped);
-                }
-                else
-                {
-                    // The guard passed over this page: it is still on a stack, so it keeps its WebView. That is
-                    // correct while the page is alive; the count shows a page that never gets a later Dispose.
-                    System.Threading.Interlocked.Increment(ref memSkipped);
-                    Logging.info("[MEMDIAG] " + GetType().Name + " skipped-on-stack held=" + memHeld
-                        + " loaded=" + memLoaded + " released=" + memReleased + " skipped=" + memSkipped);
                 }
             }
             catch (Exception ex)
@@ -6154,9 +5578,7 @@ namespace SPIXI
                     Logging.warn("popPageAsync: page disposed while the pop was queued — ignored (V-5)");
                     return;
                 }
-                long p1T0 = P1Perf.now();   // [P1] diagnostic, temporary
                 Page page = await Navigation.PopAsync(Config.defaultXamarinAnimations);
-                p1Pop(page, p1T0);   // [P1] diagnostic, temporary (null → "pop none")
                 if (page != null
                     && page is SpixiContentPage)
                 {
@@ -6164,18 +5586,6 @@ namespace SPIXI
                     ((SpixiContentPage)page).Dispose();
                 }
             });
-        }
-
-        /* [P1] diagnostic, temporary: "pop <kind> ms=<the time of PopAsync>" and the frame window. */
-        private static void p1Pop(object? page, long t0)
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            string kind = page != null ? P1Perf.kind(page) : "none";
-            P1Perf.line("pop " + kind + " ms=" + P1Perf.msSince(t0));
-            P1Perf.framesAfter("pop-" + kind);
         }
 
         public void popToRootAsync()
@@ -6216,9 +5626,7 @@ namespace SPIXI
                 }
                 if (mainPage.Navigation.NavigationStack.Count > 1)
                 {
-                    long p1T0 = P1Perf.now();   // [P1] diagnostic, temporary
                     Page page = await Navigation.PopAsync(Config.defaultXamarinAnimations);
-                    p1Pop(page, p1T0);   // [P1] diagnostic, temporary (null → "pop none")
                     if (page != null
                         && page is SpixiContentPage)
                     {

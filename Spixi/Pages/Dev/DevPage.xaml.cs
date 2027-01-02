@@ -42,11 +42,6 @@ namespace SPIXI
             base.OnDisappearing();
         }
 
-        /* The developer verbs and pushes: DevPage.Dev.cs (SPIXI_DEV_COEXIST). A store build has no body for the two, so the
-         * compiler removes the calls. */
-        partial void onNavigatingDev(string current_url);
-        partial void onLoadDev();
-
         private void onNavigating(object sender, WebNavigatingEventArgs e)
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
@@ -56,8 +51,6 @@ namespace SPIXI
             {
                 return;
             }
-
-            onNavigatingDev(current_url);   // no developer verb starts like a verb of the chain below
 
             if (current_url.StartsWith("ixian:onload", StringComparison.Ordinal))
             {
@@ -93,7 +86,6 @@ namespace SPIXI
             // Declare the sendlog verb BEFORE the log comes: dev.html builds its screen again with the
             // Send button when the cap arrives.
             Utils.sendUiCommand(this, "setCaps", "sendlog");
-            onLoadDev();
 
             string srcLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log");
             string destLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log.tmp");

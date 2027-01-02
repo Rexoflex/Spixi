@@ -1,12 +1,11 @@
-/* The PURE half of the 10-FLASH probe build (the hold's release decision + the dev switches + the
- * [P1] probe lines) and of the photo auto-download (the decision + the setting's grammar) (scripts/csh: S11ChatTests.cs).
- * No MAUI, no Core type, no disk — the harness executes every rule. The call sites (SpixiContentPage's hold, DevPage's
- * `ixian:devflash:` verb, SettingsPage's `ixian:photoAutoDl:` verb, SingleChatPage's offer path) are pinned by
+/* The PURE half of the hold of a chat present (its release decision + two stored modes) and of the photo auto-download (the decision + the setting's grammar) (scripts/csh: S11ChatTests.cs).
+ * No MAUI, no Core type, no disk — the harness executes every rule. The call sites (SpixiContentPage's hold,
+ * SettingsPage's `ixian:photoAutoDl:` verb, SingleChatPage's offer path) are pinned by
  * scripts/pins-s11/c-wiring.mjs.
  *
- * SECURITY: both verbs carry only fixed words / one digit, validated HERE before C# stores anything; the
+ * SECURITY: the verb carries only fixed words / one digit, validated HERE before C# stores anything; the
  * auto-download decision never sees a WebView value (the offer's size + name come from Core's stored file header).
- * The stale-answer rule (ackStep / isStaleAck), the deferred-action owner check
+ * The stale-answer rule (ackStep), the deferred-action owner check
  * (deferredOwns), the contact rule (contactOkForAuto — bot rooms never), the network rule (unmeteredProfiles) and the
  * flood guard (autoBudgetOk + S11AutoLedger: 4 in flight, 50 MB per chat per 24 h; an offer refused by
  * the in-flight cap ALONE waits in a bounded per-chat pending queue — offer / takeReady) — all executed in S11ChatTests. */
@@ -17,9 +16,9 @@ namespace SPIXI
 {
     public static class S11ChatRules
     {
-        // —— 10-FLASH: the hold's release (Android, the pre-warmed spare chat) ——
+        // —— The hold's release (Android, the pre-warmed spare chat) ——
 
-        /** The release reasons (fixed words — they ride the `[CDPERF] chat held … why=` line). `vsc` = the old path's
+        /** The release reasons (fixed words). `vsc` = the old path's
          *  visual-state callback + one frame; `paint` = the candidate: the shell's paint answer + one frame. */
         public const string WhyVsc = "vsc";
         public const string WhyPaint = "paint";
@@ -32,7 +31,7 @@ namespace SPIXI
         /** The hold pushes `paintAck` at frame 0, and the genuine answer
          *  needs two shell rAFs + the bridge trip, so it cannot come before Choreographer frame 2. Any `ixian:painted` that
          *  arrives earlier is another one (an `onChatScreenLoaded` painted queued behind the present, a re-flush) and is
-         *  NOT the answer: ignored (counted as stale on the release line); the real answer still releases. */
+         *  NOT the answer: ignored; the real answer still releases. */
         public const int AckMinFrames = 2;
 
         /** One `ixian:painted` heard by the hold at Choreographer frame `frames`: the new ackAt (-1 = still no answer).
@@ -46,13 +45,7 @@ namespace SPIXI
             return frames >= AckMinFrames ? frames : -1;
         }
 
-        /** True when this `ixian:painted` is a stale one the hold ignores (ackStep returned -1 for a live, unanswered hold). */
-        public static bool isStaleAck(bool ended, int ackAt, int frames)
-        {
-            return !ended && ackAt < 0 && frames < AckMinFrames;
-        }
-
-        /** A dev-switch action deferred FlashDeferMs by a release still belongs to that hold only
+        /** An action deferred FlashDeferMs by a release still belongs to that hold only
          *  if no newer hold of the same stage started since (a re-present of a parked chat inside the 400 ms) — the op's
          *  hold counter at the release vs now. */
         public static bool deferredOwns(int holdSeqAtRelease, int holdSeqNow)
@@ -106,15 +99,7 @@ namespace SPIXI
             return ready && drawsAfterReady > 0 && framesAfterDraw >= GroundAfterDrawFrames ? GroundWhyDrawn : "";
         }
 
-        /** [P1] probe body: the grounds came back — why, the frames the wait counted, the ms since the release, and
-         *  whether the visual-state callback had come (rdy=1|0; a cap with rdy=0 = the WebView never confirmed). */
-        public static string groundLine(string why, int frames, long ms, bool ready)
-        {
-            string w = why == GroundWhyDrawn || why == GroundWhyCap || why == "noview" ? why : "other";
-            return "hold grounds why=" + w + " f=" + clampInt(frames) + " ms=" + clampLong(ms) + " rdy=" + (ready ? "1" : "0");
-        }
-
-        /* The Developer-screen switches (DevPage, `ixian:devflash:<name>:<0|1>`), one int preference of bits.
+        /* The stored release modes, one int preference of bits.
          * DEFAULT 0 = the candidate ON and every release action at the release. They act only while dev mode is on. */
         public const int FlashCandidateOff = 1;   // the old release path (PresentHold: vsc + one frame)
         public const int FlashSkipGrounds = 2;    // the release does NOT paint the grounds back (they follow FlashDeferMs later)
@@ -124,44 +109,8 @@ namespace SPIXI
         /** The Preferences key of the switch bits (an int; absent = 0). Cleared by the wipe (Preferences.Default.Clear). */
         public const string FlashPrefKey = "devFlashBits";
 
-        /** A skipped release action is not dropped (no hole, no input-dead chat): it runs this much later, outside the
-         *  frames the recording looks at (4 flat + 1 grey ≈ 85 ms). */
+        /** A skipped release action is not dropped (no hole, no input-dead chat): it runs this much later. */
         public const int FlashDeferMs = 400;
-
-        /** The switch name of the verb → its bit; 0 = not a switch (the verb is then ignored). */
-        public static int flashBit(string? name)
-        {
-            switch (name)
-            {
-                case "candidate": return FlashCandidateOff;
-                case "grounds": return FlashSkipGrounds;
-                case "input": return FlashSkipInput;
-                default: return 0;
-            }
-        }
-
-        /** Parse `<name>:<0|1>` (the verb's tail): true + the new bits when exact; false (bits unchanged) otherwise. */
-        public static bool applyFlashVerb(string? tail, int bits, out int next)
-        {
-            next = bits & FlashAll;
-            if (tail == null)
-            {
-                return false;
-            }
-            int colon = tail.IndexOf(':');
-            if (colon <= 0 || colon != tail.Length - 2)
-            {
-                return false;
-            }
-            int bit = flashBit(tail.Substring(0, colon));
-            char v = tail[colon + 1];
-            if (bit == 0 || (v != '0' && v != '1'))
-            {
-                return false;
-            }
-            next = v == '1' ? (next | bit) : (next & ~bit);
-            return true;
-        }
 
         /** The bits that ACT: none unless dev mode is on (a user who left dev mode keeps the shipped behaviour). */
         public static int effectiveFlashBits(bool devMode, int stored)
@@ -174,19 +123,10 @@ namespace SPIXI
             return (bits & bit) != 0;
         }
 
-        /** The dev screen's push: "<candidate on 0|1>,<grounds at release 0|1>,<input at release 0|1>" — the switch
-         *  positions as the user reads them (1 = ON). */
-        public static string flashSwitchesArg(int bits)
-        {
-            return (flashOn(bits, FlashCandidateOff) ? "0" : "1") + ","
-                + (flashOn(bits, FlashSkipGrounds) ? "0" : "1") + ","
-                + (flashOn(bits, FlashSkipInput) ? "0" : "1");
-        }
-
-        // —— The Developer "Overlay container" switch (Android) — its own int preference, the flash bits untouched ——
+        // —— The stored mode of the overlay container (Android) — its own int preference, the release bits untouched ——
 
         /** What gives an Android overlay stage its permanent WrapperView. CLIP (default) = a huge RectangleGeometry clip (no
-         *  shadow → no software shadow draw); SHADOW = the 13c zero shadow (a SOLID shadow paint → PlatformWrapperView draws
+         *  shadow → no software shadow draw); SHADOW = a shadow that draws nothing (a SOLID shadow paint → PlatformWrapperView draws
          *  the subtree into an ALPHA_8 bitmap on every invalidate; UpdateOpacity invalidates on every fade step); NONE = no
          *  container and the stage's input is never flipped (non-held overlays only — a held chat keeps the clip). */
         public const int ContainerClip = 0;
@@ -196,36 +136,17 @@ namespace SPIXI
         /** The Preferences key of the mode (an int; absent = 0 = clip). Cleared by the wipe (Preferences.Default.Clear). */
         public const string ContainerPrefKey = "devOverlayContainer";
 
-        /** `ixian:devflash:container:<clip|shadow|none>` — the tail after the last ':' must be one of the three words exactly. */
-        public static bool parseContainerVerb(string? tail, out int mode)
-        {
-            mode = ContainerClip;
-            switch (tail)
-            {
-                case "clip": mode = ContainerClip; return true;
-                case "shadow": mode = ContainerShadow; return true;
-                case "none": mode = ContainerNone; return true;
-                default: return false;
-            }
-        }
-
         /** The mode that ACTS: clip unless dev mode is on and a known non-default mode is stored. */
         public static int effectiveContainer(bool devMode, int stored)
         {
             return devMode && (stored == ContainerShadow || stored == ContainerNone) ? stored : ContainerClip;
         }
 
-        /** The fixed word of a stored mode (the dev screen's push and the [P1] line); anything unknown reads clip. */
-        public static string containerWord(int mode)
-        {
-            return mode == ContainerShadow ? "shadow" : mode == ContainerNone ? "none" : "clip";
-        }
-
         /** The container one stage gets: NONE only for a stage that needs no input flip (a held chat — and a parking stage,
          *  hidden input-dead at Opacity 0 — keep the clip, the hold needs an input-dead permanent container). */
         /** What needs the input flip (so never None): a held / parking stage, any stage that does
-         *  NOT slide in (None probes only the slide-in present), and nothing else. A None-mode chat info is refused as a
-         *  rider instead (SpixiContentPage.rideNextChatSwap) — it keeps probing the chat-info slide. */
+         *  NOT slide in, and nothing else. A None-mode chat info is refused as a
+         *  rider instead (SpixiContentPage.rideNextChatSwap). */
         public static bool stageNeedsInputFlip(bool held, bool parks, bool slidesIn)
         {
             return held || parks || !slidesIn;
@@ -290,38 +211,6 @@ namespace SPIXI
         public static bool rideTimeoutDrops(bool owned, bool backstop)
         {
             return backstop || !owned;
-        }
-
-        /** [P1] probe body (P1Perf grammar: ≤ 16 tokens of [a-z0-9_.=-]{1,40}): one frame of the hold window.
-         *  rel = 0 while held, 1 after the release · od = the window's onDraw passes since the hold began ·
-         *  dirty = the native WebView's isDirty() at this frame. */
-        public static string holdFrameLine(int frame, long ms, bool released, int draws, bool dirty)
-        {
-            return "hold frame f=" + clampInt(frame) + " ms=" + clampLong(ms) + " rel=" + (released ? "1" : "0")
-                + " od=" + clampInt(draws) + " dirty=" + (dirty ? "1" : "0");
-        }
-
-        /** [P1] probe body: the release tick (both paths) — why, the frames counted, the ms, the candidate's state. */
-        public static string holdReleaseLine(string why, int frames, long ms, bool candidate, bool vscSeen, int ackAt, int staleAcks, int skipBits)
-        {
-            string w = why == WhyVsc || why == WhyPaint || why == WhyCap || why == "noview" || why == "novsc" ? why : "other";
-            return "hold release why=" + w + " frames=" + clampInt(frames) + " ms=" + clampLong(ms)
-                + " cand=" + (candidate ? "1" : "0") + " vsc=" + (vscSeen ? "1" : "0") + " ack=" + (ackAt >= 0 ? "1" : "0")
-                + " ackf=" + (ackAt >= 0 ? clampInt(ackAt) : "none") + " stale=" + clampInt(staleAcks)
-                + " skip=" + clampInt(skipBits & (FlashSkipGrounds | FlashSkipInput));
-        }
-
-        /** How many frames after the release the probe keeps stamping. */
-        public const int ProbePostFrames = 8;
-
-        private static string clampInt(int v)
-        {
-            return (v < 0 ? 0 : v).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        private static string clampLong(long v)
-        {
-            return (v < 0 ? 0 : (v > 99999999 ? 99999999 : v)).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         // —— Photo auto-download (Settings › Privacy) ——

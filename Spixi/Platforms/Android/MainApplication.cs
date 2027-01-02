@@ -27,7 +27,6 @@ public class MainApplication : MauiApplication
 	 * method may throw: an exception here ends the app before it has started. */
 	public override void OnCreate()
 	{
-		SPIXI.P1Perf.cold(SPIXI.ColdMark.AppIn);
 		/* Writes an exception that nobody handled on a thread with .NET code, before it goes back to Java, and flushes the log before the process ends. It
 		 * sees more than the AppDomain hook in App.xaml.cs. It does not see an exception of Java code alone or a crash of native code: those are only
 		 * in the log of the system (`adb logcat -d`).
@@ -78,9 +77,7 @@ public class MainApplication : MauiApplication
 			// no estimate is better than no app — the listener publishes the real value
 		}
 
-		SPIXI.P1Perf.cold(SPIXI.ColdMark.BaseIn);
 		base.OnCreate();
-		SPIXI.P1Perf.cold(SPIXI.ColdMark.BaseOut);
 
 		/* registerEarly stands HERE and not at the start of the node: Android runs Application.OnCreate before each receiver, service and activity, so the
 		 * consent gate of the push SDK is set before anything can start the SDK, and the handler of a tap is there. (A push for a closed app goes to
@@ -95,7 +92,6 @@ public class MainApplication : MauiApplication
 		{
 			// The belt in SPushService.initialize() re-tries at node start.
 		}
-		SPIXI.P1Perf.cold(SPIXI.ColdMark.AppOut);
 	}
 
 	/* ImgurlFlags.TrimHook: Android 14+ no longer delivers RUNNING_LOW / RUNNING_CRITICAL, so MauiProgram's lambda (kept as it

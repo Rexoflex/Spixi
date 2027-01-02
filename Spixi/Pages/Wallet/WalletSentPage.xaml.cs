@@ -101,11 +101,7 @@ namespace SPIXI
 
             // The stored "hide balance" flag goes BEFORE the burst, so that the first render is masked already
             // (on desktop a row tap opens this page beside a masked list); the page offers an eye to reveal.
-            // The log line is a diagnostic: the page offers the eye only when this push ARRIVED and its value
-            // is true, and the line gives the value.
-            bool hideBalancePref = Preferences.Default.Get("hidebalance", false);
-            Logging.info("[WALLETDIAG] setHideBalance push · hidebalance=" + hideBalancePref);
-            Utils.sendUiCommand(this, "setHideBalance", hideBalancePref.ToString());
+            Utils.sendUiCommand(this, "setHideBalance", Preferences.Default.Get("hidebalance", false).ToString());
             // Each ixian:onload is a FRESH page document (a reload of the page gives a new one): the latches
             // of the last burst are reset with it, or the burst for the new document would be skipped as
             // "unchanged" and the card would stay blank. The reset is done inside the locked pass, so that a

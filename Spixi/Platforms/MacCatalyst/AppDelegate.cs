@@ -83,24 +83,4 @@ public class AppDelegate : MauiUIApplicationDelegate
         IxianHandler.shutdown();
         base.WillTerminate(uiApplication);
     }
-
-    /* A log line about the Edit menu, for the search of a paste that does not work in a page: on the Mac ⌘V is a command of that menu. Spixi makes no
-     * menu of its own, so the standard one should be there (edit=True paste=True). One line each time the main menu is made, after MAUI. Two bools,
-     * no data of the user. ContactNewPage has the second line: `[M5] add-contact pasteboard hasStrings=`. */
-    public override void BuildMenu(IUIMenuBuilder builder)
-    {
-        base.BuildMenu(builder);
-        try
-        {
-            if (builder.System != UIMenuSystem.MainSystem) return;
-            bool hasEdit = builder.GetMenu(UIMenuIdentifier.Edit.GetConstant()) != null;
-            bool hasPaste = builder.GetCommand(new ObjCRuntime.Selector("paste:"), null) != null;
-            Logging.info("[M5] main menu edit=" + hasEdit + " paste=" + hasPaste);
-        }
-        catch (System.Exception e)
-        {
-            Logging.warn("[M5] menu probe failed: " + e.GetType().Name);
-        }
-    }
-
 }

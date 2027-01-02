@@ -47,13 +47,6 @@ namespace SPIXI
             {
                 Utils.sendUiCommand(this, "setAddress", wallet_to_add);
             }
-#if MACCATALYST
-            /* A diagnostic for "paste does nothing in this field" on the Mac: one bool, no content. Does the
-             * system pasteboard hold TEXT when this page opens? False after a copy = the copy did not reach
-             * the pasteboard. `HasStrings` only detects: it reads no data and shows no paste prompt. */
-            try { Logging.info("[M5] add-contact pasteboard hasStrings=" + UIKit.UIPasteboard.General.HasStrings); }
-            catch (Exception ex) { Logging.warn("[M5] pasteboard probe failed: " + ex.GetType().Name); }
-#endif
         }
 
         private void onNavigating(object sender, WebNavigatingEventArgs e)

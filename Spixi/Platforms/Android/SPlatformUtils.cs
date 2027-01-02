@@ -127,13 +127,8 @@ namespace Spixi
          *   callRings        — there is a local ringtone, so "Silence" has a meaning.
          *   callSpeakerRoute — setSpeakerphone below really changes the output. */
         public const bool callRings = true;
-        /* Developer builds only: the change of the output is not tested on enough phones yet. A release build hides the button until this is true
-         * there too. */
-#if SPIXI_DEV_COEXIST
-        public const bool callSpeakerRoute = true;
-#else
+        /* The change of the output is not tested on enough phones yet: the button is hidden until this is true. */
         public const bool callSpeakerRoute = false;
-#endif
         static bool speakerModeTouched = false;
 
         /** Loudspeaker on/off for the live call. API 31+: the communication-device API
@@ -448,66 +443,6 @@ namespace Spixi
 
         /* What was asked of the system bars last (setEdgeToEdge). The debug overlay of the home page shows it (developer mode). */
         public static string lastBarState = "";
-
-        /* The background of a view as a short text, for the log line of the lock (SpixiContentPage writes it with SLockDiag): describeBarSurfaces
-         * reports the bar colours that are set and the views behind them. It only reads. */
-        private static string describeBg(Android.Views.View? v)
-        {
-            try
-            {
-                if (v == null) return "null";
-                var d = v.Background;
-                if (d == null) return v.Class.SimpleName + ":noBg";
-                if (d is Android.Graphics.Drawables.ColorDrawable cd)
-                {
-                    return v.Class.SimpleName + ":#" + (cd.Color.ToArgb() & 0xFFFFFF).ToString("x6");
-                }
-                return v.Class.SimpleName + ":" + d.Class.SimpleName;
-            }
-            catch (Exception) { return "err"; }
-        }
-
-        public static string describeBarSurfaces()
-        {
-            try
-            {
-                var act = MainActivity.Instance;
-                if (act == null) return "no-activity";
-                var win = act.Window;
-                if (win == null) return "no-window";
-
-                var decor = win.DecorView;
-                var content = act.FindViewById(Android.Resource.Id.Content) as Android.Views.ViewGroup;
-
-                string top = "none";
-                if (decor is Android.Views.ViewGroup dg && dg.ChildCount > 0)
-                {
-                    top = describeBg(dg.GetChildAt(dg.ChildCount - 1));
-                }
-                string contentTop = "none";
-                int contentPadTop = -1;
-                if (content != null)
-                {
-                    contentPadTop = content.PaddingTop;
-                    if (content.ChildCount > 0)
-                    {
-                        contentTop = describeBg(content.GetChildAt(content.ChildCount - 1));
-                    }
-                }
-
-                return "statusBarColor=#" + (win.StatusBarColor & 0xFFFFFF).ToString("x6")
-                    + " navBarColor=#" + (win.NavigationBarColor & 0xFFFFFF).ToString("x6")
-                    + " decor=" + describeBg(decor)
-                    + " decorTopChild=" + top
-                    + " content=" + describeBg(content)
-                    + " contentPadTop=" + contentPadTop
-                    + " contentTopChild=" + contentTop;
-            }
-            catch (Exception e)
-            {
-                return "probe-failed: " + e.Message;
-            }
-        }
 
         /* Paints what lies behind the transparent system bars and picks the tone of their icons. Two colours, because the two bars lie over different
          * surfaces:

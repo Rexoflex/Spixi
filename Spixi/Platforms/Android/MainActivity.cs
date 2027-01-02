@@ -141,7 +141,7 @@ public class MainActivity : MauiAppCompatActivity
     }
     /* The boot hold: a native cover over the first frames of the content at a cold start. home.html starts with a cover of its own (`.app-boot`);
      * without this one the user would see the splash, then that cover, then the home page. It shows the ground of the splash and goes away at once
-     * when home.html has removed its cover (`ixian:bootDropped` → releaseBootHold("dropped")), or after BootHoldCapMs ("cap").
+     * when home.html has removed its cover (`ixian:bootDropped` → releaseBootHold), or after BootHoldCapMs.
      * One time in a process, and only when App made HomePage the first page: the other first pages send no `bootDropped`. It lies ON TOP of the
      * content, which goes on drawing. Do not stop the draw of the content instead: Chromium's frames can stop with it, and the page then never says
      * that its cover is gone. It is on the decor view, so SetContentView of MAUI does not remove it. Main thread. */
@@ -188,12 +188,12 @@ public class MainActivity : MauiAppCompatActivity
             decor.AddView(cover, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
             cover.BringToFront();
             bootHold = new BootCover(decor, cover);
-            new Handler(Looper.MainLooper!).PostDelayed(() => releaseBootHold("cap"), BootHoldCapMs);
+            new Handler(Looper.MainLooper!).PostDelayed(() => releaseBootHold(), BootHoldCapMs);
         }
         catch (Exception e)
         {
             Logging.warn("boot hold failed to start (" + e.GetType().Name + ")");
-            releaseBootHold("cap");
+            releaseBootHold();
         }
     }
 
@@ -216,8 +216,8 @@ public class MainActivity : MauiAppCompatActivity
         return Android.Graphics.Color.ParseColor("#175595");
     }
 
-    /** Removes the cover. `why`: "dropped" (home.html removed its own cover) or "cap" (the time is over). A second call does nothing. Main thread. */
-    internal static void releaseBootHold(string why)
+    /** Removes the cover: home.html removed its own cover, or the time is over. A second call does nothing. Main thread. */
+    internal static void releaseBootHold()
     {
         BootCover? hold = bootHold;
         bootHold = null;
@@ -225,14 +225,13 @@ public class MainActivity : MauiAppCompatActivity
         {
             return;
         }
-        hold.release(why == "dropped" ? "dropped" : "cap");
+        hold.release();
     }
 
     private sealed class BootCover
     {
         private readonly ViewGroup parent;
         private readonly View cover;
-        private readonly long t0 = System.Environment.TickCount64;
         private bool released = false;
 
         public BootCover(ViewGroup p, View c)
@@ -241,7 +240,7 @@ public class MainActivity : MauiAppCompatActivity
             cover = c;
         }
 
-        public void release(string why)
+        public void release()
         {
             if (released)
             {
@@ -255,10 +254,6 @@ public class MainActivity : MauiAppCompatActivity
             catch (Exception)
             {
                 try { cover.Visibility = ViewStates.Gone; } catch (Exception) { }
-            }
-            if (SPIXI.P1Perf.enabled)
-            {
-                SPIXI.P1Perf.line("boot hold ms=" + (System.Environment.TickCount64 - t0) + " why=" + why);   // dev-only, fixed words + an integer
             }
         }
     }
@@ -296,15 +291,12 @@ public class MainActivity : MauiAppCompatActivity
                     Microsoft.Maui.LifecycleEvents.LifecycleEventServiceExtensions.InvokeEvents<Microsoft.Maui.LifecycleEvents.AndroidLifecycle.OnBackPressed>(
                         life, nameof(Microsoft.Maui.LifecycleEvents.AndroidLifecycle.OnBackPressed), del => handled = del(activity) || handled);
                 }
-                string route = "handled";
                 if (!handled)
                 {
-                    route = "background";
                     if (!activity.MoveTaskToBack(true))
                     {
                         /* The task did not move: the framework default runs, so "back" always does something. This callback is off for that one
                          * dispatch, else it would get the same "back" again, and it is on again before the method returns. */
-                        route = "default";
                         Enabled = false;
                         try
                         {
@@ -315,10 +307,6 @@ public class MainActivity : MauiAppCompatActivity
                             Enabled = true;
                         }
                     }
-                }
-                if (SPIXI.P1Perf.enabled)
-                {
-                    SPIXI.P1Perf.line("back route=" + route);   // dev-only, fixed words: handled | background | default
                 }
             }
             catch (Exception e)
@@ -354,7 +342,6 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnCreate(Bundle? bundle)
     {
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn);
         /* The theme "System" follows a change that came while there was no activity. MAUI reads the theme of the phone when it makes the Application,
          * then only in OnConfigurationChanged of an activity: a process that a push started at night would still be dark in the morning. Here MAUI
          * reads it again; a change raises its own event, and the handler in App.xaml.cs pushes the theme. The pages that exist hold documents of the
@@ -369,7 +356,6 @@ public class MainActivity : MauiAppCompatActivity
         Instance = this;
 
         base.OnCreate(bundle);
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActBase);
 
         // Added after base.OnCreate, where MAUI adds its callback: the dispatcher asks the last one first. No field is needed: the dispatcher holds
         // the Java callback, and that keeps the managed object alive.
@@ -410,8 +396,6 @@ public class MainActivity : MauiAppCompatActivity
         }
         // End of edge-to-edge setup
 
-        SPIXI.P1Perf.coldDraw(this);
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActHold);
         startBootHold(rootView);
 
         if (ContextCompat.CheckSelfPermission(Instance, Manifest.Permission.Camera) != Permission.Granted)
@@ -422,14 +406,7 @@ public class MainActivity : MauiAppCompatActivity
         }
         Permissions.RequestAsync<Permissions.StorageWrite>();
 
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ActOut);
         handleNotificationIntent(Intent);
-#if SPIXI_DEV_COEXIST
-        if (bundle == null)   // a new activity only: one that the system makes again gets the same launch intent
-        {
-            readPerfB1Extra(Intent);   // store only, acts at the next start
-        }
-#endif
     }
 
     /* With the app lock on, the system takes no picture of the window for the app switcher. It draws the same picture in the animation back into the
@@ -455,7 +432,6 @@ public class MainActivity : MauiAppCompatActivity
 
     protected override void OnResume()
     {
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ResumeIn);
         base.OnResume();
         applyRecentsPrivacy();   // in step with the setting of the app lock
         /* A log line for the theme: `req` = the theme that MAUI has, `baked` = the theme of the documents, then the night mode of the phone. A change
@@ -469,7 +445,6 @@ public class MainActivity : MauiAppCompatActivity
         catch (Exception)
         {
         }
-        SPIXI.P1Perf.cold(SPIXI.ColdMark.ResumeOut);
     }
 
     /* The question for the fingerprint or the pattern of a held lock starts here, not in OnResume. It needs a host that is RESUMED
@@ -502,8 +477,6 @@ public class MainActivity : MauiAppCompatActivity
     {
         try
         {
-            SPIXI.Meta.SLockDiag.mark("resume/activity-resumed",
-                "lifecycle=" + Lifecycle.CurrentState);
             (Microsoft.Maui.Controls.Application.Current as App)?.releaseDeferredAuth();
         }
         catch (Exception e)
@@ -694,37 +667,7 @@ public class MainActivity : MauiAppCompatActivity
         // No fixed wait: tryNavigateToChat asks HomePage at once. It tries again for some seconds while there is no HomePage or a page lies over it,
         // and for as long as a lock is up. After that the timer of HomePage goes on.
         MainThread.BeginInvokeOnMainThread(() => handleNotificationIntent(intent));
-#if SPIXI_DEV_COEXIST
-        readPerfB1Extra(intent);   // stores only, as in OnCreate
-        SPIXI.MemProbe.onIntent(intent);   // the [P1] mem line of the adb script (the memtag extra); log only, no navigation
-#endif
     }
-
-#if SPIXI_DEV_COEXIST
-    /* Developer build only: a test script sets four switches by one string extra on the launch intent (its name: PerfB1ExtraRules.ExtraName). This
-     * activity is exported, so the value is input from outside: SpixiFlags.storePerfB1Extra stores it only in developer mode and only in its exact
-     * form, and nothing here logs, keeps or forwards it. To read an extra can throw (a class that this app does not know): the whole read is caught.
-     * It only stores: no restart, no navigation, no switch of this process changes. Android gives the same launch intent to an activity that it makes
-     * again and to a start from Recents: so OnCreate reads it only with `bundle == null`, and an intent marked LaunchedFromHistory is not read. */
-    private static void readPerfB1Extra(Intent? intent)
-    {
-        try
-        {
-            if (intent == null || (intent.Flags & ActivityFlags.LaunchedFromHistory) != 0)
-            {
-                return;
-            }
-            string? value = intent.GetStringExtra(PerfB1ExtraRules.ExtraName);
-            if (value != null)
-            {
-                SpixiFlags.storePerfB1Extra(value);
-            }
-        }
-        catch (Exception)
-        {
-        }
-    }
-#endif
 
     /* The tries of tryNavigateToChat: one each NOTIF_NAV_RETRY_MS, for at most NOTIF_NAV_MAX_MS (HomePage is not there yet, or a page lies over it).
      * After that App.startingScreen still holds the chat: HomePage opens it at its timer, or drops it when the contact stays unknown. */

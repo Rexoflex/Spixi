@@ -11,12 +11,8 @@
  *     wallet's S10FixRules.PrePushDelayMs so the two bursts never share the WebView's script queue
  *   · appsPrePush        — only a never-fed document, only while Apps is not the current tab (its entry pushes then)
  *   · reloadChatPages    — the pre-push of an unchanged list does not reload the chat pages (loadMessages)
- *   · prePushLine / firstVisitLine — the TEMPORARY [P1] bodies (fixed words + integers: the P1Perf grammar; every
- *     integer is formatted with the INVARIANT culture, so that a culture's own minus sign or digits never reach a
- *     log line that the probes parse)
  *   · appsLatchAfterBurst — the latch that a finished burst may set (the same rule as the wallet's) */
 using System;
-using System.Globalization;
 
 namespace SPIXI
 {
@@ -47,22 +43,6 @@ namespace SPIXI
         public static bool appsLatchAfterBurst(bool pageLoaded, int genAtBurst, int genNow)
         {
             return pageLoaded && genAtBurst == genNow;
-        }
-
-        private static string inv(long v) => v.ToString(CultureInfo.InvariantCulture);
-
-        /** [P1] `apps prepush n=<apps> ms=<push ms>` — TEMPORARY, retire with the [P1] set. */
-        public static string prePushLine(int apps, long ms)
-        {
-            return "apps prepush n=" + inv(Math.Max(0, apps)) + " ms=" + inv(Math.Max(0, ms));
-        }
-
-        /** [P1] `apps tab first prepushed=<0|1> n=<apps> ms=<since bootDropped, -1 = none> entry=<tab entry ms>` — the FIRST
-         *  tab3 entry of a document. entry = what the entry itself cost on the UI thread (≈0 when pre-pushed). TEMPORARY. */
-        public static string firstVisitLine(bool prepushed, int apps, long msSinceDrop, long entryMs)
-        {
-            return "apps tab first prepushed=" + (prepushed ? "1" : "0") + " n=" + inv(Math.Max(0, apps))
-                + " ms=" + inv(msSinceDrop < 0 ? -1 : msSinceDrop) + " entry=" + inv(Math.Max(0, entryMs));
         }
     }
 }

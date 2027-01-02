@@ -33,35 +33,31 @@ public partial class SingleChatPage
         return true;
     }
 
-    /** The photo file of a message of the SHOWN channel, on this device; else null and the reason (a code of S11MediaRules.savePhotoLine). */
-    private string? photoFile(string hexId, out string name, out string reason)
+    /** The photo file of a message of the SHOWN channel, on this device; else null. */
+    private string? photoFile(string hexId, out string name)
     {
         name = "";
-        reason = "nomsg";
         try
         {
             FriendMessage? fm = friend?.getMessage(selectedChannel, Crypto.stringToHash(hexId));
             if (fm == null) return null;
-            reason = "notfile";
             if (fm.type != FriendMessageType.fileHeader || !(fm.completed || fm.localSender)
                 || !SharedItems.parseFileHeader(fm.message, out name, out _) || !SharedItems.isImageName(name)) return null;
-            reason = "nopath";
             return SharedItems.localPathOf(fm);
         }
         catch (Exception e)
         {
             Logging.warn("savePhoto lookup failed: " + e.GetType().Name);
-            reason = "lookup";
             return null;
         }
     }
 
     private void onSavePhoto(string tail)
     {
-        string reason = "parse", name = "";
-        string? path = S11MediaRules.parseSavePhoto(tail, out string hexId) ? photoFile(hexId, out name, out reason) : null;
-        noteSavePhoto(path == null ? reason : "start");
-        if (path != null) _ = savePhotoTo(path, name);
+        string name = "";
+        string? path = S11MediaRules.parseSavePhoto(tail, out string hexId) ? photoFile(hexId, out name) : null;
+        if (path == null) savePhotoEnded(S11MediaRules.SaveFail);
+        else _ = savePhotoTo(path, name);
     }
 
     private async Task savePhotoTo(string path, string name)
@@ -80,24 +76,14 @@ public partial class SingleChatPage
             Logging.warn("savePhoto failed: " + e.GetType().Name);
             outcome = S11MediaRules.SaveFail;
         }
-        noteSavePhoto(outcome);
+        savePhotoEnded(outcome);
     }
 
-    /* Each step of a Save is one `[P1] savephoto r=<code>` in a dev build. An end without a file is told to the page in every build, and so is a
-     * photo that went into the gallery with no window. */
-    private void noteSavePhoto(string code)
+    /* An end without a file is told to the page, and so is a photo that went into the gallery with no window. */
+    private void savePhotoEnded(string code)
     {
         if (S11MediaRules.saveFailed(code)) Utils.sendUiCommand(this, "savePhotoFailed");
         else if (code == S11MediaRules.SaveGallery) Utils.sendUiCommand(this, "photosDone", "save", "1", "0");
-        if (!P1Perf.enabled)
-        {
-            return;
-        }
-        string? line = S11MediaRules.savePhotoLine(code);
-        if (line != null)
-        {
-            P1Perf.line(line);
-        }
     }
 
     /** Save all, or Share of one or more. A photo with no file any more counts as failed; the others go on. */
@@ -106,7 +92,7 @@ public partial class SingleChatPage
         List<(string path, string name)> files = new List<(string path, string name)>();
         foreach (string id in ids)
         {
-            if (photoFile(id, out string name, out _) is string path) files.Add((path, name));
+            if (photoFile(id, out string name) is string path) files.Add((path, name));
         }
         int gone = ids.Length - files.Count, done = 0, failed = files.Count;
         try

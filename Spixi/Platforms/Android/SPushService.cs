@@ -259,9 +259,8 @@ namespace Spixi
         /// answer pass auto = false. Never throws;
         /// never touches consent or the SDK's opt-in state. A fixed User-Agent, so the platform's default (with the device
         /// model and the OS build) is not sent; no redirect is followed and no cookie kept, so the body goes only to OneSignal's
-        /// host and a proof comes only from its answer. Logs fixed words, the status and an exception's TYPE name only, never the id, the
-        /// token, the url, the body or an exception's text: the two [NOTIFDIAG] lines in developer builds only, the error
-        /// line always.</summary>
+        /// host and a proof comes only from its answer. Logs an exception's TYPE name only, never the id, the
+        /// token, the url, the body or an exception's text.</summary>
         private static void sendUnsubscribeIfOwed(bool auto)
         {
             if (push.toWorker("unsubscribe", () => sendUnsubscribeIfOwed(auto))) return;   // it reads the id and the token from the SDK
@@ -282,9 +281,6 @@ namespace Spixi
                     // while a try is in flight or ran less than GapMs before it, every try ends within the client's time-out, and a
                     // call that is not held sends or stops
                     if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }
-#if SPIXI_DEV_COEXIST
-                    if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");
-#endif
                     if (go != SPIXI.PushUnsubStep.Send) return;
                     unsubBusy = mine = true; unsubLastMs = now; http = unsubHttp ??= new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(15) };
                 }
@@ -302,9 +298,6 @@ namespace Spixi
                     // the exception is read here (observed), so the unobserved-task log never writes its text
                     if (task.IsCompletedSuccessfully) task.Result.Dispose(); else _ = task.Exception; request.Dispose();
                     if (step == SPIXI.PushUnsubStep.Send) sendUnsubscribeIfOwed(false);
-#if SPIXI_DEV_COEXIST
-                    Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);
-#endif
                 });
             }
             catch (Exception e) { if (mine) lock (unsubSync) unsubBusy = false; Logging.error("push unsubscribe failed: " + e.GetType().Name); }
@@ -683,25 +676,15 @@ namespace Spixi
                     try
                     {
                         System.Threading.Monitor.TryEnter(SPIXI.Meta.Node.pushFetchLock, SPIXI.Meta.Node.PUSH_FETCH_TRY_MS, ref fetchTaken);
-                        if (fetchTaken)
-                        {
-                            SPIXI.PushFetchProbe.begin();   // the counters of this pass (developer builds), only while this call holds the fetch
-                        }
                         if (!fetchTaken)
                         {
                             Logging.warn("[NOTIFDIAG] offline fetch is busy, skipped (" + where + ")");
                         }
                         else
                         {
-                            ulong p1Before = SPIXI.P1Perf.enabled ? OfflinePushMessages.receivedOfflineMessages : 0;
                             bool fetched = OfflinePushMessages.fetchPushMessages(true, true);
                             // The messages of this fetch are off the push server already: write them to the disk now.
                             SPIXI.CoreMessageWriter.arrivals.afterPushBatch(SPIXI.CoreMessageWriter.instance);
-                            if (SPIXI.P1Perf.enabled)   // developer builds only
-                            {
-                                // always, also when nothing was fetched
-                                SPIXI.PushFetchProbe.line("push", fetched, OfflinePushMessages.receivedOfflineMessages - p1Before);
-                            }
                             if (fetched)
                             {
                                 return PushAction.Suppress;

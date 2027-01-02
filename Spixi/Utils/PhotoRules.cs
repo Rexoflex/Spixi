@@ -50,15 +50,10 @@ namespace SPIXI
         public const long MaxPixels = 100L * 1000 * 1000;       // a source above ~100 MP is never decoded (iOS / Mac read the size first)
         public const int MaxPreviewBytes = 64 * 1024;           // a header's preview above this is skipped unread (no sender sets one)
 
-        // —— routes + probe cases (the dev probe) ——
+        // —— where a photo comes from ——
         public const string RoutePhoto = "photo";
-        public const string RouteFile = "file";
         public const string RouteCamera = "camera";
         public const string RoutePaste = "paste";
-        public const string CaseCopy = "copy";
-        public const string CaseMissingStorage = "missing-storage";
-        public const string CaseMissingData = "missing-data";
-        public const string CaseMissingOther = "missing-other";
 
         public const string SentFolderName = "Sent";
         public const string PendingPrefix = "pending-";
@@ -511,11 +506,10 @@ namespace SPIXI
         }
 
         /** Copy at most cap bytes of `src` into a NEW file `dest`. Returns the length, or
-         *  -1 when the source is longer than cap. On -1 and on ANY exception the partial file is deleted (never kept);
-         *  `readFailed` says which side threw (for the dev probe). The harness runs it. */
-        public static long copyBounded(Stream src, string dest, long cap, out bool readFailed)
+         *  -1 when the source is longer than cap. On -1 and on ANY exception the partial file is deleted (never kept).
+         *  The harness runs it. */
+        public static long copyBounded(Stream src, string dest, long cap)
         {
-            readFailed = false;
             long total = 0;
             bool keep = false;
             bool created = false;   // a dest that already existed (CreateNew threw) is never deleted here
@@ -527,16 +521,7 @@ namespace SPIXI
                     byte[] buf = new byte[81920];
                     while (true)
                     {
-                        int n;
-                        try
-                        {
-                            n = src.Read(buf, 0, buf.Length);
-                        }
-                        catch (Exception)
-                        {
-                            readFailed = true;
-                            throw;
-                        }
+                        int n = src.Read(buf, 0, buf.Length);
                         if (n <= 0)
                         {
                             break;
@@ -892,29 +877,6 @@ namespace SPIXI
             }
             sb.Append(']');
             return sb.ToString();
-        }
-
-        /** The body of the dev probe line (P1Perf.line adds "[P1] "): fixed words only; null for an unknown route / case. */
-        public static string? probeLine(string route, string caseWord)
-        {
-            bool r = route == RoutePhoto || route == RouteFile || route == RouteCamera || route == RoutePaste;
-            bool c = caseWord == CaseCopy || caseWord == CaseMissingStorage || caseWord == CaseMissingData || caseWord == CaseMissingOther;
-            return r && c ? "sendpath route=" + route + " case=" + caseWord : null;
-        }
-
-        /** Which probe case an exception in the copy step is: a source read failure → missing-data; a write failure that is
-         *  an IOException / UnauthorizedAccessException → missing-storage; anything else → missing-other. */
-        public static string copyFailureCase(bool duringRead, Exception? e)
-        {
-            if (duringRead)
-            {
-                return CaseMissingData;
-            }
-            if (e is IOException || e is UnauthorizedAccessException)
-            {
-                return CaseMissingStorage;
-            }
-            return CaseMissingOther;
         }
     }
 }

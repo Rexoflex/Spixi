@@ -93,8 +93,8 @@ namespace SPIXI
 
         /* A LOCK THAT IS PRESENTED WITH NO PAGE. The staged present shows the lock after its time limit, whatever the WebView did. So a
          * lock can stand as a plain dark surface: lock.html did not load, `uiReady` stays false, and nobody can unlock. Not to present
-         * is NOT the answer: that fails OPEN. The lock stays up, and its page is loaded again under it: (a) notePresented logs the
-         * state, (b) a watchdog reloads on its own count, (c) App asks isBlankLock at a window activation and calls repairBlankUi.
+         * is NOT the answer: that fails OPEN. The lock stays up, and its page is loaded again under it: (a) notePresented starts
+         * a watchdog, (b) the watchdog reloads on its own count, (c) App asks isBlankLock at a window activation and calls repairBlankUi.
          * On each platform; with `uiReady` true none of it does anything.
          * FAIL CLOSED on each path: nothing here pops a page, clears a latch or calls authSucceeded. */
         private DateTime presentedAt = DateTime.MinValue;   // the present, then each reload
@@ -131,7 +131,7 @@ namespace SPIXI
          *  case: onLoad ends the hold when the prompt was started already.
          *  TRUE = a reload was started. FALSE = no reload: the page is there, the lock is ending, or the count is used up. FALSE
          *  never means that the lock came down. */
-        public bool repairBlankUi(string why)
+        public bool repairBlankUi()
         {
             if (lockClosing || uiReady)
             {
@@ -139,20 +139,18 @@ namespace SPIXI
             }
             if (sweepRepairs >= BLANK_LOCK_MAX_SWEEP_REPAIRS)
             {
-                SPIXI.Meta.SLockDiag.mark("lock/blank-repair-spent",
-                    "sweep reloads=" + sweepRepairs + " reason=" + why + " — the lock STAYS UP with no UI");
                 Logging.error("LockPage: lock.html never loaded after " + sweepRepairs
                     + " sweep reloads. The lock stays up; the app is not unlocked.");
                 return false;
             }
             sweepRepairs++;
-            issueReload("sweep " + sweepRepairs + "/" + BLANK_LOCK_MAX_SWEEP_REPAIRS + " reason=" + why);
+            issueReload();
             // No timer is armed here, on purpose: the next window activation is the next check, and nothing can outlive the page.
             return true;
         }
 
         /** (b) The reload of the watchdog, on its own count. TRUE = a reload was started. */
-        private bool watchdogRepair(string why)
+        private bool watchdogRepair()
         {
             if (lockClosing || uiReady)
             {
@@ -160,26 +158,21 @@ namespace SPIXI
             }
             if (blankRepairs >= BLANK_LOCK_MAX_REPAIRS)
             {
-                SPIXI.Meta.SLockDiag.mark("lock/blank-repair-spent",
-                    "watchdog reloads=" + blankRepairs + " reason=" + why
-                    + " — the lock STAYS UP with no UI, waiting for a window activation");
                 Logging.error("LockPage: lock.html never loaded after " + blankRepairs
                     + " watchdog reloads. The lock stays up; the app is not unlocked.");
                 return false;
             }
             blankRepairs++;
-            issueReload("watchdog " + blankRepairs + "/" + BLANK_LOCK_MAX_REPAIRS + " reason=" + why);
-            armBlankUiWatchdog(why);
+            issueReload();
+            armBlankUiWatchdog();
             return true;
         }
 
-        /** The reload. It logs what it does BEFORE it does it, so the reason is in the log also when the reload ends the process.
-         *  It starts the age of isBlankLock again (`presentedAt`): a reload is a new try and gets the same time as a present.
+        /** The reload. It starts the age of isBlankLock again (`presentedAt`): a reload is a new try and gets the same time as a present.
          *  Without that, fast window activations use all sweep reloads in some seconds, each one ending the load before it. */
-        private void issueReload(string detail)
+        private void issueReload()
         {
             presentedAt = DateTime.Now;
-            SPIXI.Meta.SLockDiag.mark("lock/blank-repair", detail + " — reloading lock.html");
             try
             {
                 reload();
@@ -193,7 +186,7 @@ namespace SPIXI
         /** (b) One wait, then one check. Only watchdogRepair arms it again, so the chain has at most BLANK_LOCK_MAX_REPAIRS + 1
          *  waits. The generation makes an older timer do nothing; `lockClosing` and the null test of reload() cover a timer that
          *  outlives the page. */
-        private void armBlankUiWatchdog(string why)
+        private void armBlankUiWatchdog()
         {
             if (lockClosing)
             {
@@ -210,7 +203,7 @@ namespace SPIXI
                         {
                             return;
                         }
-                        watchdogRepair(why);
+                        watchdogRepair();
                     }
                     catch (Exception e)
                     {
@@ -222,17 +215,14 @@ namespace SPIXI
 
         /** (a) The lock is really on the screen now. Called from both present paths: OnAppearing (the modal push) and
          *  onPresentedInPlace (the present in place). */
-        private void notePresented(string where)
+        private void notePresented()
         {
             presentedAt = DateTime.Now;
             if (uiReady)
             {
                 return;
             }
-            // The log line for "presented with no page". Without it, this state shows only as a line that is missing.
-            SPIXI.Meta.SLockDiag.mark("lock/presented-blank",
-                where + " — presented with NO UI (ixian:onload has not arrived) · appLockMode=" + appLockMode);
-            armBlankUiWatchdog(where);
+            armBlankUiWatchdog();   // presented with no page
         }
 
         private void onLoad()
@@ -257,13 +247,6 @@ namespace SPIXI
             uiReady = true;
             // The page arrived: a watchdog that is armed does nothing from now (the generation; it tests `uiReady` too).
             repairGeneration++;
-            if (blankRepairs > 0 || sweepRepairs > 0)
-            {
-                SPIXI.Meta.SLockDiag.mark("lock/blank-repaired",
-                    "the UI arrived after " + blankRepairs + " watchdog and " + sweepRepairs + " sweep reload(s)");
-            }
-            // Log only: the time from the present to this line is the time in which the lock had no page.
-            SPIXI.Meta.SLockDiag.mark("lock/webview-onload", "appLockMode=" + appLockMode);
             maybeAuthenticate();
         }
 
@@ -271,8 +254,7 @@ namespace SPIXI
         {
             base.OnAppearing();
             pageVisible = true;
-            SPIXI.Meta.SLockDiag.mark("lock/OnAppearing");
-            notePresented("OnAppearing");
+            notePresented();
             maybeAuthenticate();
         }
 
@@ -280,25 +262,19 @@ namespace SPIXI
         public override void onPresentedInPlace()
         {
             pageVisible = true;
-            SPIXI.Meta.SLockDiag.mark("lock/onPresentedInPlace");
-            notePresented("onPresentedInPlace");
+            notePresented();
             maybeAuthenticate();
         }
 
         private async void maybeAuthenticate()
         {
-            // Each entry logs the four gates and the branch that it takes.
             if (!uiReady || !pageVisible || authAttempted)
             {
-                SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
-                    authAttempted, authDeferred, "SKIP: gate not ready");
                 return;
             }
 
             if (Device.RuntimePlatform == Device.WinUI)
             {
-                SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
-                    authAttempted, authDeferred, "SKIP: WinUI");
                 syncKeyCover(true);   // no prompt comes: this lock is on the screen and has its page, so its password field takes the keys
                 return;
             }
@@ -310,13 +286,9 @@ namespace SPIXI
              * App.releaseDeferredAuth, after OnResume, never from inside it). */
             if (authDeferred)
             {
-                SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
-                    authAttempted, authDeferred, "SKIP: deferred (waiting for OnResume)");
                 return;
             }
 
-            SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
-                authAttempted, authDeferred, "PROMPT");
             authAttempted = true;
             // The window of the prompt opens: "1" (the hold, with the 3 s limit from now) for the pause lock; null = no push.
             string? promptHold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred);
@@ -326,8 +298,6 @@ namespace SPIXI
             try
             {
                 await AuthenticateAsync(SpixiLocalization._SL("global-lock-auth-text"));
-                // Log only: the prompt came back. If this line is there and the user saw no prompt, the plugin returned without one.
-                SPIXI.Meta.SLockDiag.mark("lock/auth-returned");
             }
             catch (Exception e)
             {
@@ -486,14 +456,13 @@ namespace SPIXI
         /* App builds this lock while the activity PAUSES: hold the biometric prompt until App says that the app is really back. */
         public void deferAuthentication()
         {
-            SPIXI.Meta.SLockDiag.mark("lock/deferAuthentication");
             authDeferred = true;
             builtDeferred = true;   // this lock is the pause lock
         }
 
         /** App.OnResume calls this on Android when the lock stays up, directly before it hands the prompt over: the window of the
          *  deferred prompt opens now. With LockbFlags.HoldWhileDeferred on and this lock built deferred, it notes that and sends
-         *  setAuthPending("1"): the hold, and the 3 s limit of the page counts from now. Else it does nothing and logs nothing.
+         *  setAuthPending("1"): the hold, and the 3 s limit of the page counts from now. Else it does nothing.
          *  It never unlocks, never pops, never changes authDeferred, and never throws (its own try / catch). */
         public void promptWindowOpens()
         {
@@ -513,14 +482,13 @@ namespace SPIXI
             }
         }
 
-        /** App calls this when the pause lock is up and NO prompt will be handed to it: releaseDeferredAuth with nothing handed over
-         *  ("post-resume"), the failed pop of dismissPauseLock ("pop-failed"), the two failure paths of lockOnPause ("not-presented").
+        /** App calls this when the pause lock is up and NO prompt will be handed to it: releaseDeferredAuth with nothing handed over,
+         *  the failed pop of dismissPauseLock, the two failure paths of lockOnPause.
          *  "True" stopped the 3 s limit of the page, so without this call the form stays behind the spinner. With
          *  LockbFlags.HoldWhileDeferred on, this lock built deferred and its prompt still deferred, it shows the form
-         *  (revealPasswordForm), sets holdReleased and logs one line of fixed words. Else it does nothing: a prompt that was handed
-         *  over is never followed by this reveal. It never unlocks, never pops, changes no other latch, and never throws.
-         *  `why` is logged only as one of the fixed words below ("other" for each other text). */
-        public void releaseHold(string why)
+         *  (revealPasswordForm) and sets holdReleased. Else it does nothing: a prompt that was handed
+         *  over is never followed by this reveal. It never unlocks, never pops, changes no other latch, and never throws. */
+        public void releaseHold()
         {
             try
             {
@@ -530,8 +498,6 @@ namespace SPIXI
                 }
                 holdReleased = true;   // a later load of this lock sends "1" (with the limit), never "True"
                 revealPasswordForm();   // the page never hides the form again
-                string word = why == "post-resume" || why == "pop-failed" || why == "not-presented" ? why : "other";   // the fixed set
-                SPIXI.Meta.SLockDiag.mark("lock/hold-released", "why=" + word);
             }
             catch (Exception e)
             {
@@ -544,8 +510,6 @@ namespace SPIXI
          * yet, onLoad calls maybeAuthenticate again later and must find the latch down. */
         public void onForegroundReturned()
         {
-            // One log line at each call: it shows that App reached this method (through releaseDeferredAuth on Android).
-            SPIXI.Meta.SLockDiag.mark("lock/onForegroundReturned", "clearing authDeferred");
             authDeferred = false;
             maybeAuthenticate();
         }

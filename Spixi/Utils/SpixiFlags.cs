@@ -1,7 +1,6 @@
 /* The runtime switches of the app; the old path stays the fallback behind each one. Read ONCE at start (the App()
  * constructor, right after the logger is up and before anything uses them). Each key is an int preference: absent = 1 =
- * ON, but for DefaultAppLockOnKey. Some have a row on the Developer page (`ixian:devflash:<name>:<0|1>`), which stores the
- * value. It acts at the NEXT start, and a stored 0 acts ONLY while the "devMode" preference is on
+ * ON, but for DefaultAppLockOnKey. No page of the app stores them. A stored value acts at the NEXT start, and a stored 0 acts ONLY while the "devMode" preference is on
  * (S16PassRules.effectiveFlag): a user who leaves dev mode gets the defaults back. The preferences go with the wipe. */
 using IXICore.Meta;
 using Microsoft.Maui.Storage;
@@ -42,7 +41,7 @@ namespace SPIXI
         public const string DefaultPayConfirmOnKey = "flagDefaultPayConfirmOn";
         public const string LockDelayOneMinuteKey = "flagLockDelayOneMinute";
 
-        /** The four keys in the order of PerfB1Rules.DevSwitchNames (the Developer page: `ixian:devflash:<name>:<0|1>`). */
+        /** The four keys that leaving developer mode removes (HomePage). */
         public static readonly string[] PerfB1DevKeys = { WarmOnIdleKey, SpareRearmKey, SpareKeepShortSleepKey, PhoneNoEmptyDetailKey };
 
         /** ON: the wallet password is kept in SecureStorage (WalletPassStore). OFF: in the app's preferences, the old place. */
@@ -147,7 +146,7 @@ namespace SPIXI
          *  OFF: they are kept in memory only. */
         public static bool VoicePeaksStore { get; private set; } = false;
         /* What a NEW account starts with, and the time of the lock (DefaultsRules.cs). The next three are `false` until init()
-         * has run. An account that is already there keeps its settings. No row on the Developer page. */
+         * has run. An account that is already there keeps its settings. */
         /** ON: an account that is made or restored gets App lock On (`lockenabled = true`). OFF: LaunchPage removes the key, and
          *  absent = App lock Off. OFF by default: ON only in dev mode with a stored 1 (DefaultsRules.appLockSwitch). */
         public static bool DefaultAppLockOn { get; private set; } = false;
@@ -160,7 +159,7 @@ namespace SPIXI
 
         /* Five switches of the chat page. ON: the cap word of the switch is in the setCaps text of the page (SingleChatPage),
          * and the page asks bridge.cap('<word>') at the moment it decides. No word = the old path. They are `false` until init()
-         * has run, so an earlier page gets no word. readPhoto1b reads them. No row on the Developer page. */
+         * has run, so an earlier page gets no word. readPhoto1b reads them. */
         public const string PhotoTileLiteKey = "flagPhotoTileLite";   // cap photoTileLite
         public const string VoiceWaveLiteKey = "flagVoiceWaveLite";   // cap voiceWaveLite
         public const string HistoryInsertOnlyKey = "flagHistoryInsertOnly";   // cap olderInsert
@@ -231,8 +230,7 @@ namespace SPIXI
         }
 
         /* What the pages of a NEW account start with (PageDefaultsRules.cs). Only LaunchPage asks for them, when an account is
-         * made or restored; an account that is already there keeps its settings. `false` until init() has run. No row on the
-         * Developer page. */
+         * made or restored; an account that is already there keeps its settings. `false` until init() has run. */
         public const string DefaultMediaTapKey = "flagDefaultMediaTap";
         public const string DefaultListCompactKey = "flagDefaultListCompact";
 
@@ -388,35 +386,6 @@ namespace SPIXI
             readPhoto1b();   // the five switches of the chat page, with a [FLAGS] line of their own
             readFixb4();   // the two page defaults of a new account, with a [FLAGS] line of their own
         }
-
-#if SPIXI_DEV_COEXIST
-        /** Developer build only: an extra of the launch intent (PerfB1ExtraRules.ExtraName, read by MainActivity) sets the four
-         *  switches of PerfB1DevKeys. Only while dev mode is on, and only in the exact form of PerfB1ExtraRules.parse: then the
-         *  four values are stored and ONE fixed line is logged; anything else stores and logs nothing. The values act at the
-         *  NEXT start; no switch of this process changes. */
-        internal static bool storePerfB1Extra(string? value)
-        {
-            try
-            {
-                bool dev = Preferences.Default.Get("devMode", false);
-                int[]? v = PerfB1ExtraRules.parse(dev, value);
-                if (v == null || v.Length != PerfB1DevKeys.Length)
-                {
-                    return false;
-                }
-                for (int i = 0; i < PerfB1DevKeys.Length; i++)
-                {
-                    Preferences.Default.Set(PerfB1DevKeys[i], v[i]);
-                }
-                Logging.info(PerfB1ExtraRules.StoredLine);
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-        }
-#endif
     }
 
     /* Two switches of "load older messages" in a chat (docs/histcs-mechanisms.md): LoadMoreOffUi and FirstOlderPage50. With
@@ -490,44 +459,10 @@ namespace SPIXI
     }
 
     /** Why a page of older messages pushed nothing (None = it is kept). */
-    internal enum OlderDrop { None = 0, Busy, Closed, Channel, Load, Anchor }
+    internal enum OlderDrop { None = 0, Closed, Channel, Load, Anchor }
 
     internal static class HistoryOlderRules
     {
-        public const string LoadMoreInBody = "chat loadmore in";
-
-        private static string n(long v)
-        {
-            return (v < 0 ? 0 : v).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        /** `chat older read passes=<p> window=<w> ms=<m> flush=<f>` (negative → 0, invariant digits). */
-        public static string olderReadBody(int passes, int window, long ms, long flushMs)
-        {
-            return "chat older read passes=" + n(passes) + " window=" + n(window) + " ms=" + n(ms) + " flush=" + n(flushMs);
-        }
-
-        /** `chat older push n=<n> json=<j> build=<b>` (negative → 0). */
-        public static string olderPushBody(int rows, int jsonLength, long buildMs)
-        {
-            return "chat older push n=" + n(rows) + " json=" + n(jsonLength) + " build=" + n(buildMs);
-        }
-
-        /** `chat older drop why=<busy|closed|channel|load|anchor>`; None → "chat older drop why=none" is NEVER asked (callers log only a drop). */
-        public static string olderDropBody(OlderDrop why)
-        {
-            string w = why switch
-            {
-                OlderDrop.Busy => "busy",
-                OlderDrop.Closed => "closed",
-                OlderDrop.Channel => "channel",
-                OlderDrop.Load => "load",
-                OlderDrop.Anchor => "anchor",
-                _ => "none",   // a fixed word for any other value: the line stays in the grammar
-            };
-            return "chat older drop why=" + w;
-        }
-
         /** The window after one load of older messages: show + step. ONLY with firstPage50 false, a result of exactly 100 takes
          *  one more step: the count that onLoadMore makes. */
         public static uint nextShow(uint show, uint step, bool firstPage50)
@@ -1009,34 +944,6 @@ namespace SPIXI
         public static string flagsLine(int b) => "[FLAGS] quotebox2 sweeponforget=" + (b & 1);
     }
 
-#if SPIXI_DEV_COEXIST
-    /** Developer build only: the words of the [QB2] line of a reply match — a message id and counts, never a text, a name
-     *  or an address (SingleChatPage.tryReplyMatch logs it). */
-    public static class ReplyMatchLog
-    {
-        /** The candidates under the reply line's probe keys (those of ReplyQuote.tryMatch), with no time or self filter. */
-        public static int candidates(string? text, ReplyQuote.Index? index)
-        {
-            if (index == null || !ReplyQuote.splitShape(text, out string line, out _)) return 0;
-            string rest = line.Substring(ReplyQuote.LinePrefix.Length);
-            int n = 0;
-            for (int p = -1; p < Math.Min(rest.Length, ReplyQuote.MaxNameProbeChars); p++)
-            {
-                if (p >= 0 && (p + 1 >= rest.Length || rest[p] != ':' || rest[p + 1] != ' ')) continue;
-                if (index.byExcerpt.TryGetValue(p < 0 ? rest : rest.Substring(p + 2), out var list)) n += list.Count;
-            }
-            return n;
-        }
-
-        public static string body(string? replyIdHex, bool found, int cand, int deep, int idx, bool viaLoad, bool uiThread)
-        {
-            bool hex = replyIdHex != null && System.Text.RegularExpressions.Regex.IsMatch(replyIdHex, "^[0-9a-f]{1,64}\\z");
-            return "reply match reply=" + (hex ? replyIdHex : "-") + " found=" + (found ? 1 : 0) + " cand=" + Math.Max(cand, 0)
-                + " deep=" + Math.Max(deep, -1) + " idx=" + Math.Max(idx, 0) + " via=" + (viaLoad ? "load" : "live") + " ui=" + (uiThread ? 1 : 0);
-        }
-    }
-#endif
-
     /* Three switches, one per change; OFF = the old path. MediaOrigin: chat pictures by a local link from C#'s own handler
      * (else the data: pushes). MediaKeep: the chat page keeps decoded pictures across re-renders. TrimHook: the Android trim
      * levels that still fire drop the hidden views. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag).
@@ -1092,7 +999,7 @@ namespace SPIXI
      * CacheTrim: SharedItems keeps no previews after its push, and the Android trim hook drops the caches that refill on
      * demand. InvSkipBlock: an announced block above the last accepted AND the network height is not put into the
      * inventory cache. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag). Read lazily, once per
-     * process; the state line is dev-build only (MemoryFlagsLine: fixed words and 0|1). */
+     * process. */
     public static class MemoryFlags
     {
         public const string MemCollectKey = "flagMemCollect";
@@ -1108,12 +1015,7 @@ namespace SPIXI
             int b = System.Threading.Volatile.Read(ref state);
             if (b >= 0) return b;
             b = read();
-            if (System.Threading.Interlocked.CompareExchange(ref state, b, -1) == -1)
-            {
-#if SPIXI_DEV_COEXIST
-                MemoryFlagsLine.state(b);   // developer builds only
-#endif
-            }
+            System.Threading.Interlocked.CompareExchange(ref state, b, -1);
             return System.Threading.Volatile.Read(ref state);
         }
 
@@ -1136,9 +1038,6 @@ namespace SPIXI
             return (S16PassRules.effectiveFlag(dev, c) ? 1 : 0) | (S16PassRules.effectiveFlag(dev, t) ? 2 : 0)
                 | (S16PassRules.effectiveFlag(dev, s) ? 4 : 0);
         }
-
-        public static string flagsBody(int b) => "flags memlean memcollect=" + (b & 1) + " cachetrim=" + (b >> 1 & 1)
-            + " invskipblock=" + (b >> 2 & 1);
     }
 
     /* One switch; OFF = the old path. WinStoreFolder: on Windows every WebView keeps its data in one folder per account
@@ -1282,9 +1181,6 @@ namespace SPIXI
 
         /** A store that throws gives the default. Logs nothing. */
         internal static int read() { try { return NetPauseRules.effective(Preferences.Default.Get("devMode", false), Preferences.Default.Get(PauseKey, -1)) ? 1 : 0; } catch (Exception) { return NetPauseRules.DefaultOn ? 1 : 0; } }
-
-        /** The absent value of a Developer row's key: the default of a default-OFF switch (this one, PushRowFlags) for its own key, 1 for any other. */
-        public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;
 
         public static string flagsLine(int b) => "[FLAGS] netpause pause=" + b;
     }

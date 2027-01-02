@@ -56,30 +56,6 @@ namespace SPIXI
             }
         }
 
-        /** Lever 5: the `[P1]` bodies of the claim, built HERE so the fence is executed — fixed words and
-         *  an integer only. `why` passes only as a fixed lowercase word of 1–12 letters, anything else reads `other`. */
-        internal static string p1ClaimWait(long ms)
-        {
-            return "spare claim warm=1 boot=" + Math.Max(0L, ms);
-        }
-
-        internal static string p1ClaimAbandon(string? why)
-        {
-            bool word = why != null && why.Length >= 1 && why.Length <= 12;
-            if (word)
-            {
-                foreach (char ch in why!)
-                {
-                    if (ch < 'a' || ch > 'z')
-                    {
-                        word = false;
-                        break;
-                    }
-                }
-            }
-            return "spare claim abandon why=" + (word ? why : "other");
-        }
-
         /** Lever 3: is THIS a placement where a spare may warm while a conversation is OPEN? Desktop (WinUI / Mac) and a wide
          *  window with the chat column (`column >= 0`) only — there a chat switch never closes one, so the after-close warm
          *  never fires. A narrow phone keeps today's rule (the spare warms after a close). */

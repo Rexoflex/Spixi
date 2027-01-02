@@ -80,13 +80,8 @@ namespace Spixi
          *   callRings        — there is a local ringtone, so "Silence" has a meaning.
          *   callSpeakerRoute — setSpeakerphone below really changes the output. */
         public const bool callRings = true;
-        /* Developer builds only: the change of the output is not tested on enough phones yet. A release build hides the button until this is true
-         * there too. */
-#if SPIXI_DEV_COEXIST
-        public const bool callSpeakerRoute = true;
-#else
+        /* The change of the output is not tested on enough phones yet: the button is hidden until this is true. */
         public const bool callSpeakerRoute = false;
-#endif
 
         /** Loudspeaker on/off: an output-port override on the PlayAndRecord session the
          *  call recorder/player set. Off = no override = the receiver (ear speaker), or a

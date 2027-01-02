@@ -19,8 +19,7 @@
  *     serial worker over a bounded queue (SerialQueue) · setEncoded keeps the 2 MB bound · the worker's
  *     start-up sweep deletes only C#'s own temp leaves (isOfferTempName) · Android Save names the image MIME
  *     (imageMimeOf).
- *   · The Save probe's reason codes (savePhotoLine — a fixed word, never an id / name / path) and
- *     the FileSaver outcome (saveOutcome: ok · cancel · fail). */
+ *   · The FileSaver outcome (saveOutcome: ok · cancel · fail). */
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -466,20 +465,11 @@ namespace SPIXI
             }
         }
 
-        // —— The Save probe — reason codes only (never an id, a name or a path) ——
-
         /** The platform save's outcome: saved · the user cancelled · anything else. */
         public const string SaveOk = "ok";
         public const string SaveCancel = "cancel";
         public const string SaveFail = "fail";
         public const string SaveGallery = "gallery";   // saved with no window: the page says so, nothing else does
-
-        /** Every code `[P1] savephoto r=<code>` may carry: onSavePhoto's exits (parse · nomsg · notfile · nopath · lookup),
-         *  `start` (the platform save was started), then — the observed task — ok · cancel · fail · gallery. */
-        private static readonly string[] savePhotoCodes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail, SaveGallery };
-
-        /** The whitelist is read-only to callers (a wrapper, not the array). */
-        public static readonly IReadOnlyList<string> SavePhotoCodes = Array.AsReadOnly(savePhotoCodes);
 
         /** FileSaverResult → a code: IsSuccessful → ok; an OperationCanceledException (the picker closed — CommunityToolkit
          *  14.2.0 FileSaverImplementation.windows.cs throws it for a null pick) → cancel; else fail. */
@@ -488,18 +478,8 @@ namespace SPIXI
             return successful ? SaveOk : (cancelled ? SaveCancel : SaveFail);
         }
 
-        /** True = the end of a Save that the user must hear: no photo file, or a write that failed. Not at the start, for a saved photo, after a cancel, or
+        /** True = the end of a Save that the user must hear: no photo file, or a write that failed. Not for a saved photo, after a cancel, or
          *  when a sheet of the system took the file and tells nothing (BackupSaveRules.Unknown). */
-        public static bool saveFailed(string code) => code != "start" && code != SaveOk && code != SaveGallery && code != SaveCancel && code != BackupSaveRules.Unknown;
-
-        /** The probe line's body for a KNOWN code (Ordinal); anything else → null (nothing is logged). */
-        public static string? savePhotoLine(string? code)
-        {
-            if (code == null || Array.IndexOf(savePhotoCodes, code) < 0)
-            {
-                return null;
-            }
-            return "savephoto r=" + code;
-        }
+        public static bool saveFailed(string code) => code != SaveOk && code != SaveGallery && code != SaveCancel && code != BackupSaveRules.Unknown;
     }
 }

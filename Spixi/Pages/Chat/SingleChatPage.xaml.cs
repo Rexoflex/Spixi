@@ -79,21 +79,6 @@ namespace SPIXI
         private string? lastPresenceKey = null;   // the presence that the header shows now: "on" | "off:<last-seen minute>" | "off:0"; pushed on change only
         private string lastGroupCountPushed = null;   // the member-count line of a group, pushed on change only
 
-        /* [CDPERF]: temporary timing lines of a chat open, on one clock from the constructor
-         * (attach restarts it for the spare page): ctor or attach, onload, load, batch, drain,
-         * painted, backstop, present, and on Android the frames of the 600 ms after the present.
-         * The shell logs its own `[CDPERF] chat-shell` line. Fixed words and integers only.
-         * Scripts read these words: take the whole set out together (grep CDPERF). */
-        private readonly System.Diagnostics.Stopwatch openClock = System.Diagnostics.Stopwatch.StartNew();
-        private int lastLoadPushed = 0;
-        private static void cdperf(string what, string detail = "")
-        {
-            IXICore.Meta.Logging.info("[CDPERF] chat " + what + (detail.Length > 0 ? " " + detail : ""));
-        }
-        /* [CDPERF]: HomePage writes the Stopwatch ticks of the row tap here just before it
-         * makes or attaches the chat page; the constructor or attach logs the gap and clears it. */
-        internal static long pendingTapTicks = 0;
-
         /* The page is presented when the shell reports its first paint, not after a fixed
          * delay. The paint signal (onPainted) and the arming (armPresentOnPainted, at the end of
          * onLoad) can come in either order: both are latched and the second one presents.
@@ -118,10 +103,6 @@ namespace SPIXI
             }
             Task.Delay(PRESENT_BACKSTOP_MS).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (!paintedSeen)
-                {
-                    cdperf("backstop", "t=" + openClock.ElapsedMilliseconds);
-                }
                 signalPreloadReady();   // idempotent: no-op once presented
                 runReleasedMedia(mediaGate.backstop(SpixiFlags.PhotoMediaAfterPaint, thumbDoc));   // the backstop releases the held media too (nothing to do once they are released)
             }));
@@ -139,8 +120,6 @@ namespace SPIXI
 
         private void onPainted()
         {
-            cdperf("painted", "t=" + openClock.ElapsedMilliseconds);
-            mediaCounts.painted(thumbDoc);   // the media pushes after this point are not counted as "pre"
             paintedSeen = true;
             if (presentArmed)
             {
@@ -154,11 +133,8 @@ namespace SPIXI
          * hold for the new document unless its paint was seen already. loadMessages then holds the
          * thumbnail, waveform and offer-preview jobs of that load (never those of a load-more)
          * until onPainted or the backstop releases them on the main thread, in their order. Held
-         * jobs of an older document are dropped. Switch OFF: nothing is held.
-         * mediaCounts: the numbers per document for the `[P1] chat media` line. */
+         * jobs of an older document are dropped. Switch OFF: nothing is held. */
         private readonly PhotoOpenRules.MediaGate<Action> mediaGate = new PhotoOpenRules.MediaGate<Action>();
-        private readonly PhotoOpenRules.MediaCounts mediaCounts = new PhotoOpenRules.MediaCounts();
-        private const int MEDIA_LINE_MS = 2000;
 
         /** Main thread (onPainted, the backstop, the arm with the paint seen): run the released jobs (enqueue…) in order. */
         private void runReleasedMedia(List<Action> go)
@@ -184,12 +160,7 @@ namespace SPIXI
          *  switch OFF, a prepend, no hold open for `doc`, or released already). */
         private bool holdMedia(bool prepend, int doc, Action enqueue)
         {
-            if (!mediaGate.tryHold(SpixiFlags.PhotoMediaAfterPaint, prepend, doc, enqueue))
-            {
-                return false;
-            }
-            mediaCounts.held(doc);
-            return true;
+            return mediaGate.tryHold(SpixiFlags.PhotoMediaAfterPaint, prepend, doc, enqueue);
         }
 
         /** A push whose text is built already (UiCommandText.build, the builder that
@@ -205,36 +176,6 @@ namespace SPIXI
             {
                 Logging.error("Exception occured in sendUiCommand (" + e.GetType().Name + ")");
             }
-        }
-
-        /** The `[P1] chat media` line, once per document, MEDIA_LINE_MS after the present, only
-         *  where P1Perf is enabled. No line for a page torn down before then, nor for a document
-         *  that a newer one replaced. */
-        private void scheduleMediaLine()
-        {
-            if (!P1Perf.enabled)
-            {
-                return;
-            }
-            int doc = thumbDoc;
-            Task.Delay(MEDIA_LINE_MS).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
-            {
-                try
-                {
-                    if (isDisposed)
-                    {
-                        return;
-                    }
-                    string? body = mediaCounts.takeLine(doc, thumbQueue.Count + Volatile.Read(ref voiceInfoQueued));
-                    if (body != null)
-                    {
-                        P1Perf.line(body);
-                    }
-                }
-                catch (Exception)
-                {
-                }
-            }));
         }
 
         public SingleChatPage(Friend fr) : this(fr, null)
@@ -286,12 +227,6 @@ namespace SPIXI
             {
                 throw new InvalidOperationException("attach: the page already holds a conversation");
             }
-            long tapTicks = pendingTapTicks;   // [CDPERF]: on this path the gap is tap → attach
-            pendingTapTicks = 0;
-            openClock.Restart();
-            cdperfAttach(true, tapTicks != 0
-                ? "tap=" + (long)System.Diagnostics.Stopwatch.GetElapsedTime(tapTicks).TotalMilliseconds + "ms"
-                : "");
             // Reset both halves of the present latch: a signal of the blank document must not
             // present a conversation that has not painted.
             presentArmed = false;
@@ -305,22 +240,8 @@ namespace SPIXI
             onLoad();
         }
 
-        /* [CDPERF]: one line per open that says which way it went: `chat attach spare=1 tap=…ms`
-         * (the spare was used) or `chat attach spare=0 why=<word>` (a fresh page; the word is
-         * one of SpixiContentPage.SPARE_WHY_*). Fixed words and integers only. */
-        internal static void cdperfAttach(bool spare, string detail)
-        {
-            cdperf("attach", "spare=" + (spare ? "1" : "0") + (detail.Length > 0 ? " " + detail : ""));
-        }
-
         public SingleChatPage(Friend fr, HomePage? home)
         {
-            long tapTicks = pendingTapTicks;
-            pendingTapTicks = 0;
-            if (tapTicks != 0)
-            {
-                cdperf("ctor", "tap=" + (long)System.Diagnostics.Stopwatch.GetElapsedTime(tapTicks).TotalMilliseconds + "ms");
-            }
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
             webView.Opacity = 0;
@@ -345,69 +266,11 @@ namespace SPIXI
             ForceLayout();
         }
 
-        /* The page is on screen: the [CDPERF] present stamp, the media line, cameOnScreen and,
-         * on Android, the frame probe. */
+        // The page is on screen.
         protected internal override void onPreloadPresented()
         {
-            cdperf("present", "t=" + openClock.ElapsedMilliseconds);
-            scheduleMediaLine();   // the `[P1] chat media` line, MEDIA_LINE_MS from now
             cameOnScreen();
-#if ANDROID
-            try
-            {
-                CdperfFrameProbe.start(openClock);
-            }
-            catch (Exception ex)
-            {
-                Logging.warn("[CDPERF] frame probe failed to start: " + ex.Message);
-            }
-#endif
         }
-
-#if ANDROID
-        /* [CDPERF], temporary: counts the Choreographer frames of the 600 ms after the present
-         * and logs the frames seen, the gaps over 24 ms (a dropped 60 Hz frame plus jitter) and
-         * the longest gap. Runs on the vsync callback of the UI thread and removes itself.
-         * Internal, with a tag: other pages start the same probe. */
-        internal sealed class CdperfFrameProbe : Java.Lang.Object, Android.Views.Choreographer.IFrameCallback
-        {
-            private const long WindowMs = 600;
-            private readonly System.Diagnostics.Stopwatch clock;
-            private readonly long startMs;
-            private readonly string tag;
-            private long lastNs = 0;
-            private int frames = 0;
-            private int dropped = 0;
-            private double longestMs = 0;
-
-            private CdperfFrameProbe(System.Diagnostics.Stopwatch c, string t) { clock = c; startMs = c.ElapsedMilliseconds; tag = t; }
-
-            public static void start(System.Diagnostics.Stopwatch clock, string tag = "chat")
-            {
-                Android.Views.Choreographer.Instance?.PostFrameCallback(new CdperfFrameProbe(clock, tag));
-            }
-
-            public void DoFrame(long frameTimeNanos)
-            {
-                if (lastNs != 0)
-                {
-                    double gapMs = (frameTimeNanos - lastNs) / 1_000_000.0;
-                    frames++;
-                    if (gapMs > 24) dropped++;
-                    if (gapMs > longestMs) longestMs = gapMs;
-                }
-                lastNs = frameTimeNanos;
-                if (clock.ElapsedMilliseconds - startMs < WindowMs)
-                {
-                    Android.Views.Choreographer.Instance?.PostFrameCallback(this);
-                }
-                else
-                {
-                    IXICore.Meta.Logging.info("[CDPERF] " + tag + " frames n=" + frames + " drop=" + dropped + " max=" + (long)Math.Round(longestMs) + "ms");
-                }
-            }
-        }
-#endif
 
         protected override void OnAppearing()
         {
@@ -466,15 +329,12 @@ namespace SPIXI
             {
                 /* The shell of the SPARE has booted. There is no friend yet, so onLoad() must
                  * not run (it reads `friend`): mark the page ready and stop; attach() runs onLoad
-                 * when a chat is opened. This path writes its own stamp, `warm onload`, and not
-                 * the `onload` stamp of a conversation. */
+                 * when a chat is opened. */
                 if (friend == null)
                 {
-                    cdperf("warm onload", "t=" + openClock.ElapsedMilliseconds);
                     spareShellBooted = true;
                     return;
                 }
-                cdperf("onload", "t=" + openClock.ElapsedMilliseconds);
                 onLoad();
             }
             else if (friend == null && !current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
@@ -1034,10 +894,6 @@ namespace SPIXI
          * compared with is taken HERE, at the request, on the UI thread. */
         private void loadMoreIn()
         {
-            if (P1Perf.enabled)
-            {
-                P1Perf.line(HistoryOlderRules.LoadMoreInBody);   // a developer line, on every path
-            }
             if (HistcsFlags.takeFlagsLine())
             {
                 Logging.info(HistcsFlags.flagsLine(HistcsFlags.LoadMoreOffUi, HistcsFlags.FirstOlderPage50));   // the states of the two switches, once per process, in every build
@@ -1051,10 +907,6 @@ namespace SPIXI
                 /* A page runs already (a retry of the shell, a tap on the pill): do nothing at
                  * all, no growth of the window and no push. The messagesDone of the running page
                  * ends the one request of the shell. */
-                if (P1Perf.enabled)
-                {
-                    P1Perf.line(HistoryOlderRules.olderDropBody(OlderDrop.Busy));
-                }
                 return;
             }
             messagesToShow = HistoryOlderRules.nextShow(messagesToShow, Config.messagesToLoad, page50);   // written BEFORE the task starts (Task.Run is a full fence)
@@ -1153,7 +1005,7 @@ namespace SPIXI
         /** May this load push? Not an older page, or an inline one: true. A background page
          *  enters the gate and asks HistoryOlderRules.decide. Kept: true, and the gate stays
          *  HELD until olderPushed or the after step of the task. Dropped: the gate goes back,
-         *  one developer line, false (nothing is pushed, the anchor is not written). */
+         *  false (nothing is pushed, the anchor is not written). */
         private bool olderMayPush(OlderJob? job, int readChannel)
         {
             if (job == null || !job.background)
@@ -1174,10 +1026,6 @@ namespace SPIXI
             }
             olderGate.exit(ref job.gateHeld);
             olderBusy.leave(job.owner);   // nothing will be pushed — the shell's next request may start now
-            if (P1Perf.enabled)
-            {
-                P1Perf.line(HistoryOlderRules.olderDropBody(why));   // a fixed word only
-            }
             return false;
         }
 
@@ -1285,7 +1133,7 @@ namespace SPIXI
         }
 
         /** A background page whose chat closed or whose channel changed BEFORE its build: the
-         *  build (the read flags, the receipts) is skipped, one developer line is written, the
+         *  build (the read flags, the receipts) is skipped, the
          *  busy guard is freed and the answer is true (the caller returns; nothing is pushed, so
          *  no gate is needed). Else false. A close DURING the build is caught by olderMayPush. */
         private bool olderClosedEarly(OlderJob? job, int readChannel)
@@ -1299,10 +1147,6 @@ namespace SPIXI
             if (!closed && !switched)
             {
                 return false;
-            }
-            if (P1Perf.enabled)
-            {
-                P1Perf.line(HistoryOlderRules.olderDropBody(closed ? OlderDrop.Closed : OlderDrop.Channel));   // a fixed word only
             }
             olderBusy.leave(job.owner);
             return true;
@@ -1319,10 +1163,6 @@ namespace SPIXI
             if (job == null || !job.background || prepend || ReferenceEquals(historyAnchor, job.anchor))
             {
                 return false;
-            }
-            if (P1Perf.enabled)
-            {
-                P1Perf.line(HistoryOlderRules.olderDropBody(OlderDrop.Anchor));   // a fixed word only
             }
             olderBusy.leave(job.owner);
             return true;
@@ -1598,7 +1438,6 @@ namespace SPIXI
             // no overlay open, and the mirror reports only CHANGES: reset here, or a stale true
             // swallows the back key. This stays the first statement.
             shellOverlayOpen = false;
-            long onloadT0 = P1Perf.now();   // the clock of the `[P1] chat onload-main` line (0 in a store build)
 
             Utils.sendUiCommand(this, "onChatScreenReady", friend.walletAddress.ToString());
 
@@ -1617,7 +1456,6 @@ namespace SPIXI
             }
             photoPreviewsPushed = null;
             pushPhotoPreviews();
-            mediaCounts.reset(thumbDoc);   // the `chat media` numbers are per document (thumbDoc was bumped above)
             /* An OPEN holds its media until the paint signal. A reload finds the paint seen
              * (paintedSeen is reset only when the spare is attached): nothing is held. The held
              * items of an older document go in both cases. Switch OFF: nothing. */
@@ -1870,10 +1708,6 @@ namespace SPIXI
             // after onChatScreenLoaded), NOT here: a reveal before loadMessages shows the empty
             // state first. Until then the user sees the themed background.
 
-            if (P1Perf.enabled)
-            {
-                P1Perf.line(PhotoOpenRules.onloadMainBody(P1Perf.msSince(onloadT0)));   // a developer line
-            }
             Task.Run(async () =>
             {
                 try
@@ -1896,14 +1730,9 @@ namespace SPIXI
                         Utils.sendUiCommand(this, "showCallButton", "");
                     }
 
-                    long cdLoad0 = openClock.ElapsedMilliseconds;
                     loadShown();
-                    cdperf("load", "n=" + lastLoadPushed + " bg=" + (openClock.ElapsedMilliseconds - cdLoad0) + "ms");
 
                     Utils.sendUiCommand(this, "onChatScreenLoaded");
-                    /* [CDPERF]: posted from this pool thread behind the push of the last row, so
-                     * it runs when the main thread has delivered them all. */
-                    MainThread.BeginInvokeOnMainThread(() => cdperf("drain", "t=" + openClock.ElapsedMilliseconds));
                 }
                 finally
                 {
@@ -2240,7 +2069,7 @@ namespace SPIXI
                 ReplyQuote.Index idx = index ?? buildReplyIndex(channel, channelSnapshot(channel));
                 replyTargets.TryGetValue(self, out string? preferred);
                 long replyTime = message.timestamp;   // Core's own time: an edit keeps it
-                if (tryReplyMatch(message, replyTime, self, idx, preferred, out match, channel, index != null) && match != null)
+                if (ReplyQuote.tryMatch(message.message, replyTime, self, idx, preferred, out match) && match != null)
                 {
                     return true;
                 }
@@ -2575,7 +2404,6 @@ namespace SPIXI
                     Utils.sendUiCommand(this, "mediaError", PhotoRules.ErrFileTooBig);
                     return;
                 }
-                probeSendPath(PhotoRules.RouteFile, copy.caseWord);
                 if (copy.path != null)
                 {
                     picked.Dispose();
@@ -2764,7 +2592,6 @@ namespace SPIXI
             public string peer = "";
             public int channel = 0;
             public int count = PhotoRules.MaxBatch;   // every batch has 10 key slots (the digits 0 to 9; an append fills the free ones)
-            public string route = "";
             public List<MediaItem> items = new List<MediaItem>();
             public List<PhotoRules.PickedItem> shown = new List<PhotoRules.PickedItem>();
             public List<string> errors = new List<string>();
@@ -2782,8 +2609,6 @@ namespace SPIXI
             public List<string> errors = new List<string>();        // the worker's; read on the main thread after it ended
             public volatile bool abandoned = false;                 // the batch ended (send / cancel / new document) → the rest is skipped
             public readonly ConcurrentDictionary<int, byte> skip = new ConcurrentDictionary<int, byte>();   // keys ✕-ed while pending
-            public long t0 = 0;                                     // P1Perf.now() at the first push
-            public long firstMs = -1;                               // ms to the first ready photo (worker), -1 = none
         }
 
         private MediaBatch? mediaBatch = null;   // the ONE open batch of this page (main thread)
@@ -2822,18 +2647,6 @@ namespace SPIXI
             return friend != null && !friend.bot && !Utils.hidesParticipants(friend);
         }
 
-        private static void probeSendPath(string route, string caseWord)
-        {
-            if (P1Perf.enabled)
-            {
-                string? body = PhotoRules.probeLine(route, caseWord);
-                if (body != null)
-                {
-                    P1Perf.line(body);   // a developer line, fixed words only
-                }
-            }
-        }
-
         private static void deleteOwnMediaFile(string? path)
         {
             if (string.IsNullOrEmpty(path) || !PhotoRules.isUnderDir(path, sentFolder()))
@@ -2855,7 +2668,6 @@ namespace SPIXI
         {
             public string? path = null;
             public bool tooBig = false;
-            public string caseWord = PhotoRules.CaseMissingOther;
         }
 
         /** "Send file": the picked stream → Sent/<uid><an extension of the allow list>, at most PhotoRules.maxFileBytes. OFF the UI thread. */
@@ -2886,10 +2698,9 @@ namespace SPIXI
                 string dir = sentFolder();
                 ensureSentFolder(dir);
                 string dest = Path.Combine(dir, leaf);
-                bool readFailed = false;
                 try
                 {
-                    long got = PhotoRules.copyBounded(picked, dest, PhotoRules.maxFileBytes(PhotoRules.FileTier.Free), out readFailed);
+                    long got = PhotoRules.copyBounded(picked, dest, PhotoRules.maxFileBytes(PhotoRules.FileTier.Free));
                     if (got < 0)
                     {
                         r.tooBig = true;
@@ -2898,22 +2709,18 @@ namespace SPIXI
                     if (got == 0)
                     {
                         deleteOwnMediaFile(dest);
-                        r.caseWord = PhotoRules.CaseMissingData;
                         return r;
                     }
                     try { File.SetLastWriteTimeUtc(dest, DateTime.UtcNow); } catch (Exception) { }   // ★ #46 r2 m2: fresh for the Sent sweep
                     r.path = dest;
-                    r.caseWord = PhotoRules.CaseCopy;
                 }
                 catch (Exception e)
                 {
-                    r.caseWord = PhotoRules.copyFailureCase(readFailed, e);
                     Logging.warn("Send file: the copy failed (" + e.GetType().Name + ")");
                 }
             }
             catch (Exception e)
             {
-                r.caseWord = PhotoRules.copyFailureCase(false, e);
                 Logging.warn("Send file: the copy failed (" + e.GetType().Name + ")");
             }
             return r;
@@ -3049,14 +2856,12 @@ namespace SPIXI
                         id = batchId,
                         peer = friend.walletAddress.ToString(),
                         channel = selectedChannel,
-                        route = route,
                     };
                 }
                 PrepJob job = new PrepJob
                 {
                     id = batchId,
                     keys = S15MediaRules.reserveKeys(S15MediaRules.keysOf(live.shown), Math.Min(picks.Count, free)),
-                    t0 = P1Perf.now(),
                 };
                 if (picks.Count > job.keys.Count)
                 {
@@ -3130,10 +2935,6 @@ namespace SPIXI
                         continue;   // ✕-ed while pending: never copied, never decoded
                     }
                     MediaItem? item = prepareOne(job, p, i, dir, out PhotoRules.PickedItem? shown);
-                    if (item != null && job.firstMs < 0)
-                    {
-                        job.firstMs = P1Perf.msSince(job.t0);
-                    }
                     ready(i, item, shown);
                 }
             }
@@ -3158,7 +2959,7 @@ namespace SPIXI
             string jpg = Path.Combine(dir, jpgLeaf);
             try
             {
-                long got = PhotoRules.copyBounded(p.stream, src, PhotoRules.SourceMax, out _);
+                long got = PhotoRules.copyBounded(p.stream, src, PhotoRules.SourceMax);
                 if (got < 0)
                 {
                     job.errors.Add(PhotoRules.ErrTooBig);
@@ -3298,10 +3099,6 @@ namespace SPIXI
         {
             try
             {
-                if (P1Perf.enabled)
-                {
-                    P1Perf.line(S15MediaRules.prepareLine(job.keys.Count, P1Perf.msSince(job.t0), job.firstMs));   // fixed words and integers
-                }
                 if (isDisposed || doc != thumbDoc || friend != chat || live.peer != friend.walletAddress.ToString())
                 {
                     return;
@@ -3468,11 +3265,11 @@ namespace SPIXI
                 b.job.abandoned = true;   // a send while a photo is still pending: the rest is discarded
             }
             deleteBatchFiles(b, keys);   // every prepared photo that the send does not name goes (a ✕ of the strip deleted its own already)
-            sendMediaBatch(b, chosen, caption);
+            sendMediaBatch(chosen, caption);
         }
 
         /** The kept photos as ONE group, then the caption text. Main thread. */
-        private void sendMediaBatch(MediaBatch b, List<MediaItem> chosen, string caption)
+        private void sendMediaBatch(List<MediaItem> chosen, string caption)
         {
             /* TWO PASSES. Pass 1 moves every kept photo to its durable Sent/<uid>.jpg (the step
              * that can fail in practice); pass 2 sends the SURVIVORS, with index and count over
@@ -3497,7 +3294,6 @@ namespace SPIXI
                 catch (Exception e)
                 {
                     Logging.warn("Media: a photo could not be kept (" + e.GetType().Name + ")");
-                    probeSendPath(b.route, PhotoRules.copyFailureCase(false, e));
                     deleteOwnMediaFile(it.path);
                     continue;
                 }
@@ -3505,7 +3301,6 @@ namespace SPIXI
                 // long must not look old to the sweep of the Sent folder. In its OWN try: a stamp
                 // that fails never drops a photo that is already moved.
                 try { File.SetLastWriteTimeUtc(final, DateTime.UtcNow); } catch (Exception) { }
-                probeSendPath(b.route, PhotoRules.CaseCopy);
                 kept.Add(new KeyValuePair<string, string>(uid, final));
                 keptPreviews.Add(it.preview);
             }
@@ -4946,7 +4741,6 @@ namespace SPIXI
 
         public void loadApps()
         {
-            p1SpareAfterWork("loadapps");   // a temporary probe: stamped only just after the present of a SPARE (SpixiContentPage)
             Utils.sendUiCommand(this, "clearApps");
             var apps = Node.MiniAppManager.getInstalledApps();
             lock (apps)
@@ -5222,8 +5016,7 @@ namespace SPIXI
         /** The heal of the last message (ChatHeal.cs has the mechanism): the saved
          *  metaData.lastMessage (what the chats list shows) is an incoming message of this
          *  channel that the read does not hold and that is not older than its newest row: its
-         *  saved copy goes back in order and the channel is written. Not in a bot room. Also the
-         *  developer line `[P1] chat load`. Never throws. */
+         *  saved copy goes back in order and the channel is written. Not in a bot room. Never throws. */
         private void healLastMessage(string arrivalKey, int readChannel, List<FriendMessage> messages)
         {
             try
@@ -5233,21 +5026,11 @@ namespace SPIXI
                 {
                     return;
                 }
-                if (P1Perf.enabled)   // the scan and the string only in a developer build
-                {
-                    bool inWindow;
-                    lock (messages)
-                    {
-                        inWindow = ChatHeal.indexOfId(messages, last.id, m => m.id) >= 0;
-                    }
-                    P1Perf.line("chat load last-in-window=" + (inWindow ? "1" : "0") + " type=" + (int)last.type + " local=" + (last.localSender ? "1" : "0"));
-                }
                 int at = CoreMessageWriter.healLast(messages, last, friend.metaData.lastMessageChannel, readChannel, friend.bot);   // friend.bot: ChatHeal.eligible refuses a bot room
                 if (at >= 0)
                 {
                     CoreMessageWriter.arrivals.markDirty(arrivalKey, readChannel);
                     CoreMessageWriter.instance.requestWrite(arrivalKey, readChannel);
-                    P1Perf.line("chat heal last=1");
                 }
             }
             catch (Exception e)
@@ -5263,14 +5046,11 @@ namespace SPIXI
             int want = (int)messagesToShow;
             OlderJob? olderJob = takeOlderJob();   // load-more: a load-more of loadMoreIn bound to THIS thread (else null)
             if (olderJob != null) { prepend = true; }   // load-more: a taken job IS the prepend (that path does not use requestPrepend)
-            bool olderLines = prepend;   // load-more: the `[P1] chat older` lines are for a load that is a prepend at its start
             using IDisposable? olderScope = beginLoadScope(olderJob);   // load-more: while LoadMoreOffUi is ON the gate counts every OTHER load (also at each return and at a throw)
             if (olderJob != null && olderJob.background) { olderJob.jumpSeen = Volatile.Read(ref jumpArmedId); }   // load-more: the jump of THIS load (applyPendingJumpWindow ran above): pushPendingJump of this page pushes no later one
             if (olderDeferBehindPage(olderJob)) { return; }   // load-more: a load on the main thread waits behind the queued pushes of a kept page (it is counted above, so that page saw it in its check or pushed first)
             /* One row MORE than wanted: to find it is the only proof that older history exists. */
             int window = want + 1;
-            long readT0 = P1Perf.now();   // the clock of the `[P1] chat read` line (0 in a store build)
-            int readPasses = 0;   // the getMessages calls of this load
             int deleteGen0 = Volatile.Read(ref fileDeleteGen);   // the delete generation before any file row is read
             /* The delete generation of this chat in the STORE, read ONCE before any row is read
              * (no lock, no disk). Every thumbnail and waveform job of this load carries it, so
@@ -5287,9 +5067,7 @@ namespace SPIXI
             int readChannel = selectedChannel;   // ONE channel for the read, the trim and the put-back
             int visibleSurplus = 0;   // the visible rows over `want` in the LAST read (the limit of the trim)
             bool anyReplyShaped = false;   // set in the count of the read loop (below)
-            long flushT0 = P1Perf.now();   // load-more: the clock of the write-first step alone (`flush=`)
             CoreMessageWriter.arrivals.beforeReread(arrivalKey, readChannel, CoreMessageWriter.instance);
-            long flushMs = P1Perf.msSince(flushT0);   // load-more: the time of the write-first step
             for (int pass = 0; pass < LOAD_WINDOW_MAX_PASSES; pass++)
             {
                 if (window == 100)
@@ -5297,7 +5075,6 @@ namespace SPIXI
                     window++;   // exactly 100 gives Core's cached window, not a read of the storage (see onLoadMore)
                 }
                 messages = friend.getMessages(readChannel, window);
-                readPasses++;
                 if (messages == null || messages.Count == 0)
                 {
                     break;
@@ -5325,7 +5102,6 @@ namespace SPIXI
                     ? window + headRun
                     : Math.Max(window * 2, window + (want + 1 - visibleNow));
             }
-            int readRows = messages != null ? messages.Count : 0;   // the rows that the read loop ended with
             if (messages != null)
             {
                 /* Core's write drops every row on disk whose time is >= the first time of the list,
@@ -5340,14 +5116,6 @@ namespace SPIXI
                     Logging.warn("[P0] reattach n=" + reattached);   // an arrival came during the read and was put back (a count, no address)
                 }
                 healLastMessage(arrivalKey, readChannel, messages); if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);   // ★ 7b (#1223): F9 — the saved excerpt's message, put back
-            }
-            if (P1Perf.enabled && olderLines)
-            {
-                P1Perf.line(HistoryOlderRules.olderReadBody(readPasses, window, P1Perf.msSince(readT0), flushMs));   // load-more: the read of the older page (`window` = the last window of the read loop; `flush` = the write-first step alone)
-            }
-            if (P1Perf.enabled)
-            {
-                P1Perf.line(PhotoOpenRules.readBody(readRows, readPasses, P1Perf.msSince(readT0)));   // the read alone (for both paths below)
             }
             if (messages == null
                 || messages.Count == 0)
@@ -5385,10 +5153,6 @@ namespace SPIXI
                 prefetchReplyDeep(readChannel);
             }
             if (olderJob != null && olderJob.background) { batch.deferredFileRows = new List<string>(); }   // load-more: the file rows of a background page go into fileRowsShown only when it is KEPT (a pin holds this line after the prefetch block)
-            /* [CDPERF], temporary: the time of the BUILD. The clock starts BEFORE lock (messages),
-             * so `t=` also holds the wait for the lock and the metadata save inside it: it measures
-             * too much, not too little. */
-            System.Diagnostics.Stopwatch buildClock = System.Diagnostics.Stopwatch.StartNew();
             bool zeroedUnread = false;   // the true row is pushed AFTER the lock (see below)
             lock (messages)
             {
@@ -5444,7 +5208,6 @@ namespace SPIXI
                         fileRowsShown.Clear();   // a full reload: the shell is cleared in this burst
                     }
                 }
-                lastLoadPushed = 0;   // [CDPERF]
                 if (anyReplyShaped)
                 {
                     batch.replyIndex = buildReplyIndex(readChannel, messages);   // one index for every row of this load
@@ -5481,7 +5244,6 @@ namespace SPIXI
                     try
                     {
                         insertMessage(message, SThreads.on(friend) ? readChannel : selectedChannel, batch);
-                        lastLoadPushed++;
                     }catch(Exception e)
                     {
                         Logging.error("Error loading message: {0}", e);
@@ -5523,7 +5285,6 @@ namespace SPIXI
                 }
                 if (!olderMayPush(olderJob, readChannel)) { olderJob!.zeroed = zeroedUnread; return; }   // load-more: dropped: no anchor write, no push, no media job; the row of a zeroed count goes after the gate
                 if (batch.deferredFileRows != null && json != null) { lock (fileRowsShown) { fileRowsShown.UnionWith(batch.deferredFileRows); } }   // load-more: KEPT: the file rows of this page are on their way to the shell now (a dropped page adds none)
-                if (P1Perf.enabled && olderLines) { P1Perf.line(HistoryOlderRules.olderPushBody(batch.items.Count, json != null ? json.Length : 0, buildClock.ElapsedMilliseconds)); }   // load-more: a developer line
                 if (firstPushedId != null)
                 {
                     historyAnchor = new HistoryAnchor(firstPushedId, readChannel);
@@ -5537,7 +5298,6 @@ namespace SPIXI
                     Utils.sendUiCommand(this, "clearMessages", show_more);
                     if (json != null)
                     {
-                        cdperf("batch", "n=" + batch.items.Count + " json=" + json.Length + " t=" + buildClock.ElapsedMilliseconds);   // [CDPERF]
                         Utils.sendUiCommand(this, "addMessages", json, "append");
                     }
                     Utils.sendUiCommand(this, "messagesDone");
@@ -6374,19 +6134,14 @@ namespace SPIXI
                      * rebuilt row). Only C# can look (SharedItems.localArgOf). With "0" on a
                      * complete row the shell shows a card "not on this device", with no tap. */
                     string fLocal;
-                    string fCase;
                     string? fPath = null;   // the path that localArgOf resolved (one pass of file checks per row)
                     if (rowOnce != null)
                     {
-                        fLocal = SharedItems.localArgOf(message, out fCase, out fPath);
+                        fLocal = SharedItems.localArgOf(message, out _, out fPath);
                     }
                     else
                     {
-                        fLocal = SharedItems.localArgOf(message, out fCase);
-                    }
-                    if (message.localSender && SharedItems.isImageName(name))
-                    {
-                        P1Perf.line("filelocal sent-image " + fCase);   // a developer line: a fixed case word (no path, no name, no id)
+                        fLocal = SharedItems.localArgOf(message, out _);
                     }
                     batch?.fileRows.Add(new KeyValuePair<FriendMessage, string>(message, fLocal));   // tested again after the pushes of the load (recheckBurstFileRows)
                     /* Argument 17, voice: "1" when this file is a VOICE message (voiceFileArg: C#'s
@@ -7305,7 +7060,7 @@ namespace SPIXI
                     return;   // this message's file, this version, already went to this document
                 }
             }
-            string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);   // the store or the memory cache (switch OFF: chatThumbOf); hit = no decode. The URL path gives a grant for the same bytes (the MediaOrigin partial)
+            string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) : chatThumbFor(fi, job.id, job.gen);   // the store or the memory cache (switch OFF: chatThumbOf). The URL path gives a grant for the same bytes (the MediaOrigin partial)
             if (uri == null)
             {
                 return;
@@ -7338,7 +7093,6 @@ namespace SPIXI
                 {
                     Utils.sendUiCommand(this, "setFileThumb", id, plainUri!);   // OFF: the data URI (non-null: checked above)
                 }
-                mediaCounts.thumb(doc, hit);
             });
         }
 
@@ -7419,9 +7173,7 @@ namespace SPIXI
         private const long ChatGenReadHere = long.MinValue;
 
         /** What processThumb calls: the data URI of the preview of the local file `fi` for the
-         *  message `idHex` of THIS chat (C#'s own id text), or null (no preview). `hit` = no
-         *  decode ran: the answer came from the memory LRU or from the store on disk. Any thread.
-         *  Never throws. Switch PhotoThumbStore OFF (or no store on this platform, or no wallet)
+         *  message `idHex` of THIS chat (C#'s own id text), or null (no preview). Any thread. Never throws. Switch PhotoThumbStore OFF (or no store on this platform, or no wallet)
          *  = chatThumbOf(fi).
          *  `gen` = the delete generation of this chat in the store as the CALLER read it
          *  BEFORE it resolved the source (at best when the job was made). A delete of the message,
@@ -7437,15 +7189,14 @@ namespace SPIXI
          *   4. a fresh decode is KEPT (memory and disk) only when the file is still the keyed
          *      version AND no delete moved the generation.
          *  Nothing new crosses the bridge. No log line. */
-        private string? chatThumbFor(FileInfo fi, string idHex, long gen, out bool hit)
+        private string? chatThumbFor(FileInfo fi, string idHex, long gen)
         {
-            hit = false;
             try
             {
                 Address? chat = friend?.walletAddress;
                 if (!SpixiFlags.PhotoThumbStore || !chatThumbStoreFits || chat == null || fi == null)
                 {
-                    return chatThumbOld(fi!, out hit);
+                    return chatThumbOf(fi!);
                 }
                 if (gen == ChatGenReadHere)
                 {
@@ -7461,24 +7212,21 @@ namespace SPIXI
                 string? keyOrNone = ChatMediaStore.thumbKeyOf(chat, idHex, version);
                 if (keyOrNone == null)
                 {
-                    return chatThumbOld(fi, out hit);   // no wallet, or an id the store refuses: the old path
+                    return chatThumbOf(fi);   // no wallet, or an id the store refuses: the old path
                 }
                 string key = keyOrNone;
                 if (chatThumbLru.tryGet(key, out byte[] held) && held != null)
                 {
-                    hit = true;
                     return chatThumbUri(held);
                 }
                 if (chatThumbMisses.has(key, Environment.TickCount64))
                 {
-                    hit = true;
                     return null;   // the decoder gave nothing for this file version a short time ago
                 }
                 byte[]? keptOrNone = ChatMediaStore.getThumb(chat, idHex, version);
                 if (keptOrNone != null)
                 {
                     byte[] kept = keptOrNone;
-                    hit = true;
                     ChatMediaStore.ifCurrentThumb(chat, idHex, gen, () => chatThumbLru.put(key, kept));   // not when a delete ran since `gen`
                     return chatThumbUri(kept);
                 }
@@ -7506,33 +7254,6 @@ namespace SPIXI
         private static string chatThumbUri(byte[] jpeg)
         {
             return "data:image/jpeg;base64," + Convert.ToBase64String(jpeg);
-        }
-
-        /** The old path, chatThumbOf, and the answer "did its memory cache hold this file version"
-         *  (the same key as chatThumbOf builds, asked just before it). `hit` can be true for a
-         *  null: a cached failed decode, or a cached file whose first bytes do not pass the
-         *  sniff now. */
-        private static string? chatThumbOld(FileInfo fi, out bool hit)
-        {
-            hit = false;
-            if (!P1Perf.enabled)
-            {
-                return chatThumbOf(fi);   // a store build with the switch OFF: exactly the call of chatThumbOf; only the developer counts read `hit`
-            }
-            try
-            {
-                string key = fi.FullName + "|" + fi.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + "|" + fi.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                lock (chatThumbLock)
-                {
-                    hit = chatThumbCache.ContainsKey(key);
-                }
-            }
-            catch (Exception)
-            {
-                hit = false;
-            }
-            return chatThumbOf(fi);
         }
 
         /* The preview in a RECEIVED offer (the push setOfferPreview(<message id hex>, <data uri>)).
@@ -9089,7 +8810,7 @@ namespace SPIXI
             bool notYet;
             try
             {
-                info = voiceInfoFor(job.fm, job.id, job.gen, out notYet, out _);   // the store of the peaks (switch OFF: voiceInfoOf)
+                info = voiceInfoFor(job.fm, job.id, job.gen, out notYet);   // the store of the peaks (switch OFF: voiceInfoOf)
             }
             catch (Exception e)
             {
@@ -9140,10 +8861,6 @@ namespace SPIXI
                 if (builtCmd != null)
                 {
                     sendBuiltCommand(builtCmd);   // the main thread only hands the text over
-                    if (info != null)
-                    {
-                        mediaCounts.voice(doc);   // a voiceInfo push
-                    }
                     return;
                 }
                 if (info == null)
@@ -9153,7 +8870,6 @@ namespace SPIXI
                 }
                 int bar = info.IndexOf('|');
                 Utils.sendUiCommand(this, "voiceInfo", id, info.Substring(0, bar), info.Substring(bar + 1));
-                mediaCounts.voice(doc);   // a voiceInfo push
             });
         }
 
@@ -9243,8 +8959,7 @@ namespace SPIXI
         }
 
         /** What processVoiceInfo calls: "<durMs>|<peaksCsv>" EXACTLY as voiceInfoOf returns it;
-         *  `notYet` as voiceInfoOf sets it (a voice FILE that is not on this device); `hit` = no
-         *  Opus decode ran: the answer came from the memory cache or from the store on disk. Any
+         *  `notYet` as voiceInfoOf sets it (a voice FILE that is not on this device). Any
          *  thread. It throws where voiceInfoOf throws (a file that vanished during the read): the
          *  catch of the caller answers "error" one time. Switch VoicePeaksStore OFF (or no store
          *  on this platform, or no wallet) = voiceInfoOf.
@@ -9260,13 +8975,12 @@ namespace SPIXI
          *  source is still the keyed version (an inline row: the message still holds the text
          *  that was decoded; Core blanks the text of a deleted row) and no delete moved the
          *  generation. Nothing new crosses the bridge. No log line. */
-        private string? voiceInfoFor(FriendMessage fm, string idHex, long gen, out bool notYet, out bool hit)
+        private string? voiceInfoFor(FriendMessage fm, string idHex, long gen, out bool notYet)
         {
-            hit = false;
             Address? chat = friend?.walletAddress;
             if (!SpixiFlags.VoicePeaksStore || chat == null || fm == null)
             {
-                return voiceInfoOld(fm!, idHex, out notYet, out hit);
+                return voiceInfoOf(fm!, idHex, out notYet);
             }
             if (gen == ChatGenReadHere)
             {
@@ -9311,19 +9025,17 @@ namespace SPIXI
             string? keyOrNone = ChatMediaStore.peaksKeyOf(chat, idHex, version);
             if (keyOrNone == null)
             {
-                return voiceInfoOld(fm, idHex, out notYet, out hit);   // no wallet, or an id the store refuses: the old path
+                return voiceInfoOf(fm, idHex, out notYet);   // no wallet, or an id the store refuses: the old path
             }
             string key = keyOrNone;
             if (voiceInfoLru.tryGet(key, out string held) && held != null)
             {
-                hit = true;
                 return held;
             }
             string? keptOrNone = ChatMediaStore.getPeaks(chat, idHex, version);
             if (keptOrNone != null)
             {
                 string kept = keptOrNone;
-                hit = true;
                 ChatMediaStore.ifCurrentPeaks(chat, idHex, gen, () => voiceInfoLru.put(key, kept));   // not when a delete ran since `gen`
                 return kept;
             }
@@ -9355,35 +9067,6 @@ namespace SPIXI
                 ChatMediaStore.putPeaks(chat, idHex, version, info, gen);   // never throws; a refused or failed write = made again next time
             }
             return info;
-        }
-
-        /** The old path, voiceInfoOf, and `hit` for an INLINE row: did the memory cache hold its
-         *  old key (asked just before; no disk). The old key of a voice FILE needs the length of
-         *  the file, which voiceInfoOf reads itself: it is not read two times, so `hit` stays
-         *  false for a file row on this path. */
-        private string? voiceInfoOld(FriendMessage fm, string idHex, out bool notYet, out bool hit)
-        {
-            hit = false;
-            if (!P1Perf.enabled)
-            {
-                return voiceInfoOf(fm, idHex, out notYet);   // a store build with the switch OFF: exactly the call of voiceInfoOf
-            }
-            try
-            {
-                if (fm != null && fm.type == FriendMessageType.standard && fm.message != null)
-                {
-                    string key = idHex + "|t|" + fm.message.Length.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    lock (voiceInfoCacheLock)
-                    {
-                        hit = voiceInfoCache.ContainsKey(key);
-                    }
-                }
-            }
-            catch (Exception)
-            {
-                hit = false;
-            }
-            return voiceInfoOf(fm, idHex, out notYet);
         }
 
         /** The capability ask: an approved, normal, non-bot 1:1 chat asks its contact ONE time

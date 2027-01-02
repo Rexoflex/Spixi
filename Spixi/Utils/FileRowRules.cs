@@ -49,13 +49,13 @@ namespace SPIXI
         /* Is the file of a file row on this device? Only C# can look at the disk; the shell gets ONE word as addFile's 16th
          * argument (`fLocal`): "1" present · "0" not on this device · "" unknown (the row then says nothing about it).
          * Two pure steps, both run by the harness (scripts/csh/FileRowRulesTests.cs):
-         *   localPathCase — WHICH case the stored path of a row is (the dev-only [P1] filelocal line names it; never the path);
+         *   localPathCase — WHICH case the stored path of a row is;
          *   localArg      — the argument itself.
          * A SENT file's only record is FriendMessage.filePath = what the picker handed onSendFile. On Android that can be the
          * PATH PART of a content:// URI ("/document/image:12", "/picker/0/…"), which is never a file, or a COPY in the app
          * cache, which the OS may clear. SharedItems.localPathOf never finds the first, and the second only until the OS clears the cache. */
 
-        /** The case words (fixed lowercase tokens — the [P1] grammar). */
+        /** The case words. */
         public const string CaseExists = "exists";
         public const string CaseNone = "none";               // no stored path at all
         public const string CaseBare = "bare";               // a bare name: the live insert before onSendFile sets the path, or the

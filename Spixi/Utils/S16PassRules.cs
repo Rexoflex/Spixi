@@ -37,15 +37,6 @@ namespace SPIXI
             return !(devMode && stored == 0);
         }
 
-        /** `ixian:devflash:<securepass|mediagate>:<0|1>` — the tail after the name must be exactly "0" or "1". */
-        public static bool parseFlagTail(string? tail, out int value)
-        {
-            value = 1;
-            if (tail == "0") { value = 0; return true; }
-            if (tail == "1") { value = 1; return true; }
-            return false;
-        }
-
         /** The one start line: fixed words and 0|1 only. */
         public static string flagsLine(bool securePass, bool mediaGate)
         {

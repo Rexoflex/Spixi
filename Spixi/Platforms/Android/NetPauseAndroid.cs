@@ -26,10 +26,4 @@ internal sealed class NetPauseAndroid : INetPauseEffects
     internal static bool visible(global::Android.App.Activity a) { try { return global::Android.OS.Build.VERSION.SdkInt >= global::Android.OS.BuildVersionCodes.N && (a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return false; } }
     public int gate(bool forced) => forced ? CoreConfig.requestPresenceForcedTimeout : CoreConfig.requestPresenceTimeout;
     public void setGate(bool forced, int value) { if (forced) CoreConfig.requestPresenceForcedTimeout = value; else CoreConfig.requestPresenceTimeout = value; }
-
-#if SPIXI_DEV_COEXIST
-    public void log(string line) => Logging.info(line);
-#else
-    public void log(string line) { }
-#endif
 }

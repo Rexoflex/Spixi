@@ -425,23 +425,11 @@ namespace SPIXI.Meta
                                 Monitor.TryEnter(pushFetchLock, PUSH_FETCH_TRY_MS, ref fetchTaken);
                                 if (fetchTaken)
                                 {
-                                    PushFetchProbe.begin();   // the counters of this pass, for the developer line below
-                                    ulong p1Before = P1Perf.enabled ? OfflinePushMessages.receivedOfflineMessages : 0;   // developer builds only
                                     DateTime fetchBegan = DateTime.UtcNow;   // the notices ask for it below
-                                    bool p1Ran = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false);
+                                    bool fetched = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false);
                                     // The server does not have the fetched messages any more: write them to disk now.
                                     CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);
-                                    if (P1Perf.enabled)   // developer builds only
-                                    {
-                                        ulong p1Got = OfflinePushMessages.receivedOfflineMessages - p1Before;
-                                        // No line for a pass that the cooldown of Core ended at once (PushFetchProbe.touched, a
-                                        // guess by the time that it took). A fetch that ran and got nothing has its line.
-                                        if (p1Ran || p1Got > 0 || PushFetchProbe.touched)
-                                        {
-                                            PushFetchProbe.line("loop", p1Ran, p1Got);   // counts and type codes only
-                                        }
-                                    }
-                                    if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;   // what was pushed before that moment is in the chats now
+                                    if (fetched) SNotificationPrefs.fetchedAt = fetchBegan;   // what was pushed before that moment is in the chats now
                                     fireLocalNotification = false;
                                 }
                                 else

@@ -140,30 +140,6 @@ namespace SPIXI
             }
         }
 
-#if SPIXI_DEV_COEXIST
-        /// <summary>`ixian:devseed`, `ixian:devseed:heavy`, `ixian:devunseed` (developer builds only): no payload; the
-        /// status that goes back is a fixed English sentence.</summary>
-        private bool handleDevSeedVerb(string current_url)
-        {
-            bool seed = current_url.Equals("ixian:devseed", StringComparison.Ordinal);
-            // `ixian:devseed:heavy` makes the large set; the bare word makes the small one
-            bool heavy = current_url.Equals("ixian:devseed:heavy", StringComparison.Ordinal);
-            bool unseed = current_url.Equals("ixian:devunseed", StringComparison.Ordinal);
-            if (!seed && !heavy && !unseed)
-            {
-                return false;
-            }
-            SDevSeedGuard.Shared.tryStart(unseed, s => Utils.sendUiCommand(this, "setDevSeed", s), () =>   // one gate for the three words: a press while a run holds it starts nothing (Utils/SDevSeedGuard.cs)
-            {
-                string status;
-                try { status = unseed ? SDevSeed.unseed() : SDevSeed.seed(heavy ? "heavy" : "light"); }
-                catch (Exception ex) { status = (unseed ? "Remove" : "Seed") + " failed: " + ex.GetType().Name; Logging.error("[DEVSEED] " + ex.GetType().Name); }   // the type only: the message of an IO exception holds a path
-                return status;   // the guard pushes it with setDevSeed, after its in-progress text
-            });
-            return true;
-        }
-#endif
-
         private void onLoad()
         {
             // Each ixian:onload is a new document: its unread badge and its exit latch start again.
@@ -270,10 +246,6 @@ namespace SPIXI
 
             // the app version, for the About row
             Utils.sendUiCommand(this, "setVersion", AppEdition.aboutVersion(Config.version));
-#if SPIXI_DEV_COEXIST
-            // Developer builds only: the About screen shows the seed card when this push arrives (Utils/SDevSeed.cs).
-            Utils.sendUiCommand(this, "setDevSeed", SDevSeedGuard.Shared.watch(s => Utils.sendUiCommand(this, "setDevSeed", s)) ?? SDevSeed.status());
-#endif
 
             // The account's own address for the QR and address block: the plain form, not the payment form with its suffix.
             Utils.sendUiCommand(this, "setAddress", IxianHandler.getWalletStorage().getPrimaryAddress().ToString());
@@ -308,20 +280,10 @@ namespace SPIXI
                 return;
             }
 
-#if SPIXI_DEV_COEXIST
-            /* The seed words of developer builds (Utils/SDevSeed.cs). A statement of its own, not a branch of the chain
-             * below: cs-syntax-check (tree-sitter) cannot read a preprocessor block between two else-if. */
-            if (handleDevSeedVerb(current_url))
-            {
-                e.Cancel = true;
-                return;
-            }
-#endif
             if (current_url.Equals("ixian:onload", StringComparison.Ordinal))
             {
                 onLoad();
             }
-            // The whole word: `ixian:devseed` must not come here.
             else if (current_url.Equals("ixian:dev", StringComparison.Ordinal))
             {
                 openDevPage();
@@ -1033,19 +995,6 @@ namespace SPIXI
             {
                 IxianHandler.localStorage.nickname = nick;
                 FriendList.broadcastNicknameChange();
-                // [NICK], a temporary log line: how many approved contacts there are for the change. A count only.
-                int approved = 0;
-                lock (FriendList.friends)
-                {
-                    foreach (Friend f in FriendList.friends)
-                    {
-                        if (f.approved)
-                        {
-                            approved++;
-                        }
-                    }
-                }
-                Logging.info("[NICK] broadcast to {0}", approved);
             }
             IxianHandler.localStorage.writeAccountFile();
             Node.changedSettings = true;

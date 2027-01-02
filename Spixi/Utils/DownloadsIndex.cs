@@ -60,7 +60,6 @@ namespace SPIXI
          * nothing. */
         public static Dictionary<string, DownloadSource>? build()
         {
-            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             long myGen;
             lock (indexLock)
             {
@@ -72,7 +71,6 @@ namespace SPIXI
             {
                 friends = new List<Friend>(FriendList.friends);
             }
-            int read = 0;
             int k = 0;
             foreach (Friend f in friends)
             {
@@ -102,7 +100,6 @@ namespace SPIXI
                     {
                         continue;
                     }
-                    read += hist.Count;
                     int depth = 0;
                     for (int i = hist.Count - 1; i >= 0; i--, depth++)
                     {
@@ -138,7 +135,6 @@ namespace SPIXI
                 }
                 byPath = map;
             }
-            Logging.info("[DOWNLOADS] matched={0} read={1} ms={2}", map.Count, read, sw.ElapsedMilliseconds);   // counts only
             return map;
         }
 

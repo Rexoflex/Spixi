@@ -120,14 +120,5 @@ namespace SPIXI
         {
             return shown.RemoveAll(x => x != null && x.pending);
         }
-
-        /** The [P1] body (P1Perf.line adds "[P1] "): fixed words + integers; first = ms to the first ready photo, -1 when
-         *  none was ready. */
-        public static string prepareLine(int n, long totalMs, long firstMs)
-        {
-            return "media prepare n=" + Math.Max(0, n).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + " ms=" + Math.Max(0, totalMs).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                + " first=" + (firstMs < 0 ? -1 : firstMs).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
     }
 }

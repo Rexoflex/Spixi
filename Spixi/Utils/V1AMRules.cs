@@ -49,9 +49,5 @@ namespace SPIXI
         /** M2: does a word-tip verb write? Only `done`, only with the flag on. `shown` never writes (lastShown stays). */
         public static bool wordTipMarksDone(bool flagOn, string? action) =>
             flagOn && string.Equals(action, S11HintRules.ActionDone, StringComparison.Ordinal);
-
-        /** The dev push `window.setFlagsDevV1` — "<ixihelp 0|1>,<hints 0|1>" from the STORED prefs (absent = 1; only a
-         *  stored 0 reads 0, as pushFlagsDev). Fixed digits only, no JSON. */
-        public static string devFlagsArg(int ixiHelp, int hints) => (ixiHelp == 0 ? "0" : "1") + "," + (hints == 0 ? "0" : "1");
     }
 }

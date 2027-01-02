@@ -1,4 +1,4 @@
-/* The PURE half of the paste / attach strip, of the probe token of a paste and of the haptic fallback (the harness
+/* The PURE half of the paste / attach strip and of the haptic fallback (the harness
  * runs every rule: scripts/csh/S10MediaTests.cs). No MAUI, no Core type, no disk.
  * The call sites (SingleChatPage's media region, SpixiContentPage's hold + performHaptic) are pinned by
  * scripts/pins-s10/a-wiring.mjs.
@@ -7,7 +7,6 @@
  * before C# looks anything up; the file that goes is the one C# recorded for that key (never a WebView value). */
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace SPIXI
 {
@@ -66,7 +65,7 @@ namespace SPIXI
             return !ok && hfe != 0 && sdk >= 29;
         }
 
-        /** The probe word of an `ixian:haptic:` argument — the exact word, or null (unknown = nothing logged). */
+        /** The word of an `ixian:haptic:` argument — the exact word, or null (unknown). */
         public static string? hapticWord(string? raw)
         {
             switch (raw)
@@ -82,12 +81,6 @@ namespace SPIXI
         public static bool hapticHeavy(string? word)
         {
             return word == HapticLong || word == HapticSuccess;
-        }
-
-        /** F1 probe token: an ARGB colour as 8 lowercase hex (the [P1] grammar has no '#' and no uppercase), null → "none". */
-        public static string argbToken(int? argb)
-        {
-            return argb.HasValue ? ((uint)argb.Value).ToString("x8", CultureInfo.InvariantCulture) : "none";
         }
     }
 }

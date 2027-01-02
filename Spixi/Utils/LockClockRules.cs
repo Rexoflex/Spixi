@@ -33,10 +33,8 @@
  * THE PLATFORMS. Android only. iPhone, Mac, Windows and the harness have no second clock here (nowMs() == null): the wall
  * rule alone = the base. (Windows does not lock on background.)
  *
- * No MAUI type, no Core type, no Preferences, no log call: the harness runs this file (scripts/csh/LockClockTests.cs). The one
- * text it builds (diagSuffix) is fixed words and digits only. */
+ * No MAUI type, no Core type, no Preferences, no log call: the harness runs this file (scripts/csh/LockClockTests.cs). */
 using System;
-using System.Globalization;
 
 namespace SPIXI
 {
@@ -99,29 +97,6 @@ namespace SPIXI
         public static long? keepTwin(DateTime? wallStamp, long? twin)
         {
             return wallStamp.HasValue ? twin : null;
-        }
-
-        /** The tail of the `resume/pauseLock-held` diag line: "" with the switch off or with no second clock (the line is then
-         *  byte-identical to the base), else ` mono=<n>s` — n = the whole seconds away by the second clock. Two fixed values
-         *  stand for "no measure": `-2` = the stamp has no twin (step 3), `-1` = a negative difference or a reading below 0
-         *  (steps 4 / 5; the real negative number is CLAMPED, never printed). Fixed words and digits only, culture-free. */
-        public static string diagSuffix(bool on, long? nowMono, long? stampMono)
-        {
-            if (!on || nowMono == null)
-            {
-                return "";
-            }
-            if (stampMono == null)
-            {
-                return " mono=-2s";
-            }
-            long now = nowMono.Value;
-            long stamp = stampMono.Value;
-            if (now < 0 || stamp < 0 || now < stamp)
-            {
-                return " mono=-1s";
-            }
-            return " mono=" + ((now - stamp) / 1000).ToString(CultureInfo.InvariantCulture) + "s";
         }
     }
 }

@@ -34,24 +34,9 @@ public static class PhoneFontRules
     /** Does Android name a font for text? "sans-serif" is the name of Android's own setting: no change. */
     public static bool named(string? family) => !string.IsNullOrWhiteSpace(family) && family.Trim() != "sans-serif";
 
-    private static string no(Face f) =>
-        f.Path == null ? "nofile" : !File.IsMatch(f.Path) ? "place" : f.Bytes is not (> 0 and <= MaxBytes) ? "size"
-        : f.Ttc != 0 ? "collection" : f.Lost ? "axis" : f.Weight is not (>= 1 and <= 1000) ? "weight" : "";
-
-    /** The rule that says no to the answers, the weight and the bare name of that file; "" = the page gets the block. */
-    public static string why(IReadOnlyList<Face> drawn)
-    {
-        if (drawn.Count == 0 || drawn[0].Italic) return "rule=upright";
-        var (rule, f) = Roboto.IsMatch(drawn[0].Path ?? "") ? ("roboto", drawn[0]) : drawn.Select(d => (no(d), d)).FirstOrDefault(x => x.Item1 != "", ("", default));
-        return rule == "" ? "" : "rule=" + rule + " weight=" + f.Weight + (f.Italic ? "i" : "") + " file=" + name(f);
-    }
-
-    /** A bare file name for the log: no folder, and no letter that a line of the log could trip on. */
-    public static string name(Face f)
-    {
-        string s = Regex.Replace((f.Path ?? "").Split('/')[^1], "[^A-Za-z0-9._-]", "_");
-        return s.Length <= 64 ? s : s[..64];
-    }
+    /** A file that no page gets: it is not there, it lies elsewhere, its size, one font of a collection, or a setting that a page would lose. */
+    private static bool refused(Face f) =>
+        f.Path == null || !File.IsMatch(f.Path) || f.Bytes is not (> 0 and <= MaxBytes) || f.Ttc != 0 || f.Lost || f.Weight is not (>= 1 and <= 1000);
 
     /** The block for a page: one preload and one @font-face for each file, and the family in front of the stack; "" = no change.
      *  `drawn` = the answers, the plain text weight first. One answer that a rule refuses = no change at all.
@@ -59,7 +44,7 @@ public static class PhoneFontRules
      *  rule: the browser takes the nearest one, or makes it. */
     public static string block(IReadOnlyList<Face> drawn)
     {
-        if (why(drawn).Length > 0) return "";
+        if (drawn.Count == 0 || drawn[0].Italic || Roboto.IsMatch(drawn[0].Path ?? "") || drawn.Any(refused)) return "";
         var files = drawn.GroupBy(f => f.Path!, StringComparer.Ordinal).Select(g => (Url: "file://" + g.Key, Min: g.Min(f => f.Weight), Max: g.Max(f => f.Weight), Italic: g.All(f => f.Italic))).ToList();
         return string.Concat(files.Select(f => "<link rel=\"preload\" as=\"font\" href=\"" + f.Url + "\">")) + "<style>"
             + string.Concat(files.Select(f => "@font-face{font-family:\"" + Family + "\";src:url(\"" + f.Url + "\");font-weight:" + f.Min + (f.Max > f.Min ? " " + f.Max : "")

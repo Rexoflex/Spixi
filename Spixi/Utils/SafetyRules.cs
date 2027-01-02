@@ -297,17 +297,9 @@ namespace SPIXI
             "[FLAGS] safeappid=" + b(appId) + " safestorage=" + b(appStorage) + " safepick=" + b(pickName)
             + " nativeconfirm=" + b(nativeConfirm) + " historylock=" + b(historyLock) + " winappmarker=" + b(winAppMarker);
 
-        /** The dev push `setFlagsDevSafety` argument: the six STORED switches, "a,b,c,d,e,f" (absent = 1). */
-        public static string devFlagsArg(int appId, int appStorage, int pickName, int nativeConfirm, int historyLock, int winAppMarker) =>
-            d(appId) + "," + d(appStorage) + "," + d(pickName) + "," + d(nativeConfirm) + "," + d(historyLock) + "," + d(winAppMarker);
-
-        /** The dev switch names (`ixian:devflash:<name>:<0|1>`, DevPage), in the devFlagsArg order. */
-        public static readonly string[] DevSwitchNames = { "safeappid", "safestorage", "safepick", "nativeconfirm", "historylock", "winappmarker" };
-
         // ───────────── helpers ─────────────
 
         private static string b(bool v) => v ? "1" : "0";
-        private static string d(int v) => v == 0 ? "0" : "1";
         private static bool isAlnum(char c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
 
         private static bool isWindowsDeviceName(string s)

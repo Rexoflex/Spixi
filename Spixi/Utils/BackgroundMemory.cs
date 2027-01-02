@@ -1,6 +1,6 @@
 /* MemoryFlags.MemCollect (Android): one full collection off the UI thread when the app goes to the background — about
  * MemCollectRules.WaitMs after OnPause, or in the trim hook after its drops (BACKGROUND and above); at most once per
- * background entry (MemCollectGate). The developer build's memory door is a separate thing: no call to it, no shared state.
+ * background entry (MemCollectGate).
  * MAUI-bound: the Android build compiles it; a source pin of the smoke holds its shape (a-collect). */
 #if ANDROID
 using System;
@@ -24,7 +24,7 @@ internal static class BackgroundMemory
             long e = gate.pause();
             CancellationTokenSource cts = new CancellationTokenSource();
             swap(cts)?.Cancel();
-            Task.Delay(MemCollectRules.WaitMs, cts.Token).ContinueWith(_ => collect(e, true), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
+            Task.Delay(MemCollectRules.WaitMs, cts.Token).ContinueWith(_ => collect(e), CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.Default);
         }
         catch (Exception) { }
     }
@@ -45,28 +45,22 @@ internal static class BackgroundMemory
         try { SpixiContentPage.cacheTrim(level); } catch (Exception) { }
         try
         {
-            if (MemCollectRules.trimMayCollect(MemoryFlags.MemCollect, level)) Task.Run(() => collect(gate.current, false));
+            if (MemCollectRules.trimMayCollect(MemoryFlags.MemCollect, level)) Task.Run(() => collect(gate.current));
         }
         catch (Exception) { }
     }
 
     /** Thread pool: the full collection of `entry` when the gate gives it (once per entry, only in the background). Never
      *  during a call: the entry is not taken, so a later trim of it may still collect; a throw of the check skips it too. */
-    private static void collect(long entry, bool timer)
+    private static void collect(long entry)
     {
         try
         {
             if (VoIP.VoIPManager.isInitiated()) return;
             if (!gate.take(entry)) return;
-#if SPIXI_DEV_COEXIST
-            long t0 = P1Perf.now();
-#endif
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
-#if SPIXI_DEV_COEXIST
-            P1Perf.line("memgc why=" + (timer ? "timer" : "trim") + " ms=" + P1Perf.msSince(t0) + " entry=" + entry);   // dev build only (R5)
-#endif
         }
         catch (Exception) { }
     }

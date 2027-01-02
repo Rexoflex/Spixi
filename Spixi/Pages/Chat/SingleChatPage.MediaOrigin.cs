@@ -57,7 +57,7 @@ namespace SPIXI
             => MediaPushRules.valueOf(jpeg != null && _webView is WebView owner ? MediaGrants.grant(owner, doc, kind, idHex, px, jpeg) : null, jpeg);
 
         /** processThumb on the URL path. Drainer thread. */
-        private string? mediaThumbValue(FileInfo fi, ThumbJob job, out bool hit) => mediaValue(job.doc, MediaKind.Thumb, job.id, ChatThumbPx, chatThumbJpeg(fi, job.id, job.gen, out hit));
+        private string? mediaThumbValue(FileInfo fi, ThumbJob job) => mediaValue(job.doc, MediaKind.Thumb, job.id, ChatThumbPx, chatThumbJpeg(fi, job.id, job.gen));
 
         /** onViewImage on the URL path: ViewerImage's bytes form; an unwanted tap gets nothing. Pool thread. */
         private async Task<string?> viewerValueAsync(int doc, string hexId, string file, Func<bool> stillWanted)
@@ -70,9 +70,8 @@ namespace SPIXI
          * sniff before any cache; with the preview store (PhotoThumbStore, a wallet, a key) the memory LRU, the young "no
          * preview" mark, the store, then the decode — kept only when the file is still the keyed version and no delete moved the
          * generation; without the store mediaThumbOld, then the decode. Never throws. */
-        private byte[]? chatThumbJpeg(FileInfo fi, string idHex, long gen, out bool hit)
+        private byte[]? chatThumbJpeg(FileInfo fi, string idHex, long gen)
         {
-            hit = false;
             try
             {
                 Address? chat = friend?.walletAddress;
@@ -85,17 +84,16 @@ namespace SPIXI
                 string? key = store ? ChatMediaStore.thumbKeyOf(chat, idHex, version) : null;
                 if (key == null)
                 {
-                    if (mediaThumbOld.tryGet(version, out byte[]? old)) { hit = true; return old; }
+                    if (mediaThumbOld.tryGet(version, out byte[]? old)) return old;
                     byte[]? fresh = madeChatThumb(fi.FullName);
                     mediaThumbOld.put(version, fresh);
                     return fresh;
                 }
-                if (chatThumbLru.tryGet(key, out byte[] held) && held != null) { hit = true; return held; }
-                if (chatThumbMisses.has(key, Environment.TickCount64)) { hit = true; return null; }
+                if (chatThumbLru.tryGet(key, out byte[] held) && held != null) return held;
+                if (chatThumbMisses.has(key, Environment.TickCount64)) return null;
                 byte[] kept = ChatMediaStore.getThumb(chat, idHex, version) ?? Array.Empty<byte>();
                 if (kept.Length > 0)
                 {
-                    hit = true;
                     ChatMediaStore.ifCurrentThumb(chat, idHex, gen, () => chatThumbLru.put(key, kept));
                     return kept;
                 }

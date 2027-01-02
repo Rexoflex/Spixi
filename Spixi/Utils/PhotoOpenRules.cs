@@ -1,13 +1,10 @@
-/* The PURE half of three parts of the chat open (contract: docs/contract-photo1a.md):
- * PO-0 (the developer-only [P1] chat lines), PO-1 (SpixiFlags.PhotoMediaAfterPaint: the media of a chat open waits for the
+/* The PURE half of two parts of the chat open (contract: docs/contract-photo1a.md):
+ * PO-1 (SpixiFlags.PhotoMediaAfterPaint: the media of a chat open waits for the
  * shell's paint signal; each push is built off the main thread) and PO-5 (SpixiFlags.PhotoFewerFileChecks: one file-check
  * pass per file row, the 1:1 avatar and the two re-checked preferences once per load). No MAUI type, no Core type: the harness runs it
- * (scripts/csh/PhotoOpenTests.cs). SingleChatPage, SharedItems and SpixiFlags.init call these rules.
- * Log text: fixed words + integers only; P1Perf.line adds the "[P1] " prefix and drops a body
- * that fails the grammar. */
+ * (scripts/csh/PhotoOpenTests.cs). SingleChatPage, SharedItems and SpixiFlags.init call these rules. */
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace SPIXI
 {
@@ -18,37 +15,11 @@ namespace SPIXI
             return v ? "1" : "0";
         }
 
-        private static string n(long v)
-        {
-            return (v < 0 ? 0 : v).ToString(CultureInfo.InvariantCulture);
-        }
-
         /** The one start line of these switches (SpixiFlags.init, all builds): fixed words and 0|1 only. */
         public static string flagsLine(bool mediaAfterPaint, bool fewerChecks, bool thumbStore, bool voiceStore)
         {
             return "[FLAGS] photo1a mediaafterpaint=" + b(mediaAfterPaint) + " fewerchecks=" + b(fewerChecks)
                 + " thumbstore=" + b(thumbStore) + " voicestore=" + b(voiceStore);
-        }
-
-        /* ---- PO-0: the bodies of the three [P1] chat lines (P1Perf.line adds "[P1] "; a negative number is written as 0) ---- */
-
-        /** `chat onload-main ms=<n>`: onLoad's main-thread part, from its first statement to the Task.Run. */
-        public static string onloadMainBody(long ms)
-        {
-            return "chat onload-main ms=" + n(ms);
-        }
-
-        /** `chat read rows=<r> passes=<p> ms=<n>`: loadMessages' disk read (the getMessages passes, the guard, the trim). */
-        public static string readBody(int rows, int passes, long ms)
-        {
-            return "chat read rows=" + n(rows) + " passes=" + n(passes) + " ms=" + n(ms);
-        }
-
-        /** `chat media thumbs=<a> hit=<b> pre=<c> voice=<d> vpre=<e> held=<f> q=<g>`. */
-        public static string mediaBody(int thumbs, int hit, int pre, int voice, int vpre, bool held, int queued)
-        {
-            return "chat media thumbs=" + n(thumbs) + " hit=" + n(hit) + " pre=" + n(pre) + " voice=" + n(voice)
-                + " vpre=" + n(vpre) + " held=" + b(held) + " q=" + n(queued);
         }
 
         /* ---- PO-1: the media hold ----
@@ -193,107 +164,6 @@ namespace SPIXI
             public int heldCount
             {
                 get { return hold.count; }
-            }
-        }
-
-        /* ---- PO-0: the per-document media counts (the `chat media` line) ----
-         * reset(doc) at onLoad; painted(doc) at the paint signal; thumb / voice when a push is SENT (the main thread, after the
-         * page's own checks); held(doc) when PO-1 held an item of the document; takeLine(doc, q) once per document (null =
-         * another document or written already). Counts of another document are ignored. Thread-safe (one lock). */
-        public sealed class MediaCounts
-        {
-            private readonly object gate = new object();
-            private int doc = int.MinValue;
-            private bool paintSeen = false;
-            private bool heldAny = false;
-            private bool written = false;
-            private int thumbs = 0, hits = 0, pre = 0, voices = 0, vpre = 0;
-
-            public void reset(int d)
-            {
-                lock (gate)
-                {
-                    doc = d;
-                    paintSeen = false;
-                    heldAny = false;
-                    written = false;
-                    thumbs = 0;
-                    hits = 0;
-                    pre = 0;
-                    voices = 0;
-                    vpre = 0;
-                }
-            }
-
-            public void painted(int d)
-            {
-                lock (gate)
-                {
-                    if (d == doc)
-                    {
-                        paintSeen = true;
-                    }
-                }
-            }
-
-            public void held(int d)
-            {
-                lock (gate)
-                {
-                    if (d == doc)
-                    {
-                        heldAny = true;
-                    }
-                }
-            }
-
-            public void thumb(int d, bool hit)
-            {
-                lock (gate)
-                {
-                    if (d != doc)
-                    {
-                        return;
-                    }
-                    thumbs++;
-                    if (hit)
-                    {
-                        hits++;
-                    }
-                    if (!paintSeen)
-                    {
-                        pre++;
-                    }
-                }
-            }
-
-            public void voice(int d)
-            {
-                lock (gate)
-                {
-                    if (d != doc)
-                    {
-                        return;
-                    }
-                    voices++;
-                    if (!paintSeen)
-                    {
-                        vpre++;
-                    }
-                }
-            }
-
-            public string? takeLine(int d, int queued)
-            {
-                lock (gate)
-                {
-                    if (d != doc || written)
-                    {
-                        return null;
-                    }
-                    written = true;
-                    return mediaBody(thumbs, hits, pre, voices, vpre, heldAny, queued);
-                }
             }
         }
 

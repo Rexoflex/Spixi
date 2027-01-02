@@ -21,23 +21,23 @@ public partial class App
 
     private static bool lockInReach() => SpixiContentPage.liveLockPage() != null || SpixiContentPage.isLockStaging();
 
-    private void showAppLock(string cycleName)
+    private void showAppLock(string path)
     {
         lockShowTries = 0;
-        if (!presentAppLock(cycleName)) retryAppLock(cycleName);
+        if (!presentAppLock(path)) retryAppLock(path);
     }
 
-    private void retryAppLock(string cycleName)
+    private void retryAppLock(string path)
     {
         if (!LockGuardRules.showAgain(lockShowTries, isLockScreenActive))
         {
-            Logging.error("retryAppLock(" + cycleName + "): no new try - an app that is locked stays covered.");
+            Logging.error("retryAppLock(" + path + "): no new try - an app that is locked stays covered.");
             return;
         }
         lockShowTries++;
         Task.Delay(LockGuardRules.ShowAgainMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
         {
-            if (isLockScreenActive && isInForeground && !lockInReach() && !presentAppLock(cycleName)) retryAppLock(cycleName);
+            if (isLockScreenActive && isInForeground && !lockInReach() && !presentAppLock(path)) retryAppLock(path);
         }));
     }
 

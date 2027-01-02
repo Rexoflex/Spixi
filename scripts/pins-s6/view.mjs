@@ -9,7 +9,7 @@ export default async function (h) {
   const htmlDir = join(root, 'Spixi/Resources/Raw/html');
   const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
   const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-  const boot = async (name, { p1 = false, fastWait = false } = {}) => {
+  const boot = async (name, { fastWait = false } = {}) => {
     const f = join(htmlDir, name);
     const errs = [];
     const warns = [];
@@ -17,7 +17,7 @@ export default async function (h) {
     vc.on('jsdomError', (e) => { const m = String(e.message); if (!/navigation/i.test(m)) errs.push(m); });
     vc.on('warn', (...a) => warns.push(a.join(' ')));
     const src = readFileSync(f, 'utf8');
-    const dom = new JSDOM(p1 ? src.replace(/<html\b/i, '<html data-p1') : src, {
+    const dom = new JSDOM(src, {
       runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, url: 'file://' + f, virtualConsole: vc,
       beforeParse(w) {
         w.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });

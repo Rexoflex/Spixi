@@ -55,6 +55,8 @@ export default async function (h) {
     r.takeover = n.takeoverUp && n.takeover === 'chats';
     const back = d.querySelector('.contacts-takeover .c-topbar button'); if (back) back.click();
     await sleep(400);
+    /* a selectTab echo under the pane, which is seen: the rail stays on Account */
+    A.sawPane(); push('selectTab', 'tab2'); await sleep(50); r.selfCorrected = rail() === 'account';
     /* the sighting bit follows an Account tap and the close push */
     W.localStorage.removeItem(KEY); push('onSettingsClosed'); A.tap('chats'); await sleep(50);
     A.tap('account'); n.seenBit = W.__ss.get('spixi.pane.seen'); W.localStorage.setItem(KEY, '1'); A.tap('chats'); await sleep(200); push('onSettingsClosed');   // the normal tap + its close push
@@ -94,6 +96,7 @@ export default async function (h) {
   c('stale', 'C-1: a flag STRANDED before boot is not a sighting — a tab tap + focus / visible keep the rail on the tab (Chats, Wallet)');
   c('sighting', 'r2 MINOR-2: an Account tap stores the sighting in sessionStorage (spixi.pane.seen = 1); the close push removes it');
   c('eventSighting', 'r3 N4: the flag\'s storage event (a C#-opened pane, no home tap) stores the sessionStorage sighting bit; a removal event clears it');
+  c('selfCorrected', 'C-2: a selectTab echo under the pane leaves the rail on Account');
   c('rebake', 'r2 MINOR-2: a re-bake (the same WebView reloads: the flag + the sighting bit) keeps the belt — a Chats tap + focus → Account again');
   c('takeover', 'a home takeover owns the rail — focus under it does not re-light Account');
   c('noErrA', 'no page error');

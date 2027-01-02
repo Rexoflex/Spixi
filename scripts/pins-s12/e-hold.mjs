@@ -1,11 +1,11 @@
 /* ==== S12 E (#1266 / #1267, V-26) — the chat-open flat ground frame. Walk #1266 measured ONE frame of the plain page ground
  * between the list and the chat on every held open (and on the cold open): the release painted the grounds opaque before the
  * native chat WebView had drawn (dirty=0 on every held frame). The fix (MAUI-bound C#, pinned here on comment-stripped
- * source; the pure decision S11ChatRules.groundStep / groundLine is EXECUTED in scripts/csh/S12HoldTests.cs):
+ * source; the pure decision S11ChatRules.groundStep is EXECUTED in scripts/csh/S12HoldTests.cs):
  *   · releaseHeld: on the CANDIDATE path with a view, the grounds go through S12GroundWait; otherwise the immediate write
  *   · S12GroundWait (#46 r1 / r2): posts the WebView's visual-state callback (ready → invalidate), counts view-tree draws after
  *     it (OnDrawListener) and Choreographer frames, asks groundStep each frame (cap 300 ms + a timer), and at the end
- *     writes the grounds back ONLY if no newer hold owns the stage (deferredOwns), then the [P1] line
+ *     writes the grounds back ONLY if no newer hold owns the stage (deferredOwns)
  *   · the COLD chat open (presentOverlay, Android, overlayMode + tag "chat") takes the same hold + the spare's zero shadow
  * Deliberate breaks: the S12 lead's report. */
 export default async function (h) {

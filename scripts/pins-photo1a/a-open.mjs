@@ -1,4 +1,4 @@
-/* ==== photo1a · A — the chat OPEN: PO-0 (the developer-only [P1] chat lines), PO-1 (the media wait for the first paint), PO-5 (fewer
+/* ==== photo1a · A — the chat OPEN: PO-1 (the media wait for the first paint), PO-5 (fewer
  * file checks per load) — the MAUI call sites that the C# harness cannot reach (contract docs/contract-photo1a.md § 3, § 3.1, § 5).
  *
  * The pure rules RUN in the harness (scripts/csh/PhotoOpenTests.cs, 21 tests: the flags line, MediaHold / MediaGate, the

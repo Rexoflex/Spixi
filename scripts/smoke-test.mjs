@@ -26421,32 +26421,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
       '★★ #46 A6 (⑧) + r2 R2-3/R2-6: the FALSE INVARIANTS this loop found in the C# comments are gone and each has a stated correction in its place — (1) SpixiLocalization\'s "no stale carrier", which the version never promised (it promises only that no CACHED DOCUMENT survives a carrier change); (2)+(3) "the carriers are all written right before their page\'s generatePage", false for three of the four (SettingsPage writes the theme name without reloading settings.html, devMode flips on a live document, AndroidInsetTop arrives from the insets listener); (4) "`slideIn: true` has exactly ONE caller … so nothing else moves with this", false since the platform half of the OR landed — six phone overlays slide without passing the flag; (5) the Windows freshness store described as a write check; (6) r2 R2-3, introduced BY round 1: the A5 Android gate claimed the old store served a mislabelled document, when the old store tagged it with the ENTRY version and the reader therefore always rejected it — what the gate buys is a saved recompute, not a correct document. ⚠ PINNED ON `prose(...)`, alone in this block: comment-stripped it would assert nothing; RAW it was one reflow from red, and its needles were quoted verbatim by the corrections. \u2605\u2605 r3 R3-3: needle (6) is GONE, because it could not go red \u2014 the sentence it named was written by round 1 in the uncommitted tree (HEAD never carried it, so the docblock\'s \u0060git show HEAD:\u0060 verification claim is now narrowed to the five that were), and its only surviving record anywhere is the correction that quotes it IN FULL, so no asserted-form needle has a tail left to hang on. It is asserted POSITIVELY AND BY COUNT instead: exactly ONE occurrence in SpixiContentPage, inside the correction\'s quotation marks, matched against the one canonical wording held here \u2014 which also reconciles the two in-tree records that had drifted into three different wordings of one sentence. Re-insert it as a live claim \u2192 count 2 \u2192 RED. \u2605\u2605 r3 R3-4 puts App.xaml.cs under the same count-and-quote rule (the R2-4 docblock said copyResources() "runs unconditionally above" while the call four lines up sits inside if (IXICore.Platform.onWindows()) \u2014 a comment disagreeing with the A2 pin\'s own regex), and \u2605\u2605 r3 R3-6 adds six more needles: the TWO stale clear-counts left by r2 R2-2 (which made them three and demoted the finally to a belt) and the FOUR rotted HEAD-offset citations IT FOUND, now searchable quoted anchors. \u2605\u2605 r4 R4-1: THERE WERE FIVE. That sweep quantified over "every file:line in this docblock" and missed one in the same comment block \u2014 `:3060-3064`, Session I\'s hybrid entry at HEAD and unrelated code in this tree \u2014 so the paragraph retiring rotted citations shipped one, under a universal claim that made re-counting look unnecessary. It is an anchor now, the universal is a count, and `:3060-3064` must appear EXACTLY ONCE in the file: inside the correction that records what it used to point at. \u2605\u2605 r4 R4-4: and a rotted anchor does NOT "come back empty" \u2014 the instruction quoting it matches itself. R3-6\'s own exit anchor returned exactly that one line and nothing else, because one site capitalises the sentence and the other wrapped it across two comment lines; that site is reflowed, the article is out of the anchor, and the count a maintainer\'s grep really returns (three: the two exit sites and the instruction) is stated in the comment AND asserted here, by line, on the raw file. And needle (1) is a case-insensitive regex on the overclaiming tail now, not a byte-exact string: re-adding ", no stale carrier" to the CORRECTED sentence used to leave it green. Still present: ' + (stillThere.join(' \u00b7 ') || 'none'));
   }
 
-  /* ★ the stamps that complete the timeline (temporary; retire with the [CDPERF] set) */
   {
-    /* ★★ #46 r2 REPAIR (MAJOR — THE GOVERNING DEFECT OF THIS LOOP). This set pin used to
-       sweep RAW `ch` / `builtChat` for `[SCROLL] frames=`. That string is written TWICE in
-       chat.html: once by the console.warn that emits it, and once by the probe's own
-       docblock, which documents the output format as
-           [SCROLL] frames=N drop=N max=Nms dur=Nms rows=N h=N
-       — because a comment that explains an instrument necessarily QUOTES it. So the pin was
-       SATISFIED BY ITS OWN DOCBLOCK, in both directions of its own contract:
-         · rename or delete the console.warn alone → the docblock still matched → GREEN, and
-           the set pin reported a live probe that no longer exists;
-         · retire the set the SANCTIONED way (function + emit out, docblock kept as the
-           record) → two of three pieces false, one true → the all-or-none test FAILED on a
-           correct retirement.
-       Both wrong, which is the signature of a vacuous pin: it did not read the code at all.
-       The [KBTRAY] counter twenty lines up already had the answer and said why in one clause.
-       Now both positive sweeps read stripCode(...) — the emit is code, the format line is
-       prose, and only the emit can satisfy this. `function scrollJankProbe()` is code either
-       way and is stripped with them for one rule, one derivation. */
-    const chNC = stripCode(ch), builtChatNC = stripCode(builtChat);
-    const scrollPieces = [/\[SCROLL\] frames=/.test(chNC), /function scrollJankProbe\(\)/.test(chNC), /\[SCROLL\] frames=/.test(builtChatNC)];
-    ok(scrollPieces.every(Boolean) || scrollPieces.every((x) => !x),
-      '★ Session K [SCROLL] (walk J2, heavy seed: "janky when scrolling"): the rAF scroll-jank probe — one console.warn line per scroll, no verb, no data; a set, retired with [CDPERF]. Comments stripped (#46 r2): the probe\'s own docblock prints the format line, and reading raw made this pin green for a renamed emit and red for a sanctioned retirement. Got ' + JSON.stringify(scrollPieces));
-    const wv2 = [/private void wv2Stamp\(string what\)/.test(scp), /wv2Stamp\("load"\);/.test(scp), /wv2Stamp\("navigated"\);/.test(scp), /op\.target\.wv2Stamp\("present"\);/.test(scp)];
-    ok(wv2.every(Boolean) || wv2.every((x) => !x),
-      '★ Session K [WV2] (#754/#755 Windows ghosts): load · navigated · present, Windows-only, ONE clock per page — a set. Got ' + JSON.stringify(wv2));
     ok(/#if WINDOWS\s*\n(?:\s*(?:\/\*|\*)[^\n]*\n)+\s*try\s*\{\s*if \(_webView\.Handler\?\.PlatformView is Microsoft\.Maui\.Platform\.MauiWebView wv2\)\s*\{\s*wv2\.DefaultBackgroundColor = webViewDefaultGround\(\)\.ToWindowsColor\(\);/.test(scp)
       && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') > scp.indexOf('internal void applyPageSurfaceColor()') && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') < scp.indexOf('internal static void recolourStagedGrounds('),   /* ★ #1093 RE-BASE: through the overridable hook (CallPage overrides it on Windows) */
       '★ Session K (#755): WebView2\'s DefaultBackgroundColor is applied inside applyPageSurfaceColor (every surface pass, as soon as the platform view exists) — the same shape as the Android F1 block; webViewNavigating alone was the FIRST NAVIGATION, after a staged overlay could already be composed white');
@@ -40358,7 +40333,7 @@ console.log('#1101–#1107 — session 1');
   /* —— 0b(d) (#1101): a tap on the Windows NATIVE scrim closes the decline sheet (ring only, outside the card) —— */
   {
     const cp = stripCode(rdX('Spixi/Pages/Call/CallPage.xaml.cs'));
-    const h = cp.slice(cp.indexOf('private static void onWinScrimTapped('), cp.indexOf('private static void onStageSizeChanged('));
+    const h = cp.slice(cp.indexOf('private static void onWinScrimTapped('), cp.indexOf('private static void revealSurface('));
     const r = {
       wired: /#if WINDOWS\s*TapGestureRecognizer scrimTap = new TapGestureRecognizer\(\);\s*scrimTap\.Tapped \+= onWinScrimTapped;\s*stage\.GestureRecognizers\.Add\(scrimTap\);\s*#endif/.test(cp),
       ringOnly: /if \(stage == null \|\| mode != "ring" \|\| stage\.Opacity < 1 \|\| stage\.Content is not ContentView inner\)\s*\{\s*return;\s*\}/.test(h),

@@ -29,7 +29,7 @@
  *   before matching, pseudo-elements (::before, ::after, …, the -webkit- / -moz- pseudos) and the dynamic pseudo-classes
  *   :hover :active :focus :focus-visible :focus-within are removed from a selector (so a rule matches MORE often than in
  *   the browser, never less); a selector jsdom cannot parse fails the row with its text. The root attributes varied:
- *   data-theme (light, dark), data-platform (none, android, ios, maccatalyst, windows), data-p1 (absent, present),
+ *   data-theme (light, dark), data-platform (none, android, ios, maccatalyst, windows),
  *   data-chat-ground (its seven values), data-chat-pattern (dunes, rings); other root attributes and other states of
  *   the page (a state a script sets later) are not varied. Coverage: the count of `infinite` declarations in the text of
  *   every <style> element and linked stylesheet (comments stripped) must equal the count read from the CSSOM — a rule
@@ -69,7 +69,6 @@ const SPIN = '.chat-boot__spinner';
 const ROOT_VARIANTS = {
   'data-theme': ['light', 'dark'],
   'data-platform': [null, 'android', 'ios', 'maccatalyst', 'windows'],
-  'data-p1': [null, ''],
   'data-chat-ground': ['flat', 'gradient', 'green', 'blue', 'aurora', 'dusk', 'ocean'],
   'data-chat-pattern': ['dunes', 'rings'],
 };

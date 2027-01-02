@@ -2,7 +2,7 @@
  * On the BUILT chat.html (jsdom):
  *   · the revert: the document's FIRST open with a preview tile still decoding (decode never resolves) and every 60 ms
  *     timer blocked (the old hold's cap) still sends `ixian:painted` — once, two frames after onChatScreenLoaded, no
- *     hold; no holdOpenReveal / "[P1] fade hold" anywhere; the tile keeps today's fade (loaded WITHOUT data-seen)
+ *     hold; no holdOpenReveal anywhere; the tile keeps today's fade (loaded WITHOUT data-seen)
  *   · the ground (#46 r2 m1+m2 re-base): --surface-neutral-02 on a ::before layer of the picture box, under the img,
  *     always present at opacity 0; a QUIET tile shows it (opacity 1) through loaded; a never-quiet tile (offer, live
  *     photo) never does — NOT the bubble's white in light, never lighter than the bubble in dark; the frame unchanged
@@ -18,12 +18,10 @@ export default async function (h) {
 
   const boot = async () => {
     const errs = [];
-    const warns = [];
     const painted = [];
     const vc = new VirtualConsole();
     vc.on('jsdomError', (e) => { const m = String(e.message); if (!/navigation|Not implemented|Could not parse CSS/i.test(m)) errs.push(m); });
-    vc.on('warn', (...a) => warns.push(a.join(' ')));
-    const dom = new JSDOM(readFileSync(f, 'utf8').replace(/<html\b/i, '<html data-p1'), {
+    const dom = new JSDOM(readFileSync(f, 'utf8'), {
       runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, url: 'file://' + f, virtualConsole: vc,
       beforeParse(w) {
         w.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
@@ -46,7 +44,7 @@ export default async function (h) {
     push('setChatMode', '0', '0', '', 'False');
     push('setPhotoPreviews', 'True');
     push('clearMessages', 'false');
-    return { dom, W, d: W.document, push, frames, errs, warns, painted };
+    return { dom, W, d: W.document, push, frames, errs, painted };
   };
   const addPhoto = (s, id, t) => s.push('addFile', id, 'addrPeer', 'Bob', '', 'f' + id, 'IMG_' + id + '.jpg', String(T0 + t),
     'False', 'True', 'False', '100', 'True', 'False', 'True', '', '1');
@@ -69,7 +67,6 @@ export default async function (h) {
     r.paintedOnce = s.painted.length === 1;
     r.noHoldInShell = !/holdOpenReveal|fadeHold/.test(readFileSync(f, 'utf8')) && typeof s.W.Spixi.holdOpenReveal === 'undefined';
     r.noHoldInBundle = !/holdOpenReveal|fade hold ms=/.test(readFileSync(join(root, 'Spixi/Resources/Raw/html/spixi.bundle.js'), 'utf8'));
-    r.noHoldLine = !s.warns.some((w) => /\[P1\] fade hold/.test(w));
     /* the tile is on today's path: its load → the reveal with the first-show fade (no data-seen) */
     s.W.__decodeNever = false;
     const img = tileOf(s, 'a1').querySelector('.c-mbubble__img');
@@ -78,7 +75,7 @@ export default async function (h) {
     r.fades = tileOf(s, 'a1').dataset.state === 'loaded' && tileOf(s, 'a1').dataset.seen === undefined;
     r.noErr = noErr(s.errs);
     ok(Object.values(r).every(Boolean),
-      '★ 7b (#1221) #1201 REVERTED on the BUILT chat shell: the first open with a preview tile still decoding (decode never resolves, the 60 ms cap blocked) sends `ixian:painted` exactly once two frames after onChatScreenLoaded — no hold; no holdOpenReveal in the shell or the bundle, no "[P1] fade hold" line; the tile then takes today\'s first-show fade (loaded, no data-seen) — '
+      '★ 7b (#1221) #1201 REVERTED on the BUILT chat shell: the first open with a preview tile still decoding (decode never resolves, the 60 ms cap blocked) sends `ixian:painted` exactly once two frames after onChatScreenLoaded — no hold; no holdOpenReveal in the shell or the bundle; the tile then takes today\'s first-show fade (loaded, no data-seen) — '
       + JSON.stringify(r) + ' painted=' + s.painted.length + ' ' + s.errs.slice(0, 2).join(' | '));
     s.dom.window.close();
   });

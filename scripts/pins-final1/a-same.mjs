@@ -12,7 +12,7 @@ import { count, csTexts, failing } from '../pins-macshare/kit.mjs';
 
 const MARKS = ['[P1]', '[CDPERF]', '[PHOTO]', 'data-p1', 'SpixiP1', 'P1Perf', 'ixian:devseed', 'ixian:devunseed', 'ixian:devflash', 'ixian:devmoments', 'setFlagsDev'];
 /* What a log line of a support case can be about: each group stands here, so that a new one is added on purpose. */
-const GROUPS = 'ADDAGAIN APNSDIAG ARRIVALS AVATARHEAL CHATS CONFIRM CRASH CRASHDIAG DEFAULTS DIVIDER EXCERPTDIAG FLAGS HANDOFF INFOPANE MACSAVE MACSCAN MOMENTS NOTIFDIAG OPENFAIL RESTORE RESTOREDIAG SAFEAREA SCANDIAG SPEAKER THEME TITLEBAR UNREAD WALLETPASS WVSTORE';
+const GROUPS = 'ADDAGAIN APNSDIAG ARRIVALS AVATARHEAL CHATS CONFIRM CRASH CRASHDIAG DEFAULTS DIVIDER EXCERPTDIAG FLAGS HANDOFF INFOPANE MACSAVE MACSCAN MOMENTS NOTIFDIAG OPENFAIL RESTORE RESTOREDIAG SAFEAREA SCANDIAG SPEAKER SPUSH-APP THEME TITLEBAR UNREAD WALLETPASS WVSTORE';
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join, JSDOM, VirtualConsole, sleep } = h;
@@ -23,7 +23,7 @@ export default async function (h) {
   const cs = csTexts({ root, stripCode, readFileSync, readdirSync, join });
   {
     const proj = rd('Spixi/Spixi.csproj').replace(/<!--[\s\S]*?-->/g, '');
-    const gives = [...proj.matchAll(/<(\w+)([^>]*Condition="[^"]*SpixiDevCoexist\)' == 'true'[^"]*"[^>]*)>([^<]*)</g)].filter((m) => m[1] !== 'Error').map((m) => m[1] + '=' + m[3]);
+    const gives = [...proj.matchAll(/<(\w+)([^>]*Condition="[^"]*SpixiDevCoexist\)' [!=]= 'true'[^"]*"[^>]*)>([^<]*)</g)].filter((m) => m[1] !== 'Error').map((m) => m[1] + '=' + m[3]);
     const may = ['ApplicationId=com.ixilabs.spixi.dev', 'ApplicationTitle=Spixi Dev', 'DefineConstants=$(DefineConstants);SPIXI_DEV_COEXIST'];
     row('a1', 'word: the C# has no word of a developer build, and the property gives the app id and the name', {
       many: cs.length > 250,
@@ -41,8 +41,8 @@ export default async function (h) {
     });
     const groups = (list, re) => [...new Set(list.flatMap(([, t]) => [...t.matchAll(re)].map((m) => m[1])))].sort().join(' ');
     row('a5', 'log: the named groups of log lines', {
-      cs: groups(cs, /"\[([A-Z][A-Z0-9_]+)\]/g) === GROUPS,
-      pages: groups(pages.map(([f, t]) => [f, stripCode(t)]), /['"`]\[([A-Z][A-Z0-9_]+)\]/g) === '',
+      cs: groups(cs, /"\[([A-Z][A-Z0-9_-]+)\]/g) === GROUPS,
+      pages: groups(pages.map(([f, t]) => [f, stripCode(t)]), /['"`]\[([A-Z][A-Z0-9_-]+)\]/g) === '',
     });
   }
   {

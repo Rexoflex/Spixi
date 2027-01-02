@@ -47,7 +47,7 @@ const BREAKS = [
     red: { c1: ['subscribedAfterInit'] } },
   { id: 'p7', kind: 'pins', pins: C, file: APP, why: 'App writes the key by name',
     find: '            SpixiFlags.init();\n', replace: '            Preferences.Default.Set(UnobservedFlags.RateLimitKey, 1);\n            SpixiFlags.init();\n',
-    red: { c6: ['namedTwoFiles', 'noWriter'] } },
+    red: { c6: ['namedOneFile', 'noWriter'] } },
   { id: 'p8', kind: 'pins', pins: C, file: RF, why: 'the rule starts a timer',
     find: '        if (ended > 0) error(countLine(ended));', replace: '        if (ended > 0) error(countLine(ended));\n        new System.Threading.Timer(_ => { }, null, 0, 0);',
     red: { c4: ['noTimerNoThread'] } },

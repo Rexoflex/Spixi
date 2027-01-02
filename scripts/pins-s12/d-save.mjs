@@ -1,11 +1,9 @@
-/* ==== S12 D — ★ #1266 / #1267: the viewer's Save on Windows — the PROBE + the CANDIDATE (C#) ====
+/* ==== S12 D — ★ #1266 / #1267: the viewer's Save on Windows — (C#) ====
  * WALK #1266: on Windows the viewer's Save sent `ixian:savePhoto:<id>` 8× and C# logged and showed nothing (Android
  * works). C# is UNCOMPILED here and MAUI / WinUI-bound: these pins read the source (stripCode — comments out) and pin
  * the touched bodies WHOLE (whitespace-normalised, the S11 g-cs.mjs rule — any one-token edit fails). The pure half
- * (S11MediaRules.savePhotoLine · saveOutcome) is EXECUTED by the C# harness (scripts/csh/S12SaveTests.cs).
- *   PROBE     · onSavePhoto names every exit ONCE — `[P1] savephoto r=parse|nomsg|notfile|nopath|lookup|start|fail`
- *               (noteSavePhoto: dev builds only, a known code only — never the id, the name or a path);
- *   OBSERVED  · each platform's task is observed (observeSavePhoto → r=ok|cancel|fail, an exception's TYPE); re-based (small2): a failure is told to the page (saveFailed);
+ * (S11MediaRules.saveOutcome) is EXECUTED by the C# harness (scripts/csh/S12SaveTests.cs).
+ *   OBSERVED  · each platform's task is observed (observeSavePhoto: an exception's TYPE); re-based (small2): a failure is told to the page (saveFailed);
  *   CANDIDATE · Windows SFileOperations.saveAs: a share-tolerant open (FileShare.ReadWrite | Delete), FileSaver on the
  *               UI thread (marshalled when off it — the BackupPage.xaml.cs:210 shape), a cancel = no toast, a failure =
  *               its TYPE logged + the toast kept, IOException or UnauthorizedAccessException on the open → its TYPE + fail (D2 #46 R1-MINOR-2); `share` keeps its Task<Task<bool>>

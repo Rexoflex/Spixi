@@ -1,7 +1,5 @@
-/* ==== SESSION 6a — ★ #1195 the chat-info media grid cap (Damir: "cap 9 now, shell only") + ★ #1194 the desktop
- * chat-info close probe (TEMPORARY, the [P1] set) ====
- * The cap on the BUILT contact_details shell (jsdom, the setSharedItems push); the probe (MAUI-bound C#) on stripCode
- * source. Deliberate breaks: DECISIONS #1194 / #1195. */
+/* ==== SESSION 6a — ★ #1195 the chat-info media grid cap (Damir: "cap 9 now, shell only") ====
+ * The cap on the BUILT contact_details shell (jsdom, the setSharedItems push). Deliberate breaks: DECISIONS #1195. */
 export default async function (h) {
   const { ok, root, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
   const htmlDir = join(root, 'Spixi/Resources/Raw/html');

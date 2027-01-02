@@ -1,10 +1,8 @@
 /* ==== S11 C (#1262) — the C# CALL SITES of agent C's items (MAUI-bound, compiled nowhere here → pinned on comment-stripped
- * source; stripCode keeps string literals). The pure rules (S11ChatRules: holdStep · applyFlashVerb · effectiveFlashBits ·
- * flashSwitchesArg · the [P1] lines · parseAutoDownloadVerb · shouldAutoDownload) are EXECUTED in scripts/csh (S11ChatTests.cs).
+ * source; stripCode keeps string literals). The pure rules (S11ChatRules: holdStep · effectiveFlashBits · parseAutoDownloadVerb · shouldAutoDownload) are EXECUTED in scripts/csh (S11ChatTests.cs).
  *   · 10-FLASH: the candidate is the DEFAULT (no switch bit → S11PaintHold) and runs BEFORE the old PresentHold path; the
  *     hold pushes `window.paintAck`, listens through holdPaintAck (base onPaintedSignal), releases on holdStep(true, …) and
  *     clears its hook; the switches act only in dev mode; a skipped release action is deferred (never dropped)
- *   · DevPage `ixian:devflash:` (exact grammar, dev mode, echo) · the seed push
  *   · auto-download: SettingsPage cap + seed + `ixian:photoAutoDl:` (exact grammar, echo); StreamProcessor calls the hook for an
  *     INCOMING stored offer; the hook returns at once while Off, decides through shouldAutoDownload on the main thread and
  *     accepts through onAcceptFile (chat open) or acceptOfferClosed — whose checks + TransferManager calls are onAcceptFile's,

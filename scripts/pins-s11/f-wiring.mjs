@@ -1,12 +1,12 @@
 /* ==== S11 F (#1262) — the Apps tab pre-push: the C# CALL SITES (MAUI-bound, compiled nowhere here → pinned on
  * comment-stripped source, like pins-s10/b-wiring.mjs F6). The pure rules (S11AppsRules: appsPrePush · AppsPrePushDelayMs ·
- * reloadChatPages · the [P1] bodies; a second S10FixRules.PrePushGate) are EXECUTED in scripts/csh (S11AppsTests.cs). The shell
+ * reloadChatPages; a second S10FixRules.PrePushGate) are EXECUTED in scripts/csh (S11AppsTests.cs). The shell
  * half (rows built while the Apps view is hidden, reused on the first visit) is f-apps.mjs.
  *   · ixian:bootDropped (every platform) and the END of onLoaded each call scheduleAppsPrePush — the M4 order rule of the
  *     wallet's: whichever comes second schedules, through the apps' OWN gate instance
  *   · AppsPrePushDelayMs later, on the main thread: same document generation, never fed, Apps not current → the burst runs
  *     on the POOL under appsPushLock, re-checked under the lock, flagged appsPrePushing, one loadApps(true)
- *   · TEMPORARY [P1] `apps prepush n= ms=` (P1Perf.enabled only); an exception → a warn with the exception TYPE only
+ *   · an exception → a warn with the exception TYPE only
  *   · tab3 entry: the fed latch is read INSIDE appsPushLock (no second full push behind a running pre-push)
  *   · loadApps: the pre-push of an UNCHANGED list reloads no chat page (S11AppsRules.reloadChatPages)
  *   · ★ S11 A2 (#1263, R1-n2): bootDropped schedules the apps pre-push AFTER the boot-hold release (and the wallet's);

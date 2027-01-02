@@ -32,7 +32,7 @@ const T = (m) => 'PushRowTests.' + m;
 const BREAKS = [
   /* ── csh: the rules (PushRowRules.cs) ── */
   { id: 'x1', kind: 'csh', file: RU, why: 'the switch defaults to ON (the row back in v1)', find: 'public const bool DefaultOn = false;', replace: 'public const bool DefaultOn = true;',
-    red: [T('default_is_off'), T('developer_row'), T('effective_table'), T('flag_from_store'), T('flag_read_once_one_line')] },
+    red: [T('default_is_off'), T('effective_table'), T('flag_from_store'), T('flag_read_once_one_line')] },
   { id: 'x2', kind: 'csh', file: RU, why: 'a stored 1 acts outside dev mode', find: '=> devMode && (stored == 0 || stored == 1) ? stored == 1 : DefaultOn;', replace: '=> (stored == 0 || stored == 1) ? stored == 1 : DefaultOn;',
     red: [T('effective_table'), T('flag_from_store')] },
   { id: 'x3', kind: 'csh', file: RU, why: 'the stored Off acts with the switch OFF (the preference is the stored value)', find: '=> !switchOn || stored;', replace: '=> stored;',

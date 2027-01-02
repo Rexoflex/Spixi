@@ -367,8 +367,7 @@ export default async function (h) {
        CoreMessageWriter.healLast: `bot` → `false` in the ChatHeal.eligible call                 → 7b heal call sites
        SingleChatPage "deleteMessage": the clearDeletedLast arm dropped                           → 7b delete clears the excerpt
        App.OnSleep: writeArrivalsNow moved after the flush                                       → 7b background write order
-       VoiceClips: `VoiceRecStart.Busy` → `VoiceRecStart.Error` on focus                         → 7b focus busy
-       Node loop: `p1Ran || p1Got > 0` → `true`                                                  → 7b dev-only [P1] */
+       VoiceClips: `VoiceRecStart.Busy` → `VoiceRecStart.Error` on focus                         → 7b focus busy */
   await guard('7b heal call sites', async () => {
     const CMW = stripCode(rd('Spixi/Utils/CoreMessageWriter.cs'));
     const hl = bodyOf(CMW, 'public static int healLast(');

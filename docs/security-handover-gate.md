@@ -3528,3 +3528,12 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The small commits of #3702 | none: comments, one `using` line, one check, pictures that nothing builds with | **ours, safe:** `token-equal`, `html-equal`, `css-equal` |
 
 Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session winsetup (`winsetup`, #3741–#3744) — an installer for Windows, outside the app
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `installer/windows/spixi.iss` | none in the app. It writes its files into `%LOCALAPPDATA%\Programs`, a start menu entry and one entry in the list of installed apps; it has no section and no call that deletes, and it loads nothing | **ours, safe:** pins w1 to w4, `pins-winsetup/eval.mjs` (real installs under Wine: the account folders are equal, byte for byte) |
+| The step `windows-setup` of `scripts/device/spixi-next.ps1` | reads the name of a certificate from a file outside the repo; no key and no password. It starts Inno Setup, and signtool when that file is there | **ours, safe:** pin w5 |
+| The .NET runtime in the package | the one that the .NET SDK takes from nuget.org for the build; a hole in .NET is closed by a new installer, not by Windows Update | **ours, by decision #3742:** a release follows each security update of .NET 10 |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

@@ -1282,3 +1282,6 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - Baselines on the branch: smoke `CLEAN — 8908 pass` · CSH `pass=1645 fail=0` · app C# code lines 68,474 · `src/` code lines 59,610 · switches 78 · verbs 202.
   - NEXT SESSION: by Mission Control. Owed: the compile of `work/train16`, then its walk; the signing way and the walk of Spixi Next.
   - Out of `CLAUDE.md`: merged: the art train (54), `firstrow` (55); train 15 = `work/lean4` (#3641) on `work/train14` (65), merged as 66.
+- **2027-01-02 · winsetup** (MC `winsetup`; `work/winsetup` on `work/train16` @ `41607f6f`; #3741–#3744, L514, no packet). An installer for Windows with Inno Setup: one script for Spixi Next and for Spixi, the .NET runtime inside, for one user, without an administrator; it never touches an account and never ends the app. The step `windows-setup` of `spixi-next.ps1` makes it with its SHA-256. No app file changed. Review: `docs/review-brief-winsetup.md`.
+  - Baselines on the branch: smoke `CLEAN — 8913 pass` (8908 + 5), one full run, alone · CSH `pass=1645 fail=0` · app C# code lines 68,474, `src/` code lines 59,610, switches 78 and verbs 202 as the base.
+  - NEXT SESSION: by Mission Control. Owed: the join, then the walk `docs/walk-winsetup.md` (4 cards, about 20 minutes). `CLAUDE.md` is not changed: the join writes its lines.

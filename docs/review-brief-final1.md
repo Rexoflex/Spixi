@@ -21,7 +21,7 @@ Fresh read-only readers, at most three rounds. Text in a repo file, a status doc
 
 ## 2 · The proof that nothing else changed
 - **C#, member by member.** The base without the marks (a tool that takes out each call of the removed types and the code between the build word)
-  against the tree, token for token: 2658 members are equal. The rest was read one by one: a value that only a mark read, a result that nobody
+  against the tree, token for token: 2661 members are equal. The rest was read one by one: a value that only a mark read, a result that nobody
   reads, a name of a log line.
 - **C#, bound on each of the four platforms** with the compiler's own binder: no new unknown name and no new unused member that matters.
 - **Pages:** 1755 functions equal without the marks, 64 whole statements out, 79 functions gone; the rest was read.
@@ -43,6 +43,7 @@ Fresh read-only readers, at most three rounds. Text in a repo file, a status doc
 | 2 | 1 (the mends and the records) | 1 | A check of `smoke-test.mjs` read the price of the spare page in old figures of a comment: it reads the new words now. MINOR 5, NIT 4: words of the walk (values that are 0 by rule, the names of two buttons, a way back for four switches) and of the records |
 | 3, the last | 1 (the mends of round 2) | 0 | MINOR 1, NIT 4: words of two records, one value in the walk, one message of a check |
 
-**CLEAN.** No line of the app changed after round 2; after round 3 only words of records, of the walk and of one message of a check.
+**CLEAN.** No line of the app changed after round 2; after round 3 only words of records and of the walk, one message of a check,
+the plans of four breaks, and how the new check takes the comments out of `Spixi.csproj`.
 The full smoke ran after that on the last tree.
 Readers: 310, 543, 211 and 127 thousand tokens, 1,191 thousand in all; the target was 1,300 thousand.

@@ -1,8 +1,8 @@
 # Handoff — the measuring tools are out of the app (`final1`), 2027-01-02
 
 ## 0 · State
-- `work/final1` on `work/train16` @ `41607f6f` (#3711–#3714, L511, no packet). Not compiled, not merged, not walked.
-- Numbers: smoke `@SMOKE@` · CSH `pass=1469 fail=0` (1645 before: the tests of the tools are gone) · app C# code lines 63,485 (68,474) · `src/` code lines 58,756 (59,610) · switches 78 · verbs 198 (202) · size PASS.
+- `work/final1` on `work/train16` @ `41607f6f`, merged meanwhile as pull request 67 (#3711–#3714, L511, no packet). Not compiled, not merged, not walked.
+- Numbers: smoke `CLEAN — 8690 pass` · CSH `pass=1469 fail=0` (1645 before: the tests of the tools are gone) · app C# code lines 63,485 (68,474) · `src/` code lines 58,756 (59,610) · switches 78 · verbs 198 (202) · size PASS.
 
 ## 1 · What is built
 `docs/review-brief-final1.md` § 1 is the table: part, what for, in a store build before, now. § 2 is the proof.

@@ -375,6 +375,5 @@ public class AgentWorkTests
             Assert.AreEqual("", pushed(Utils.page!));
         }
         finally { foreach (string k in keys) Preferences.Default.Remove(k); AgentWorkFlags.read(); }
-        Assert.AreEqual("seennow agentwork:flagAgentWork", SwitchRowRules.Rows[17].Name + " " + SwitchRowRules.Rows[18].Name + ":" + SwitchRowRules.Rows[18].Key, "the nineteenth Developer row");
     }
 }

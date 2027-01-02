@@ -47,9 +47,9 @@ public class S20ITests
         bool sessionMoment = false;
         if (S17MomentRules.takesSession("addrhelp", false)) sessionMoment = true;
         Assert.AreEqual(S17MomentRules.Decision.Grant, S17MomentRules.decide("pay", false, sessionMoment, false, Y), "pay is not held back by addrhelp");
-        Assert.AreEqual("[MO] ask id=addrhelp d=grant why=ok", S17MomentRules.askLine("addrhelp", S17MomentRules.Decision.Grant,
+        Assert.AreEqual("[MOMENTS] ask id=addrhelp d=grant why=ok", S17MomentRules.askLine("addrhelp", S17MomentRules.Decision.Grant,
             S17MomentRules.why("addrhelp", false, false, false, Y)), "the fixed log line, read from the set");
-        Assert.AreEqual("[MO] ask id=addrhelp d=refuse why=wait", S17MomentRules.askLine("addrhelp", S17MomentRules.Decision.Refuse,
+        Assert.AreEqual("[MOMENTS] ask id=addrhelp d=refuse why=wait", S17MomentRules.askLine("addrhelp", S17MomentRules.Decision.Refuse,
             S17MomentRules.why("addrhelp", false, false, false, S17MomentRules.Eligible.Wait)), "the warm hidden page: refuse why=wait");
     }
 

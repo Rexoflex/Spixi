@@ -285,48 +285,6 @@ public class LockClockTests
     }
 
     [TestMethod]
-    public void diag_suffix_text()
-    {
-        Assert.AreEqual("", LockClockRules.diagSuffix(false, T0 + 30_000, T0), "the switch off → nothing (the line is byte-identical to the base)");
-        Assert.AreEqual("", LockClockRules.diagSuffix(false, null, null), "the switch off, no clock → nothing");
-        Assert.AreEqual("", LockClockRules.diagSuffix(false, T0, null), "the switch off, no twin → nothing");
-        Assert.AreEqual("", LockClockRules.diagSuffix(true, null, T0), "the switch on, no second clock on the platform → nothing");
-        Assert.AreEqual("", LockClockRules.diagSuffix(true, null, null), "the switch on, no second clock, no twin → nothing");
-        Assert.AreEqual(" mono=30s", LockClockRules.diagSuffix(true, T0 + 30_000, T0), "30 s away");
-        Assert.AreEqual(" mono=0s", LockClockRules.diagSuffix(true, T0, T0), "0 s away");
-        Assert.AreEqual(" mono=0s", LockClockRules.diagSuffix(true, T0 + 999, T0), "999 ms → whole seconds, rounded down");
-        Assert.AreEqual(" mono=1s", LockClockRules.diagSuffix(true, T0 + 1_000, T0), "1000 ms → 1 s");
-        Assert.AreEqual(" mono=600s", LockClockRules.diagSuffix(true, T0 + 600_000, T0), "10 minutes away");
-        Assert.AreEqual(" mono=-2s", LockClockRules.diagSuffix(true, T0, null), "no twin → the fixed value −2");
-        Assert.AreEqual(" mono=-1s", LockClockRules.diagSuffix(true, 30_000, T0), "a negative difference (the reboot case) is CLAMPED to −1: the real number is not printed");
-        Assert.AreEqual(" mono=-1s", LockClockRules.diagSuffix(true, LockClockRules.FailedRead, T0), "a failed read (now) → −1");
-        Assert.AreEqual(" mono=-1s", LockClockRules.diagSuffix(true, T0, LockClockRules.FailedRead), "a failed read (the twin) → −1");
-        Assert.AreEqual(" mono=-1s", LockClockRules.diagSuffix(true, long.MinValue, long.MaxValue), "the extremes: no wrapped number is printed");
-        Assert.AreEqual(" mono=-1s", LockClockRules.diagSuffix(true, long.MaxValue, long.MinValue), "the extremes, the other way");
-        Assert.AreEqual(" mono=9223372036854775s", LockClockRules.diagSuffix(true, long.MaxValue, 0), "the largest difference prints as digits");
-        // fixed words and digits: over a grid, the text is "" or ` mono=` + an optional '-' + digits + `s`
-        long?[] vals = { null, long.MinValue, -1, 0, 1, 999, 1000, T0, T0 + 61_000, long.MaxValue };
-        foreach (long? now in vals)
-        {
-            foreach (long? stamp in vals)
-            {
-                string s = LockClockRules.diagSuffix(true, now, stamp);
-                bool shape = s == "";
-                if (!shape && s.StartsWith(" mono=", StringComparison.Ordinal) && s.EndsWith("s", StringComparison.Ordinal))
-                {
-                    string n = s.Substring(6, s.Length - 7);
-                    string digits = n.StartsWith("-", StringComparison.Ordinal) ? n.Substring(1) : n;
-                    shape = digits.Length > 0 && digits.Length <= 19;
-                    foreach (char c in digits) shape = shape && c >= '0' && c <= '9';
-                    shape = shape && (n == digits || n == "-1" || n == "-2");
-                }
-                Assert.IsTrue(shape, "the diag tail is fixed words and digits: [" + s + "] for now " + now + ", twin " + stamp);
-                Assert.AreEqual(now == null, s == "", "a tail exactly when the platform has the clock: now " + now + ", twin " + stamp);
-            }
-        }
-    }
-
-    [TestMethod]
     public void now_ms_is_null_in_the_harness()
     {
         // the harness compiles the non-Android side of nowMs(): no second clock. (Android's side is `#if ANDROID`, not built here.)

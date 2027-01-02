@@ -71,28 +71,11 @@ public class PhoneFontTests
         foreach (string p in new[] { "/system/fonts/Roboto-Regular.ttf", "/system/fonts/RobotoStatic-Regular.ttf", "/product/fonts/Roboto-Medium.ttf" })
         {
             Assert.AreEqual("", block(f(p, 400), f(p, 700)), p);
-            Assert.AreEqual("rule=roboto weight=400 file=" + p.Split('/')[^1], PhoneFontRules.why(new[] { f(p, 400) }));
         }
         Assert.AreEqual("", block(f("/system/fonts/Roboto-Regular.ttf", 400, lost: true)), "whatever Android sets in it");
         foreach (string p in new[] { "/product/fonts/RookeryNew-Regular.ttf", "/system/fonts/RobotoFlex-Regular.ttf", "/system/fonts/NotRoboto-Regular.ttf" })
             Assert.AreEqual(1, rules(block(f(p, 400))).Length, p + " is not the Roboto of the pages");
         Assert.AreEqual(2, rules(block(f(Dir + "Own-Regular.ttf", 400), f("/system/fonts/Roboto-Italic.ttf", 400, true))).Length, "the plain text decides: the phone itself takes its italic from Roboto here");
-    }
-
-    [TestMethod]
-    public void pf_why_names_the_rule_the_weight_and_the_file()
-    {
-        Assert.AreEqual("", PhoneFontRules.why(four()));
-        Assert.AreEqual("rule=upright", PhoneFontRules.why(Array.Empty<PhoneFontRules.Face>()));
-        Assert.AreEqual("rule=upright", PhoneFontRules.why(new[] { f(Dir + "A.ttf", 400, true) }));
-        foreach (var (rule, face) in new[] { ("nofile weight=500 file=", f(null, 500)), ("place weight=500 file=A.ttf", f("/data/fonts/files/A.ttf", 500)), ("size weight=500 file=A.ttf", f(Dir + "A.ttf", 500, bytes: 0)),
-            ("collection weight=500 file=A.ttf", f(Dir + "A.ttf", 500, ttc: 1)), ("axis weight=500 file=A.ttf", f(Dir + "A.ttf", 500, lost: true)), ("weight weight=0 file=A.ttf", f(Dir + "A.ttf", 0)), ("size weight=400i file=A.otf", f(Dir + "A.otf", 400, true, bytes: 0)) })
-        {
-            var d = four(); d[1] = face;
-            Assert.AreEqual("rule=" + rule, PhoneFontRules.why(d));
-        }
-        Assert.AreEqual("A_B_.ttf", PhoneFontRules.name(f("/data/x/A\nB\u00c4.ttf", 400)), "one plain word for the log");
-        Assert.AreEqual(64, PhoneFontRules.name(f(Dir + new string('a', 99), 400)).Length);
     }
 
     [TestMethod]
@@ -130,7 +113,5 @@ public class PhoneFontTests
             }
         }
         finally { foreach (string k in keys) Preferences.Default.Remove(k); PhoneFontFlags.read(); }
-        Assert.AreEqual(16, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "phonefont" && r.Key == PhoneFontFlags.OnKey), "the seventeenth Developer row");
-        Assert.AreEqual(1, NetPauseFlags.rowAbsent(PhoneFontFlags.OnKey), "an absent key shows ON");
     }
 }

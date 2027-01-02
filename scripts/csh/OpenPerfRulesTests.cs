@@ -145,46 +145,6 @@ public class OpenPerfRulesTests
         Assert.IsFalse(OpenPerfRules.coldRerunStands(seqAtCancel + 1, seqAtCancel), "never stands on a mismatch either way");
     }
 
-    /* #46 r1 C-cs2: the claim's [P1] bodies are fixed words + an integer — executed, with hostile `why` values. */
-    [TestMethod]
-    public void lever5_the_claim_p1_bodies_are_fixed_words_and_an_integer()
-    {
-        Assert.AreEqual("spare claim warm=1 boot=37", OpenPerfRules.p1ClaimWait(37));
-        Assert.AreEqual("spare claim warm=1 boot=0", OpenPerfRules.p1ClaimWait(-5), "a negative clock reads 0");
-        Assert.AreEqual("spare claim abandon why=boot", OpenPerfRules.p1ClaimAbandon("boot"));
-        Assert.AreEqual("spare claim abandon why=close", OpenPerfRules.p1ClaimAbandon("close"));
-        foreach (string? w in new[] { "1abcDEFghiJKLmnoPQRstuVWXyz2345", "abc def", "a=b", "ana@x", "abc1", "", null, "abcdefghijklm", "š" })
-        {
-            Assert.AreEqual("spare claim abandon why=other", OpenPerfRules.p1ClaimAbandon(w), "not a fixed word: " + (w ?? "null"));
-        }
-        Assert.AreEqual("spare claim abandon why=abcdefghijkl", OpenPerfRules.p1ClaimAbandon("abcdefghijkl"), "12 letters pass");
-        foreach (string w in new[] { "boot", "attach", "theme", "reload", "language", "devmode", "lowmem", "close", "host", "stop", "sleep", "timeout" })
-        {
-            Assert.IsTrue(P1Perf.isValidLine("[P1] " + OpenPerfRules.p1ClaimAbandon(w)), "grammar: " + w);
-        }
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + OpenPerfRules.p1ClaimWait(long.MaxValue)), "grammar: the widest int");
-    }
-
-    [TestMethod]
-    public void the_new_p1_lines_pass_the_grammar()
-    {
-        // the bodies SpixiContentPage composes (p1HoldProbe's widest case + nat=, attachSpareOnBoot, abandonSpareClaim)
-        string pv = new string('x', 37);
-        Assert.IsTrue(P1Perf.isValidLine("[P1] a1 hold webview=1 handler=1 pv=" + pv + " incontent=1 stageh=1 page=" + new string('p', 30) + " nat=1"), "a1 hold + nat (9 tokens, the widest pv/page)");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] spare claim warm=1 boot=1000"), "spare claim");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] spare claim abandon why=boot") && P1Perf.isValidLine("[P1] spare claim abandon why=attach"), "spare abandon");
-    }
-
-    [TestMethod]
-    public void close_probe_lines_pass_the_grammar()
-    {
-        // ★ #1147 (6): SpixiContentPage.p1CloseStep composes "close " + P1Perf.kind(page) + " " + step + " ms=" + ms
-        string widest = new string('p', 30);   // MaxKindLength
-        Assert.IsTrue(P1Perf.isValidLine("[P1] close " + widest + " posted ms=" + long.MaxValue), "close posted (4 tokens, the widest kind + ms)");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] close singlechatpage removed ms=0"), "close removed");
-        Assert.IsFalse(P1Perf.isValidLine("[P1] close singlechatpage Removed ms=0"), "the grammar is lower-case only (a step must be a fixed lower-case word)");
-    }
-
     [TestMethod]
     public void lever2_rows_stale_only_when_the_document_holds_rows()
     {

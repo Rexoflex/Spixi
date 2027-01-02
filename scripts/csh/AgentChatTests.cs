@@ -231,8 +231,6 @@ public class AgentChatTests
             }
             finally { Preferences.Default.Clear(); AgentLookFlags.read(); }
         });
-        Assert.AreEqual(11, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "agentlook" && r.Key == AgentLookFlags.OnKey), "the twelfth Developer row");
-        Assert.AreEqual(1, NetPauseFlags.rowAbsent(AgentLookFlags.OnKey), "an absent key shows ON");
     }
 
     [TestMethod]
@@ -284,8 +282,6 @@ public class AgentChatTests
             }
             finally { Preferences.Default.Clear(); AgentFormatFlags.read(); }
         });
-        Assert.AreEqual(12, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "agentformat" && r.Key == AgentFormatFlags.OnKey), "the thirteenth Developer row");
-        Assert.AreEqual(1, NetPauseFlags.rowAbsent(AgentFormatFlags.OnKey), "an absent key shows ON");
     }
 
     [TestMethod]
@@ -310,8 +306,5 @@ public class AgentChatTests
             }
             finally { Preferences.Default.Clear(); AgentFieldFlags.read(); }
         });
-        Assert.AreEqual(13, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "agentfield" && r.Key == AgentFieldFlags.OnKey), "the fourteenth Developer row");
-        Assert.AreEqual("everythread", SwitchRowRules.Rows[14].Name, "…and the first one of the threads stands behind it");
-        Assert.AreEqual(1, NetPauseFlags.rowAbsent(AgentFieldFlags.OnKey), "an absent key shows ON");
     }
 }

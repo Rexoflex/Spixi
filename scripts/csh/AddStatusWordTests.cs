@@ -18,7 +18,7 @@ public class AddStatusWordTests
         foreach (string n in Names)
         {
             Assert.AreEqual(n, S16PassRules.addStatusWord(Head + n));
-            Assert.AreEqual("[L8] write failed (" + n + ")", S16PassRules.writeFailedLine(S16PassRules.addStatusWord(Head + n)));
+            Assert.AreEqual("[WALLETPASS] write failed (" + n + ")", S16PassRules.writeFailedLine(S16PassRules.addStatusWord(Head + n)));
         }
     }
 

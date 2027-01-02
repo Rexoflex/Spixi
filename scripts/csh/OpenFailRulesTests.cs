@@ -331,19 +331,4 @@ public class OpenFailRulesTests
             OpenFailFlags.read();
         }
     }
-
-    [TestMethod]
-    public void the_tenth_developer_row()
-    {
-        var rows = SwitchRowRules.Rows;
-        Assert.AreEqual("addagain", rows[8].Name, "addagain stays the ninth");
-        Assert.AreEqual(9, Array.FindIndex(rows, r => r.Name == "openfail"), "openfail is the tenth row (pushrow of fixb7 is the eleventh)");
-        Assert.AreEqual(OpenFailFlags.OnKey, rows[9].Key, "its key is the switch const");
-        Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:openfail:0", out string key, out string tail) && key == "flagOpenFail" && tail == "0", "openfail:0 → flagOpenFail, tail 0");
-        Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:openfail:1", out key, out tail) && key == "flagOpenFail" && tail == "1", "openfail:1 → tail 1");
-        // the near misses of the name (no colon, a longer name, upper case) are refused in SwitchRowTests.other_verbs_are_refused
-        Assert.AreEqual(1, NetPauseFlags.rowAbsent(OpenFailFlags.OnKey), "an absent key shows ON (the switch is ON by default)");
-        string[] got = SwitchRowRules.positionsArg(k => k == OpenFailFlags.OnKey ? 0 : 1).Split(',');
-        Assert.AreEqual(string.Join(",", rows.Select((_, i) => i == 9 ? "0" : "1")), string.Join(",", got), "the tenth digit is the openfail row, and only it");
-    }
 }

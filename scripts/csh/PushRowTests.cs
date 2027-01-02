@@ -181,21 +181,4 @@ public class PushRowTests
             reset();
         }
     }
-
-    [TestMethod]
-    public void developer_row()
-    {
-        int i = Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "pushrow");
-        Assert.AreEqual(10, i, "pushrow is the eleventh row");
-        Assert.AreEqual("agentlook", SwitchRowRules.Rows[i + 1].Name, "…and the first one of the agent chats stands behind it");
-        Assert.AreEqual(PushRowFlags.OnKey, SwitchRowRules.Rows[i].Key, "its key is flagPushRow");
-        Assert.AreEqual("openfail", SwitchRowRules.Rows[i - 1].Name, "right after openfail");
-        Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:pushrow:1", out string key, out string tail) && key == "flagPushRow" && tail == "1", "pushrow:1 → flagPushRow, tail 1");
-        Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:pushrow:0", out key, out tail) && key == "flagPushRow" && tail == "0", "pushrow:0 → tail 0");
-        foreach (string bad in new[] { "ixian:devflash:pushro:1", "ixian:devflash:pushrowx:1", "ixian:devflash:pushrow", "ixian:devflash:PUSHROW:1" })
-            Assert.IsFalse(SwitchRowRules.devSwitchVerb(bad, out string k2, out string t2) || k2 != "" || t2 != "", "refused: '" + bad + "'");
-        Assert.AreEqual(0, NetPauseFlags.rowAbsent(PushRowFlags.OnKey), "the Developer row of an absent key shows OFF (the switch is OFF by default)");
-        string got = SwitchRowRules.positionsArg(k => k == PushRowFlags.OnKey ? NetPauseFlags.rowAbsent(k) : 1);
-        Assert.AreEqual("0", got.Split(',')[10], "the eleventh digit is the pushrow row, absent = 0");
-    }
 }

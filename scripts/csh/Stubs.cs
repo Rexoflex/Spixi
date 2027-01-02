@@ -5,20 +5,13 @@ namespace IXICore { public static class Clock { public static long now = 10000; 
     public static long getTimestampMillis() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }   // ★ Session Safety (S-1): the REAL MiniAppStorage's write loop runs on wall time
   public class Address { string s; public Address(string s){this.s=s;} public override string ToString()=>s;
     public Address(byte[] b){this.s=Convert.ToHexString(b);} public Address(Address a){this.s=a.s;}   // ★ Session Safety: Ixian-Core IxiUtils.copy (compiled for the REAL MiniApp* files)
-    public byte[] addressNoChecksum => System.Text.Encoding.UTF8.GetBytes(s); }   // ★ #46 r1: Core Address.cs:62 (PushFetchProbe keys the id by its sender)
-  /* ★ S8 (#1229) · ★ #46 r1 (A-MAJOR-1): Core's StreamMessage(byte[]) lives in namespace IXICore (Ixian-Core Streaming/StreamMessage.cs:20)
-     — NOT IXICore.Streaming; the stub sits where the app sees it, so a file that forgets `using IXICore;` fails HERE too.
-     Only `id` and `sender` are read (PushFetchProbe). Harness wire: byte 0 = 0xFF → the parse throws; byte 0 = 0x00 → no id,
-     no sender; else byte 0 = the id length L (1–4), id = bytes 1..L, sender = Address("S" + byte L+1) when present. */
-  public class StreamMessage { public byte[]? id; public Address? sender;
-    public StreamMessage(byte[] b){ if (b.Length > 0 && b[0] == 0xFF) throw new Exception("bad"); if (b.Length == 0 || b[0] == 0) return;
-      int L = Math.Min(Math.Min((int)b[0], 4), b.Length - 1); if (L <= 0) return; id = new byte[L]; Array.Copy(b, 1, id, 0, L);
-      if (b.Length > L + 1) sender = new Address("S" + b[L + 1]); } } }
+    public byte[] addressNoChecksum => System.Text.Encoding.UTF8.GetBytes(s); }
+ }
 namespace IXICore.Meta { public static class Logging { public static List<string> lines = new List<string>();
   public static void info(string f, params object[] a){ string m = a.Length>0?string.Format(f,a):f; lock (lines) { lines.Add(m); } } public static void warn(string f, params object[] a){ string m = a.Length>0?string.Format(f,a):f; lock (warns) { warns.Add(m); } } public static void error(string f, params object[] a){ string m = f; try { if (a.Length>0) m = string.Format(f,a); } catch (FormatException) { } lock (errors) { errors.Add(m); } }
   public static List<string> warns = new List<string>();
   public static List<string> errors = new List<string>(); } }   // ★ Session Safety #46 r1 (R1 MINOR-4): error lines are RECORDED (was a no-op; no test read it) so SafetyAppTests can check them for leaks; locked — the REAL MiniAppStorage loop logs from its own thread
-namespace Microsoft.Maui.ApplicationModel { public static class MainThread { public static bool IsMainThread => true; public static void BeginInvokeOnMainThread(Action a){ a(); } } }   // ★ P-1: P1Perf.framesAfter
+namespace Microsoft.Maui.ApplicationModel { public static class MainThread { public static bool IsMainThread => true; public static void BeginInvokeOnMainThread(Action a){ a(); } } }
 namespace IXICore.Streaming {
   public enum FriendType { Normal, Group, Bot }
   public class BotUsers { public HashSet<string> all = new HashSet<string>(); public bool hasUser(IXICore.Address a) => all.Contains(a.ToString()); }   // revfix15: who is in a group

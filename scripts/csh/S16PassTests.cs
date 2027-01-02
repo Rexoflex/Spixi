@@ -61,18 +61,6 @@ public class S16PassTests
     }
 
     [TestMethod]
-    public void flag_verb_tail_is_exactly_0_or_1()
-    {
-        Assert.IsTrue(S16PassRules.parseFlagTail("0", out int v0) && v0 == 0, "0");
-        Assert.IsTrue(S16PassRules.parseFlagTail("1", out int v1) && v1 == 1, "1");
-        Assert.IsFalse(S16PassRules.parseFlagTail("", out _), "empty");
-        Assert.IsFalse(S16PassRules.parseFlagTail(null, out _), "null");
-        Assert.IsFalse(S16PassRules.parseFlagTail("01", out _), "two digits");
-        Assert.IsFalse(S16PassRules.parseFlagTail("true", out _), "a word");
-        Assert.IsFalse(S16PassRules.parseFlagTail("1:0", out _), "a second colon");
-    }
-
-    [TestMethod]
     public void cold_start_sources_cover_the_four_cases()
     {
         Assert.AreEqual(S16PassRules.Source.Migrate, S16PassRules.coldStartSource(true, true), "flag on + plaintext → migrate");
@@ -96,14 +84,14 @@ public class S16PassTests
     [TestMethod]
     public void log_lines_are_fixed_words_and_ints_only()
     {
-        Assert.AreEqual("[L8] store=secure read=hit ms=12 migrated=1", S16PassRules.coldStartLine(true, S16PassRules.Read.Hit, 12, true), "secure line");
-        Assert.AreEqual("[L8] store=legacy read=miss ms=0 migrated=0", S16PassRules.coldStartLine(false, S16PassRules.Read.Miss, -5, false), "legacy line, ms clamped");
-        Assert.AreEqual("[L8] store=secure read=timeout ms=3001 migrated=0", S16PassRules.coldStartLine(true, S16PassRules.Read.Timeout, 3001, false), "timeout");
-        Assert.AreEqual("[L8] store=secure read=error ms=1 migrated=0", S16PassRules.coldStartLine(true, S16PassRules.Read.Error, 1, false), "error");
+        Assert.AreEqual("[WALLETPASS] store=secure read=hit ms=12 migrated=1", S16PassRules.coldStartLine(true, S16PassRules.Read.Hit, 12, true), "secure line");
+        Assert.AreEqual("[WALLETPASS] store=legacy read=miss ms=0 migrated=0", S16PassRules.coldStartLine(false, S16PassRules.Read.Miss, -5, false), "legacy line, ms clamped");
+        Assert.AreEqual("[WALLETPASS] store=secure read=timeout ms=3001 migrated=0", S16PassRules.coldStartLine(true, S16PassRules.Read.Timeout, 3001, false), "timeout");
+        Assert.AreEqual("[WALLETPASS] store=secure read=error ms=1 migrated=0", S16PassRules.coldStartLine(true, S16PassRules.Read.Error, 1, false), "error");
         Assert.AreEqual("[FLAGS] securepass=1 mediagate=0", S16PassRules.flagsLine(true, false), "flags line");
-        Assert.AreEqual("[L8] write failed (KeyStoreException)", S16PassRules.writeFailedLine("KeyStoreException"), "a type name passes");
-        Assert.AreEqual("[L8] write failed (error)", S16PassRules.writeFailedLine("my secret pass"), "anything with a space → error");
-        Assert.AreEqual("[L8] write failed (error)", S16PassRules.writeFailedLine(null), "null → error");
+        Assert.AreEqual("[WALLETPASS] write failed (KeyStoreException)", S16PassRules.writeFailedLine("KeyStoreException"), "a type name passes");
+        Assert.AreEqual("[WALLETPASS] write failed (error)", S16PassRules.writeFailedLine("my secret pass"), "anything with a space → error");
+        Assert.AreEqual("[WALLETPASS] write failed (error)", S16PassRules.writeFailedLine(null), "null → error");
         Assert.AreEqual("error", S16PassRules.safeWord(new string('a', 49)), "over 48 chars → error");
         Assert.AreEqual("error", S16PassRules.safeWord("a/b"), "a path character → error");
     }
@@ -117,7 +105,7 @@ public class S16PassTests
         string? pass = S16PassRules.coldStart(true, s, out string line, out string? note);
         Assert.AreEqual(P, pass, "the plaintext value opens the wallet this start");
         Assert.IsTrue(s.plain == null && s.secure == P, "plaintext gone, secure holds it");
-        Assert.AreEqual("[L8] store=secure read=hit ms=42 migrated=1", line, "line");
+        Assert.AreEqual("[WALLETPASS] store=secure read=hit ms=42 migrated=1", line, "line");
         Assert.IsTrue(note == null, "no note");
         int set = s.ops.IndexOf("secureSet"), get = s.ops.IndexOf("secureGet"), rm = s.ops.IndexOf("plainRemove");
         Assert.IsTrue(set >= 0 && get > set && rm > get, "write → read back → only then remove: " + string.Join(",", s.ops));
@@ -129,23 +117,23 @@ public class S16PassTests
         var threw = new Stub { plain = P, setFails = "KeyStoreException" };
         Assert.AreEqual(P, S16PassRules.coldStart(true, threw, out string l1, out string? n1), "write threw → plaintext value returned");
         Assert.IsTrue(threw.plain == P && !threw.ops.Contains("plainRemove"), "plaintext kept");
-        Assert.AreEqual("[L8] store=secure read=hit ms=42 migrated=0", l1, "line");
-        Assert.AreEqual("[L8] migrate kept plaintext (KeyStoreException)", n1, "note names the type");
+        Assert.AreEqual("[WALLETPASS] store=secure read=hit ms=42 migrated=0", l1, "line");
+        Assert.AreEqual("[WALLETPASS] migrate kept plaintext (KeyStoreException)", n1, "note names the type");
 
         var timeout = new Stub { plain = P, setFails = "timeout" };
         S16PassRules.coldStart(true, timeout, out _, out string? n2);
         Assert.IsTrue(timeout.plain == P, "a write timeout keeps it");
-        Assert.AreEqual("[L8] migrate kept plaintext (timeout)", n2, "note");
+        Assert.AreEqual("[WALLETPASS] migrate kept plaintext (timeout)", n2, "note");
 
         var corrupt = new Stub { plain = P, readBackOverride = "something else" };
         Assert.AreEqual(P, S16PassRules.coldStart(true, corrupt, out _, out string? n3), "mismatch → plaintext value");
         Assert.IsTrue(corrupt.plain == P, "a read back that differs keeps it");
-        Assert.AreEqual("[L8] migrate kept plaintext (mismatch)", n3, "note");
+        Assert.AreEqual("[WALLETPASS] migrate kept plaintext (mismatch)", n3, "note");
 
         var miss = new Stub { plain = P, getMode = S16PassRules.Read.Timeout };
         S16PassRules.coldStart(true, miss, out _, out string? n4);
         Assert.IsTrue(miss.plain == P, "a read-back timeout keeps it");
-        Assert.AreEqual("[L8] migrate kept plaintext (timeout)", n4, "note");
+        Assert.AreEqual("[WALLETPASS] migrate kept plaintext (timeout)", n4, "note");
     }
 
     [TestMethod]
@@ -153,18 +141,18 @@ public class S16PassTests
     {
         var hit = new Stub { secure = P };
         Assert.AreEqual(P, S16PassRules.coldStart(true, hit, out string l1, out _), "hit");
-        Assert.AreEqual("[L8] store=secure read=hit ms=42 migrated=0", l1, "line");
+        Assert.AreEqual("[WALLETPASS] store=secure read=hit ms=42 migrated=0", l1, "line");
 
         foreach (var mode in new[] { S16PassRules.Read.Timeout, S16PassRules.Read.Error })
         {
             var s = new Stub { secure = P, getMode = mode };
             Assert.IsTrue(S16PassRules.coldStart(true, s, out string l, out _) == null, mode + " → null (the retry view)");
             Assert.IsTrue(!s.ops.Contains("plainGet") && !s.ops.Contains("plainSet"), mode + ": the plaintext is never read or written");
-            Assert.AreEqual("[L8] store=secure read=" + S16PassRules.readWord(mode) + " ms=42 migrated=0", l, "line");
+            Assert.AreEqual("[WALLETPASS] store=secure read=" + S16PassRules.readWord(mode) + " ms=42 migrated=0", l, "line");
         }
         var none = new Stub();
         Assert.IsTrue(S16PassRules.coldStart(true, none, out string l3, out _) == null, "miss → null");
-        Assert.AreEqual("[L8] store=secure read=miss ms=42 migrated=0", l3, "line");
+        Assert.AreEqual("[WALLETPASS] store=secure read=miss ms=42 migrated=0", l3, "line");
     }
 
     [TestMethod]
@@ -173,18 +161,18 @@ public class S16PassTests
         var legacy = new Stub { plain = P, secure = "stale" };
         Assert.AreEqual(P, S16PassRules.coldStart(false, legacy, out string l1, out _), "legacy reads the plaintext");
         Assert.IsTrue(!legacy.ops.Contains("secureGet") && !legacy.ops.Contains("secureSet"), "and never touches the secure store");
-        Assert.AreEqual("[L8] store=legacy read=hit ms=42 migrated=0", l1, "line");
+        Assert.AreEqual("[WALLETPASS] store=legacy read=hit ms=42 migrated=0", l1, "line");
 
         var back = new Stub { secure = P };
         Assert.AreEqual(P, S16PassRules.coldStart(false, back, out string l2, out _), "flag flipped off after a migration: the secure value opens");
         Assert.IsTrue(back.plain == P && back.secure == null, "copied back to plaintext, then the secure one removed");
         Assert.IsTrue(back.ops.IndexOf("secureRemove") > back.ops.LastIndexOf("plainGet"), "remove only after the copy verified: " + string.Join(",", back.ops));
-        Assert.AreEqual("[L8] store=legacy read=hit ms=42 migrated=1", l2, "line");
+        Assert.AreEqual("[WALLETPASS] store=legacy read=hit ms=42 migrated=1", l2, "line");
 
         var dropped = new Stub { secure = P, plainSetDrops = true };
         Assert.AreEqual(P, S16PassRules.coldStart(false, dropped, out _, out string? n3), "a copy that did not stick still opens");
         Assert.IsTrue(dropped.secure == P, "the secure value is kept");
-        Assert.AreEqual("[L8] reverse copy kept secure (mismatch)", n3, "note");
+        Assert.AreEqual("[WALLETPASS] reverse copy kept secure (mismatch)", n3, "note");
 
         var none = new Stub();
         Assert.IsTrue(S16PassRules.coldStart(false, none, out _, out _) == null, "nothing anywhere → null");

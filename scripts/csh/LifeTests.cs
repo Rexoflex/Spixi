@@ -61,12 +61,8 @@ public class LifeTests
     }
 
     [TestMethod]
-    public void trim_line_and_word()
+    public void trim_word()
     {
-        Assert.AreEqual("[TRIM] level=40 spare=1 parked=0", TrimRules.line(40, 1));
-        Assert.AreEqual("[TRIM] level=40 spare=0 parked=1", TrimRules.line(40, 2));
-        Assert.AreEqual("[TRIM] level=80 spare=1 parked=1", TrimRules.line(80, 3));
-        Assert.AreEqual("[TRIM] level=20 spare=0 parked=0", TrimRules.line(20, 0));
         Assert.AreEqual("trim", TrimRules.Why, "the drop word");
     }
 }

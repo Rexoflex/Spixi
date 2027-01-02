@@ -1,4 +1,4 @@
-// ★ S10 (session 10, agent A, #1254) — the pure rules of the paste / attach STRIP (P1), the F1 [P1] colour token, the F4
+// ★ S10 (session 10, agent A, #1254) — the pure rules of the paste / attach STRIP (P1), the F4
 // haptic fallback and the P2 file tiers, EXECUTED (S10MediaRules + PhotoRules). The call sites (SingleChatPage's media
 // region, SpixiContentPage's hold + performHaptic) are MAUI-bound — scripts/pins-s10/a-wiring.mjs.
 using System;
@@ -100,22 +100,6 @@ public class S10MediaTests
         Assert.IsTrue(S10MediaRules.hapticWord(null) == null, "null");
         Assert.IsTrue(S10MediaRules.hapticHeavy("long") && S10MediaRules.hapticHeavy("success") && !S10MediaRules.hapticHeavy("click") && !S10MediaRules.hapticHeavy(null),
             "long / success = the heavy click, click = the click");
-        foreach (string w in new[] { "click", "long", "success" })
-        {
-            Assert.IsTrue(P1Perf.isValidLine("[P1] haptic k=" + w + " ok=0 hfe=-1 sdk=34"), "[P1] grammar: the haptic line (" + w + ")");
-        }
-    }
-
-    [TestMethod]
-    public void argb_token_passes_the_p1_grammar()
-    {
-        Assert.AreEqual("none", S10MediaRules.argbToken(null), "null → none");
-        Assert.AreEqual("00000000", S10MediaRules.argbToken(0), "transparent → 00000000");
-        Assert.AreEqual("ff13171b", S10MediaRules.argbToken(unchecked((int)0xFF13171B)), "an opaque dark surface, lowercase, no '#'");
-        Assert.AreEqual("ffffffff", S10MediaRules.argbToken(-1), "white");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] hold nbg pre=" + S10MediaRules.argbToken(unchecked((int)0xFF13171B)) + " post=" + S10MediaRules.argbToken(null)),
-            "[P1] grammar: the hold nbg line");
-        Assert.IsFalse(P1Perf.isValidLine("[P1] hold nbg pre=#FF13171B post=none"), "the contract's '#AARRGGBB' form would be DROPPED by the grammar");
     }
 
     [TestMethod]

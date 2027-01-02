@@ -54,7 +54,7 @@ public class S16StoreTests
         Assert.IsTrue(WalletPassStore.readForColdStart(out string? pass) && pass == "pw-migrate", "opens with the plaintext value");
         Assert.IsFalse(P.ContainsKey(K), "plaintext removed after the verified copy");
         Assert.AreEqual("pw-migrate", sec(), "secure holds it under the one key");
-        Assert.IsTrue(IXICore.Meta.Logging.lines.Any(l => l.StartsWith("[L8] store=secure read=hit ms=") && l.EndsWith(" migrated=1")), "the line");
+        Assert.IsTrue(IXICore.Meta.Logging.lines.Any(l => l.StartsWith("[WALLETPASS] store=secure read=hit ms=") && l.EndsWith(" migrated=1")), "the line");
     }
 
     [TestMethod]
@@ -94,7 +94,7 @@ public class S16StoreTests
         sw.Restart();
         Assert.IsFalse(WalletPassStore.readForColdStart(out string? p2), "a fresh read waits only 1000 ms: a 1.6 s read is a timeout → the retry view");
         Assert.IsTrue(p2 == null && sw.ElapsedMilliseconds < 1500, "it gave up at ~1 s (" + sw.ElapsedMilliseconds + " ms)");
-        Assert.IsTrue(IXICore.Meta.Logging.lines.Any(l => l.StartsWith("[L8] store=secure read=timeout")), "timeout line");
+        Assert.IsTrue(IXICore.Meta.Logging.lines.Any(l => l.StartsWith("[WALLETPASS] store=secure read=timeout")), "timeout line");
         drain(800);
     }
 

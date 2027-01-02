@@ -69,46 +69,11 @@ public class PerfB1FlagsTests
     }
 
     [TestMethod]
-    public void names_and_keys()
+    public void keys()
     {
-        Assert.AreEqual("warmidle,sparerearm,sparekeep,noemptydetail", string.Join(",", PerfB1Rules.DevSwitchNames));
-        Assert.AreEqual(string.Join(",", Keys), string.Join(",", SpixiFlags.PerfB1DevKeys), "the keys, in the names' order");
+        Assert.AreEqual(string.Join(",", Keys), string.Join(",", SpixiFlags.PerfB1DevKeys));
         Assert.AreEqual(string.Join(",", Keys),
             string.Join(",", new[] { SpixiFlags.WarmOnIdleKey, SpixiFlags.SpareRearmKey, SpixiFlags.SpareKeepShortSleepKey, SpixiFlags.PhoneNoEmptyDetailKey }));
-        // no name may collide with a name another devflash branch takes (S16 · S17 · S20 · V1A-M · safety · container · S11 flash)
-        string[] taken = { "securepass", "mediagate", "s17", "s17m", "s20size", "s20g", "v1ixihelp", "v1hints", "container",
-            "candidate", "grounds", "input" };
-        foreach (string n in PerfB1Rules.DevSwitchNames)
-        {
-            Assert.IsFalse(taken.Contains(n) || SafetyRules.DevSwitchNames.Contains(n), n + " is a name of its own");
-        }
-    }
-
-    [TestMethod]
-    public void dev_verb_map()
-    {
-        for (int i = 0; i < PerfB1Rules.DevSwitchNames.Length; i++)
-        {
-            string n = PerfB1Rules.DevSwitchNames[i];
-            Assert.IsTrue(PerfB1Rules.devSwitchVerb("ixian:devflash:" + n + ":0", out int idx, out string tail) && idx == i && tail == "0", n + ":0 → index " + i);
-            Assert.IsTrue(PerfB1Rules.devSwitchVerb("ixian:devflash:" + n + ":1", out idx, out tail) && idx == i && tail == "1", n + ":1");
-        }
-        // a name that is no switch, a prefix of one, one with more letters, another family's name, upper case, no colon, null
-        foreach (string bad in new[] { "ixian:devflash:warm:0", "ixian:devflash:spare:1", "ixian:devflash:sparerearmx:1",
-            "ixian:devflash:warmidle", "ixian:devflash:safeappid:0", "ixian:devflash:candidate:1", "ixian:devflash:WARMIDLE:0",
-            "ixian:devflash:Warmidle:0", "IXIAN:DEVFLASH:warmidle:0", "ixian:devflashwarmidle:0", "ixian:warmidle:0", "", "warmidle:0" })
-        {
-            Assert.IsFalse(PerfB1Rules.devSwitchVerb(bad, out int idx, out string tail), "refused: '" + bad + "'");
-            Assert.IsTrue(idx == -1 && tail == "", "refused verb gives index -1, tail '' ('" + bad + "')");
-        }
-        Assert.IsFalse(PerfB1Rules.devSwitchVerb(null, out int ni, out string nt) || ni != -1 || nt != "", "null → refused");
-        // the tail is handed on unchanged; S16PassRules.parseFlagTail (the DevPage test) accepts exactly "0" / "1"
-        foreach (string t in new[] { "", "01", "1 ", " 1", "2", "-1", "10", "true", "0:1" })
-        {
-            Assert.IsTrue(PerfB1Rules.devSwitchVerb("ixian:devflash:sparekeep:" + t, out int idx, out string tail) && idx == 2 && tail == t, "the tail '" + t + "' is passed on");
-            Assert.IsFalse(S16PassRules.parseFlagTail(tail, out _), "…and parseFlagTail refuses '" + t + "' (nothing stored)");
-        }
-        Assert.IsTrue(S16PassRules.parseFlagTail("0", out int v0) && v0 == 0 && S16PassRules.parseFlagTail("1", out int v1) && v1 == 1, "\"0\" / \"1\" pass");
     }
 
     [TestMethod]

@@ -28,7 +28,10 @@ namespace IXICore.Streaming
 
 namespace SPIXI
 {
-    public static partial class Utils { public static SingleChatPage? page; public static SingleChatPage? getChatPage(IXICore.Streaming.Friend f) => page != null && page.friend == f ? page : null; }
+    public static partial class Utils { public static SingleChatPage? page; public static SingleChatPage? getChatPage(IXICore.Streaming.Friend f) => page != null && page.friend == f ? page : null;
+        /** The page that lies over the home page. */
+        public static Microsoft.Maui.Controls.Page? pushed; public static Microsoft.Maui.Controls.Page[] navigationStackSnapshot() => pushed == null ? new Microsoft.Maui.Controls.Page[0] : new[] { pushed };
+        public static void sendUiCommand(SingleChatPage page, string command, params string[] args) { lock (page.pushes) page.pushes.Add(command + "(" + string.Join("|", args) + ")"); } }
 
     /** The home page: a row that is pushed asks for its excerpt. */
     public static partial class UIHelpers { public static List<string> rows = new List<string>(); public static void refreshChatRowLive(IXICore.Streaming.Friend f) { string? r = SAgentWork.rowOf(f); lock (rows) rows.Add(r == null ? "excerpt" : "working:" + r); } }

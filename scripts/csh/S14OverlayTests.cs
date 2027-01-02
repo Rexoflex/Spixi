@@ -10,20 +10,6 @@ using SPIXI;
 public class S14OverlayTests
 {
     [TestMethod]
-    public void container_verb_is_exact()
-    {
-        Assert.IsTrue(S11ChatRules.parseContainerVerb("clip", out int a) && a == S11ChatRules.ContainerClip, "clip");
-        Assert.IsTrue(S11ChatRules.parseContainerVerb("shadow", out int b) && b == S11ChatRules.ContainerShadow, "shadow");
-        Assert.IsTrue(S11ChatRules.parseContainerVerb("none", out int c) && c == S11ChatRules.ContainerNone, "none");
-        string?[] bad = { null, "", "Clip", "clip ", " none", "none:1", "shadow1", "0", "1", "2", "container:none" };
-        foreach (string? s in bad)
-        {
-            Assert.IsFalse(S11ChatRules.parseContainerVerb(s, out int m), "refused: [" + s + "]");
-            Assert.AreEqual(S11ChatRules.ContainerClip, m, "a refusal reads clip: [" + s + "]");
-        }
-    }
-
-    [TestMethod]
     public void container_acts_only_in_dev_mode_and_defaults_to_clip()
     {
         Assert.AreEqual(S11ChatRules.ContainerClip, S11ChatRules.effectiveContainer(false, S11ChatRules.ContainerShadow), "dev off → clip");
@@ -32,10 +18,6 @@ public class S14OverlayTests
         Assert.AreEqual(S11ChatRules.ContainerNone, S11ChatRules.effectiveContainer(true, S11ChatRules.ContainerNone), "dev on → none");
         Assert.AreEqual(S11ChatRules.ContainerClip, S11ChatRules.effectiveContainer(true, 7), "unknown stored → clip");
         Assert.AreEqual(S11ChatRules.ContainerClip, S11ChatRules.effectiveContainer(true, -1), "negative stored → clip");
-        Assert.AreEqual("clip", S11ChatRules.containerWord(0));
-        Assert.AreEqual("shadow", S11ChatRules.containerWord(1));
-        Assert.AreEqual("none", S11ChatRules.containerWord(2));
-        Assert.AreEqual("clip", S11ChatRules.containerWord(9), "unknown → clip");
     }
 
     [TestMethod]

@@ -7,15 +7,12 @@
        newest installed SDK builds it with no reference-pack download (a fixed net8.0 failed with only the .NET 10 SDK:
        NU1100 Microsoft.NETCore.App.Ref 8.0). run-csh.mjs picks the newest SDK. -->
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CS8618;CS8600;CS8602;CS8604;CS0168;CS0649;CS8625</NoWarn>
-    <!-- ★ P-1 (#1127) — TEMPORARY: P1Perf.cs is compiled with its dev bodies (the [P1] grammar is executed here). -->
-    <DefineConstants>$(DefineConstants);SPIXI_DEV_COEXIST</DefineConstants>
     <!-- ★ photo1a review round 1 (F9): the harness-only doors of ChatMediaStore.cs / ChatMediaStoreRules.cs (harnessOn, harnessChats, harnessSweepArm, deleteSourceNow, the small-bound open, the short put, harnessLater) are compiled ONLY here. Spixi.csproj never defines SPIXI_CSH: the app has no such member. -->
     <DefineConstants>$(DefineConstants);SPIXI_CSH</DefineConstants></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Spixi/Utils/PresenceDisplay.cs" />
     <Compile Include="../../Spixi/Meta/SSightingStore.cs" />
     <Compile Include="../../Spixi/Utils/ImageSniff.cs" />
-    <Compile Include="../../Spixi/Utils/P1Perf.cs" />
     <!-- ★ #1132 (session 4): the pure rules behind P-1 levers 2 / 3 / 5 / 11 (tests: OpenPerfRulesTests.cs, beside this file). -->
     <Compile Include="../../Spixi/Utils/OpenPerfRules.cs" />
     <!-- ★ #1148 (3)/(4): the unread rule + the reaction-heart store (tests: UnreadRuleTests.cs, beside this file). -->
@@ -36,11 +33,9 @@
     <Compile Include="../../Spixi/Utils/EditRules.cs" />
     <!-- ★ #1207 / #1208 (session 7): the voice wire text, the Ogg Opus mux / demux, the waveform, the route (tests: VoiceCodecTests.cs; ReplyQuote + EditRules call it). -->
     <Compile Include="../../Spixi/Utils/VoiceCodec.cs" />
-    <!-- ★ 7b (#1223 / #1222): the F9 heal decision · the dev logcat tail's rules (tests: S7bRulesTests.cs, with ReplyQuote's bridge args + VoiceCodec's sweep rule). -->
+    <!-- ★ 7b (#1223 / #1222): the F9 heal decision (tests: S7bRulesTests.cs, with ReplyQuote's bridge args + VoiceCodec's sweep rule). -->
     <Compile Include="../../Spixi/Utils/ChatHeal.cs" />
-    <Compile Include="../../Spixi/Utils/DevLogTail.cs" />
-    <!-- ★ S8 (#1229 / #1231 / #1232 / #1233 / #1234): the mailbox probe · the group rules · the quick reactions · the invite rules + declined store · the privacy rules + prefs (tests: S8RulesTests.cs; PresenceDisplay reads PrivacyRules + SPrivacyPrefs). -->
-    <Compile Include="../../Spixi/Utils/PushFetchProbe.cs" />
+    <!-- ★ S8 (#1229 / #1231 / #1232 / #1233 / #1234): the group rules · the quick reactions · the invite rules + declined store · the privacy rules + prefs (tests: S8RulesTests.cs; PresenceDisplay reads PrivacyRules + SPrivacyPrefs). -->
     <Compile Include="../../Spixi/Utils/GroupAvatarRule.cs" />
     <Compile Include="../../Spixi/Utils/SystemLineRules.cs" />   <!-- ★ #46 r1 (A-MINOR-2): peers cannot write a one-byte-id row -->
     <Compile Include="../../Spixi/Utils/ReactionSet.cs" />
@@ -61,7 +56,7 @@
     <Compile Include="../../Spixi/Utils/S9FixRules.cs" />
     <Compile Include="../../Spixi/Meta/SAppJoins.cs" />
     <Compile Include="../../Spixi/Meta/SVoicePlayed.cs" />
-    <!-- ★ S10 A (#1254 P1 / F1 / F4): the strip's keys + mediaDrop parse, the [P1] colour token, the haptic fallback (tests: S10MediaTests.cs). -->
+    <!-- ★ S10 A (#1254 P1 / F1 / F4): the strip's keys + mediaDrop parse, the haptic fallback (tests: S10MediaTests.cs). -->
     <Compile Include="../../Spixi/Utils/S10MediaRules.cs" />
     <!-- ★ S10 agent B (#1254): F3 live photo count · F6 pre-push · F7 part-file sweep + avatar URIs (tests: S10FixTests.cs; ChatHeal + S9FixRules above). -->
     <Compile Include="../../Spixi/Utils/S10FixRules.cs" />
@@ -69,7 +64,7 @@
     <Compile Include="../../Spixi/Utils/S11HintRules.cs" /><Compile Include="../../Spixi/Meta/SHints.cs" />
     <!-- ★ S11 C (#1262): the 10-FLASH hold step + dev switches + probe lines · the photo auto-download decision (tests: S11ChatTests.cs). -->
     <Compile Include="../../Spixi/Utils/S11ChatRules.cs" />
-    <!-- ★ S11 F (#1262): the Apps tab pre-push gate · chat-page reload rule · [P1] bodies (tests: S11AppsTests.cs; PrePushGate from S10FixRules). -->
+    <!-- ★ S11 F (#1262): the Apps tab pre-push gate · chat-page reload rule (tests: S11AppsTests.cs; PrePushGate from S10FixRules). -->
     <Compile Include="../../Spixi/Utils/S11AppsRules.cs" />
     <!-- ★ S11 G (#1258 + #1263): the offer preview (sender ladder · receiver rule · bounded cache · push gate) + addFile arg 20 + the Save verb (tests: S11MediaTests.cs). -->
     <Compile Include="../../Spixi/Utils/S11MediaRules.cs" />
@@ -95,13 +90,9 @@
     <Compile Include="../../Spixi/Utils/WarmIdleRules.cs" />   <!-- ★ perfb1 P-12 (WarmOnIdle): the input-idle gate in front of every hidden-WebView warm (tests: PerfB1WarmIdleTests.cs) -->
     <Compile Include="../../Spixi/Utils/SpareRearmRules.cs" />   <!-- ★ perfb1 P-11 switch 1 (SpareRearm): the chat spare is armed again after a drop (tests: PerfB1SpareRearmTests.cs) -->
     <Compile Include="../../Spixi/Utils/SpareKeepRules.cs" />   <!-- ★ perfb1 P-11 switch 2 (SpareKeepShortSleep): keep the spare over a short sleep; usable only when proven (tests: PerfB1SpareKeepTests.cs) -->
-    <Compile Include="../../Spixi/Utils/SDevSeedPlan.cs" />   <!-- ★ perfb1 seed: the dev seed's pure half — Seed 01–50 rules frozen, the image chats, the PNG made in code (tests: PerfB1SeedTests.cs) -->
     <Compile Include="../../Spixi/Utils/EmptyDetailRules.cs" />   <!-- ★ perfb1 P-13 (PhoneNoEmptyDetail): no EmptyDetail page on a phone until the layout is wide (tests: PerfB1EmptyDetailTests.cs) -->
-    <Compile Include="../../Spixi/Utils/PerfB1ExtraRules.cs" />   <!-- ★ perfb1toggle (#1595): the adb walk's launch intent extra — name, stored line, CANON grammar (tests: PerfB1ExtraTests.cs; SpixiFlags.storePerfB1Extra calls it) -->
     <Compile Include="../../Spixi/Utils/FixB1Rules.cs" />   <!-- ★ fixb1 (P50 / P51): the [FLAGS] line, the Windows confirm's answer rule, the divider line state (tests: FixB1Tests.cs; SpixiFlags.init, SConfirm and HomePage call it) -->
     <Compile Include="../../Spixi/Utils/FixB2Rules.cs" />   <!-- ★ fixb2 (item 3; item 4 adds its members): the Windows confirm's focus step — which part may take the focus, the accent state (tests: FixB2ConfirmTests.cs; SConfirm calls it) -->
-    <Compile Include="../../Spixi/Utils/ColdStartRules.cs" />   <!-- ★ coldstart1 (#1680): the cold-start marks' pure rule — 33 tokens, the one-shot slots, the flush + the logger anchor (tests: ColdStartTests.cs; P1Perf.cold / coldFlush call it on Android only) -->
-    <Compile Include="../../Spixi/Utils/MemProbe.cs" />   <!-- memtour (I1 / I2): the [P1] mem line's pure half — the tag list, the 5 s forced-collection gate, the body, emit (tests: MemProbeTests.cs; MainActivity.OnNewIntent calls MemProbe.onIntent on Android only) -->
     <Compile Include="../../Spixi/Utils/PhotoOpenRules.cs" />   <!-- ★ photo1a (PO-0 / PO-1 / PO-5): the [FLAGS] line, the media hold after the paint signal, the re-check rule, the counts line, the one-pass row arguments (tests: PhotoOpenTests.cs) -->
     <Compile Include="../../Spixi/Utils/UiCommandText.cs" />   <!-- ★ photo1a (ruling 1736): the ONE builder of the executeUiCommand( text, shared by Utils.sendUiCommand and the off-thread push (tests: PhotoOpenTests.cs) -->
     <Compile Include="../../Spixi/Utils/ChatMediaStoreRules.cs" /><Compile Include="../../Spixi/Utils/ChatMediaStore.cs" />   <!-- ★ photo1a (PO-3 / PO-6): the thumbnail + peaks store (engine + glue), the LRU, the delete paths' calls (tests: ChatMediaStoreTests.cs, with its own harness stubs of FileSystem / WalletStorage / IxianHandler) -->
@@ -118,19 +109,16 @@
     <Compile Include="../../Spixi/Utils/ProofStart.cs" />   <!-- syncfix (P175): where the search for the proof of a payment starts, and the one step back (tests: ProofStartTests.cs, with the shape of Core's PendingTransactions) -->
     <Compile Include="../../Spixi/Utils/AppIconRules.cs" />   <!-- macfixa item 2 (P122): the home screen's small mini-app icon copies — the pure rules and the cache (tests: AppIconTests.cs; AppIconReencode.homeIcon calls it) -->
     <Compile Include="../../Spixi/Utils/TrimRules.cs" />   <!-- the trim levels (tests: LifeTests.cs) -->
-    <Compile Include="../../Spixi/Utils/MemoryFlagsLine.cs" />   <!-- memlean: the dev state line of MemoryFlags (SpixiFlags.cs calls it inside #if SPIXI_DEV_COEXIST; tests: MemoryFlagsTests.cs) -->
     <Compile Include="../../Spixi/Utils/MemCollectRules.cs" />   <!-- memlean L1 (MemCollect): the background-entry gate and the trim levels that collect (tests: MemCollectTests.cs; BackgroundMemory.cs calls it on Android only) -->
     <Compile Include="../../Spixi/Utils/InvSkipRules.cs" />   <!-- memlean L5: an announced block above both heights stays out of the inventory cache (tests: InvSkipTests.cs) -->
     <Compile Include="../../Spixi/Utils/CacheTrimRules.cs" />   <!-- memlean L2: the cache trim's level rule and shell keep list (tests: CacheTrimTests.cs) -->
     <Compile Include="../../Spixi/Utils/MediaPushRules.cs" />   <!-- the chat page's picture-push value and media cap words (tests: MediaPushTests.cs; SingleChatPage.MediaOrigin.cs calls it) -->
     <Compile Include="../../Spixi/Utils/MediaGrants.cs" />   <!-- the media origin's grant table: the URL grammar, the owner binding, the document, the caps (tests: MediaGrantsTests.cs) -->
     <Compile Include="../../Spixi/Utils/Fixb6Flags.cs" />   <!-- the two switches QrAmountStrict and KnownContactPhoto (tests: Fixb6FlagsTests.cs) -->
-    <Compile Include="../../Spixi/Utils/SDevSeedGuard.cs" />   <!-- the dev seed's one-run gate for seed light, seed heavy and remove (tests: DevSeedGuardTests.cs; SettingsPage.handleDevSeedVerb calls it) -->
     <Compile Include="../../Spixi/Utils/QrAmountRule.cs" />   <!-- the amount of a scanned payment QR: the strict grammar and the step before Utils.safeScanPayload (tests: QrAmountTests.cs) -->
     <Compile Include="../../Spixi/Utils/WebViewStoreRules.cs" />   <!-- the Windows WebView store: the id, the folder, the wipe targets, the launch guard of the process variable (tests: WebViewStoreTests.cs; WinStoreFlags of SpixiFlags.cs too) -->
     <Compile Include="../../Spixi/Utils/PhoneFontRules.cs" />   <!-- the phone's own font on Android: which files, the block, its place in the page (tests: PhoneFontTests.cs; PhoneFont.cs asks Android) -->
     <Compile Include="../../Spixi/Utils/AvatarHealRules.cs" /><Compile Include="../../Spixi/Utils/MemberNameRule.cs" />   <!-- the pictures of the contacts after a restore (tests: AvatarHealTests.cs); the name of a member in a private group (tests: MemberNameTests.cs) -->
-    <Compile Include="../../Spixi/Utils/SwitchRowRules.cs" />   <!-- the Developer rows of the runtime switches: the name and key table, the dev verb map, the positions argument (tests: SwitchRowTests.cs; DevPage calls it) -->
     <Compile Include="../../Spixi/Utils/UnobservedLogRules.cs" />   <!-- the log rule of the unobserved task exception handler: no flush, one full entry, then one count line per window (tests: UnobservedLogTests.cs; UnobservedFlags of SpixiFlags.cs too) -->
     <!-- the Settings word and the re-send: the MediaWordFlags block of SpixiFlags.cs (compiled above) and MediaAutoFlags.capWord (tests: MediaWordTests.cs, beside this file) -->
     <Compile Include="../../Spixi/Meta/SAutoDownload.cs" />   <!-- the copy of "Load pictures and GIFs": the reader loadPicturesRead (null on a throwing store), the old getter and the setter, over the Preferences / Logging of Stubs.cs (tests: MediaWordTests.cs) -->
@@ -139,10 +127,9 @@
     <Compile Include="../../Spixi/Utils/PushUnsubRules.cs" />   <!-- the Android push unsubscribe: when a try may start, what an answer proves, the checked url and body (tests: PushUnsubTests.cs, beside this file; SPushService.sendUnsubscribeIfOwed calls it on Android only) -->
     <Compile Include="../../Spixi/Utils/OpenFailRules.cs" />   <!-- a message Core could not decrypt: the failure test, the sender, the outcome (no row, no app receipt, at most one notice), the notice id, the log line (tests: OpenFailRulesTests.cs, beside this file; OpenFail.cs is the glue in StreamProcessor.receiveData and the OpenFailFlags block of SpixiFlags.cs reads the switch) -->
     <Compile Include="../../Spixi/Utils/MiniAppBridgeRules.cs" />   <!-- revfix7: the mini app bridge listens to the main page only (tests: MiniAppBridgeTests.cs, beside this file; the platform WebView code calls it) -->
-    <Compile Include="../../Spixi/Utils/PushRowRules.cs" />   <!-- the Settings row "Instant delivery via OneSignal" behind its own switch: the preference, the cap, the verb, the start rule, the switch rule (tests: PushRowTests.cs, beside this file; the PushRowFlags block of SpixiFlags.cs reads it, and SwitchRowRules.cs names its key) -->
+    <Compile Include="../../Spixi/Utils/PushRowRules.cs" />   <!-- the Settings row "Instant delivery via OneSignal" behind its own switch: the preference, the cap, the verb, the start rule, the switch rule (tests: PushRowTests.cs, beside this file; the PushRowFlags block of SpixiFlags.cs reads it) -->
     <Compile Include="../../Spixi/Utils/AgentChatRules.cs" />   <!-- the agent chat: who can be one, the state, the verb, when "offline" is known, the chats row word (tests: AgentChatTests.cs, beside this file; SAgentChat.cs calls it) -->
     <Compile Include="../../Spixi/Meta/SChatPrefs.Agent.cs" />   <!-- the agent chat's two stored values per contact, over the Preferences / Logging of Stubs.cs (tests: AgentChatTests.cs) -->
-    <Compile Include="../../Spixi/Pages/Dev/DevPage.Dev.cs" />   <!-- the developer verbs and pushes of the Developer screen, over stubs of Utils, SMoments and the page (tests: DevPageTests.cs) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
     <!-- revfix12 (P172): when a chat counts as read (the gate and the REAL page half over a model page), the cache copies of Delete account, the REAL VoiceClips over a stub recorder (tests: RevFix12Tests.cs, stubs: StubsRevFix12.cs) -->

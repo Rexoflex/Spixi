@@ -342,7 +342,6 @@ public class AvatarHealTests
             Assert.AreEqual(mark, m.load(AvatarHeal.MarkKey), "…and the mark stays");
             h.restored();
             Assert.AreEqual(0, m.Marks.Count, "OFF: a restore leaves no mark, and takes the old ones away");
-            Assert.AreEqual("avatarheal:flagAvatarHeal", string.Join(":", SwitchRowRules.Rows.Last().Name, SwitchRowRules.Rows.Last().Key), "the last row of the Developer page");
         }
         finally { foreach (string k in keys) Preferences.Default.Remove(k); AvatarHealFlags.read(); }
         Assert.IsTrue(AvatarHealFlags.On, "without a stored value: ON");

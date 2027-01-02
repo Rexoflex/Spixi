@@ -3,8 +3,8 @@
 // the REAL SpixiFlags.init over the stubbed Preferences (Stubs.cs / StubsS16.cs) and the stubbed Logging. REAL threads for the gate and
 // the busy guard (ManualResetEventSlim / Barrier; every wait for "it happens" is 5 s, every wait for "it still has not happened" is
 // 150 ms — a blocked thread must still be blocked after 150 ms and must finish within 5 s once released; nothing relies on a tight time).
-// Groups (43 tests): flags (10) · rules: nextShow / usesNewPath (3) · the busy guard (3) · schedule (7) · decide (2) · the push gate (11) ·
-// the line builders (5) · "both switches OFF = the base" (2). (★ histcs #46 r1: the header said 39 / flags 9 — the merge's lazy-read test
+// Groups (39 tests): flags (10) · rules: nextShow / usesNewPath (3) · the busy guard (3) · schedule (7) · decide (2) · the push gate (11) ·
+// the drop words (1) · "both switches OFF = the base" (2). (★ histcs #46 r1: the header said 39 / flags 9 — the merge's lazy-read test
 // was not counted; r1 adds busy_guard_stale_leave_keeps_a_newer_owner, schedule_leaves_with_its_owner_only (the OWNER-aware guard, S-3)
 // and gate_enter_twice_same_flag_one_exit_frees (O2 NIT-3); flags_line_taken_once now races the FIRST take on a reset flag.)
 // NOT executed here (MAUI-bound, the harness cannot compile SingleChatPage.xaml.cs): loadMoreIn, the OlderJob members, olderClosedEarly,
@@ -12,8 +12,6 @@
 // read their TEXT (source pins, their limits are their first lines).
 // What this file cannot show: that a pool thread of the app really reads Core's list while the UI thread draws (no WebView here), the
 // order of a live arrival against a prepend (Core's network thread), and the device timing — the walk rows of docs/walk-histcs.md.
-// P1Perf.isValidBody is PRIVATE (P1Perf.cs:282): the grammar is reached through the internal P1Perf.isValidLine("[P1] " + body) (it calls
-// isValidBody on the rest) and through P1Perf.line (a dropped body logs nothing), and the token regex ^[a-z0-9_.=-]{1,40}$ is checked here as well.
 // Every test starts from an EMPTY preference dictionary and puts the dictionary it found back (fresh()).
 // DELIBERATE BREAKS (#802; each ONE mutation in a COPY of the tree, then `node scripts/run-csh.mjs` from the copy; the red tests in brackets):
 //  flags   m1 HistcsFlags.read: the absent value of flagLoadMoreOffUi 1 → 0 [flags_absent_is_on, flags_stored_zero…, flags_each_key…, both_off_end_to_end_real_flags]
@@ -170,7 +168,6 @@ public class HistcsTests
     {
         Assert.AreEqual("flagLoadMoreOffUi", HistcsFlags.LoadMoreOffUiKey, "P-28's int preference key");
         Assert.AreEqual("flagFirstOlderPage50", HistcsFlags.FirstOlderPage50Key, "HV-5's int preference key");
-        Assert.AreEqual("chat loadmore in", HistoryOlderRules.LoadMoreInBody, "the first [P1] line's body");
     }
 
     [TestMethod]
@@ -1210,173 +1207,11 @@ public class HistcsTests
         }
     }
 
-    /* ===================== the line builders ===================== */
-
-    private static string n(long v) => (v < 0 ? 0 : v).ToString(CultureInfo.InvariantCulture);
-
-    private static readonly Regex Token = new Regex("^[a-z0-9_.=-]{1,40}$");
-
-    /** The whole grammar for one body: tokens match the regex, ≤ 16 tokens, and the REAL P1Perf grammar accepts it. */
-    private static void grammar(string body, string why)
-    {
-        string[] tokens = body.Split(' ');
-        Assert.IsTrue(tokens.Length >= 1 && tokens.Length <= 16, why + ": 1..16 tokens — " + tokens.Length);
-        foreach (string tk in tokens)
-        {
-            Assert.IsTrue(Token.IsMatch(tk), why + ": token `" + tk + "` matches ^[a-z0-9_.=-]{1,40}$");
-        }
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + body), why + ": P1Perf accepts the body (isValidLine → isValidBody) — " + body);
-    }
-
     [TestMethod]
-    public void lines_exact_texts()
+    public void drop_words()
     {
-        Assert.AreEqual("chat older read passes=3 window=151 ms=42 flush=7", HistoryOlderRules.olderReadBody(3, 151, 42, 7), "readBody: the keys in order");
-        Assert.AreEqual("chat older read passes=1 window=101 ms=0 flush=0", HistoryOlderRules.olderReadBody(1, 101, 0, 0), "readBody: a first page of HV-5");
-        Assert.AreEqual("chat older read passes=0 window=0 ms=0 flush=0", HistoryOlderRules.olderReadBody(0, 0, 0, 0), "readBody: zeros");
-        Assert.AreEqual("chat older read passes=8 window=201 ms=12345 flush=987", HistoryOlderRules.olderReadBody(8, 201, 12345, 987), "readBody: bigger numbers, no grouping");
-        Assert.AreEqual("chat older push n=50 json=12345 build=9", HistoryOlderRules.olderPushBody(50, 12345, 9), "pushBody: the keys in order");
-        Assert.AreEqual("chat older push n=0 json=0 build=0", HistoryOlderRules.olderPushBody(0, 0, 0), "pushBody: zeros (an empty slice)");
-        Assert.AreEqual("chat older push n=1 json=2 build=3", HistoryOlderRules.olderPushBody(1, 2, 3), "pushBody: small numbers");
-        Assert.AreEqual("chat loadmore in", HistoryOlderRules.LoadMoreInBody, "the first line");
-        foreach (string body in new[] { HistoryOlderRules.olderReadBody(3, 151, 42, 7), HistoryOlderRules.olderPushBody(50, 12345, 9), HistoryOlderRules.LoadMoreInBody })
-        {
-            grammar(body, "normal");
-        }
-    }
-
-    [TestMethod]
-    public void lines_extreme_values_stay_in_the_grammar()
-    {
-        int[] ints = { int.MinValue, -1, 0, 1, 99, 100, int.MaxValue };
-        long[] longs = { long.MinValue, -1L, 0L, 1L, 4294967296L, long.MaxValue };
-        foreach (int p in ints)
-        {
-            foreach (int w in ints)
-            {
-                foreach (long ms in longs)
-                {
-                    foreach (long fl in longs)
-                    {
-                        string body = HistoryOlderRules.olderReadBody(p, w, ms, fl);
-                        Assert.AreEqual("chat older read passes=" + n(p) + " window=" + n(w) + " ms=" + n(ms) + " flush=" + n(fl), body, "readBody(" + p + "," + w + "," + ms + "," + fl + "): a negative number is written as 0");
-                        grammar(body, "readBody(" + p + "," + w + "," + ms + "," + fl + ")");
-                    }
-                }
-            }
-        }
-        foreach (int r in ints)
-        {
-            foreach (int j in ints)
-            {
-                foreach (long b in longs)
-                {
-                    string body = HistoryOlderRules.olderPushBody(r, j, b);
-                    Assert.AreEqual("chat older push n=" + n(r) + " json=" + n(j) + " build=" + n(b), body, "pushBody(" + r + "," + j + "," + b + "): a negative number is written as 0");
-                    grammar(body, "pushBody(" + r + "," + j + "," + b + ")");
-                }
-            }
-        }
-        // the longest possible token: build=<19 digits> = 25 chars, inside the 40-char limit
-        Assert.IsTrue(HistoryOlderRules.olderPushBody(int.MaxValue, int.MaxValue, long.MaxValue).Split(' ').Max(x => x.Length) <= 40, "the longest token is within 40 characters");
-        Assert.AreEqual("chat older read passes=0 window=0 ms=0 flush=0", HistoryOlderRules.olderReadBody(-5, -1, -9L, -7L), "all negative → all 0");
-        Assert.AreEqual("chat older push n=0 json=0 build=0", HistoryOlderRules.olderPushBody(int.MinValue, -1, long.MinValue), "all negative → all 0 (pushBody)");
-        Assert.AreEqual("chat older push n=2147483647 json=2147483647 build=9223372036854775807", HistoryOlderRules.olderPushBody(int.MaxValue, int.MaxValue, long.MaxValue), "the maxima, written whole");
-        // a culture with its own minus sign or digits changes nothing (the digits are invariant)
-        CultureInfo saved = CultureInfo.CurrentCulture;
-        try
-        {
-            foreach (string name in new[] { "sv-SE", "ar-SA", "fa-IR", "de-DE" })
-            {
-                CultureInfo? ci = null;
-                try { ci = new CultureInfo(name); } catch (Exception) { ci = null; }   // an invariant-globalization box has no such culture: skip it
-                if (ci == null) continue;
-                CultureInfo.CurrentCulture = ci;
-                Assert.AreEqual("chat older read passes=0 window=151 ms=1234567 flush=0", HistoryOlderRules.olderReadBody(-1, 151, 1234567, -2), "readBody under " + name);
-                Assert.AreEqual("chat older push n=50 json=1234567 build=0", HistoryOlderRules.olderPushBody(50, 1234567, long.MinValue), "pushBody under " + name);
-            }
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = saved;
-        }
-        // control: the grammar check is live (an uppercase letter, a 17th token, a 41-char token are refused)
-        Assert.IsFalse(P1Perf.isValidLine("[P1] chat older Drop why=busy"), "control: uppercase refused");
-        Assert.IsFalse(P1Perf.isValidLine("[P1] " + string.Join(" ", Enumerable.Repeat("x", 17))), "control: 17 tokens refused");
-        Assert.IsFalse(Token.IsMatch(new string('a', 41)), "control: the token regex refuses 41 characters");
-    }
-
-    [TestMethod]
-    public void lines_drop_words()
-    {
-        Assert.AreEqual("chat older drop why=busy", HistoryOlderRules.olderDropBody(OlderDrop.Busy));
-        Assert.AreEqual("chat older drop why=closed", HistoryOlderRules.olderDropBody(OlderDrop.Closed));
-        Assert.AreEqual("chat older drop why=channel", HistoryOlderRules.olderDropBody(OlderDrop.Channel));
-        Assert.AreEqual("chat older drop why=load", HistoryOlderRules.olderDropBody(OlderDrop.Load));
-        Assert.AreEqual("chat older drop why=anchor", HistoryOlderRules.olderDropBody(OlderDrop.Anchor));
-        // the enum itself: None is 0 (the default), then the five words in the contract's order
-        Assert.AreEqual("None,Busy,Closed,Channel,Load,Anchor", string.Join(",", Enum.GetNames(typeof(OlderDrop))), "the six members, in order");
-        Assert.AreEqual(0, (int)OlderDrop.None, "None = 0");
+        Assert.AreEqual("None,Closed,Channel,Load,Anchor", string.Join(",", Enum.GetNames(typeof(OlderDrop))), "the members, in order");
         Assert.AreEqual(OlderDrop.None, default(OlderDrop), "default = None (keep)");
-        foreach (OlderDrop why in Enum.GetValues(typeof(OlderDrop)))
-        {
-            if (why == OlderDrop.None) continue;
-            string body = HistoryOlderRules.olderDropBody(why);
-            Assert.AreEqual("chat older drop why=" + why.ToString().ToLowerInvariant(), body, "the word is the member's name, lower case");
-            grammar(body, "dropBody(" + why + ")");
-        }
-    }
-
-    [TestMethod]
-    public void lines_by_type_only()
-    {
-        // no message text, address, name or file name can reach a line: every parameter of every builder is an int, a long or the OlderDrop enum
-        Type t = typeof(HistoryOlderRules);
-        var bodies = t.GetMethods(BindingFlags.Public | BindingFlags.Static).Where(m => m.Name.EndsWith("Body", StringComparison.Ordinal)).OrderBy(m => m.Name).ToList();
-        Assert.AreEqual("olderDropBody,olderPushBody,olderReadBody", string.Join(",", bodies.Select(m => m.Name)), "exactly the three builders (the fourth line is the constant)");
-        foreach (MethodInfo m in bodies)
-        {
-            Assert.AreEqual(typeof(string), m.ReturnType, m.Name + " returns string");
-            foreach (ParameterInfo p in m.GetParameters())
-            {
-                Assert.IsTrue(p.ParameterType == typeof(int) || p.ParameterType == typeof(long) || p.ParameterType == typeof(OlderDrop), m.Name + "(" + p.Name + "): " + p.ParameterType.Name + " is not an int / long / OlderDrop");
-            }
-        }
-        Assert.AreEqual("Int32,Int32,Int64,Int64", string.Join(",", t.GetMethod("olderReadBody")!.GetParameters().Select(p => p.ParameterType.Name)), "readBody(int passes, int window, long ms, long flushMs)");
-        Assert.AreEqual("Int32,Int32,Int64", string.Join(",", t.GetMethod("olderPushBody")!.GetParameters().Select(p => p.ParameterType.Name)), "pushBody(int rows, int jsonLength, long buildMs)");
-        Assert.AreEqual("OlderDrop", string.Join(",", t.GetMethod("olderDropBody")!.GetParameters().Select(p => p.ParameterType.Name)), "dropBody(OlderDrop why)");
-        Assert.IsTrue(t.GetField("LoadMoreInBody", BindingFlags.Public | BindingFlags.Static)!.IsLiteral, "LoadMoreInBody is a const");
-    }
-
-    [TestMethod]
-    public void lines_through_p1perf_line()
-    {
-        Assert.IsTrue(P1Perf.enabled, "control: the harness compiles the dev bodies (SPIXI_DEV_COEXIST)");
-        fresh(() =>
-        {
-            var bodies = new List<string>
-            {
-                HistoryOlderRules.LoadMoreInBody,
-                HistoryOlderRules.olderReadBody(3, 151, 42, 7),
-                HistoryOlderRules.olderReadBody(int.MinValue, int.MaxValue, long.MinValue, long.MaxValue),
-                HistoryOlderRules.olderPushBody(50, 12345, 9),
-                HistoryOlderRules.olderPushBody(int.MaxValue, -1, long.MaxValue),
-            };
-            foreach (OlderDrop why in new[] { OlderDrop.Busy, OlderDrop.Closed, OlderDrop.Channel, OlderDrop.Load, OlderDrop.Anchor })
-            {
-                bodies.Add(HistoryOlderRules.olderDropBody(why));
-            }
-            foreach (string body in bodies)
-            {
-                Lines.Clear();
-                P1Perf.line(body);
-                Assert.AreEqual(1, Lines.Count, "P1Perf.line logs the body (a dropped body would log nothing): " + body);
-                Assert.AreEqual("[P1] " + body, Lines[0], "the line is the prefix + the body");
-            }
-            // control (no call of P1Perf.line with an invalid body here: its ONE dropped warn per process belongs to Run.cs's p1
-            // check, which runs after this class): the grammar refuses a changed word
-            Assert.IsFalse(P1Perf.isValidLine("[P1] chat older Drop why=busy"), "control: an invalid body fails the grammar");
-        });
     }
 
     /* ===================== both switches OFF = the base ===================== */

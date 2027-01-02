@@ -1022,22 +1022,4 @@ public class AddAgainRulesTests
             AddAgainFlags.read();
         }
     }
-
-    [TestMethod]
-    public void switch_row_and_flag()
-    {
-        // honesttick re-base: ten rows; openfail is the tenth, so addagain is the ninth, no longer the last (the rule is unchanged)
-        var rows = SwitchRowRules.Rows;
-        // fixb7 re-base (the value of train 7): pushrow follows openfail as the eleventh row; the ninth row and its rules are unchanged
-        Assert.AreEqual("netpause", rows[7].Name, "netpause is the eighth");
-        Assert.AreEqual("addagain", rows[8].Name, "addagain is the ninth row");
-        Assert.AreEqual("flagAddAgain", rows[8].Key, "its key");
-        Assert.AreEqual(AddAgainFlags.OnKey, rows[8].Key, "the key is the switch const");
-        Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:addagain:0", out string key, out string tail) && key == "flagAddAgain" && tail == "0", "addagain:0 \u2192 flagAddAgain, tail 0");
-        Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:addagain:1", out key, out tail) && key == "flagAddAgain" && tail == "1", "addagain:1 \u2192 tail 1");
-        Assert.AreEqual(1, NetPauseFlags.rowAbsent(AddAgainFlags.OnKey), "the Developer row of an absent key shows ON (the switch is ON by default)");
-        string[] got = SwitchRowRules.positionsArg(k => k == AddAgainFlags.OnKey ? 0 : 1).Split(',');
-        Assert.AreEqual("0", got[8], "the ninth digit is the addagain row");
-        Assert.IsTrue(got.Length == rows.Length && got.Where((_, i) => i != 8).All(x => x == "1"), "and only it");
-    }
 }

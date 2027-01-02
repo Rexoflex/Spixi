@@ -1,5 +1,4 @@
 // ★ S8 (session 8) — the pure rules of the CS batch, EXECUTED:
-//   · PushFetchProbe (#1229 the [P1] mailbox probe — Spixi/Utils/PushFetchProbe.cs, SPIXI_DEV_COEXIST)
 //   · GroupAvatarRule.accept / writesAddedLine / addedLineText + UnreadRule's id {7} + SystemLineRules (#1231; #46 r1)
 //   · ReactionSet (#1232 the quick list, the verb's args, the wire, the untrusted-emoji rule, the push tokens)
 //   · AppInviteRules + SAppDeclines (#1233 Join's accept, Decline, the declined-row store)
@@ -19,99 +18,6 @@ public class S8RulesTests
 {
     static byte[] B(params int[] v) => v.Select(x => (byte)x).ToArray();
     static Microsoft.Maui.Storage.Preferences P => Microsoft.Maui.Storage.Preferences.Default;
-
-    // —— #1229 the mailbox probe ——
-    // Harness wire (Stubs.cs): B(L, id…, sender, payload…) — byte 0 = the id length L (1–4), then the id, then ONE sender byte.
-    static long fakeMs = 0;
-    static void FakeClock() { fakeMs = 1000; PushFetchProbe.clockMs = () => fakeMs; }
-
-    [TestMethod]
-    public void probe_classifies_new_rep_reid_fix_and_counts_per_pass()
-    {
-        FakeClock();
-        PushFetchProbe.resetForTest();
-        PushFetchProbe.begin();
-        Assert.AreEqual(PushFetchProbe.ClsNew, PushFetchProbe.note(B(4, 1, 2, 3, 4, 9, 50)), "first bytes → new");
-        Assert.AreEqual(PushFetchProbe.ClsRep, PushFetchProbe.note(B(4, 1, 2, 3, 4, 9, 50)), "the same bytes again → rep");
-        Assert.AreEqual(PushFetchProbe.ClsReid, PushFetchProbe.note(B(4, 1, 2, 3, 4, 9, 51)), "new bytes, same id, SAME sender → reid");
-        Assert.AreEqual(PushFetchProbe.ClsNew, PushFetchProbe.note(B(4, 1, 2, 3, 4, 8, 50)), "the same id from ANOTHER sender → new (A-MINOR-4: keyed by sender ‖ id)");
-        Assert.AreEqual(PushFetchProbe.ClsNew, PushFetchProbe.note(B(4, 5, 6, 7, 8)), "both new (no sender) → new");
-        Assert.AreEqual(PushFetchProbe.ClsNew, PushFetchProbe.note(B(0xFF, 1)), "an unparseable message is classified by its bytes alone");
-        Assert.AreEqual(PushFetchProbe.ClsRep, PushFetchProbe.note(B(0xFF, 1)), "…and repeats by its bytes");
-        Assert.AreEqual(PushFetchProbe.ClsOff, PushFetchProbe.note(null), "null → off");
-        PushFetchProbe.noteCode(PushFetchProbe.ClsRep, 3);
-        PushFetchProbe.noteCode(PushFetchProbe.ClsReid, 3);
-        PushFetchProbe.noteCode(PushFetchProbe.ClsReid, 12);
-        PushFetchProbe.noteCode(PushFetchProbe.ClsNew, 40);
-        PushFetchProbe.noteCode(PushFetchProbe.ClsFix, 41);
-        IXICore.Meta.Logging.lines.Clear();
-        PushFetchProbe.line("loop", true, 8);
-        Assert.AreEqual("[P1] push fetch got=8 new=4 rep=2 reid=1 fix=0 ran=1 codes=3_12 where=loop", string.Join("|", IXICore.Meta.Logging.lines), "the line: counts + distinct rep/reid codes (a new / fix entry's code is not listed)");
-        Assert.IsTrue(PushFetchProbe.touched, "notes this pass → touched");
-        // a new pass: counters reset, the seen-sets stay (a repeat ACROSS passes is the point)
-        PushFetchProbe.begin();
-        Assert.IsFalse(PushFetchProbe.touched, "a fresh pass with no note and no time passed → the cooldown no-op (not touched)");
-        Assert.AreEqual(PushFetchProbe.ClsRep, PushFetchProbe.note(B(4, 5, 6, 7, 8)), "bytes from the previous pass → rep");
-        IXICore.Meta.Logging.lines.Clear();
-        PushFetchProbe.line("push", false, 0);
-        Assert.AreEqual("[P1] push fetch got=0 new=0 rep=1 reid=0 fix=0 ran=0 codes=- where=push", string.Join("|", IXICore.Meta.Logging.lines), "ran=0 is printed; no code → codes=-");
-    }
-
-    [TestMethod]
-    public void probe_one_byte_ids_are_fixed_never_reid()
-    {
-        FakeClock();
-        PushFetchProbe.resetForTest();
-        PushFetchProbe.begin();
-        // Core's avatar {6} from the same contact, twice, with different pictures — a protocol fixed id, not a re-send
-        Assert.AreEqual(PushFetchProbe.ClsFix, PushFetchProbe.note(B(1, 6, 9, 100)), "a one-byte id → fix");
-        Assert.AreEqual(PushFetchProbe.ClsFix, PushFetchProbe.note(B(1, 6, 9, 101)), "the same one-byte id + sender in new bytes → fix again, NOT reid");
-        Assert.AreEqual(PushFetchProbe.ClsFix, PushFetchProbe.note(B(1, 6, 8, 100)), "another contact's {6} → fix");
-        Assert.AreEqual(PushFetchProbe.ClsRep, PushFetchProbe.note(B(1, 6, 9, 100)), "the SAME bytes again → rep (the mailbox served it twice)");
-        Assert.AreEqual(PushFetchProbe.ClsNew, PushFetchProbe.note(B(2, 6, 0, 9, 100)), "a two-byte id is a real id → new");
-        IXICore.Meta.Logging.lines.Clear();
-        PushFetchProbe.line("loop", true, 5);
-        Assert.AreEqual("[P1] push fetch got=5 new=1 rep=1 reid=0 fix=3 ran=1 codes=- where=loop", string.Join("|", IXICore.Meta.Logging.lines), "fix= counts the fixed-id entries");
-        // the key input: sender ‖ id with a length mark — (S, id) never collides with (S', id') of another split
-        CollectionEqB(B(1, 2, 2, 9), PushFetchProbe.idKeyBytes(B(1, 2), B(9)), "sender ‖ len ‖ id");
-        CollectionEqB(B(1, 1, 2, 9), PushFetchProbe.idKeyBytes(B(1), B(2, 9)), "another split → other bytes");
-        CollectionEqB(B(0, 7, 7), PushFetchProbe.idKeyBytes(null, B(7, 7)), "no sender → an empty sender part");
-    }
-
-    [TestMethod]
-    public void probe_touched_by_the_injected_clock_and_line_passes_the_p1_grammar()
-    {
-        FakeClock();
-        PushFetchProbe.resetForTest();
-        PushFetchProbe.begin();
-        fakeMs += PushFetchProbe.CooldownMs - 1;
-        Assert.IsFalse(PushFetchProbe.touched, "49 ms and no note → the cooldown no-op");
-        fakeMs += 1;
-        Assert.IsTrue(PushFetchProbe.touched, "a fetch that took ≥ 50 ms reached the server (ran=0 got=0 is then printed) — no wall time (C-NIT-4)");
-        var codes = new List<int> { int.MaxValue, -1, 1000, 999, 5, 6 };
-        string body = PushFetchProbe.format("loop", false, 18446744073709551615UL, int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue, codes);
-        Assert.IsTrue(body.Contains(" codes=x_x_x_999 "), "at most 4 codes, each 0–999 else x (A-NIT-3): " + body);
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + body), "the widest line still passes the [P1] grammar (no comma, ≤ 40-char tokens): " + body);
-        PushFetchProbe.resetForTest();
-        PushFetchProbe.begin();
-        for (int i = 1; i <= 12; i++) { PushFetchProbe.note(B(2, 9, i)); PushFetchProbe.note(B(2, 9, i)); PushFetchProbe.noteCode(PushFetchProbe.ClsRep, i); }
-        IXICore.Meta.Logging.lines.Clear();
-        PushFetchProbe.line("loop", true, 24);
-        Assert.IsTrue(IXICore.Meta.Logging.lines.Count == 1 && IXICore.Meta.Logging.lines[0].Contains(" codes=1_2_3_4 "), "at most 4 distinct codes are listed — " + string.Join("|", IXICore.Meta.Logging.lines));
-    }
-
-    [TestMethod]
-    public void probe_sets_are_bounded_fifo()
-    {
-        FakeClock();
-        PushFetchProbe.resetForTest();
-        PushFetchProbe.begin();
-        byte[] first = B(0, 1, 1, 1);   // id-less (byte 0 = 0): bytes only
-        PushFetchProbe.note(first);
-        for (int i = 0; i < PushFetchProbe.Cap; i++) { PushFetchProbe.note(new byte[] { 0, (byte)(i & 0xFF), (byte)(i >> 8), 7, 7 }); }
-        Assert.AreEqual(PushFetchProbe.ClsNew, PushFetchProbe.note(first), "after Cap newer entries the oldest is evicted (FIFO) → new again");
-        Assert.AreEqual(PushFetchProbe.ClsRep, PushFetchProbe.note(new byte[] { 0, 5, 0, 7, 7 }), "a recent one is still remembered");
-    }
 
     // —— #1231 groups ——
     [TestMethod]

@@ -310,9 +310,6 @@ public class RevFix6Tests
                 var L = IXICore.Meta.Logging.lines;
                 lock (L) Assert.AreEqual("[FLAGS] seennow on=" + (on ? "1" : "0"), L[L.Count - 1], "its line");
             });
-        int i = Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "seennow" && r.Key == SeenNowFlags.Key);
-        Assert.IsTrue(i > 0 && SwitchRowRules.Rows[i - 1].Name == "phonefont", "its Developer row, right after phonefont");
-        Assert.AreEqual(1, NetPauseFlags.rowAbsent(SeenNowFlags.Key), "an absent key shows ON");
     }
 
     /* ---- item 3: whose file is it ---- */

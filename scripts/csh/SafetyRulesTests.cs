@@ -154,12 +154,10 @@ public class SafetyRulesTests
     }
 
     [TestMethod]
-    public void flags_line_and_dev_arg()
+    public void flags_line_and_keys()
     {
         Assert.AreEqual("[FLAGS] safeappid=1 safestorage=0 safepick=1 nativeconfirm=0 historylock=1 winappmarker=0",
             SafetyRules.flagsLine(true, false, true, false, true, false));
-        Assert.AreEqual("1,0,1,1,0,1", SafetyRules.devFlagsArg(1, 0, 5, 1, 0, 1), "non-zero = 1");
-        Assert.AreEqual(6, SafetyRules.DevSwitchNames.Length);
         string[] keys = { SpixiFlags.SafeAppIdKey, SpixiFlags.SafeStorageKey, SpixiFlags.SafePickKey, SpixiFlags.NativeConfirmKey, SpixiFlags.HistoryLockKey, SpixiFlags.WinAppMarkerKey };
         Assert.AreEqual("flagSafeAppId,flagSafeStorage,flagSafePick,flagNativeConfirm,flagHistoryLock,flagWinAppMarker", string.Join(",", keys));
         Preferences P = Preferences.Default;

@@ -1,7 +1,6 @@
 // ★ 7b (session 7b) — the pure rules of the CS batch, EXECUTED:
 //   · ChatHeal.healAt / indexOfId / eligible / deleteLeftLast / newestLive (#1223 F9 heal + #46 r1 — Spixi/Utils/ChatHeal.cs)
 //   · ReplyQuote.bridgeName / bridgeText (#1215 the 1:1 sender marker · #1224 (6) the typed-word guard)
-//   · DevLogTail.startOf / takeLines (#1222 the dev logcat mirror — Spixi/Utils/DevLogTail.cs, SPIXI_DEV_COEXIST)
 //   · VoiceCodec.isSweepable (#1224 (8) the Voice-folder sweep)
 // The call sites are MAUI-bound (SingleChatPage.loadMessages / insertMessage / updateMessage, App, Node, VoiceClips).
 using System;
@@ -177,65 +176,6 @@ public class S7bRulesTests
         Assert.AreEqual("", ReplyQuote.bridgeText(null), "no match → \"\"");
     }
 
-    // —— #1222 the dev logcat mirror ——
-    [TestMethod]
-    public void logtail_start_rolls_back_to_zero_when_the_file_shrank()
-    {
-        Assert.AreEqual(0L, DevLogTail.startOf(0, 0), "an empty new file");
-        Assert.AreEqual(500L, DevLogTail.startOf(900, 500), "the file grew → read on from the offset");
-        Assert.AreEqual(500L, DevLogTail.startOf(500, 500), "nothing new → the same offset");
-        Assert.AreEqual(0L, DevLogTail.startOf(120, 500), "SHORTER than the offset → Core rolled it → from 0");
-        Assert.AreEqual(0L, DevLogTail.startOf(120, -3), "a broken offset → 0");
-    }
-
-    static List<string> Feed(List<byte> carry, string s) { var b = Encoding.UTF8.GetBytes(s); return DevLogTail.takeLines(carry, b, b.Length); }
-
-    [TestMethod]
-    public void logtail_hands_over_complete_lines_only()
-    {
-        var carry = new List<byte>();
-        var a = Feed(carry, "one\r\ntwo\n\nthr");
-        Assert.AreEqual("one|two", string.Join("|", a), "CRLF and LF end a line; the trailing \\r goes; an empty line is skipped");
-        Assert.AreEqual(3, carry.Count, "the unterminated tail stays in the carry");
-        var b = Feed(carry, "ee\n");
-        Assert.AreEqual("three", string.Join("|", b), "the tail is joined with the next read");
-        Assert.AreEqual(0, carry.Count, "the carry is empty after a full line");
-    }
-
-    [TestMethod]
-    public void logtail_a_lone_crlf_emits_no_carriage_return()
-    {
-        // ★ #46 r1 (C08): an empty CRLF line is skipped — never handed over as "\r"
-        var carry = new List<byte>();
-        var a = Feed(carry, "\r\n");
-        Assert.AreEqual(0, a.Count, "a lone \\r\\n is an empty line → nothing (got " + a.Count + ")");
-        Assert.IsFalse(a.Any(x => x.Contains('\r')), "never a \\r");
-        Assert.AreEqual(0, carry.Count, "the carry is empty after it");
-        var b = Feed(carry, "x\r\n\r\ny\n");
-        Assert.AreEqual("x|y", string.Join("|", b), "around other lines too");
-    }
-
-    [TestMethod]
-    public void logtail_keeps_a_utf8_character_split_across_reads_whole()
-    {
-        var carry = new List<byte>();
-        byte[] all = Encoding.UTF8.GetBytes("é🎤\n");
-        var first = DevLogTail.takeLines(carry, all, 3);                         // "é" + the first byte of the emoji
-        Assert.AreEqual(0, first.Count, "no line yet");
-        var rest = DevLogTail.takeLines(carry, all.Skip(3).ToArray(), all.Length - 3);
-        Assert.AreEqual("é🎤", rest.Single(), "decoded once the line is complete — never a broken character");
-    }
-
-    [TestMethod]
-    public void logtail_bounds_the_line_and_the_carry()
-    {
-        var carry = new List<byte>();
-        var a = Feed(carry, new string('x', DevLogTail.MaxLineChars + 50) + "\n");
-        Assert.AreEqual(DevLogTail.MaxLineChars, a.Single().Length, "a long line is cut to MaxLineChars (logcat's limit)");
-        var b = Feed(carry, new string('y', DevLogTail.MaxCarryBytes + 10));
-        Assert.AreEqual(1, b.Count, "a tail at MaxCarryBytes with no newline is handed over");
-        Assert.IsTrue(carry.Count < DevLogTail.MaxCarryBytes, "the carry stays bounded (" + carry.Count + ")");
-    }
 
     // —— #1224 (8) the Voice-folder sweep ——
     static readonly byte[] Ogg = Encoding.ASCII.GetBytes("OggS");

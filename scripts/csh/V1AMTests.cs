@@ -67,11 +67,11 @@ public class V1AMTests
         Assert.AreEqual(S17MomentRules.Decision.Refuse, S17MomentRules.decide("ixihelp", false, false, true, Y), "a card this session → refuse");
         Assert.AreEqual(S17MomentRules.Decision.Refuse, S17MomentRules.decide("ixihelp", true, false, false, Y), "once per id");
         Assert.AreEqual(S17MomentRules.Decision.Refuse, S17MomentRules.decide("ixihelp", false, false, false, W), "wait → nothing stored");
-        Assert.AreEqual("[MO] ask id=ixihelp d=refuse why=session", S17MomentRules.askLine("ixihelp", S17MomentRules.Decision.Refuse,
+        Assert.AreEqual("[MOMENTS] ask id=ixihelp d=refuse why=session", S17MomentRules.askLine("ixihelp", S17MomentRules.Decision.Refuse,
             S17MomentRules.why("ixihelp", false, true, false, Y)), "the fixed log line, read from the set");
-        Assert.AreEqual("[MO] ask id=ixihelp d=refuse why=card", S17MomentRules.askLine("ixihelp", S17MomentRules.Decision.Refuse,
+        Assert.AreEqual("[MOMENTS] ask id=ixihelp d=refuse why=card", S17MomentRules.askLine("ixihelp", S17MomentRules.Decision.Refuse,
             S17MomentRules.why("ixihelp", false, false, true, Y)));
-        Assert.AreEqual("[MO] ask id=ixihelp d=grant why=ok", S17MomentRules.askLine("ixihelp", S17MomentRules.Decision.Grant,
+        Assert.AreEqual("[MOMENTS] ask id=ixihelp d=grant why=ok", S17MomentRules.askLine("ixihelp", S17MomentRules.Decision.Grant,
             S17MomentRules.why("ixihelp", false, false, false, Y)));
         // eligibility: home only, flag on
         Assert.AreEqual(Y, V1AMRules.ixiHelpEligible(true, true), "home, flag on");
@@ -215,10 +215,5 @@ public class V1AMTests
             IXICore.Meta.Logging.lines.Clear();
         }
         Assert.IsTrue(SpixiFlags.V1IxiHelp && SpixiFlags.V1Hints, "restored");
-        // the dev push: "<ixihelp>,<hints>" from the STORED ints (absent = 1; only a stored 0 reads 0)
-        Assert.AreEqual("1,1", V1AMRules.devFlagsArg(1, 1));
-        Assert.AreEqual("1,0", V1AMRules.devFlagsArg(1, 0));
-        Assert.AreEqual("0,1", V1AMRules.devFlagsArg(0, 1));
-        Assert.AreEqual("1,1", V1AMRules.devFlagsArg(7, -1), "a stray value reads 1 (the S16 rule)");
     }
 }

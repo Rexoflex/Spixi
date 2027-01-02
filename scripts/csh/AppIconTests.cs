@@ -57,7 +57,7 @@ public class AppIconTests
     private static byte[] pngOf(int n)
     {
         byte[] p = new byte[n];
-        Array.Copy(SDevSeedPlan.png(1, 1, 4, 4), 0, p, 0, 33);
+        Array.Copy(MadePng.of(1, 1, 4, 4), 0, p, 0, 33);
         Array.Copy(Iend, 0, p, n - Iend.Length, Iend.Length);
         return p;
     }
@@ -76,7 +76,7 @@ public class AppIconTests
             dir = Path.Combine(root, "html", "Apps", AppIconRules.FolderName);
             Directory.CreateDirectory(Path.Combine(root, "html", "Apps", AppId));
             icon = Path.Combine(root, "html", "Apps", AppId, "icon.png");
-            File.WriteAllBytes(icon, SDevSeedPlan.png(2, 3, 200, 200));
+            File.WriteAllBytes(icon, MadePng.of(2, 3, 200, 200));
             File.SetLastWriteTimeUtc(icon, new DateTime(2026, 11, 1, 10, 0, 0, DateTimeKind.Utc));
             decode = (d, side) => pngOf(5000);
             Warns.Clear();
@@ -124,7 +124,7 @@ public class AppIconTests
     public void source_is_png_or_jpeg_only()
     {
         byte[] jpeg = new byte[64]; jpeg[0] = 0xFF; jpeg[1] = 0xD8; jpeg[2] = 0xFF; jpeg[3] = 0xE0;
-        Assert.IsTrue(AppIconRules.sourceOk(SDevSeedPlan.png(1, 1, 8, 8)), "a PNG");
+        Assert.IsTrue(AppIconRules.sourceOk(MadePng.of(1, 1, 8, 8)), "a PNG");
         Assert.IsTrue(AppIconRules.sourceOk(jpeg), "a JPEG");
         byte[] gif = new byte[64]; Array.Copy(System.Text.Encoding.ASCII.GetBytes("GIF89a"), gif, 6);
         byte[] webp = new byte[64]; Array.Copy(System.Text.Encoding.ASCII.GetBytes("RIFF"), webp, 4); Array.Copy(System.Text.Encoding.ASCII.GetBytes("WEBP"), 0, webp, 8, 4);
@@ -137,9 +137,9 @@ public class AppIconTests
         Assert.IsFalse(AppIconRules.sourceOk(svg), "an SVG");
         Assert.IsFalse(AppIconRules.sourceOk(null), "null");
         Assert.IsFalse(AppIconRules.sourceOk(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }), "8 bytes only");
-        byte[] half = SDevSeedPlan.png(1, 1, 8, 8); half[5] = 0x00;
+        byte[] half = MadePng.of(1, 1, 8, 8); half[5] = 0x00;
         Assert.IsFalse(AppIconRules.sourceOk(half), "a PNG with a wrong byte 6 of the signature");
-        byte[] big = new byte[AppIconRules.MaxSourceBytes + 1]; Array.Copy(SDevSeedPlan.png(1, 1, 8, 8), big, 33);
+        byte[] big = new byte[AppIconRules.MaxSourceBytes + 1]; Array.Copy(MadePng.of(1, 1, 8, 8), big, 33);
         Assert.IsFalse(AppIconRules.sourceOk(big), "a PNG over the source cap");
     }
 
@@ -148,7 +148,7 @@ public class AppIconTests
     {
         byte[] good = pngOf(900);
         Assert.IsTrue(AppIconRules.copyOk(good), "head + IEND end");
-        Assert.IsTrue(AppIconRules.copyOk(SDevSeedPlan.png(3, 4, 96, 96)), "a real PNG made in code");
+        Assert.IsTrue(AppIconRules.copyOk(MadePng.of(3, 4, 96, 96)), "a real PNG made in code");
         sameUri("data:image/png;base64," + Convert.ToBase64String(good), AppIconRules.uriOf(good), "the data URI");
         byte[] cut = good.Take(good.Length - 5).ToArray();
         Assert.IsFalse(AppIconRules.copyOk(cut), "cut before its end");
@@ -218,7 +218,7 @@ public class AppIconTests
         Assert.AreEqual(2, b.decodes, "the new source is decoded");
         sameUri(AppIconRules.uriOf(pngOf(6000)), second, "the new copy");
         Assert.IsFalse(oldCopy == b.copy, "under a new name");
-        File.WriteAllBytes(b.icon, SDevSeedPlan.png(2, 3, 201, 200));                               // a new size, the time set back
+        File.WriteAllBytes(b.icon, MadePng.of(2, 3, 201, 200));                               // a new size, the time set back
         File.SetLastWriteTimeUtc(b.icon, new DateTime(2026, 11, 2, 10, 0, 0, DateTimeKind.Utc));
         b.get(true, out _);
         Assert.AreEqual(3, b.decodes, "a new size is a new source");
@@ -353,7 +353,7 @@ public class AppIconTests
     [TestMethod]
     public void get_a_file_that_is_not_a_finished_copy_is_never_sent()
     {
-        foreach (byte[] planted in new[] { SDevSeedPlan.png(2, 3, 200, 200).Take(3000).ToArray(), pngOf(AppIconRules.MaxCopyBytes + 1), System.Text.Encoding.ASCII.GetBytes("<svg onload=alert(1)>0123456789abcdef") })
+        foreach (byte[] planted in new[] { MadePng.of(2, 3, 200, 200).Take(3000).ToArray(), pngOf(AppIconRules.MaxCopyBytes + 1), System.Text.Encoding.ASCII.GetBytes("<svg onload=alert(1)>0123456789abcdef") })
         {
             using var b = new Box();
             Directory.CreateDirectory(b.dir);
@@ -383,7 +383,7 @@ public class AppIconTests
         Directory.CreateDirectory(Path.Combine(src, "app"));
         File.WriteAllText(Path.Combine(src, "appinfo.spixi"), "caVersion = 0\nid = " + id + "\nname = Proof\nversion = 1.0.0\n");
         File.WriteAllText(Path.Combine(src, "app", "index.html"), "<html></html>");
-        File.WriteAllBytes(Path.Combine(src, "icon.png"), SDevSeedPlan.png(5, 6, 200, 200));
+        File.WriteAllBytes(Path.Combine(src, "icon.png"), MadePng.of(5, 6, 200, 200));
         extra?.Invoke(src);
         string zip = Path.Combine(dir, "pkg-" + Guid.NewGuid().ToString("N") + ".zip");
         ZipFile.CreateFromDirectory(src, zip);
@@ -439,5 +439,35 @@ public class AppIconTests
             try { Directory.Delete(root, true); } catch (Exception) { }
             Warns.Clear();
         }
+    }
+}
+
+/** A real grey PNG, made here: the same numbers give the same bytes. */
+internal static class MadePng
+{
+    public static byte[] of(int i, int j, int w, int h)
+    {
+        var raw = new byte[h * (w + 1)];
+        for (int y = 0; y < h; y++)   // the first byte of a row is the filter, 0
+            for (int x = 0; x < w; x++) raw[y * (w + 1) + 1 + x] = (byte)(x * (i + 1) + y * (j + 1));
+        using var idat = new MemoryStream();
+        using (var z = new ZLibStream(idat, CompressionLevel.NoCompression, true)) z.Write(raw);
+        using var o = new MemoryStream();
+        o.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+        var head = new byte[13];
+        be(head, 0, (uint)w); be(head, 4, (uint)h); head[8] = 8;   // grey, 8 bits
+        chunk(o, "IHDR", head); chunk(o, "IDAT", idat.ToArray()); chunk(o, "IEND", new byte[0]);
+        return o.ToArray();
+    }
+
+    private static void be(byte[] b, int at, uint v) => System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(b.AsSpan(at), v);
+
+    private static void chunk(Stream o, string type, byte[] data)
+    {
+        var n = new byte[4]; be(n, 0, (uint)data.Length); o.Write(n);
+        byte[] body = System.Text.Encoding.ASCII.GetBytes(type).Concat(data).ToArray(); o.Write(body);
+        uint c = 0xFFFFFFFF;
+        foreach (byte x in body) { c ^= x; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320 ^ (c >> 1) : c >> 1; }
+        be(n, 0, c ^ 0xFFFFFFFF); o.Write(n);
     }
 }

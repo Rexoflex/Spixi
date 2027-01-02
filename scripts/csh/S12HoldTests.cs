@@ -21,13 +21,4 @@ public class S12HoldTests
         Assert.AreEqual(1, S11ChatRules.GroundAfterDrawFrames, "one frame after the draw");
         Assert.AreEqual(300, S11ChatRules.GroundCapMs, "the backstop");
     }
-
-    [TestMethod]
-    public void ground_line_is_fixed_words_and_integers()
-    {
-        Assert.AreEqual("hold grounds why=drawn f=4 ms=37 rdy=1", S11ChatRules.groundLine("drawn", 4, 37, true));
-        Assert.AreEqual("hold grounds why=cap f=0 ms=300 rdy=0", S11ChatRules.groundLine("cap", -2, 300, false));
-        Assert.AreEqual("hold grounds why=noview f=0 ms=0 rdy=0", S11ChatRules.groundLine("noview", 0, -5, false));
-        Assert.AreEqual("hold grounds why=other f=1 ms=1 rdy=1", S11ChatRules.groundLine("C:\\x y", 1, 1, true));
-    }
 }

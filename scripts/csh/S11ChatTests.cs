@@ -1,6 +1,5 @@
-// ★ S11 C (#1262) — the pure rules of the 10-FLASH probe build (the hold's release step, the dev switches, the [P1]
-// probe lines) and of the photo auto-download (the decision + the verb grammar), EXECUTED (S11ChatRules). The call sites
-// (SpixiContentPage's hold, DevPage, SettingsPage, SingleChatPage) are MAUI-bound — scripts/pins-s11/c-wiring.mjs.
+// The rules of a chat that is held until it has painted (the step that lets it go, the stored switches), and of the automatic
+// download of photos (S11ChatRules). The callers need MAUI: scripts/pins-s11/c-wiring.mjs.
 using System;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -31,46 +30,10 @@ public class S11ChatTests
     }
 
     [TestMethod]
-    public void flash_verb_is_exact()
-    {
-        Assert.IsTrue(S11ChatRules.applyFlashVerb("candidate:1", 0, out int a) && a == S11ChatRules.FlashCandidateOff, "candidate:1 sets the OFF bit");
-        Assert.IsTrue(S11ChatRules.applyFlashVerb("candidate:0", a, out int b) && b == 0, "candidate:0 clears it");
-        Assert.IsTrue(S11ChatRules.applyFlashVerb("grounds:1", 0, out int c) && c == S11ChatRules.FlashSkipGrounds, "grounds");
-        Assert.IsTrue(S11ChatRules.applyFlashVerb("input:1", c, out int d) && d == (S11ChatRules.FlashSkipGrounds | S11ChatRules.FlashSkipInput), "input keeps grounds");
-        string[] bad = { "candidate:2", "candidate:", ":1", "candidate1", "candidate:1:", "Candidate:1", "wrapper:1", "input:01", " input:1", "input:1 ", "", "x" };
-        foreach (string s in bad)
-        {
-            Assert.IsFalse(S11ChatRules.applyFlashVerb(s, 6, out int n), "refused: [" + s + "]");
-            Assert.AreEqual(6, n, "a refusal leaves the bits: [" + s + "]");
-        }
-        Assert.IsFalse(S11ChatRules.applyFlashVerb(null, 0, out _), "null");
-        Assert.IsTrue(S11ChatRules.applyFlashVerb("input:0", 0xFF, out int m) && m == (S11ChatRules.FlashCandidateOff | S11ChatRules.FlashSkipGrounds), "unknown bits are masked");
-    }
-
-    [TestMethod]
     public void flash_bits_act_only_in_dev_mode()
     {
         Assert.AreEqual(0, S11ChatRules.effectiveFlashBits(false, S11ChatRules.FlashAll), "dev mode off → the shipped behaviour (candidate ON, no skip)");
         Assert.AreEqual(S11ChatRules.FlashAll, S11ChatRules.effectiveFlashBits(true, 0xFF), "dev mode on → the stored bits, masked");
-        Assert.AreEqual("1,1,1", S11ChatRules.flashSwitchesArg(0), "default: candidate ON, grounds + input at the release");
-        Assert.AreEqual("0,0,1", S11ChatRules.flashSwitchesArg(S11ChatRules.FlashCandidateOff | S11ChatRules.FlashSkipGrounds), "switch positions");
-    }
-
-    [TestMethod]
-    public void probe_lines_pass_the_p1_grammar()
-    {
-        string f = S11ChatRules.holdFrameLine(3, 42, false, 5, true);
-        Assert.AreEqual("hold frame f=3 ms=42 rel=0 od=5 dirty=1", f);
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + f), "frame line is a valid [P1] line");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + S11ChatRules.holdFrameLine(-1, long.MaxValue, true, int.MaxValue, false)), "extremes stay valid");
-        string r = S11ChatRules.holdReleaseLine("paint", 4, 66, true, true, 3, 1, S11ChatRules.FlashSkipGrounds | S11ChatRules.FlashCandidateOff);
-        Assert.AreEqual("hold release why=paint frames=4 ms=66 cand=1 vsc=1 ack=1 ackf=3 stale=1 skip=2", r);
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + r), "release line is a valid [P1] line");
-        string n = S11ChatRules.holdReleaseLine("cap", 15, 250, true, false, -1, 0, 0);
-        Assert.AreEqual("hold release why=cap frames=15 ms=250 cand=1 vsc=0 ack=0 ackf=none stale=0 skip=0", n, "no answer → ack=0 ackf=none");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + n), "the no-answer release line is a valid [P1] line");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + S11ChatRules.holdReleaseLine("paint", int.MaxValue, long.MaxValue, true, true, int.MaxValue, int.MaxValue, -1)), "extremes stay valid");
-        Assert.IsTrue(S11ChatRules.holdReleaseLine("Weird why", 0, 0, false, false, -1, 0, 0).Contains("why=other"), "an unknown reason is a fixed word");
     }
 
     [TestMethod]
@@ -140,14 +103,10 @@ public class S11ChatTests
         Assert.AreEqual(2, S11ChatRules.AckMinFrames, "the genuine answer cannot come before frame 2");
         Assert.AreEqual(-1, S11ChatRules.ackStep(false, -1, 0), "frame 0 (the push's own turn) → stale");
         Assert.AreEqual(-1, S11ChatRules.ackStep(false, -1, 1), "frame 1 → stale");
-        Assert.IsTrue(S11ChatRules.isStaleAck(false, -1, 0) && S11ChatRules.isStaleAck(false, -1, 1), "both counted stale");
         Assert.AreEqual(2, S11ChatRules.ackStep(false, -1, 2), "frame 2 → the answer, at frame 2");
-        Assert.IsFalse(S11ChatRules.isStaleAck(false, -1, 2), "frame 2 is not stale");
         Assert.AreEqual(7, S11ChatRules.ackStep(false, -1, 7), "a later answer keeps its frame");
         Assert.AreEqual(3, S11ChatRules.ackStep(false, 3, 9), "a second answer never moves the first");
-        Assert.IsFalse(S11ChatRules.isStaleAck(false, 3, 0), "an answered hold counts nothing stale");
         Assert.AreEqual(-1, S11ChatRules.ackStep(true, -1, 9), "an ENDED hold takes no answer");
-        Assert.IsFalse(S11ChatRules.isStaleAck(true, -1, 0), "an ended hold counts nothing stale");
         /* the whole sequence a hold sees: a stale painted at frame 1, then the real one at frame 3 → release at frame 4 */
         int at = S11ChatRules.ackStep(false, -1, 1);
         Assert.AreEqual("", S11ChatRules.holdStep(true, true, at >= 0, at >= 0 ? 2 - at : 0, 30, 250), "stale answer → still held at frame 2");

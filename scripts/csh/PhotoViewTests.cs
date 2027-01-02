@@ -152,6 +152,5 @@ public class PhotoViewTests
             Assert.AreEqual(" False", seen + " " + read, "off: the row goes to the page twice, as before");
         }
         finally { foreach (string k in keys) Preferences.Default.Remove(k); AlbumGeoFlags.read(); }
-        Assert.AreEqual("albumgeo:flagD2AlbumGeo", SwitchRowRules.Rows[19].Name + ":" + SwitchRowRules.Rows[19].Key, "the twentieth Developer row");
     }
 }

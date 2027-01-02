@@ -447,7 +447,6 @@ public class ThreadTests
             lock (IXICore.Meta.Logging.lines) Assert.IsTrue(IXICore.Meta.Logging.lines.Contains("[FLAGS] everythread on=0") && IXICore.Meta.Logging.lines.Contains("[FLAGS] agentthreads on=0"));
         }
         finally { d.Clear(); foreach (var k in kept) d[k.Key] = k.Value; EveryThreadFlags.read(); AgentThreadFlags.read(); }
-        Assert.AreEqual("everythread:flagEveryThread agentthreads:flagAgentThreads", string.Join(" ", SwitchRowRules.Rows.Skip(14).Take(2).Select(r => r.Name + ":" + r.Key)), "the fifteenth and the sixteenth Developer row (phonefont follows)");
         Assert.AreEqual("spixi.agent.threads.1", SpixiProtocols.ThreadsId);
         Assert.IsFalse(SpixiProtocols.ids(true).Any(i => Encoding.UTF8.GetString(i).StartsWith("spixi.agent")), "this app is no agent");
     }

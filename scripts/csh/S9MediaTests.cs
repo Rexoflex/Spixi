@@ -308,14 +308,6 @@ public class S9MediaTests
         Assert.AreEqual(1L, PhotoRules.kbOf(1), "1 byte → 1 KB");
         Assert.AreEqual(412L, PhotoRules.kbOf(412 * 1024), "exact KB");
         Assert.IsTrue(PhotoRules.thumbOk(64 * 1024) && !PhotoRules.thumbOk(64 * 1024 + 1) && !PhotoRules.thumbOk(0), "the 64 KB thumbnail cap");
-        // the #1200 probe: fixed words that pass the [P1] grammar; nothing else is ever printed
-        foreach (string r in new[] { "photo", "file", "camera", "paste" })
-            foreach (string c in new[] { "copy", "missing-storage", "missing-data", "missing-other" })
-                Assert.IsTrue(P1Perf.isValidLine("[P1] " + PhotoRules.probeLine(r, c)), "[P1] grammar: " + r + "/" + c);
-        Assert.IsTrue(PhotoRules.probeLine("/sdcard/x", "copy") == null && PhotoRules.probeLine("file", "C:\\x") == null, "an unknown word → no line");
-        Assert.AreEqual("missing-data", PhotoRules.copyFailureCase(true, new IOException()), "a read failure");
-        Assert.AreEqual("missing-storage", PhotoRules.copyFailureCase(false, new IOException()), "a write IOException");
-        Assert.AreEqual("missing-other", PhotoRules.copyFailureCase(false, new InvalidOperationException()), "anything else");
         Assert.IsTrue(PhotoRules.MaxReceiveBytes == 100L * 1024 * 1024 && PhotoRules.maxFileBytes(PhotoRules.FileTier.Free) == 50L * 1024 * 1024 && PhotoRules.SourceMax == 20L * 1024 * 1024 && PhotoRules.MaxEdge == 2048 && PhotoRules.JpegQuality == 82, "the #1244 numbers");
     }
 
@@ -387,22 +379,22 @@ public class S9MediaTests
         try
         {
             string a = Path.Combine(dir, "a");
-            Assert.AreEqual(5L, PhotoRules.copyBounded(new MemoryStream(new byte[5]), a, 5, out bool rf) , "≤ cap → the length");
-            Assert.IsTrue(File.Exists(a) && new FileInfo(a).Length == 5 && !rf, "…and the file is kept");
+            Assert.AreEqual(5L, PhotoRules.copyBounded(new MemoryStream(new byte[5]), a, 5), "≤ cap → the length");
+            Assert.IsTrue(File.Exists(a) && new FileInfo(a).Length == 5, "…and the file is kept");
             string b = Path.Combine(dir, "b");
-            Assert.AreEqual(-1L, PhotoRules.copyBounded(new MemoryStream(new byte[200000]), b, 100000, out _), "> cap → -1");
+            Assert.AreEqual(-1L, PhotoRules.copyBounded(new MemoryStream(new byte[200000]), b, 100000), "> cap → -1");
             Assert.IsFalse(File.Exists(b), "…and the partial file is deleted");
             string c = Path.Combine(dir, "c");
             bool threw = false;
-            try { PhotoRules.copyBounded(new ThrowAfter(100000), c, 1000000, out rf); } catch (IOException) { threw = true; }
-            Assert.IsTrue(threw && rf && !File.Exists(c), "a READ failure throws, says readFailed and keeps no partial file (C1–C5)");
+            try { PhotoRules.copyBounded(new ThrowAfter(100000), c, 1000000); } catch (IOException) { threw = true; }
+            Assert.IsTrue(threw && !File.Exists(c), "a read failure throws and keeps no partial file");
             string d = Path.Combine(dir, "d");
             File.WriteAllText(d, "keep");
             threw = false;
-            try { PhotoRules.copyBounded(new MemoryStream(new byte[3]), d, 10, out rf); } catch (IOException) { threw = true; }
-            Assert.IsTrue(threw && !rf && File.ReadAllText(d) == "keep", "a dest that already exists is never overwritten nor deleted");
+            try { PhotoRules.copyBounded(new MemoryStream(new byte[3]), d, 10); } catch (IOException) { threw = true; }
+            Assert.IsTrue(threw && File.ReadAllText(d) == "keep", "a dest that already exists is never overwritten nor deleted");
             string e = Path.Combine(dir, "e");
-            Assert.AreEqual(0L, PhotoRules.copyBounded(new MemoryStream(new byte[0]), e, 10, out _), "an empty source → 0");
+            Assert.AreEqual(0L, PhotoRules.copyBounded(new MemoryStream(new byte[0]), e, 10), "an empty source → 0");
         }
         finally
         {

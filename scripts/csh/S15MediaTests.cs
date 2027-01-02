@@ -1,6 +1,6 @@
 // ★ S15 F (#1302, Damir 2026-10-10: "both") — the pure half of "tiles at once", EXECUTED (Spixi/Utils/S15MediaRules.cs +
 // PhotoRules.pickedJson's one new field): the placeholder JSON shape, the key reservation, the per-photo update list,
-// the dropped-key filter and the [P1] body. The call sites (SingleChatPage onPickPhotos / prepareBatch / photoReady /
+// the dropped-key filter. The call sites (SingleChatPage onPickPhotos / prepareBatch / photoReady /
 // finishPick / onMediaDrop, Android SThumbnail's derive hook) are MAUI-bound — scripts/pins-s15/f-strip.mjs.
 using System;
 using System.Collections.Generic;
@@ -82,17 +82,5 @@ public class S15MediaTests
         };
         Assert.AreEqual(2, S15MediaRules.dropAllPending(end), "the end of a prepare: the unreached placeholders go");
         Assert.AreEqual(0, PhotoRules.pickedJson(end).Split("\"pending\"").Length - 1, "the final push has no placeholder");
-    }
-
-    [TestMethod]
-    public void p1_prepare_line_is_fixed_words()
-    {
-        string a = S15MediaRules.prepareLine(3, 2400, 610);
-        Assert.AreEqual("media prepare n=3 ms=2400 first=610", a);
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + a), "passes the [P1] grammar");
-        string b = S15MediaRules.prepareLine(2, 50, -1);
-        Assert.AreEqual("media prepare n=2 ms=50 first=-1", b, "no ready photo → first=-1");
-        Assert.IsTrue(P1Perf.isValidLine("[P1] " + b));
-        Assert.AreEqual("media prepare n=0 ms=0 first=-1", S15MediaRules.prepareLine(-4, -9, -7), "negatives clamp");
     }
 }

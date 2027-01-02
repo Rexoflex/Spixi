@@ -26,11 +26,11 @@ export const CARRIER_RE = /\*SL\{([^}\r\n]*)\}/g;
 export const EXTERNAL_JS = ['spixi.bundle.js', 'spixi.strings.js', 'spixi.icons.js'];
 
 /* Anchors: each string is ONE line of the file (unique in it, verified on the 2026-11-13 tree),
- * spread so that a lost newline anywhere before it moves it: the first line device logs cite, one
+ * spread so that a lost newline anywhere before it moves it: one near the top, one
  * near the middle, one near the end. */
 export const JS_LINE_ANCHORS = {
   'spixi.bundle.js': [
-    "console.warn('[P1] ' + body);",                                  // line 47 (device logs: spixi.bundle.js:47)
+    'function onceCtrl(onDone, onFail) {',                            // near the top
     'function flashWalletTx(listEl, txid) {',                         // the middle (~line 18 886 of 37 785)
     'function mountEncPassPage({ host, bridge, strings } = {}) {',    // the end (~line 37 750)
   ],

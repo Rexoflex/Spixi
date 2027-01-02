@@ -1,11 +1,9 @@
-/** The bridge to C#, and nothing else: no component is used here (p1.js writes log lines only).
+/** The bridge to C#, and nothing else: no component is used here.
  * Page to C#: location.href = "ixian:<command>[:<params>]", sent as it is given. C# decodes the whole command ONE
  * time, so the caller encodes a part with free text (encodeURIComponent). Passwords go out as they are, on purpose:
  * C# encrypts the wallet with what it reads (LaunchPage.xaml.cs). Never encode them. C# to page:
  * executeUiCommand(fn, 'base64', …). The texts arrive as they are and are NOT made safe for HTML: a page puts them
  * in with textContent only. `SPIXI_ENV.capabilities` says what this app can do; a name that is missing means no. */
-
-import { p1Sent } from '../components/p1.js';   // temporary, goes out with the other [P1] log lines
 
 /** Base64 to text. A plain text needs no more than atob; only one with a byte above 127 is decoded as UTF-8. The
  * index loop and not Uint8Array.from(bin, cb), which is about 30 times slower on the picture of an app. */
@@ -52,7 +50,6 @@ export function createNativeBridge({ emit, win } = {}) {
         throw new TypeError('bridge.send expects a full "ixian:…" command, got: ' + command);
       }
       sink(command);
-      try { p1Sent(command); } catch (e) {}   // temporary, goes out with the other [P1] log lines
     },
     /** Makes a function that C# can call; it gets the decoded texts. */
     expose(name, fn) {

@@ -10,7 +10,6 @@
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
 <!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
-<script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
 <!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
      and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
      On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
@@ -403,30 +402,16 @@
     };
     let done = false;
     let timer = 0;
-    /* For the log, one line with numbers only: the height at the question, when it was right and after how many
-       changes, and the two frames. */
-    const p0 = performance.now();
-    const pr = { h0: Math.round(window.innerHeight), resizes: 0, fit: -1, via: 'now', r1: -1, r2: -1 };
-    const ms = () => Math.round(performance.now() - p0);
-    const onResize = () => { pr.resizes++; if (fits()) fire('resize'); };
-    function fire(via) {
+    const onResize = () => { if (fits()) fire(); };
+    function fire() {
       if (done) return;
       done = true;
-      pr.fit = ms(); pr.via = via;
       clearTimeout(timer);
       window.removeEventListener('resize', onResize);
-      requestAnimationFrame(() => {
-        pr.r1 = ms();
-        requestAnimationFrame(() => {
-          pr.r2 = ms();
-          bridge.send('ixian:callPainted:' + t);
-          try { console.log('[CALLPAINT] mode=' + (m === 'bar' ? 'bar' : m === 'ring' ? 'ring' : 'full') + ' h0=' + pr.h0 + ' h=' + Math.round(window.innerHeight)
-            + ' resizes=' + pr.resizes + ' fit=' + pr.fit + 'ms via=' + pr.via + ' raf1=' + pr.r1 + 'ms raf2=' + pr.r2 + 'ms'); } catch (e) {}
-        });
-      });
+      requestAnimationFrame(() => requestAnimationFrame(() => bridge.send('ixian:callPainted:' + t)));
     }
-    timer = setTimeout(() => fire('timer'), 450);
-    if (fits()) fire('now');
+    timer = setTimeout(fire, 450);
+    if (fits()) fire();
     else window.addEventListener('resize', onResize);
   }
 

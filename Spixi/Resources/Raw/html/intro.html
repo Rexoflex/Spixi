@@ -9,7 +9,6 @@
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
 <!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
-<script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
 <!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
      and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
      On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style

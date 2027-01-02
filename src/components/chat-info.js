@@ -20,7 +20,6 @@ import { openMemberSheet } from './member-sheet.js';
 import { openMediaViewer } from './media-viewer.js';
 import { formatLastSeen } from './timestamp.js';
 import { createSharedSection } from './shared-items.js';
-import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
 import { onceCtrl } from './once-ctrl.js';
 
 const SEARCH_FROM = 8;         // the search shows from 8 members; it is a filter, all members are listed without it
@@ -881,7 +880,6 @@ export function createChatInfo({
       }
       unfold(list, open);
       toggle.setAttribute('aria-expanded', String(open));
-      try { p1Shown(open ? 'chatinfo-txs-open' : 'chatinfo-txs-close'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
     });
     txsCard.append(toggle, list);
     body.append(sec);

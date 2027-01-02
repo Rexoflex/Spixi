@@ -6,7 +6,6 @@ import { getStrings } from './strings-runtime.js';
 import { icon, ICONS } from './icons.js';
 import { formatCount } from './chatlist-item.js';
 import { attachPhoneLandscape } from './landscape-runtime.js';
-import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
 
 export function createBottomNav({ items = [], active, strings = getStrings(), ariaLabel = strings.mainNav || 'Main', variant, logo, onChange } = {}) {
   const el = document.createElement('nav');
@@ -67,7 +66,6 @@ export function createBottomNav({ items = [], active, strings = getStrings(), ar
       if (btn.hasAttribute('aria-current')) return; // chosen already
       setNavActive(el, item.id);
       if (onChange) onChange(item.id);
-      try { p1Shown(/^[a-z]{1,12}$/.test(item.id) ? 'tab-' + item.id : 'tab'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
     });
     el.append(btn);
     if (item.badge) setNavBadge(el, item.id, item.badge);

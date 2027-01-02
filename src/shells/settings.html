@@ -16,7 +16,6 @@
 <!-- The platform name from C#, for habits of a platform only (a rail or a tab bar in landscape), never to ask what a
      device can do. A marker that was not replaced gives no attribute. -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
-<script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Spixi — Account</title>
 <style>
@@ -271,10 +270,8 @@
       // The user may have left before the last push: then the screen is out of the page, so let go of it.
       if (!downloadsEl || !downloadsEl.isConnected) { downloadsEl = null; dlBuf = null; return; }
       if (dlBuf !== null) {
-        const dlN = dlBuf.length;
         dlLast = dlBuf; dlFirst = false;
         setDownloads(downloadsEl, dlWithSenders(dlBuf), { sendersKnown: dlSendersIn }); dlBuf = null;
-        if (subView === 'downloads') cdperfSub('list', ' n=' + dlN);   // for the log: how long C# took
       }
     }, wait);
   }
@@ -384,7 +381,6 @@
      before the first push. */
   const state = {
     whatsNew: null,              // { version, show } after setWhatsNew (cap `whatsnew`)
-    devSeed: null,               // { status } after setDevSeed, in developer builds only
     name: '', savedName: '',
     address: '',                 // for the QR code and the address row
     theme: 0,                    // 0 as the system, 1 light, 2 dark (ThemeManager.cs)
@@ -671,25 +667,6 @@
     }
   }
 
-  /* For the log: the time from the tap to the finished drawing (`build`), to the picture on the screen (`paint`) and,
-     for Downloads, to the list (`list`). Only when another screen opens. console.warn, because the Android WebView
-     drops console.info. */
-  let subT0 = 0, subView = '', subRendered = '';
-  function cdperfSub(stage, extra) {
-    if (!subT0) return;
-    try { console.warn('[CDPERF] settings-sub ' + subView + ' ' + stage + '=' + Math.round(performance.now() - subT0) + 'ms' + (extra || '')); } catch (e) {}
-  }
-  function cdperfSubStart(view) {
-    if (view === 'hub') { subT0 = 0; subView = ''; return; }
-    subT0 = performance.now(); subView = view;
-    const t0 = subT0, v = view;
-    const stamp = (stage) => { try { console.warn('[CDPERF] settings-sub ' + v + ' ' + stage + '=' + Math.round(performance.now() - t0) + 'ms'); } catch (e) {} };
-    // after the drawing and nothing else
-    if (typeof queueMicrotask === 'function') queueMicrotask(() => stamp('build'));
-    // two frames later the picture is on the screen
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => stamp('paint')));
-  }
-
   /* On Android the status bar lies over the page. While the coloured head of About or Contributors is below it, C# must
      choose the colour of its signs for that (cap `topsurface`). One of three fixed words, sent only on a change, and
      never from the pane, which has no status bar. */
@@ -702,8 +679,6 @@
   function renderLayout() {
     if (exiting) return;                           // nothing is drawn while the page closes
     if (currentView !== 'about' && currentView !== 'contributors') setTopSurface('plain');
-    // only when another screen opens
-    if (currentView !== subRendered) { subRendered = currentView; cdperfSubStart(currentView); }
     // a push during a slide: end the slide first
     settleSubscreenSlide(root);
     // The bar at the bottom shows only with the overview (see the style above). On the way into a screen it goes at the
@@ -987,11 +962,6 @@
       const pv = (paneMode ? detailWrap : root).querySelector('[data-pref="' + k + '"] .c-settings__switch');
       if (pv && pv.getAttribute('aria-checked') !== String(state[k])) pv.setAttribute('aria-checked', String(state[k]));
     }
-    /* The state in About is set in place too, because that screen stays. */
-    if (state.devSeed) {
-      const ds = (paneMode ? detailWrap : root).querySelector('.c-settings-about__devseed-status');
-      if (ds && ds.textContent !== state.devSeed.status) ds.textContent = state.devSeed.status;
-    }
     /* Tells C# that the page can be shown. Here and not in renderLayout: that one also runs at the start, before C# has
        pushed anything, and would show a page without name and photo. This function runs only after a push.
        bridge.painted sends it once. */
@@ -1131,13 +1101,6 @@
            where there is one). */
         onLicences: showLicences,   // Back goes to About
         onRate: bridge.cap('rate') ? () => bridge.send('ixian:rating:yes') : undefined,
-        /* test data, in developer builds only: C# sends setDevSeed there */
-        devSeed: state.devSeed ? {
-          status: state.devSeed.status,
-          onSeed: () => bridge.send('ixian:devseed'),
-          onSeedHeavy: () => bridge.send('ixian:devseed:heavy'),   // a large set
-          onUnseed: () => bridge.send('ixian:devunseed'),
-        } : undefined,
         /* The row "What's new", only when this app has pages for the version of setWhatsNew. Every way to close the
            card sends ixian:whatsnew:done. */
         whatsNew: (state.whatsNew && whatsNewSlides(state.whatsNew.version)) ? {
@@ -1419,8 +1382,6 @@
     // my name
     setNickname(nick) { state.name = nick || ''; state.savedName = state.name; state.dirtyNick = false; scheduleRebuild(); },
 
-    /* The state of the test data, in developer builds only, as a finished text in English. */
-    setDevSeed(status) { state.devSeed = { status: String(status || '') }; scheduleRebuild(); },
 
     /* C# sends the theme. First the value for "as the system" (autoTheme), because what follows reads it, then the
        change itself (theme-runtime.js). ⚠ Do not write spixi.appearance here: the user's choice is still "as the

@@ -207,20 +207,12 @@ export function attachMessageMenu(row, opts = {}) {
   let startX = 0;
   let startY = 0;
   let fired = false;
-  let guarded = false;   // this press was held back to keep the focus of a field; the log line below reads it
+  let guarded = false;   // this press was held back to keep the focus of a field
 
   const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
   /* In select mode every press belongs to the selection. Asked at the press, because the mode can change between two
    * drawings of the row. */
   const selecting = () => !!(row.closest && row.closest('[data-selecting]'));
-  /* A log line about the focus and the keyboard; it goes out with the other probes */
-  const kbdiag = (via) => {
-    try {
-      const tag = (n) => (n ? n.tagName + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : '') : 'null');
-      console.log('[KBDIAG] open via=' + via + ' guarded=' + guarded + ' ae=' + tag(document.activeElement));
-      setTimeout(() => { console.log('[KBDIAG] +400ms ae=' + tag(document.activeElement)); }, 400);
-    } catch (err) { /* never break the press */ }
-  };
 
   target.addEventListener('pointerdown', (e) => {
     // Each press starts anew. After a right click no click follows, and the next one would be lost.
@@ -244,7 +236,6 @@ export function attachMessageMenu(row, opts = {}) {
       if (!target.isConnected || press.voids()) return;
       if (selecting()) return;          // the press belongs to the selection
       fired = true;
-      kbdiag('timer');
       openMessageMenu({ row, ...opts });
     }, LONG_PRESS_MS);
   });
@@ -282,7 +273,6 @@ export function attachMessageMenu(row, opts = {}) {
     if (fired) return;
     cancel();
     fired = true;
-    kbdiag('contextmenu');
     openMessageMenu({ row, ...opts });
   });
 }

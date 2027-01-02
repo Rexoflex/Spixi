@@ -1086,7 +1086,6 @@ export function createSettingsAbout({
   host,                          // where the legal documents open
   onLicences,                    // opens the page of the contributors
   onRate,                        // only when C# has the command (the cap 'rate')
-  devSeed,                       // { onSeed, onUnseed, status }: test contacts, in a development build only
   whatsNew,                      // { version, isNew, onOpen }; without it no row
   onHeader,                      // (over): true while the coloured header stands under the status bar; the host tells C# the colour of the bar
   onBack,
@@ -1225,41 +1224,6 @@ export function createSettingsAbout({
   /* the copyright alone; the licence stands with the source code */
   legal.textContent = strings.aboutLegal2 || '© Ixian';
   body.append(legal);
-
-  /* Test contacts, for development builds only. settings.html passes `devSeed` only after C# sent setDevSeed, and
-   * SettingsPage sends that only under `#if SPIXI_DEV_COEXIST`: a store build has no such card and no such commands.
-   * The contacts and messages go through the real storage, so the lists can be measured with many of them. English
-   * only. */
-  if (devSeed && (devSeed.onSeed || devSeed.onSeedHeavy || devSeed.onUnseed)) {
-    const wrap = document.createElement('div');
-    wrap.className = 'c-settings__groupwrap c-settings-about__devseed';
-    const head = document.createElement('p');
-    head.className = 'c-settings__note';
-    head.textContent = 'Dev build (SpixiDevCoexist) — seed harness. Fifty test contacts with history, through the real message store. Light = 2–40 messages each (Seed 12 has 40). Heavy = Seed 01–10 with 1000 each, the rest 40; heavy tops light up in place. Remove before measuring anything else.';   // i18n-lint-ok:dev (a development build only)
-    wrap.append(head);
-    const card = document.createElement('div');
-    card.className = 'c-settings__group c-settings-links';
-    const row = (label, onClick) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'c-settings-links__row';
-      const lab = document.createElement('span');
-      lab.className = 'c-settings-links__label';
-      lab.textContent = label;
-      b.append(lab, icon('chevron-right', { size: 18 }));
-      b.addEventListener('click', () => { if (onClick) onClick(); });
-      return b;
-    };
-    if (devSeed.onSeed) card.append(row('Seed 50 · light (2–40 messages)', devSeed.onSeed));         // i18n-lint-ok:dev (a development build only)
-    if (devSeed.onSeedHeavy) card.append(row('Seed 50 · heavy (10 × 1000 + 40 × 40)', devSeed.onSeedHeavy));   // i18n-lint-ok:dev (a development build only)
-    if (devSeed.onUnseed) card.append(row('Remove seeded contacts', devSeed.onUnseed));   // i18n-lint-ok:dev (a development build only)
-    wrap.append(card);
-    const status = document.createElement('p');
-    status.className = 'c-settings__note c-settings-about__devseed-status';
-    status.textContent = devSeed.status || '';
-    wrap.append(status);
-    body.append(wrap);
-  }
 
   return el;
 }

@@ -133,7 +133,7 @@ const carriersFor = (theme) => ({
   ...LANG,
   // the custom strings (SpixiLocalization.customStrings + the addCustomString writers), Android values:
   AndroidInsetTop: '24', AndroidInsetBottom: '48', AndroidInsetLeft: '0', AndroidInsetRight: '0',
-  SpixiPlatform: 'android', SpixiP1: '0', SpixiThemeName: theme,
+  SpixiPlatform: 'android', SpixiThemeName: theme,
   hourCycle: 'h23', devMode: 'false', LaunchBootView: 'welcome',
   LockAuthPending: '0',   // the WinUI value: Android holds a boot spinner for an auth that never comes here (lock.html:987)
 });

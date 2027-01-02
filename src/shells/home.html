@@ -16,7 +16,6 @@
 <!-- The platform name from C#, for habits of a platform only (a rail or a tab bar in landscape), never to ask what a
      device can do. A marker that was not replaced gives no attribute. -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
-<script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
 <!-- Preview in a plain browser: ?desktop=1 and ?mobile=1 force the desktop flag. The app passes no query. -->
 <script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('desktop')==='1')document.documentElement.setAttribute('data-desktop','');else if(p.get('mobile')==='1')document.documentElement.removeAttribute('data-desktop');}catch(e){}})();</script>
 <!-- The lines of a message in the chats list (spixi.chat.previewlines: '1' or '2', else '1') and the height of a row on
@@ -546,10 +545,8 @@
   }
 
   let renderDevHud = () => {};   // set below in the developer part; updateDebugInfo calls it
-  let devModeOn = () => false;   // set below in the developer part
   (function () {
     let devMode = slCarrier('sl-devmode', 'false') === 'true';
-    devModeOn = () => devMode;
     const actionsWrap = chatsTopbarEl.querySelector('.c-topbar__actions');
     let devBtn = null;
     /* The counters of C# come as markup. Never put into the page as markup: parsed with DOMParser, and only the texts
@@ -1109,7 +1106,6 @@
         return;
       }
       activeNav = id;
-      railDiag('onChange', id);
       /* ⚠ Do not clear the mark of the Account pane here. Shortly after a change of language C# answers this tap
          without closing the pane, and the rail would show Chats beside an open Account. onSettingsClosed clears it. */
       showView(id);                                        // show the view first …
@@ -1183,17 +1179,6 @@
   });
   window.addEventListener('focus', railBelt);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) railBelt(); });
-  /* developer build: one line when the rail shows another tab 1.5 s later although the pane is open */
-  function railDiag(writer, id) {
-    if (id === 'account' || !(devModeOn() || document.documentElement.hasAttribute('data-p1'))) return;
-    setTimeout(() => {
-      const cur = nav.querySelector('.c-bottomnav__item[aria-current]');
-      if (!paneSeen || !accountPaneOpen() || contactsFromAccount || !cur || cur.dataset.id !== id) return;   // still the tab of this caller
-      try { console.warn('[RAIL] ' + writer + ' lit ' + id + ' while the Account pane flag is set'); } catch (e) {}
-      try { window.Spixi.p1Log('shell rail-stuck w=' + writer.toLowerCase() + ' id=' + id); } catch (e) {}
-    }, 1500);
-  }
-
   /* landOnTab(id): a tab that was tapped in Account. settings.html sends `ixian:landtab:<id>` and then leaves; C#
      pushes it here while Account still covers this page. C# and the lines below both test the id.
      ⚠ Not named `landOnTab`: this is a classic script, and bridge.exposeAll puts a global of that name, which would
@@ -1216,7 +1201,6 @@
     closeHomeTakeovers();
     activeNav = id;
     setNavActive(nav, id);
-    railDiag('landOnTab', id);
     showView(id);
     bridge.send('ixian:tab:' + NAV_TO_TAB[id]);             // C# loads the data of Wallet or Apps
     /* a tab is on the screen two frames later too: the same word */
@@ -2951,7 +2935,6 @@
       if (activeNav !== 'apps') {
         activeNav = 'apps';
         setNavActive(nav, 'apps');
-        railDiag('pickAppTargets', 'apps');
         showView('apps');
         deferToPaint(() => bridge.send('ixian:tab:' + (NAV_TO_TAB.apps || 'apps')));
       }
@@ -3201,7 +3184,6 @@
       closeHomeTakeovers();   // an open screen closes first, as with a tap
       setNavActive(nav, navId);
       showView(navId);
-      railDiag('selectTab', navId);
       /* After a change of language this comes while the Account pane is still open: so light Account again.
          landOnTabNow and pickAppTargets do not need it, because Account is going away then. */
       syncAccountRail();

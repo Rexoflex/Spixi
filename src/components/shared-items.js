@@ -11,7 +11,6 @@ import { createTopbar } from './topbar.js';
 import { docLocale, formatFileSize } from './timestamp.js';
 import { createChip, setChipSelected } from './chip.js';   // the chips for the kinds
 import { createSheet, openSheet, closeSheet } from './sheet.js';   // the menu of a long press
-import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
 import { attachTouchPressGuard } from './message-menu.js';   // a press that became a scroll opens no menu
 import { fillFileName } from './typed-bubbles.js';   // a file name that keeps its ending when it is cut
 import { createKindTile } from './file-tile.js';   // the sign for the kind of a file
@@ -227,7 +226,6 @@ export function createSharedSection({ items = [], strings = getStrings(), onOpen
     }
     panel.replaceChildren(...parts);
     panel.setAttribute('aria-label', sharedKindTitle(kind, strings));
-    if (userPick) { try { p1Shown('chatinfo-tab'); } catch (e) {} }   // temporary, goes out with the other [P1] log lines
   };
   for (const k of kinds) {
     const c = createChip({ label: sharedKindTitle(k, strings) + ' ' + by[k].length, size: 'large', strings, onClick: () => show(k, true) });
@@ -304,7 +302,7 @@ export function createSharedList({ items = [], tab = 'media', strings = getStrin
   panel.id = 'c-shared-panel-' + Math.random().toString(36).slice(2, 8);   // the tabs name it
   if (kinds.length > 1) panel.setAttribute('role', 'tabpanel');
   const buttons = {};
-  const show = (kind, user = false) => {   // `user` = a choice of the user and not the first drawing
+  const show = (kind) => {
     current = kind;
     for (const k of kinds) {
       buttons[k].setAttribute('aria-selected', k === kind ? 'true' : 'false');
@@ -313,7 +311,6 @@ export function createSharedList({ items = [], tab = 'media', strings = getStrin
     panel.replaceChildren(sharedItemsBody(kind, by[kind], strings, onOpen, onMenu));
     if (kinds.length > 1) panel.setAttribute('aria-label', sharedKindTitle(kind, strings));   // a name only for a tabpanel
     el.dataset.tab = kind;
-    if (user) { try { p1Shown('shared-tab'); } catch (e) {} }   // temporary, goes out with the other [P1] log lines
   };
   for (const k of kinds) {
     const b = document.createElement('button');
@@ -322,12 +319,12 @@ export function createSharedList({ items = [], tab = 'media', strings = getStrin
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-controls', panel.id);
     b.textContent = sharedKindTitle(k, strings) + ' ' + by[k].length;
-    b.addEventListener('click', () => show(k, true));
+    b.addEventListener('click', () => show(k));
     b.addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       const i = kinds.indexOf(current) + (e.key === 'ArrowRight' ? 1 : -1);
       const next = kinds[(i + kinds.length) % kinds.length];
-      show(next, true);
+      show(next);
       buttons[next].focus();
     });
     buttons[k] = b;

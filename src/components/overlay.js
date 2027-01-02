@@ -5,8 +5,6 @@
  * menus; `onDismiss` runs when it is gone. They are read at the moment they count, so an open sheet can be locked
  * while money is on its way: with `escDismiss: false` Back is taken and does nothing. */
 
-import { p1Shown } from './p1.js';   // temporary, goes out with the other [P1] log lines
-
 const stack = []; // { el, scrim, opts, opener }, the top one last
 const overlayOpts = new WeakMap();    // el → its options
 const pendingRemoval = new WeakMap(); // el → ends its removal, while it still slides out
@@ -191,7 +189,6 @@ export function openOverlay(el, opts) {
     scrim.dataset.open = '';
     el.dataset.open = '';
   }));
-  try { p1Shown(p1Kind(el) + '-open'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
 
   el.dataset.overlayRoot = '';                                    // no ring for the focus of the overlay itself (overlay.css)
   if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');   // by script only, never by Tab
@@ -282,14 +279,12 @@ export function dismissOverlay(el, { instant = false } = {}) {
   if (instant) {                                                  // no slide
     entry.el.style.transition = 'none';
     entry.scrim.style.transition = 'none';
-    try { p1Shown(p1Kind(entry.el) + '-close'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
     remove();
     return true;
   }
   entry.el.addEventListener('transitionend', onEnd);
   fallback = setTimeout(remove, 400); // longer than --duration-200; with reduced motion the slide is 0
   pendingRemoval.set(entry.el, remove);
-  try { p1Shown(p1Kind(entry.el) + '-close'); } catch (e) {}   // temporary, goes out with the other [P1] log lines
   return true;
 }
 
@@ -354,11 +349,6 @@ export function coverPage(el) {
   cover.watch.observe(cover.host, { childList: true });
   if (!stack.length && !el.contains(active)) focusInto(el);
   setTimeout(syncCovers, COVER_MS);
-}
-
-/* Temporary, goes out with the other [P1] log lines: which kind of overlay. */
-function p1Kind(el) {
-  return el.classList.contains('c-sheet') ? 'sheet' : el.classList.contains('c-modal') ? 'modal' : 'overlay';
 }
 
 /** For Back: closes the top overlay. True = the press is used up, also by one that is locked and stays (escDismiss:

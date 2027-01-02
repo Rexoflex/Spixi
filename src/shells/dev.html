@@ -10,7 +10,6 @@
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
 <!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
-<script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
 <!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
      and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
      On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
@@ -31,7 +30,6 @@
 <link rel="stylesheet" href="../styles/components/settings-app.css">
 <link rel="stylesheet" href="../styles/components/overlay.css"><!-- for the sheets -->
 <link rel="stylesheet" href="../styles/components/avatar.css"><!-- photos in them -->
-<link rel="stylesheet" href="../styles/components/toast.css"><!-- the message after a reset -->
 <style>
   /* The page fills the WebView. DevPage opens it over the app; the component has its own top bar with Back. */
   html, body { margin: 0; height: 100%; background: var(--surface-screen); }
@@ -60,7 +58,6 @@
     createNativeBridge, installExecuteUiCommand,
     attachEdgeBack, dismissTopOverlay,   // Back from the edge on iOS
     applyPushedTheme,
-    showToast,   // the message after a reset
     } = window.Spixi;
   const strings = window.SL || {};
 
@@ -84,241 +81,6 @@
     });
     root.replaceChildren(devEl);
     if (lastLog) setDevLog(devEl, lastLog);
-    mountFlashDev();
-    mountContainerDev();   // also when the switches above it are not there
-    mountFlagsDev();
-  }
-
-  /* Three switches for the way a chat opens on Android. C# stores them, and they only count in developer mode. Shown
-     only after C# has sent their state. A tap sends `ixian:devflash:<name>:<0|1>`, where 1 = OFF, and C# sends the
-     stored state back. */
-  let flashDev = null;   // [candidate, grounds, input], true = on; null before the push
-  function mountFlashDev() {
-    if (!flashDev || !devEl) return;
-    const body = devEl.querySelector('.c-settings__body');
-    if (!body) return;
-    const old = body.querySelector('.c-dev-flash');
-    if (old) old.remove();
-    const card = document.createElement('div');
-    card.className = 'c-settings__section c-dev-flash';
-    const head = document.createElement('p');
-    head.className = 'c-settings__note';
-    head.textContent = strings.devFlashTitle || 'Chat open on Android (flash probe)';
-    card.append(head);
-    const rows = [
-      ['candidate', strings.devFlashCandidate || 'Wait for the chat to paint'],
-      ['grounds', strings.devFlashGrounds || 'Paint the background at release'],
-      ['input', strings.devFlashInput || 'Make the chat touchable at release'],
-    ];
-    rows.forEach(([name, label], i) => {
-      const row = document.createElement('div');
-      row.className = 'c-settings__row c-settings__row--static';
-      row.dataset.row = 'switch';
-      const lab = document.createElement('span');
-      lab.className = 'c-settings__row-label';
-      lab.textContent = label;
-      const sw = document.createElement('button');
-      sw.type = 'button';
-      sw.className = 'c-settings__switch';
-      sw.setAttribute('role', 'switch');
-      sw.setAttribute('aria-label', label);
-      sw.dataset.flash = name;
-      sw.setAttribute('aria-checked', String(!!flashDev[i]));
-      const knob = document.createElement('span');
-      knob.className = 'c-settings__switch-knob';
-      sw.append(knob);
-      sw.addEventListener('click', () => {
-        const next = sw.getAttribute('aria-checked') !== 'true';
-        sw.setAttribute('aria-checked', String(next));
-        bridge.send('ixian:devflash:' + name + ':' + (next ? '0' : '1'));
-      });
-      row.append(lab, sw);
-      card.append(row);
-    });
-    const note = body.querySelector(':scope > .c-settings__note');   // the note of the page and never the title of a card
-    if (note && note.nextSibling) body.insertBefore(card, note.nextSibling);
-    else body.prepend(card);
-    mountContainerDev();
-  }
-
-  /* How a page lies over another on Android, one of three: clip (the default), shadow, none. Only there C# sends
-     setContainerDev. A tap sends `ixian:devflash:container:<word>`. */
-  let containerDev = null;   // 'clip', 'shadow' or 'none'; null before the push
-  function mountContainerDev() {
-    if (!containerDev || !devEl) return;
-    const body = devEl.querySelector('.c-settings__body');
-    if (!body) return;
-    const old = body.querySelector('.c-dev-container');
-    if (old) old.remove();
-    const card = document.createElement('div');
-    card.className = 'c-settings__section c-dev-container';
-    card.setAttribute('role', 'radiogroup');
-    const head = document.createElement('p');
-    head.className = 'c-settings__note';
-    head.textContent = strings.devContainerTitle || 'Overlay container (Android)';
-    card.setAttribute('aria-label', head.textContent);
-    card.append(head);
-    const opts = [
-      ['clip', strings.devContainerClip || 'Clip'],
-      ['shadow', strings.devContainerShadow || 'Shadow (13c)'],
-      ['none', strings.devContainerNone || 'None (no input flip during the slide)'],
-    ];
-    const paint = () => {
-      card.querySelectorAll('[data-container]').forEach((b) => {
-        const on = b.dataset.container === containerDev;
-        b.setAttribute('aria-checked', String(on));
-        const v = b.querySelector('.c-settings__row-value');
-        if (v) v.textContent = on ? (strings.devContainerOn || 'On') : '';
-      });
-    };
-    opts.forEach(([word, label]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'c-settings__row';
-      b.setAttribute('role', 'radio');
-      b.dataset.container = word;
-      const lab = document.createElement('span');
-      lab.className = 'c-settings__row-label';
-      lab.textContent = label;
-      const val = document.createElement('span');
-      val.className = 'c-settings__row-value';
-      b.append(lab, val);
-      b.addEventListener('click', () => {
-        if (containerDev === word) return;
-        containerDev = word;
-        paint();
-        bridge.send('ixian:devflash:container:' + word);
-      });
-      card.append(b);
-    });
-    paint();
-    const after = body.querySelector(':scope > .c-dev-flash') || body.querySelector(':scope > .c-settings__note');
-    if (after && after.nextSibling) body.insertBefore(card, after.nextSibling);
-    else if (after) body.append(card);
-    else body.prepend(card);
-  }
-
-  /* The switches of the release. C# sends the stored state, 1 = the new way is on, and a card only shows what was sent.
-     A tap sends `ixian:devflash:<name>:<1|0>`. C# reads them once at its start, so a change counts after a restart. */
-  let flagsDev = null;   // the first switches, in the order of setFlagsDev
-  let flagsDevS20 = null;   // the switch for the size of a file; a push of its own
-  let flagsDevS20G = null;   // the switch for restore and Account; a push of its own
-  let flagsDevV1 = null;     // the two switches for "What is IXI?" and for the tips
-  let flagsDevSafety = null; // six switches, in the order of SafetyRules.DevSwitchNames
-  let flagsDevRows = null;   // the switches of SWITCH_ROWS, one 0 or 1 each
-  /* ⚠ The same rows in the same order as SwitchRowRules.Rows in C#. In English only, with the key of the setting in the
-     text. */
-  const SWITCH_ROWS = [
-    ['mediaautoword', 'Load pictures word to chats — flagMediaAutoWord (not the voice and paste row; next start)'],
-    ['mediasettings', 'Settings row shows the Load pictures value of C# — flagMediaSettingsWord (next start)'],
-    ['mediaresend', 'Load pictures change re-sent to open chats — flagMediaWordResend (next start)'],
-    ['memcollect', 'Android: collect memory when the app goes to the background — flagMemCollect (next start)'],
-    ['cachetrim', 'Shared items keep no preview copies; Android: trim caches in the background — flagCacheTrim (next start)'],
-    ['invskipblock', 'Keep announced blocks above the last accepted height and the network height out of the inventory — flagInvSkipBlock (next start)'],
-    ['unobservedlimit', 'Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)'],
-    ['netpause', 'Android: pause the network 10 s after the app leaves the screen — flagNetPause (default OFF; next start)'],
-    ['addagain', 'Add contact: "Add again" on the already-in-your-contacts card (delete + add after a native confirmation) — flagAddAgain (next start)'],
-    ['openfail', 'Chat: a message that cannot be decrypted stores no empty row and sends no receipt; one row "A message could not be opened." — flagOpenFail (next start)'],
-    ['pushrow', 'Settings: the "Instant delivery via OneSignal" row; off = no row, push always on — flagPushRow (default OFF; next start)'],
-    ['agentlook', 'Agent chats: the question, the look, the mark and the "Agents" filter; off = every chat as a normal chat — flagAgentLook (next start)'],
-    ['agentformat', 'Agent chats: headings, lists, tables and code in the answers of an agent; off = the text as every chat shows it — flagAgentFormat (next start)'],
-    ['agentfield', 'Agent chats: the message field with its own row of tools and a large form; off = the field of every chat — flagAgentField (next start)'],
-    ['everythread', 'Every message of a 1:1 chat has a place: the count, the notice and the list of its threads; off = the page shows the channel of the last message only — flagEveryThread (next start)'],
-    ['agentthreads', 'Agent chats: "New thread"; needs the row above; off = no new threads — flagAgentThreads (next start)'],
-    ['phonefont', 'Android: the font of the phone in Spixi; off = Roboto, as before — flagPhoneFont (next start)'],
-    ['seennow', 'Chats: a message counts as read when the chat is really on the screen: again after a return and after the app lock, not under another page; off = one look is enough — flagSeenNow (next start)'],
-    ['agentwork', 'Agent chats: "Working" and Stop; off = nothing is said to an agent, and only its messages count — flagAgentWork (next start)'],
-    ['albumgeo', 'Chats: an album that comes in has its full size from the first photo on; off = the bubble grows with each photo — flagD2AlbumGeo (next start)'],
-    ['avatarheal', 'After a restore each contact is asked for the picture, and who answers gets the own one; a chat with no picture asks one time a day; off = nothing is asked or sent — flagAvatarHeal (next start)'],
-  ];
-  const RESET_QUIET_MS = 1000;   // a second tap on "Reset" within this time does nothing
-  let lastResetAt = -1e9;
-  function mountFlagsDev() {
-    if (!flagsDev || !devEl) return;
-    const body = devEl.querySelector('.c-settings__body');
-    if (!body) return;
-    const old = body.querySelector('.c-dev-flags');
-    if (old) old.remove();
-    const card = document.createElement('div');
-    card.className = 'c-settings__section c-dev-flags';
-    const head = document.createElement('p');
-    head.className = 'c-settings__note';
-    head.textContent = strings.devFlagsTitle || 'Release flags (a change acts after a restart)';
-    card.append(head);
-    const rows = [
-      ['securepass', strings.devFlagsSecurePass || 'Wallet password in secure storage'],
-      ['mediagate', strings.devFlagsMediaGate || 'Voice and paste only in the open chat'],
-    ];
-    if (flagsDev.length > 2) rows.push(['s17', strings.devFlagsS17 || 'What’s new and the About bar ink (S17)']);
-    if (flagsDev.length > 3) rows.push(['s17m', strings.devFlagsS17m || 'Moment sheets (S17)']);
-    if (flagsDevS20 !== null) rows.push(['s20size', strings.devFlagsS20Size || 'File size on sent files (S20)', flagsDevS20]);
-    if (flagsDevS20G !== null) rows.push(['s20g', strings.devFlagsS20G || 'Restore keeps contacts, Account closes the chat (S20G)', flagsDevS20G]);
-    if (flagsDevV1 !== null) {   // the sheet "What is IXI?" and the tips for new words
-      rows.push(['v1ixihelp', strings.devFlagsV1IxiHelp || 'What is IXI moment (V1A)', flagsDevV1[0]]);
-      rows.push(['v1hints', strings.devFlagsV1Hints || 'New-word tips (V1A)', flagsDevV1[1]]);
-    }
-    if (flagsDevSafety !== null) {   // the names of SafetyRules.DevSwitchNames
-      rows.push(['safeappid', strings.devFlagsSafeAppId || 'Mini app id check (Safety S-2)', flagsDevSafety[0]]);
-      rows.push(['safestorage', strings.devFlagsSafeStorage || 'Mini app storage stays in its folder (Safety S-1)', flagsDevSafety[1]]);
-      rows.push(['safepick', strings.devFlagsSafePick || 'Picked file name is a base name (Safety S-3)', flagsDevSafety[2]]);
-      rows.push(['nativeconfirm', strings.devFlagsNativeConfirm || 'System confirm before remove, leave, kick, ban (Safety S-5)', flagsDevSafety[3]]);
-      rows.push(['historylock', strings.devFlagsHistoryLock || 'Delete all history or downloads asks to unlock (Safety S-6)', flagsDevSafety[4]]);
-      rows.push(['winappmarker', strings.devFlagsWinAppMarker || 'Windows mini app: no DevTools, no permissions (Safety O-02)', flagsDevSafety[5]]);
-    }
-    if (flagsDevRows !== null) SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[i]]));
-    rows.forEach(([name, label, own], i) => {
-      const row = document.createElement('div');
-      row.className = 'c-settings__row c-settings__row--static';
-      row.dataset.row = 'switch';
-      const lab = document.createElement('span');
-      lab.className = 'c-settings__row-label';
-      lab.textContent = label;
-      const sw = document.createElement('button');
-      sw.type = 'button';
-      sw.className = 'c-settings__switch';
-      sw.setAttribute('role', 'switch');
-      sw.setAttribute('aria-label', label);
-      sw.dataset.flag = name;
-      sw.setAttribute('aria-checked', String(own === undefined ? !!flagsDev[i] : !!own));
-      const knob = document.createElement('span');
-      knob.className = 'c-settings__switch-knob';
-      sw.append(knob);
-      sw.addEventListener('click', () => {
-        const next = sw.getAttribute('aria-checked') !== 'true';
-        sw.setAttribute('aria-checked', String(next));
-        bridge.send('ixian:devflash:' + name + ':' + (next ? '1' : '0'));
-      });
-      row.append(lab, sw);
-      card.append(row);
-    });
-    /* "Reset moment sheets": one word without an argument; C# clears what it has stored as shown. Only when C# knows
-       the word (cap `devmoments`). */
-    if (flagsDev.length > 3 && bridge.cap('devmoments')) {
-      const reset = document.createElement('button');
-      reset.type = 'button';
-      reset.className = 'c-settings__row';
-      reset.dataset.devReset = 'moments';
-      const lab = document.createElement('span');
-      lab.className = 'c-settings__row-label';
-      lab.textContent = strings.devResetMoments || 'Reset moment sheets';
-      reset.append(lab);
-      /* A message says that the tap has worked, and more taps shortly after it do nothing. The time is kept outside of
-         the card, because the card can be made anew. */
-      reset.addEventListener('click', () => {
-        const now = Date.now();
-        if (now - lastResetAt < RESET_QUIET_MS) return;
-        lastResetAt = now;
-        bridge.send('ixian:devmoments:reset');
-        /* the word was sent; what C# did with it is not known here */
-        showToast({ text: strings.devResetMomentsDone || 'Reset sent. Restart the app.', tone: 'info' });
-      });
-      card.append(reset);
-    }
-    const after = body.querySelector(':scope > .c-dev-container') || body.querySelector(':scope > .c-dev-flash')
-      || body.querySelector(':scope > .c-settings__note');
-    if (after && after.nextSibling) body.insertBefore(card, after.nextSibling);
-    else if (after) body.append(card);
-    else body.prepend(card);
   }
   buildDev();
 
@@ -330,65 +92,11 @@
     // The words that this app handles. Drawn again only when a button is new.
     setCaps(list) {
       const had = bridge.cap('sendlog');
-      const hadReset = bridge.cap('devmoments');
       String(list || '').split(',').forEach((c) => {
         c = c.trim();
         if (c) bridge.capabilities[c] = true;
       });
       if (!had && bridge.cap('sendlog')) buildDev();
-      else if (!hadReset && bridge.cap('devmoments')) mountFlagsDev();
-    },
-    /* the three switches "c,g,i", 1 = on; any other form is ignored */
-    setFlashDev(v) {
-      const m = /^([01]),([01]),([01])$/.exec(String(v || ''));
-      if (!m) return;
-      flashDev = [m[1] === '1', m[2] === '1', m[3] === '1'];
-      mountFlashDev();
-    },
-    /* clip, shadow or none; any other word is ignored */
-    setContainerDev(v) {
-      const w = String(v || '');
-      if (w !== 'clip' && w !== 'shadow' && w !== 'none') return;
-      containerDev = w;
-      mountContainerDev();
-    },
-    /* the first switches, two to four digits; any other form is ignored */
-    setFlagsDev(v) {
-      const m = /^([01]),([01])(?:,([01])(?:,([01]))?)?$/.exec(String(v || ''));   // the third and the fourth can be missing
-      if (!m) return;
-      flagsDev = [m[1] === '1', m[2] === '1'].concat(m[3] ? [m[3] === '1'] : []).concat(m[4] ? [m[4] === '1'] : []);
-      mountFlagsDev();
-    },
-    /* "0" or "1" */
-    setFlagsDevS20(v) {
-      const w = String(v || '');
-      if (w !== '0' && w !== '1') return;
-      flagsDevS20 = w === '1';
-      mountFlagsDev();
-    },
-    /* "0" or "1" */
-    setFlagsDevS20G(v) {
-      const w = String(v || '');
-      if (w !== '0' && w !== '1') return;
-      flagsDevS20G = w === '1';
-      mountFlagsDev();
-    },
-    /* "<0|1>,<0|1>"; any other form is ignored */
-    setFlagsDevV1(v) {
-      const m = /^([01]),([01])$/.exec(String(v || ''));
-      if (!m) return;
-      flagsDevV1 = [m[1] === '1', m[2] === '1'];
-      mountFlagsDev();
-    },
-    /* Six digits in the order of SafetyRules.devFlagsArg; any other form is ignored. The second argument has one digit
-       for each row of SWITCH_ROWS; with another number of them none of these rows is shown. */
-    setFlagsDevSafety(v, w) {
-      const m = /^([01]),([01]),([01]),([01]),([01]),([01])$/.exec(String(v || ''));
-      if (!m) return;
-      flagsDevSafety = m.slice(1).map((x) => x === '1');
-      const parts = String(w || '').split(',');
-      flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1') ? parts.map((x) => x === '1') : null;
-      mountFlagsDev();
     },
   };
   /* Back from the edge on iOS: first an open sheet, then the page. */

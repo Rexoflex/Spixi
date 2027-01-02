@@ -8,7 +8,6 @@ import { icon } from './icons.js';
 import { safeImageSrc } from './avatar.js';
 import { createBubbleRow, createClock, createRound, loadCta, paintRing } from './bubble-parts.js';
 import { docLocale, timeOpts } from './timestamp.js';
-import { p1Log } from './p1.js';   // temporary, goes out with the other [P1] log lines
 
 const mediaCtl = new WeakMap(); // tile → { setSrc }: setMediaSrc must go through the states of the tile
 /* The pictures that this page has shown already, by length and end, not the whole text. A tile that is built again
@@ -200,7 +199,6 @@ export function createMediaBubble({
 
   let currentSrc = src; // setMediaSrc can change it
   let revealGen = 0;     // a newer picture ends a reveal that still waits
-  const pBorn = instantIfShown ? performance.now() : 0;   // for the log lines below; temporary
   const load = () => {
     if (!currentSrc) return;
     setState('loading');
@@ -224,26 +222,10 @@ export function createMediaBubble({
     /* decode, then the change in the next frame */
     const mine = ++revealGen;
     const shown = currentSrc;
-    /* Log lines about the fade, only in a build with [P1]; they go out with the others. */
-    let pOn = false;
-    try { pOn = instantIfShown && document.documentElement.hasAttribute('data-p1'); } catch (_) {}   // in a release build nothing is measured
-    const pT0 = pOn ? performance.now() : 0;
-    let pT1 = 0;
     const decoded = typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
-    decoded.then(() => { pT1 = pT0 ? performance.now() : 0; }).then(() => queueReveal(el, () => {
-      if (mine !== revealGen || shown !== currentSrc || el.dataset.state !== 'loading') { if (pT0) p1Log('fade drop'); return; }   // there is a newer picture, or none
+    decoded.then(() => queueReveal(el, () => {
+      if (mine !== revealGen || shown !== currentSrc || el.dataset.state !== 'loading') return;   // there is a newer picture, or none
       setState('loaded');
-      if (pT0) {
-        const pT2 = performance.now();
-        let vis = 1;
-        try { vis = document.visibilityState === 'hidden' ? 0 : 1; } catch (_) {}
-        p1Log('fade flip dec=' + Math.round(pT1 - pT0) + ' wait=' + Math.round(pT2 - pT1) + ' age=' + Math.round(pT2 - pBorn) + ' vis=' + vis);
-        const pEnd = (how) => (e) => { if (e.target !== img || e.propertyName !== 'opacity') return; img.removeEventListener('transitionend', pE); img.removeEventListener('transitioncancel', pC); p1Log('fade ' + how + ' ms=' + Math.round(performance.now() - pT2)); };
-        const pE = pEnd('end');
-        const pC = pEnd('cancel');
-        img.addEventListener('transitionend', pE);
-        img.addEventListener('transitioncancel', pC);
-      }
       landed();
       /* Counts as shown at the END of the fade, or in the next frame when there is none. A tile that was built again
        * in between counts for nothing. */
@@ -295,7 +277,7 @@ export function createMediaBubble({
     load();
     /* Shown on this page before, so it is decoded: there at once (data-seen takes the transition away). Its own load
      * event still comes, and an error still drops it. */
-    if (instantIfShown && shownSrcs.has(shownKey(src))) { el.dataset.seen = ''; setState('loaded'); p1Log('fade seen'); }
+    if (instantIfShown && shownSrcs.has(shownKey(src))) { el.dataset.seen = ''; setState('loaded'); }
   }
 
   // The reactions hang over the edge of the tile, which would cut them off: so they belong to this element around it.

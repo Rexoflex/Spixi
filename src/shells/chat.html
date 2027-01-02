@@ -15,7 +15,6 @@
 <script>(function(){var u=navigator.userAgent;if(!/Android|iPhone|iPad|IEMobile|Mobile/.test(u)&&!(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))document.documentElement.setAttribute('data-desktop','');})();</script>
 <!-- The platform name from C#, for looks that follow a platform (base.css draws the title-bar line of the Mac from it). -->
 <script>(function(){var p='*SL{SpixiPlatform}';if(/^(android|ios|maccatalyst|windows)$/.test(p))document.documentElement.setAttribute('data-platform',p);})();</script>
-<script>(function(){if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');})();</script>
 <!-- Android draws the page under the system bars. C# gives the size of each bar in CSS px, set before the first paint
      and read by the --safe values (base.css), because env(safe-area-inset-top) reports only the display cutout there.
      On other platforms the values are 0 and env() decides. The number test keeps every other text out of a style
@@ -35,28 +34,10 @@
      The values are those of --surface-screen. */
   html { background: #f9fafb; }
   html[data-theme="dark"] { background: #13171b; }
-  /* The load probe strip: developer mode only, English only, takes no touch. It sits above the composer. */
-  .load-probe {
-    position: fixed; left: var(--spacing-8); right: var(--spacing-8);
-    bottom: calc(72px + var(--safe-bottom, 0px));
-    z-index: var(--z-10);
-    width: max-content; max-width: calc(100% - 16px);
-    padding: 3px var(--spacing-8); border-radius: var(--radius-8, 8px);
-    background: rgba(0, 0, 0, 0.55); color: #fff;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 10px; line-height: 14px;
-    pointer-events: none;
-  }
 </style>
 <link rel="preload" href="../assets/fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<!-- [CDPERF] temporary measurement: what each shared file costs at the start. A script behind a style sheet waits for
-     that sheet, and a script with a src runs before the next tag, so the time between two stamps is the cost of the
-     file between them. signalReady prints it once; fixed words and numbers only. -->
-<script>window.__cdParse=[['head',performance.now()]];</script>
 <link rel="stylesheet" href="../styles/tokens.css">
-<script>window.__cdParse&&window.__cdParse.push(['tokens',performance.now()]);</script>
 <link rel="stylesheet" href="../styles/base.css">
-<script>window.__cdParse&&window.__cdParse.push(['base',performance.now()]);</script>
 <link rel="stylesheet" href="../styles/components/button.css">
 <link rel="stylesheet" href="../styles/components/topbar.css">
 <link rel="stylesheet" href="../styles/components/avatar.css">
@@ -96,10 +77,8 @@
 <link rel="stylesheet" href="../styles/components/wallet-send.css">
 <link rel="stylesheet" href="../styles/components/illo-moment.css"><!-- the rules of illo.css that the moment sheets' art uses -->
 <link rel="stylesheet" href="../styles/components/moment-sheet.css"><!-- the one-time explanation sheets -->
-<script>window.__cdParse&&window.__cdParse.push(['styles',performance.now()]);</script>
 <link rel="stylesheet" href="../styles/chat-pattern.css"><!-- theme-ink pattern mask (loads after message-bubble.css) -->
 <link rel="stylesheet" href="../styles/agent.css">
-<script>window.__cdParse&&window.__cdParse.push(['pattern',performance.now()]);</script>
 <style>
   /* The chat fills the WebView: the top bar stays, the message log scrolls, the composer stays at the bottom. The ids
      and classes are those that the component styles name. */
@@ -389,8 +368,6 @@
        takes the English words.
        ⚠ A marker must close on its own line: C# replaces line by line. -->
   <div id="sl-carriers" hidden aria-hidden="true">
-    <!-- Developer mode, registered by HomePage for every page. It gates the load probe. -->
-    <span id="sl-devmode">*SL{devMode}</span>
     <!-- The 12 or 24 hour setting of the device ("h12" or "h23"), registered by HomePage. The script below puts it on
          the html element, and every time text follows it (timestamp.js, timeOpts). -->
     <span id="sl-hourcycle">*SL{hourCycle}</span>
@@ -413,11 +390,8 @@
     <div id="chat-composer"></div>
   </div>
 
-<script>window.__cdParse&&window.__cdParse.push(['body',performance.now()]);</script>
 <script src="../components/icons.iife.js"></script>
-<script>window.__cdParse&&window.__cdParse.push(['icons',performance.now()]);</script>
 <script src="../demo/strings.iife.js"></script>
-<script>window.__cdParse&&window.__cdParse.push(['strings',performance.now()]);</script>
 <!-- C# replaces the marker with the language of the app at each load of the page. ?lang= wins, for previews and tests;
      a marker that was not replaced gives English. -->
 <script>window.SL = window.SpixiStrings.get(new URLSearchParams(location.search).get('lang') || '*SL{language-code}');</script>
@@ -425,7 +399,6 @@
 (function(){function r(){for(var e of document.querySelectorAll('[data-sl-aria]')){var v=window.SL&&window.SL[e.dataset.slAria];if(v)e.setAttribute('aria-label',v);}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r,{once:true});else r();})();</script>
 <script src="../demo/spixi.iife.js"></script>
 <script>/* Windows cannot paint a flag emoji: flags.js loads a font for the flags there. Not guarded on purpose: a missing export must fail at the start, not later and quietly. */window.Spixi.installFlagFontLater();</script>
-<script>window.__cdParse&&window.__cdParse.push(['bundle',performance.now()]);</script>
 <script>
   /* The chat page (SingleChatPage.xaml.cs). C# pushes with executeUiCommand(name, arguments…) to the functions
      registered below, the page answers with `ixian:` words. The arguments of addMe, addThem and updateMessage stand at
@@ -457,7 +430,6 @@
     isMediaUrl, setMediaKeep,       // the media-origin URL grammar · the keeper (media-bubble.js)
     formatFileSize,                 // the size in "Download all" (timestamp.js)
     timeOpts, docLocale,            // the time in the name of a row for a screen reader, as the bubble shows it (timestamp.js)
-    p1Log,                          // the [P1] log line; nothing without data-p1 on the html element (p1.js)
     createPaymentBubble, createCallBubble,
     createAppBubble, createSystemNotice, createUnreadDivider, createChatEvent,
     createLiveRegion, attachLazyHistory,   // loads older history when the user scrolls to the top
@@ -3127,7 +3099,7 @@
         input.dispatchEvent(new Event('input'));
       }
     }
-    focusStripInput('reply');
+    focusStripInput();
     return true;
   }
   /* The start of an edit: the strip shows the old text, the field holds it, and the button saves. ✕ and Escape give
@@ -3146,17 +3118,16 @@
       onCancel: endReplyHold,
       strings: s2,
     });
-    focusStripInput('edit');
+    focusStripInput();
     return true;
   }
   /* Reply and Edit put the focus into the field at once. On desktop again one frame later and after 100 ms, unless the
      user has gone somewhere else. */
-  function focusStripInput(kind) {
+  function focusStripInput() {
     const inp = composerEl && composerEl.querySelector('.c-composer__input');
     if (!inp) return;
     focusField(inp);
     const desk = document.documentElement.hasAttribute('data-desktop');
-    growProbe(kind, inp, desk);
     if (!desk) return;
     const ctx0 = getComposerContext(composerEl);
     const sig = (c) => (c ? c.kind + ':' + (c.replyId || c.editId || '') : '');
@@ -3178,36 +3149,6 @@
   function isEditableTarget(n) {
     return !!n && (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.isContentEditable === true);
   }
-  function growProbe(kind, inp, desk) {
-    if (!document.documentElement.hasAttribute('data-p1')) return;   // only in a developer build
-    try {
-      const slot = document.getElementById('chat-composer');
-      const c0 = slot ? Math.round(slot.getBoundingClientRect().height) : 0;
-      const h0 = window.innerHeight;
-      let hMin = h0, hMax = h0, n = 0, drop = 0, max = 0, foc100 = -1;
-      const foc0 = document.activeElement === inp ? 1 : 0;
-      const t0 = performance.now();
-      let last = t0;
-      setTimeout(() => { foc100 = document.activeElement === inp ? 1 : 0; }, 100);
-      const tick = () => {
-        const t = performance.now();
-        const g = t - last;
-        last = t;
-        n += 1;
-        if (g > 24) drop += 1;
-        if (g > max) max = g;
-        const h = window.innerHeight;
-        if (h < hMin) hMin = h;
-        if (h > hMax) hMax = h;
-        if (t - t0 < 450) { requestAnimationFrame(tick); return; }
-        const c1 = slot ? Math.round(slot.getBoundingClientRect().height) : 0;
-        p1Log('grow ' + (kind === 'edit' ? 'edit' : 'reply') + ' n=' + n + ' drop=' + drop + ' max=' + Math.round(max)
-          + ' dh=' + (hMin - h0) + ' dhup=' + (hMax - h0) + ' dc=' + (c1 - c0) + ' foc0=' + foc0 + ' foc100=' + foc100 + ' desk=' + (desk ? 1 : 0));
-      };
-      requestAnimationFrame(tick);
-    } catch (e) { /* a measurement never breaks the reply */ }
-  }
-
   /* After "Save" the text that was sent is kept for each message, until C# answers with updateMessage or addMe for it.
      The same text: the edit is done. Another text: C# refused and sent the row as it is. Nothing in PENDING_EDIT_MS:
      refused too. editRefused then says so and gives the text back. */
@@ -3826,7 +3767,6 @@
     cancelKbHandoff();                                   // one at a time
     const tray = composerEl.nextElementSibling;
     let done = false;
-    try { console.warn('[KBTRAY] hold ih=' + window.innerHeight + ' tray=' + tray.offsetHeight + ' t=' + Math.round(performance.now())); } catch (_) {}   // [KBTRAY] temporary measurement
     const baseH = kbViewportH();
     let backstop = 0;
     const disarm = () => {                              // stops the waiting, does nothing else
@@ -3840,7 +3780,6 @@
       if (done) return;
       if (e && !(kbViewportH() < baseH - 60)) return;   // another change of the size: wait on
       disarm();
-      try { console.warn('[KBTRAY] drop by=' + (e && e.type ? e.type : 'backstop') + ' ih=' + window.innerHeight + ' t=' + Math.round(performance.now())); } catch (_) {}   // [KBTRAY] temporary measurement
       closeAttachTray(tray, { instant: true });
       syncChatOverlay();
     };
@@ -3873,7 +3812,6 @@
       if (done) return;
       if (e && !(kbViewportH() > baseH + 60)) return;   // another change of the size: wait on
       disarm();
-      try { console.warn('[KBTRAY] reveal by=' + (e && e.type ? e.type : 'backstop') + ' ih=' + window.innerHeight + ' t=' + Math.round(performance.now())); } catch (_) {}   // [KBTRAY] temporary measurement
       revealAttachTray(tray);
     };
     window.addEventListener('resize', reveal);
@@ -3903,7 +3841,6 @@
     if (!document.documentElement.hasAttribute('data-desktop')) {
       if (closeAttachTrayIfOpen()) return;
       const input = composerEl && composerEl.querySelector('.c-composer__input');
-      try { console.warn('[KBTRAY] open ih=' + window.innerHeight + ' kbUp=' + kbUp + ' focused=' + (!!input && document.activeElement === input) + ' t=' + Math.round(performance.now())); } catch (_) {}   // [KBTRAY] temporary measurement
       const trayArgs = {
         composerEl,
         ...attachFlags(),
@@ -4406,8 +4343,6 @@
     const t = Math.cbrt(Math.max(0, e) / ENTER_FX_MS);
     return h * (1 - (3 * t * t - 2 * t * t * t));
   }
-  /* a developer build, read once: the measurements below cost nothing in any other */
-  const devP1 = document.documentElement.hasAttribute('data-p1');
   /* what the last render drew: an insert of older rows compares with it (renderOlderInsert); kept only with the cap
      `olderInsert` */
   let olderInsertArmed = false;   // set when a page of older messages comes to a log that is up to date; every render takes it away
@@ -4417,13 +4352,8 @@
   let renderCtxWas = '';
   let mentionKeyWas = '';
   let slWas = null;
-  let renderSplit = null;         // developer build: the times of the last render
-  let openSplit = null;           // developer build: the times of the first render
   function renderLogNow() {
-    const spT0 = devP1 ? performance.now() : 0;   // developer build: the times of this render
-    let spPhoto = 0, spVoice = 0;
     olderInsertArmed = false;   // a full render takes away the chance to insert only
-    if (olderPageBase >= 0) olderPageTimerRows = Math.max(0, order.length - olderPageBase);   // how many rows this page brought, for the line of a developer build
     olderPageBase = -1;   // the page is on the screen now: messagesDone need not look for its place again
     invalidateMentions();   // the names after @ come from the rows of now
     /* A running rise moves the rows down and makes the scroll area larger; nearBottom would read the wrong height. So
@@ -4463,7 +4393,6 @@
       if (id === unreadBoundaryId || (unreadBoundaryId && gplan.memberLead.get(unreadBoundaryId) === id)) frag.append(createUnreadDivider(window.SL || {}));
       const grp = gplan.groups.get(id);
       const row = grp ? buildGridRow(grp, pos[id]) : buildRow(rec, pos[id]);
-      if (devP1) { if (grp) spPhoto += Math.min(grp.members.length, MOSAIC_MAX); else if (isVoiceRec(rec)) spVoice += 1; else if (rec.kind === 'file' && isPhotoFileName(rec.name)) spPhoto += 1; }   // developer build
       row.dataset.msgid = id;
       labelRow(row, rec);                  // role and description for a screen reader
       rows.set(id, row);
@@ -4480,16 +4409,13 @@
     /* The newest message always keeps room for its reactions, so that a reaction does not make the log longer and does
        not end below the composer. */
     if (lastMsgRow) lastMsgRow.dataset.logEnd = '';
-    const spT1 = devP1 ? performance.now() : 0;
     box.replaceChildren(frag);             // in one step
     carryMoreHover(replyFocusId);         // the row under the mouse keeps its three dots
     logDirty = false;                      // it is on the screen
     keepTypingLast();
-    const spT2 = devP1 ? performance.now() : 0;
     if (prependAnchor && restorePrependAnchor()) olderAnchorId = null;   // older messages: the first visible row stays where it is; before the step to the end
     else if (scrollWasAtBottom) pinLogEnd();   // or a row that is held for a reply
     else applyOlderAnchor();               // the place of the reader stays after more messages were loaded
-    const spT3 = devP1 ? performance.now() : 0;
     /* My row is in: rise by the height that it added, only when the log is at its end. */
     if (riseFromH >= 0) {
       risePending = false;
@@ -4512,8 +4438,6 @@
     /* What this render drew, for the next insert of older rows. An error here must not stop the steps below: the next
        page is then drawn in full. */
     try { if (bridge.cap('olderInsert')) noteRendered(shownIds, pos, lastMsgRow); else shownWas = null; } catch (e) { shownWas = null; }
-    /* developer build: the times; `fade` is closed by the caller */
-    if (devP1) renderSplit = { build: spT1 - spT0, swap: spT2 - spT1, fix: spT3 - spT2, fade: -1, fadeAt: performance.now(), photo: spPhoto, voice: spVoice };
     composerFadeNow();                      // every row is new: the fade under the composer must be set now, a later pass would leave them without it for a frame
     if (streamComes && !bursting) { streamComes = false; delete box.dataset.comes; void box.offsetWidth; box.dataset.comes = ''; }   // after the step above, which measures the rows in their place
   }
@@ -4572,7 +4496,6 @@
     if (chatSelect || box.hasAttribute('data-selecting') || jumpPulse || riseAt || risePending || logSlide) return false;
     if (window.SL !== slWas) return false;
     if (box.querySelector('[data-acted], [data-menu-lift]')) return false;   // a button that was used, or a lifted row: the full render makes them new
-    const spT0 = devP1 ? performance.now() : 0;
     invalidateMentions();
     if (renderCtxKey() !== renderCtxWas || mentionKey() !== mentionKeyWas) return false;
     /* the plan of the full render over all rows, without touching the page */
@@ -4662,14 +4585,12 @@
     gridGroups = gplan.groups;
     let lastDay = null;
     let lastMsgRow = null;
-    let spPhoto = 0, spVoice = 0;
     for (const id of newShown) {
       const rec = model.get(id);
       const day = new Date(rec.ts).toDateString();
       if (day !== lastDay) { frag.append(createDateSeparator(rec.ts)); lastDay = day; }
       const grp = gplan.groups.get(id);
       const row = grp ? buildGridRow(grp, pos[id]) : buildRow(rec, pos[id]);
-      if (devP1) { if (grp) spPhoto += Math.min(grp.members.length, MOSAIC_MAX); else if (isVoiceRec(rec)) spVoice += 1; else if (rec.kind === 'file' && isPhotoFileName(rec.name)) spPhoto += 1; }
       row.dataset.msgid = id;
       labelRow(row, rec);
       rows.set(id, row);
@@ -4705,7 +4626,6 @@
     const swapEnd = (x) => { if (x.old === endRow) endRow = x.row; };
     if (seamRebuild) swapEnd(rebuild(firstOld));
     for (const q of requote) if (!(seamRebuild && q === firstOld)) swapEnd(rebuild(q));
-    const spT1 = devP1 ? performance.now() : 0;
     const sameDay = newShown.length > 0 && new Date(model.get(firstOld).ts).toDateString() === lastDay;
     const at = sameDay ? sep.nextElementSibling : sep;
     for (const n of tops) n.remove();
@@ -4714,24 +4634,16 @@
     carryMoreHover(null);                 // the mark of the mouse and the current row; nothing with the focus was replaced
     logDirty = false;
     keepTypingLast();
-    const spT2 = devP1 ? performance.now() : 0;
     /* the first visible row stays where it is: add the height that came in above it, in the same task */
     if (prependAnchor && restorePrependAnchor()) olderAnchorId = null;
     else if (scrollWasAtBottom) pinLogEnd();
     else applyOlderAnchor();
-    const spT3 = devP1 ? performance.now() : 0;
     firstRenderDone = true;
     if (typeof updateMentionFab === 'function') updateMentionFab();
     olderInsertArmed = false;
     noteRendered(shownIds, pos, endRow);
-    if (devP1) renderSplit = { build: spT1 - spT0, swap: spT2 - spT1, fix: spT3 - spT2, fade: -1, fadeAt: performance.now(), photo: spPhoto, voice: spVoice };
     composerFadeNow();                     // the last step of a full render too: the fade under the composer on the rows that are there now
     return true;
-  }
-  /* developer build: the time of the fade step */
-  function closeSplit() {
-    if (devP1 && renderSplit && renderSplit.fade < 0) renderSplit.fade = performance.now() - renderSplit.fadeAt;
-    return renderSplit;
   }
 
   /* When the log is drawn. Normally at most once in a frame, however many pushes came.
@@ -4755,8 +4667,6 @@
   /* messagesDone ends a load and paints. onChatScreenLoaded comes after it when a chat opens, finds logDirty false and
      does not paint again. An app that sends single rows and no messagesDone is ended by the timer. */
   let logDirty = false;          // the model changed and was not drawn yet
-  let batchSeen = false;         // this load came with addMessages: a word in the line of a developer build
-  let lastPaintMs = 0;           // how long the last paint at the end of a load took
   let prependBatch = false;      // the rows that come now are older messages (see addMessages)
   /* The line of the unread messages: the first received row that came with read="False" while the chat was loading.
      Rows that come while the chat is open have that too and must not get the line, so both must be true: loadPhase (a
@@ -4789,123 +4699,9 @@
     loadPhase = false;
     boundaryLatched = false;
   }
-  /* Developer mode: how long a load takes. The strip on the screen shows for each load how many rows came and in which
-     time; two loads with the same number are one too many. Nothing is stored or sent, and nothing shows outside
-     developer mode.
-     [CDPERF] the time of a word to C# and back: a temporary measurement. */
-  const cdRtt = { active: false, done: false, samples: [] };
-  function cdPing() { try { bridge.send('ixian:cdping:' + Math.round(performance.now() * 1000)); } catch (e) {} }
-  function cdRttProbe() {
-    if (cdRtt.done) return;
-    cdRtt.done = true;
-    setTimeout(() => { cdRtt.active = true; cdRtt.samples.length = 0; cdPing(); }, 1500);
-  }
-  /* Developer build: [CDPERF] counts the setFileThumb and voiceInfo pushes between the end of the first load and
-     ixian:painted, and the time they take. For that time the two page functions are wrapped, and then put back. */
-  const cdLate = { on: false, thumbs: 0, voice: 0, ms: 0, wraps: [], timer: 0 };
-  const CD_LATE_MAX_MS = 5000;   // the two functions are put back in any case after this time
-  function cdLateEnd() {
-    if (!cdLate.on) return null;
-    cdLate.on = false;
-    clearTimeout(cdLate.timer); cdLate.timer = 0;
-    for (const [name, orig, wrap] of cdLate.wraps) { try { if (window[name] === wrap) window[name] = orig; } catch (e) {} }
-    cdLate.wraps = [];
-    return { thumbs: cdLate.thumbs, voice: cdLate.voice, ms: Math.round(cdLate.ms) };
-  }
-  function cdLateStart() {
-    if (!devP1 || chatScreenLoadedOnce) return;   // only for the opening of the chat
-    cdLateEnd();
-    cdLate.on = true; cdLate.thumbs = 0; cdLate.voice = 0; cdLate.ms = 0;
-    cdLate.timer = setTimeout(cdLateEnd, CD_LATE_MAX_MS);
-    for (const [name, key] of [['setFileThumb', 'thumbs'], ['voiceInfo', 'voice']]) {
-      const orig = window[name];
-      if (typeof orig !== 'function') continue;
-      const wrap = function (...a) {
-        const t = performance.now();
-        try { return orig.apply(this, a); } finally { cdLate.ms += performance.now() - t; cdLate[key] += 1; }
-      };
-      try { window[name] = wrap; cdLate.wraps.push([name, orig, wrap]); } catch (e) {}
-    }
-  }
-  /* Developer build: two lines for each page of older messages, the times of its render, and the frames in the 600 ms
-     after it. */
-  const OLDER_FRAMES_MS = 600;
-  function olderLines(mode, n, sp, totalMs) {
-    if (!devP1) return;
-    const r = (v) => Math.max(0, Math.round(Number(v) || 0));
-    p1Log('shell older insert rows=' + r(n) + ' mode=' + (mode === 'insert' ? 'insert' : 'full')
-      + ' build=' + r(sp && sp.build) + ' swap=' + r(sp && sp.swap) + ' fix=' + r(sp && sp.fix) + ' fade=' + r(sp && sp.fade) + ' ms=' + r(totalMs));
-    const t0 = performance.now();
-    let last = t0, frames = 0, max = 0;
-    const tick = () => {
-      const t = performance.now();
-      if (t - last > max) max = t - last;
-      last = t;
-      frames += 1;
-      if (t - t0 >= OLDER_FRAMES_MS) p1Log('shell older frames n=' + frames + ' max=' + Math.round(max));
-      else requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }
-  const loadProbe = { bursts: [], cur: null, t0: 0 };
-  let loadProbeEl = null;
-  function loadProbeDev() {
-    try { return slCarrier('sl-devmode', 'false') === 'true'; } catch (e) { return false; }
-  }
-  function loadProbeRender() {
-    if (!loadProbeDev()) return;
-    try {
-      if (!loadProbeEl) {
-        loadProbeEl = document.createElement('div');
-        loadProbeEl.className = 'load-probe';
-        loadProbeEl.setAttribute('aria-hidden', 'true');
-        document.body.append(loadProbeEl);
-      }
-      const nowMs = performance.now();
-      const parts = loadProbe.bursts.map((b, i) =>
-        'b' + (i + 1) + ' n=' + b.n + ' in '
-        + (b.ms === null ? Math.round(nowMs - b.start) + 'ms…' : b.ms + 'ms'));
-      const total = loadProbe.t0 ? Math.round(performance.now() - loadProbe.t0) : 0;
-      loadProbeEl.textContent = 'LOAD ' + (parts.join(' | ') || '—')   // i18n-lint-ok:dev — engineering instrument, aria-hidden, dev-gated (#301)
-        + (total ? ' | total ' + (total / 1000).toFixed(1) + 's' : '');
-    } catch (e) { /* a probe must never break the chat */ }
-  }
-  function loadProbeBurstStart() {
-    try {
-      const now = performance.now();
-      // a load long after the last one is another opening
-      if (loadProbe.cur && now - loadProbe.cur.start > 30000) { loadProbe.bursts = []; loadProbe.t0 = 0; }
-      if (!loadProbe.t0) loadProbe.t0 = now;
-      loadProbe.cur = { n: 0, ms: null, start: now };
-      loadProbe.bursts.push(loadProbe.cur);
-      if (loadProbe.bursts.length > 6) loadProbe.bursts.shift();   // at most six
-      loadProbeRender();
-    } catch (e) {}
-  }
-  function loadProbeBurstEnd() {
-    try {
-      if (loadProbe.cur && loadProbe.cur.ms === null) {
-        loadProbe.cur.ms = Math.round(performance.now() - loadProbe.cur.start);
-      }
-      loadProbeRender();
-    } catch (e) {}
-  }
-  /* Written at most every 200 ms while rows come: a write for each message would change the time that is measured. */
-  let loadProbeLastPaint = 0;
-  function loadProbeRow() {
-    try {
-      if (!loadProbe.cur) return;
-      loadProbe.cur.n += 1;
-      const now = performance.now();
-      if (now - loadProbeLastPaint < 200) return;
-      loadProbeLastPaint = now;
-      loadProbeRender();
-    } catch (e) {}
-  }
 
   function beginBurst() {
     bursting = true;
-    loadProbeBurstStart();
     armBurstSafety();
   }
   function armBurstSafety() {
@@ -4916,15 +4712,12 @@
     clearTimeout(burstSafety);
     if (!bursting) return;
     bursting = false;
-    loadProbeBurstEnd();
-    const t0 = performance.now();
     renderLogNow();
-    lastPaintMs = Math.round(performance.now() - t0);   // a paint that the timer ended is measured too
   }
   function renderLog() {
     logDirty = true;
     if (!prependBatch) olderInsertArmed = false;                   // a change that is not from the older page: that page is drawn in full
-    if (bursting) { loadProbeRow(); armBurstSafety(); return; }   // nothing is drawn while a chat loads; each row sets the timer again
+    if (bursting) { armBurstSafety(); return; }   // nothing is drawn while a chat loads; each row sets the timer again
     if (renderQueued) return;
     renderQueued = true;
     requestAnimationFrame(() => { renderQueued = false; if (bursting) return; renderLogNow(); });   // a frame that was asked for before the load must not draw the empty model; the end of the load draws it
@@ -4949,7 +4742,6 @@
   let olderRowsAtRequest = 0;    // how many rows there were at the request
   let prependAnchor = null;      // { id, off }: the first visible row and its distance from the top, before older rows are drawn
   let olderPageBase = -1;        // how many rows there were when the first older rows of this page came; -1 = none on its way
-  let olderPageTimerRows = 0;    // the rows of a page that the timer drew before its messagesDone
   const LAZY_HISTORY_MIN_PX = 160;   // asks within one screen of the top, and never closer than this
   function olderPillMode() {
     return olderFailed || reducedMotion();
@@ -5494,7 +5286,6 @@
       stlFlushQuietUntil = Date.now() + 5000;   // the arrow does not count rows of a load (noteArrival)
       enterQuietUntil = performance.now() + 5000;   // and my own rows do not rise
       disarmSendEnter();                             // a load makes my rows anew, none of them is a new one
-      batchSeen = false;                        // not known yet how the rows come
       logDirty = true;                          // an empty log must be drawn too
 
       dbg('clearMessages', { showMore, showOlder });
@@ -5514,7 +5305,6 @@
       if (!payload || !Array.isArray(payload.items)) { console.warn('[chat-shell] addMessages dropped=all'); return; }
       const strs = Array.isArray(payload.strs) ? payload.strs : [];
       const pos = String(position) === 'prepend' ? 'prepend' : 'append';
-      batchSeen = true;
       /* The place of the reader is taken now, while the old log is on the screen: the timer can draw the rows before
          messagesDone. With the cap `olderAnchor1` messagesDone takes it again while the rows are not drawn yet. */
       if (pos === 'prepend' && !prependAnchor) prependAnchor = firstVisibleAnchor();
@@ -5551,10 +5341,8 @@
     messagesDone(showMore) {
       closeThumbHold();                     // the rows are in: a preview that nobody took goes
       clearTimeout(burstSafety);
-      batchSeen = true;                     // an empty history sends only this
       const wasBursting = bursting;
       bursting = false;
-      loadProbeBurstEnd();
       endLoadPhase();
       /* after older messages showMore says if there are more; a whole load sends no argument and keeps what
          clearMessages said */
@@ -5579,18 +5367,12 @@
          drawn: a scroll between the two pushes then counts. If the timer has drawn them, the place from addMessages has
          done its work. */
       if (prependAnswer && bridge.cap('olderAnchor1') && olderPageBase >= 0) prependAnchor = firstVisibleAnchor();
-      const pageRows = olderPageBase >= 0 ? Math.max(0, order.length - olderPageBase) : olderPageTimerRows;   // for the line of a developer build: also the rows that the timer drew
       olderPageBase = -1;
-      olderPageTimerRows = 0;
-      if (!prependAnswer) cdLateStart();   // developer build: count the late pushes of the first load
       if (wasBursting || logDirty) {
-        const t0 = performance.now();
         /* only the new rows with the cap `olderInsert`; if that is not sure, everything */
         let inserted = false;
         try { inserted = prependAnswer && bridge.cap('olderInsert') && renderOlderInsert(); } catch (e) { inserted = false; }   // after an error in between the full render makes the whole log anew
         if (!inserted) renderLogNow();
-        lastPaintMs = Math.round(performance.now() - t0);
-        if (devP1) { const sp = closeSplit(); if (prependAnswer) olderLines(inserted ? 'insert' : 'full', pageRows, sp, performance.now() - t0); else openSplit = sp; }
       }
       olderInsertArmed = false;
       settleOlder(landed);   // after the paint: the next scroll is measured in the new log
@@ -5907,17 +5689,8 @@
       bursting = false;
       clearTimeout(burstSafety);
       endLoadPhase();                      // the load is over
-      /* [CDPERF] temporary measurement of the opening of a chat, one line in the log of the device: n = rows, burst =
-         from clearMessages to here, paint = the render, glass = until two frames later. Fixed words and numbers only. */
-      const cdBurst = loadProbe.cur;
-      const cdT0 = performance.now();
       /* messagesDone has drawn it already */
-      if (logDirty) {
-        renderLogNow();
-        lastPaintMs = Math.round(performance.now() - cdT0);
-        if (devP1) openSplit = closeSplit();   // developer build
-      }
-      const cdPaint = lastPaintMs;
+      if (logDirty) renderLogNow();
       box.scrollTop = box.scrollHeight;
       bootRepin(2000);                     // stay at the end while late pictures make the log longer
       chatScreenLoadedOnce = true;
@@ -5933,50 +5706,16 @@
       maybeRestoreDraft();                 // if onChatScreenReady had no address
       if (!titlePanel.keysOnTitle) focusComposer();   // a thread or a channel that was picked with the keyboard: the focus stays on the title
       requestAnimationFrame(() => requestAnimationFrame(() => {
-        try {
-          /* a warning and not an info line: the WebView of a release build does not put info lines into the log of the
-             device */
-          console.warn('[CDPERF] chat-shell n=' + (cdBurst ? cdBurst.n : 0)
-            + ' batch=' + (batchSeen ? 1 : 0)   // how the rows came
-            + ' burst=' + (cdBurst ? Math.round(cdT0 - cdBurst.start) : 0)
-            + 'ms paint=' + cdPaint + 'ms glass=' + Math.round(performance.now() - cdT0) + 'ms');
-          cdRttProbe();   // [CDPERF] temporary measurement, once, 1.5 s after this frame; inside the try, so that it never stops the signal below
-        } catch (e) {}
-        /* Developer build: two more [CDPERF] lines, the times of the first render and the pushes of pictures and sound
-           until the signal below. Fixed words and numbers; their own try. */
-        if (devP1) {
-          try {
-            const sp = openSplit;
-            openSplit = null;   // one line for each opening
-            const r = (v) => Math.max(0, Math.round(Number(v) || 0));
-            if (sp) console.warn('[CDPERF] chat-shell build=' + r(sp.build) + ' layout=' + r((sp.swap || 0) + (sp.fix || 0)) + ' fade=' + r(sp.fade)
-              + ' nodes=' + box.getElementsByTagName('*').length + ' photo=' + r(sp.photo) + ' voice=' + r(sp.voice));
-            const late = cdLateEnd();   // nothing was counted: no line, and never zeros
-            if (late) console.warn('[CDPERF] chat-shell late thumbs=' + r(late.thumbs) + ' voice=' + r(late.voice) + ' js=' + r(late.ms));
-          } catch (e) {}
-        }
         /* The signal for C# to show the page: the log is on the screen in this frame
            (SingleChatPage.armPresentOnPainted). It carries no data. Sent after every load; C# ignores it once the page
-           shows. Outside the try above: an error there must not stop it. */
+           shows. */
         bridge.send('ixian:painted');
       }));
       dbg('onChatScreenLoaded');
     },
 
-    /* cdpong(token): C# sends back what ixian:cdping sent, which is the time of the send. Five in a row, then one
-       [CDPERF] line: a temporary measurement. A question of the send path (sendAskAnswered) comes back here too. */
-    cdpong(token) {
-      if (sendAskAnswered(String(token))) return;
-      const sent = Number(token) / 1000;
-      if (!cdRtt.active || !isFinite(sent)) return;
-      cdRtt.samples.push(performance.now() - sent);
-      if (cdRtt.samples.length < 5) { cdPing(); return; }
-      cdRtt.active = false;
-      const r = cdRtt.samples.slice().sort((a, b) => a - b);
-      try {
-        console.warn('[CDPERF] chat-shell rtt n=' + r.length + ' med=' + Math.round(r[2]) + 'ms min=' + Math.round(r[0]) + 'ms max=' + Math.round(r[r.length - 1]) + 'ms');
-      } catch (e) {}
-    },
+    /* cdpong(token): C# sends back the number of ixian:cdping, the question of the send path (sendAskAnswered). */
+    cdpong(token) { sendAskAnswered(String(token)); },
 
     /* paintAck(): C# on Android asks for a fresh paint of a chat that it has kept: two frames later the answer is
        `ixian:painted`. */
@@ -6700,32 +6439,6 @@
   box.addEventListener('scroll', stlRecheck, { passive: true });
   onHoldOver = stlRecheck;   // a direct call: a made scroll event would reach every other listener too
 
-  /* [SCROLL] temporary measurement of the scrolling, one line for each movement in the log of the device: frames, drop
-     = frames longer than 32 ms, max = the longest one, dur, rows, h = the height of the log. */
-  (function scrollJankProbe() {
-    let raf = 0, last = 0, frames = 0, drop = 0, max = 0, t0 = 0, quiet = 0;
-    const tick = (now) => {
-      if (last) { const d = now - last; frames++; if (d > 32) drop++; if (d > max) max = d; }
-      last = now;
-      if (now - quiet > 250) {
-        raf = 0; last = 0;
-        if (frames >= 6) {
-          try {
-            console.warn('[SCROLL] frames=' + frames + ' drop=' + drop + ' max=' + Math.round(max) + 'ms dur=' + Math.round(now - t0)
-              + 'ms rows=' + box.querySelectorAll('.c-bubble-row').length + ' h=' + box.scrollHeight);
-          } catch (e) {}
-        }
-        frames = 0; drop = 0; max = 0;
-        return;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    box.addEventListener('scroll', () => {
-      quiet = performance.now();
-      if (!raf) { t0 = quiet; raf = requestAnimationFrame(tick); }
-    }, { passive: true });
-  })();
-
   /* The button with the @: it stands above the arrow and shows while a message that names me has not been seen. Who I
      am comes with setSelfNick; without it the button stays away. */
   const mentionFab = document.createElement('button');
@@ -6920,7 +6633,7 @@
     if (!sends.length) return;
     saveDraft(fieldDraft());
     for (const s of sends) s.asked = true;
-    sendAskToken = '9' + String(++sendAskN).padStart(15, '0');   // 16 digits, the most that C# takes; the numbers of the [CDPERF] measurement are shorter
+    sendAskToken = '9' + String(++sendAskN).padStart(15, '0');   // 16 digits, the most that C# takes
     bridge.send('ixian:cdping:' + sendAskToken);
     armSendAsk(SEND_ASK_AGAIN_MS);
   }
@@ -6939,7 +6652,7 @@
     if (heldSaved) saveDraft(fieldDraft());
   }
   function sendAskAnswered(token) {
-    if (!sendAskToken || token !== sendAskToken) return false;
+    if (!sendAskToken || token !== sendAskToken) return;
     sendAskToken = '';
     const here = (s) => s.ch == null || s.ch === pageChannel();
     const refused = sends.filter((s) => s.asked && !s.row && here(s));
@@ -6949,7 +6662,6 @@
     if (sends.length) armSendAsk(SEND_ASK_MS);
     if (refused.length) giveBack(refused.map((s) => s.text), refused.length === 1 ? refused[0].ctx : null);
     else saveDraft(fieldDraft());
-    return true;
   }
   /* Back into the field, above what was typed since. A single text brings the message that it replies to with it, when
      nothing else is open there and that message is still in the log. */
@@ -7481,10 +7193,9 @@
         const shrank = editable && !shapeChanged && ih < lastIH - 60;     // the keyboard opens
         /* The window gets smaller by the height of the keyboard above the navigation bar, so the bar is added: the tray
            must be as high as the whole keyboard, and the composer then stays where it is when they change places.
-           Stored, so that the next tray is right from the start. [KBTRAY] temporary measurement. */
+           Stored, so that the next tray is right from the start. */
         if (shrank) rememberKbSlot(lastIH - ih + androidInsetBottomPx());
         if (shrank) kbUp = true; else if (!editable || ih > lastIH + 60) kbUp = false;   // the state of the keyboard itself; clearing has more reasons than setting, see above
-        try { console.warn('[KBTRAY] resize ih=' + ih + ' d=' + (lastIH - ih) + ' t=' + Math.round(performance.now())); } catch (_) {}
         lastIH = ih;
         // only when the keyboard opened and the user was at the end: someone who reads older messages stays there
         if (shrank && wasAtBottom) stickDuring(500);   // longer than the keyboard takes
@@ -7549,21 +7260,6 @@
   /* The page is ready: ixian:onload goes out after the `load` event of the window and not while the page is still read:
      C# pushes the chat as its answer, and a push that comes too early would be lost. */
   function signalReady() {
-    /* [CDPERF] temporary measurement of the start: nav = until this function, dcl = until the page was read. What C#
-       measures less `nav` is the time for the WebView itself. */
-    try {
-      const e = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-      const t = performance.timing;
-      const dcl = e ? Math.round(e.domContentLoadedEventEnd) : (t ? t.domContentLoadedEventEnd - t.navigationStart : -1);
-      console.warn('[CDPERF] chat-shell boot nav=' + Math.round(performance.now()) + 'ms dcl=' + dcl + 'ms');
-      /* [CDPERF] temporary: the time of each file (the stamps in the head). pre = until the first stamp; inline = this
-         script, until the `load` event. */
-      const st = window.__cdParse || [];
-      st.push(['inline', performance.now()]);
-      let line = '[CDPERF] chat-shell parse pre=' + Math.round(st.length ? st[0][1] : 0) + 'ms';
-      for (let i = 1; i < st.length; i++) line += ' ' + st[i][0] + '=' + Math.round(st[i][1] - st[i - 1][1]) + 'ms';
-      console.warn(line);
-    } catch (e) {}
     bridge.ready();
     // for an empty chat, or a signal that never comes
     armFirstPaintFallback();

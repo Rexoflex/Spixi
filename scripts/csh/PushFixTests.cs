@@ -78,4 +78,12 @@ public class PushFixTests
         foreach (var odd in new[] { new NSDictionary(), NSDictionary.FromObjectAndKey(new NSString("link"), new NSString("custom")) }) { c.UserInfo = odd; SpixiPushGate.neutral(c); Assert.AreEqual(0, c.UserInfo.Count); }
         Assert.IsTrue(ReferenceEquals(sound, c.Sound));
     }
+    [TestMethod]
+    public void the_group_is_the_one_of_the_info_plist()
+    {
+        NSBundle.MainBundle.info["OneSignal_app_groups_key"] = new NSString("group.a.b");
+        Assert.IsTrue(SpixiPushGate.storePath() == null); Assert.AreEqual("group.a.b", NSFileManager.asked);
+        NSBundle.MainBundle.info.Clear();
+        Assert.IsTrue(SpixiPushGate.load() == null); Assert.AreEqual("", NSFileManager.asked);   // no key: no store, and the push is shown
+    }
 }

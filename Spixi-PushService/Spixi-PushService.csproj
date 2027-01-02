@@ -55,4 +55,6 @@
 		     bundle is a build conflict; the pin holds them equal. -->
 		<PackageReference Include="OneSignalSDK.DotNet" Version="6.2.3" />
 	</ItemGroup>
+	<!-- The push extension of Spixi Next: the ids, the group and the signing stand in that file, with the ones of the app. A build of Spixi does not read it. -->
+	<Import Project="../Spixi/SpixiNext.targets" Condition="'$(SpixiNext)' != ''" />
 </Project>

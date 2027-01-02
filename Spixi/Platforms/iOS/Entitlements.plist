@@ -3,22 +3,11 @@
 <plist version="1.0">
 <dict>
 	<!--
-	  APNS-1 (2026-08-21). The app had NO entitlements file at all, so it never asked iOS
-	  for an APNs device token and OneSignal had no subscription to address. Push has
-	  therefore never worked on any iOS device build of the redesign.
-
-	  `development` pairs with an iOS App Development profile. ★ S15 (O-31, #1293): this
-	  file is the DEBUG one; a Release build signs with Entitlements.Release.plist
-	  (`production`, for TestFlight / the App Store) — Spixi.csproj picks by Configuration.
-	  Keep the two files identical except for aps-environment (pinned).
-
-	  #919/#915 (Session AC): com.apple.security.application-groups IS ADDED NOW — the
-	  Notification Service Extension (Spixi-PushService, referenced from Spixi.csproj since
-	  this batch) reads the mute set and the display names from the App Group container
-	  (SPushPrefsShare.cs writes it). ⚠ codesign FAILS until the development profile for
-	  com.ixilabs.spixi carries the group: create `group.com.ixilabs.spixi` in the portal,
-	  enable App Groups on BOTH App IDs, regenerate BOTH profiles (DECISIONS #915). The
-	  string is pinned equal to the extension's Entitlements.plist and both C# constants.
+	  The entitlements of a build for development. A store build has Entitlements.Release.plist; keep the two equal but for aps-environment.
+	  aps-environment: without it iOS gives the app no push token. It goes with an App Development profile that has Push Notifications.
+	  The App Group is the folder that the app shares with its push extension (SPushPrefsShare writes it, SpixiPushGate reads it). Both
+	  profiles must have it, else codesign fails. The same text stands in the entitlements of the extension and, as
+	  OneSignal_app_groups_key, in both Info.plist files, where the code reads it.
 	-->
 	<key>aps-environment</key>
 	<string>development</string>

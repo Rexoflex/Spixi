@@ -1,16 +1,21 @@
 <Project>
-	<!-- Spixi Next: a second app beside Spixi on the same phone or PC, for Android and Windows, made with
+	<!-- Spixi Next: a second app beside Spixi on the same phone or PC, for Android, Windows and the iPhone, made with
 	         -c Release -p:SpixiStoreRelease=true -p:SpixiNext=true
-	     (scripts/device/spixi-next.ps1 does it). Spixi.csproj imports this file at its end, and only when SpixiNext has a value or the word
-	     SPIXI_NEXT came in by hand: a build of Spixi reads nothing of it. The differences in C# stand in Meta/AppEdition.cs.
-	     Packet: docs/be-review-pack/P188-spixi-next.md. Checks: scripts/pins-next1. -->
+	     (scripts/device/spixi-next.ps1, on a Mac spixi-next-ios.zsh). Spixi.csproj imports this file at its end, and only when SpixiNext has a value or the
+	     word SPIXI_NEXT came in by hand; the push extension of the iPhone (Spixi-PushService.csproj) imports it too. A build of Spixi reads nothing of it.
+	     The differences in C# stand in Meta/AppEdition.cs.
+	     Packets: docs/be-review-pack/P188-spixi-next.md, P189-spixi-next-iphone.md. Checks: scripts/pins-next1, scripts/pins-next2. -->
 	<PropertyGroup Condition="'$(SpixiNext)' == 'true'">
-		<ApplicationId>com.ixilabs.spixi.next</ApplicationId>
+		<!-- The id of the app. The id of the extension and the app group of the iPhone are made from it, and every file of a build gets them from here. -->
+		<SpixiNextId>com.ixilabs.spixi.next</SpixiNextId>
+		<SpixiNextGroup>group.$(SpixiNextId)</SpixiNextGroup>
+		<ApplicationId>$(SpixiNextId)</ApplicationId>
+		<ApplicationId Condition="'$(IsAppExtension)' == 'true'">$(SpixiNextId).Spixi-PushService</ApplicationId>
 		<ApplicationTitle>Spixi Next</ApplicationTitle>
 		<!-- The name that Windows shows for Spixi.exe (Task Manager, the firewall, a pinned icon). The file keeps its name. -->
 		<AssemblyTitle>Spixi Next</AssemblyTitle>
 		<DefineConstants>$(DefineConstants);SPIXI_NEXT</DefineConstants>
-		<!-- The version code on Android, a count of its own: each build that goes out needs a higher one (-p:SpixiNextBuild=N). -->
+		<!-- The version code on Android and the build number on the iPhone, a count of its own: each build that goes out needs a higher one (-p:SpixiNextBuild=N). -->
 		<SpixiNextBuild Condition="'$(SpixiNextBuild)' == ''">1</SpixiNextBuild>
 		<ApplicationVersion>$(SpixiNextBuild)</ApplicationVersion>
 		<!-- Output folders of its own. The MAUI build makes the Windows manifest again only when a source file is newer, so in a shared obj folder a build
@@ -26,23 +31,74 @@
 		<MauiIcon Remove="@(MauiIcon)" />
 		<MauiIcon Condition="$(TargetFramework.Contains('-android'))" Include="$(SpixiNextIconDir)appicon.svg" ForegroundFile="$(SpixiNextIconDir)appiconfg.svg" />
 		<MauiIcon Condition="$(TargetFramework.Contains('-windows'))" Include="$(SpixiNextIconDir)appicon_windows.svg" />
+		<MauiIcon Condition="$(TargetFramework.Contains('-ios'))" Include="$(SpixiNextIconDir)appicon_ios.svg" />
 	</ItemGroup>
 
-	<!-- The gate. It runs before the strip and refuses each build that is not exactly Spixi Next for a store. The last three tests read the result: a value
-	     that wins over the lines above (-p:ApplicationId=, a .user file) would give a package with the id or the code of Spixi. SpixiNext itself in a
+	<!-- The iPhone: the app and its push extension read these lines, each for itself. Both are signed for App Store Connect: the certificate by its kind, the two
+	     profiles by the names that they have in the Apple developer account. -->
+	<PropertyGroup Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-ios'))">
+		<SpixiNextCertificate>Apple Distribution</SpixiNextCertificate>
+		<SpixiNextProfile Condition="'$(IsAppExtension)' != 'true'">Spixi Next App Store</SpixiNextProfile>
+		<SpixiNextProfile Condition="'$(IsAppExtension)' == 'true'">Spixi Next Push App Store</SpixiNextProfile>
+		<ProvisioningType>manual</ProvisioningType>
+		<CodesignKey>$(SpixiNextCertificate)</CodesignKey>
+		<CodesignProvision>$(SpixiNextProfile)</CodesignProvision>
+		<CollectAppManifestsDependsOn>$(CollectAppManifestsDependsOn);SpixiNextInfoPlist</CollectAppManifestsDependsOn>
+		<!-- These win over the same keys of the Info.plist of the project. OneSignal_app_groups_key is the app group for the push SDK and for our own two classes
+		     (SPushPrefsShare, SpixiPushGate). -->
+		<SpixiNextInfoPlistText>
+			<plist version="1.0">
+				<dict>
+					<key>CFBundleIdentifier</key>
+					<string>$(ApplicationId)</string>
+					<key>CFBundleVersion</key>
+					<string>$(SpixiNextBuild)</string>
+					<key>OneSignal_app_groups_key</key>
+					<string>$(SpixiNextGroup)</string>
+				</dict>
+			</plist>
+		</SpixiNextInfoPlistText>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-ios'))">
+		<!-- It takes the place of the group in Entitlements.Release.plist of the app and in Entitlements.plist of the extension. -->
+		<CustomEntitlements Include="com.apple.security.application-groups" Type="StringArray" Value="$(SpixiNextGroup)" />
+		<!-- App Store Connect asks for a privacy manifest in each bundle with a program in it. -->
+		<BundleResource Include="$(MSBuildThisFileDirectory)Platforms\iOS\SpixiNext.PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
+	</ItemGroup>
+	<Target Name="SpixiNextInfoPlist" Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-ios'))">
+		<WriteLinesToFile File="$(IntermediateOutputPath)SpixiNext.Info.plist" Lines="$(SpixiNextInfoPlistText.Trim())" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<PartialAppManifest Include="$(IntermediateOutputPath)SpixiNext.Info.plist" />
+		</ItemGroup>
+	</Target>
+	<!-- What the build made of them: the ids as the SDK read them back from the finished Info.plist, and the group in the finished entitlements. -->
+	<Target Name="SpixiNextInfoPlistCheck" AfterTargets="_ReadAppManifest" Condition="'$(SpixiNext)' == 'true' and '$(_BundleIdentifier)' != ''">
+		<Error Condition="'$(_BundleIdentifier)' != '$(ApplicationId)' or '$(_CFBundleVersion)' != '$(SpixiNextBuild)'" Text="Spixi Next: the finished Info.plist says '$(_BundleIdentifier)', build '$(_CFBundleVersion)', not $(ApplicationId), build $(SpixiNextBuild). Another file of this build changed it." />
+	</Target>
+	<Target Name="SpixiNextEntitlementsCheck" AfterTargets="_CompileEntitlements" Condition="'$(SpixiNext)' == 'true' and Exists('$(_CompiledEntitlementsPath)')">
+		<Error Condition="!$([System.IO.File]::ReadAllText('$(_CompiledEntitlementsPath)').Contains('&lt;string&gt;$(SpixiNextGroup)&lt;/string&gt;'))" Text="Spixi Next: the finished entitlements of $(ApplicationId) do not have the app group $(SpixiNextGroup). Another file of this build changed them." />
+	</Target>
+
+	<!-- The gate. It runs before the strip and refuses each build that is not exactly Spixi Next for a store. The tests from the app id on read the result: a value
+	     that wins over the lines above (-p:ApplicationId=, a .user file) would give a package with the id, the code or the signing of Spixi. SpixiNext itself in a
 	     .user file comes after the Import and does nothing: that build is a build of Spixi. -->
 	<Target Name="SpixiNextGate" BeforeTargets="SpixiStoreReleaseGate;SpixiStripReleaseHtml;PrepareForBuild">
 		<Error Condition="'$(SpixiNext)' != '' and '$(SpixiNext)' != 'true' and '$(SpixiNext)' != 'false'" Text="Spixi Next gate: SpixiNext='$(SpixiNext)' is not true or false. Set it to true, or remove the property for a build of Spixi." />
 		<Error Condition="'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))' != ''" Text="Spixi Next gate: SpixiNext stands in the environment, where each build of Spixi would take it. Remove the variable and give -p:SpixiNext=true on the build line." />
 		<Error Condition="'$(SpixiNext)' != 'true' and $(DefineConstants.Contains('SPIXI_NEXT'))" Text="Spixi Next gate: SPIXI_NEXT is in DefineConstants without SpixiNext=true. Remove the word; only -p:SpixiNext=true sets it." />
-		<Error Condition="'$(SpixiNext)' == 'true' and !$(TargetFramework.Contains('-android')) and !$(TargetFramework.Contains('-windows'))" Text="Spixi Next gate: there is no Spixi Next for '$(TargetFramework)', only for Android and Windows. Give -f net10.0-android or -f net10.0-windows10.0.19041.0." />
+		<Error Condition="'$(SpixiNext)' == 'true' and !$(TargetFramework.Contains('-android')) and !$(TargetFramework.Contains('-windows')) and !$(TargetFramework.Contains('-ios'))" Text="Spixi Next gate: there is no Spixi Next for '$(TargetFramework)', only for Android, Windows and the iPhone. Give -f net10.0-android, -f net10.0-windows10.0.19041.0 or -f net10.0-ios." />
 		<Error Condition="'$(SpixiNext)' == 'true' and '$(Configuration)' != 'Release'" Text="Spixi Next gate: Spixi Next needs Configuration=Release, this build is $(Configuration). Build it with -c Release." />
 		<Error Condition="'$(SpixiNext)' == 'true' and '$(SpixiStoreRelease)' != 'true'" Text="Spixi Next gate: Spixi Next needs SpixiStoreRelease=true (it is '$(SpixiStoreRelease)'). Give -p:SpixiStoreRelease=true." />
 		<Error Condition="'$(SpixiNext)' == 'true' and ('$(SpixiDevCoexist)' == 'true' or $(DefineConstants.Contains('SPIXI_DEV_COEXIST')))" Text="Spixi Next gate: a developer addition is in the build (SpixiDevCoexist='$(SpixiDevCoexist)', or the word SPIXI_DEV_COEXIST). Remove it." />
 		<Error Condition="'$(SpixiNext)' == 'true' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(SpixiNextBuild)', '^[1-9][0-9]{0,8}$'))" Text="Spixi Next gate: SpixiNextBuild='$(SpixiNextBuild)' is not a whole number from 1 to 999999999." />
-		<Error Condition="'$(SpixiNext)' == 'true' and '$(ApplicationId)' != 'com.ixilabs.spixi.next'" Text="Spixi Next gate: the app id is '$(ApplicationId)', not com.ixilabs.spixi.next. Another property of this build changed it: remove it." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(IsAppExtension)' != 'true' and '$(ApplicationId)' != 'com.ixilabs.spixi.next'" Text="Spixi Next gate: the app id is '$(ApplicationId)', not com.ixilabs.spixi.next. Another property of this build changed it: remove it." />
 		<Error Condition="'$(SpixiNext)' == 'true' and !$(DefineConstants.Contains('SPIXI_NEXT'))" Text="Spixi Next gate: the word SPIXI_NEXT is not in DefineConstants. Another property of this build changed it: remove -p:DefineConstants." />
 		<Error Condition="'$(SpixiNext)' == 'true' and '$(ApplicationVersion)' != '$(SpixiNextBuild)'" Text="Spixi Next gate: the version code is '$(ApplicationVersion)', not SpixiNextBuild ($(SpixiNextBuild)). Remove -p:ApplicationVersion." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(IsAppExtension)' == 'true' and '$(ApplicationId)' != '$(SpixiNextId).Spixi-PushService'" Text="Spixi Next gate: the id of the push extension is '$(ApplicationId)', not $(SpixiNextId).Spixi-PushService. Another property of this build changed it: remove it." />
+		<Error Condition="'$(SpixiNext)' == 'true' and '$(SpixiNextGroup)' != 'group.$(SpixiNextId)'" Text="Spixi Next gate: the app group is '$(SpixiNextGroup)', not group.$(SpixiNextId). Remove -p:SpixiNextGroup." />
+		<Error Condition="'$(SpixiNext)' == 'true' and $(RuntimeIdentifier.Contains('simulator'))" Text="Spixi Next gate: '$(RuntimeIdentifier)' is the simulator, and Spixi Next is signed for App Store Connect. Give -p:RuntimeIdentifier=ios-arm64." />
+		<Error Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-ios')) and ('$(CodesignKey)' != '$(SpixiNextCertificate)' or '$(CodesignProvision)' != '$(SpixiNextProfile)')" Text="Spixi Next gate: the build signs with '$(CodesignKey)' and the profile '$(CodesignProvision)', not with $(SpixiNextCertificate) and $(SpixiNextProfile). Remove -p:CodesignKey and -p:CodesignProvision: the names stand in SpixiNext.targets." />
+		<Error Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-ios')) and '$(IsAppExtension)' != 'true' and '$(CodesignEntitlements)' != 'Platforms/iOS/Entitlements.Release.plist'" Text="Spixi Next gate: the entitlements are '$(CodesignEntitlements)', not Platforms/iOS/Entitlements.Release.plist, the file with the production push. Remove -p:CodesignEntitlements." />
 		<Message Condition="'$(SpixiNext)' == 'true'" Importance="high" Text="Spixi Next gate: passed - $(ApplicationId), build $(SpixiNextBuild), $(TargetFramework)." />
 	</Target>
 

@@ -2,9 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
-		<!-- #919/#915 (Session AC): the App Group shared with the app, so SpixiPushGate can read
-		     the store SPushPrefsShare writes. Pinned equal to the app's Entitlements.plist and
-		     both C# constants. The extension's development profile must carry it (regenerate). -->
+		<!-- The App Group shared with the app: SpixiPushGate reads there what SPushPrefsShare writes. Keep it equal to the group in the
+		     entitlements of the app and to OneSignal_app_groups_key in both Info.plist files. The profile of the extension must have it. -->
 		<key>com.apple.security.application-groups</key>
 		<array>
 			<string>group.com.ixilabs.spixi</string>

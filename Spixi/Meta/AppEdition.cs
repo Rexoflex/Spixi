@@ -27,8 +27,8 @@ namespace SPIXI.Meta
 #endif
 
         /** The folder of the account under the personal folder, and on Windows the folder of the page store under the local app data. Only Windows needs a
-         *  second name. On Android the folder is private to each app, and the backup rules and the shared paths (Resources/xml) name "Spixi": with
-         *  another name there the chats would go into the backup of the phone. */
+         *  second name. On Android and the iPhone the folder is private to each app, and on Android the backup rules and the shared paths
+         *  (Resources/xml) name "Spixi": with another name there the chats would go into the backup of the phone. */
 #if SPIXI_NEXT && WINDOWS
         public const string DataFolder = "Spixi Next";
 #else

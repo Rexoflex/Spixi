@@ -37,8 +37,9 @@ namespace Spixi
 
     public static class SPushPrefsShare
     {
-        /// ⚠ Pinned equal to SpixiPushGate.APP_GROUP and both Entitlements.plist entries.
-        public const string APP_GROUP = "group.com.ixilabs.spixi";
+        /// The App Group, from the Info.plist of the app (the push SDK reads the same key). ⚠ Keep it equal to the group in the entitlements and in the
+        /// Info.plist of the extension.
+        public static string APP_GROUP => NSBundle.MainBundle.ObjectForInfoDictionary("OneSignal_app_groups_key")?.ToString() ?? string.Empty;
         /// ⚠ Pinned equal to SpixiPushGate.FILE_NAME.
         public const string FILE_NAME = "spixi-push.json";
         /// ⚠ Pinned equal to SpixiPushGate.SCHEMA.

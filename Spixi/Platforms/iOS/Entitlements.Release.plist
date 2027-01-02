@@ -3,13 +3,9 @@
 <plist version="1.0">
 <dict>
 	<!--
-	  ★ S15 (O-31, #1293): the RELEASE entitlements. Spixi.csproj signs a Release build with
-	  this file and a Debug build with Entitlements.plist. The ONLY difference is
-	  aps-environment: `production` here pairs with a distribution profile (TestFlight /
-	  App Store, release-readiness G-9a); `development` there pairs with the App Development
-	  profile. Every other key must stay equal to Entitlements.plist (pinned in
-	  scripts/pins-s15/d-build.mjs), including the App Group the Notification Service
-	  Extension shares (#919/#915).
+	  The entitlements of a store build (Release with SpixiStoreRelease=true: TestFlight and the App Store). Spixi.csproj signs every other
+	  build with Entitlements.plist. Only aps-environment differs: production goes with a distribution profile, development with an App
+	  Development profile. Keep each other key equal in the two files.
 	-->
 	<key>aps-environment</key>
 	<string>production</string>

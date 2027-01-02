@@ -31,9 +31,9 @@ namespace OneSignalNotificationServiceExtension
 
     public static class SpixiPushGate
     {
-        /// The App Group both bundles are entitled to. ⚠ Pinned equal to the app's
-        /// Entitlements.plist, the extension's Entitlements.plist and SPushPrefsShare.APP_GROUP.
-        public const string APP_GROUP = "group.com.ixilabs.spixi";
+        /// The App Group both bundles are entitled to, from the Info.plist of this extension (the push SDK reads the same key). ⚠ Keep it equal to the group in the
+        /// entitlements and in the Info.plist of the app. No key = no store, and the push is shown.
+        public static string APP_GROUP => NSBundle.MainBundle.ObjectForInfoDictionary("OneSignal_app_groups_key")?.ToString() ?? string.Empty;
         /// The file name inside the group container. ⚠ Pinned equal to SPushPrefsShare.FILE_NAME.
         public const string FILE_NAME = "spixi-push.json";
         /// The store's schema version. A store with a HIGHER version is treated as absent.

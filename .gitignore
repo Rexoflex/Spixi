@@ -223,7 +223,7 @@ PublishScripts/
 
 # NuGet Packages
 *.nupkg
-# except the repo-local NuGet feed (dev custom RocksDB-Sharp — every clone needs it)
+# except the packages of the folder local-nuget, which nuget.org does not have
 !local-nuget/*.nupkg
 # NuGet Symbol Packages
 *.snupkg
@@ -441,46 +441,28 @@ Thumbs.db
 ._.DS_Store
 
 **/Properties/launchSettings.json
-# #920: the machine-local dylib shim is ignored, but the README beside it IS committed (it says how
-# to make the dylib). ⚠ The pattern must be `/*`, not `/`: git cannot re-include a file whose parent
-# DIRECTORY is excluded, so the first landing's `NativeLibraries/` silently ignored the README too.
+
+# The library that each Mac makes for itself. The pattern ends in /*, because git reads no exception below an ignored folder.
 Spixi/Platforms/MacCatalyst/NativeLibraries/*
 !Spixi/Platforms/MacCatalyst/NativeLibraries/README.md
 
-# session-sandbox delete-quarantine (Cowork VM cannot delete files; trash this folder manually)
-_to_delete/
-_to_delete_index.lock*
-
-# session-local diagnostics (Mac)
-_crash/
-ios-build.log
-
-# throwaway Xcode signing project (2026-07-27 device bring-up)
-spixi-test/
-
-# transfer scratch and git-lock debris (see DECISIONS #346)
-_*.tgz
-_*.patch
-_gitlock_trash/
+# Local work folders and archives
 _to_delete/
 _to_delete_*
-
-# ★ #513 — DELIVERY TARBALLS MUST NOT ENTER GIT.
-# Every cloud session lands its work as a tarball at the repo root. 39 of them
-# were tracked before anyone noticed — 60 MB of binaries in the history, and the
-# figure grew every session, because GitHub Desktop shows them as ordinary
-# untracked files and "commit all" sweeps them in.
-# Future sessions land into _deliveries/ instead; the root pattern is the belt.
+_gitlock_trash/
+_*.tgz
+_*.patch
 /_deliveries/
 /spixi-*.tar.gz
 /twin*.tar.gz
-# session scratch runners (isolated pin slices, render/measure harnesses) — never tracked (#337 debris class)
+/Claude outputs/
+spixi-test/
 scripts/_*.tmp.mjs
-# ★ S15 (O-27, #1293) — DEVICE CAPTURES AND SESSION OUTPUT NEVER ENTER GIT. A 64 MB system-wide
-# logcat (device fingerprint + other apps' activity), memory dumps, a repro script and the
-# session-delivery folder were committed (security-handover-gate O-27). Root-anchored, so
-# docs/ and scripts/ stay tracked. Damir untracks the existing copies with `git rm --cached`
-# (the files stay on disk). Pinned: scripts/pins-s15/d-build.mjs.
+scripts/.run-pins-tmp.mjs
+
+# Logs and memory dumps of a device
+_crash/
+ios-build.log
 /crash-logcat.txt
 /*logcat*.txt
 /mem-chats.txt
@@ -488,5 +470,3 @@ scripts/_*.tmp.mjs
 /mem-*.txt
 /f5repro.mjs
 /README-FIRST.txt
-/Claude outputs/
-scripts/.run-pins-tmp.mjs

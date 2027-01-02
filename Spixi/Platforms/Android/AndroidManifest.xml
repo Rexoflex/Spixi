@@ -1,8 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-	<!-- #912 (APP-1): backups stay ON (the wallet file is what a restore is for) but chat
-	     history, the offline send queue and the logs are excluded — see Resources/xml/backup_rules.xml
-	     (Android ≤11) and data_extraction_rules.xml (12+). A smoke pin holds the two lists equal. -->
+	<!-- Backups are on, so that the wallet file can be restored. Chats, files and logs stay out: Resources/xml/backup_rules.xml
+	     for Android 11 and older, data_extraction_rules.xml for newer. -->
 	<application android:allowBackup="true" android:supportsRtl="true"
 	             android:fullBackupContent="@xml/backup_rules"
 	             android:dataExtractionRules="@xml/data_extraction_rules">
@@ -15,22 +14,12 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
 		</provider>
-		<!-- AND-13 (#334): accent for OneSignal SDK-rendered notifications (background
-		     pushes bypass SPushService.showLocalNotification and its SetColor) —
-		     ARGB hex, no '#', per OneSignal convention. ★ Session I (Damir 2026-09-02):
-		     FF175595 = the LIGHT-MODE SPLASH ground (csproj MauiSplashScreen Color #175595),
-		     same pick as SPushService's builder.SetColor — was FF3050BD, the logomark fill.
-		     The small icon for that path is ic_stat_onesignal_default (now supplied
-		     at all 5 densities). -->
+		<!-- The accent of the notifications that the OneSignal SDK draws itself: ARGB without the number sign, the blue of the light splash,
+		     the same as in SPushService. -->
 		<meta-data android:name="com.onesignal.NotificationAccentColor.DEFAULT" android:value="FF175595" />
-		<!-- ★★ #503: the ONLY hook OneSignal gives us for a BACKGROUND or killed-app push.
-		     `WillDisplay` (#493) is a foreground lifecycle listener and never fired for the
-		     case it was written for — the mute, the global master and the one-row-per-chat id
-		     all belonged to code that never ran. The SDK looks this class up BY NAME and
-		     instantiates it itself.
-		     ⚠ The value must match `[Register]` on SpixiNotificationServiceExtension.cs
-		     exactly. If they drift the SDK simply never finds the class — no error, no log,
-		     the lane silently dead again. A smoke pin asserts the two agree. -->
+		<!-- The SDK finds this class by its name and makes it itself, for a push that comes while the app is in the background or closed.
+		     The value must be the name in [Register] of SpixiNotificationServiceExtension.cs: with another one the class is never called,
+		     and there is no error. -->
 		<meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="com.ixilabs.spixi.SpixiNotificationServiceExtension" />
 		<!-- The SDK sets no number on the app icon: it uses an old library for it, and that one can end the app on
 		     some Xiaomi phones. Android 8 and newer count the rows themselves. -->
@@ -48,9 +37,7 @@
 	<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 	<uses-permission android:name="android.permission.USE_FINGERPRINT" />
 	<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-	<!-- ★ S10 F4 (#1254): the haptic fallback (SpixiContentPage.performHapticAndroid) plays a predefined click through the
-	     Vibrator only when the view's own haptic was refused and the user's touch-feedback switch is not off. A NORMAL
-	     permission (granted at install, no prompt). -->
+	<!-- For the click of SpixiContentPage.performHapticAndroid when the view's own haptic is refused. Granted at install, no question. -->
 	<uses-permission android:name="android.permission.VIBRATE" />
 
 	<uses-feature android:name="android.hardware.audio.low_latency" android:required="false" />
@@ -63,9 +50,7 @@
 	<uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
 	<uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-	<!-- ★ S9 (#1244): the chat's Camera tile (MAUI MediaPicker.CapturePhotoAsync) checks that a camera app answers
-	     ACTION_IMAGE_CAPTURE — on Android 11+ that check needs this package-visibility entry. No new permission (CAMERA
-	     is above, for the QR scanner); the photo pick uses ACTION_GET_CONTENT and needs no media permission. -->
+	<!-- Android 11 and newer say that there is no camera app, unless this entry asks for it. The Camera button of a chat needs it. -->
 	<queries>
 		<intent>
 			<action android:name="android.media.action.IMAGE_CAPTURE" />

@@ -9,8 +9,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="0" />
-                <!-- Unit 6 (#247): chat-info pane column — 0 until a ContactDetails
-                     overlay is pinned here (expanded at present time, code-behind). -->
+                <!-- The column of Chat info: no width until a ContactDetails page is pinned here. -->
                 <ColumnDefinition Width="0" />
             </Grid.ColumnDefinitions>
             
@@ -20,16 +19,11 @@
 
             <WebView x:Name="webView" Navigating="onNavigating" Navigated="onNavigated" VerticalOptions="Fill" HorizontalOptions="Fill"  Grid.Column="0"/>
             <ContentView x:Name="rightContent" Grid.Column="1"/>
-            <!-- ★ fixb1 item 4 (P51): the divider's hover / drag line — 2 px, input-transparent,
-                 BELOW the grip (declared before it) and above the WebView. Shown only by code-behind (Windows + Mac,
-                 switch SpixiFlags.DividerHoverLine); hidden whenever paneDivider is hidden.
-                 ★ fixb2 item 2: at the column edge (Margin 0), over the home shell's 1 px hairline (body::after,
-                 inset-inline-end 0 = the WebView's last CSS px = DIP); the old Margin 0,0,4,0 put it 4 px left of it. -->
+            <!-- The line that shows while the pointer is over the divider or drags it (Windows and Mac). It stands before the grip, so it is
+                 below it, and it lies on the hairline that the page draws at its right edge. -->
             <BoxView x:Name="paneDividerLine" Grid.Column="0" WidthRequest="2" HorizontalOptions="End" VerticalOptions="Fill" Margin="0,0,0,0" InputTransparent="True" IsVisible="False" />
-            <!-- D1 (#240): native pane divider — a thin pan-grip on column 0's trailing
-                 edge (the visible hairline is painted by the home shell, #237 ⑦; this
-                 stays transparent). Gestures + visibility wired in code-behind; sits
-                 BEFORE any overlay stage in z-order, so takeovers/locks cover it. -->
+            <!-- The grip of the divider between the two panes, at the right edge of the first column. It is transparent: the page draws the
+                 hairline. It stands before every overlay, so a page on top, the lock too, covers it. -->
             <BoxView x:Name="paneDivider" Grid.Column="0" WidthRequest="10" HorizontalOptions="End" VerticalOptions="Fill" Color="Transparent" BackgroundColor="Transparent" IsVisible="False" />
         </Grid>
         

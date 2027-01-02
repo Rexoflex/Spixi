@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- #912 (APP-1) - Android 12+ (android:dataExtractionRules). Same list as backup_rules.xml, once for cloud backup and
-     once for device-to-device transfer; see that file for the why. Keep the three lists identical.
-     ★ S14 (#1281): every path starts "Documents/Spixi/" - SpecialFolder.Personal is files/Documents on .NET 10 Android,
-     so the S13 "Spixi/..." rules matched nothing.
-     ★ S20G #46 r1 (A-2): restore-previous (the contact lists a restore kept) is excluded from both, like tmp_restore_prev. -->
+<!-- The backup on Android 12 and newer: one list for the cloud, one for the way from phone to phone. Both must be the list of
+     backup_rules.xml, which says why. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="Documents/Spixi/Chats" />

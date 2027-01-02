@@ -1,40 +1,10 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-<!-- ★ L17 / #683 — the ADAPTIVE ICON BACKGROUND. Damir's gradient, 2026-08-28.
-
-     ⚠ IT MUST STAY FULL-BLEED AND DETAIL-FREE. Android masks this layer to the launcher's
-     shape (circle, squircle, rounded square) and lets it PARALLAX behind the foreground on
-     some launchers, so a mark here would be cropped and would drift. A smooth gradient is
-     fine — cropping a gradient loses nothing — but its ANCHOR moves: the bright corner is
-     the top-RIGHT, and under a circular mask the corner itself is cut away, so what the
-     user sees is the bright side, not the bright point. That is the intended reading.
-
-     ★ DAMIR'S CSS, LAYERED THE SAME WAY, not a flattened approximation:
-         radial-gradient(141.42% 141.42% at 100% 0%,
-                         rgba(75,156,239,.A) 13.13%, rgba(34,58,89,.B) 100%), <ground>
-     141.42% of the 1024 box = r 1448.1 centred on the top-right CORNER (1024, 0); the
-     first stop lands at r 190.1. The stops carry their opacity over the ground exactly as
-     the CSS composites them, so the file and the design can never drift and re-deriving
-     flattened hexes by hand is never necessary.
-
-     ★★ #689 (Damir 2026-08-29) — THE GROUND AND THE STOP OPACITIES MOVED, AND THE REASON
-     IS A MEASUREMENT OF A HOME SCREEN, not taste. The icons of three other apps beside ours,
-     GROUND ONLY with the white mark excluded:
-         the others  L* 43.8 / chroma 68.1     47.8 / 71.3     68.3 / 65.2
-         Spixi       L* 40.2 / chroma 38.1   <- ours
-     ⚠ THE ICON WAS NOT TOO DARK. The first of them sits at essentially our lightness — 43.8
-     against 40.2 — and reads bright because it carries nearly TWICE our chroma. The first fix
-     tried was "lighten the ground"; rendered in situ it came out DULLER, which is what
-     sent the question to the right measurement. And the gradient was eating colour on top
-     of that: #0A58A9 is chroma 50.5 alone and 43 after two 50% stops.
-     ★ #0076E1 is the SAME HUE as #0A58A9 (282) at close to the maximum chroma sRGB can
-     carry on that hue — the ceiling at this lightness is 63. Lighter stops (.45/.20) stop
-     the gradient washing it back out. Same blue family, peer-band vividness.
-
-     ⚠ Spixi.csproj's MauiIcon Color carries the GROUND ONLY (#0076E1). It is a flat value
-     by definition and cannot express this gradient; it is what the platforms that want a
-     colour rather than this file will use. If a build ever comes out FLAT, that is the
-     tell that the resizetizer took Color instead of rasterising this file — check
-     obj/…/resizetizer/r/mipmap-xxxhdpi/appicon_background.png before changing anything. -->
+<!-- The background of the Android icon. It goes to all four edges and has no detail: launchers cut it to their own shape and some
+     move it behind the mark.
+     The same as this CSS, on the ground #0076E1:
+         radial-gradient(141.42% 141.42% at 100% 0%, rgba(75,156,239,.45) 13.13%, rgba(34,58,89,.20) 100%)
+     The icons for iOS, the Mac and Windows hold a copy of ground and gradient: change all four. Color of MauiIcon in Spixi.csproj is
+     the ground alone. An icon with no gradient was made from Color and not from this file. -->
 <defs>
   <radialGradient id="spixiIconBg" gradientUnits="userSpaceOnUse" cx="1024" cy="0" r="1448.1">
     <stop offset="0.1313" stop-color="#4B9CEF" stop-opacity="0.45"/>

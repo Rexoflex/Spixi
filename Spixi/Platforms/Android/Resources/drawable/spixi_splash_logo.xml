@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- #336: Android-12 animated splash icon — the Spixi logomark (src/assets/icons/logo.svg,
-     viewBox 32) centered in a 48 viewport (~66% fill = inside the splash safe circle),
-     WHITE so it reads on the #144576 blue splash background. Groups are named animation
-     targets (spixi_splash_anim.xml). fillType=evenOdd is REQUIRED on the swirl or its
-     interior openings render solid. -->
+<!-- The mark with named groups for spixi_splash_anim.xml. The swirl needs fillType=evenOdd, else its openings are filled. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"

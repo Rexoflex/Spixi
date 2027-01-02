@@ -1,17 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- C5 (#548): the NIGHT splash icon: a STATIC white logomark for the Android-12+
-     system splash on a dark OS theme (values-night-v31/styles.xml). The three paths are
-     the #336 logomark (src/assets/icons/logo.svg, viewBox 32), placed in the 108dp
-     viewport Android reserves for the splash icon so the 32-unit mark fills ~52% of it
-     (inside the 66% safe circle, with margin: the #336 "too big + clipped" lesson). No
-     animation: nothing moves, nothing can be "too fast". fillType=evenOdd is REQUIRED
-     on the swirl or its interior openings render solid.
-     ★ L16 (Damir, 2026-08-31): "small reduction in logo". The scale drops 1.75 -> 1.4,
-     so the 32-unit mark now spans 44.8 of the 108 viewport, ~42% instead of ~52%. The
-     translate is recomputed to keep it centred, (108 - 32*scale)/2 = 31.6 - the size
-     lives in THIS transform, never in BaseSize. The rendered box diagonal is 63.4 against
-     the 71.3 of Android's 66% safe circle, so the mark clears the splash mask with room:
-     the #336 "too big + clipped" lesson, measured rather than eyeballed. -->
+<!-- The mark of the dark splash on Android 12 and newer, the same drawing as spixi_splash_icon.xml. The size stands in the
+     transform: scale 1.4 of a 32 unit mark in 108 units, translate (108 - 32 * scale) / 2. Android cuts the icon to a circle of
+     66 percent, so the diagonal of the mark must stay below 71 units. The swirl needs fillType=evenOdd, else its openings are filled. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

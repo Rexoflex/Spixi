@@ -1,44 +1,7 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-<!-- ★ E1c (Damir 2026-09-07, iPhone walk R) — THE iOS LAUNCHER ICON, AND IT IS A THIRD FILE
-     FOR THE SAME MEASURED REASON E1b SPLIT WINDOWS OFF.
-
-     Until now iOS sat in the csproj MauiIcon line conditioned "!windows", so it took the
-     ANDROID-TUNED ADAPTIVE PAIR (appicon.svg + appiconfg.svg). That pair pads the mark to
-     ~31.8% of the 1024 tile WIDTH (38.8% of its height) because L17 needs that headroom for
-     Android two things: the adaptive mask, and the ~1.5x foreground zoom Android applies when
-     it draws a 108dp layer with only the inner 72dp visible.
-
-     ★ iOS DOES NEITHER. It takes one opaque square, applies its own continuous-corner
-     (squircle) mask, and never zooms the artwork. So the Android headroom is dead margin on
-     iOS and the mark renders about two thirds the size Android shows — Damir, walk R:
-     "on iPhone the launcher icon shows a very small logo. On android its great."
-     That is E1b word for word, one platform over.
-
-     ★ WHAT THIS FILE IS:
-       · FULL-BLEED and OPAQUE, corner to corner. iOS icons carry NO alpha — a transparent
-         corner renders BLACK — and the system draws the corner mask itself, so this file
-         must NOT round its own corners. (That is the one way it differs from
-         appicon_windows.svg, which carries its own rounding because Windows rounds nothing.)
-       · The ground is appicon.svg VERBATIM — the same #0076E1 and the same #689 radial, so
-         the three platforms can never drift apart on colour.
-       · The mark is appiconfg.svg VERBATIM, scaled 1.6x ABOUT THE TILE CENTRE. The scale is
-         applied as an outer transform rather than by re-deriving translate/scale, so the
-         existing centring is preserved exactly and no path data is retyped.
-
-     ★ THE NUMBER, and it is the only judgement call here. 1.6x takes the mark from 38.8% to
-     ~62% of the tile height (32% -> ~51% of its width). Apple publishes no single figure;
-     62% is the middle of where first-party and well-made third-party icons sit for a
-     centred glyph, and it stays clear of the squircle — the mask radius is ~22.4% of the
-     width, and a 534x645 centred mark never reaches it.
-
-     ⚠ NO Color ON THE iOS MauiIcon LINE, for E1b reason: this file carries its own ground,
-     and Color is painted BEHIND the rasterised SVG where it can only flood transparency
-     this file does not have. If a build ever comes out FLAT, that is the tell that the
-     resizetizer took Color instead of rasterising — check the generated
-     obj/.../resizetizer/r/Assets.xcassets/appicon.appiconset/*.png before changing anything.
-     ⚠ VERIFY AT THE ARTIFACT, NEVER AT THE SPRINGBOARD. iOS caches launcher icons hard
-     enough that a correct build can show a stale one for as long as you are willing to
-     stare at it. -->
+<!-- The iPhone icon. iOS rounds the corners itself and shows a transparent pixel black, so this file is opaque to the edges and has
+     square corners. iOS does not zoom as Android does, so the mark of appiconfg.svg is 1.6 times as large, about 62 percent of the height.
+     Ground and gradient are a copy of appicon.svg. -->
 <defs>
   <radialGradient id="spixiIconBg" gradientUnits="userSpaceOnUse" cx="1024" cy="0" r="1448.1">
     <stop offset="0.1313" stop-color="#4B9CEF" stop-opacity="0.45"/>

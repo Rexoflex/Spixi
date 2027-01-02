@@ -1,6 +1,6 @@
-# #920: sha256 of each vendored file BELOW its header (the text after the `#nullable disable` line), recorded at vendoring
-# from curiosity-ai/rocksdb-sharp @ f1cf0ba0306fa01b55efa2292c1cc44ee3192b88 csharp/src. The smoke suite recomputes and compares;
-# AutoNativeImport.cs is the one file whose recorded hash is of the PATCHED body (the two #920 edits).
+# sha256 of each vendored file BELOW its header (the text after the `#nullable disable` line)
+# from curiosity-ai/rocksdb-sharp @ f1cf0ba0306fa01b55efa2292c1cc44ee3192b88 csharp/src. A test compares them;
+# AutoNativeImport.cs is the one file whose recorded hash is of the changed text (see NativeLibraries/README.md).
 964c8e2dfe2f1438079883067eabf9cca12d72e317f87c3343238e3b1bc38fd3  AutoNativeImport.cs
 fe197c22291c5188a4a9610ec89c539cf5e73431d89d6bd36d196da19cd58c08  BinaryComparer.cs
 f4c53397edb5d435a38112635dbddcf2ecfe4164d75030d13a73de44a9c1bb01  Checkpoint.cs

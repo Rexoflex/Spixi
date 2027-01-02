@@ -9,9 +9,8 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="1*" />
             </Grid.RowDefinitions>
-            <!-- ★ S16 #46 r1 (#1313 MAJOR #9, R1-M1): ClassId="scan" = the ONE WebView Android may give the camera
-                 (WebViewRenderer.OnPermissionRequest → S16SecRules.captureRefusal). Set here in XAML: no document can
-                 change it. -->
+            <!-- ClassId="scan" marks the one WebView that may get the camera on Android (WebViewRenderer.OnPermissionRequest). It is set here
+                 because no page script can change it. -->
             <WebView x:Name="webView" ClassId="scan" Navigating="onNavigating" Navigated="onNavigated" VerticalOptions="Fill" HorizontalOptions="Fill"/>
         </Grid>
     </ContentPage.Content>

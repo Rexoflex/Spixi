@@ -174,7 +174,7 @@ export default async function (h) {
     legacyOnce: /^public override void OnBackPressed\(\)\s*(?:#pragma warning restore 809\s*)?\{\s*OnBackPressedDispatcher\.OnBackPressed\(\);\s*\}$/.test(legacy) && !/base\.OnBackPressed\(\)/.test(MA),
     logGrammar: !!logM && routes.join() === 'handled,background,default' && /string route = "handled";/.test(handle)
       && routes.every((w) => logLine(w).every((t) => P1_TOKEN.test(t))) && /if \(SPIXI\.P1Perf\.enabled\)/.test(handle),
-    csprojIgnored: !!tsdk && tsdk[2] === '35' && /IGNORED/.test(tsdk[1]) && /36/.test(tsdk[1]),
+    csprojIgnored: !!tsdk && tsdk[2] === '35' && /has no effect/.test(tsdk[1]) && /36/.test(tsdk[1]),
   };
   ok(Object.values(k).every((x) => x === true),
     '★ S14 (#1280): Android back has ONE path — an always-enabled AndroidX callback added after MAUI\'s runs MAUI\'s AndroidLifecycle.OnBackPressed delegates (public ILifecycleEventService.InvokeEvents), backgrounds when none handled it (never Finish), guards re-entry, a refused MoveTaskToBack falls to the framework default (never a no-op), the callback is never compiled out / disabled / removed, logs [P1] back route=handled|background|default; the legacy OnBackPressed goes to the dispatcher only; the csproj says TargetSdkVersion 35 is ignored (36) — ' + JSON.stringify(k));

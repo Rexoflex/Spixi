@@ -1,20 +1,7 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
-<!-- ★ B14 (office walk #1084, M3: "the Dock icon logo is still small") — THE macOS APP ICON, a FOURTH
-     file for the E1b / E1c reason, one platform over.
-
-     Mac Catalyst took the csproj line conditioned "!windows and !ios", i.e. the ANDROID adaptive pair
-     (appicon.svg + appiconfg.svg), whose mark is 31.8% of the tile width because Android masks and zooms
-     it ~1.5x. macOS does neither — and with UIDeviceFamily 6 (B1, the Mac idiom) it draws the icon
-     EXACTLY as supplied, so this file follows Apple's macOS icon grid:
-       · a 1024 canvas with a TRANSPARENT margin, the body a rounded square of 824 x 824 at (100, 100),
-         corner radius 185.4 (Apple's Big Sur template) — macOS does not round a Mac-idiom icon itself;
-       · the ground = appicon.svg VERBATIM (#0076E1 + the same radial), scaled into the body;
-       · the mark = appiconfg.svg VERBATIM, scaled 1.288x about the tile centre = the iOS 1.6x times
-         824/1024, so the mark fills the BODY the way it fills the iPhone tile (~62% of its height).
-     No shadow: the resizetizer's SVG renderer does not reliably draw filters; macOS adds none either,
-     so the Dock shows the body flat, like the other two platforms.
-     ⚠ VERIFY AT THE ARTIFACT (obj/.../resizetizer/r/Assets.xcassets/appicon_mac.appiconset), never the Dock —
-     macOS caches icons (killall Dock after an install). -->
+<!-- The Mac icon. macOS draws it as it is, so this file follows the icon grid of Apple: a transparent margin, a body of 824 x 824 with
+     a corner radius of 185.4, and the mark of appiconfg.svg 1.288 times as large (1.6, as on the iPhone, times 824 / 1024).
+     Ground and gradient are a copy of appicon.svg. No shadow: the icon builder of MAUI does not draw filters reliably. -->
 <defs>
   <radialGradient id="spixiMacIconBg" gradientUnits="userSpaceOnUse" cx="924" cy="100" r="1165.3">
     <stop offset="0.1313" stop-color="#4B9CEF" stop-opacity="0.45"/>

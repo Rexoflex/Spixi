@@ -8,9 +8,8 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="1*" />
             </Grid.RowDefinitions>
-            <!-- ClassId="miniapp" = the UNTRUSTED-content marker (#334, security MAJOR #4
-                 Android leg): platform renderers/handlers key privilege drops on it
-                 (Android: DomStorageEnabled stays OFF for this WebView). -->
+            <!-- ClassId="miniapp" marks a page with content that is not trusted: the platform code gives it fewer rights (on Android it has
+                 no DOM storage). -->
             <WebView x:Name="webView" ClassId="miniapp" Navigating="onNavigating" Navigated="onNavigated" VerticalOptions="Fill" HorizontalOptions="Fill"/>
         </Grid>
     </ContentPage.Content>

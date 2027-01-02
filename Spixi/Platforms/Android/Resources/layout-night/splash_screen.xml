@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ★ C5 (#534, #548): the PRE-Android-12 splash (windowBackground) under a DARK OS theme —
-     the same layer-list as layout/splash_screen.xml on the near-black ground (#13171b =
-     the shells' own dark instant background). The bitmap (@drawable/splash) is a WHITE
-     lockup on transparency (verified: its opaque pixels are #fdfcfc), so it reads on
-     this ground without a second asset. -->
+<!-- The window background under a dark system theme, on the dark ground that the pages have too. The picture is white on transparent,
+     so both themes use it. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
   <item>
     <shape>

@@ -1,24 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- #912 (APP-1) - Android 11 and below (android:fullBackupContent). Android 12+ reads
-     data_extraction_rules.xml instead; the THREE lists (here, cloud-backup, device-transfer) MUST stay identical.
-     ★ S14 (#1281): domain="file" paths are relative to getFilesDir(), and on .NET 10 Android
-     Environment.SpecialFolder.Personal = getFilesDir()/Documents (log: /data/user/0/com.ixilabs.spixi.dev/files/Documents/
-     Spixi/MsgQueue/...). So Config.spixiUserFolder = files/Documents/Spixi, and every S13 rule ("Spixi/...") named a path
-     that does not exist: NOTHING was excluded. Every rule now starts "Documents/Spixi/".
-     Excluded (plaintext or user content, or rebuildable): chat history (Chats, CORE-11 - a backup taken before a delete keeps
-     the deleted text), the offline send queue (MsgQueue), received files (Downloads), my sent voice clips (Voice) and the
-     durable copies of my sent photos/files (Sent, #1244 - they could pass the 25 MB quota and stop the wallet backup),
-     transfer + restore scratch (tmp, tmp_zip, tmp_restore_prev — S15 #1297), the contact lists a restore kept
-     (restore-previous — S20G #46 r1 A-2: one fixed parent; they stay on this device until delete account), block headers and the activity DB (headers / activity + testnet-*, Config.cs),
-     the log and its rotation (Logging.cs rolls to ixian.0..ixian.4 at Config.maxLogCount = 5; .5 is a margin) plus the log
-     copies made for sharing (ixian.log.tmp, spixi.log.zip, spixi-log.txt, spixi-log.zip), and localonly.json (H-14 #1245: the declined-
-     request addresses and the push trace salt).
-     domain="root" app_webview = the WebView storage: chat drafts are plaintext spixi.* localStorage keys.
-     KEPT (what a backup is for): wallet.ixi, Acc, the avatars (html/Avatars), peers.ixi.
-     ★ S15 (#1300, Damir): the preferences (sharedpref) are EXCLUDED - they hold the PLAINTEXT walletpass (legacy L8), so a
-     backup carried the wallet AND its password. After a restore the app opens the existing retry screen and asks for the
-     password once (App.xaml.cs: loadWallet false → LaunchPage("retry")); settings (theme, lock, notifications) start fresh.
-     No wildcards exist in this format, so the log files are listed by name. -->
+<!-- The backup on Android 11 and older; newer versions read data_extraction_rules.xml. The three lists (here, cloud-backup and
+     device-transfer) must be the same.
+     A path of domain "file" starts at getFilesDir(). In .NET for Android the folder Personal is getFilesDir()/Documents, so every path
+     starts with Documents/Spixi; a path that does not exist keeps nothing out, and nobody tells.
+     Out: chats, the queue of messages to send, received and sent files, voice messages, work folders, the contact lists that a
+     restore put aside, block headers and the activity list, logs, localonly.json, the storage of the WebView (drafts) and the
+     preferences. The app asks for the password once after a restore. The format has no wildcards, so each log file has a line:
+     Config.maxLogCount says how many there are.
+     In: wallet.ixi, Acc, the pictures of contacts, peers.ixi. -->
 <full-backup-content>
     <exclude domain="file" path="Documents/Spixi/Chats" />
     <exclude domain="file" path="Documents/Spixi/MsgQueue" />

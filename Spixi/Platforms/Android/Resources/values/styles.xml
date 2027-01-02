@@ -16,20 +16,14 @@
     <item name="colorPrimaryDark">@android:color/background_dark</item>
     <!-- colorAccent is used as the default value for colorControlActivated
          which is used to tint widgets -->
-    <!-- AND-14 (#334): was the Material template pink #FF4081 - it leaked into every
-         AppCompat-tinted widget (dialog buttons, ripples). Rebranded to the brand
-         accent = the logomark fill / tokens.css brand-600 (same pick as the
-         notification SetColor + OneSignal accent). -->
+    <!-- The accent of every widget that AppCompat draws: brand-600 of tokens.css. -->
     <item name="colorAccent">#3050BD</item>
     <!-- You can also set colorControlNormal, colorControlActivated
          colorControlHighlight and colorSwitchThumbNormal. -->
     <item name="windowActionModeOverlay">true</item>
 
     <item name="android:datePickerDialogTheme">@style/AppCompatDialogStyle</item>
-    <!-- AND-14 (#334): displaySpixiAlert funnels ~90 call sites through the one
-         native DisplayAlert render path (SpixiContentPage:1714) - all rendered as
-         raw dark Theme.AppCompat dialogs with the pink accent. Both attr spellings
-         so AppCompat AND framework-resolved dialogs pick the style up. -->
+    <!-- Both spellings, so that a dialog of AppCompat and one of the system take the style. -->
     <item name="alertDialogTheme">@style/SpixiAlertDialog</item>
     <item name="android:alertDialogTheme">@style/SpixiAlertDialog</item>
     <item name="android:navigationBarColor">#010101</item>
@@ -50,19 +44,8 @@
     <item name="colorAccent">#144576</item>
   </style>
 
-  <!-- AND-14 (#334): branded alert dialog (precedent: the datePickerDialogTheme ->
-       AppCompatDialogStyle pattern above). DayNight parent = themed background +
-       text that follows the OS light/dark setting. RESIDUAL (honest limit): the
-       ACTIVITY theme is static while the APP theme is user-controlled at runtime
-       (ThemeManager) - a user who picks an explicit in-app theme that disagrees
-       with the OS gets a dialog following the OS, not the app; a static style
-       cannot read the runtime pick. ThemeAppearance.automatic (the default)
-       matches exactly.
-       ★ fixb1 item 2 (P53, #1645): the one fixed accent #3050BD was about 1.4 : 1 on the dark
-       DayNight surface (#424242), so the button texts were hard to read. The accent is now the
-       resource spixiDialogAccent (brand-600 by day, brand-300 in values-night); the -night
-       qualifier and the DayNight surface follow the same OS mode, so they always agree.
-       Both attribute spellings, as for alertDialogTheme above. -->
+  <!-- The dialog of displaySpixiAlert. Its surface and its accent follow the theme of the system. Limit: a style cannot read the theme
+       that is set in the app, so a user who set another theme there gets a dialog in the theme of the system. Both spellings, as above. -->
   <style name="SpixiAlertDialog" parent="Theme.AppCompat.DayNight.Dialog.Alert">
     <item name="colorAccent">@color/spixiDialogAccent</item>
     <item name="android:colorAccent">@color/spixiDialogAccent</item>

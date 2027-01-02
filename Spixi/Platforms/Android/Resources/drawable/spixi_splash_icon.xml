@@ -1,19 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ★ L16 (Damir, 2026-08-31): the LIGHT twin of spixi_splash_icon_night.xml, and the
-     line whose ABSENCE was the defect. Until now values-v31/styles.xml declared no
-     windowSplashScreenAnimatedIcon at all, so Android 12+ fell back to the app LAUNCHER
-     icon - which carries its own BACKGROUND LAYER, and the system paints that layer
-     inside the splash mask. That is the squircle behind the mark on a light OS, and the
-     reason the dark splash never had one: values-night-v31 has supplied its own drawable
-     since #534. Declaring ours removes the fallback, and the background layer with it.
-     The mark is WHITE, identical to the night twin, because the light ground is #175595
-     - a mid-dark blue that carries white at about 7:1. The two themes therefore show the
-     SAME mark on different grounds, which is what "keep them identical" in the night
-     file's own note asks for: if you change the transform, change BOTH.
-     ⚠ Pre-31 devices never read this file — they get layout/splash_screen.xml and its
-     @drawable/splash bitmap lockup, which is out of scope. That layout's GRADIENT did
-     move to #175595 though: it is the window background on every api level, not only
-     before 31, which an earlier draft of this row got wrong. -->
+<!-- The mark of the light splash on Android 12 and newer. Without an icon of our own Android takes the launcher icon, with its
+     background as a tile behind the mark. The drawing is the one of spixi_splash_icon_night.xml: change both. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

@@ -1,6 +1,8 @@
 # spixi-next.ps1 - builds Spixi Next (a second app beside Spixi, docs/be-review-pack/P188-spixi-next.md) on this PC.
-# Run: powershell -NoProfile -ExecutionPolicy Bypass -File "...\spixi-next.ps1" -Step <name> [-Build <number>]
+# Run: powershell -NoProfile -ExecutionPolicy Bypass -File "...\spixi-next.ps1" -Step <name> [-Build <number>] [-App Spixi]
 #   windows          a store Release build for Windows, read and checked, then a zip with one folder "Spixi Next" and no .pdb
+#   windows-setup    the same app with the .NET runtime inside, as an installer, and a file with its SHA-256 (docs/windows-installer.md). It needs Inno Setup.
+#                    With -App Spixi it makes the installer of Spixi
 #   windows-start    unpacks that zip into the folder "spixi-next-run" beside it and starts Spixi Next from there
 #   android          a signed APK, read and checked
 #   android-aab      the same as a signed bundle for the Play Console
@@ -10,9 +12,17 @@
 # THE KEY: the steps android and android-aab read spixi-next-signing.txt in the user folder, two lines: keystore=<full path> and alias=<name>. They ask for the
 # password at the prompt. The password goes to the build in a variable of this process only, never on a command line. The path and the password are written nowhere.
 # Each step prints one short result. Red text = stop.
-param([Parameter(Mandatory = $true)][ValidateSet('windows', 'windows-start', 'android', 'android-aab', 'android-install')][string]$Step, [ValidateRange(0, 999999999)][int]$Build = 0)
+param([Parameter(Mandatory = $true)][ValidateSet('windows', 'windows-setup', 'windows-start', 'android', 'android-aab', 'android-install')][string]$Step, [ValidateRange(0, 999999999)][int]$Build = 0,
+  [ValidateSet('Next', 'Spixi')][string]$App = 'Next')
 $ErrorActionPreference = 'Stop'
 $id = 'com.ixilabs.spixi.next'
+$name = 'Spixi Next'
+$next = $App -eq 'Next'
+if (-not $next) {
+  if ($Step -ne 'windows-setup') { throw '-App Spixi is only for the step windows-setup' }
+  if ($Build) { throw '-Build is only for Spixi Next' }
+  $id = 'com.ixilabs.spixi'; $name = 'Spixi'
+}
 $repo = @((Join-Path $PSScriptRoot '..\..'), (Join-Path $PSScriptRoot '..\..\Spixi')) | Where-Object { Test-Path (Join-Path $_ 'Spixi\SpixiNext.targets') } | Select-Object -First 1
 if (-not $repo) { throw 'the folder Spixi has no Spixi Next: take the branch that holds it, then run this line again' }
 $repo = (Resolve-Path $repo).ProviderPath
@@ -22,8 +32,9 @@ $raw = Join-Path $proj 'Resources\Raw'
 $out = Join-Path (Split-Path $repo -Parent) 'Claude outputs\_transfer'
 New-Item -ItemType Directory -Force $out | Out-Null
 $winTfm = 'net10.0-windows10.0.19041.0'
-$binWin = Join-Path $proj ('bin\Next\Release\' + $winTfm + '\win-x64')
-$objWin = Join-Path $proj ('obj\Next\Release\' + $winTfm + '\win-x64')
+$winDir = $(if ($next) { 'Next\Release\' } else { 'x64\Release\' }) + $winTfm
+$binWin = Join-Path $proj ('bin\' + $winDir + '\win-x64')
+$objWin = Join-Path $proj ('obj\' + $winDir + '\win-x64')
 $binAnd = Join-Path $proj 'bin\Next\Release\net10.0-android'
 $objAnd = Join-Path $proj 'obj\Next\Release\net10.0-android'
 $log = Join-Path $out ('spixi-next-' + $Step + '-build.txt')
@@ -34,7 +45,7 @@ $script:bad = @()
 $script:hide = @()
 $script:note = ''
 # Each build step writes its own result, also when it stops early: nothing of the run before stays.
-$building = $Step -in @('windows', 'android', 'android-aab')
+$building = $Step -in @('windows', 'windows-setup', 'android', 'android-aab')
 if ($building) { Remove-Item $res, $log -Force -ErrorAction SilentlyContinue }
 trap { if ($building -and -not (Test-Path $res)) { 'RESULT=STOP ' + (Hide $_.Exception.Message) | Out-File -Encoding utf8 $res }; break }
 
@@ -44,7 +55,7 @@ function Hide([string]$text) { foreach ($h in $script:hide) { $text = [regex]::R
 function Sha([string]$file) { (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash }
 function Wipe([string]$dir) {
   if (Test-Path $dir) { cmd /c rd /s /q ('\\?\' + $dir) }
-  if (Test-Path $dir) { throw ('NOT wiped: ' + $dir + ' (close Spixi Next and Visual Studio, then run this line again)') }
+  if (Test-Path $dir) { throw ('NOT wiped: ' + $dir + ' (close ' + $name + ' and Visual Studio, then run this line again)') }
 }
 # The result: one line on the screen, all facts in the file. A package is made under another name and gets its own one only here, when every check passed.
 function Finish([string]$package) {
@@ -61,7 +72,7 @@ function Finish([string]$package) {
 function Git-Facts {
   Fact 'branch' ("$(git -C $repo rev-parse --abbrev-ref HEAD)".Trim())
   Fact 'head' ("$(git -C $repo rev-parse HEAD)".Trim())
-  $mine = @(git -C $repo status --porcelain -- Spixi scripts nuget.config local-nuget); $code = $LASTEXITCODE
+  $mine = @(git -C $repo status --porcelain -- Spixi scripts installer nuget.config local-nuget); $code = $LASTEXITCODE
   $mine += @(git -C $repo status --porcelain --ignored -- Spixi/Resources | Where-Object { $_.StartsWith('!!') }); $code += $LASTEXITCODE
   if ($code) { throw 'git did not read the state of the folder. Nothing was built.' }
   if ($mine.Count) { throw ('the folder has ' + $mine.Count + ' changed or new files that are in no commit, the first: ' + $mine[0].Trim() + '. Nothing was built.') }
@@ -70,19 +81,17 @@ function Git-Facts {
   if ($LASTEXITCODE) { throw 'git did not read the folder Ixian-Core. Nothing was built.' }
   Fact 'coreHead' ("$(git -C $core rev-parse HEAD)".Trim())
   Fact 'coreChanged' ($changed.Count.ToString() + $(if ($changed.Count) { ' (' + ($changed -join ', ') + ')' } else { '' }))
-  if ($changed.Count) { $script:note = ' - NOTE: Ixian-Core has ' + $changed.Count + ' changed files on this PC. For your own test only: ask the main chat before you give this package away.' }
+  if ($changed.Count) { $script:note = ' - NOTE: Ixian-Core has ' + $changed.Count + ' changed files on this PC. For your own test only: do not give this package away.' }
 }
-function Package-Name([string]$end) {
-  $v = ([regex]'<ApplicationDisplayVersion>([0-9.]+)<').Match([IO.File]::ReadAllText($csproj)).Groups[1].Value
-  'Spixi-Next-' + $v + '-' + (Build-Number) + '-' + (Commit) + $end
-}
+function Version-Text { ([regex]'<ApplicationDisplayVersion>([0-9.]+)<').Match([IO.File]::ReadAllText($csproj)).Groups[1].Value + $(if ($next) { '-' + (Build-Number) }) + '-' + (Commit) }
+function Package-Name([string]$end) { $name.Replace(' ', '-') + '-' + (Version-Text) + $end }
 function Commit { "$(git -C $repo rev-parse --short=8 HEAD)".Trim() }
 function Build-Number { if ($Build) { $Build } else { [int]([regex]'<SpixiNextBuild [^>]*>([0-9]+)<').Match([IO.File]::ReadAllText((Join-Path $proj 'SpixiNext.targets'))).Groups[1].Value } }
 
 # One build; $end is the end of the package name. The path of the key is taken out of the text before it goes to the file.
 function Build-It([string]$end, [string[]]$more) {
-  Get-ChildItem $out -Filter ('Spixi-Next-*-' + (Commit) + $end + '*') -File | Remove-Item -Force   # the packages of this commit: a failed build leaves none
-  $all = @('build', $csproj, '-c', 'Release', '-p:SpixiStoreRelease=true', '-p:SpixiNext=true', ('-p:SpixiNextBuild=' + (Build-Number)), '-nodeReuse:false', '--disable-build-servers') + $more
+  Get-ChildItem $out -Filter ($name.Replace(' ', '-') + '-*-' + (Commit) + $end + '*') -File | Where-Object { $next -or $_.Name -notlike 'Spixi-Next-*' } | Remove-Item -Force   # the packages of this commit: a failed build leaves none
+  $all = @('build', $csproj, '-c', 'Release', '-p:SpixiStoreRelease=true') + @(if ($next) { '-p:SpixiNext=true'; '-p:SpixiNextBuild=' + (Build-Number) }) + @('-nodeReuse:false', '--disable-build-servers') + $more
   $was = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   Push-Location $repo
   try { & dotnet $all 2>&1 | ForEach-Object { Hide "$_" } | Out-File -Encoding utf8 $log; $code = $LASTEXITCODE } finally { Pop-Location; $ErrorActionPreference = $was }
@@ -90,7 +99,7 @@ function Build-It([string]$end, [string[]]$more) {
   Fact 'exit' $code
   Fact 'csErrors' ([regex]::Matches($text, 'error CS[0-9]+').Count)
   Need ($code -eq 0) ('the build failed, see ' + (Split-Path $log -Leaf))
-  Need ($text.Contains('Spixi Next gate: passed - ' + $id + ', build ' + (Build-Number) + ',')) 'the line of the Spixi Next gate is missing'
+  if ($next) { Need ($text.Contains('Spixi Next gate: passed - ' + $id + ', build ' + (Build-Number) + ',')) 'the line of the Spixi Next gate is missing' }
   Need ($text.Contains('store-release gate (O-35): passed')) 'the line of the store gate is missing'
   return
 }
@@ -134,7 +143,7 @@ function Pages-Wrong([scriptblock]$hashOf, [string]$obj) {
 
 function Tool([string]$name, [string[]]$places) {
   $t = @($places | Where-Object { $_ -and (Test-Path $_) } | ForEach-Object { Get-ChildItem $_ -Filter $name -File -Recurse -ErrorAction SilentlyContinue } | Sort-Object FullName | Select-Object -Last 1)
-  if (-not $t.Count) { throw ($name + ' was not found on this PC: stop and tell the main chat') }
+  if (-not $t.Count) { throw ($name + ' was not found on this PC: install the SDK that holds it') }
   $t[0].FullName
 }
 
@@ -238,32 +247,70 @@ function Newest([string]$end) {
   $f[0].FullName
 }
 
+# The app for Windows, built and checked in its output folder. $end is the end of the package name, $more goes to the build.
+function Windows-App([string]$end, [string[]]$more) {
+  if (@(Get-Process -Name 'Spixi' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($binWin, [StringComparison]::OrdinalIgnoreCase) }).Count) { throw ($name + ' still runs from the build folder: close it and run this line again') }
+  Git-Facts
+  Wipe (Join-Path $proj ('bin\' + $winDir)); Wipe (Join-Path $proj ('obj\' + $winDir))
+  Build-It $end (@('-f', $winTfm, '-p:Platform=x64') + $more)
+  $exe = Join-Path $binWin 'Spixi.exe'
+  if (-not $script:bad.Count -and -not (Test-Path $exe)) { $script:bad += 'the build made no Spixi.exe' }
+  if (-not $script:bad.Count) {
+    # "dotnet build" does not put the pages beside Spixi.exe, and the app would show old ones: they are copied here, the stripped style sheet last.
+    Copy-Item (Join-Path $raw '*') $binWin -Recurse -Force
+    $strip = Join-Path $objWin 'spixi-strip\html\spixi.tokens.css'
+    if (Test-Path $strip) { Copy-Item $strip (Join-Path $binWin 'html') -Force }
+    $wrong = @(Pages-Wrong { param($rel) $t = Join-Path $binWin $rel; if (Test-Path -LiteralPath $t) { Sha $t } } $objWin)
+    $dll = Read-Dll (Join-Path $binWin 'Spixi.dll')
+    Fact 'appId' $dll.id; Fact 'folder' $dll.folder; Fact 'devWords' $dll.dev; Fact 'pagesWrong' $wrong.Count
+    Fact 'windowsName' (Get-Item $exe).VersionInfo.FileDescription
+    Need ($dll.id -ceq $id) 'the settings and the passwords would lie in the folder of another app'
+    Need ($dll.folder -ceq $name) ('the account would lie in another folder than Documents\' + $name)
+    Need ($dll.dev -eq 0) 'developer words in the build'
+    Need (-not $wrong.Count) ('pages that are not the ones of the repo: ' + (($wrong | Select-Object -First 3) -join ', '))
+    Need ((Get-Item $exe).VersionInfo.FileDescription -ceq $name) 'Windows would show another name'
+    $left = @(Get-ChildItem $binWin -Force | Where-Object { $_.Name -eq 'Spixi.exe.WebView2' -or $_.Name -eq 'ixian.cfg' -or $_.Name -like '*.log' })
+    Need (-not $left.Count) 'files of a test run lie in the build folder'
+  }
+}
+
+# The .NET runtime lies beside Spixi.exe, so the PC needs none, and the licence texts of the .NET SDK go with it. Their first line goes into the result.
+function Runtime-Check {
+  $have = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $binWin 'Spixi.runtimeconfig.json')), '"name":\s*"([^"]+)",\s*"version":\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value + ' ' + $_.Groups[2].Value })
+  Fact 'runtime' ($have -join ', ')
+  Need ([IO.File]::ReadAllText((Join-Path $binWin 'Spixi.runtimeconfig.json')).Contains('"includedFrameworks"')) 'the app would ask for .NET on the PC'
+  foreach ($f in @('hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll', 'System.Private.CoreLib.dll')) { Need (Test-Path (Join-Path $binWin $f)) ('the .NET runtime is not complete: no ' + $f) }
+  $sdk = Split-Path (Get-Command dotnet -CommandType Application | Select-Object -First 1).Source -Parent
+  foreach ($f in @('LICENSE.txt', 'ThirdPartyNotices.txt')) {
+    if (Test-Path (Join-Path $sdk $f)) { Fact $f (@([IO.File]::ReadAllLines((Join-Path $sdk $f)) | Where-Object { $_.Trim() })[0]) }
+    if (Test-Path (Join-Path $sdk $f)) { Copy-Item (Join-Path $sdk $f) (Join-Path $binWin ('dotnet-' + $f)) -Force } else { Need $false ('the licence text of .NET is not beside dotnet: ' + $f) }
+  }
+}
+
+# Inno Setup writes its place and its version into the list of installed apps.
+function Inno-Setup {
+  $keys = @('HKCU:\Software', 'HKLM:\SOFTWARE', 'HKLM:\SOFTWARE\WOW6432Node') | ForEach-Object { $_ + '\Microsoft\Windows\CurrentVersion\Uninstall\Inno Setup 7_is1' }
+  foreach ($v in @($keys | Where-Object { Test-Path $_ } | ForEach-Object { Get-ItemProperty $_ } | Where-Object { $_.InstallLocation })) {
+    $exe = Join-Path $v.InstallLocation 'ISCC.exe'
+    if (($v.DisplayVersion -as [version]) -ge [version]'7.1.1' -and (Test-Path -LiteralPath $exe)) { Fact 'innoSetup' $v.DisplayVersion; return $exe }
+  }
+  throw 'this step needs Inno Setup 7.1.1 or a newer 7, and it is not on this PC. Get it from its official page, https://jrsoftware.org/isdl.php, install it, then run this line again. Nothing was built.'
+}
+
+# Signing is optional. The file names a certificate in the certificate store of Windows, it holds no key and no password. Without the file nothing is signed.
+function Sign-Command {
+  $f = Join-Path $env:USERPROFILE 'spixi-windows-signing.txt'
+  if (-not (Test-Path $f)) { return '' }
+  $v = @{}; foreach ($l in [IO.File]::ReadAllLines($f)) { $k = $l.Split([char[]]'=', 2); if ($k.Count -eq 2) { $v[$k[0].Trim()] = $k[1].Trim() } }
+  if (-not $v['certificate'] -or -not $v['timestamp']) { throw 'spixi-windows-signing.txt needs the two lines certificate=<name of the certificate> and timestamp=<address of the time server>. Nothing was built.' }
+  if ($v['certificate'] -match '["$]' -or $v['timestamp'] -notmatch '^https?://[^\s"$]+$') { throw 'spixi-windows-signing.txt: a name with a quote or a dollar sign, or a wrong address of the time server. Nothing was built.' }
+  '$q' + (Tool 'signtool.exe' @((Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'))) + '$q sign /n $q' + $v['certificate'] + '$q /fd sha256 /tr ' + $v['timestamp'] + ' /td sha256 $f'
+}
+
 switch ($Step) {
   'windows' {
-    if (@(Get-Process -Name 'Spixi' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($binWin, [StringComparison]::OrdinalIgnoreCase) }).Count) { throw 'Spixi Next still runs from the build folder: close it and run this line again' }
-    Git-Facts
-    Wipe (Join-Path $proj ('bin\Next\Release\' + $winTfm)); Wipe (Join-Path $proj ('obj\Next\Release\' + $winTfm))
-    Build-It '-Win.zip' @('-f', $winTfm, '-p:Platform=x64')
+    Windows-App '-Win.zip' @()
     $zip = ''
-    $exe = Join-Path $binWin 'Spixi.exe'
-    if (-not $script:bad.Count -and -not (Test-Path $exe)) { $script:bad += 'the build made no Spixi.exe' }
-    if (-not $script:bad.Count) {
-      # "dotnet build" does not put the pages beside Spixi.exe, and the app would show old ones: they are copied here, the stripped style sheet last.
-      Copy-Item (Join-Path $raw '*') $binWin -Recurse -Force
-      $strip = Join-Path $objWin 'spixi-strip\html\spixi.tokens.css'
-      if (Test-Path $strip) { Copy-Item $strip (Join-Path $binWin 'html') -Force }
-      $wrong = @(Pages-Wrong { param($rel) $t = Join-Path $binWin $rel; if (Test-Path -LiteralPath $t) { Sha $t } } $objWin)
-      $dll = Read-Dll (Join-Path $binWin 'Spixi.dll')
-      Fact 'appId' $dll.id; Fact 'folder' $dll.folder; Fact 'devWords' $dll.dev; Fact 'pagesWrong' $wrong.Count
-      Fact 'windowsName' (Get-Item $exe).VersionInfo.FileDescription
-      Need ($dll.id -ceq $id) 'the settings and the passwords would lie in the folder of another app'
-      Need ($dll.folder -ceq 'Spixi Next') 'the account would lie in another folder than Documents\Spixi Next'
-      Need ($dll.dev -eq 0) 'developer words in the build'
-      Need (-not $wrong.Count) ('pages that are not the ones of the repo: ' + (($wrong | Select-Object -First 3) -join ', '))
-      Need ((Get-Item $exe).VersionInfo.FileDescription -ceq 'Spixi Next') 'Windows would show another name'
-      $left = @(Get-ChildItem $binWin -Force | Where-Object { $_.Name -eq 'Spixi.exe.WebView2' -or $_.Name -eq 'ixian.cfg' -or $_.Name -like '*.log' })
-      Need (-not $left.Count) 'files of a test run lie in the build folder'
-    }
     if (-not $script:bad.Count) {
       Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem
       $zip = Join-Path $out (Package-Name '-Win.zip')
@@ -280,6 +327,32 @@ switch ($Step) {
       Fact 'bytes' (Get-Item ($zip + '.part')).Length; Fact 'sha256' (Sha ($zip + '.part'))
     }
     Finish $zip
+  }
+  'windows-setup' {
+    $iscc = Inno-Setup; $sign = Sign-Command
+    # One target framework: with SelfContained the restore would give the phone targets the runtime of this PC.
+    Windows-App '-Setup.exe' @('-p:SelfContained=true', ('-p:TargetFrameworks=' + $winTfm))
+    $setup = ''
+    if (-not $script:bad.Count) { Runtime-Check }
+    if (-not $script:bad.Count) {
+      $icon = $(if ($next) { 'Resources\AppIcon\next\' + ([regex]'<SpixiNextIcon>(\w+)<').Match([IO.File]::ReadAllText((Join-Path $proj 'SpixiNext.targets'))).Groups[1].Value } else { 'Platforms\Windows' }) + '\appicon_windows.ico'
+      $all = @('/Qp', ('/DEdition=' + $App), ('/DAppDir=' + $binWin), ('/DAppVersion=' + (Version-Text)), ('/DIconFile=' + (Join-Path $proj $icon)), ('/O' + $objWin), '/Fsetup')
+      if ($sign) { $all += @('/DSign', ('/Sspixi=' + $sign)) }
+      $ErrorActionPreference = 'Continue'
+      & $iscc ($all + (Join-Path $repo 'installer\windows\spixi.iss')) 2>&1 | ForEach-Object { "$_" } | Out-File -Encoding utf8 -Append $log; $code = $LASTEXITCODE
+      $ErrorActionPreference = 'Stop'
+      $made = Join-Path $objWin 'setup.exe'
+      Need ($code -eq 0 -and (Test-Path $made)) ('Inno Setup made no installer, see ' + (Split-Path $log -Leaf))
+    }
+    if (-not $script:bad.Count) {
+      if ($sign) { foreach ($f in @($made, (Join-Path $binWin 'Spixi.exe'))) { Need ((Get-AuthenticodeSignature -LiteralPath $f).Status -eq 'Valid') ('not signed: ' + (Split-Path $f -Leaf)) } }
+      $signed = $(if ($sign) { 'signed' } else { 'not signed' }); Fact 'signature' $signed; $script:note = ' - ' + $signed + $script:note
+      $setup = Join-Path $out (Package-Name '-Setup.exe'); Copy-Item -LiteralPath $made ($setup + '.part') -Force
+      $sha = Sha ($setup + '.part')
+      Fact 'bytes' (Get-Item -LiteralPath ($setup + '.part')).Length; Fact 'sha256' $sha
+      if (-not $script:bad.Count) { [IO.File]::WriteAllText($setup + '.sha256', $sha.ToLower() + '  ' + (Split-Path $setup -Leaf) + "`n") }
+    }
+    Finish $setup
   }
   'windows-start' {
     $zip = Newest '-Win.zip'; $to = Join-Path $out 'spixi-next-run'

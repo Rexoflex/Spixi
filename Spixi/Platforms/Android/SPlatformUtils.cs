@@ -441,9 +441,6 @@ namespace Spixi
             return player;
         }
 
-        /* What was asked of the system bars last (setEdgeToEdge). The debug overlay of the home page shows it (developer mode). */
-        public static string lastBarState = "";
-
         /* Paints what lies behind the transparent system bars and picks the tone of their icons. Two colours, because the two bars lie over different
          * surfaces:
          *   surfaceColor — the bottom of the window: the background of the root view and of the window, and the tone of the navigation buttons. None
@@ -521,9 +518,6 @@ namespace Spixi
                     // The status bar reads the top colour, the navigation bar the bottom one.
                     controller.AppearanceLightStatusBars = topLuma > 0.5;
                     controller.AppearanceLightNavigationBars = luma > 0.5;
-                    // "dark" = dark icons were asked for: the surface under them is light.
-                    lastBarState = "top=" + topColorString + "/" + (topLuma > 0.5 ? "dark" : "light")
-                        + " bottom=" + colorString + "/" + (luma > 0.5 ? "dark" : "light");
                 }
             }
         }

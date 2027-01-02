@@ -3944,11 +3944,6 @@ namespace SPIXI
             info += "<a title='Stream Messages (Received/To Send/Sent)'><span>STRM:</span>" + CoreStreamProcessor.receivedStreamMessages + "/" + PendingMessageProcessor.toSendStreamMessages + "/" + PendingMessageProcessor.sentStreamMessages + "</a>";
             info += "<a title='Offline Messages (Received/Sent)'><span>OFFM:</span>" + OfflinePushMessages.receivedOfflineMessages + "/" + OfflinePushMessages.sentOfflineMessages + "</a>";
             info += "<a title='Pending Stream Messages'><span>PSTRM:</span>" + CoreStreamProcessor.pendingMessageProcessor.countPendingMessages() + "</a>";
-#if ANDROID
-            /* What the app asked the system bars for, live and for each tab. "glyphs=dark" = dark icons were asked
-             * for: the surface under them is taken as light. */
-            info += "<a title='System bars: colour asked for, its luminance, and the glyph colour requested'><span>BAR:</span>" + Spixi.SPlatformUtils.lastBarState + "</a>";
-#endif
             Utils.sendUiCommand(this, "updateDebugInfo", info);
         }
 

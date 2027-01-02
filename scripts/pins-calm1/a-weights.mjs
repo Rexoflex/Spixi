@@ -16,6 +16,7 @@
 import { dKit } from '../pins-s10/d-kit.mjs';
 import { cascade } from '../pins-s19/r-cascade.mjs';
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
+import { readPage } from '../quality/lib-pages.mjs';
 
 const KEPT = {   // the whole selector → its weight
   '.c-fmt-b': '600', '.c-agent-md strong': '600', '.c-agent-md__h1': '600', '.c-agent-md__h2': '600', '.c-agent-md th': '600',
@@ -34,9 +35,9 @@ export default async function (h) {
   const clean = (css) => stripCssComments(css).replace(/url\("[^"]*"\)|url\('[^']*'\)|url\([^)]*\)/g, 'url()');
   for (const p of [...list('src/styles', '.css'), ...list('src/styles/components', '.css'), ...list(HTML, '.css')]) sheets[p] = clean(read(p));
   for (const p of [...list('src/shells', '.html'), ...list(HTML, '.html')]) {
-    let css = ''; const text = pages[p] = stripXmlComments(read(p));
-    rest[p] = text.replace(/<style[^>]*>([\s\S]*?)<\/style>/g, (_, c) => { css += c + '\n'; return ''; });
-    sheets[p] = clean(css);
+    const text = pages[p] = stripXmlComments(read(p)), { parts } = readPage(text);
+    rest[p] = parts.filter((x) => x.kind !== 'style').map((x) => x.text).join('');
+    sheets[p] = clean(parts.filter((x) => x.kind === 'style').map((x) => x.text).join('\n'));
   }
   for (const p of [...list('src/components', '.js'), ...list('src/bridge', '.js')]) rest[p] = stripCode(read(p));
 

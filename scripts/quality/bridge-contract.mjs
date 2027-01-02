@@ -67,7 +67,7 @@ import { ReadError, read, listFiles, buildModel, STRING_TYPES, strValue, memberO
 export const CONTRACT_FILE = 'docs/bridge-contract.json';
 export const GENERATOR = 'scripts/quality/bridge-contract.mjs';
 export const BASE_PAGE = 'SpixiContentPage';
-export const LOG_RECV = new Set(['Logging', 'Console', 'Debug', 'Trace', 'P1Perf']);
+export const LOG_RECV = new Set(['Logging', 'Console', 'Debug', 'Trace']);
 
 /* The mark lists (the defect classes of SECURITY.md § 2–4 and CLAUDE.md "C# touches no risky parts"). A name here is
  * matched on the INVOKED name, any receiver, so a call into Ixian-Core is seen without its body. */

@@ -184,7 +184,6 @@ export const SCRIPT_HOMES = [
   { file: 'Spixi/Platforms/Android/WebViewRenderer.cs', at: 'SpixiWebviewRenderer2.LoadUrl', what: 'LoadUrl|Control', n: 1, reason: 'the same, on the native control' },
   { file: 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', at: 'SecureNavigationDelegate.forwardToConsole', what: 'EvaluateJavaScript|webView', n: 1, reason: 'one fixed-format console.error line into the same WebView' },
   { file: 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', at: 'MediaCaptureUIDelegate.forward', what: 'EvaluateJavaScript|webView', n: 1, reason: 'one fixed-format console.error line into the same WebView' },
-  { file: 'Spixi/Utils/SpixiContentPage.cs', at: 'SpixiContentPage.p1HookConsole', what: 'CallDevToolsProtocolMethodAsync|core', n: 2, reason: '`#if SPIXI_DEV_COEXIST`, Windows, not the mini app: Runtime.enable + a call-stack size for the [P1] console mirror (TEMPORARY, retired with the [P1] set)' },
 ];
 const SCRIPT_CALLS = new Set(['EvaluateJavaScriptAsync', 'EvaluateJavascript', 'EvaluateJavaScript', 'ExecuteScriptAsync', 'ExecuteScript',
   'Eval', 'LoadUrl', 'PostWebMessageAsString', 'PostWebMessageAsJson', 'InjectJavaScript', 'EvaluateJavaScriptAsyncInFrame',

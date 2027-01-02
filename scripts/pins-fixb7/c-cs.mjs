@@ -1,8 +1,8 @@
-/* ==== fixb7 c-cs — the OneSignal row out of v1 (ruling 2405): the C# glue and the Developer row, as SOURCE TEXT ====
+/* ==== fixb7 c-cs — the OneSignal row out of v1 (ruling 2405): the C# glue, as SOURCE TEXT ====
  * The rules run in the C# harness (scripts/csh/PushRowTests.cs: PushRowRules.cs and the PushRowFlags block, every row of the state
  * table of docs/contract-fixb7.md § 3); the built Settings page is pin c-row (behaviour). This module holds what neither reaches:
  * the glue in files compiled by the real build only (SettingsPage.xaml.cs, SNotificationPrefs.cs, Platforms/Android|iOS/
- * SPushService.cs) and the source of the Developer row. Text form: `stripCode` (comments out, string literals kept), whitespace
+ * SPushService.cs). Text form: `stripCode` (comments out, string literals kept), whitespace
  * runs collapsed to one space where a statement is compared whole. A block is found by brace matching from the `{` after its
  * anchor; an anchor missing or doubled gives an empty extract and the row's keys are red (never a pass).
  *   c1 rules      — Spixi/Utils/PushRowRules.cs: `DefaultOn = false`; the five rules and the two texts, each the contract's
@@ -12,11 +12,7 @@
  *                   logs ONE `Logging.info(flagsLine(state == 1))` inside the CompareExchange test; fromStore =
  *                   PushRowRules.effective(Get("devMode", false), Get(OnKey, -1)), a throw → DefaultOn; flagsLine → PushRowRules;
  *                   `PushRowFlags.read();` in init() right after `AddAgainFlags.read();` (the [FLAGS] line of every start);
- *                   NetPauseFlags.rowAbsent gives PushRowRules.DefaultOn for OnKey; the string "flagPushRow" in one file, once.
- *   c3 row        — SwitchRowRules.Rows ends with ("addagain", AddAgainFlags.OnKey), ("pushrow", PushRowFlags.OnKey), pushrow once;
- *                   src/shells/dev.html SWITCH_ROWS ends with the pushrow row after addagain, its label names flagPushRow,
- *                   "default OFF" and "next start"; SWITCH_ROWS and Rows have the same names in the same order;
- *                   scripts/pins-walkauto/a-auto.mjs NOT_AUTO holds pushrow.
+ *                   the string "flagPushRow" in one file, once.
  *   c4 getter     — SNotificationPrefs.cs: pushProviderEnabled = `{ get { return PushRowRules.preference(PushRowFlags.On,
  *                   pushProviderStored); } set { setBool(KEY_PUSH_PROVIDER, value); } }`; pushProviderStored = `{ get { return
  *                   getBool(KEY_PUSH_PROVIDER, true); } }` (read-only), the ONE `getBool(KEY_PUSH_PROVIDER` of the file; pushProviderStored
@@ -43,7 +39,7 @@
  *   are compiled by the real build only (⚠ UNCOMPILED here); what the compiler, the OneSignal SDK or the WebView do with them is
  *   not seen. NOT seen: an alias or `using static` that renames a token; reflection; a `#define`; another caller of the cap or the
  *   seed under another name; a verb handled in another page (only SettingsPage's branch is read); code outside Spixi/. The order
- *   checks hold the named statements, not every path between them. The dev.html label is held by its three words, not whole.
+ *   checks hold the named statements, not every path between them.
  * Deliberate breaks (#802): scripts/pins-fixb7/breaks-c.mjs. */
 import { readdirSync as readDir } from 'node:fs';
 
@@ -77,10 +73,10 @@ export default async function (h) {
   const per = (re) => Object.fromEntries(ALL.map((f) => [f, (rd(f).match(re) || []).length]).filter(([, n]) => n > 0));
   const is = (o, want) => JSON.stringify(o) === JSON.stringify(want);
 
-  const P_RU = 'Spixi/Utils/PushRowRules.cs', P_SF = 'Spixi/Utils/SpixiFlags.cs', P_SR = 'Spixi/Utils/SwitchRowRules.cs';
+  const P_RU = 'Spixi/Utils/PushRowRules.cs', P_SF = 'Spixi/Utils/SpixiFlags.cs';
   const P_NP = 'Spixi/Meta/SNotificationPrefs.cs', P_SP = 'Spixi/Pages/Settings/SettingsPage.xaml.cs';
   const P_AND = 'Spixi/Platforms/Android/SPushService.cs', P_IOS = 'Spixi/Platforms/iOS/SPushService.cs';
-  const RU = ALL.includes(P_RU) ? rd(P_RU) : '', SF = rd(P_SF), SR = rd(P_SR), NP = rd(P_NP), SP = rd(P_SP), AND = rd(P_AND), IOS = rd(P_IOS);
+  const RU = ALL.includes(P_RU) ? rd(P_RU) : '', SF = rd(P_SF), NP = rd(P_NP), SP = rd(P_SP), AND = rd(P_AND), IOS = rd(P_IOS);
   const START = 'if (SPIXI.PushRowRules.optInAtStart(SPIXI.PushRowFlags.On, SPIXI.Meta.SNotificationPrefs.pushProviderStored)) ';
 
   /* c1 the rules */
@@ -115,28 +111,8 @@ export default async function (h) {
       fromStore: cls.includes('internal static int fromStore() { try { return PushRowRules.effective(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, -1)) ? 1 : 0; } catch (Exception) { return PushRowRules.DefaultOn ? 1 : 0; } }'),
       line: cls.includes('public static string flagsLine(bool on) => PushRowRules.flagsLine(on);') && ALL.filter((f) => rd(f).includes('"[FLAGS] pushrow')).length === 1 && count(RU, '"[FLAGS] pushrow') === 1,
       initRead: count(init, 'PushRowFlags.read();') === 1 && nz(init).includes('AddAgainFlags.read(); OpenFailFlags.read(); PushRowFlags.read();') && count(SF, 'PushRowFlags.read()') === 1,   // train7 re-base: OpenFailFlags.read(); of honesttick stands between (both init lines, honesttick first); rule unchanged
-      rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,
     };
-    row('2', 'SpixiFlags.cs: the PushRowFlags block (flagPushRow, default OFF by PushRowRules.effective, a throwing store OFF, read once, ONE [FLAGS] pushrow line), read in init() right after AddAgainFlags.read(); rowAbsent gives the default OFF for flagPushRow', c2);
-  }
-
-  /* c3 the Developer row */
-  {
-    const rows = (/Rows = \{([\s\S]*?)\};/.exec(SR) || ['', ''])[1];
-    const names = [...rows.matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
-    const dev = raw('src/shells/dev.html');
-    const sw = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(dev) || ['', ''])[1];
-    const swRows = [...sw.matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].map((m) => [m[1], m[2]]);
-    const last = swRows[swRows.length - 11] || ['', ''];
-    const notAuto = (/const NOT_AUTO = \[([^\]]*)\]/.exec(raw('scripts/pins-walkauto/a-auto.mjs')) || ['', ''])[1];
-    const c3 = {
-      rowsEnd: nz(rows).endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey), ("albumgeo", AlbumGeoFlags.Key), ("avatarheal", AvatarHealFlags.OnKey)') && count(rows, '"pushrow"') === 1 && names.length === 21,   // train7 re-base: openfail (honesttick) tenth, pushrow eleventh; rule unchanged
-      devLast: last[0] === 'pushrow' && (swRows[swRows.length - 12] || [''])[0] === 'openfail' && (swRows[swRows.length - 10] || [''])[0] === 'agentlook' && (swRows[swRows.length - 9] || [''])[0] === 'agentformat' && (swRows[swRows.length - 8] || [''])[0] === 'agentfield' && (swRows[swRows.length - 5] || [''])[0] === 'phonefont' && (swRows[swRows.length - 13] || [''])[0] === 'addagain' &&   /* train7 re-base: openfail (honesttick) between */ swRows.filter(([n]) => n === 'pushrow').length === 1,
-      devLabel: last[1].includes('flagPushRow') && last[1].includes('default OFF') && last[1].includes('next start'),
-      sameNames: JSON.stringify(swRows.map(([n]) => n)) === JSON.stringify(names),
-      notAuto: /'pushrow'/.test(notAuto),
-    };
-    row('3', 'the tenth Developer row: SwitchRowRules.Rows ends with ("pushrow", PushRowFlags.OnKey) after addagain; dev.html SWITCH_ROWS ends with the pushrow row (flagPushRow, default OFF, next start), the same names as Rows; pins-walkauto NOT_AUTO holds pushrow', c3);
+    row('2', 'SpixiFlags.cs: the PushRowFlags block (flagPushRow, default OFF by PushRowRules.effective, a throwing store OFF, read once, ONE [FLAGS] pushrow line), read in init() right after AddAgainFlags.read()', c2);
   }
 
   /* c4 the getter */

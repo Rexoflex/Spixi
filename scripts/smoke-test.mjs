@@ -5998,7 +5998,6 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
         '★ AND-7: EVERY shell sets --android-inset-top before first paint' + (missing.length ? ' — MISSING: ' + missing.join(', ') : ''));
       ok(unguarded.length === 0,
         '★ AND-7 SECURITY, all 18: BOTH entry points — the baked carrier and the runtime setInsetTop push — go through the SAME numeric validation before anything reaches a style property' + (unguarded.length ? ' — OFFENDERS: ' + unguarded.join(', ') : ''));
-      const home = rd('src/shells/home.html');
       {
         const cp = rd('Spixi/Pages/Call/CallPage.xaml.cs');
         /* ★ #1074 REBASED: the in-call strip became a CARD below the app's top bar. The
@@ -6026,22 +6025,8 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
           '★ AND-7 → #1074, the OTHER half: in card mode call.html fills the native stage edge to edge and pads by NO safe-top (the stage already sits below it — padding twice would clip the hang-up row)');
       }
       {
-        /* ★ N77 (#413, Damir 2026-08-19): MEASURE the community-bot open before building
-         * a loading affordance for it. His stated mechanism — "entering re-renders each
-         * message" — is already handled (the burst suppresses every render and paints
-         * once), so the 10-20 s is elsewhere. Leading candidate: opening the chat runs
-         * OnAppearing -> reloadScreen -> loadMessages, a SECOND full flush of the same
-         * history while the first is still streaming. TWO bursts with the same n proves
-         * it and needs no new UI; ONE long burst means the delivery really is that slow. */
-        const chatSrc = rd('src/shells/chat.html');
-        ok(/loadProbeBurstStart\(\);/.test(chatSrc) && /loadProbeBurstEnd\(\);/.test(chatSrc)
-          && /if \(bursting\) \{ loadProbeRow\(\); armBurstSafety\(\); return; \}/.test(chatSrc),
-          '★ N77 (#413): the chat open is MEASURED at all three points — burst start, every row (the one choke point each insert already passes through), and burst end');
         {
-          /* ★ #420: the dev-only i18n exemption is CAPPED. It exists so an engineering
-           * instrument can render English without evading the linter by assembling the
-           * literal in a variable — which would have been easier and strictly worse. A
-           * cap is what stops "dev-only" becoming the way copy gets shipped untranslated. */
+          /* No English text is exempt from the lint of the strings. */
           const marked = [];
           for (const d of ['src/shells', 'src/components']) {
             for (const f of readdirSync(join(root, d))) {
@@ -6051,23 +6036,9 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
               if (n) marked.push(f + '×' + n);
             }
           }
-          /* ★ Session I: a SECOND site — the seed-harness card in settings-app.js (About, dev
-             builds only, compiled out of release with SpixiDevCoexist #732). The cap is still a
-             cap: exactly these two files, exactly these counts. */
-          /* settings-app.js×4: one marker on each line of the card with an English text. */
-          ok(marked.length === 2 && marked.includes('chat.html×1') && marked.includes('settings-app.js×4'),
-            '★ #420: the i18n dev exemption is used at exactly TWO sites — the load probe (chat.html×1) and the dev-build seed-harness card (settings-app.js×4: its note and the three rows, one marker on each line). Greppable and counted on purpose — "dev-only" must never become the door untranslated copy walks through (found: ' + (marked.join(', ') || 'none') + ')');
+          ok(marked.length === 0, '★ #420: no file of src/shells or src/components exempts an English text from the lint of the strings — ' + marked.join(' '));
         }
-        ok(/if \(now - loadProbeLastPaint < 200\) return;/.test(chatSrc),
-          '★ N77 (#416): the line repaints WHILE the burst runs, throttled to 200 ms. The first cut painted only at start and end, so mid-load it read n=0 — useless at the one moment it is being looked at — and an unthrottled write per message would pollute the hot path it measures');
-        ok(/slCarrier\('sl-devmode', 'false'\) === 'true'/.test(chatSrc)
-          && /\*SL\{devMode\}/.test(chatSrc),
-          '★ N77: dev-mode gated through the carrier HomePage already registers at boot — no new verb, no storage, nothing rendered when dev mode is off');
       }
-      ok(/probeMark\('rdy'\)/.test(home) && /probeMark\('flush'\)/.test(home)
-        && /probeMark\('done'\)/.test(home) && /probeMark\('zero'\)/.test(home)
-        && /INSET var=/.test(home),
-        '★ SHIP THE MEASUREMENT (#294/#304): the dev HUD prints the three inset numbers AND the four boot marks. F-5 ("empty states pop in a second late") has two candidate mechanisms and this line says which — rdy late ⇒ the burst, only zero late ⇒ the gate');
     }
 
     const plat = rd('Spixi/Platforms/Android/SPlatformUtils.cs');
@@ -10001,7 +9972,7 @@ console.log('multi-message selection (selection topbar + bulk delete)');
          /* renderLogNow: the pass runs NOW, and AFTER the swap — before it, it would mask the nodes about to be detached (round-3 MAJOR-3) */
          && rlAt > 0 && swapAt > 0 && nowAt > swapAt && !/scheduleComposerFade\(\);/.test(rlBody)
          /* round-4 MINOR-5: a STATEMENT of its own — `chatSelect.refresh(),` (a comma) would fold it into the preceding `if` and run it only in select mode */
-         && /;\s*composerFadeNow\(\);/.test(rlBody) && !/,\s*composerFadeNow\(\)/.test(rlBody) && !/\)\s*composerFadeNow\(\)/.test(rlBody)
+         && /[;}]\s*composerFadeNow\(\);/.test(rlBody) && !/,\s*composerFadeNow\(\)/.test(rlBody) && !/\)\s*composerFadeNow\(\)/.test(rlBody)
          /* ★ Session AF (#946, reader R5-1): the spelling clauses above miss a BRACE fold —
             `if (chatSelect) { chatSelect.refresh(); composerFadeNow(); }` keeps every one of
             them green and runs the pass only in select mode. The positive property: between
@@ -14832,36 +14803,15 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
 {
   /* —— ★ THE LOCK IS LOG-ONLY. Damir's explicit call. ————————————————————— */
   const lockPage = readFileSync(join(root, 'Spixi/Pages/Launch/LockPage.xaml.cs'), 'utf8');
-  const appCs = readFileSync(join(root, 'Spixi/App.xaml.cs'), 'utf8');
-  const diag = readFileSync(join(root, 'Spixi/Meta/SLockDiag.cs'), 'utf8');
 
-  ok(/public static void authGates\(string where, bool uiReady, bool pageVisible,/.test(diag),
-    '★ F3: all FOUR gates are logged together with the branch taken — uiReady · pageVisible · authAttempted · authDeferred. That is exactly what the verdict asks for, and it is instrumentation, not a third guess');
-  ok((lockPage.match(/SLockDiag\.authGates\("maybeAuthenticate"/g) || []).length === 4,
-    '★ F3: EVERY exit from maybeAuthenticate reports — the three skips (gate, WinUI, deferred) and the PROMPT. A branch that logged nothing would be the one place the answer could hide');
-  ok(/SLockDiag\.mark\("lock\/onForegroundReturned"/.test(lockPage),
-    '★ F3: the verdict asks explicitly whether App.OnResume reached onForegroundReturned() at all — so it says so itself');
-  /* #500 rider: the message gained "· stamp restored (#500)" so the log states the
-   * security-relevant half of this branch too. The MARK is the subject, not its wording. */
-  ok(/SLockDiag\.mark\("resume\/lock-stays-up", "releasing deferred auth/.test(appCs),
-    '★ F3: and the caller reports reaching it, so an absent pair localises the fault to App.OnResume\'s branching rather than to the lock');
   {
-    /* ★ THE LOG-ONLY GUARANTEE, mechanically. The two failed fixes both CHANGED this
-     * method. Nothing in this batch may: every added line is a diagnostic call. */
     const body = lockPage.split('private async void maybeAuthenticate()')[1].split('private void onNavigating')[0];
     const bodyNC = body.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    /* ★ REBASED 2026-08-21 — the first version was a TAUTOLOGY, and the audit caught it:
-     * it filtered the body to lines matching /SLockDiag/ and then asserted those lines were
-     * SLockDiag calls. A behavioural line added to this method does not match the filter, is
-     * never examined, and the gate stays green — the exact failure it was written to prevent.
-     *
-     * It now works the other way round: STRIP the diagnostic lines and assert that what
-     * REMAINS is exactly the shipped control flow, statement for statement. Anything added,
-     * removed or reordered turns it red. */
+    /* The method statement for statement. Anything added, removed or reordered turns it red. */
     const behavioural = bodyNC
       .split('\n')
       .map((l) => l.trim())
-      .filter((l) => l.length > 0 && !/SLockDiag/.test(l) && !/^authAttempted, authDeferred,/.test(l));
+      .filter((l) => l.length > 0);
     const expected = [
       '{',
       'if (!uiReady || !pageVisible || authAttempted)', '{', 'return;', '}',
@@ -14886,18 +14836,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     ok(/if \(authDeferred\)/.test(bodyNC) && /authAttempted = true;/.test(bodyNC),
       '★ LOG-ONLY: the #460 defer latch and the authAttempted latch are UNTOUCHED — the gating logic is exactly what shipped');
   }
-  ok(/SLockDiag\.barsNotRepainted\("lockOnPause: no repaintSystemBarsFor on this path"\);/.test(appCs),
-    '★ F2: the hypothesis is RECORDED, not acted on — the pause path makes no repaint call, which would explain the splash-blue status bar. One background of log confirms or kills it');
-  {
-    const sccp = readFileSync(join(root, 'Spixi/Utils/SpixiContentPage.cs'), 'utf8');
-    ok(/SLockDiag\.barsRepainted\(page\.GetType\(\)\.Name, bottom, top\);/.test(sccp),
-      '★ F2: and every repaint that DOES happen is logged with the page that asked and the colours it resolved — so "never called" and "called with the wrong colour" are distinguishable');
-    ok(/if \(\(loadedHtmlFileName \?\? ""\) == "lock\.html"\)/.test(sccp),
-      '★ F1: the colour probe is GATED to the lock — applyPageSurfaceColor runs on every page load and every theme sweep, and an ungated probe would flood the log Damir has to read');
-  }
-  ok(/SLockDiag\.startCycle\("pause"\);/.test(appCs) && /SLockDiag\.mark\("pause\/push-requested"\);/.test(appCs)
-    && /SLockDiag\.mark\("lock\/webview-onload"/.test(lockPage),
-    '★ F1: the phase timeline is stamped in ms from the pause, so the gap the white flash lives in is MEASURED rather than guessed. The verdict\'s first candidate — "the window background (MainTheme) is light" — is false at source: styles.xml:37 points windowBackground at @layout/splash_screen, whose base layer is #144576, and the LockPage constructor paints page/content/WebView #13171b before the push. That leaves the WebView\'s own pre-paint frame');
 }
 
 {
@@ -14905,10 +14843,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   const homeCs = readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml.cs'), 'utf8');
   ok(/\[SCANDIAG\] current=/.test(homeCs) && /" lag=" \+/.test(homeCs),
     '★ F6: the pushed current/target/origin triple is logged WITH the lag the shell actually branches on. Alternating lag values = the SHOW_LAG 20 / HIDE_LAG 2 hysteresis; stable lag punctuated by target=0 frames = the indeterminate re-show. Two different fixes, and one 60-second log tells them apart');
-  const wsPage = readFileSync(join(root, 'Spixi/Pages/Wallet/WalletSentPage.xaml.cs'), 'utf8');
-  const wsShell = readFileSync(join(root, 'src/shells/wallet_sent.html'), 'utf8');
-  ok(/\[WALLETDIAG\] setHideBalance push/.test(wsPage) && /\[WALLETDIAG\] setHideBalance arrived/.test(wsShell),
-    '★ F7: BOTH halves are logged — C# logs the value it pushed, the shell logs that the push arrived and what both flags then read. hideKnown is set by the ARRIVAL and walletHidden by the VALUE, so only the pair says which one is false');
 
   /* ★★ #898 — THE DESKTOP TX DETAIL OPENS WITH NO ANIMATION AND SWAPS IN PLACE.
      Damir, 2026-09-18: "there should be no flash at all on desktop — no fade no flash no
@@ -14931,7 +14865,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        comment blanks live code (Session R, #806). The reviewer hid a restored
        `webView.FadeTo(1, 150)` between two ordinary comments and ① stayed green. `stripCode`
        is the suite's one-pass tokenizer; every clause below reads ITS output. */
-    const wsCode = stripCode(wsPage);
+    const wsCode = stripCode(readFileSync(join(root, 'Spixi/Pages/Wallet/WalletSentPage.xaml.cs'), 'utf8'));
     /* r3: a brace-balanced METHOD slice. Two of r2's new clauses used fixed character windows
        (900 / 700) that reached ~470 chars into the NEXT method, so the fix could be gutted and
        its shape planted next door with both green. */
@@ -15202,8 +15136,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     ok(!/Task\.Delay/.test(maNC) && !/PostDelayed/.test(maNC),
       '★ F3: the release contains NO delay of any kind. A posted message is an ORDERING guarantee; a millisecond count is a guess, and this surface has already paid for two of those');
   }
-  ok(/SLockDiag\.mark\("resume\/activity-resumed",\s*\n\s*"lifecycle=" \+ Lifecycle\.CurrentState\)/.test(mainAct2),
-    '★ F3: the lifecycle state is logged WITH the release, so the next device round can prove the mechanism instead of inferring it again');
 }
 
 {
@@ -15481,7 +15413,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        && dpu.indexOf('SPIXI.Meta.Node.fetchMayBegin()') < dpu.indexOf('fetchPushMessages'),
       '★ PIN-N4 (#493 KEPT): the Ixian fetch is still attempted ONLY when a node exists to serve it. fetchPushMessages needs the push URL, the stream processor and a wallet — on a cold push it can only throw, or burn an HTTP round-trip inside a push callback. The guard is strictly narrowing: where the fetch works today the node IS running');
     ok(/System\.Threading\.Monitor\.TryEnter\(SPIXI\.Meta\.Node\.pushFetchLock, SPIXI\.Meta\.Node\.PUSH_FETCH_TRY_MS, ref fetchTaken\);/.test(dpu)
-       && /else\s*\{\s*ulong p1Before = SPIXI\.P1Perf\.enabled \? OfflinePushMessages\.receivedOfflineMessages : 0;\s*bool fetched = OfflinePushMessages\.fetchPushMessages\(true, true\);[\s\S]{0,700}?if \(fetched\)\s*\{\s*return PushAction\.Suppress;/.test(dpu)   /* ★ #1155 re-base: the fetch result is kept so afterPushBatch runs on both outcomes (pins-s5/p0.mjs) · ★ 7b re-base (#1222): + the counter read before the fetch and the dev-only [P1] count line after it · ★ 7b #46 r1 (A-NIT1) re-base: the counter is read only when P1Perf.enabled, the dev-only block sits after afterPushBatch (window 400 → 700) */
+       && /else\s*\{\s*bool fetched = OfflinePushMessages\.fetchPushMessages\(true, true\);[\s\S]{0,700}?if \(fetched\)\s*\{\s*return PushAction\.Suppress;/.test(dpu)   /* ★ #1155 re-base: the fetch result is kept so afterPushBatch runs on both outcomes (pins-s5/p0.mjs) · ★ 7b re-base (#1222): + the counter read before the fetch and the dev-only [P1] count line after it · ★ 7b #46 r1 (A-NIT1) re-base: the counter is read only when P1Perf.enabled, the dev-only block sits after afterPushBatch (window 400 → 700) */
        && !/(^|[^.\w])lock \(SPIXI\.Meta\.Node\.pushFetchLock\)/.test(dpu),
       '★★ PIN-N4 / N-1 (#46 loop m10, ROUND 2): the push lane takes the SHARED lock with the THREE-ARGUMENT TryEnter. The two-argument form takes the lock inside the call and assigns the flag after it returns; an asynchronous exception in that window holds the lock for the life of the process. A plain `lock` would make a push callback WAIT on an HTTP round trip it does not own — fetchPushMessages builds an HttpClient with NO Timeout and blocks on .Result, once per HTTP call');
     ok(/finally\s*\{\s*if \(fetchTaken\)\s*\{\s*System\.Threading\.Monitor\.Exit\(SPIXI\.Meta\.Node\.pushFetchLock\);\s*\}\s*\}/.test(dpu),
@@ -15606,8 +15538,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
 
   /* — iOS-59 → THE WALLET SCROLL OSCILLATOR, FIXED (2026-08-24 handoff §1) — */
   {
-    const homeSh = readFileSync(join(root, 'src/shells/home.html'), 'utf8');
-    const homeBuilt = readFileSync(join(root, 'Spixi/Resources/Raw/html/index.html'), 'utf8');
     ok(/measureHero/.test(wsJs) && /c-wallet-reserve/.test(wsJs) && !/ensureSlack/.test(wsJs),
       "★ iOS-59 → #501 → FIXED (reshaped by #46 r1): the reserve is BACK with the sign understood — the hero is a SIBLING, a collapse GROWS the viewport and DROPS the max scroll offset — and the reserve is MEASURED from the element, never a constant");
     ok(/reserveTarget = Math\.max\(0, Math\.min\(m\.delta, top - maxPre \+ m\.delta\)\);/.test(wsJs),
@@ -15660,19 +15590,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ the measurement is honest: [data-measuring] suppresses transitions on the hero AND its children (the collapse transition lives on the __balance/__actions children) while both rest heights are read in one synchronous pass — measured mid-animation, the delta would be the smear');
     ok(/\.c-wallet-reserve \{\s*\n\s*flex: none;\s*\n\s*height: 0;/.test(readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8')),
       '★ the reserve has NO transition, ever — it must land in the same frame as the collapse or the invariant breaks (the CSS comment says so beside the rule)');
-    ok(/function walletGeomText\(\)/.test(homeSh),
-      '★ iOS-59: the MEASUREMENT probe STAYS — the #304/#401 on-screen-probe precedent, now printing `pad` too, so a device round can check the invariant directly (after a collapse, range must NOT have dropped)');
-    ok(/pad=' \+ \(pad \? \(pad\.offsetHeight \| 0\) : '-'\)/.test(homeSh),
-      '★ iOS-59: the probe prints the LIVE reserve height beside range/top/hero — the invariant is checkable on device, not assumed');
-    ok(/range=' \+ \(S - V\)/.test(homeSh) && /hero=' \+ \(he\.offsetHeight \| 0\)/.test(homeSh)
-      && /rows=' \+ rows/.test(homeSh) && /cmp=' \+ \(he\.querySelector\('\.c-wallet-hero\[data-compact\]'\) \? 1 : 0\)/.test(homeSh),
-      '★ iOS-59 (message rebased r2, corrected r3): the probe prints the numbers the fix is judged by — rows, V, S, RANGE (settles at max(top, maxPre − delta) under the deficit reserve; the invariant is range ≥ top), top, hero height, pad and compact. The dev HUD samples once a second, so it reads REST states; the mid-transition frames are pinned by the RO-driven behavioural suite, not by eye');
-    ok(/\+ ' \| ' \+ walletGeomText\(\);/.test(homeSh),
-      '★ iOS-59 REACHABILITY: the probe is spliced into probeText(), which the dev HUD renders. A measurement nothing calls is the vacuous-pin lesson wearing a different hat');
-    ok(/function walletGeomText\(\)/.test(homeBuilt),
-      'iOS-59: and it is in the BUILT shell — the file the device runs');
-    ok(/catch \(e\) \{\s*\n\s*return 'WALLET err';/.test(homeSh),
-      'iOS-59: the probe can never throw into the HUD render. It is a diagnostic, and a diagnostic that breaks the screen it measures is worthless');
   }
 
   /* — iOS-56: the lock switch stops lying after a cancelled confirm — */
@@ -15715,12 +15632,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     /* ★ #1028 (walk R.6) added SpixiPlatform to every head (the Mac title-bar line keys on it) — caught here as
      * designed, admitted on the same rule: it is a compile-time constant SEEDED in SpixiLocalization.customStrings,
      * so it resolves on every page of every platform. */
-    /* ★ P-1 (#1127, session 3) added SpixiP1 to every head (the dev-only [P1] stamp switch) — caught here as designed,
-     * admitted on the same rule: SEEDED in SpixiLocalization.customStrings ("1" under SPIXI_DEV_COEXIST, else "0"),
-     * so it resolves on every page of every build. Retire with the [P1] set → back to the eight. */
-    ok(carriers.length === 9
-      && carriers.join(',') === '*SL{AndroidInsetBottom},*SL{AndroidInsetLeft},*SL{AndroidInsetRight},*SL{AndroidInsetTop},*SL{LockAuthPending},*SL{SpixiP1},*SL{SpixiPlatform},*SL{SpixiThemeName},*SL{language-code}',
-      '★ N83 (+AND-45, +#922): the BUILT lock shell carries exactly the NINE keys (#1028: + SpixiPlatform · #1127: + SpixiP1, temporary) the lock page resolves. Pinned on the built artifact, not the source, because that is the file C# actually substitutes — and pinned as a SET so the next stray carrier is caught rather than the one we happened to find');
+    ok(carriers.length === 8
+      && carriers.join(',') === '*SL{AndroidInsetBottom},*SL{AndroidInsetLeft},*SL{AndroidInsetRight},*SL{AndroidInsetTop},*SL{LockAuthPending},*SL{SpixiPlatform},*SL{SpixiThemeName},*SL{language-code}',
+      '★ N83 (+AND-45, +#922): the BUILT lock shell carries exactly the EIGHT keys (#1028: + SpixiPlatform) the lock page resolves. Pinned on the built artifact, not the source, because that is the file C# actually substitutes — and pinned as a SET so the next stray carrier is caught rather than the one we happened to find');
   }
 }
 
@@ -15783,11 +15697,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     '★ #496: the PRESENT-THE-LOCK branch reads the same answer. This is the branch iOS, Windows and MacCatalyst take, and a dial changed in one of two places is exactly how the platforms start disagreeing about when the app asks — and ★ #505 gates it so a desktop window ACTIVATION never locks');
   ok(!/sinceUnlock\.TotalSeconds\s*[<>]/.test(appG) && !/\bts\.TotalSeconds/.test(appG),
     '★ #496 (NEGATIVE, comments stripped): the unlock clock is never COMPARED anywhere — it survives only as the no-stamp fallback and as a log line. Forbidding just the old `<= 5` literal let `> 5` walk straight back in');
-  /* ⚠ AUDIT MINOR: this ran against the RAW file, and the comment two lines above the log
-   * statement contains the words "stamped=False" — so deleting the term from the log left
-   * the pin green. Comment-stripped, like every other negative in this batch. */
-  ok(/sinceBackground=/.test(appG) && /stamped=/.test(appG) && /withinGrace=/.test(appG),
-    '★ #496: the resume log prints BOTH clocks plus `stamped=`, so the next F5 shows which one decided instead of leaving the fallback invisible');
   /* ★★ #500 — THE AUDIT MAJOR ON #496, AND IT WAS AN APP-LOCK BYPASS. Pinned hardest of
    * anything in this batch. Without the restore, two sequences opened the app with no
    * password after an arbitrarily long absence: press Home while the lock is up and come
@@ -15795,7 +15704,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
    * (ConfirmDeviceCredential is a SEPARATE ACTIVITY, so presenting it pauses MainActivity
    * and lays a fresh stamp) and press Back. `dismissPauseLock` authenticates nothing; the
    * grace test IS the gate. */
-  ok(/backgroundedDate = wentAway;\s*\n\s*SLockDiag\.mark\("resume\/lock-stays-up"/.test(appG),
+  ok(/backgroundedMono = wentAwayMono;\s*\n\s*backgroundedDate = wentAway;\s*\n/.test(appG),
     '★★ #500 SECURITY (audit MAJOR on #496): when the lock STAYS UP the stamp is put back, so the absence keeps accumulating until the lock is actually resolved. Clearing it there let a 2-second background flick — or simply cancelling the pattern prompt — dismiss an unauthenticated lock after hours away. That would have shipped the dial WEAKER than the design it replaced, which is not what Damir was offered');
   /* clean3 (comments only): the check asked for the words of the correction note, which are history. The rule is the same: the stale
      promise is not in the file, and the comment of dismissPauseLock says what the gate is. */
@@ -16373,14 +16282,14 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   /* ② one implementation, two callers.
      ⚠ THE SLICE BELOW IS SCOPED AT BOTH ENDS — presentAppLock's own body, and nothing
      after it. See PIN-P8. */
-  const presentBody = appNC.slice(appNC.indexOf('presentAppLock(string cycleName)'),
+  const presentBody = appNC.slice(appNC.indexOf('presentAppLock(string path)'),
                                   appNC.indexOf('public void lockOnIdle()'));
-  ok(/private bool presentAppLock\(string cycleName\)/.test(appNC),
+  ok(/private bool presentAppLock\(string path\)/.test(appNC),
     '★ #505 + #46 loop m1: the lock presentation is one method, and it returns BOOL. The caller must know whether the present STARTED: sweepStrandedCover clears the lock latch, and it may clear it only when the present is really under way. presentAppLock returns early and changes no state when MainPage is not a NavigationPage, so a void signature made that early return fail OPEN — the app unlocked, with nothing on screen to say so');
   ok((appNC.match(/presentAppLock\(/g) || []).length >= 4,
     '★ #505: the resume path, the idle path and the sweep all go through presentAppLock — a second hand-written copy is how two lock paths start disagreeing about the privacy shield or the call surface');
   /* ★★ PIN-P8 — A VACUOUS PIN, FOUND BY MUTATION AND FIXED HERE.
-     This pin used to slice from `presentAppLock(string cycleName)` TO THE END OF THE FILE.
+     This pin used to slice from `presentAppLock(string path)` TO THE END OF THE FILE.
      showPrivacyShield(true) and CallPage.hideSurface() are ordinary calls that appear later
      in App.xaml.cs, so ANY statement anywhere below satisfied it. Proof mutation: move both
      statements out of presentAppLock and into lockOnIdle — the pin stayed GREEN while the
@@ -16467,15 +16376,13 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ #505 W-4.6: an opaque, input-swallowing cover left over an UNLOCKED app IS a black window with no way in. The sweep does not guess WHICH object stranded — it asks the only question that matters at the surface and clears it');
     ok(/if \(lockUp && !lockReachable && !presentInFlight\)/.test(body) && /presentAppLock\("sweep-relock"\)/.test(body),
       '★ #505: latched as locked with no lock on screen fails CLOSED but RECOVERABLE — re-present rather than leave an app that thinks it is locked, shows nothing, and never locks again this session');
-    ok(/SLockDiag\.mark\("sweep\/uncover"/.test(body) && /SLockDiag\.mark\("sweep\/relock"/.test(body),
-      '★ #505: and every sweep that FINDS something says so. A recurrence then names its own mechanism in one screenshot instead of another round of hypotheses');
     ok(/bool presentInFlight = sincePresent >= 0 && sincePresent <= LOCK_PRESENT_GRACE_SECONDS;/.test(body)
        && /if \(lockUp && !lockReachable && !presentInFlight\)/.test(body),
       '★ #505 SELF-AUDIT: the relock clause skips a present that is IN FLIGHT. Between presentAppLock and pushModalLoaded\'s marshalled callback, isLockStaging() is false while isLockScreenActive is true — the exact shape the clause hunts — so a window activation landing there would have cleared the latch and staged a SECOND lock');
   }
   {
     /* ⚠ THE NEEDLE CHANGED WITH THE SIGNATURE. It was
-       'private void presentAppLock(string cycleName)'. m1 made the method return bool, so
+       'private void presentAppLock(string path)'. m1 made the method return bool, so
        indexOf returned −1, the slice became one character, and BOTH asserts in this block
        went red for a file that is correct. The needle is the name and its parameter list,
        which no return-type change can move. `presentBody` is the shared slice, scoped at
@@ -16499,8 +16406,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     const sweepBody = appNC.slice(si3, appNC.indexOf('protected override void OnResume()', si3));
     const clauseStart = sweepBody.indexOf('if (lockUp && !lockReachable && !presentInFlight)');
     const clause = clauseStart < 0 ? '' : sweepBody.slice(clauseStart);
-    ok(/else if \(!presentAppLock\("sweep-relock"\)\)/.test(clause),
-      '★★ PIN-P3 (#46 loop m1): the relock clause branches on the RESULT of presentAppLock. The old code cleared the latch and dropped the shield first and called the method second, so presentAppLock\'s "MainPage is not a NavigationPage" early return left the app UNLOCKED with nothing on screen — fail OPEN, and the clause\'s own docblock promises fail CLOSED');
+    ok(/\}\s*else\s*\{\s*presentAppLock\("sweep-relock"\);\s*\}\s*return;/.test(clause),
+      '★★ PIN-P3 (#46 loop m1): the relock clause presents the lock again and does not clear the latch first. The old code cleared the latch and dropped the shield first and called the method second, so presentAppLock\'s "MainPage is not a NavigationPage" early return left the app UNLOCKED with nothing on screen — fail OPEN, and the clause\'s own docblock promises fail CLOSED');
     ok(clause.length > 100 && (clause.match(/isLockScreenActive = false;/g) || []).length === 1
        && /if \(!isLockEnabled\(\)\)\s*\{\s*isLockScreenActive = false;\s*SpixiContentPage\.hidePrivacyShield\(\);\s*\}/.test(clause),
       '★★ PIN-P3 (#46 loop m1): the clause clears the latch in exactly ONE place — the lock-is-OFF arm, where nothing can re-present and the latch plus the cover must both go or the app stays covered for the rest of the session. On the lock-is-ON arm a present that STARTS owns the latch and sets it itself, and a present that does NOT start leaves the latch up for the next sweep');
@@ -16520,30 +16427,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        && /isLockScreenActive = false;/.test(failedBody)
        && /UIHelpers\.refreshAppRequests = true;/.test(failedBody),
       '★★ PIN-P4 (#46 loop m3), SLICE-SCOPED to onLockPresentFailed: a lock that FAILED to present re-asserts the call surface. presentAppLock calls CallPage.hideSurface() before it presents, and nothing else puts a live call\'s ring or bar back — so a failed present left the user unlocked AND with no ring and no call bar. lockOnPause sets this flag on both of its failure paths for the same reason (AUDIT MINOR-2), and #505 adds two new callers on Windows. No live call means this is a no-op');
-  }
-
-  /* ══ ★★ PIN-P5 — #46 loop m5: EVERY LOCK PATH STARTS ITS OWN DIAGNOSTIC CYCLE ═══════
-     SLockDiag.mark used to run BEFORE startCycle, so every line the hatch and the idle lock
-     wrote was attributed to the cycle that ran LAST — often the pause cycle from hours
-     earlier — with an elapsed time in hours. The hatch's stated value is that a recurrence
-     names its own mechanism in ONE screenshot. It did not.
-     ⚠ Comments stripped first: the new docblocks quote the cycle names. */
-  {
-    const diag = [...appNC.matchAll(/SLockDiag\.(startCycle|mark)\(\s*"([^"]*)"/g)]
-      .map((m) => ({ kind: m[1], name: m[2], at: m.index }));
-    const nextAfter = (name) => {
-      const i = diag.findIndex((d) => d.kind === 'startCycle' && d.name === name);
-      return i < 0 ? null : diag[i + 1];
-    };
-    for (const [cycle, firstMark] of [['idle-lock', 'idle/locking'], ['sweep-uncover', 'sweep/uncover'], ['sweep-relock', 'sweep/relock']]) {
-      const nx = nextAfter(cycle);
-      ok(!!nx && nx.kind === 'mark' && nx.name === firstMark,
-        '★★ PIN-P5 (#46 loop m5): startCycle("' + cycle + '") immediately precedes its first mark ("' + firstMark + '"). Without it that line prints under whatever cycle ran last, with an elapsed time in hours — a diagnostic that names the wrong mechanism is worse than none');
-    }
-    ok(/SLockDiag\.startCycle\("resume-lock"\);\s*showAppLock\("resume-lock"\);/.test(appNC),   // showAppLock = presentAppLock + the bounded new try (App.LockGuard.cs, pins-revfix2)
-      '★★ PIN-P5 (#46 loop m5): the resume path starts "resume-lock" at the DECISION, immediately before it calls presentAppLock. ⚠ Written as an adjacency test and not as a mark-ordering test, because this path takes its first mark INSIDE presentAppLock, which sits earlier in the file');
-    ok(!/SLockDiag\.startCycle\(cycleName\)/.test(appNC) && !/SLockDiag\.startCycle\(/.test(presentBody),
-      '★★ PIN-P5 (#46 loop m5): presentAppLock starts NO cycle of its own. It marks a phase in the cycle the CALLER started. A second banner here would re-stamp the caller\'s clock and every line the caller already wrote would read against the wrong start');
   }
 
   /* ══ ★★ PIN-P6 — #46 loop m2: THE SHIELD QUESTION IS ASKED OF THE VIEW TREE ═════════ */
@@ -16604,28 +16487,27 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     };
     const appearing = cutTo(lockNC, 'protected override void OnAppearing()', 'public override void onPresentedInPlace()');
     const inPlace = cutTo(lockNC, 'public override void onPresentedInPlace()', 'private async void maybeAuthenticate()');
-    const notePres = cutTo(lockNC, 'private void notePresented(string where)', 'private void onLoad()');
-    const watchRep = cutTo(lockNC, 'private bool watchdogRepair(string why)', 'private void issueReload(string detail)');
-    const sweepRep = cutTo(lockNC, 'public bool repairBlankUi(string why)', 'private bool watchdogRepair(string why)');
-    const issue = cutTo(lockNC, 'private void issueReload(string detail)', 'private void armBlankUiWatchdog(string why)');
-    const armWd = cutTo(lockNC, 'private void armBlankUiWatchdog(string why)', 'private void notePresented(string where)');
-    const blankTest = cutTo(lockNC, 'public bool isBlankLock()', 'public bool repairBlankUi(string why)');
+    const notePres = cutTo(lockNC, 'private void notePresented()', 'private void onLoad()');
+    const watchRep = cutTo(lockNC, 'private void watchdogRepair()', 'private void issueReload()');
+    const sweepRep = cutTo(lockNC, 'public void repairBlankUi()', 'private void watchdogRepair()');
+    const issue = cutTo(lockNC, 'private void issueReload()', 'private void armBlankUiWatchdog()');
+    const armWd = cutTo(lockNC, 'private void armBlankUiWatchdog()', 'private void notePresented()');
+    const blankTest = cutTo(lockNC, 'public bool isBlankLock()', 'public void repairBlankUi()');
     ok([appearing, inPlace, notePres, watchRep, sweepRep, issue, armWd, blankTest].every((s) => s.length > 60),
       '★★ W-4.6 (#507): all eight blank-lock slices resolve between two named boundaries. A slice that silently collapses is how a pin goes vacuous — every assertion below reads one of these');
 
     /* ── (a) THE STATE IS OBSERVABLE ─────────────────────────────────────────────── */
-    ok(/notePresented\("OnAppearing"\)/.test(appearing) && /notePresented\("onPresentedInPlace"\)/.test(inPlace),
+    ok(/notePresented\(\);/.test(appearing) && /notePresented\(\);/.test(inPlace),
       '★★ W-4.6 (a) (#507): BOTH present paths tell the page it is really on screen — OnAppearing for the modal push, onPresentedInPlace for the #230 in-place stage. Damir\'s failing lock took the IN-PLACE path, so a pin on OnAppearing alone would have watched the one path that worked');
     ok(notePres.indexOf('if (uiReady)') > 0
        && notePres.indexOf('return;') > notePres.indexOf('if (uiReady)')
-       && notePres.indexOf('return;') < notePres.indexOf('mark("lock/presented-blank"')
-       && /mark\("lock\/presented-blank"/.test(notePres),
-      '★★ W-4.6 (a) (#507): notePresented states the fault ONLY when there is one — `if (uiReady) return;` comes BEFORE the mark. Invert that guard and every healthy lock reports itself blank, which makes the one line that names the real fault worthless. Delete the mark and the evidence is once again the ABSENCE of a line, which is what hid this for two hours; #503 taught that twice');
+       && notePres.indexOf('return;') < notePres.indexOf('armBlankUiWatchdog();'),
+      '★★ W-4.6 (a) (#507): notePresented states the fault ONLY when there is one — `if (uiReady) return;` comes BEFORE the watchdog is armed. Invert that guard and every healthy lock is loaded again');
 
     /* ── (b) IT REPAIRS ITSELF, BOUNDED, AND THE LOCK NEVER COMES DOWN ───────────── */
-    ok(/armBlankUiWatchdog\(where\)/.test(notePres),
-      '★★ W-4.6 (b) (#507): a lock that presented blank ARMS the watchdog. Without this call the diagnosis is written and nothing acts on it — the user still stares at a black window');
-    ok(/armBlankUiWatchdog\(why\)/.test(watchRep),
+    ok(/armBlankUiWatchdog\(\);/.test(notePres),
+      '★★ W-4.6 (b) (#507): a lock that presented blank ARMS the watchdog. Without this call nothing acts on it — the user still stares at a black window');
+    ok(/armBlankUiWatchdog\(\);/.test(watchRep),
       '★★ W-4.6 (b) (#507): and the watchdog RE-ARMS itself after each reload, so the chain is one wait per attempt. Delete the re-arm and exactly one retry ever happens, whatever the budget says');
     {
       const budgetAt = watchRep.indexOf('blankRepairs >= BLANK_LOCK_MAX_REPAIRS');
@@ -16729,25 +16611,11 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ PIN-I (#46 loop m5): the budget resets when a NEW cover is raised, so it is per cover cycle and not per process. A one-shot process budget would silently stop retrying for every later cover');
   }
 
-  /* ══ ★★ PIN-J (#46 loop m5, ROUND 2) — EVERY PRESENT RUNS UNDER ITS OWN CYCLE ════
-     Written as "the nearest preceding startCycle names THIS call's cycle, with no other
-     startCycle and no other present between them" rather than as a character budget. A
-     budget rots the moment a diagnostic line grows; the NAME MATCH is the guarantee. */
+  /* ══ ★★ PIN-J — WHERE THE LOCK IS PRESENTED FROM ══ */
   {
-    const calls = [...appNC.matchAll(/(?:present|show)AppLock\("([a-z-]+)"\)/g)];   // the new tries of App.LockGuard.cs name themselves in the present/ marks and start no cycle
+    const calls = [...appNC.matchAll(/(?:present|show)AppLock\("([a-z-]+)"\)/g)];
     ok(calls.length === 3,
       '★★ PIN-J (#46 loop m5): presentAppLock is called from exactly THREE places — the resume path, the idle watcher and the escape hatch (found ' + calls.length + ': ' + calls.map((c) => c[1]).join(', ') + '). A fourth caller is a fourth lock path, and every one of them must start its own diagnostic cycle. (Read here: App.xaml.cs. The new tries of App.LockGuard.cs, resume-relock and cover-relock, start none: pins-revfix2 c6, c7, c9)');
-    for (const c of calls) {
-      const before = appNC.slice(0, c.index);
-      const sc = before.lastIndexOf('SLockDiag.startCycle("');
-      const between = sc < 0 ? '' : before.slice(sc);
-      const named = sc >= 0 && before.slice(sc).startsWith('SLockDiag.startCycle("' + c[1] + '")');
-      const clean = sc >= 0
-        && (between.match(/SLockDiag\.startCycle\("/g) || []).length === 1
-        && !/(?:present|show)AppLock\("[a-z-]+"\)/.test(between);
-      ok(named && clean,
-        '★★ PIN-J (#46 loop m5): the presentAppLock("' + c[1] + '") call runs under a startCycle("' + c[1] + '") of its own, with no other cycle and no other present in between. presentAppLock no longer starts a cycle, so a caller that forgets one writes every line of that lock attempt under the cycle that ran LAST — often the pause cycle from hours earlier, with an elapsed time in hours. The hatch\'s stated value is that a recurrence names its own mechanism in one screenshot');
-    }
   }
 
   /* ══ ★★ PIN-G (#46 loop MAJOR-3 on #507) — THE STAGING WINDOW OPENS EARLIER ══════
@@ -17029,11 +16897,6 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/if \(!settleMs\) return;/.test(homeNC) && /timer = setTimeout\(openAndRender, settleMs\)/.test(homeNC),
     '★ #506③: the quiet-window timer is KEPT as the belt. An older exe never sends the new push, and a gate that only opened on it would leave those users staring at a permanently blank list — worse than the ~1 s being fixed');
 
-  ok(/'wflush', 'wdone', 'aflush', 'adone'/.test(homeSh),
-    '★ #506③: the dev boot probe now carries wallet + apps. The residual — C# simply taking a while to reach the flush — is a DIFFERENT defect from the one this fixed, and the probe is what tells the two apart instead of a third guess');
-  ok(/probeMark\('wdone'\)/.test(homeNC) && /probeMark\('adone'\)/.test(homeNC)
-     && /probeMark\('wflush'\)/.test(homeNC) && /probeMark\('aflush'\)/.test(homeNC),
-    '#506③: all four marks are actually taken');
 
   /* ══ ★★ PIN-F — #46 loop m14: THE WALLET FLUSH IS SERIALISED ════════════════════════
      loadApps got this lock after #340 found the same race. loadTransactions runs on the UI
@@ -22512,7 +22375,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
            declaration `private const string ReadReceiptKey = "seen";` in PrivacyRules.cs — counted below (= 1).
            ★ #46 r1 (C-MAJOR-1): PRIVATE — a public constant let any file name the key with no literal (probe P1′). */
         if (f === 'Spixi/Utils/PrivacyRules.cs' && /^\s*private const string ReadReceiptKey = "seen";\s*$/.test(text)) continue;
-        /* ★ S18 D3 (#1366) — exempt BY SITE: the `[MO] ask … why=seen` LOG WORD (a moment already shown), not a reaction
+        /* ★ S18 D3 (#1366) — exempt BY SITE: the `[MOMENTS] ask … why=seen` LOG WORD (a moment already shown), not a reaction
            key. Exactly the fixed-word array declaration in S17MomentRules.cs; it never reaches a reaction or a message. */
         if (f === 'Spixi/Utils/S17MomentRules.cs' && /^\s*private static readonly string\[\] WhyWords = \{ "seen", "wait", "session", "card", "ok" \};\s*$/.test(text)) continue;
         /* ⚠ AND A COMMENT IS NOT A HOME. One doc-block in SingleChatPage says a missed call
@@ -24080,15 +23943,6 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       '★★ L10, THE PREMISE: this tree treats MainThread.BeginInvokeOnMainThread and a direct call as EQUIVALENT when already on the main thread — because they are. That is why the burst uses Dispatcher.Dispatch, which always posts, and why a hoist alone measured nothing');
     ok(iLoad > 0 && !/MainThread\.BeginInvokeOnMainThread/.test(cd.slice(iSignal, iLoad + 40)),
       '★★ L10: and the burst does NOT use MainThread here. It would run inline and the fix would silently do nothing — which is exactly what the first cut shipped');
-    /* ★★ MEASURED, AND THE MEASUREMENT IS BANKED. The two temporary probe lines that
-     * proved this are gone with the rest of the probe (#668) — `roster burst` landed AFTER
-     * `onLoad returned` on both of Damir's opens (+18 ms, +15 ms), and `presented` moved
-     * 250 → 104. docs/cdperf-2026-08-29-android.md is the only record now.
-     * ⚠ What survives is the SHAPE that makes it work, because the old "presented" line
-     * improved whether the fix worked or not: anyone re-opening this must add an
-     * instrument before trusting a number. */
-    ok(/docs\/cdperf-2026-08-29-android\.md/.test(cd),
-      '★★ L10: the code points at the measurement that justifies it. The probe is removed, so a reader who doubts the ordering has somewhere to go other than re-deriving it');
     ok(!/deferPreloadReady\s*=\s*true/.test(cd),
       '★ L10, THE TRAP: deferPreloadReady stays UNSET. Setting it stops the base handler presenting, and that call is the belt covering a page that never reaches the signal. presentPreload is one-shot, so the later call is a harmless no-op');
     ok(/protected bool isDisposed/.test(scp) && /if \(isDisposed\)/.test(cd),
@@ -24216,9 +24070,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       const gated = (needle) => new RegExp('if \\(chatsListOnScreen\\)\\s*\\{\\s*' + needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(closed902);
       ok(/bool chatsListOnScreen = currentTab == "tab1" && !homeShellTakeoverOpen;/.test(closed902)   /* r2: the L6 hand-off closes a chat on tab1 UNDER a takeover */
         && gated('checkForRating();') && (closed902.match(/checkForRating\(\);/g) || []).length === 1
-        && gated('SingleChatPage.CdperfFrameProbe.start(') && (closed902.match(/CdperfFrameProbe\.start\(/g) || []).length === 1
         && /scheduleChatSpareWarm\(CHAT_SPARE_WARM_AFTER_CLOSE_MS\);/.test(closed902) && !gated('scheduleChatSpareWarm('),
-        '★ #902: a conversation closed BY THE TAB SWEEP neither raises the rating prompt over the wallet nor starts the `chats-after-close` frame probe on a tab that is not the chats list (that probe feeds the #864 pre-warm decision — a mislabelled capture poisons it). The spare warm stays ungated');
+        '★ #902: a conversation closed BY THE TAB SWEEP does not raise the rating prompt over the wallet. The spare warm stays ungated');
     }
   }
 }
@@ -25429,83 +25282,12 @@ console.log('Session I ②: #735① the conversation does not slide');
     '★ #735①: #718\'s peer-tab exclusion is intact beside it');
 }
 
-/* ═══ ★ SESSION I ② — [CDPERF] chat-open stamps (TEMPORARY) + the seed harness ═══════ */
-console.log('Session I ②: [CDPERF] chat-open instrument · the seed harness');
+/* ═══ the log goes to the file only, in every build ═══ */
 {
-  /* ★★ Session J — WHY NOTHING REACHED LOGCAT (#747 A26/A28/A30): App.xaml.cs started Ixian's
-     Logging with console_output=false, so every [CDPERF]/[L14] Logging.info line went to
-     files/Spixi/ixian.log ONLY. Session J mirrored the dev-coexist build to the console.
-     ★ 7b re-base (#1222, AND-47): that mirror made Core's log_internal set Console.ForegroundColor for
-     every warn / error line, which throws on Android and lost the WHOLE line (logcat AND file). The
-     console stays OFF on every build now; the dev Android build tails the FILE to logcat instead
-     (DevLogTail.startLogcatMirror, right after Logging.start succeeds — its rules executed in
-     scripts/csh S7bRulesTests); a store build has no #if branch and no thread. */
   const appCs = stripCode(readFileSync(join(root, 'Spixi/App.xaml.cs'), 'utf8'));
-  const appRaw = readFileSync(join(root, 'Spixi/App.xaml.cs'), 'utf8');
-  const tailCs = readFileSync(join(root, 'Spixi/Utils/DevLogTail.cs'), 'utf8');
   ok((appCs.match(/Logging\.setOptions\(/g) || []).length === 1
-     && /Logging\.setOptions\(Config\.maxLogSize, Config\.maxLogCount, false\);\s*if \(!Logging\.start\(Config\.spixiUserFolder, Config\.logVerbosity\)\)\s*\{\s*Environment\.Exit\(1\);\s*return;\s*\}\s*#if SPIXI_DEV_COEXIST && ANDROID\s*DevLogTail\.startLogcatMirror\(Config\.spixiUserFolder\);[^\n]*\s*#endif/.test(appRaw)
-     && !/maxLogCount, true\)/.test(appCs)
-     && /^#if SPIXI_DEV_COEXIST\r?$/m.test(tailCs) && /#if ANDROID\s*private static int started = 0;/.test(tailCs)
-     && /Android\.Util\.Log\.Info\(Tag, line\);/.test(tailCs) && /FileShare\.ReadWrite \| System\.IO\.FileShare\.Delete/.test(tailCs),
-    '★★ Session J → ★ 7b (#1222, AND-47): Logging never mirrors to the CONSOLE (console_output=false on every build — the Android ForegroundColor throw lost warn / error lines from logcat AND ixian.log); the dev Android build starts DevLogTail.startLogcatMirror right after a successful Logging.start (the file → logcat tag DOTNET, FileShare.ReadWrite | Delete); DevLogTail.cs compiles only under SPIXI_DEV_COEXIST and the thread only on ANDROID — a store build is unchanged');
-}
-{
-  const rdF = (pth) => readFileSync(join(root, pth), 'utf8');
-  const scs = rdF('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
-  const chat = rdF('src/shells/chat.html');
-  const builtChat = rdF('Spixi/Resources/Raw/html/chat.html');
-  /* the SET lives and dies together (the [PAINTDIAG]/[LANDTAB] removal grammar): five C#
-     stamps + the shell line + this pin. Half a removal = a probe that lies by silence. */
-  const pieces = [
-    /cdperf\("onload", "t=" \+ openClock\.ElapsedMilliseconds\)/.test(scs),
-    /cdperf\("load", "n=" \+ lastLoadPushed \+ " bg=" \+ \(openClock\.ElapsedMilliseconds - cdLoad0\) \+ "ms"\)/.test(scs),
-    /MainThread\.BeginInvokeOnMainThread\(\(\) => cdperf\("drain", "t=" \+ openClock\.ElapsedMilliseconds\)\);/.test(scs),
-    /cdperf\("present", "t=" \+ openClock\.ElapsedMilliseconds\);/.test(scs) && /protected internal override void onPreloadPresented\(\)/.test(scs),
-    /Logging\.info\("\[CDPERF\] " \+ tag \+ " frames n=" \+ frames \+ " drop=" \+ dropped \+ " max="/.test(scs) && /Android\.Views\.Choreographer\.IFrameCallback/.test(scs),   /* ★ Session K: the probe carries a TAG (AppNewPage borrows it for #757 ②) — same line, "[CDPERF] chat frames …" for the chat */
-    /console\.warn\('\[CDPERF\] chat-shell n=' \+ \(cdBurst \? cdBurst\.n : 0\)/.test(chat) && /\[CDPERF\] chat-shell n=/.test(builtChat),   /* ★ Session J: WARN, not info — the release WebView drops chromium INFO lines from logcat */
-  ];
-  ok(pieces.every(Boolean) || pieces.every((x) => !x),
-    '★ Session I ② [CDPERF] chat-open: ALL SIX pieces present together (or all gone — retire the set in one batch, this pin included): onload · load n/bg · drain marker · present · Android frames probe · the shell\'s burst/paint/glass line. Got ' + JSON.stringify(pieces));
-  ok(pieces[0],
-    '★ Session I ②: the instrument is CURRENTLY ARMED — Damir reads the Release logcat before the L10-shape fix is built (#294). (When it is removed on his word, rewrite this pin as the reversal, never delete it.)');
-  ok(scs.indexOf('loadShown();\n                    cdperf("load"') !== -1 && scs.indexOf('Utils.sendUiCommand(this, "onChatScreenLoaded");') < scs.indexOf('MainThread.BeginInvokeOnMainThread(() => cdperf("drain"'),
-    '★ Session I ② [CDPERF]: the drain marker is posted AFTER onChatScreenLoaded — it runs once the main thread has executed every queued per-row EvaluateJavaScriptAsync (the replay), which is the number the fix shape hangs on');
-  /* ★ Session P re-base, in place: the burst-ending render moved to `messagesDone` on the batch
-     transport, so `paint=` now reports `lastPaintMs` — the wall time of whichever renderLogNow
-     ended the burst (messagesDone's, or onChatScreenLoaded's own on the old transport). Both
-     writers time renderLogNow ALONE, which is the property. */
-  ok(/const cdPaint = lastPaintMs;/.test(chat)
-    && /if \(logDirty\) \{\s*renderLogNow\(\);\s*lastPaintMs = Math\.round\(performance\.now\(\) - cdT0\);/.test(chat)
-    && /const t0 = performance\.now\(\);\s*renderLogNow\(\);\s*lastPaintMs = Math\.round\(performance\.now\(\) - t0\);/.test(chat),
-    '★ Session I ② [CDPERF] shell (+ Session P): paint = renderLogNow alone (the whole-history build + swap) at BOTH writers of lastPaintMs — messagesDone and onChatScreenLoaded — glass = the second rAF after; the two numbers that separate "the replay starves the thread" from "the one-shot paint does"');
-  /* the seed harness — compiled out of every store build by construction */
-  const seed = rdF('Spixi/Utils/SDevSeed.cs');
-  const sp = rdF('Spixi/Pages/Settings/SettingsPage.xaml.cs');
-  const csproj = rdF('Spixi/Spixi.csproj');
-  const sa = rdF('src/components/settings-app.js');
-  const settings = rdF('src/shells/settings.html');
-  ok(/^#if SPIXI_DEV_COEXIST/m.test(seed) && seed.trim().endsWith('#endif') && /public const int Count = 50;/.test(seed)
-     && /public const int HeavyContacts = 10;/.test(seed) && /public const int HeavyMessages = 1000;/.test(seed) && /public const int MediumMessages = 40;/.test(seed)
-     && /public static string seed\(string profile\)/.test(seed) && /return i < HeavyContacts \? HeavyMessages : MediumMessages;/.test(seed)
-     && /return 2 \+ \(\(i \* 7\) % 39\);/.test(seed) && /friend = FriendList\.getFriend\(address\);/.test(seed) && /ms\/msg/.test(seed)   /* ★ Session J v2: the count dial, the top-up, the store-write cost */
-     && /FriendList\.addFriend\(FriendType\.Normal, FriendState\.Approved, address, null, nick, null, null, 0, true\)/.test(seed)
-     && /FriendList\.addMessageWithType\(messageIdFor\(i, j\), FriendMessageType\.standard, address, 0, text,\s*\n\s*local, null, ts, false, 0\)/.test(seed.replace(/\r/g, ''))
-     && !/Node\.addMessageWithType/.test(stripCode(seed)) && /FriendList\.removeFriend\(friend\)/.test(seed),
-    '★ Seed harness: SDevSeed.cs is wrapped whole in #if SPIXI_DEV_COEXIST, seeds 50 through Core\'s FriendList.addFriend + addMessageWithType (never Node\'s wrapper — no presence fetch, no notification), and unseeds through removeFriend');
-  ok(/SHA256\.HashData\(Encoding\.UTF8\.GetBytes\(Salt \+ i\)\)/.test(seed) && /SHA256\.HashData\(Encoding\.UTF8\.GetBytes\(Salt \+ i \+ ":" \+ j\)\)/.test(seed) && /present\+\+;/.test(seed) && /refused\+\+;/.test(seed),
-    '★ Seed harness: DETERMINISTIC addresses and message ids (a re-tap adds nothing; Core refuses duplicate ids) — idempotent by construction; ★ Session J: an existing contact is TOPPED UP to the profile\'s count, never skipped (heavy over light fills in place)');
-  ok(/<DefineConstants Condition="'\$\(SpixiDevCoexist\)' == 'true'">\$\(DefineConstants\);SPIXI_DEV_COEXIST<\/DefineConstants>/.test(csproj),
-    '★ Seed harness: the SPIXI_DEV_COEXIST symbol is defined by the SpixiDevCoexist property (#732) — a store build never passes it, so the symbol, the file, the push and the verbs are all absent there');
-  ok((sp.match(/#if SPIXI_DEV_COEXIST/g) || []).length === 3 && /Utils\.sendUiCommand\(this, "setDevSeed", SDevSeedGuard\.Shared\.watch\(s => Utils\.sendUiCommand\(this, "setDevSeed", s\)\) \?\? SDevSeed\.status\(\)\);/.test(sp)
-     && /private bool handleDevSeedVerb\(string current_url\)/.test(sp) && /current_url\.Equals\("ixian:devseed", StringComparison\.Ordinal\)/.test(sp) && /current_url\.Equals\("ixian:devunseed", StringComparison\.Ordinal\)/.test(sp)
-     && /current_url\.Equals\("ixian:devseed:heavy", StringComparison\.Ordinal\)/.test(sp) && /SDevSeed\.seed\(heavy \? "heavy" : "light"\)/.test(sp),   /* ★ Session J: the third verb */
-    '★ Seed harness: SettingsPage\'s three #if blocks — the setDevSeed push in onLoad, the Equals-dispatched verb pair, the helper — nothing dev reaches a store build\'s dispatch chain');
-  ok(/\n\s+devSeed,\s/.test(sa) && /if \(devSeed && \(devSeed\.onSeed \|\| devSeed\.onSeedHeavy \|\| devSeed\.onUnseed\)\) \{/.test(sa)
-     && /devSeed: state\.devSeed \? \{/.test(settings) && /setDevSeed\(status\) \{ state\.devSeed = \{ status: String\(status \|\| ''\) \}; scheduleRebuild\(\); \}/.test(settings)
-     && /bridge\.send\('ixian:devseed'\)/.test(settings) && /bridge\.send\('ixian:devseed:heavy'\)/.test(settings) && /bridge\.send\('ixian:devunseed'\)/.test(settings)
-     && /devSeed\.onSeedHeavy/.test(sa),
-    '★ Seed harness: the About card renders ONLY after C# pushed setDevSeed (state.devSeed null until then) — the shell has no way to show the rows on its own');
+     && /Logging\.setOptions\(Config\.maxLogSize, Config\.maxLogCount, false\);\s*if \(!Logging\.start\(Config\.spixiUserFolder, Config\.logVerbosity\)\)\s*\{\s*Environment\.Exit\(1\);\s*return;\s*\}/.test(appCs),
+    '★★ 7b (#1222, AND-47): the log is never copied to the console (console_output = false): with the console on, Core sets its colour for each warn and error line, and that throws on Android and loses the line');
 }
 
 /* ═══ ★ SESSION H ⑤b — the 760 column (#722, RULED: Damir 2026-08-30 "Yes 760") ═══════ */
@@ -26154,42 +25936,11 @@ console.log('Session J: the seven walk fixes · Damir\'s evening rulings · the 
        && /if \(shrank\) rememberKbSlot\(lastIH - ih \+ androidInsetBottomPx\(\)\);/.test(ch) && /if \(px > 60\) rememberKbSlot\(px\);/.test(ch)
        && /^(max\(\s*)?var\(--kb-slot-h, 268px\)/.test(trayOpenHeightDecl(rdF('src/styles/components/attach-sheet.css'))),   /* ★ Session AE: the declaration is READ (a max() now, anchored — a min() or a clamp() would not pass) — the property is the slot with its 268 fallback */
       '★ Session J: the attach tray\'s open height is --kb-slot-h — the keyboard\'s own MEASURED height (Android: the adjustResize shrink + the nav-bar inset the root no longer pads, ★ AND-45; iOS: the native inset push), clamped 160–600, persisted per device, 268 until a keyboard has been seen — so the tray ↔ keyboard swap cannot move the bar by the difference');
-    const kbtray = (stripCode(ch).match(/\[KBTRAY\]/g) || []).length;   /* code only — the comment names the set once more */
-    ok(kbtray === 5 && /\[KBTRAY\] resize ih=/.test(ch) && /\[KBTRAY\] hold ih=/.test(ch) && /\[KBTRAY\] drop by=/.test(ch) && /\[KBTRAY\] open ih=/.test(ch) && /\[KBTRAY\] reveal by=/.test(ch)
-       && (stripCode(rdF('Spixi/Resources/Raw/html/chat.html')).match(/\[KBTRAY\]/g) || []).length === 5,
-      '★ Session J [KBTRAY] — TEMPORARY, a SET of FIVE stamps (resize · hold · drop · open · ★ Session K reveal), console.warn so they reach logcat; retire all five together with this pin (which then becomes the reversal)');
   }
   /* ★ Session J #754 — the WebView console reaches the log (dev builds), never the mini-app's; the About seed status refreshes in place */
   {
-    const wr = rdF('Spixi/Platforms/Android/WebViewRenderer.cs');
-    const blk = wr.slice(wr.indexOf('#if SPIXI_DEV_COEXIST'), wr.indexOf('#endif', wr.indexOf('#if SPIXI_DEV_COEXIST')));
-    /* ⚠⚠ THIS PIN WENT VACUOUS RATHER THAN RED, WHICH IS THE WORSE OUTCOME.
-       It asserted the literal `_renderer?.Element?.ClassId != "miniapp"`. Gate row O-22
-       replaced that expression — it PASSED for a null renderer, because null is not
-       "miniapp", so a WebView this code could not identify was forwarded while the
-       docblock above it claimed the opposite. The expression is gone from the code and
-       survives only in the comment that explains its removal, so the raw-text pin stayed
-       GREEN on changed code. #771, inside a pin, again.
-       Rewritten against stripped code, as the three properties the block must hold:
-         · the host test is FAIL-CLOSED — the element must be proven non-null AND proven
-           not to be the mini-app, in that order;
-         · the message is SANITISED BEFORE it is capped (a 400-character cap does not stop
-           page script writing a newline and forging whole [WEBVIEW] lines into ixian.log),
-           and the #754 cap and its cut marker both survive; and
-         · the whole thing still exists only inside the #if fence. */
-    const blkCode = stripCode(blk);
-    ok(blk.length > 0 && /public override bool OnConsoleMessage\(ConsoleMessage\? consoleMessage\)/.test(blkCode)
-       && /bool ourHost = element != null && element\.ClassId != "miniapp";/.test(blkCode)
-       && !/_renderer\?\.Element\?\.ClassId != "miniapp"/.test(blkCode)
-       && /SPIXI\.Utils\.logSafe\(consoleMessage\.Message\(\) \?\? "", 0\)/.test(blkCode)
-       && blkCode.indexOf('logSafe(') < blkCode.indexOf('msg.Length > 400')
-       && /msg\.Length > 400/.test(blkCode) && /\+ "…"/.test(blkCode)
-       && /Logging\.info\("\[WEBVIEW\] "/.test(blkCode)
-       && !/OnConsoleMessage/.test(stripCode(wr.replace(blk, ''))),
-      '★ #754 + O-22: SpixiWebChromeClient.OnConsoleMessage forwards the SHELLS\' console into Logging ([WEBVIEW] level msg (src:line)) ONLY inside #if SPIXI_DEV_COEXIST — and the host test is now FAIL-CLOSED (a null Element is refused, not forwarded), with the message running through logSafe BEFORE the 400-cap, so page script cannot forge log lines with a newline. ⚠ The previous version of this pin read the OLD expression out of the comment that records its removal and stayed green');
-    ok(/const ds = \(paneMode \? detailWrap : root\)\.querySelector\('\.c-settings-about__devseed-status'\);/.test(rdF('src/shells/settings.html'))
-       && /if \(ds && ds\.textContent !== state\.devSeed\.status\) ds\.textContent = state\.devSeed\.status;/.test(rdF('src/shells/settings.html')),
-      '★ #754: the About seed-status line is refreshed IN PLACE on every rebuild in both presentations — the About sublevel keeps its live node, so the setDevSeed push after a seed used to land on a stale card (Damir: "the note didn\'t change")');
+    const wr = stripCode(rdF('Spixi/Platforms/Android/WebViewRenderer.cs'));
+    ok(wr.length > 500 && !/OnConsoleMessage/.test(wr), '★ #754 + O-22: no console message of a page goes into the log: a page or a mini app writes no line there');
   }
   /* ★ Session J #755 — the walk's small fixes */
   /* ⚠ #859: this pin's MESSAGE was re-based at #855 ("one, since the gradient option was
@@ -26262,9 +26013,8 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
   const builtChat = rdF('Spixi/Resources/Raw/html/chat.html');
   /* ★★ PRESENT ON THE SHELL'S PAINT (Damir: "opening a chat must be faster") — the four halves are ONE mechanism */
   {
-    const glass = ch.slice(ch.indexOf("console.warn('[CDPERF] chat-shell n='"), ch.indexOf("dbg('onChatScreenLoaded')"));
-    ok(/\} catch \(e\) \{\}\s*\n[\s\S]*?bridge\.send\('ixian:painted'\);\s*\n\s*\}\)\);/.test(glass) && /bridge\.send\('ixian:painted'\)/.test(builtChat),
-      '★★ Session K: chat.html emits ixian:painted in the SAME double-rAF as its glass stamp, AFTER the stamp\'s try/catch closes (a failing stamp must never swallow the present) — source and built shell');
+    ok(/requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => \{\s*bridge\.send\('ixian:painted'\);\s*\}\)\);\s*dbg\('onChatScreenLoaded'\);/.test(stripCode(ch)) && /bridge\.send\('ixian:painted'\)/.test(builtChat),
+      '★★ Session K: chat.html emits ixian:painted in the second frame after the history is on the page (the frame that shows it) — source and built shell');
     ok(/else if \(url\.Equals\("ixian:painted", StringComparison\.Ordinal\)\)\s*\{[\s\S]{0,900}?onPaintedSignal\(\);/.test(scp)
        && /protected virtual void onPaintedSignal\(\)[\s\S]{0,600}?gate\.TrySetResult\(true\);/.test(scp)
        && !/current_url\.Equals\("ixian:painted"/.test(scs)
@@ -26432,7 +26182,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && /private static void flushStartupDiagnostics\(\)\s*\{[\s\S]{0,300}?Logging\.error\(startupDiagnostic\);/.test(appNC)
        && /if \(!Directory\.Exists\(sourceDirectory\)\)\s*\{\s*recordStartupDiagnostic\("copyResources: the 'html' asset folder is MISSING from the app folder"/.test(cr)
        && /nothing was copied to 'html' in the Spixi user folder/.test(cr)
-       && /return;\s*\}\s*try\s*\{\s*htmlTime\.Start\(\); copyContents\(sourceDirectory, targetDirectory\); htmlTime\.Stop\(\);\s*if \(htmlFailed != null\) throw htmlFailed;\s*\}\s*catch \(Exception ex\)\s*\{\s*recordStartupDiagnostic\("copyResources: copying 'html' from the app folder to the Spixi user"/.test(cr)
+       && /return;\s*\}\s*try\s*\{\s*copyContents\(sourceDirectory, targetDirectory\);\s*if \(htmlFailed != null\) throw htmlFailed;\s*\}\s*catch \(Exception ex\)\s*\{\s*recordStartupDiagnostic\("copyResources: copying 'html' from the app folder to the Spixi user"/.test(cr)
        /* ★ Gate row O-23 — NEITHER DIAGNOSTIC MAY CARRY AN ABSOLUTE PATH. On Windows
           `sourceDirectory`/`targetDirectory` resolve under the user profile, so the line
           published the OS ACCOUNT NAME into ixian.log, which DevPage shares in one tap.
@@ -26500,32 +26250,6 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && /if \(!op\.closing\)\s*\{\s*try \{ stage\.TranslationX = 0; stage\.Opacity = 1; \} catch \(Exception\) \{ \}\s*if \(!op\.swappedOut\)\s*\{\s*try \{ stage\.InputTransparent = false; \} catch \(Exception\) \{ \}\s*\}\s*\}/.test(slide)   /* ★ S14 #46 fix r1 re-base (R1 NIT-2): the belt skips a swapped-out stage only */
        && /finally[\s\S]{0,400}?try \{ stage\.InputTransparent = false; \} catch \(Exception\) \{ \}/.test(slide),
       '★★ #46 A3 (⑤) + r2 R2-2: the stage is input-DEAD before the first entry frame on BOTH reveal paths (fresh present + parked re-present, ' + deadThenReveal + '/2) and input-LIVE again after SlideInputDeadMs = ' + deadMs + ' ms — not after the ' + slideMs + ' ms animation. Session I\'s hybrid entry starts the stage at 40% travel with Opacity 0, and this file\'s own easing keeps opacity under 3% for only 15.3 ms; round 1 cleared the block in slideStageIn\'s `finally` instead, i.e. ten to twenty times later, so a tap on the Add-contact name field at ~250 ms — stage at 99.0% opacity, 0.41% of its travel from home — was discarded when it used to be delivered. ALL FOUR IN ONE PIN: the `= true`, the no-slide branch\'s immediate clear, the ' + deadMs + ' ms lift, and the `finally` BELT behind it. The belt is not redundant — a starved timer or a dropped main-thread post would otherwise leave a permanently untappable page, which is strictly worse than the tap this prevents');
-
-    /* ★ A4 (⑥): the [CDPERF] tap stamp sits after the already-open early return. ORDER pin —
-       "the write exists" was always true; where it sits is the whole fix.
-       ★ Session P re-base, in place: the stamp now has TWO consumers — `SingleChatPage.attach`
-       (the pre-warm spare, tried FIRST) and the constructor (the fallback). The adjacency
-       asserted is stamp → the spare attempt; the construction follows on refusal. Both
-       consumers clear the stamp, so a swallowed double-click still cannot plant one. */
-    const hpNC = stripCode(hp);
-    const openAt = hpNC.indexOf('fromChat = true;');
-    const marshalAt = hpNC.indexOf('MainThread.BeginInvokeOnMainThread(() =>', openAt);
-    const earlyRetAt = hpNC.indexOf('Logging.warn("Chat page for {0} already open."', marshalAt);
-    const stampAt = hpNC.indexOf('SingleChatPage.pendingTapTicks = System.Diagnostics.Stopwatch.GetTimestamp();', marshalAt);
-    const ctorAt = hpNC.indexOf('pushPageLoaded(new SingleChatPage(friend, wide ? this : null)', marshalAt);
-    ok(openAt > 0 && marshalAt > openAt && earlyRetAt > marshalAt && stampAt > earlyRetAt && ctorAt > stampAt
-       && (hpNC.match(/SingleChatPage\.pendingTapTicks = /g) || []).length === 1
-       && /SingleChatPage\.pendingTapTicks = System\.Diagnostics\.Stopwatch\.GetTimestamp\(\);\s*string navKey = "chat:" \+ friend\.walletAddress;\s*string\? spareRefusal = pushSpareChat\(/.test(hpNC)
-       && !/fromChat = true;\s*SingleChatPage\.pendingTapTicks/.test(hpNC)
-       && (() => {
-            /* clause 3 is BOUNDED (auditor C): the slice runs from attach's signature to the NEXT
-               member (`cdperfAttach`), not to EOF — the consumer must be inside attach itself */
-            const scsNC = stripCode(readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'utf8'));
-            const a0 = scsNC.indexOf('internal void attach(Friend fr, HomePage? home)');
-            const a1 = scsNC.indexOf('internal static void cdperfAttach(', a0);
-            return a0 >= 0 && a1 > a0 && /pendingTapTicks = 0;/.test(scsNC.slice(a0, a1));
-          })(),
-      '★ #46 A4 (⑥) + ★ Session P re-base: the [CDPERF] tap stamp is written INSIDE the marshalled body, AFTER the already-open early return and IMMEDIATELY before the FIRST consumer — the pre-warm spare attempt (SingleChatPage.attach clears it); the construction it used to precede directly is the fallback that follows a refusal, and it clears it too. It used to sit above `MainThread.BeginInvokeOnMainThread`, whose body returns early when the chat is already open (and on the double-click it exists to swallow) — the stamp then STRANDED, no constructor consumed it, and it stood until the NEXT construction, which reported it as that open\'s tap→ctor latency: a wildly large, entirely false number in the instrument the whole chat-open perf effort is steered by. Exactly one write exists, so the stamp cannot be planted twice');
 
     /* ★★ A6 (⑧): THE FALSE-INVARIANT COMMENTS ARE GONE AND THEIR CORRECTIONS ARE THERE.
        ⚠⚠ THIS PIN READS THE PROSE, AND IT IS THE ONE PIN IN THIS BLOCK THAT MUST. Its SUBJECT
@@ -26699,15 +26423,6 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
 
   /* ★ the stamps that complete the timeline (temporary; retire with the [CDPERF] set) */
   {
-    ok(/internal static long pendingTapTicks = 0;/.test(scs) && /cdperf\("ctor", "tap=" \+/.test(scs)
-       && /SingleChatPage\.pendingTapTicks = System\.Diagnostics\.Stopwatch\.GetTimestamp\(\);/.test(hp),
-      '★ Session K [CDPERF]: the tap → constructor stamp is a PAIR (HomePage writes the ticks, the constructor logs and clears them) — half of it is a stamp that lies by silence');
-    ok(/console\.warn\('\[CDPERF\] chat-shell boot nav='/.test(ch) && /\[CDPERF\] chat-shell boot nav=/.test(builtChat),
-      '★ Session K [CDPERF]: the shell\'s boot split (nav = navigationStart → ready, dcl = the parse) — the number that says whether the 140–180 ms constructor → onload gap is WebView creation or page parse');
-    const appNew = rdF('Spixi/Pages/MiniApps/AppNewPage.xaml.cs');
-    const appPieces = [/cdperf\("onload", "t=" \+ openClock\.ElapsedMilliseconds\);/.test(appNew), /cdperf\("present", "t=" \+ openClock\.ElapsedMilliseconds\);/.test(appNew), /SingleChatPage\.CdperfFrameProbe\.start\(openClock, "appnew"\);/.test(appNew), /internal sealed class CdperfFrameProbe/.test(scs)];
-    ok(appPieces.every(Boolean) || appPieces.every((x) => !x),
-      '★ Session K [CDPERF] appnew (#757 ②, MEASURE before any fix): onload · present · the shared frame probe — a set, retired together. Got ' + JSON.stringify(appPieces));
     /* ★★ #46 r2 REPAIR (MAJOR — THE GOVERNING DEFECT OF THIS LOOP). This set pin used to
        sweep RAW `ch` / `builtChat` for `[SCROLL] frames=`. That string is written TWICE in
        chat.html: once by the console.warn that emits it, and once by the probe's own
@@ -27714,7 +27429,7 @@ console.log('Session M: the apps layout · the present signal on the DATA pages'
     ['src/shells/app_details.html', 'function render() {', 'const handlers = {', /scroll\.scrollTop = 0;\s*bridge\.painted\(\);/, 'app_details signals at the end of render(), which returns early while `app` is null'],
     ['src/shells/wallet_sent.html', 'function render() {', 'let sentHasBack = true;', /rendered = true;\s*bridge\.painted\(\);/, 'wallet_sent signals inside render(), after `rendered = true` — only ever reached through setData\'s commit (#289\'s staging buffer)'],
     ['src/shells/downloads.html', 'function settle() {', 'const handlers = {', /if \(buf !== null\) \{ setDownloads\(dlEl, buf\); buf = null; \}\s*bridge\.painted\(\);/, 'downloads signals INSIDE the settle, never beside the empty mount above it'],
-    ['src/shells/settings.html', 'function rebuildHub() {', 'let rebuildQueued = false;', /state\.devSeed\.status;\s*\}\s*if \(mounted\) bridge\.painted\(\);/, 'settings signals at the end of rebuildHub — which only ever runs from a push — and only when that rebuild actually MOUNTED something (the #46 MINOR-6 guard)'],
+    ['src/shells/settings.html', 'function rebuildHub() {', 'let rebuildQueued = false;', /String\(state\[k\]\)\);\s*\}\s*if \(mounted\) bridge\.painted\(\);/, 'settings signals at the end of rebuildHub — which only ever runs from a push — and only when that rebuild actually MOUNTED something (the #46 MINOR-6 guard)'],
   ];
   for (const [pth, startAnchor, endAnchor, re, why] of paintedSites) {
     const src = njsM(rdM(pth));
@@ -27793,51 +27508,14 @@ console.log('Session M: the apps layout · the present signal on the DATA pages'
     && /target\.pendingPaint = painted;/.test(scpM),
     '★★ Session M: the 120 ms default is UNCHANGED and the paint gate is handed to the target in the PreloadOp constructor — every place an op is built (three since Session P\'s pre-warm spare). A shell that never signals waits exactly what it waits today, which is the whole safety argument for applying this to every load-then-present page at once. RunContinuationsAsynchronously because the completion arrives on the WebView\'s navigating callback');
 
-  /* the [CDPERF] chats pair — temporary, and bounded so a 1 Hz updateScreen cannot bury it */
-  const hpM = rdM('Spixi/Pages/Home/HomePage.xaml.cs');
-  ok(/long cdFlushTicks = System\.Diagnostics\.Stopwatch\.GetTimestamp\(\);/.test(hpM)
-    && /\[CDPERF\] chats flush rows=/.test(hpM)
-    && /if \(cdChatsRuns < 4\)/.test(hpM),
-    '★ Session M [CDPERF] chats (TEMPORARY — retire with the set, handoff ⑬): the DISPATCHER\'s view of the ~60-row flush, to pair with the shell probe\'s flush/done marks. Bounded to the boot window for the same reason [RESTOREDIAG] is: a per-second line buries its own evidence. Fixed words + integers only (the handover-gate log rule)');
-
-  /* ★ Session N [CDPERF] parse + rtt — TEMPORARY (retire with the set). The two
-     investigations the perf brief ordered BEFORE any lever: (a) per-file cost of the
-     shared payload on the critical path, (b) one JS→C#→JS round trip on the
-     cancelled-navigation transport (#781). RAW reads of the BUILT shell — the stamps are
-     inline <script> tags and the point is that they SHIP; stripCode on the C# guard. */
+  /* ixian:cdping: one question and its answer on the way of the send path */
   {
-    const chatN = readFileSync(join(root, 'Spixi/Resources/Raw/html/chat.html'), 'utf8');
-    const order = [...chatN.matchAll(/__cdParse(?:=\[\['(head)'|&&window\.__cdParse\.push\(\['([a-z]+)')/g)].map((m) => m[1] || m[2]);
-    ok(order.join(',') === 'head,tokens,base,styles,pattern,body,icons,strings,bundle',
-      '★ Session N [CDPERF] parse (TEMPORARY): the built chat.html carries the nine stamps IN DOCUMENT ORDER — head · tokens.css · base.css · the inlined component styles · chat-pattern.css · body · icons · strings · bundle — so each consecutive delta is one file\'s fetch+parse on the critical path. Got: ' + order.join(','));
-    ok(/\[CDPERF\] chat-shell parse pre=/.test(chatN) && /st\.push\(\['inline', performance\.now\(\)\]\);/.test(chatN)
-      && chatN.indexOf("st.push(['inline'") < chatN.indexOf('bridge.ready();')
-      && /window\.addEventListener\('load', signalReady, \{ once: true \}\)/.test(chatN),
-      '★ Session N [CDPERF] parse: the shell\'s own inline script is the tenth stamp, the absolute (`pre=`) prints FIRST so it cannot be read as a delta, and the line prints from signalReady — registered on `load` with { once: true } (that is the once-ness), BEFORE bridge.ready(), after the last byte of the document has been compiled and before the first push can land');
-    /* ★ Session O #46 (auditor C MINOR-2): the message claimed FOUR properties the pin did
-       not assert — "five serial pings", "a 1.5 s timer", and "inside the try". The index
-       comparisons only proved the CALL sits between two other lines, which a call outside
-       the try satisfies just as well. The delay, the serial count and the try BOUNDARY are
-       asserted now. The slice is bounded by the glass stamp's own `try {` … `} catch (e) {}`
-       and guarded, so a reshape fails loudly instead of passing on an empty string. */
-    const gStamp = chatN.indexOf("console.warn('[CDPERF] chat-shell n='");
-    const tOpen = gStamp < 0 ? -1 : chatN.lastIndexOf('try {', gStamp);
-    const tClose = gStamp < 0 ? -1 : chatN.indexOf('} catch (e) {}', gStamp);
-    ok(gStamp > 0 && tOpen > 0 && tClose > gStamp,
-      '★ Session O: the glass stamp\'s try/catch boundary resolves in the built chat.html (`try {` before the [CDPERF] chat-shell stamp, `} catch (e) {}` after it)');
-    const glassTry = tOpen > 0 && tClose > gStamp ? chatN.slice(tOpen, tClose) : '';
-    ok(/cdpong\(token\) \{/.test(chatN) && /ixian:cdping:' \+ Math\.round\(performance\.now\(\) \* 1000\)/.test(chatN)
-      && chatN.indexOf('cdRttProbe();') < chatN.indexOf("bridge.send('ixian:painted');")
-      && glassTry.includes('cdRttProbe();')
-      && /cdPing\(\); \}, 1500\);/.test(chatN) && /samples\.length < 5/.test(chatN)
-      && /if \(cdRtt\.done\) return;/.test(chatN) && /\[CDPERF\] chat-shell rtt n=/.test(chatN),
-      '★ Session N [CDPERF] rtt (TEMPORARY): FIVE serial pings (`samples.length < 5` re-pings), armed on a 1.5 s timer (`cdPing(); }, 1500);` — never inside the open it measures), fired from INSIDE the glass stamp\'s try (asserted as containment, not as line order: a throw there must not reach the present send that follows the catch), one-shot per document (`cdRtt.done`), one line');
     const scpN2 = stripCode(readFileSync(join(root, 'Spixi/Utils/SpixiContentPage.cs'), 'utf8'));
     ok(/url\.StartsWith\("ixian:cdping:", StringComparison\.Ordinal\)/.test(scpN2)
       && /hasGeneratedContent && token\.Length > 0 && token\.Length <= 16 && token\.All\(c => c >= '0' && c <= '9'\)/.test(scpN2)
       && /Utils\.sendUiCommand\(this, "cdpong", token\);/.test(scpN2)
       && scpN2.indexOf('ixian:cdping:') > scpN2.indexOf('url.Equals("ixian:painted", StringComparison.Ordinal)'),
-      '★ Session N [CDPERF] rtt: the C# echo lives in onNavigatingGlobal beside ixian:painted (the verb it measures), answers ONLY a page that loaded one of our shells (hasGeneratedContent — a mini-app document has no cdpong global and a bare undefined global throws before the dispatcher, #258), accepts ASCII DIGITS ONLY (≤16 — that filter is what keeps the echo out of the raw data-URI passthrough), and answers through sendUiCommand — the same main-thread → EvaluateJavaScript path every push takes, so the loop it times is the real one');
+      '★ Session N: the C# answer to ixian:cdping: lives in onNavigatingGlobal beside ixian:painted (the verb it measures), answers ONLY a page that loaded one of our shells (hasGeneratedContent — a mini-app document has no cdpong global and a bare undefined global throws before the dispatcher, #258), accepts ASCII DIGITS ONLY (≤16 — that filter is what keeps the echo out of the raw data-URI passthrough), and answers through sendUiCommand — the same main-thread → EvaluateJavaScript path every push takes, so the loop it times is the real one');
   }
 
   /* ★★ #797 — THE UNDELETABLE GROUP (Damir, Android walk N: "Webpage not available",
@@ -28102,26 +27780,6 @@ console.log('★★ Session O — the #46 loop over Sessions M + N');
     const strayQrEx = qrBranch.replace(/ex\.GetType\(\)\.Name/g, '').replace('catch (Exception ex)', '').match(/\bex\b/g);
     ok(qrBranch.length > 0 && /catch \(Exception ex\)/.test(qrBranch) && /ex\.GetType\(\)\.Name/.test(qrBranch) && strayQrEx === null,
       '★ Session O ⑰ pair: the qrresult catch reaches the exception ONLY as `ex.GetType().Name` — after removing that call and the declaration the branch holds no `ex` token at all (' + (strayQrEx ? strayQrEx.length + ' stray)' : '0 stray)') + '. `"…" + ex` calls ToString(), which carries the Message, and the Message of a parse failure over DECODED QR TEXT is the payload itself — straight into a log the share sheet offers');
-  }
-
-  /* ═══ ⑱ THE PRE-WARM's BEFORE INSTRUMENT (prewarm-chat-spec §4 row 1, TEMPORARY) ═══
-     #780's one warning is jank moved onto the chats list, and the spec's measurement plan
-     needs the SAME probe before and after the pre-warm lands. It starts where warm() will
-     be scheduled — HomePage.onOverlayClosed's SingleChatPage branch — and only when NO
-     conversation remains (a tag-replace close would measure the new chat, not the list).
-     stripCode (a docblock names the tag). Retires with the [CDPERF] set: when that sweep
-     runs, this pin is rewritten to assert ABSENCE, never deleted. */
-  {
-    const hpO = stripCode(rdO('Spixi/Pages/Home/HomePage.xaml.cs'));
-    const iBranch = hpO.indexOf('else if (overlay is SingleChatPage)');
-    const iNext = hpO.indexOf('else if (overlay is AppDetailsPage)', iBranch);
-    ok(iBranch > 0 && iNext > iBranch, '★ Session O ⑱: HomePage.onOverlayClosed resolves as a slice (the SingleChatPage branch, then the AppDetailsPage branch) — the pin below asserts nothing without it');
-    const branch = iBranch > 0 && iNext > iBranch ? hpO.slice(iBranch, iNext) : '';
-    const iGuard = branch.indexOf('if (!SpixiContentPage.getOverlayPages().Exists(p => p is SingleChatPage))', branch.indexOf('checkForRating();'));
-    const iProbe = branch.indexOf('SingleChatPage.CdperfFrameProbe.start(System.Diagnostics.Stopwatch.StartNew(), "chats-after-close");');
-    ok(iGuard > 0 && iProbe > iGuard && /#if ANDROID[\s\S]*?chats-after-close[\s\S]*?#endif/.test(branch)
-      && (branch.match(/CdperfFrameProbe\.start\(/g) || []).length === 1,
-      '★★ Session O ⑱: the chats-after-close frame probe starts in HomePage.onOverlayClosed\'s SingleChatPage branch, Android-only, ONLY when no conversation remains, ONCE, with the fixed tag "chats-after-close" — the pre-warm\'s BEFORE number (and its AFTER, from the same line)');
   }
 
   /* ═══ ③ SettingsPage: the appearance value is PARSED, never Converted ═══
@@ -28526,8 +28184,8 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     const iLoad = b.indexOf('onLoad();');
     ok(iThrow >= 0 && iArm > iThrow && iPaint > iArm && iFriend > iPaint && iChrome > iFriend && iLoad > iChrome
       && count(b, /onLoad\(\);/g) === 1 && /throw new InvalidOperationException/.test(b.slice(iThrow, iArm))
-      && /StreamProcessor\.fetchFriendsPresence\(friend, true\);/.test(b) && /openClock\.Restart\(\);/.test(b),
-      '★★ Session P L1·3 (spec §5.3): attach refuses a page that already holds a conversation (throws → the caller cancels the op), resets BOTH paint latches before the friend lands (a stale `paintedSeen` would present an unpainted conversation — the one flash this design must never make), sets the friend, fetches presence, runs the chrome pass the blank load skipped, restarts the open clock and runs onLoad EXACTLY ONCE, last');
+      && /StreamProcessor\.fetchFriendsPresence\(friend, true\);/.test(b),
+      '★★ Session P L1·3 (spec §5.3): attach refuses a page that already holds a conversation (throws → the caller cancels the op), resets BOTH paint latches before the friend lands (a stale `paintedSeen` would present an unpainted conversation — the one flash this design must never make), sets the friend, fetches presence, runs the chrome pass the blank load skipped and runs onLoad EXACTLY ONCE, last');
     /* PARITY, derived from the public constructor (auditor C): every friend-dependent statement the
        ctor makes must appear in attach BEFORE onLoad() — onLoad reads homePage (hideBackButton) and
        selectedChannel (which channel to load); a missing one is a desktop back arrow or channel 0 */
@@ -28554,18 +28212,18 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     /* the op's PRESENTATION fields (auditor C: #800 claims them, nothing asserted them) */
     ok(/op\.overlayMode = true;/.test(w.body) && /op\.column = column;/.test(w.body) && /op\.revealDelayMs = 0;/.test(w.body) && /op\.slideIn = false;/.test(w.body)
       && /placeStage\(stage, hostGrid, column\);/.test(w.body) && !/parkOnLoad/.test(w.body) && !/modalMode/.test(w.body) && !/parkOnClose/.test(w.body)
-      && count(w.body, /\bop\.\w+ = /g) === 7 && /op\.containerWord = applyStageContainer\(stage, true\);/.test(w.body) && /#if ANDROID\s*op\.holdUntilDrawn = true;/.test(w.body) && count(w.body, /PreloadOp op = new PreloadOp\(this, target, stage, targetContent, hostGrid\);/g) === 1,   /* ★ #1101 0b(b) re-base: + an Android-only present flag — since G-1 (session 2) holdUntilDrawn · ★ S14 (#1282) re-base: + op.containerWord = applyStageContainer(stage, true) (the 7th write, pinned by name) */
-      '★★ Session P L1·4 presentation (auditor C + #802 reviewer): the spare op is built for the SAME present a fresh chat takes — overlayMode true (never the PushAsync fallback), the caller\'s column, revealDelayMs 0 (the chat presents on its own painted signal), slideIn false (#735①), it is placed in its column at WARM time so the attach does not resize the WebView, the op is built as `new PreloadOp(this, target, stage, targetContent, hostGrid)` (#802 r10: `host` = THIS page, the value pushSpareChat\'s host clause compares — a swapped argument refused every tap `why=host`) and those are the ONLY seven `op.<field> =` writes (overlayMode · tag · column · revealDelayMs · slideIn · the Android-only holdUntilDrawn · containerWord — the count is exact) — never parkOnLoad / modalMode / parkOnClose / replaces / abandoned / stageMargin (a parkOnLoad spare would be PARKED into the Account slot at present, a `replaces` would close an unrelated pane, `abandoned` disposes the page — the tap shows nothing; #802 r3 enumerated the PreloadOp fields)');
+      && count(w.body, /\bop\.\w+ = /g) === 6 && /\n\s*applyStageContainer\(stage, true\);/.test(w.body) && /#if ANDROID\s*op\.holdUntilDrawn = true;/.test(w.body) && count(w.body, /PreloadOp op = new PreloadOp\(this, target, stage, targetContent, hostGrid\);/g) === 1,   /* ★ #1101 0b(b) re-base: + an Android-only present flag — since G-1 (session 2) holdUntilDrawn · ★ S14 (#1282) re-base: + op.containerWord = applyStageContainer(stage, true) (the 7th write, pinned by name) */
+      '★★ Session P L1·4 presentation (auditor C + #802 reviewer): the spare op is built for the SAME present a fresh chat takes — overlayMode true (never the PushAsync fallback), the caller\'s column, revealDelayMs 0 (the chat presents on its own painted signal), slideIn false (#735①), it is placed in its column at WARM time so the attach does not resize the WebView, the op is built as `new PreloadOp(this, target, stage, targetContent, hostGrid)` (#802 r10: `host` = THIS page, the value pushSpareChat\'s host clause compares — a swapped argument refused every tap `why=host`) and those are the ONLY six `op.<field> =` writes (overlayMode · tag · column · revealDelayMs · slideIn · the Android-only holdUntilDrawn — the count is exact) — never parkOnLoad / modalMode / parkOnClose / replaces / abandoned / stageMargin (a parkOnLoad spare would be PARKED into the Account slot at present, a `replaces` would close an unrelated pane, `abandoned` disposes the page — the tap shows nothing; #802 r3 enumerated the PreloadOp fields)');
     /* the warm-side GUARDS + the timeout (auditor C: the docblock was their only record) */
     const gate = w.body.slice(0, w.body.indexOf('SingleChatPage target;'));
-    ok(gate.length > 0 && /spareChatOp != null\) refused = "exists";/.test(gate) && /modalOverlayOp != null\) refused = "lock";/.test(gate)
-      && /else if \(preloadPending\) refused = "staging";/.test(gate)
-      && /else if \(overlayStack\.Exists\(o => o\.target is SingleChatPage\)\s*\|\|\s*\(activePreload != null && activePreload\.target is SingleChatPage\)\) refused = "chat";/.test(gate)
-      && /else if \(!\(overlayHost == this\s*&& \(Application\.Current\?\.MainPage as NavigationPage\)\?\.Navigation\.NavigationStack\.LastOrDefault\(\) == this\)\) refused = "host";/.test(gate)
-      && /Logging\.info\("\[CDPERF\] chat warm refused why=" \+ refused\);/.test(gate) && /return false;/.test(gate),
+    ok(gate.length > 0 && /spareChatOp != null\) refused = true;/.test(gate) && /modalOverlayOp != null\) refused = true;/.test(gate)
+      && /else if \(preloadPending\) refused = true;/.test(gate)
+      && /else if \(overlayStack\.Exists\(o => o\.target is SingleChatPage\)\s*\|\|\s*\(activePreload != null && activePreload\.target is SingleChatPage\)\) refused = true;/.test(gate)
+      && /else if \(!\(overlayHost == this\s*&& \(Application\.Current\?\.MainPage as NavigationPage\)\?\.Navigation\.NavigationStack\.LastOrDefault\(\) == this\)\) refused = true;/.test(gate)
+      && /if \(refused \|\| hostGrid == null\)\s*\{\s*return false;\s*\}/.test(gate),
       '★★ Session P L1·4 guards (auditor C + A + #802 r4): BEFORE the page is constructed, warmSpareChat refuses a second spare, a lock shown in place, a host that is not the overlay host AT THE TOP of the navigation stack (the clause is pinned literally — an inverted test refused every warm silently), a reservation in its one-turn window (`preloadPending` → "staging": a chat, a lock or a pane before its op exists — #802 r5 split it from "chat" so a capture reads the right word) and a conversation that is open or staging ("chat") — each refusal logged as one fixed word');
     /* the two post-construction refusals (#802 r5 MAJOR-2: an inverted `grid`/`content` test killed the lever with the block green) */
-    ok(/if \(refused == null && hostGrid == null\)\s*\{\s*refused = "grid";/.test(w.body) && /if \(targetContent == null\)\s*\{[\s\S]{0,200}?refused why=content/.test(w.body)
+    ok(/if \(refused \|\| hostGrid == null\)/.test(w.body) && /if \(targetContent == null\)\s*\{\s*try \{ target\.Dispose\(\); \} catch \{ \}\s*return false;/.test(w.body)
       && /Grid\? hostGrid = this\.Content as Grid;/.test(w.body) && /View\? targetContent = target\.Content;\s*if \(targetContent == null\)/.test(w.body),
       '★★ Session P L1·4 guards (#802 r5): the `grid` and `content` refusals test for ABSENCE (`hostGrid == null` · `targetContent == null`) of the values READ from `this.Content as Grid` and `target.Content` (#802 r8: a `null` literal in the read refused every warm with the block green) — inverted, every warm would be refused or disposed at birth with a green pin block');
     /* the spare\'s stage is INPUT-TRANSPARENT as well as invisible (#802 r5 MAJOR-2): it spans every row of the
@@ -28585,8 +28243,8 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     const iClaim = stagingTry.body.indexOf('spareChatOp = op;');
     const iAddS = stagingTry.body.indexOf('hostGrid.Children.Add(stage);');
     const raceBranch = csSliceP(stagingTry.body, 'if (spareChatOp != null)');
-    const claimAfterRace = raceBranch.b > raceBranch.a && iClaim > raceBranch.b && count(w.body, /spareChatOp = op;/g) === 1 && /refused why=race/.test(raceBranch.body);
-    const raceOk = raceBranch.body.length > 0 && /target\.Content = targetContent;\s*stage\.Content = null;\s*try \{ target\.Dispose\(\); \} catch \{ \}/.test(raceBranch.body) && /refused why=race/.test(raceBranch.body) && /return false;/.test(raceBranch.body);
+    const claimAfterRace = raceBranch.b > raceBranch.a && iClaim > raceBranch.b && count(w.body, /spareChatOp = op;/g) === 1;
+    const raceOk = raceBranch.body.length > 0 && /target\.Content = targetContent;\s*stage\.Content = null;\s*try \{ target\.Dispose\(\); \} catch \{ \}/.test(raceBranch.body) && /return false;/.test(raceBranch.body);
     ok(stagingTry.b > stagingTry.a && iNullC >= 0 && iStageC > iNullC && iPlace > iStageC && iClaim > iPlace && iAddS > iClaim && count(w.body, /hostGrid\.Children\.Add\(stage\);/g) === 1 && raceOk && claimAfterRace,
       '★★ Session P L1·4 staging (#802 r4): inside warmSpareChat\'s staging try the order is detach the page content → give it to the stage → place the stage → CLAIM the slot → ADD the stage to the host grid (the Add is what hands the WebView a handler and starts the load; without it every warm dies at the 6 s timeout with the whole pin block green) — and the ONE claim sits AFTER the race branch (#802 r11: a claim before the check took the race branch on every warm and left the slot holding a DISPOSED page — `hasSpareChat` true forever, no re-warm), which reattaches the content, Disposes the page and refuses `race`');
     const hasS = csSliceP(scpP, 'public static bool hasSpareChat()');
@@ -28636,11 +28294,10 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     const iRem = d.body.indexOf('op.hostGrid.Children.Remove(op.stage);', iMarsh);
     const iDisp = d.body.indexOf('op.target.Dispose();', iRem);
     const iNoop = d.body.indexOf('if (op == null)', lockD.b);
-    const iLog = d.body.indexOf('Logging.info("[CDPERF] chat warm drop why=" + why);');
     ok(count(scpP, /public static void dropSpareChat\(string why\)/g) === 1 && iLockD >= 0 && lockD.b > lockD.a && iNullD > lockD.a && iNullD < lockD.b && /op = spareChatOp;/.test(d.body.slice(lockD.a, iNullD)) && iMarsh > lockD.b && iRem > iMarsh && iDisp > iRem
-      && iNoop > lockD.b && /if \(op == null\)\s*\{\s*return;\s*\}/.test(d.body) && iLog > iNoop && iMarsh > iLog
+      && iNoop > lockD.b && /if \(op == null\)\s*\{\s*return;\s*\}/.test(d.body) && iMarsh > iNoop
       && /op\.target\.Content = op\.targetContent;/.test(d.body.slice(iRem, iDisp)),
-      '★★ Session P L1·5 body (auditor C): ONE dropSpareChat, and it DROPS — the slot is read and nulled INSIDE the preload lock body FIRST (contained, #802 r3 — a concurrent pushSpareChat reads "none"), then on the main thread the stage leaves the grid, the content is reattached and the page is Disposed (the WebView torn down). A body that only logged would leave a one-theme-behind spare in the slot forever and `hasSpareChat` true — no re-warm, ever. And with NO spare it returns BEFORE the log (#802 r7: the capture would otherwise read a phantom drop on every theme flip)');
+      '★★ Session P L1·5 body (auditor C): ONE dropSpareChat, and it DROPS — the slot is read and nulled INSIDE the preload lock body FIRST (contained, #802 r3 — a concurrent pushSpareChat reads "none"), then on the main thread the stage leaves the grid, the content is reattached and the page is Disposed (the WebView torn down). A body that only logged would leave a one-theme-behind spare in the slot forever and `hasSpareChat` true — no re-warm, ever. And with NO spare it returns before it asks the main thread for anything');
     /* every Session P exception log carries the exception's TYPE NAME and never its message (#802 r8: the gate row
        claimed this and cited pins that did not assert it — the Session O class "an ex.Message ban `+ ex` walked past") */
     const exLogs = [
@@ -28686,14 +28343,11 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     const s = csSliceP(hpP, 'public void onChat(Address friend_address, WebNavigatingEventArgs? ev)');
     sliceOk(s, 'HomePage.onChat');
     const b = s.body;
-    const iTap = b.indexOf('SingleChatPage.pendingTapTicks = System.Diagnostics.Stopwatch.GetTimestamp();');
-    const iSpare = b.indexOf('string? spareRefusal = pushSpareChat(spare => spare.attach(friend, wide ? this : null), wide ? 1 : -1, navKey);');
-    const iNull = b.indexOf('if (spareRefusal == null)', iSpare);
-    const iStamp = b.indexOf('SingleChatPage.cdperfAttach(false, "why=" + spareRefusal);', iNull);
-    const iPush = b.indexOf('pushPageLoaded(new SingleChatPage(friend, wide ? this : null), 4000, "chat", wide ? 1 : -1,', iStamp);
-    ok(iTap >= 0 && iSpare > iTap && iNull > iSpare && iStamp > iNull && iPush > iStamp
-      && /if \(spareRefusal == null\)\s*\{\s*return;\s*\}/.test(b) && /navKey: navKey,/.test(b.slice(iPush)) && /revealDelayMs: 0\);/.test(b.slice(iPush)),
-      '★★ Session P L1·6 (spec §5.6): onChat stamps the tap, tries the spare, RETURNS only on success, and otherwise stamps the refusal and runs the unchanged construct-and-stage push (same tag, same column rule, same navKey, revealDelayMs 0) — a refused spare can never cost the user the conversation');
+    const iSpare = b.indexOf('if (pushSpareChat(spare => spare.attach(friend, wide ? this : null), wide ? 1 : -1, navKey) == null)');
+    const iPush = b.indexOf('pushPageLoaded(new SingleChatPage(friend, wide ? this : null), 4000, "chat", wide ? 1 : -1,', iSpare);
+    ok(iSpare >= 0 && iPush > iSpare
+      && /navKey\) == null\)[^\n]*\n\s*\{\s*return;\s*\}/.test(b) && /navKey: navKey,/.test(b.slice(iPush)) && /revealDelayMs: 0\);/.test(b.slice(iPush)),
+      '★★ Session P L1·6 (spec §5.6): onChat tries the spare, RETURNS only on success, and otherwise runs the unchanged construct-and-stage push (same tag, same column rule, same navKey, revealDelayMs 0) — a refused spare can never cost the user the conversation');
     ok(count(b, /new SingleChatPage\(friend, wide \? this : null\)/g) === 1 && count(b, /pushSpareChat\(/g) === 1,
       '★ Session P L1·6 pair: exactly one construct site and one spare site in onChat — two chat WebViews for one tap is the #221-adjacent thing this design forbids (spec §4)');
     ok(!/parkOnClose/.test(b),
@@ -28797,12 +28451,11 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     const branch = iBranch > 0 && iNext > iBranch ? hpP.slice(iBranch, iNext) : '';
     const iGuard = branch.indexOf('if (!SpixiContentPage.getOverlayPages().Exists(p => p is SingleChatPage))', branch.indexOf('checkForRating();'));
     const guard = iGuard >= 0 ? csSliceP(branch, 'if (!SpixiContentPage.getOverlayPages().Exists(p => p is SingleChatPage))', branch.indexOf('checkForRating();')) : { body: '' };
-    const iEndif = guard.body.indexOf('#endif');
     const iSched = guard.body.indexOf('scheduleChatSpareWarm(CHAT_SPARE_WARM_AFTER_CLOSE_MS);');
     const methodHead = hpP.slice(Math.max(0, iMethod - 200), iMethod);
     ok(iMethod > 0 && iGuard > 0 && iSched >= 0 && count(branch, /scheduleChatSpareWarm\(/g) === 1 && !/#if /.test(methodHead)
-      && count(guard.body, /#if /g) === 1 && count(guard.body, /#endif/g) === 1 && iEndif >= 0 && iEndif < iSched,
-      '★★ Session P L1·10 trigger A (spec §2): HomePage.onOverlayClosed schedules the warm INSIDE the "no conversation remains" guard and OUTSIDE the guard\'s one `#if ANDROID` probe block (after its `#endif` — the warm is every platform\'s; #802 reviewer: iOS/Windows would silently lose the only re-arm after a sleep drop) the chats-after-close probe shares, once — a tag-replace close (a new chat presenting) never warms, and the probe measures the exact window the warm lands in');
+      && !/#if /.test(guard.body),
+      '★★ Session P L1·10 trigger A (spec §2): HomePage.onOverlayClosed schedules the warm INSIDE the "no conversation remains" guard, once, with no `#if` (the warm is every platform\'s: without it a platform would lose the only re-arm after a sleep drop) — a tag-replace close (a new chat presenting) never warms');
     /* ⚠ 2026-09-06: the delay is a MEASUREMENT EXPERIMENT at 1200 (was 350) — the after-close
        frame probe read drop=9/max=124ms and the capture could not separate this warm from a
        53-row list flush in the same window. The pin asserts the value is ONE OF the two under
@@ -28844,9 +28497,9 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     sliceOk(now, 'HomePage.warmChatSpareNow');
     const nowTry = csSliceP(now.body, 'try');
     const nowStmts = nowTry.body.slice(nowTry.body.indexOf('{') + 1, nowTry.body.lastIndexOf('}')).trim();
-    ok(/^if \(SpixiContentPage\.hasSpareChat\(\)\)\s*\{\s*return;\s*\}\s*if \(!running \|\| !App\.isInForeground\)\s*\{\s*chatSpareFirstWarmScheduled = false;\s*Logging\.info\("\[CDPERF\] chat warm refused why=background"\);\s*return;\s*\}\s*warmSpareChat\(\(\) => SingleChatPage\.createSpare\(\), rightContent\.IsVisible \? 1 : -1\);$/.test(nowStmts)
+    ok(/^if \(SpixiContentPage\.hasSpareChat\(\)\)\s*\{\s*return;\s*\}\s*if \(!running \|\| !App\.isInForeground\)\s*\{\s*chatSpareFirstWarmScheduled = false;\s*return;\s*\}\s*warmSpareChat\(\(\) => SingleChatPage\.createSpare\(\), rightContent\.IsVisible \? 1 : -1\);$/.test(nowStmts)
       && count(now.body, /return;/g) === 2,
-      '★ Session P L1·10: warmChatSpareNow\'s try body is EXACTLY: ask `hasSpareChat` (silent, by design) → refuse a stopped or backgrounded app, RE-ARMING trigger B and stamping a fixed word (`why=background`, #802 r11: a warm that silently did not happen read as "the trigger never fired") → warm through the one factory with the column a chat takes NOW (wide → 1) — nothing else can return before the gate');
+      '★ Session P L1·10: warmChatSpareNow\'s try body is EXACTLY: ask `hasSpareChat` (silent, by design) → refuse a stopped or backgrounded app, RE-ARMING trigger B → warm through the one factory with the column a chat takes NOW (wide → 1) — nothing else can return before the gate');
     const once = csSliceP(hpP, 'private void warmChatSpareAfterFirstPaint()');
     sliceOk(once, 'HomePage.warmChatSpareAfterFirstPaint');
     ok(/if \(chatSpareFirstWarmScheduled\)\s*\{\s*return;\s*\}\s*chatSpareFirstWarmScheduled = true;/.test(once.body)
@@ -28854,28 +28507,8 @@ console.log('★★ Session P — the pre-warm + the batch transport');
       && count(hpP, /chatSpareFirstWarmScheduled = false;/g) === 3
       && /private bool rearmChatSpareAfterDrop\(\)\s*\{\s*if \(SpixiContentPage\.takeSpareRearm\(appLockUp\(\)\)\)\s*\{\s*chatSpareFirstWarmScheduled = false;\s*return true;\s*\}\s*return false;\s*\}/.test(hpP),
       '★★ Session P L1·10 once (auditor C + #802 r12; ★ perfb1 re-base, P-11 switch 1): trigger B is one-shot — the flag STARTS false (a `= true` initializer killed the first-paint warm of every session with the whole block green), is tested and set at exactly one site, and is cleared at exactly three: its own declaration, the background refusal that RE-ARMS it, and the P-11 re-arm after a drop (rearmChatSpareAfterDrop — only when SpixiContentPage.takeSpareRearm took a pending re-arm with no lock up; pins-perfb1/b-spare-rearm)');
-    ok(/chatSpareFirstWarmScheduled = false;\s*Logging\.info\("\[CDPERF\] chat warm refused why=background"\);/.test(now.body),
-      '★★ Session P L1·10 (#802 r12): a stopped-or-backgrounded refusal RE-ARMS trigger B before it logs — on WinUI OnSleep fires on window DEACTIVATION (#507), so an alt-tab during the first 1.8 s would otherwise spend the one-shot on a refusal and leave the session with no spare until a conversation closed');
-  }
-
-  /* ═══ LEVER 1 · pin 11 — the Session P [CDPERF] SET lives and dies together (auditor C: only `attach` was a set) ═══ */
-  {
-    const chatRaw = stripCode(rdP('src/shells/chat.html'));   // stripCode: the docblocks NAME the token, only code may satisfy the pin (#771)
-    const setP = [
-      /cdperfAttach\(true, /.test(scsP),                                                        // attach spare=1 (SingleChatPage.attach)
-      /SingleChatPage\.cdperfAttach\(false, "why=" \+ spareRefusal\);/.test(hpP),              // attach spare=0 why= (HomePage.onChat)
-      /cdperf\("attach", "spare=" \+ \(spare \? "1" : "0"\)/.test(scsP),                       // the ONE formatter
-      /cdperf\("warm onload", "t=" \+ openClock\.ElapsedMilliseconds\);/.test(scsP),           // the blank shell booted
-      /Stopwatch buildClock = System\.Diagnostics\.Stopwatch\.StartNew\(\);/.test(scsP)
-        && /cdperf\("batch", "n=" \+ batch\.items\.Count \+ " json=" \+ json\.Length \+ " t=" \+ buildClock\.ElapsedMilliseconds\);/.test(scsP), // the batch size AND the build duration, from a STARTED clock (a `new Stopwatch()` prints t=0 forever)
-      /Logging\.info\("\[CDPERF\] chat warm start"\);/.test(scpP),                              // warm start
-      count(scpP, /Logging\.info\("\[CDPERF\] chat warm refused why=/g) === 3 && count(hpP, /Logging\.info\("\[CDPERF\] chat warm refused why=background"\);/g) === 1,   // warm refused why= — FOUR sites (the guard word, content, race + background in HomePage); a half-retirement is red
-      /Logging\.info\("\[CDPERF\] chat warm drop why=" \+ why\);/.test(scpP),                  // warm drop why=
-      /\+ ' batch=' \+ \(batchSeen \? 1 : 0\)/.test(chatRaw),                                  // the shell's batch= token
-    ];
-    ok(setP.every(Boolean) || setP.every((x) => !x),
-      '★ Session P L1·11 [CDPERF] (TEMPORARY, retire with the set): ALL NINE Session P pieces present together (or all gone — retire in one batch, this pin included): attach spare=1 · attach spare=0 why= · the formatter · warm onload · batch n=/json= · warm start · warm refused why= · warm drop why= · the shell\'s batch= token. Got ' + JSON.stringify(setP));
-    ok(setP[0], '★ Session P L1·11: the instrument is CURRENTLY ARMED — Damir\'s AFTER capture reads it (8 opens spare=1 + 3 spare=0, the batch= token on every chat-shell line; rewrite as the reversal when the set retires, never delete)');
+    ok(/if \(!running \|\| !App\.isInForeground\)\s*\{\s*chatSpareFirstWarmScheduled = false;/.test(now.body),
+      '★★ Session P L1·10 (#802 r12): a stopped-or-backgrounded refusal RE-ARMS trigger B — on WinUI OnSleep fires on window DEACTIVATION (#507), so an alt-tab during the first 1.8 s would otherwise spend the one-shot on a refusal and leave the session with no spare until a conversation closed');
   }
 
   /* ═══ LEVER 1 · pin 12 — a pre-warmed document is NEVER one pick behind on the appearance prefs ═══
@@ -29005,7 +28638,7 @@ console.log('★★ Session P — the pre-warm + the batch transport');
       && count(b, /if \(batch\.items\.Count > 0\)\s*\{\s*json = batch\.toJson\(\);\s*\}/g) === 1 && rxInRowTry
       && count(b.slice(iDoneEmpty, iClear), /sendUiCommand\(this|sendMessage\(|evaluateJavascript\(|executeUiCommand/g) === 1
       && count(between, /Utils\.sendUiCommand\(/g) === 2 && !/lock \(|foreach|toJson|insertMessage|updateReactions/.test(between)
-      && /if \(json != null\)\s*\{\s*cdperf\("batch"[^\n]*\n\s*Utils\.sendUiCommand\(this, "addMessages", json, "append"\);\s*\}\s*Utils\.sendUiCommand\(this, "messagesDone"\);/.test(b)
+      && /if \(json != null\)\s*\{\s*Utils\.sendUiCommand\(this, "addMessages", json, "append"\);\s*\}\s*Utils\.sendUiCommand\(this, "messagesDone"\);/.test(b)
       /* ★ #1166 B2 re-base: 1 → 2 addMessages — the second is the load-more PREPEND branch (after the full triple, own pin in pins-s5/history.mjs) */
       && count(b, /Utils\.sendUiCommand\(this, "addMessages"/g) === 2 && count(b, /Utils\.sendUiCommand\(this, "addMessages", json, "prepend"\);/g) === 1 && count(b, /Utils\.sendUiCommand\(this, "messagesDone"\);/g) === 2
       && !/insertMessage\(message, selectedChannel\);/.test(b) && !/updateReactions\(message\);/.test(b),
@@ -29083,18 +28716,18 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     ok(/if \(!bursting\) beginBurst\(\);/.test(addBody) && /prependBatch = pos === 'prepend';/.test(addBody) && /finally \{\s*prependBatch = false;\s*\}/.test(addBody)
       && /String\(position\) === 'prepend' \? 'prepend' : 'append'/.test(addBody),
       '★ Session P L2·14 (' + label + '): a batch always runs inside the burst (ONE paint at messagesDone), `position` is validated to append|prepend with append the default, and the prepend flag is scoped to the dispatch by a finally');
-    ok(/clearTimeout\(burstSafety\);/.test(doneBody) && /bursting = false;/.test(doneBody) && /endLoadPhase\(\);/.test(doneBody) && /batchSeen = true;/.test(doneBody)
-      && /if \(wasBursting \|\| logDirty\) \{[\s\S]*?renderLogNow\(\);/.test(doneBody) && count(doneBody, /renderLogNow\(\);/g) === 1 && /lastPaintMs = Math\.round\(performance\.now\(\) - t0\);/.test(doneBody),
+    ok(/clearTimeout\(burstSafety\);/.test(doneBody) && /bursting = false;/.test(doneBody) && /endLoadPhase\(\);/.test(doneBody)
+      && /if \(wasBursting \|\| logDirty\) \{[\s\S]*?renderLogNow\(\);/.test(doneBody) && count(doneBody, /renderLogNow\(\);/g) === 1,
       '★★ Session P L2·14 (' + label + ') (#298 B3): messagesDone clears the 250 ms safety timer, marks the new transport seen, ends the burst AND the A3 load phase, and paints the history ONCE — exactly one renderLogNow in its body (auditor C), by signal, not by timer');
     /* auditor B: a wipe is a model change; a rAF queued by a live row must not paint the cleared model mid-burst; the timer-ended paint is timed too */
     const clearBody = ch.slice(ch.indexOf('    clearMessages(showMore) {'), ch.indexOf('\n    },', ch.indexOf('    clearMessages(showMore) {')));
-    ok(/logDirty = true;/.test(clearBody) && /batchSeen = false;/.test(clearBody),
+    ok(/logDirty = true;/.test(clearBody),
       '★★ Session P L2·14 (' + label + ') (auditor B): clearMessages marks the model DIRTY — an EMPTY re-flush on the OLD transport (clearMessages("false") → onChatScreenLoaded, no messagesDone) must still repaint, or a wiped history stays on glass (the iOS-24/25 #283 MAJOR-1 shape, re-opened)');
     ok(/requestAnimationFrame\(\(\) => \{ renderQueued = false; if \(bursting\) return; renderLogNow\(\); \}\);/.test(ch),
       '★ Session P L2·14 (' + label + ') (auditor B): the coalesced rAF render bails while a burst is open — a live row queued a frame before clearMessages used to paint the just-cleared model (one blank frame at every re-flush that lands within a frame of a live arrival)');
     const ebr = ch.slice(ch.indexOf('function endBurstAndRender() {'), ch.indexOf('\n  }', ch.indexOf('function endBurstAndRender() {')));
-    ok(/const t0 = performance\.now\(\);\s*renderLogNow\(\);\s*lastPaintMs = Math\.round\(performance\.now\(\) - t0\);/.test(ebr),
-      '★ Session P L2·14 (' + label + ') (auditor B): the timer-ended paint (the old transport\'s load-more / OnAppearing path) writes lastPaintMs too, so the stamp\'s `paint=` never reports a stale burst');
+    ok(/if \(!bursting\) return;\s*bursting = false;\s*renderLogNow\(\);/.test(ebr),
+      '★ Session P L2·14 (' + label + ') (auditor B): the timer-ended paint (the old transport\'s load-more / OnAppearing path) ends the burst first and paints one time');
     ok(/burstSafety = setTimeout\(endBurstAndRender, 250\);/.test(ch),
       '★★ Session P L2·14 (' + label + '): the 250 ms burst safety timer STILL EXISTS — an old exe pushes addThem × N with no messagesDone, and the shell must stay idempotent on BOTH transports (the timer is cleared on the messagesDone path, never deleted)');
     const iRL = ch.indexOf('function renderLog() {');
@@ -29104,9 +28737,8 @@ console.log('★★ Session P — the pre-warm + the batch transport');
       '★★ Session P L2·14 (' + label + '): renderLog marks the model dirty as its FIRST statement and renderLogNow clears it once the log is on glass — the flag onChatScreenLoaded reads to skip a second paint of the same history');
     const iOCL = ch.indexOf('    onChatScreenLoaded() {');
     const ocl = ch.slice(iOCL, ch.indexOf('\n    },', iOCL));
-    ok(/if \(logDirty\) \{\s*renderLogNow\(\);\s*lastPaintMs = /.test(ocl) && count(ocl, /renderLogNow\(\);/g) === 1 && /const cdPaint = lastPaintMs;/.test(ocl)
-      && /bridge\.send\('ixian:painted'\);/.test(ocl) && /\+ ' batch=' \+ \(batchSeen \? 1 : 0\)/.test(ch.slice(iOCL)),
-      '★★ Session P L2·14 (' + label + '): onChatScreenLoaded paints ONLY when something is dirty (the old transport reaches it dirty; the batch transport reaches it clean), still scrolls/focuses/signals the present, and its [CDPERF] chat-shell line carries `batch=1|0` so a capture names the transport — stripCode read (#771; the first cut read RAW with a false reason)');
+    ok(/if \(logDirty\) renderLogNow\(\);/.test(ocl) && count(ocl, /renderLogNow\(\);/g) === 1 && /bridge\.send\('ixian:painted'\);/.test(ocl),
+      '★★ Session P L2·14 (' + label + '): onChatScreenLoaded paints ONLY when something is dirty (the old transport reaches it dirty; the batch transport reaches it clean), still scrolls/focuses/signals the present — stripCode read (#771; the first cut read RAW with a false reason)');
     ok(/if \(loadPhase && bursting && !prependBatch && !boundaryLatched && unreadBoundaryId === null && read === 'False'\)/.test(ch),
       '★ Session P L2·14 (' + label + '): the A3 unread boundary is never derived from a PREPEND batch — older history is not "unread since you left"');
   }
@@ -31957,65 +31589,11 @@ console.log('★★ handover-gate fix batch — the security pins');
     }
   }
 
-  /* ─── 23 · maxLogCount — the PAIR, not the value (G-4) ───────────────────────────
-   * ⚠ THIS PIN REPLACES A `>= 5` ASSERTION, and the old shape fired at the wrong moment.
-   * The field is 5 for development and must go to 1 before release; the marker above it
-   * says so. A `>= 5` pin FAILS THE SUITE on the release flip — so the flip has to edit
-   * the pin, which is how a release blocker is quietly lost. The contract Config.cs now
-   * states is a pair: value 5 WITH the marker, or value 1 WITHOUT it, and no other pair. */
+  /* ─── 23 · maxLogCount ─── */
   {
     const cfg = rdS('Spixi/Meta/Config.cs');
-    const valm = /public static int maxLogCount = (\d+);/.exec(cfg);
-    const value = valm ? Number(valm[1]) : null;
-    /* the marker is a COMMENT, so this half reads prose (#771 in the other direction —
-       stripCode would delete the very thing being asserted).
-       ⚠ #46 loop C, MINOR-1: it reads the docblock's FIRST LINE, not the whole comment.
-       The contract paragraph BELOW the marker quotes the phrase "the RELEASE BLOCKER
-       marker above is present" — so a whole-comment test found the marker after the real
-       marker line was deleted, and the marker half could never go false. That is #771
-       inside the pin written to encode the release-blocker contract, and it also meant
-       this pin BLOCKED the release flip by computing the illegal pair (1, present).
-       ★ WHAT THE FLIP EDITS: the value, and the marker LINE — the first line of this
-       docblock. The contract paragraph stays, because the pin it describes stays. */
-    const decl = cfg.indexOf('public static int maxLogCount');
-    const blockAt = cfg.lastIndexOf('/*', decl);
-    const eol = cfg.indexOf('\n', blockAt);
-    const doc = prose(cfg.slice(Math.max(0, blockAt), decl));
-    const marker = blockAt >= 0 && /RELEASE BLOCKER/.test(prose(cfg.slice(blockAt, eol > blockAt && eol < decl ? eol : decl)));
-    ok(value !== null && ((value === 5 && marker) || (value === 1 && !marker)),
-      '★★ gate 23 THE CONTRACT AS A PAIR: maxLogCount is ' + value + ' and the RELEASE BLOCKER marker is ' + (marker ? 'present on the docblock\'s first line' : 'absent from the docblock\'s first line') + '. Legal pairs are 5-with-marker (development) and 1-without-marker (released). The release flip therefore edits Config.cs alone and passes; a released value left beside a stale marker — the drift that actually loses a blocker — fails; and 3, 7 or 10 fail whatever the marker says');
-    ok(/THE PIN CONTRACT/.test(doc),
-      '★ gate 23: Config.cs states the contract this pin encodes, so the next author can read at the other end what the pin is asserting. A coupling that is documented in only one of the two places is a coupling that gets broken');
-
-    /* ★★ THE NEGATIVE THAT KEEPS THE DELETION DELETED (#46 loop C, MINOR-1).
-       Config.cs states "EXACTLY ONE smoke pin may assert this field". That sentence was
-       false for the whole of this batch: a superseded `>= 5` block was still live and the
-       release flip failed three assertions. Deleting it is not enough — the property is
-       that no SECOND value assertion comes back. A line naming maxLogCount may compare it
-       to nothing: `Config.maxLogSize, Config.maxLogCount, true` (the setOptions pin) is a
-       PASSTHROUGH and stays legal; `>= 5`, `=== 1` or a `(\d+)` capture outside this gate
-       is not. Read LINE BY LINE — a line is a syntactic unit here — never as a character
-       window over the file (#771). */
-    const selfSrc = readFileSync(fileURLToPath(import.meta.url), 'utf8');
-    const g23From = selfSrc.indexOf("const valm = /public static int maxLogCount");
-    const g23To = selfSrc.indexOf('gate 23: Config.cs states the contract this pin encodes');
-    const strays = [];
-    let cursor = 0;
-    for (const line of selfSrc.split('\n')) {
-      const at = cursor, end = cursor + line.length; cursor = end + 1;
-      if (!line.includes('maxLogCount')) continue;
-      /* gate 23's own two lines, by RANGE — the line START sits before the anchor */
-      if (g23From >= 0 && g23To > g23From && end >= g23From && at <= g23To) continue;
-      /* a comment is prose, not an assertion. The retirement note above QUOTES the shape
-         it retired, and a raw line sweep is satisfied by that quotation (#771 again — the
-         first draft of this very clause went red against the correct tree). */
-      if (/^\s*(?:\*|\/\*|\/\/)/.test(line)) continue;
-      if (/maxLogCount[^\n]{0,30}?(?:>=|<=|===|==|!==|<|>)\s*\d/.test(line) || /maxLogCount\s*=\s*\(\\d\+\)/.test(line)) {
-        strays.push(line.trim().slice(0, 90));
-      }
-    }
-    ok(g23From >= 0 && g23To > g23From && strays.length === 0,
-      '★★ gate 23 THE NEGATIVE: this suite contains no SECOND assertion that compares maxLogCount to a value — gate 23 is the only pin allowed to name the field, and it names the PAIR. Re-add a `>= 5` test anywhere and this clause goes red instead of the release flip going red. Strays: [' + (strays.join(' | ') || 'none') + ']');
+    ok((cfg.match(/public static int maxLogCount = (\d+);/g) || []).join() === 'public static int maxLogCount = 1;',
+      '★★ gate 23: one older log file is kept (maxLogCount = 1): a log file holds who wrote to whom and when, so the phone keeps the session of now and the one before');
   }
 
   /* ─── 24 · THE OPT-OUT THAT DID NOT EXIST (E-1b) ─────────────────────────────────
@@ -33619,7 +33197,7 @@ console.log('#907: the history window counts visible messages');
   ok(cap907 >= 4 && seqs907.every((q) => q.length === cap907 && !q.includes(100) && q[q.length - 1] >= 64 * q[0] / 2),
     '★★ #907 r4: LOAD_WINDOW_MAX_PASSES = ' + cap907 + ' (≥ 4 — at 1 the window never widens = the original bug; at 0 the loop never runs and EVERY chat opens empty), and the executed window sequences ' + JSON.stringify(seqs907.map((q) => q[0] + '…' + q[q.length - 1])) + ' never request exactly 100');
   ok(tomb && iLoad > 0 && load907.length > 0
-    && /int want = \(int\)messagesToShow;\s*OlderJob\? olderJob = takeOlderJob\(\);\s*if \(olderJob != null\) \{ prepend = true; \}\s*bool olderLines = prepend;\s*using IDisposable\? olderScope = beginLoadScope\(olderJob\);\s*if \(olderJob != null && olderJob\.background\) \{ olderJob\.jumpSeen = Volatile\.Read\(ref jumpArmedId\); \}\s*if \(olderDeferBehindPage\(olderJob\)\) \{ return; \}\s*int window = want \+ 1;/.test(load907)                 // one row MORE than wanted = the only honest proof that older history exists   /* ★ histcs re-base (2026-11-22; #46 r3: + the deferral behind a kept page's queued pushes): the six histcs statements of the load-more job sit between want and window — each exact; nothing else may (pins-histcs/a-path a5 / a11) */
+    && /int want = \(int\)messagesToShow;\s*OlderJob\? olderJob = takeOlderJob\(\);\s*if \(olderJob != null\) \{ prepend = true; \}\s*using IDisposable\? olderScope = beginLoadScope\(olderJob\);\s*if \(olderJob != null && olderJob\.background\) \{ olderJob\.jumpSeen = Volatile\.Read\(ref jumpArmedId\); \}\s*if \(olderDeferBehindPage\(olderJob\)\) \{ return; \}\s*int window = want \+ 1;/.test(load907)                 // one row MORE than wanted = the only honest proof that older history exists   /* ★ histcs re-base (2026-11-22; #46 r3: + the deferral behind a kept page's queued pushes): the six histcs statements of the load-more job sit between want and window — each exact; nothing else may (pins-histcs/a-path a5 / a11) */
     && /if \(window == 100\)\s*\{\s*window\+\+;/.test(loop)                                     // D-18: exactly 100 returns Core's stale cache
     && /messages = friend\.getMessages\(readChannel, window\);/.test(loop) && /int readChannel = selectedChannel;/.test(load907)   /* ★ #1155 re-base: one read channel (pins-s5/p0.mjs) */
     && /visibleNow = messages\.Count\(m => !rendersNothing\(m\)\);\s*exhausted = messages\.Count < window;/.test(loop)
@@ -33712,48 +33290,6 @@ console.log('#907: the history window counts visible messages');
     + ']. The ' + CARVE45 + ' carve-out\'s PREMISE (no window.SL, and it does carry the label): ' + (carveOk ? 'holds' : 'FAILS — re-derive the carve-out')
     + '. createTopbar.backLabel and createBottomNav.ariaLabel default from the live dictionary: ' + (defaultsOk ? 'yes' : 'NO — they are back to the English literal')
     + '. And extract-strings sweeps the aria pair, so a key introduced this way can be translated at all: ' + (sweepOk ? 'yes' : 'NO'));
-}
-
-/* ══ THE `[CDPERF] settings-sub` PROBE (Session S, 2026-09-08) — PINNED PRESENT ═══
-   TEMPORARY, and this pin is what makes "temporary" a decision rather than a leak: the
-   probe's own docblock says a pin holds it in place, and a comment stating an invariant
-   the code does not enforce is a defect (#772). Delete the probe and the suite goes red
-   until this block goes with it.
-
-   ⚠ IT READS THE BUILT SHELL AS WELL AS THE SOURCE. A probe that only exists in
-   `src/shells/` is a probe that never reaches the phone — `build-shells` is what puts it
-   in the APK, and the run that produced no numbers is exactly the failure mode this
-   session is trying to end.
-
-   The three properties, and each one cost something to learn:
-   ① console.WARN. The Android WebView drops INFO, which is why Session J's numbers never
-      reached logcat (#751) — an `.info` here would be a probe that logs nothing.
-   ② ONE hook, on a view CHANGE inside renderLayout. Not a call in each of the twelve
-      `show*` setters (#798), and not on every render — a push-driven re-render of the
-      SAME view must not stamp a second, meaningless tap.
-   ③ the downloads `list` term exists, because that is the only term that can show the C#
-      round trip (EnumerateFiles + one addFile marshal per file) as its own number.
-
-   BEHAVIOURAL EVIDENCE, declared: the probe was RUN — the built shell booted from file://
-   in Chromium at 432x900 @2.5 through the real executeUiCommand wire, all four sublevels
-   tapped, and it emits build/paint for each, `list` for downloads, nothing on the way back
-   to the hub, and nothing on a same-view re-render (DECISIONS, Session S). This block is
-   the presence gate, not a re-run of that. */
-{
-  const subSrc = readFileSync(join(root, 'src/shells/settings.html'), 'utf8');
-  const subBuilt = readFileSync(join(root, 'Spixi/Resources/Raw/html/settings.html'), 'utf8');
-  const subCode = stripCode(subSrc);
-  const warns = (t) => (t.match(/console\.warn\('\[CDPERF\] settings-sub /g) || []).length;
-  // ② the hook: exactly one call, and it is the view-change test in renderLayout
-  const starts = (subCode.match(/cdperfSubStart\(/g) || []).length;   // 1 definition + 1 call
-  ok(warns(subCode) >= 2 && warns(subBuilt) >= 2
-     && !/console\.(info|log)\('\[CDPERF\] settings-sub/.test(subCode)
-     && starts === 2
-     && /if \(currentView !== subRendered\) \{ subRendered = currentView; cdperfSubStart\(currentView\); \}/.test(subCode)
-     && /cdperfSub\('list', ' n=' \+ dlN\)/.test(subCode)
-     && /\[CDPERF\] settings-sub/.test(subBuilt),
-    '★ the [CDPERF] settings-sub probe is PRESENT in src/shells/settings.html AND in the BUILT Spixi/Resources/Raw/html/settings.html ('
-    + warns(subCode) + ' / ' + warns(subBuilt) + ' console.warn stamps), it uses warn rather than info (the Android WebView drops INFO — #751), the hook is the SINGLE view-change test inside renderLayout rather than a call in each show* setter (' + starts + ' occurrences = the definition plus one call), and the downloads `list` term survives. TEMPORARY: remove the probe and this pin together once the numbers have named the mechanism');
 }
 
 /* ══ GATE 44 — A GATE THAT CANNOT RUN MUST FAIL WHERE THE SUITE CAN SEE IT ════════
@@ -34038,13 +33574,6 @@ console.log('#907: the history window counts visible messages');
     + ' · OnDisappearing→Dispose premise=' + premise53 + ' · strip worked=' + stripped53
     + '. Set before the guard it means "Dispose() was called", and OnDisappearing calls it on every COVER — which latched three "this page is dead" readers true on live pages (back stops working; the group roster is guarded out after you view a transaction)');
 
-  /* The app's own WebView count must move where the platform handler does, or it cannot be
-     compared against `dumpsys meminfo`'s `WebViews:` footer — which is the whole point of
-     having it. Same block, not merely the same method. */
-  const relBlock53 = body53.slice(body53.indexOf('DisconnectHandler()'));
-  ok(/DisconnectHandler\(\)[\s\S]{0,320}?Interlocked\.Decrement\(ref memHeld\)/.test(relBlock53)
-     && /Interlocked\.Increment\(ref memHeld\)/.test(scp53.slice(scp53.indexOf('public void loadPage'), scp53.indexOf('public void Dispose'))),
-    '★ GATE 53 (b) [MEMDIAG]: memHeld is incremented where the WebView is adopted (loadPage) and decremented in the same block that calls DisconnectHandler() — so the app\'s count tracks the platform WebViews `dumpsys meminfo` reports in its footer, and the two can be compared. TEMPORARY: retire with the [CDPERF] set');
 }
 
 /* ══ GATE 54 — ADD CONTACT AND ADD APP MUST NOT PUSH A PAGE ═════════════════════
@@ -36141,7 +35670,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const cc = mb912(app912, 'private void copyContents(string sourceDirectory, string targetDirectory)');
   const loop = (cc.match(/foreach \(string file in Directory\.GetFiles\(sourceDirectory\)\)\s*\{([\s\S]*?)\n\s*\}\s*foreach \(string subdir/) || [, ''])[1];
   ok(loop.length > 0
-     && /bool same = PageFiles\.same\(file, destFile\);[^\n]*\n\s*if \(same\)\s*\{\s*htmlUnchanged\+\+;\s*continue;\s*\}\s*try \{ PageFiles\.put\(file, destFile\); htmlCopied\+\+; \} catch/.test(loop)   // re-based (revfix6, P184): the bytes, not the time (pins-revfix6 p1, csh RevFix6Tests)
+     && /if \(PageFiles\.same\(file, destFile\)\)[^\n]*\n\s*\{\s*htmlUnchanged\+\+;\s*continue;\s*\}\s*try \{ PageFiles\.put\(file, destFile\); htmlCopied\+\+; \} catch/.test(loop)   // re-based (revfix6, P184): the bytes, not the time (pins-revfix6 p1, csh RevFix6Tests)
      && /Logging\.info\("copyResources: \{0\} copied, \{1\} unchanged", htmlCopied, htmlUnchanged\);/.test(app912)
      && app912.indexOf('Logging.info("copyResources: {0} copied') > app912.indexOf('if (!Logging.start(Config.spixiUserFolder, Config.logVerbosity))'),
     '★ #912 ③: the Windows html copy is PER FILE — a file is skipped only when it is ours byte for byte, else ours is put there and counted; the copied/unchanged receipt is logged AFTER Logging.start (a log line above it is dropped — the #46 r2 lesson). Got loop=' + loop.length);
@@ -37669,7 +37198,7 @@ console.log('Office fix round (#974–#981)');
  * above the WebView (inset 0 → ZERO tall). Rendered on 4 built shells both themes: inset 28 → top
  * 28px h 1px; inset 0 → h 0; phone → no box. DERIVED: every BUILT shell (every *.html the C# can
  * load) carries the rule, because every WebView reaches the window top and the pieces must join.
- * The C# logs the real Mac inset once ([M6], a number only) — the office walk reads it (#294). */
+ * The C# logs the real Mac inset once ([SAFEAREA], a number only) — the office walk reads it (#294). */
 {
   const dir = join(root, 'Spixi/Resources/Raw/html');
   const shells = readdirSync(dir).filter((f) => f.endsWith('.html'));
@@ -37693,28 +37222,9 @@ console.log('Office fix round (#974–#981)');
   const bleedWallet = /walletView\.hidden = !isWallet;\s*document\.documentElement\.toggleAttribute\('data-bleed-top', isWallet\);/.test(readFileSync(join(dir, 'index.html'), 'utf8'));
   const scp = readFileSync(join(root, 'Spixi/Utils/SpixiContentPage.cs'), 'utf8');
   /* ★ B2 (#1084) RE-BASE: the log now names the MEASURED overlap beside the page and window insets, and fires on its change */
-  const diag = /#if MACCATALYST[\s\S]{0,1400}?double macTop = this\.On<iOS>\(\)\.SafeAreaInsets\(\)\.Top;[\s\S]{0,2600}?double overlap = macTitlebarOverlap\(_webView\?\.Handler\?\.PlatformView as UIKit\.UIView\);\s*if \(overlap != lastMacTitlebarInset\)\s*\{\s*lastMacTitlebarInset = overlap;\s*Logging\.info\("\[M6\] mac safe-area top=" \+ macTop \+ " window=" \+ winTop \+ " overlap=" \+ overlap\);/.test(scp);
+  const diag = /#if MACCATALYST[\s\S]{0,1400}?double macTop = this\.On<iOS>\(\)\.SafeAreaInsets\(\)\.Top;[\s\S]{0,2600}?double overlap = macTitlebarOverlap\(_webView\?\.Handler\?\.PlatformView as UIKit\.UIView\);\s*if \(overlap != lastMacTitlebarInset\)\s*\{\s*lastMacTitlebarInset = overlap;\s*Logging\.info\("\[SAFEAREA\] mac safe-area top=" \+ macTop \+ " window=" \+ winTop \+ " overlap=" \+ overlap\);/.test(scp);
   ok(shells.length >= 10 && miss.length === 0 && other.length === 0 && diag && bleedStatic.length === 0 && bleedWallet,
     '★★ #993 (M6): EVERY built shell (' + shells.length + ') carries the desktop title-bar hairline (fixed, top = --safe-top, height min(1px, --safe-top) → zero on Windows, outline-neutral-03, z 31, no pointer events), no other body::before rule competes, full-bleed screens (lock, launch, call, the Wallet tab) stand it down via data-bleed-top, and the Mac logs its real inset on every CHANGE — missing: ' + JSON.stringify(miss) + ' · rivals: ' + JSON.stringify(other) + ' · diag: ' + diag + ' · bleed: ' + JSON.stringify(bleedStatic) + '/' + bleedWallet);
-}
-
-/* ══ #993 (M5, office walk #991, Mac): the paste probe — DIAGNOSTIC ONLY (#294) ══
- * On macOS ⌘V is the Edit menu's key equivalent, and MAUI rebuilds the Catalyst main menu. The
- * AppDelegate logs, after MAUI's pass, whether the Edit menu and Paste survived — two booleans, no
- * data. Pinned: base.BuildMenu runs FIRST (skipping it would break MAUI's menu), the probe runs on
- * the MAIN menu only, the one log line carries only the two booleans, and a throw is caught. */
-{
-  const ad = readFileSync(join(root, 'Spixi/Platforms/MacCatalyst/AppDelegate.cs'), 'utf8');
-  const i = ad.indexOf('public override void BuildMenu(IUIMenuBuilder builder)');
-  const body = i < 0 ? '' : ad.slice(i, ad.indexOf('\n    }\n', i));
-  const lines = [...body.matchAll(/Logging\.(\w+)\(([^;]*)\);/g)].map((m) => m[2]);
-  ok(i > 0 && /\{\s*base\.BuildMenu\(builder\);\s*try/.test(body)
-     && /if \(builder\.System != UIMenuSystem\.MainSystem\) return;/.test(body)
-     && lines.length === 2 && lines[0] === '"[M5] main menu edit=" + hasEdit + " paste=" + hasPaste' && lines[1] === '"[M5] menu probe failed: " + e.GetType().Name'
-     && /catch \(System\.Exception e\)/.test(body)
-     /* the second probe (#993 review MAJOR: the menu alone cannot explain a context-menu Paste failing) */
-     && /#if MACCATALYST[\s\S]{0,900}?Logging\.info\("\[M5\] add-contact pasteboard hasStrings=" \+ UIKit\.UIPasteboard\.General\.HasStrings\);[\s\S]{0,200}?Logging\.warn\("\[M5\] pasteboard probe failed: " \+ ex\.GetType\(\)\.Name\);/.test(readFileSync(join(root, 'Spixi/Pages/Contacts/ContactNewPage.xaml.cs'), 'utf8')),
-    '★ #993 (M5): the Mac paste probe calls base.BuildMenu FIRST, reads the MAIN menu only, logs exactly two booleans (edit, paste) and only an exception TYPE on failure; the add-contact page logs one more boolean (does the pasteboard hold text) — lines: ' + JSON.stringify(lines));
 }
 
 /* ══ #993 (T1, Damir 2026-09-28, BOTH themes): no bubble tail — a small radius in that corner ══
@@ -38743,7 +38253,7 @@ console.log('★★ #1028+ — the overnight finalization');
     const i = cs.indexOf('#if MACCATALYST', cs.indexOf('this.BackgroundColor = pageSurfaceColor;'));
     const blk = i < 0 ? '' : cs.slice(i, cs.indexOf('#endif', i));
     const latch = blk.indexOf('if (overlap != lastMacTitlebarInset)');   /* ★ B2 (#1084) re-base: the latch keys on the measured overlap */
-    const latchEnd = latch < 0 ? -1 : blk.indexOf('}', blk.indexOf('Logging.info("[M6] mac safe-area top="', latch));
+    const latchEnd = latch < 0 ? -1 : blk.indexOf('}', blk.indexOf('Logging.info("[SAFEAREA] mac safe-area top="', latch));
     const pushAt = blk.indexOf('Utils.sendUiCommand(this, "setInsetTop", Math.Round(macTop, 2).ToString(System.Globalization.CultureInfo.InvariantCulture));');
     /* ★ #1035 (auditor C, m4 + m1): the push sits INSIDE the hasGeneratedContent branch and behind its exact range
        guard, and it pushes max(page inset, WINDOW inset) — an overlay-presented page's own inset reads 0 */
@@ -39012,16 +38522,6 @@ console.log('★★ #1028+ — the overnight finalization');
       d.documentElement.removeAttribute('data-platform');
       ok(Object.values(r).every((v) => v === true),
         '★★ #1071 (X.8): a TOUCH press on a message while a text field holds focus cancels its pointerdown (Blink then skips the long-press focus move — the keyboard stays up); a mouse press, no focused field, a read-only field and selection mode keep the old path — ' + JSON.stringify(r));
-      const mm = stripCode(readFileSync(join(root, 'src/components/message-menu.js'), 'utf8'));
-      const kb = mm.slice(mm.indexOf('const kbdiag = '), mm.indexOf("target.addEventListener('pointerdown'"));
-      const calls = kb.match(/console\.\w+\(/g) || [];
-      ok(calls.length === 2
-         && kb.includes("console.log('[KBDIAG] open via=' + via + ' guarded=' + guarded + ' ae=' + tag(document.activeElement));")
-         && kb.includes("console.log('[KBDIAG] +400ms ae=' + tag(document.activeElement));")
-         && kb.includes("const tag = (n) => (n ? n.tagName + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ')[0] : '') : 'null');")
-         && /try \{[\s\S]*\} catch \(err\)/.test(kb)
-         && (mm.match(/kbdiag\('(timer|contextmenu)'\);/g) || []).length === 2,
-        '★ #1071 [KBDIAG] (security gate lens, r1 C MINOR-3: EXACT expressions): the X.8 walk probe logs only the path, the guard flag and an element TAG + first class — never message text, a name or an address — two console calls, inside a try, once per open path (timer + contextmenu)');
       /* r1 (B MAJOR): the HAND-OFF — close a long-press menu and open another overlay in the same task:
          the closing menu is hidden at once (it sits above the new scrim), its scrim swaps for the new one
          at full strength; an ordinary close keeps the mirrored fade */
@@ -40424,7 +39924,7 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
     const callCode = stripCode(call);
     const hidden = /private const double swapHiddenOpacity = ([\d.]+);/.exec(cp);
     const cTimeout = /private const int swapRevealTimeoutMs = (\d+);/.exec(cp);
-    const jTimeout = /timer = setTimeout\(\(\) => fire\('timer'\), (\d+)\);/.exec(callCode);   /* G-9 re-base */
+    const jTimeout = /timer = setTimeout\(fire, (\d+)\);/.exec(callCode);
     const r = {
       expand: /surfaceMode = mode;\s*\}\s*beginStageSwap\(page, true, from\);/.test(fn) && !/Task\.Delay\(/.test(fn) && !/applyStageLayout\s*\(/.test(fn)
         && /if \(current != page \|\| surfaceMode == "ring"\)\s*\{\s*return;/.test(fn) && !/expandLayoutDelayMs/.test(cp),
@@ -40449,8 +39949,8 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
       shell: /callAwaitPaint\(token, mode, maxH\) \{ awaitPaint\(token, mode, maxH\); \},/.test(callCode)
         /* (#46 r2 MAJOR-2) Windows waits for EXACTLY min(card, the C# clamp) — never the first resize */
         && /const want = Math\.max\(120, capN > 0 \? Math\.min\(lastCardH, capN\) : lastCardH\);\s*return Math\.abs\(h - want\) <= 2;/.test(callCode)
-        && /const onResize = \(\) => \{ pr\.resizes\+\+; if \(fits\(\)\) fire\('resize'\); \};/.test(callCode)   /* G-9 re-base: + the [CALLPAINT] probe counters */ && /if \(!\/\^\\d\{1,18\}\$\/\.test\(t\)\) return;/.test(callCode)
-        && /requestAnimationFrame\(\(\) => \{\s*pr\.r1 = ms\(\);\s*requestAnimationFrame\(\(\) => \{\s*pr\.r2 = ms\(\);\s*bridge\.send\('ixian:callPainted:' \+ t\);/.test(callCode),   /* G-9 re-base: still a double rAF before the signal */
+        && /const onResize = \(\) => \{ if \(fits\(\)\) fire\(\); \};/.test(callCode) && /if \(!\/\^\\d\{1,18\}\$\/\.test\(t\)\) return;/.test(callCode)
+        && /requestAnimationFrame\(\(\) => requestAnimationFrame\(\(\) => bridge\.send\('ixian:callPainted:' \+ t\)\)\);/.test(callCode),   /* a double rAF before the signal */
       timeouts: !!cTimeout && !!jTimeout && Number(jTimeout[1]) < Number(cTimeout[1]),
     };
     ok(Object.values(r).every(Boolean),
@@ -40461,7 +39961,6 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
   {
     const cp = stripCode(rdX('Spixi/Pages/Call/CallPage.xaml.cs'));
     const layout = cp.slice(cp.indexOf('private static void applyStageLayout()'), cp.indexOf('protected override bool OnBackButtonPressed()'));
-    const show = cp.slice(cp.indexOf('private static void showStage('), cp.indexOf('private static void revealSurface('));
     const phoneArm = (/#else\s*stage\.HeightRequest = cardHeightDip;([\s\S]*?)#endif/.exec(layout) || [])[1] || '';
     const ringArm = layout.slice(layout.lastIndexOf('stage.VerticalOptions = LayoutOptions.Fill;'));   /* (#46 r2) code anchor — stripCode removes comments */
     const r = {
@@ -40473,11 +39972,9 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
       remap: /grid\.Children\.Add\(stage\);\s*#if ANDROID\s*stage\.Handler\?\.UpdateValue\(nameof\(IView\.Opacity\)\);\s*#endif/.test(cp),
       neverNullOnPhone: /stage\.Shadow = cardShadowFor\("bar"\);/.test(phoneArm) && !/stage\.Shadow = null/.test(phoneArm)
         && /stage\.Shadow = cardShadowFor\(mode\);/.test(ringArm) && !/stage\.Shadow = null/.test(ringArm) && !/new Shadow \{/.test(layout),
-      diag: /Logging\.info\("\[CALLSWAP\] reveal mode=\{0\} via=\{1\} t=\{2\}ms fade=\{3\}", mode, painted \? "painted" : "timeout", waited, snap \? 0 : \(int\)swapFadeMs\);/.test(show)   /* ★ #1101 0b(a): + the fade it took */
-        && /showStage\(token, true\);/.test(cp) && /swapStartedMs = swapClock\.ElapsedMilliseconds;/.test(cp.slice(cp.indexOf('private static void requestPaint('))),
     };
     ok(Object.values(r).every(Boolean),
-      '★ #1095: on Android a Shadow / Clip / InputTransparent=true gives a view a MAUI wrapper container, and adding or removing it re-parents the view — a container created mid-swap never got the 0.01 alpha, so a bare full-strength shadow showed for the whole wait. A phone stage and its inner input gate now carry a NON-NULL shadow from birth (zero opacity except on the minimised card), so the container is permanent and the opacity always lands on it; [CALLSWAP] logs painted vs timeout — ' + JSON.stringify(r));
+      '★ #1095: on Android a Shadow / Clip / InputTransparent=true gives a view a MAUI wrapper container, and adding or removing it re-parents the view — a container created mid-swap never got the 0.01 alpha, so a bare full-strength shadow showed for the whole wait. A phone stage and its inner input gate now carry a NON-NULL shadow from birth (zero opacity except on the minimised card), so the container is permanent and the opacity always lands on it — ' + JSON.stringify(r));
   }
 
   /* —— ★ #1094 (walk #1093 B6w + B4b): Windows call cards — a 4px radius, and a COMPACT ring in a short window —— */
@@ -40800,38 +40297,31 @@ console.log('#1101–#1107 — session 1');
   };
   const T1 = Math.floor(Date.now() / 1000) - 120;
 
-  /* —— 0b(a) (#1101): the bar reveal snaps on a phone + the [CALLSWAP] probe stamps —— */
+  /* —— 0b(a) (#1101): the bar reveal snaps on a phone —— */
   {
     const cp = stripCode(rdX('Spixi/Pages/Call/CallPage.xaml.cs'));
     const show = cp.slice(cp.indexOf('private static void showStage('), cp.indexOf('private static bool revealSnaps('));
-    const snaps = cp.slice(cp.indexOf('private static bool revealSnaps('), cp.indexOf('private static void probeSwap('));
-    const probe = cp.slice(cp.indexOf('private static void probeSwap('), cp.indexOf('private static void onStageSizeChanged('));
-    const req = cp.slice(cp.indexOf('private static void requestPaint('), cp.indexOf('private static Microsoft.Maui.Controls.Shadow? cardShadowFor('));
-    const layout = cp.slice(cp.indexOf('private static void applyStageLayout()'), cp.indexOf('protected override bool OnBackButtonPressed()'));
+    const snaps = cp.slice(cp.indexOf('private static bool revealSnaps('), cp.indexOf('#endif', cp.indexOf('private static bool revealSnaps(')) + 6);
     const r = {
       snapsOnlyPhoneBar: /#if ANDROID \|\| IOS\s*return mode == "bar";\s*#else\s*return false;\s*#endif/.test(snaps),
       snapBranch: /bool snap = revealSnaps\(mode\);/.test(show) && /if \(snap\)\s*\{\s*stage\.Opacity = 1;\s*\}\s*else\s*\{\s*_ = Microsoft\.Maui\.Controls\.ViewExtensions\.FadeTo\(stage, 1, swapFadeMs, Easing\.CubicOut\);\s*\}/.test(show),
-      armed: /swapProbeArmed = true;/.test(req) && /swapProbeArmed = false;/.test(show),
-      gated: /if \(!swapProbeArmed\)\s*\{\s*return;\s*\}/.test(probe) && /Logging\.info\("\[CALLSWAP\] \{0\}=\{1\} t=\{2\}ms", what, \(int\)Math\.Round\(value\), t\);/.test(probe),
-      stamps: /probeSwap\("layout", /.test(layout) && /probeSwap\("stageH", v\.Height\);/.test(cp) && /probeSwap\("webviewH", v\.Height\);/.test(cp)
-        && /stage\.SizeChanged \+= onStageSizeChanged;/.test(cp) && /page\.webView\.SizeChanged \+= onCallWebViewSizeChanged;/.test(cp),
     };
     ok(Object.values(r).every(Boolean),
-      '★ #1101 0b(a) (Damir: full → card "clunky — almost a second"; #1096 bar reveal 223–240 ms): on a PHONE the minimised card is shown at once when the shell has painted (the shell fades the card itself — the 120 ms C# fade only stacked on it); ring / full and the desktops keep the fade. While a swap waits, [CALLSWAP] stamps the native layout, the stage height and the WebView height (integers only), so the walk shows where the time goes — ' + JSON.stringify(r));
+      '★ #1101 0b(a) (Damir: full → card "clunky — almost a second"; #1096 bar reveal 223–240 ms): on a PHONE the minimised card is shown at once when the shell has painted (the shell fades the card itself — the 120 ms C# fade only stacked on it); ring / full and the desktops keep the fade. — ' + JSON.stringify(r));
   }
 
   /* —— 0b(b) (#1101) → G-1 (session 2, #1116 (1)): the Android spare chat — a permanent container from birth, and the
    *   present HOLDS the chats list on glass (transparent grounds) until the chat WebView has drawn —— */
   {
     const sc = stripCode(rdX('Spixi/Utils/SpixiContentPage.cs'));
-    const warm = sc.slice(sc.indexOf('public bool warmSpareChat('), sc.indexOf('Logging.info("[CDPERF] chat warm start");'));
+    const warmAt = sc.indexOf('public bool warmSpareChat('), warm = sc.slice(warmAt, sc.indexOf('\n        }\n', warmAt));
     const rev = sc.slice(sc.indexOf('private static void revealStage(PreloadOp op)'), sc.indexOf('private static async Task liftStageInput('));
     const hold = sc.slice(sc.indexOf('private static void holdStageUntilDrawn(PreloadOp op)'), sc.indexOf('private static void setHoldGrounds('));
     const grounds = sc.slice(sc.indexOf('private static void setHoldGrounds('), sc.indexOf('private static void revealStage(PreloadOp op)'));
     const cb = hold.slice(hold.indexOf('PresentHold.start('));
     const r = {
       field: /public bool holdUntilDrawn = false;/.test(sc),
-      androidOnly: /#if ANDROID\s*op\.holdUntilDrawn = true;\s*op\.containerWord = applyStageContainer\(stage, true\);\s*stage\.CascadeInputTransparent = false;\s*#endif/.test(warm),   /* ★ S14 re-base (#1282): the permanent container = applyStageContainer (clip by default; pins-s14/a2-container-ride.mjs) */   /* ★ S13 re-base (12-FLASH): the no-cascade line joins the Android block (pinned in pins-s13/a-cascade.mjs) */
+      androidOnly: /#if ANDROID\s*op\.holdUntilDrawn = true;\s*applyStageContainer\(stage, true\);\s*stage\.CascadeInputTransparent = false;\s*#endif/.test(warm),   /* ★ S14 re-base (#1282): the permanent container = applyStageContainer (clip by default; pins-s14/a2-container-ride.mjs) */   /* ★ S13 re-base (12-FLASH): the no-cascade line joins the Android block (pinned in pins-s13/a-cascade.mjs) */
       remap: /hostGrid\.Children\.Add\(stage\);\s*#if ANDROID\s*stage\.Handler\?\.UpdateValue\(nameof\(IView\.Opacity\)\);\s*#endif/.test(warm),
       /* the #1101 0.01 pre-reveal is GONE (#1115: it ADDED blank frames) */
       no001: !/Opacity = 0\.01/.test(sc) && !/PreRevealFramesMs/.test(sc) && !/preRevealFrames/.test(sc),
@@ -40842,9 +40332,8 @@ console.log('#1101–#1107 — session 1');
       /* grounds transparent BEFORE the stage shows; input stays dead until the hold ends */
       order: hold.indexOf('setHoldGrounds(op, native, true);') > -1 && hold.indexOf('setHoldGrounds(op, native, true);') < hold.indexOf('op.stage.Opacity = 1;')
         && hold.indexOf('op.stage.Opacity = 1;') < hold.indexOf('PresentHold.start(') && !/InputTransparent = false/.test(hold.slice(0, hold.indexOf('PresentHold.start('))),
-      /* the end: grounds back ALWAYS, input-live only without a close, then the line */
-      end: /setHoldGrounds\(held, heldView, false\);\s*\}\s*catch \(Exception\) \{ \}\s*try\s*\{\s*if \(!held\.closing && !held\.swappedOut\)\s*\{\s*held\.stage\.InputTransparent = false;\s*\}/.test(cb)   /* (#46 r2 R2-n1) two tries */
-        && cb.indexOf('setHoldGrounds(held, heldView, false);') < cb.indexOf('[CDPERF] chat held'),
+      /* the end: grounds back ALWAYS, input-live only without a close */
+      end: /setHoldGrounds\(held, heldView, false\);\s*\}\s*catch \(Exception\) \{ \}\s*try\s*\{\s*if \(!held\.closing && !held\.swappedOut\)\s*\{\s*held\.stage\.InputTransparent = false;\s*\}/.test(cb),   /* two tries */
       /* all four grounds, both ways */
       four: /Color ground = held \? Colors\.Transparent : op\.target\.pageSurfaceColor;/.test(grounds) && /op\.stage\.BackgroundColor = ground;/.test(grounds)
         && /op\.targetContent\.BackgroundColor = ground;/.test(grounds) && /op\.target\._webView\.BackgroundColor = ground;/.test(grounds)
@@ -40910,7 +40399,6 @@ console.log('#1101–#1107 — session 1');
     const home = stripCode(rdX('Spixi/Pages/Home/HomePage.xaml.cs'));
     const sc = stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
     const cd = stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
-    const np = stripCode(rdX('Spixi/Network/NetworkProtocol.cs'));
     const sp = stripCode(rdX('Spixi/Network/StreamProcessor.cs'));
     const ufs = node.slice(node.indexOf('static public void updateFriendStatuses()'), node.indexOf('static public void updateFriendStatuses()') + 4000);
     const setCs = ui.slice(ui.indexOf('public static void setContactStatus('), ui.indexOf('public static void setContactStatus(') + 900);
@@ -40925,19 +40413,16 @@ console.log('#1101–#1107 — session 1');
       /* (#46 r1 C3) the pure parts are EXECUTED by PresenceDisplayTests (3 cases); the impure wrappers delegate to them */
       pure: /return localEpochOf\(lastSightingNetwork\(friend\), Clock\.getNetworkTimestamp\(\), DateTimeOffset\.UtcNow\.ToUnixTimeSeconds\(\)\);/.test(pd)
         && /long age = Math\.Max\(0, networkNow - seen\);\s*return localNow - age;/.test(pd) && /return isFresh\(seen, Clock\.getNetworkTimestamp\(\)\);/.test(pd)
-        && /flipped = latchFlip\(shownLatch, key, shown\);/.test(pd) && /return flipped;/.test(pd)   /* G-3 re-base: the flip is logged before it is returned */ && (rdX('Spixi-UnitTests/PresenceDisplayTests.cs').match(/\[TestMethod\]/g) || []).length === 3,
+        && /return latchFlip\(shownLatch, key, shown\);/.test(pd) && (rdX('Spixi-UnitTests/PresenceDisplayTests.cs').match(/\[TestMethod\]/g) || []).length === 3,
       heardNewest: /if \(!heard\.TryGetValue\(key, out long h\) \|\| at > h\)/.test(pd),
-      probeBeforeWrite: np.indexOf('PresenceDisplay.probeKeepAlive(f, f.lastSeenTime, pa.lastSeenTime);') > -1
-        && np.indexOf('PresenceDisplay.probeKeepAlive(f, f.lastSeenTime, pa.lastSeenTime);') < np.indexOf('f.lastSeenTime = pa.lastSeenTime;', np.indexOf('PresenceDisplay.probeKeepAlive(')),
       homeRows: (home.match(/if \(PresenceDisplay\.shownOnline\(friend\)\)\s*str_online = "true";/g) || []).length === 2 && !/if \(friend\.online\)\s*str_online = "true";/.test(home),
       header: /Utils\.sendUiCommand\(this, "setOnlineStatus", SpixiLocalization\._SL\(shownNow \? "chat-online" : "chat-offline"\), seenArg\);/.test(sc)
         && /string presenceKey = shownNow \? "on" : "off:" \+ \(long\.Parse\(seenArg, System\.Globalization\.CultureInfo\.InvariantCulture\) \/ 60\)\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\);/.test(sc)   /* (#46 r1 M15) the latch moves per MINUTE — a per-second key would push every tick (#288) */
         && /if \(presenceKey != lastPresenceKey\)/.test(sc) && (sc.match(/(?<!\? )lastPresenceKey = null;/g) || []).length === 2,
       info: /Utils\.sendUiCommand\(this, "showIndicator", "true", "0"\);/.test(cd) && /Utils\.sendUiCommand\(this, "showIndicator", "false", PresenceDisplay\.lastSeenArg\(friend\)\);/.test(cd),
-      probe: /Logging\.info\("\[PRESENCE\] c\{0\} keepalive gap=\{1\}s delay=\{2\}s", probeId\(friend\.walletAddress\.ToString\(\)\), gap, now - next\);/.test(pd) && /PresenceDisplay\.probeKeepAlive\(f, f\.lastSeenTime, pa\.lastSeenTime\);/.test(np)   /* G-3 re-base: + the opaque per-contact number */,
     };
     ok(Object.values(r).every(Boolean),
-      '★★ #1103 C#: "online" in the UI = Core\'s online AND a sighting (presence keepalive or a message\'s creation time — never later than now) at most 150 s old (one 100 s keepalive + 50 s slack); Core\'s friend.online — which ROUTES messages — is untouched; ONE gate for every chats-row push + a latch push when time alone flips it; the header and chat info carry the last sighting as a trailing arg (an older shell ignores it); [PRESENCE] logs keepalive gaps (integers) — ' + JSON.stringify(r));
+      '★★ #1103 C#: "online" in the UI = Core\'s online AND a sighting (presence keepalive or a message\'s creation time — never later than now) at most 150 s old (one 100 s keepalive + 50 s slack); Core\'s friend.online — which ROUTES messages — is untouched; ONE gate for every chats-row push + a latch push when time alone flips it; the header and chat info carry the last sighting as a trailing arg (an older shell ignores it) — ' + JSON.stringify(r));
   }
 
   /* —— Part 2: formatLastSeen EXECUTED (the coarse ladder, #1109) —— */
@@ -41065,7 +40550,7 @@ console.log('#1101–#1107 — session 1');
       vettedPath: /string\? full = SContacts\.receivedMediaPathOf\(fm\);/.test(si) && /if \(Path\.IsPathRooted\(fm\.filePath\) && File\.Exists\(fm\.filePath\)\)\s*\{\s*return fm\.filePath;\s*\}/.test(si) && /string\? rerooted = SPIXI\.PhotoRules\.rerootSent\(fm\.filePath, Path\.Combine\(SPIXI\.Meta\.Config\.spixiUserFolder, SPIXI\.PhotoRules\.SentFolderName\)\);\s*return rerooted != null && File\.Exists\(rerooted\) \? rerooted : null;/.test(si),   /* ★ S9 #46 r3 re-base: a sent path that no longer exists re-roots ONLY into today's Sent folder (rerootSent: a sent-copy leaf in a folder named Sent) — still a C#-resolved existing path */
       noCoreCacheReplace: /IxianHandler\.localStorage\.readLastMessages\(friend, channel, 0, ScanCap\)/.test(si) && !/getMessages\(channel, /.test(si),
       thumbsSmallLocal: /public const long ThumbMaxBytes = 64 \* 1024;/.test(si) && /byte\[\]\? jpeg = Spixi\.SThumbnail\.makeJpeg\(fi\.FullName, ThumbPx\);/.test(si)   /* G-6b re-base: small files as is, bigger ones a bounded-decode thumbnail */ && !/http|WebClient|HttpClient|Download/i.test(si.slice(thumbAt, chansAt)) && !/HttpClient|WebClient|WebRequest/.test(si),
-      logsCountsOnly: logs.length > 0 && logs.every((l) => !/label|url|path|name|walletAddress|address/i.test(l.replace(/"[^"]*"/g, ''))),
+      logsCountsOnly: logs.every((l) => !/label|url|path|name|walletAddress|address/i.test(l.replace(/"[^"]*"/g, ''))),
       offUiThreadNoBots: /^current_url\.Equals\("ixian:sharedItems", StringComparison\.Ordinal\)\)\s*\{\s*pushSharedItems\(\);\s*\}/.test(items)   /* ★ fixb3 re-base (item 2, P85): the branch's body moved into pushSharedItems, which the delete re-scan shares — the rule is read there */
         && cd.indexOf('private void pushSharedItems()') > -1 && /if \(!friend\.bot\)\s*\{[\s\S]*?System\.Threading\.Tasks\.Task\.Run\(/.test(cd.slice(cd.indexOf('private void pushSharedItems()'), cd.indexOf('public void refreshSharedItemsAfterDelete()'))),
       openRule: /SharedItem\? item = SharedItems\.resolve\(friend, token\);/.test(open) && /Utils\.openExternal\(item\.url\);/.test(open)
@@ -41073,7 +40558,7 @@ console.log('#1101–#1107 — session 1');
         && /showInChat\(item\);/.test(open) && /private void showInChat\(SharedItem item\)\s*\{\s*SingleChatPage\.requestJump\(friend, item\.id, item\.depth\);/.test(cd) && !/token\)\s*;?\s*\n?\s*SFileOperations|open\(token/.test(open),   /* ★ #1176 re-base: the jump moved into showInChat (the beside pane stays open; pins-s6/cs.mjs) */
     };
     ok(Object.values(r).every(Boolean),
-      '★★ #1106 SECURITY: the WebView never receives a path or a click target (JsonIgnore) and sends back only "<hex id>:<n>", which C# resolves from ITS OWN last scan; a file opens only from a C#-resolved path (received → the vetted Downloads-root rule, sent → an absolute existing path); thumbnails are small LOCAL images only, nothing remote; the scan reads storage directly (never replaces Core\'s cache) OFF the UI thread and never for a bot room; its log lines carry counts only — ' + JSON.stringify(r));
+      '★★ #1106 SECURITY: the WebView never receives a path or a click target (JsonIgnore) and sends back only "<hex id>:<n>", which C# resolves from ITS OWN last scan; a file opens only from a C#-resolved path (received → the vetted Downloads-root rule, sent → an absolute existing path); thumbnails are small LOCAL images only, nothing remote; the scan reads storage directly (never replaces Core\'s cache) OFF the UI thread and never for a bot room; its log lines carry no text — ' + JSON.stringify(r));
   }
 
   /* —— Part 5 (#1106/#1110): the shared section EXECUTED on the BUILT contact_details shell —— */
@@ -41225,7 +40710,6 @@ console.log('#1101–#1107 — session 1');
         && /if \(screen != page\.downloadsScreen\)\s*\{\s*return;\s*\}\s*page\.downloadsSendersReady = true;/.test(load),   /* (#46 r4 R4-2, r5 R5-4) */
       noBots: /if \(f == null \|\| f\.bot \|\| \(f\.type != FriendType\.Normal && f\.type != FriendType\.Group\)\)\s*\{\s*continue;/.test(di),   /* (#46 r1 M4) */
       newestBuildWins: /myGen = \+\+generation;/.test(di) && /if \(myGen != generation\)\s*\{\s*return null;\s*\}\s*byPath = map;/.test(di),
-      countsLog: /Logging\.info\("\[DOWNLOADS\] matched=\{0\} read=\{1\} ms=\{2\}", map\.Count, read, sw\.ElapsedMilliseconds\);/.test(di),
     };
     ok(Object.values(r).every(Boolean),
       '★★ #1107 C#: Downloads are pushed NEWEST FIRST with the size as a trailing arg; the sender is found OFF the UI thread through the file\'s own RECEIVED message (the vetted Downloads-root rule) — never by name — and pushed as name + label + an opaque key (no address); "Show in chat" sends a NAME that runs the same traversal guard, then C#\'s own index — ' + JSON.stringify(r));
@@ -41379,11 +40863,6 @@ console.log('#1101–#1107 — session 1');
       '★ #1107 GATE (ours, fixed): the Downloads name guard logs the name LENGTH, never the peer-chosen name; the open/delete catches log the exception TYPE (its text can carry the path); the shared-items lines log a type or a length — ' + JSON.stringify(r));
   }
 
-  /* —— (#46 r1 C13) 0b(b) → G-1: the [CDPERF] line per held open (fixed words + integers) —— */
-  ok(/Logging\.info\("\[CDPERF\] chat held frames=\{0\} ms=\{1\} why=\{2\}", frames, ms, why\);/.test(stripCode(rdX('Spixi/Utils/SpixiContentPage.cs')))
-    && !/chat present prereveal/.test(stripCode(rdX('Spixi/Utils/SpixiContentPage.cs'))),
-    '★ G-1 (was #1101 0b(b)): every held open logs ONE [CDPERF] line — frames waited, ms, and why it ended (vsc · cap · noview · novsc) — so the recording can be matched to the mechanism (#294)');
-
   /* —— (#46 r1 A2/A7) the jump expires; the shared push is bounded —— */
   {
     const sc = stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
@@ -41522,21 +41001,19 @@ console.log('#1101–#1107 — session 1');
     const start = bodyS2(ph, 'public static void start(');
     const r = {
       /* (#46 r1 M1) the frame loop STARTS in start(), before the callback is posted; the cap is armed unconditionally */
-      loopStarts: /h\.end\("noview"\);\s*return;\s*\}\s*Choreographer\.Instance\?\.PostFrameCallback\(new FrameCb\(h\.onFrame\)\);\s*try\s*\{\s*webView\.PostVisualStateCallback/.test(start),
-      capArmed: /catch \(Exception\)\s*\{\s*h\.end\("novsc"\);\s*return;\s*\}\s*webView\.PostDelayed\(\(\) => h\.end\("cap"\), capMs\);\s*\}$/.test(start),
-      endedGuard: /^private void onFrame\(long frameTimeNanos\)\s*\{\s*if \(ended\)\s*\{\s*return;\s*\}\s*frames\+\+;/.test(onFrame.trim()),
-      frameCap: /if \(\(Stopwatch\.GetTimestamp\(\) - t0\) \* 1000 \/ Stopwatch\.Frequency >= capMs\)\s*\{\s*end\("cap"\);\s*return;\s*\}\s*Choreographer\.Instance\?\.PostFrameCallback\(new FrameCb\(onFrame\)\);/.test(onFrame),
+      loopStarts: /h\.end\(\);\s*return;\s*\}\s*Choreographer\.Instance\?\.PostFrameCallback\(new FrameCb\(h\.onFrame\)\);\s*try\s*\{\s*webView\.PostVisualStateCallback/.test(start),
+      capArmed: /catch \(Exception\)\s*\{\s*h\.end\(\);\s*return;\s*\}\s*webView\.PostDelayed\(\(\) => h\.end\(\), capMs\);\s*\}$/.test(start),
+      endedGuard: /^private void onFrame\(long frameTimeNanos\)\s*\{\s*if \(ended\)\s*\{\s*return;\s*\}/.test(onFrame.trim()),
+      frameCap: /if \(\(Stopwatch\.GetTimestamp\(\) - t0\) \* 1000 \/ Stopwatch\.Frequency >= capMs\)\s*\{\s*end\(\);\s*return;\s*\}\s*Choreographer\.Instance\?\.PostFrameCallback\(new FrameCb\(onFrame\)\);/.test(onFrame),
       vsc: /webView\.PostVisualStateCallback\(1, new Vsc\(h\.onVisualState\)\);/.test(ph) && /private void onVisualState\(\)\s*\{\s*vscSeen = true;\s*\}/.test(ph),
       /* the hold ends on the FIRST frame after the callback, never on the callback itself */
-      frameAfter: /frames\+\+;\s*if \(vscSeen\)\s*\{\s*end\("vsc"\);\s*return;\s*\}/.test(onFrame) && /Choreographer\.Instance\?\.PostFrameCallback\(new FrameCb\(onFrame\)\);\s*\}$/.test(onFrame.trim()),
-      cap: /webView\.PostDelayed\(\(\) => h\.end\("cap"\), capMs\);/.test(ph),
-      noview: /if \(webView == null\)\s*\{\s*h\.end\("noview"\);\s*return;\s*\}/.test(ph) && /catch \(Exception\)\s*\{\s*h\.end\("novsc"\);\s*return;\s*\}/.test(ph),
+      frameAfter: /if \(vscSeen\)\s*\{\s*end\(\);\s*return;\s*\}/.test(onFrame) && /Choreographer\.Instance\?\.PostFrameCallback\(new FrameCb\(onFrame\)\);\s*\}$/.test(onFrame.trim()),
+      cap: /webView\.PostDelayed\(\(\) => h\.end\(\), capMs\);/.test(ph),
+      noview: /if \(webView == null\)\s*\{\s*h\.end\(\);\s*return;\s*\}/.test(ph) && /catch \(Exception\)\s*\{\s*h\.end\(\);\s*return;\s*\}/.test(ph),
       once: /if \(ended\)\s*\{\s*return;\s*\}\s*ended = true;/.test(ph),
-      /* fixed words only: every end() reason is a literal */
-      fixedWords: (ph.match(/end\(("[a-z]+"|why)\)/g) || []).length === (ph.match(/end\(/g) || []).length - 1,
     };
     ok(Object.values(r).every(Boolean),
-      '★ G-1 PresentHold (Android): the hold ends one Choreographer frame AFTER WebView.PostVisualStateCallback (the content is on glass), or at the cap, or at once with no native WebView / no callback — exactly once, with a fixed-word reason — ' + JSON.stringify(r));
+      '★ G-1 PresentHold (Android): the hold ends one Choreographer frame AFTER WebView.PostVisualStateCallback (the content is on glass), or at the cap, or at once with no native WebView / no callback — exactly once — ' + JSON.stringify(r));
   }
 
   /* —— G-2 (#1116 (2), #1118 (a)): "last seen" survives a restart — the sighting KEPT on this device + their newest message —— */
@@ -41593,27 +41070,6 @@ console.log('#1101–#1107 — session 1');
     };
     ok(Object.values(r).every(Boolean),
       '★ G-2 (#1116 (2), Damir #1118 (a)): "last seen" = the newest of the live keepalive, a message heard this run and the sighting KEPT on this device (one app preference, 5-min grain, 512 cap) — accepted 1:1 contacts only; written from both sighting sources; wiped with the account, forgotten with the contact; never on the bridge, never in a log; the pure parts (noteInto forward-only + cap, parse, grain, newest-of) are SightingStoreTests (7), executed by scripts/csh — ' + JSON.stringify(r));
-  }
-
-  /* —— G-3 (#1116 (3)): the [PRESENCE] probe ties lines to a contact without naming it, and logs every DISPLAYED dot flip —— */
-  {
-    const pd = stripCode(rdS2('Spixi/Utils/PresenceDisplay.cs'));
-    const sc = pd.slice(pd.indexOf('public static bool shownChanged('), pd.indexOf('public static void probeKeepAlive('));
-    const pid = pd.slice(pd.indexOf('private static int probeId('));
-    const r = {
-      flipLine: /if \(flipped\)\s*\{[\s\S]*Logging\.info\("\[PRESENCE\] c\{0\} dot=\{1\} age=\{2\}s core=\{3\}", probeId\(key\), shown \? "on" : "off", age, friend\.online \? 1 : 0\);/.test(sc),
-      keepaliveLine: /Logging\.info\("\[PRESENCE\] c\{0\} keepalive gap=\{1\}s delay=\{2\}s", probeId\(friend\.walletAddress\.ToString\(\)\), gap, now - next\);/.test(pd),
-      /* opaque: a counter in first-seen order, this run only — not stored, not derived from the address */
-      opaque: /id = probeIds\.Count \+ 1;/.test(pid) && !/Preferences|GetHashCode|Substring/.test(pid),
-      /* no address and no nick text in any [PRESENCE] line */
-      /* (#46 r1 M4) every Logging call in the file: with probeId(...) taken out, no address / key / nick / name remains
-         in its text OR its format args */
-      noAddress: (pd.match(/Logging\.(info|warn|error)\([^;]*\);/g) || []).every((c) => !/walletAddress|\bkey\b|address|nick|name/i.test(c.replace(/probeId\((key|friend\.walletAddress\.ToString\(\))\)/g, '')))
-        && (pd.match(/Logging\.(info|warn|error)\(/g) || []).length >= 2,
-      stored: /id = probeIds\.Count \+ 1;\s*probeIds\[key\] = id;/.test(pid),
-    };
-    ok(Object.values(r).every(Boolean),
-      '★ G-3 (#1116 (3)): every [PRESENCE] line carries an opaque per-contact number (c1, c2 … in first-seen order, this run only) and a line is logged when the DISPLAYED dot flips (on/off, the sighting age, Core\'s own flag) — integers and fixed words only, so swipe-away vs Force stop can be judged on facts — ' + JSON.stringify(r));
   }
 
   const htmlDirS2 = join(root, 'Spixi/Resources/Raw/html');
@@ -41844,20 +41300,6 @@ console.log('#1101–#1107 — session 1');
       '★ E-W2 (#1114 (2), the Mac walk: the open chat kept the OLD avatar): a contact\'s avatar message (1:1 or the group\'s own, never a member\'s) re-pushes the header avatar of an OPEN chat on the UI thread, AFTER Core stored it — the same setAvatar push the load makes (one helper, no new verb) — ' + JSON.stringify(r));
   }
 
-  /* —— E-W3 (#1114 (3)): [NICK] lines tell "never arrived" from "arrived" — no nick text, no address —— */
-  {
-    const sp = stripCode(rdS2('Spixi/Network/StreamProcessor.cs'));
-    const st = stripCode(rdS2('Spixi/Pages/Settings/SettingsPage.xaml.cs'));
-    const r = {
-      recv: /if \(friend\.type == FriendType\.Normal\)\s*\{\s*Logging\.info\("\[NICK\] received c\{0\} len=\{1\}", PresenceDisplay\.probeIdOf\(friend\), spixi_message\.data\?\.Length \?\? -1\);\s*\}/.test(sp),
-      send: /FriendList\.broadcastNicknameChange\(\);[\s\S]{0,700}?Logging\.info\("\[NICK\] broadcast to \{0\}", approved\);/.test(st)
-        && /foreach \(Friend f in FriendList\.friends\)\s*\{\s*if \(f\.approved\)\s*\{\s*approved\+\+;/.test(st),   /* (#46 r1 m9) APPROVED contacts (Core sends only to them) */
-      noText: !/\[NICK\][^;]*(nickname|GetString|walletAddress)/.test(sp + st),
-    };
-    ok(Object.values(r).every(Boolean),
-      '★ E-W3 (#1114 (3)): one [NICK] line per nick message that passed Core (an opaque contact number + the payload length) and one on the sender (how many approved contacts it went to) — never the nick text, never an address — ' + JSON.stringify(r));
-  }
-
   /* —— E-W4 (#1114 (4), #1118): the Mac rings; a "Call ringtone" switch (default on, every platform) silences the ring only —— */
   {
     const mac = stripCode(rdS2('Spixi/Platforms/MacCatalyst/SPlatformUtils.cs'));
@@ -41958,20 +41400,6 @@ console.log('#1101–#1107 — session 1');
     };
     ok(Object.values(r).every(Boolean),
       '★ E-W7 (#1114 (7), Damir #1118: follow the app theme): on the Mac every window\'s OverrideUserInterfaceStyle follows the app\'s pick (Light · Dark · System = Unspecified), set BEFORE loadTheme reads the OS theme and again when the window is created, on the main thread — the title bar text then has the app\'s contrast — ' + JSON.stringify(r));
-  }
-
-  /* —— G-9 (#1115 A1): the [CALLPAINT] probe — where the ≈240 ms bar reveal waits inside the shell's handshake —— */
-  {
-    const src = rdS2('src/shells/call.html');
-    const r = {
-      line: /console\.log\('\[CALLPAINT\] mode=' \+ \(m === 'bar' \? 'bar' : m === 'ring' \? 'ring' : 'full'\) \+ ' h0=' \+ pr\.h0 \+ ' h=' \+ Math\.round\(window\.innerHeight\)\s*\+ ' resizes=' \+ pr\.resizes \+ ' fit=' \+ pr\.fit \+ 'ms via=' \+ pr\.via \+ ' raf1=' \+ pr\.r1 \+ 'ms raf2=' \+ pr\.r2 \+ 'ms'\);/.test(src),
-      afterSignal: src.indexOf("bridge.send('ixian:callPainted:' + t);") < src.indexOf("console.log('[CALLPAINT]") && src.indexOf("bridge.send('ixian:callPainted:' + t);") > 0,
-      fixedVia: /fire\('resize'\)/.test(src) && /fire\('timer'\)/.test(src) && /fire\('now'\)/.test(src),
-      noNewVerb: (src.match(/ixian:callPainted:/g) || []).length === 1,
-      routed: /IXICore\.Meta\.Logging\.info\("\[WEBVIEW\] "/.test(rdS2('Spixi/Platforms/Android/WebViewRenderer.cs')),
-    };
-    ok(Object.values(r).every(Boolean),
-      '★ G-9 (#1115 A1: bar reveal ≈240 ms with no C# fade): the call shell logs ONE [CALLPAINT] line per paint handshake — the viewport height on arrival and at the signal, the resize count, when fits() turned true and why (now · resize · timer), when each of the two frames ran — integers and fixed words, AFTER the signal (the probe never delays it), through the existing [WEBVIEW] console route; no verb — ' + JSON.stringify(r));
   }
 
   /* —— G-6b (#1121, Damir: "media tiles but empty tiles"): a REAL small thumbnail per photo, decoded at a small size —— */
@@ -42134,88 +41562,6 @@ console.log('#1101–#1107 — session 1');
       '★ A3 (#1126) · S17 E (#1336) re-base: each Downloads file leads with the render\'s KIND tile — the family colour + a glyph + the format tag (PDF; a photo cell carries JPG), no tag when there is no extension, no state badge, aria-hidden — classified by the SAME fileKind the chat\'s tile uses; the CSS ships in settings + downloads — ' + JSON.stringify(r) + ' errs: ' + errs.slice(0, 2).join(' | '));
   }
 
-  const stripHtmlCommentsS3 = (h) => stripXmlComments(h);   /* (#46 r1 C-13) */
-  /* —— P-1 stamp set (#1127, TEMPORARY — retire with the set): one grammar, dev-only, nothing installed when off —— */
-  {
-    const p1src = rdS2('src/components/p1.js');
-    const pp = stripCode(rdS2('Spixi/Utils/P1Perf.cs'));
-    const scpg = stripCode(rdS2('Spixi/Utils/SpixiContentPage.cs'));
-    const loc = stripCode(rdS2('Spixi/Lang/SpixiLocalization.cs'));
-    /* executed: the real module against a fake document, once OFF and once ON; rAF + observers COUNTED (#46 r1 C-5) */
-    const runP1 = async (on) => {
-      const out = [], listeners = {};
-      let raf = 0, po = 0;
-      const g = globalThis, saved = {};
-      for (const k of ['document', 'window', 'location', 'requestAnimationFrame', 'PerformanceObserver']) saved[k] = g[k];
-      const warn = console.warn;
-      const add = (pre) => (t, fn) => { listeners[pre + t] = fn; };
-      g.document = { readyState: 'loading', documentElement: { hasAttribute: (a) => on && a === 'data-p1' }, addEventListener: add('') };
-      g.window = { addEventListener: add('w:') };
-      g.location = { pathname: '/x/ll_chat.html' };
-      g.requestAnimationFrame = (f) => { raf++; return setTimeout(() => f(), 16); };
-      g.PerformanceObserver = class { constructor() { po++; } observe() {} };
-      g.PerformanceObserver.supportedEntryTypes = ['longtask'];
-      console.warn = (s) => out.push(String(s));
-      try {
-        const src = p1src.replace(/^p1Install\(\);\s*$/m, '') + '\nexport { p1Enabled };\n';
-        const m = await import('data:text/javascript;base64,' + Buffer.from(src + '\n//' + on + Math.random()).toString('base64'));
-        m.p1Install();
-        m.p1Log('shell boot chat load=12');
-        m.p1Log('shell Bad');
-        m.p1Log(Array(17).fill('a').join(' '));
-        m.p1Log('a'.repeat(41));
-        m.p1Sent('ixian:chat:SECRETADDR123');
-        m.p1Sent('ixian:123');
-        if (listeners.pointerdown) listeners.pointerdown();   /* (#46 r1 C-6) a real tap → a real dt */
-        m.p1Sent('ixian:sharedGroups:SECRET');
-        m.p1Shown('tab-wallet');
-        /* (#46 r1 C-14) wait for the frame chain to END before the globals are restored */
-        for (let i = 0; i < 60 && !out.some((l) => /frames-tab-wallet/.test(l)); i++) await sleep(50);
-        if (!on) await sleep(800);
-      } finally {
-        console.warn = warn;
-        for (const k of Object.keys(saved)) g[k] = saved[k];
-      }
-      return { out, listeners: Object.keys(listeners), raf, po };
-    };
-    const off = await runP1(false), on = await runP1(true);
-    const hooks = {
-      'src/bridge/native.js': /try \{ p1Sent\(command\); \} catch \(e\) \{\}|p1Sent\(command\)/,
-      'src/components/bottomnav.js': /p1Shown\(/, 'src/components/subscreen-slide.js': /p1Shown\('subscreen-open'\)[\s\S]*p1Shown\('subscreen-close'\)/,
-      'src/components/overlay.js': /p1Shown\(p1Kind\(/, 'src/components/chat-info.js': /p1Shown\(/, 'src/components/shared-items.js': /p1Shown\(/,
-    };
-    const custom = (/customStrings = new Dictionary<string, string>\(\)\s*\{([\s\S]*?)\};/.exec(loc) || [])[1] || '';
-    const r = {
-      offSilent: off.out.length === 0 && off.listeners.length === 0 && off.raf === 0 && off.po === 0,
-      onLines: on.out[0] === '[P1] shell boot chat load=12' && on.out.includes('[P1] shell send chat dt=-1')
-        && on.out.some((l) => /^\[P1\] shell send sharedgroups dt=\d+$/.test(l))
-        && on.out.some((l) => /^\[P1\] shell tab-wallet first=\d+$/.test(l)) && on.out.some((l) => /^\[P1\] shell frames-tab-wallet n=\d+ drop=\d+ max=\d+$/.test(l)),
-      onDrops: !on.out.some((l) => /Bad|SECRET|123|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|(\ba){17}/.test(l)) && on.out.length === 5,
-      onInstalls: ['pointerdown', 'scroll', 'w:load'].every((t) => on.listeners.includes(t)) && on.po === 1,
-      /* (#46 r1 C-7) the shipped module installs itself */
-      selfInstalls: /^p1Install\(\);\s*$/m.test(p1src),
-      /* ONE grammar on both sides (the C# side is EXECUTED in scripts/csh, #46 r1 C-1) */
-      grammarJs: /const P1_TOKEN = \/\^\[a-z0-9_\.=-\]\{1,40\}\$\/;/.test(p1src) && /toks\.length > 16/.test(p1src),
-      grammarCs: /private const int MaxTokens = 16;/.test(pp) && /private const int MaxTokenLength = 40;/.test(pp)
-        && /<Compile Include="[^"]*Spixi[\\/]Utils[\\/]P1Perf\.cs"/.test(rdS2('scripts/csh/csh.csproj')),
-      /* dev-only: a store build compiles the no-ops and seeds the switch OFF — and the seed itself is UNCONDITIONAL (#46 r1 C-3) */
-      devOnly: /#if SPIXI_DEV_COEXIST\s*internal static bool enabled \{ get \{ return true; \} \}\s*#else\s*internal static bool enabled \{ get \{ return false; \} \}/.test(pp)
-        && /#if SPIXI_DEV_COEXIST\s*private const string P1_FLAG = "1";\s*#else\s*private const string P1_FLAG = "0";/.test(loc)
-        && /\{ "SpixiP1", P1_FLAG \}/.test(custom) && !/^\s*#/m.test(custom),
-      /* every built shell carries the switch */
-      carrier: readdirSync(htmlDirS2).filter((f) => f.endsWith('.html')).every((f) => stripHtmlCommentsS3(rdS2('Spixi/Resources/Raw/html/' + f)).includes("if('*SL{SpixiP1}'==='1')document.documentElement.setAttribute('data-p1','');")),
-      /* Windows: only a shell line that passes logSafe + the grammar reaches ixian.log; never a mini-app WebView */
-      winHook: /#if WINDOWS && SPIXI_DEV_COEXIST/.test(scpg) && /if \(s != null && P1Perf\.isValidLine\(s\)\)\s*\{\s*Logging\.info\(s\);\s*\}/.test(scpg)
-        && /s = P1Perf\.acceptShellConsole\(s, x => Utils\.logSafe\(x, 0\)\);\s*if \(s != null && P1Perf\.isValidLine\(s\)\)/.test(scpg)   /* the helper's rule is EXECUTED in scripts/csh (#46 r2 MINOR-1) */
-        && /if \(miniApp \|\| ReferenceEquals\(p1ConsoleCore, core\)\)\s*\{\s*return;\s*\}/.test(scpg) && /ClassId == "miniapp"/.test(scpg),
-      /* A1 (#1123 (1)): the probe runs BEFORE the hold, and is LIVE in a dev build (#46 r1 C-8) */
-      a1: /p1HoldProbe\(op\);[^;]*\s*Spixi\.PresentHold\.start\(native,/.test(scpg) && /private static void p1HoldProbe\(PreloadOp op\)\s*\{\s*if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}/.test(scpg),
-      /* the shell hook sites exist (#46 r1 C-8) */
-      hooks: Object.entries(hooks).every(([f, re]) => re.test(stripCode(rdS2(f)))),
-    };
-    ok(Object.values(r).every(Boolean),
-      '★ P-1 stamp set (#1127, TEMPORARY): shells and C# share ONE grammar (tokens [a-z0-9_.=-]{1,40}, ≤ 16; a bad line is dropped whole — a verb\'s payload never reaches a line; the C# side executed in scripts/csh), everything is DEV-ONLY (SPIXI_DEV_COEXIST; *SL{SpixiP1} seeded "0" in a store build, unconditionally → nothing installed: no listener, no rAF, no observer), the Windows console hook logs only logSafe\'d grammar "shell" lines and skips mini-apps, and the A1 hold probe runs before every hold — ' + JSON.stringify(r) + ' off=' + JSON.stringify({ n: off.out.length, l: off.listeners.length, raf: off.raf, po: off.po }) + ' on=' + JSON.stringify(on.out));
-  }
 /* ==== SESSION 3 PINS END ==== */
 /* ==== SESSION 4 PINS (#1132 / #1133) — one module per build agent, fixed order ==== */
 for (const mod of ['cs', 'nav', 'chat', 'main', 'fix2', 'fixr1', 'fixr2', 'fix3', 'fix4', 'fixr4']) {   // fix2 = #1148 (session 4 fix batch part 2) · fixr1 / fixr2 = its #46 r1 / r2 fixes · fix3 = the #1151 re-walk fixes · fix4 = the Damir picks 2026-10-03 (dark received ground) · fixr4 = their #46 r4 fixes
@@ -42264,8 +41610,8 @@ for (const mod of ['a1-backup-back', 'a2-container-ride', 'b-settings', 'c-balan
 for (const mod of ['a-restore', 'b-native', 'c-sinks', 'c-transport', 'd-build', 'e-send-enter', 'f-strip']) await (await import(new URL('./pins-s15/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S15 — a = the restore all-or-nothing + wipe + real avatar (#1297)
 for (const mod of ['a-sec', 'b-l8', 'c-fix']) await (await import(new URL('./pins-s16/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S16 — a = the security batch (#1320 F1–F5 / F8, #1313 MAJOR #9) · b = L8 walletpass → SecureStorage (#1300) · c = #1311 (a)(b)(c) + the hold shield (#1294 (c))
 for (const mod of ['d-set', 'b-about', 'c-appearance', 'e-downloads', 'e-picks', 'a-whatsnew', 'f-moments', 'f-moments2', 'g-slide-layer', 'h-theme-picker', 'i-chat-accent', 'j-danger-align', 'k-sparkle-swap']) await (await import(new URL('./pins-s17/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S17 (#1331–#1350) — d = the illustration set · b = About · c = Chat appearance · e = settings screens · a = What's new · f = Moment sheets · g = the slide layer out of the flow (#1351)
-for (const mod of ['a-add-app', 'b-add-contact', 'c-addsheet', 'd-new-group', 'e-pattern-desktop', 'e-dl-chip', 'e-offline', 'e-heart', 'e-theme-sync', 'e-tips-move', 'f-moments-dev', 'g-desktop-header']) await (await import(new URL('./pins-s18/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S18 (#1359 – #1361) — a = Add app tiles · b = Add contact (field states, known row, the Address label, the new key) · c = the coloured sheet medallions · d = the New group identity card + the members card (Create waits below 2) · e = the S17 walk fixes (desktop pattern ×0.8, the From chip, offline 5 s, the heart, ONE theme value, Tips on Notifications) · f = the moments dev reset + the [MO] ask line · g = the About / Contributors header in the desktop pane (option B)
-for (const mod of ['p-pattern', 'p-offline', 'p-blind', 'p-keepopen', 'q-lang', 'q-app-install', 'q-network', 'r-addsheet-instant', 'r-apps-grid-hover', 'r-dev-reset-toast', 'r-autodl-flash', 'r-picker-pill', 'r-dark-bubbles']) await (await import(new URL('./pins-s19/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S19 (the S18 walk fix round, #1369–#1379) — p = chat (pattern default, offline echo, blind notice, transfer text) · q = moments + C# (lang per session, app at Install, network reason) · r = the rest (add-contact sheet instant close, apps grid hover, Reset toast, autodl flash, picker pill, dark received bubbles)
+for (const mod of ['a-add-app', 'b-add-contact', 'c-addsheet', 'd-new-group', 'e-pattern-desktop', 'e-dl-chip', 'e-offline', 'e-heart', 'e-theme-sync', 'e-tips-move', 'f-moments-dev', 'g-desktop-header']) await (await import(new URL('./pins-s18/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S18 (#1359 – #1361) — a = Add app tiles · b = Add contact (field states, known row, the Address label, the new key) · c = the coloured sheet medallions · d = the New group identity card + the members card (Create waits below 2) · e = the S17 walk fixes (desktop pattern ×0.8, the From chip, offline 5 s, the heart, ONE theme value, Tips on Notifications) · f = the moments dev reset + the [MOMENTS] ask line · g = the About / Contributors header in the desktop pane (option B)
+for (const mod of ['p-pattern', 'p-offline', 'p-blind', 'p-keepopen', 'q-lang', 'q-app-install', 'q-network', 'r-addsheet-instant', 'r-apps-grid-hover', 'r-autodl-flash', 'r-picker-pill', 'r-dark-bubbles']) await (await import(new URL('./pins-s19/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S19 (the S18 walk fix round, #1369–#1379) — p = chat (pattern default, offline echo, blind notice, transfer text) · q = moments + C# (lang per session, app at Install, network reason) · r = the rest (add-contact sheet instant close, apps grid hover, autodl flash, picker pill, dark received bubbles)
 for (const mod of ['p-tray', 'p-strip', 'p-send', 'q-meta', 'q-size', 'q-pay', 'q-file', 'q-app', 'f-grammar', 'f-render', 'f-strip', 'f-bar', 'f-copy', 'f-linkcap', 'f-r1', 'r-apps-run', 'r-dark-grounds', 'r-notice-card', 'r-group-photo-rtl', 'r-install-wait', 'r-account-toggle', 's-filesize', 'u-face', 'u-days', 'u-amount', 'u-hero', 'u-spoof']) await (await import(new URL('./pins-s20/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S20 (combined, #1374–#1402, #1440) — p = composer ↔ list motion · q = meta 0.7, file size, payment / file / app layout · f = message formatting · r = apps Run, dark grounds, notice card, group photo + RTL, install wait, Account toggle inset · s = the C# file size · u = the wallet
 for (const mod of ['a-steps', 'b-commit', 'c-restore', 'd-look', 'e-desktop', 'f-copy-font-motion']) await (await import(new URL('./pins-on1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ ON-1 (the launch flow, #1420–#1422)
 for (const mod of ['c-accent', 'c-tray', 'c-code', 'c-react', 'l-slides', 'l-fade', 'l-inset', 'l-card', 'l-retry', 'l-kb', 'h-rail', 'h-hero', 'h-downloads']) await (await import(new URL('./pins-s20f/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S20F (the S20 walk fix round, #1407–#1410, #1424–#1427, #1443–#1445) — c = chat (W-3 accent · W-9 tray layer · W-11 code · W-13 reaction pills) · l = launch (W-5 slides · W-4 fade · W-6 inset · W-7 card anchor · W-8 retry · the iOS keyboard reveal) · h = home / settings / wallet (W-1 rail belt · W-10 hero · W-12 downloads)
@@ -42276,15 +41622,14 @@ for (const mod of ['x-keys', 'a-desktop', 'b-launch', 'c-icons', 'd-claims']) aw
 for (const mod of ['e-select', 'f-addrhelp']) await (await import(new URL('./pins-s20i/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ S20I Drop D — e = OW-X-SELECT the desktop app chrome is not drag-selectable (fields, message text, addresses stay); the real drags = pins-s20i/e-sweep.mjs (Chromium, not in smoke) · f = the My address row back above Contacts + the "How people find you" moment (P32, flag S20AddrHelp)
 for (const mod of ['a-miniapp', 'b-share', 'c-confirm', 'd-lock-win']) await (await import(new URL('./pins-safety/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Safety — a = mini-app paths (S-1 storage table · S-2 app id · S-3 picked name, P33) · b = the Android share folders (S-4, P34, no flag) · c = native confirms on chat + chat info (S-5, P35) + the six dev switches · d = delete-all behind the lock (S-6, P36) + the mini-app marker on Windows (O-02, P37)
 for (const mod of ['a-thumb-type']) await (await import(new URL('./pins-hk1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session HK1 (housekeeping) — a = the iOS / Mac SThumbnail compile fix: `CGImageProperties` is never used bare in a .cs file of Spixi/ or Spixi-PushService/ that has CoreGraphics AND ImageIO in scope, and the SThumbnail read keeps a type that compiles + its guard (a source pin with its own comment mask: the smoke cannot compile for iOS / Mac)
-for (const mod of ['a-warm-idle', 'b-spare-rearm', 'c-spare-keep', 'd-empty-detail', 'e-image-seed', 'f-flags']) await (await import(new URL('./pins-perfb1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed batch 1a (perfb1, #1560–#1567) — C# only, so these are source pins with their own comment mask (the smoke cannot compile the app; the pure rules run in csh PerfB1*Tests): a = P-12 WarmOnIdle (every hidden boot behind the idle gate; the touch stamp is a time only) · b = P-11 switch 1 SpareRearm (the pending re-arm, its two takers, never under a lock) · c = P-11 switch 2 SpareKeepShortSleep (Android, ON by default since fixb1 item 7: kept only through the rule, unproven = never handed out, the timers only drop) · d = P-13 PhoneNoEmptyDetail (no EmptyDetail outside the rule's gate; every reader null-safe) · e = the dev image seed (inside #if SPIXI_DEV_COEXIST, no network, C# names its files, Seed 01–50 untouched) · f = the four switches (all four ON by default since fixb1 item 7; a stored 0 acts only in dev mode; the verb stores only in dev mode)
+for (const mod of ['a-warm-idle', 'b-spare-rearm', 'c-spare-keep', 'd-empty-detail', 'f-flags']) await (await import(new URL('./pins-perfb1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed batch 1a (perfb1, #1560–#1567) — C# only, so these are source pins with their own comment mask (the smoke cannot compile the app; the pure rules run in csh PerfB1*Tests): a = P-12 WarmOnIdle (every hidden boot behind the idle gate; the touch stamp is a time only) · b = P-11 switch 1 SpareRearm (the pending re-arm, its two takers, never under a lock) · c = P-11 switch 2 SpareKeepShortSleep (Android, ON by default since fixb1 item 7: kept only through the rule, unproven = never handed out, the timers only drop) · d = P-13 PhoneNoEmptyDetail (no EmptyDetail outside the rule's gate; every reader null-safe) · f = the four switches (all four ON by default since fixb1 item 7; a stored 0 acts only in dev mode)
 for (const mod of ['a-gates', 'b-css', 'c-js', 'd-package']) await (await import(new URL('./pins-perflean/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed lean (perflean) — a = the P-09 lean-build gates (the `*SL{…}` carrier multiset and the line invariant of the three external scripts, in build-shells) · b = P-06 the comment strip of every stylesheet at Release packaging (SpixiLeanCss) and the packaging CLI · c = P-07 the comment strip of the three external scripts (every line kept) and of the inline scripts (SpixiLeanJs) · d = the MSBuild targets of the two switches (off = today's packaging)
-for (const mod of ['a-extra', 'b-walk']) await (await import(new URL('./pins-perfb1toggle/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed 1a toggle (perfb1toggle, #1595) — the adb walk sets the four switches of batch 1a by ONE launch intent extra: a = the app side (C# only, source pins with their own comment mask; the cloud cannot compile the Android arm; the pure rule and the REAL store run in csh PerfB1ExtraTests): the reader and the store inside #if SPIXI_DEV_COEXIST, dev mode first, CANON or nothing, ONE fixed stored line, no echo of the value, the fa path byte-identical · b = the walk side (scripts/device: -Flags, the allowlist shape, the one filter alternative, no extra without -Flags)
+for (const mod of ['b-walk']) await (await import(new URL('./pins-perfb1toggle/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Speed 1a toggle (perfb1toggle, #1595) — the adb walk sets the four switches of batch 1a by ONE launch intent extra:: the walk side (scripts/device: -Flags, the allowlist shape, the one filter alternative, no extra without -Flags)
 for (const mod of ['a-confirm', 'b-dialog-colors', 'c-unread', 'd-divider', 'e-header', 'f-scrollbar', 'g-sparekeep']) await (await import(new URL('./pins-fixb1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Fix batch 1 (fixb1, #1603 / #1611, DECISIONS #1645–#1654): a = the Windows safe-default confirm (P50) · b = the Android dialog accent by day and night (P53, resources) · c = the desktop unread strip with the gutter on both edges (the Chromium sweep c-unread-sweep.mjs runs by hand) · d = the divider hover line (P51) · e = the Account header without the address (#1539) · f = the drawn scroll indicator of long option sheets (the outline family, 🟡 dial) · g = sparekeep ON by default (P52)
-for (const mod of ['a-file-seed', 'b-walk-steps']) await (await import(new URL('./pins-filewalk/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch filewalk (File chats and walk steps 3, #1665–#1679) — a = the dev file seed (Seed 54-56: documents, voice, the 100-message photo chat; source checks of SDevSeed.cs / SDevSeedPlan.cs, 16 keys) · b = the five opt-in walk steps of scripts/device (scroll-files, scroll-voice, scroll-photos, viewer, downloads): the allowlist gains only five count polls, the filter is byte-identical, the three local keys, the gaps, a52s.json unchanged, no second input after a failed gate, no screenshot on the Account screen, every PNG deleted, the parser rows of contract § 3.4
-for (const mod of ['a-lines']) await (await import(new URL('./pins-coldstart1/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Session Cold start 1 (coldstart1, #1680) — the cold-start marks are developer-only LOG LINES: a = source pins (the cloud cannot compile the Android arm; the pure rule runs in csh ColdStartTests): DEV ONLY, CALL SITES, NO MOVE (the rest of each touched body hashes to the base cdc4f717), NOTHING NEW, HARNESS
+for (const mod of ['b-walk-steps']) await (await import(new URL('./pins-filewalk/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch filewalk (File chats and walk steps 3, #1665–#1679) — b = the five opt-in walk steps of scripts/device (scroll-files, scroll-voice, scroll-photos, viewer, downloads): the allowlist gains only five count polls, the filter is byte-identical, the three local keys, the gaps, a52s.json unchanged, no second input after a failed gate, no screenshot on the Account screen, every PNG deleted, the parser rows of contract § 3.4
 for (const mod of ['a-confirm-focus', 'b-divider', 'c-unread-pill', 'd-pay-confirm', 'e-sheet-height', 'f-txrow', 'g-aurora-ring']) await (await import(new URL('./pins-fixb2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Fix batch 2 (fixb2, #1629 / #1633 / #1639 / #1614, DECISIONS #1695–#1714): a = the Windows confirm takes the keyboard focus on Cancel + the text scrolls (P59) · b = the divider line on the hairline + the reset width (P62) · c = the unread marker is a centred pill (the Chromium sweep c-unread-pill-sweep.mjs runs by hand) · d = the payment and mini-app confirms on Windows (P60, P61) · e = centred desktop sheets use the free height · f = desktop tx rows take the chat-row inset · g = the light Aurora ring at 3 : 1 (b-hairline-sweep.mjs by hand)
 for (const mod of ['a-open', 'b-store', 'c-walk']) await (await import(new URL('./pins-photo1a/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch photo1a (Photo open 1a, #1715–#1734) — a = PO-0 the three developer-only `[P1] chat` lines + the `[FLAGS] photo1a` line, PO-1 the media of an open held until the paint signal (the push text built off the main thread), PO-5 one file-check pass + the process-wide delete generation · b = PO-3 / PO-6 the kept thumbnail and waveform store (Android only; links, delete generations, the delete paths, the LRU only if current; resumed by ruling 1737) · c = the opt-in walk steps open-seed (-SeedIndex, a proven restart + a cold rep, the (pid, index) warm-up) and mem-photos, the parser rows (new rows not required), the old steps byte-identical
-for (const mod of ['a-insert', 'b-anchor', 'c-fade', 'd-lines', 'e-tile', 'f-voice', 'g-tokens']) await (await import(new URL('./pins-photo1b/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Chat shell batch (photo1b, #1641 / #1643 / #1644 / #1742, DECISIONS #1755–#1774): a = HV-1 an older page inserts only its rows, byte-equal to a full render (cap olderInsert) · b = HV-3 the position fix in one task (olderAnchor1) · c = HV-4 the fade pass from the band (fadeBand) · d = the dev-only shell lines of HV-0 / PO-0 · e = PO-4 the lighter photo tile (photoTileLite) · f = the shell half of PO-6, fewer wave writes (voiceWaveLite) · g = the #1644 chat-background tokens + the light Aurora ring (harness-history / harness-photos / render-grounds run by hand)
+for (const mod of ['a-insert', 'b-anchor', 'c-fade', 'e-tile', 'f-voice', 'g-tokens']) await (await import(new URL('./pins-photo1b/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Chat shell batch (photo1b, #1641 / #1643 / #1644 / #1742, DECISIONS #1755–#1774): a = HV-1 an older page inserts only its rows, byte-equal to a full render (cap olderInsert) · b = HV-3 the position fix in one task (olderAnchor1) · c = HV-4 the fade pass from the band (fadeBand) · e = PO-4 the lighter photo tile (photoTileLite) · f = the shell half of PO-6, fewer wave writes (voiceWaveLite) · g = the #1644 chat-background tokens + the light Aurora ring (harness-history / harness-photos / render-grounds run by hand)
 for (const mod of ['a-miniapp-guard', 'b-delete-history', 'c-walk']) await (await import(new URL('./pins-fixb3/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Fix batch 3 (fixb3, #1744 (3) / (4), #1739 (3), #1742 (2), DECISIONS #1810–#1824): a = a mini-app action before ixian:onload is refused "not ready" and the two catches log the command NAME only (P84) · b = Delete history: chat info re-scans and pushes the empty list, one scan gate, the Sent sweep through SContacts.removeHistory (P85) · c = the walk: downloads scrolls the Account hub first, -HistorySeed (P86)
 for (const mod of ['a-defaults']) await (await import(new URL('./pins-defaultsb/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch defaultsb (Defaults batch, Damir's ruling 1750) — a = a NEW account (create / restore) starts with App lock On and Confirm payments On (DefaultsRules.writeNewAccount at the two new-account sites, FIXED values, each behind its own switch), the no-auth window is one minute (DefaultsRules.withinGrace; the old 5 s behind the switch), an existing account is not touched (no reader changed, no start path writes a key); a SOURCE pin — its limits are its first lines
 for (const mod of ['a-notices', 'b-refusals', 'c-plain-packaged', 'd-ci']) await (await import(new URL('./pins-leanfollow/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Speed lean follow-up (leanfollow, #1775–#1789) — a = the third-party notices against the BUILT html folder (every file and data: URL has an inventory entry, every third-party component its shipped licence text under Raw/licenses and its notices heading) · b = the two packaging refusals (no --out under Spixi/Resources/Raw but the in-place source folder; SpixiLeanJs refused inside SpixiLeanReleaseHtml; a lean IntermediateOutputPath under Resources/Raw refused) · c = the plain smoke-packaged (the copy is a git work tree, the Ixian-Core sibling is linked, every link is removed by itself) · d = the two new redesign-ci steps (the parser cross-check, the MSBuild harness) and the frozen workflow surface
@@ -42292,27 +41637,26 @@ for (const mod of ['b-screens', 'c-parser']) await (await import(new URL('./pins
 for (const mod of ['a-slide4', 'b-defaults', 'c-keyboard', 'd-devlog', 'e-tile-states']) await (await import(new URL('./pins-fixb4/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Fix batch 4 (fixb4, rulings #1747 (1), #1748 (3), #1750; WALK #1829; DECISIONS #1845–#1859): a = welcome slide 4 names only Blitz Chess in every locale · b = a NEW or RESTORED account starts with Load pictures Off and the Compact desktop list (one push setNewAccountDefaults from the three new-account sites; switches DefaultMediaTapToLoad / DefaultListCompact; P87, P88) · c = the protect-account field is brought into the body on Android (adjustResize; jsdom stubs — the geometry proof is c-keyboard-render.mjs by hand) · d = the Developer log has a floor (60vh) · e = a picture-named file that is not a picture: the sending / complete / reopen states, cap photoTileLite ON = OFF where it must be
 for (const mod of ['a-path', 'b-lines']) await (await import(new URL('./pins-histcs/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch histcs (History C#: P-28 an older page read and built off the UI thread, HV-5 the first older page holds 50 rows, the HV-0 C# lines) — a = the path (loadMoreIn behind the ixian:loadmore branch, onLoadMore() byte for byte, the order of loadMoreIn, the insertions of loadMessages, the exact name table, the rest of SingleChatPage.xaml.cs and of SpixiFlags.cs = the base by SHA-256, the histcs block, the csh harness), b = the lines (the four HistoryOlderRules bodies only as P1Perf.line arguments under P1Perf.enabled with int / long arguments, no other new log call, the two keys C#-only, no new bridge surface); SOURCE pins — their limits are their first lines; the behaviour runs in csh HistcsTests
 for (const mod of ['a-shell', 'b-csharp']) await (await import(new URL('./pins-lockb/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Batch lockb (the lock batch, #1825 (1)–(3)) — a = the BUILT lock shell holds its password form while C# says a deferred prompt is pending (S1–S7, jsdom with a modelled clock; the Chromium render a-shell-render.mjs runs by hand) · b = the C# sites that the cloud cannot compile (a SOURCE pin, its limits are its first lines): App.OnResume's second clock after the unchanged grace statement, the twin stamps, the one `held.promptWindowOpens();`, LockPage's hold pushes / un-animated pop / no-alert rule, the push grammar (no new verb, no new push name), the exact name table, App.xaml.cs and LockPage.xaml.cs minus the lockb lines = the base by SHA-256, the rule files and the LockbFlags block; its breaks: b-csharp-breaks.mjs by hand
-for (const mod of ['a-quote-seed', 'b-coldwatch', 'c-home-sets', 'd-lockfile']) await (await import(new URL('./pins-walktools2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Walk tools 2 (walktools2, ruling #1838; DECISIONS #1935–#1949) — a = the dev seed's quote chat Seed 57 (1000 rows, 16-byte ids, reply rows in the app's own ReplyQuote shape whose targets sit ≥ 3 older pages up; the behaviour runs in csh WalkTools2SeedTests) · b = the walk step coldstart-watch (N cold starts; a start that is not proven keeps its events and its app log; one new whole-string allowlist entry) + home in the sets form (by-hand executing twin: b-coldwatch-run.mjs, needs pwsh) · c = screens.home of the device map in the sets form (light as before + a dark set; by hand: c-home-render.mjs, Chromium) · d = the committed lockfile of the test tools and npm ci in redesign-ci (ruling #1831: jsdom stays 29.1.1)
+for (const mod of ['b-coldwatch', 'c-home-sets', 'd-lockfile']) await (await import(new URL('./pins-walktools2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Walk tools 2 (walktools2, ruling #1838; DECISIONS #1935–#1949) — b = the walk step coldstart-watch (N cold starts; a start that is not proven keeps its events and its app log; one new whole-string allowlist entry) + home in the sets form (by-hand executing twin: b-coldwatch-run.mjs, needs pwsh) · c = screens.home of the device map in the sets form (light as before + a dark set; by hand: c-home-render.mjs, Chromium) · d = the committed lockfile of the test tools and npm ci in redesign-ci (ruling #1831: jsdom stays 29.1.1)
 for (const mod of ['a-chooser', 'b-lock', 'b-lock-keys', 'c-slide4', 'd-protect-keyboard', 'e-small-fixes', 'f-opus-managed']) await (await import(new URL('./pins-fixb5/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the page batch: a = an older add-contact chooser's removal never clears the newer handle · b = an early lock reveal never leaves the form hidden; b-lock-keys = every *SL token of the built lock page is a key C# resolves there · c = the slide-4 title key in every locale · d = the password step's keyboard state (layout by hand: d-protect-keyboard-render.mjs, Chromium) · e = the Home decline's two calls and the type-only log line (a source pin) · f = the Opus factory gets the managed-only setting before each Create (a source pin; the behaviour runs in csh OpusManagedTests)
 for (const mod of ['a-counter', 'b-checks', 'c-ci']) await (await import(new URL('./pins-sizerule/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // size rule: a = the line counter and the store fence on fixtures · b = R2 / R5 / R6 and the exit codes on temp git repos (incl. --ci on a merge commit) · c = the size step, fetch-depth and the annotation / upload lines of redesign-ci.yml
 for (const mod of ['a-mac-save', 'b-icon', 'c-swipe', 'd-rail']) await (await import(new URL('./pins-macfixa/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // macfixa: a = the Mac save chooser (Save File / Add to Photos / Share File; a source pin, the rules run in csh MacSaveTests) · b = the home screen's small mini-app icon copies (a source pin; the rules run in csh AppIconTests; the pop-in harness b-icon-popin.mjs by hand) · c = a chat-row swipe locked sideways cancels its touchmoves under the cap swipeTouchLock (jsdom; the touch harness c-swipe-touch.mjs by hand, Chromium) · d = a pane flag left by a quit no longer lights Account at the next start (the built home shell, jsdom)
 for (const mod of ['c-isolation', 'c-contract', 'd-gatediff', 'e-props', 'f-runner']) await (await import(new URL('./pins-qtools/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the quality tooling (qtools, DECISIONS #2070–#2079): c-isolation = the isolation check (scripts/quality/isolation-check.mjs) is clean and each rule ISO-1…ISO-15 goes red on its own deliberate break · c-contract = docs/bridge-contract.json equals a fresh generate and each break names its verb · d-gatediff = the security-gate diff on a temp git fixture, one break per kind, no skip token · e-props = fast-check properties (fixed seed) over the JS parsers of peer input (scripts/quality/parsers.md), the QTOOLS-KNOWN rows hold the defects they found · f-runner = the CI runner's ENFORCED switch, its order and its pass rule on a temp git fixture
-for (const mod of ['a-sweep', 'b-matchlog']) await (await import(new URL('./pins-quotebox2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // quotebox2: a = the Sent sweep after the forget at the undo and the two pendingDeletion re-adds, behind QuoteBox2Flags.SweepOnForget (a source pin; the switch runs in csh QuoteBox2Tests) · b = the dev-only [QB2] line of the reply match (SingleChatPage.tryReplyMatch, SingleChatPage.ReplyMatch.cs) in ONE SPIXI_DEV_COEXIST group, the base call when it is cut (a source pin)
+for (const mod of ['a-sweep']) await (await import(new URL('./pins-quotebox2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // quotebox2: a = the Sent sweep after the forget at the undo and the two pendingDeletion re-adds, behind QuoteBox2Flags.SweepOnForget (a source pin; the switch runs in csh QuoteBox2Tests)
 for (const mod of ['a-handler', 'b-page', 'c-shell', 'd-life']) await (await import(new URL('./pins-imgurl/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the media origin and the memory items: a = the platform handlers answer the media host first, never fall through, never for a mini app (source pins; the grant table runs in csh MediaGrantsTests) · b = the chat page's call sites (the URL path, the document, the caps; source pins; the rule runs in csh MediaPushTests) · c = the chat shell accepts the URL only with the cap, every sink, the keeper (jsdom) · d = the trim hook, the renderer-death handlers, the Windows page store order (source pins; the rules run in csh LifeTests). By hand: pins-imgurl/a-handler-breaks.mjs (the breaks of a), pins-imgurl/lab-media.mjs (the lab numbers, Playwright)
 for (const mod of ['a-nogrant']) await (await import(new URL('./pins-imgurlfix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ imgurlfix (#2122, #2124): a-nogrant = criterion (d) — n1 one scheme handler in the tree · n2 gate · n3 trust fails closed · n4 the mini-app view plain · n5 own owner · n6 a miss = 404 with no body · n7 the owner's table only · n8 only the chat grants · n9 the harness rows; one in-memory break per key (18 rows)
-for (const mod of ['a-qr-amount', 'b-known-photo', 'c-seed-guard', 'e-leftovers']) await (await import(new URL('./pins-fixb6/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb6: a = a scanned payment QR amount is taken whole or not at all (switch QrAmountStrict, cap qrAmountStrict; the C# step QrAmountRule before Utils.safeScanPayload) · b = the "Already in your contacts" card of contact_new.html shows the contact row's photo (switch KnownContactPhoto) · c = the dev seed runs one request at a time (SDevSeedGuard, dev builds only) · e = a held Enter on the account form does not submit; the iPhone-only reveal guard of the protect step
-for (const mod of ['a-probe', 'b-walk', 'c-parser']) await (await import(new URL('./pins-memtour/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Memory tour (memtour, DECISIONS #2150–#2159) — a = the dev-only line `[P1] mem …` of Spixi/Utils/MemProbe.cs and its one OnNewIntent call (the fence, the fixed tag list, the gated collection; the behaviour runs in csh MemProbeTests) · b = the adb walk step mem-tour (the two new allowlist shapes, the literal memtag tags, HIDDEN only in the background, opt-in, the run.json object; by-hand executing twin: b-walk-run.mjs, needs pwsh) · c = the parser rows, gates, -Compare and -Hand of the tour (by-hand executing twin: c-parser-run.mjs, needs pwsh)
+for (const mod of ['a-qr-amount', 'b-known-photo', 'e-leftovers']) await (await import(new URL('./pins-fixb6/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb6: a = a scanned payment QR amount is taken whole or not at all (switch QrAmountStrict, cap qrAmountStrict; the C# step QrAmountRule before Utils.safeScanPayload) · b = the "Already in your contacts" card of contact_new.html shows the contact row's photo (switch KnownContactPhoto) · e = a held Enter on the account form does not submit; the iPhone-only reveal guard of the protect step
+for (const mod of ['b-walk', 'c-parser']) await (await import(new URL('./pins-memtour/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Memory tour (memtour, DECISIONS #2150–#2159) — b = the adb walk step mem-tour (the two new allowlist shapes, the literal memtag tags, HIDDEN only in the background, opt-in, the run.json object; by-hand executing twin: b-walk-run.mjs, needs pwsh) · c = the parser rows, gates, -Compare and -Hand of the tour (by-hand executing twin: c-parser-run.mjs, needs pwsh)
 for (const mod of ['a-receive-cap', 'b-clear-entries', 'c-summary']) await (await import(new URL('./pins-freezeprep/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // freezeprep: a = the receive strip shows 50 rows and the "{n} more" note with 51 contacts (the demo page, jsdom) · b = a lone clearEntries keeps the rendered card, also through a re-render, and resets the buffer (the BUILT wallet_sent shell, real pushes) · c = the summary tail of this file, executed: 0 failures end on `smoke test CLEAN — <n> pass`, judged 'clean' by smoke-packaged's judgeLean
 for (const mod of ['a-lexer', 'b-cases']) await (await import(new URL('./pins-s1proof/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // s1proof (the token proof, DECISIONS #2180–#2188): a = the Roslyn lexer of scripts/quality/tokeq (the SDK's own compiler and its byte check, the token list of view 0, the cache) · b = scripts/quality/token-equal.mjs on temp git repos: the passes, every break of the prompt and the symbol views (exit 1), the map's CAPTURE / LEFTOVER rows, the errors (exit 2)
 for (const mod of ['a-pull']) await (await import(new URL('./pins-tourfix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ Tour fix (tourfix, DECISIONS #2218–#2229) — a = the tour's log pull: the one tour pull command (Get-TourPullCmd, evaluated from its statements), its `p=` allowlist branch, what leaves the phone (LogRe and the old pull byte-identical), the prefilter cover of every LogRe branch (generated lines), the cleanup, the fail table of Save-TourLog, the parts of s1 / s2, the map keys, the parser's parts and Log pulls table, ps51 (10 rows; by-hand executing twins: b-tour-run.mjs, c-parser-run.mjs, need pwsh)
-for (const mod of ['a-stubs', 'b-devonly']) await (await import(new URL('./pins-s1devfiles/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ s1devfiles (#2232, #2234): the two probe files behind the dev fence as stubs; the dev-only list of docs/review-scope-dev-only.md
 for (const mod of ['a-collect', 'b-cachetrim', 'c-invskip', 'd-flags', 'e-walk']) await (await import(new URL('./pins-memlean/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // memlean (memory levers): a = L1 MemCollect, the collection on the way to the background (the calls, OFF = no call, off the UI thread; the gate runs in csh MemCollectTests) · b = L2 CacheTrim, the thumb-less chat-info list and the trim-hook drops (each under its owner's lock, OFF = nothing; the rule runs in csh CacheTrimTests) · c = L5 InvSkipBlock, the check before the inventory add (OFF = the old order; the rule runs in csh InvSkipTests) · d = the three switches (MemoryFlags; csh MemoryFlagsTests) · e = the walk's switch door walk-switches.sh, executed under sh on a temp preference file
 for (const mod of ['a-store']) await (await import(new URL('./pins-winstore/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Windows page store (WinStoreFlags.WinStoreFolder, packet P132): a-store = the order in CreatePlatformView, the variable set last, OFF sets nothing, the id path, the launches inside the guard, the external-scheme cancel, the wipe's paths, the csh rows, the switch, the fixed log words; one in-memory break per key
 for (const mod of ['a-shell', 'b-page']) await (await import(new URL('./pins-mediagate/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // mediagate: a = the chat shell's gate for remote pictures (the BUILT chat.html, real pushes, an in-memory page store): closed before the first setCaps, C#'s word mediaAutoOn / mediaAutoOff from the setCaps list only, Off wins, the stricter of the word and the page key, a list with neither word = the key alone, one tap loads one tile, one re-render when a setCaps changes the gate · b = the C# call site and the MediaAutoFlags block (source text, limits in its head; the rule runs in csh MediaAutoTests)
 for (const mod of ['a-strip', 'b-escape', 'c-sweep']) await (await import(new URL('./pins-codeqlfix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shared comment strip (fixed point), the full RegExp escape, and a sweep: no one-pass <!-- strip in the smoke or the pins, no shell call in the smoke
-for (const mod of ['a-settings', 'a-chat', 'a-cs', 'b-dev', 'b-cs']) await (await import(new URL('./pins-mediagate2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Settings word and the Developer rows: a-settings = the BUILT settings shell's "Load pictures and GIFs" row from C#'s word (mediaAutoOn / mediaAutoOff on its setCaps list; Off before the first list; a pick sends the word, only the user's flip changes it) · a-chat = an OPEN conversation of the BUILT chat shell takes a re-sent word (on → off, off → on, one re-render, no rebuild when nothing changes) · a-cs = the Settings partial, the chat partial and the MediaWordFlags block (source text, limits in its head; the rule runs in csh MediaWordTests) · b-dev = the Developer rows of the BUILT dev shell (the second argument of setFlagsDevSafety, one verb per tap) · b-cs = the DevPage branch and push and SwitchRowRules (source text; the rule runs in csh SwitchRowTests)
+for (const mod of ['a-settings', 'a-chat', 'a-cs']) await (await import(new URL('./pins-mediagate2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Settings word: a-settings = the BUILT settings shell's "Load pictures and GIFs" row from C#'s word (mediaAutoOn / mediaAutoOff on its setCaps list; Off before the first list; a pick sends the word, only the user's flip changes it) · a-chat = an OPEN conversation of the BUILT chat shell takes a re-sent word (on → off, off → on, one re-render, no rebuild when nothing changes) · a-cs = the Settings partial, the chat partial and the MediaWordFlags block (source text, limits in its head; the rule runs in csh MediaWordTests)
 for (const mod of ['a-auto']) await (await import(new URL('./pins-walkauto/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ walkauto (DECISIONS #2376–#2385) — a = the automatic cards of the adb walk (-Plan / -SelfTest): the 20 rows of $script:AutoRows = the Developer card of dev.html and SwitchRowRules.Rows, the 11 state lines = the C# builders, the new allow-list shapes and their near misses, $script:AutoRe, $script:LogRe unchanged, the head rules (by-hand executing twin: b-auto-run.mjs, needs pwsh)
-for (const mod of ['a-spin', 'b-cs', 'b-dev']) await (await import(new URL('./pins-idlefix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // idlefix: a-spin = the BUILT chat shell's boot spinner — no endless rule that a blank document matches (CSSOM, limits in its head), 8 turns of 0.8 s, a fresh spinner node at onChatScreenReady with a peer before the first render (none with no peer, nothing after the first render), the first render removes it, the reduced-motion rule · b-cs = the unobserved-exception handler is one call of UnobservedLogRules with no flush call, the crash handler keeps its flush, App.xaml.cs does not grow, the switch read once in init (source text, limits in its head; the rule runs in csh UnobservedLogTests) · b-dev = the seventh Developer row of the BUILT dev shell (unobservedlimit)
+for (const mod of ['a-spin', 'b-cs']) await (await import(new URL('./pins-idlefix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // idlefix: a-spin = the BUILT chat shell's boot spinner — no endless rule that a blank document matches (CSSOM, limits in its head), 8 turns of 0.8 s, a fresh spinner node at onChatScreenReady with a peer before the first render (none with no peer, nothing after the first render), the first render removes it, the reduced-motion rule · b-cs = the unobserved-exception handler is one call of UnobservedLogRules with no flush call, the crash handler keeps its flush, App.xaml.cs does not grow, the switch read once in init (source text, limits in its head; the rule runs in csh UnobservedLogTests)
 for (const mod of ['a-cs', 'b-note']) await (await import(new URL('./pins-bgpause/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the network pause in the background (Android) and the push-off note: a-cs = the four lifecycle hooks and the switch-OFF path by hash, the forbidden calls, the compile guard, the dev fence, the transfer read, the switch block, the Developer row (source text, limits in its head; a8c on the BUILT dev shell; the rules run in csh NetPauseTests) · b-note = the BUILT settings shell: the same "off" note on Android and the iPhone, the retired key gone
 for (const mod of ['a-card', 'b-cs']) await (await import(new URL('./pins-renewkeys/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // renewkeys: a-card = "Add again" on the already-in-your-contacts card, BEHAVIOUR on the BUILT shells: contact_new.html and the contacts takeover of index.html (the offer word shows the row, every other value none, the nick as text only, ONE click sends exactly ixian:request: + C#'s address, Send stays disabled, the quiet "0" answer shows no error and the button is usable again, the group text shows, no 6 s guard) + the ninth Developer row of the BUILT dev shell · b-cs = the frozen bridge (no new verb, push name or spixi.* key), HomePage.xaml.cs unchanged but one line, ContactNewPage's three edits, SAddAgain.cs (confirm / find / run, no handshake write, one log call), the switch block and the ninth row, the identifier rule (source text, limits in its head; the rules run in csh AddAgainRulesTests)
 for (const mod of ['a-shell', 'b-cs']) await (await import(new URL('./pins-honesttick/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // honesttick: a-shell = the "A message could not be opened." notice row (id 08 + 16 hex) draws as the event chip with OUR words, never the stored text, one per run, BEHAVIOUR on the BUILT chat shell + the tenth Developer row of the BUILT dev shell · b-cs = the C# side as source text (limits in its head)
@@ -42343,7 +41687,6 @@ for (const m of ['a-cs', 'b-page']) await (await import(new URL('./pins-ag4/' + 
 for (const mod of ['a-cs', 'b-avatar']) await (await import(new URL('./pins-pushoff/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Android push unsubscribe and the group avatar value: a-cs = the consent order, the stored proof, the one request and its log lines as source text (limits in its head), b-avatar = setAvatarFor refuses ten hostile values on the built chat shell, and the C# origin of a group row's avatar by hash
 for (const mod of ['b-chips', 'c-cs', 'c-row', 'd-scan']) await (await import(new URL('./pins-fixb7/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb7: b-chips = the Chats filter chips' edge fade on the BUILT home shell (a fade only on a side where a chip is cut, the scroll and the keyboard reach every chip, no height change, no string) · c-cs = the OneSignal row switch as source text (the cap, the seed and the verb under PushRowRules, the getter, the start rule, the switch block, the tenth Developer row; limits in its head; the rules run in csh PushRowTests) · c-row = the built Settings page shows no OneSignal row without the cap · d-scan = the scanner opens with no "Allow camera" card when the camera was allowed before and falls back to the card, never to scanning (the store's link re-check runs in csh StoreRecheckTests)
 for (const mod of ['a-words']) await (await import(new URL('./pins-fixb8/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb8: a-words = the ruled privacy texts word for word: the three policy texts in the source, the baked policy and the two bundles, the held summary in the source and its new sentence in the two bundles; and the old sentences of the OneSignal switch in none of them
-for (const mod of ['a-fence']) await (await import(new URL('./pins-s1devscreen/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // s1devscreen: a-fence = the developer half of the Developer screen is whole inside SPIXI_DEV_COEXIST, the page file names no developer verb, the two partial methods, the switch table, and the BUILT dev.html with the store pushes and with the developer pushes
 await (await import(new URL('./pins-macshare/a-share.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac: no share menu gets an items handler (packet P149), and the closed status word of a refused Keychain write
 await (await import(new URL('./pins-macsign/a-sign.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac signing is opt-in: SpixiMacSign=dev, one group, one gate, one entitlement (packet P150)
 await (await import(new URL('./pins-macscan/a-scan.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac: Scan QR with a native camera view; the text goes only to processQRResult (packet P151)
@@ -42369,6 +41712,7 @@ for (const m of ['a-wallet', 'b-cs']) await (await import(new URL('./pins-feefix
 await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 for (const m of ['a-list', 'b-nick', 'c-float', 'd-chat']) await (await import(new URL('./pins-lean1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // lean1: the text of a chats row on a phone; a contact's own name comes back; the date that floats while the user scrolls; the caret and my reaction in a chat
 await (await import(new URL('./pins-next1/a-edition.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Spixi Next beside Spixi (P188)
+await (await import(new URL('./pins-final1/a-same.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // one app for a developer and for the stores
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

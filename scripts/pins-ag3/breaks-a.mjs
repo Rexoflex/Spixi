@@ -13,12 +13,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RU = 'Spixi/Utils/AgentChatRules.cs', AG = 'Spixi/Utils/SAgentChat.cs', SF = 'Spixi/Utils/SpixiFlags.cs', SR = 'Spixi/Utils/SwitchRowRules.cs';
-const HOME = 'Spixi/Pages/Home/HomePage.xaml.cs', DEV = 'src/shells/dev.html', UNDO = 'scripts/pins-ag1/undo.mjs';
+const RU = 'Spixi/Utils/AgentChatRules.cs', AG = 'Spixi/Utils/SAgentChat.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
+const HOME = 'Spixi/Pages/Home/HomePage.xaml.cs', UNDO = 'scripts/pins-ag1/undo.mjs';
 const FIELD = 'AgentChatTests.the_fourth_argument_only_for_an_agent_chat_with_its_field', SWITCH = 'AgentChatTests.the_field_switch_and_its_row';
 /* the test of the third argument asks with the field OFF, so a break that sends the field without its switch is red there too */
 const FORMAT = 'AgentChatTests.the_third_argument_only_for_an_agent_chat_with_the_formatting';
-const ROWS = ['every_name_maps_to_its_key', 'store_only_in_dev_mode_with_a_good_tail', 'table_order_and_keys'].map((x) => 'SwitchRowTests.' + x);
 const csh = (id, file, why, find, replace, red) => ({ id, kind: 'csh', file, why, find, replace, red });
 const pin = (id, file, why, find, replace, red) => ({ id, kind: 'pins', file, why, find, replace, red });
 const KEY = 'public const string OnKey = "flagAgentField";';
@@ -38,8 +37,7 @@ const BREAKS = [
   /* the switch */
   csh('x10', SF, 'the [FLAGS] line has another name', '"[FLAGS] agentfield on="', '"[FLAGS] field on="', [SWITCH]),
   csh('x11', SF, 'a stored 0 acts without the dev mode', READ + 'Preferences.Default.Get("devMode", false)', READ + 'true', [SWITCH]),
-  csh('x12', SF, 'the switch reads the key of the formatting', KEY, KEY.replace('Field', 'Format'), [SWITCH, ...ROWS]),
-  csh('x13', SR, 'the Developer row names another key', '("agentfield", AgentFieldFlags.OnKey)', '("agentfield", AgentFormatFlags.OnKey)', [SWITCH, ...ROWS]),
+  csh('x12', SF, 'the switch reads the key of the formatting', KEY, KEY.replace('Field', 'Format'), [SWITCH]),
 
   /* the glue, the row, the undo (source text) */
   pin('s1', AG, 'the push ignores the switch', 'AgentFormatFlags.On, AgentFieldFlags.On)', 'AgentFormatFlags.On, true)', { a1: ['args'], a2: ['oneReader'] }),
@@ -50,11 +48,7 @@ const BREAKS = [
   pin('s6', SF, 'the switch is not read at the start', '            AgentFieldFlags.read();\n', '', { a2: ['init'] }),
   pin('s7', AG, 'the info row asks the switch too', ': [AgentChatRules.infoRow(eligible(f), ', ': [AgentChatRules.infoRow(AgentFieldFlags.On && eligible(f), ', { a2: ['oneReader'] }),
   pin('s8', HOME, 'another file names the switch', 'SAgentChat.tickRows(); ', 'SAgentChat.tickRows(); string caps = ",agentField"; ', { a3: ['elsewhere'] }),
-  pin('s9', DEV, 'a row of the page that the table does not have', "    ['agentformat', ", "    ['agentformat2', 'x'],\n    ['agentformat', ", { a4: ['sameNames'] }),
-  pin('s10', DEV, 'the label does not name the key', 'flagAgentField (next start)', 'next start', { a4: ['label'] }),
-  pin('s11', DEV, 'another row stands behind it', "flagAgentField (next start)'],\n", "flagAgentField (next start)'],\n    ['another', 'x'],\n", { a4: ['label', 'last', 'sameNames'] }),
   pin('s12', UNDO, 'the undo takes out a class that stands behind the switch', '(?:(?!\\\\n\\\\n {4}/\\\\*)[\\\\s\\\\S])*?', '[\\\\s\\\\S]*?', { a5: ['behind'] }),
-  pin('s13', UNDO, 'the undo leaves the row of the switch', "[',\\n        (\"agentfield\", AgentFieldFlags.OnKey)', '']", "['', '']", { a5: ['whole'] }),
 ];
 
 const wanted = process.argv.slice(2);

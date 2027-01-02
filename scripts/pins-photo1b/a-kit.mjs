@@ -1,8 +1,8 @@
-/* ==== photo1b — the shared boot for the `log` pins (a-insert, b-anchor, c-fade, d-lines). NOT a pin module: the pins import it. ====
+/* ==== photo1b — the shared boot for the `log` pins (a-insert, b-anchor, c-fade). NOT a pin module: the pins import it. ====
  * The BUILT chat.html in jsdom, C# pushes through executeUiCommand (the pins-s8/ui-kit.mjs model). Three TEST-ONLY edits of the
  * built text, made in memory before the parse (each anchor must occur exactly once, else the kit throws — the pin then fails
  * loudly instead of reading a stale probe):
- *   · `p1: true` → the head carrier `'*SL{SpixiP1}'==='1'` reads `'1'==='1'` (a developer build: <html data-p1>);
+ *   · `if (!inserted) renderLogNow();` → also notes how each page of older messages was drawn in `window.__p1bModes` ('insert' | 'full');
  *   · `const rows = new Map();` → also published as `window.__p1bRows` (the shell's id → row map, read-only use);
  *   · `function renderLogNow() {` → counts its calls in `window.__p1bFull` (the full render = the old path).
  * The shipped file is not changed. `warns` = every console.warn line of the document (VirtualConsole). */
@@ -10,14 +10,14 @@ export function photo1bKit(h) {
   const { root, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
   const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
   const NOW = Math.floor(Date.now() / 1000);
-  const boot = async ({ p1 = false, tree = root, wait = 1500, beforeParse = null, storage = false } = {}) => {
+  const boot = async ({ tree = root, wait = 1500, beforeParse = null, storage = false } = {}) => {
     const f = join(tree, 'Spixi/Resources/Raw/html/chat.html');
     let html = readFileSync(f, 'utf8');
     const rep = (a, b) => {
       if (html.split(a).length !== 2) throw new Error('photo1b kit: the anchor is not unique in the built chat.html: ' + a);
       html = html.replace(a, () => b);
     };
-    if (p1) rep("'*SL{SpixiP1}'==='1'", "'1'==='1'");
+    rep('if (!inserted) renderLogNow();', "if (prependAnswer) (window.__p1bModes = window.__p1bModes || []).push(inserted ? 'insert' : 'full'); if (!inserted) renderLogNow();");
     rep('const rows = new Map();', 'const rows = window.__p1bRows = new Map();');
     rep('function renderLogNow() {', 'function renderLogNow() { window.__p1bFull = (window.__p1bFull || 0) + 1;');
     const errs = [];

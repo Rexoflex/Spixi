@@ -89,7 +89,7 @@ export default async function (h) {
   await guard('#1197 answer', async () => {
     const at = SP.indexOf('case SpixiMessageCode.getAppProtocols:');
     const cs = at >= 0 ? SP.slice(at, SP.indexOf('break;', at) + 6) : '';
-    const claim = /if\s*\(\s*SpixiProtocols\.claimAnswer\(\s*friend\?\.walletAddress\.ToString\(\),\s*friend\s*!=\s*null,\s*friend\s*!=\s*null\s*&&\s*friend\.type\s*==\s*FriendType\.Normal,\s*friend\s*!=\s*null\s*&&\s*friend\.bot,\s*friend\s*!=\s*null\s*&&\s*friend\.approved\s*&&\s*friend\.state\s*==\s*FriendState\.Approved,\s*Environment\.TickCount64\)\s*\)\s*\{\s*CoreStreamProcessor\.sendAppProtocols\(friend!,\s*SpixiProtocols\.ids\(\)\);\s*P1Perf\.line\("cap answer sent"\);\s*\}/.test(cs);   // ★ 7b re-base (#1222): + the dev-only [P1] line after the send
+    const claim = /if\s*\(\s*SpixiProtocols\.claimAnswer\(\s*friend\?\.walletAddress\.ToString\(\),\s*friend\s*!=\s*null,\s*friend\s*!=\s*null\s*&&\s*friend\.type\s*==\s*FriendType\.Normal,\s*friend\s*!=\s*null\s*&&\s*friend\.bot,\s*friend\s*!=\s*null\s*&&\s*friend\.approved\s*&&\s*friend\.state\s*==\s*FriendState\.Approved,\s*Environment\.TickCount64\)\s*\)\s*\{\s*CoreStreamProcessor\.sendAppProtocols\(friend!,\s*SpixiProtocols\.ids\(\)\);\s*\}/.test(cs);
     const onlySend = (SP.match(/sendAppProtocols\(/g) || []).length === 1;
     const csh = /Spixi\/Utils\/SpixiProtocols\.cs/.test(rd('scripts/csh/csh.csproj'));
     ok(at >= 0 && claim && onlySend && csh,
@@ -251,8 +251,8 @@ export default async function (h) {
     const lm = bodyOf(SCP, 'public void loadMessages()');
     const iShape = lm.search(/headRun\s*=\s*CoreMessageWriter\.arrivals\.sameSecondHeadRun\(messages\);\s*anyReplyShaped\s*=\s*messages\.Exists\(m\s*=>\s*m\.type\s*==\s*FriendMessageType\.standard\s*&&\s*ReplyQuote\.looksLikeReply\(m\.message\)\);/);
     const iPre = lm.search(/UiBatch batch = new UiBatch\(\);\s*if\s*\(\s*anyReplyShaped\s*\)\s*\{\s*prefetchReplyDeep\(readChannel\);\s*\}/);
-    const iBuildLock = lm.indexOf('System.Diagnostics.Stopwatch buildClock');
-    const iIdx = lm.search(/lastLoadPushed = 0;\s*if\s*\(\s*anyReplyShaped\s*\)\s*\{\s*batch\.replyIndex\s*=\s*buildReplyIndex\(readChannel,\s*messages\);\s*\}/);
+    const iBuildLock = lm.indexOf('lock (messages)', iPre);
+    const iIdx = lm.search(/if\s*\(\s*anyReplyShaped\s*\)\s*\{\s*batch\.replyIndex\s*=\s*buildReplyIndex\(readChannel,\s*messages\);\s*\}/);
     const order = iShape > 0 && iShape < iPre && iPre > 0 && iPre < iBuildLock && iIdx > iBuildLock && iIdx < lm.indexOf('foreach (FriendMessage message in messages)');
     const bi = bodyOf(SCP, 'private ReplyQuote.Index buildReplyIndex(int channel, List<FriendMessage> mem)');
     const noRead = /replyDeepCached\(channel\)/.test(bi) && !/readLastMessages|prefetchReplyDeep/.test(bi)
@@ -278,21 +278,8 @@ export default async function (h) {
     const mr = bodyOf(SCP, 'private bool matchReply(FriendMessage message, int channel, ReplyQuote.Index? index, out ReplyQuote.Match? match)');
     const shapeFirst = mr.search(/if\s*\(\s*message\.type\s*!=\s*FriendMessageType\.standard\s*\|\|\s*!ReplyQuote\.looksLikeReply\(message\.message\)\s*\)\s*\{\s*return false;\s*\}/) >= 0
       && mr.indexOf('looksLikeReply') < mr.indexOf('buildReplyIndex');
-    /* ★ quotebox2 size re-base (2026-11-27, after a look at the diff): matchReply's match call moved into ONE partial-class member,
-       tryReplyMatch (Spixi/Pages/Chat/SingleChatPage.ReplyMatch.cs), which passes the SAME arguments to the same ReplyQuote.tryMatch and
-       returns its result (pins-quotebox2/b-matchlog b2 holds its store-build body exactly). The claim (the reply itself is skipped: its
-       own id goes in as `self`) is unchanged: either the base call in matchReply, or matchReply's `tryReplyMatch(message, replyTime, self,
-       idx, preferred, out match, …)` + that member's parameters in that order + its `bool found = ReplyQuote.tryMatch(message.message,
-       replyTime, self, idx, preferred, out match);` … `return found;`. Break: matchReply's call `self, idx, preferred, out match, channel`
-       → `"", idx, preferred, out match, channel` → this key (self=false), red as observed 2026-11-27. */
-    const RMH = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.ReplyMatch.cs'));
-    const trm = bodyOf(RMH, 'bool viaLoad)');
-    const viaHelper = /\btryReplyMatch\(message,\s*replyTime,\s*self,\s*idx,\s*preferred,\s*out match,/.test(mr)
-      && /private bool tryReplyMatch\(FriendMessage message,\s*long replyTime,\s*string self,\s*ReplyQuote\.Index idx,\s*string\? preferred,\s*out ReplyQuote\.Match\? match,/.test(RMH)
-      && /^\{\s*bool found\s*=\s*ReplyQuote\.tryMatch\(message\.message,\s*replyTime,\s*self,\s*idx,\s*preferred,\s*out match\);/.test(trm.trim())
-      && /return found;\s*\}$/.test(trm.trim());
     const self = /string self\s*=\s*message\.id\s*!=\s*null\s*\?\s*Crypto\.hashToString\(message\.id\)\s*:\s*"";/.test(mr)
-      && (/ReplyQuote\.tryMatch\(message\.message,\s*replyTime,\s*self,\s*idx,\s*preferred,\s*out match\)/.test(mr) || viaHelper)
+      && /ReplyQuote\.tryMatch\(message\.message,\s*replyTime,\s*self,\s*idx,\s*preferred,\s*out match\)/.test(mr)
       && /replyTargets\.TryGetValue\(self,\s*out string\?\s*preferred\);/.test(mr)
       && /long replyTime\s*=\s*message\.timestamp;/.test(mr);
     const fallback = /match\s*=\s*ReplyQuote\.fallbackOf\(message\.message\);\s*return match\s*!=\s*null;\s*\}$/.test(mr.trim());
@@ -366,7 +353,7 @@ export default async function (h) {
     const after = iRe > iDone && iRe > iDoneP && iDone > 0 && iDoneP > 0 && (lm.match(/recheckBurstFileRows\(/g) || []).length === 1
       && gen0 > 0 && gen0 < lm.indexOf('friend.getMessages(') && (lm.match(/int deleteGen0 =/g) || []).length === 1;
     /* ★ photo1a re-base (2026-11-17): the record of the row's fLocal now follows the two-branch localArgOf statement (the OLD call is its else branch) */
-    const rec = /fLocal = SharedItems\.localArgOf\(message,\s*out fCase\);\s*\}[\s\S]{0,600}?batch\?\.fileRows\.Add\(new KeyValuePair<FriendMessage, string>\(message,\s*fLocal\)\);[\s\S]{0,2200}?push\(batch,\s*"addFile",[^;]*fTransfer,\s*fLocal,\s*fVoice,\s*fGroup,\s*fPlayed,\s*fSize\);/.test(SCP);   /* ★ #1208 re-base: + arg 17 fVoice (and its comment) · ★ S9 A1 re-base: + arg 18 fGroup · ★ S11 G re-base (#1263): + arg 20 fSize and its size read (window 900 → 1400; pins-s11/g-cs.mjs) · ★ photo1a re-base: window 1400 → 2200 (the two-branch fSize) */
+    const rec = /fLocal = SharedItems\.localArgOf\(message,\s*out _\);\s*\}\s*batch\?\.fileRows\.Add\(new KeyValuePair<FriendMessage, string>\(message,\s*fLocal\)\);[\s\S]{0,2200}?push\(batch,\s*"addFile",[^;]*fTransfer,\s*fLocal,\s*fVoice,\s*fGroup,\s*fPlayed,\s*fSize\);/.test(SCP);   /* ★ #1208 re-base: + arg 17 fVoice (and its comment) · ★ S9 A1 re-base: + arg 18 fGroup · ★ S11 G re-base (#1263): + arg 20 fSize and its size read (window 900 → 1400; pins-s11/g-cs.mjs) · ★ photo1a re-base: window 1400 → 2200 (the two-branch fSize) */
     const re = bodyOf(SCP, 'private void recheckBurstFileRows(UiBatch batch, int channel)');
     const rule = /foreach\s*\(KeyValuePair<FriendMessage, string> row in batch\.fileRows\)\s*\{\s*try\s*\{\s*if\s*\(\s*row\.Value\s*==\s*"1"\s*&&\s*SharedItems\.localArgOf\(row\.Key,\s*out _\)\s*!=\s*"1"\s*\)\s*\{\s*refreshFileRow\(row\.Key,\s*channel\);\s*\}/.test(re);
     const field = /public readonly List<KeyValuePair<FriendMessage, string>> fileRows = new\(\);/.test(bodyOf(SCP, 'private sealed class UiBatch'));
@@ -446,15 +433,4 @@ export default async function (h) {
       + JSON.stringify({ map, thr, sdk, sweepCalls }));
   });
 
-  await guard('7b dev-only [P1]', async () => {
-    const loop = /bool p1Ran = OfflinePushMessages\.fetchPushMessages\(false, fireLocalNotification, false\);\s*CoreMessageWriter\.arrivals\.afterPushBatch\(CoreMessageWriter\.instance\);\s*if \(P1Perf\.enabled\)\s*\{\s*ulong p1Got = OfflinePushMessages\.receivedOfflineMessages - p1Before;\s*if \(p1Ran \|\| p1Got > 0 \|\| PushFetchProbe\.touched\)\s*\{\s*PushFetchProbe\.line\("loop", p1Ran, p1Got\);\s*\}\s*\}/.test(NODE)
-      && /ulong p1Before = P1Perf\.enabled \? OfflinePushMessages\.receivedOfflineMessages : 0;/.test(NODE);
-    const push = ['Android', 'iOS'].map((pl) => /ulong p1Before = SPIXI\.P1Perf\.enabled \? OfflinePushMessages\.receivedOfflineMessages : 0;[\s\S]{0,400}?if \(SPIXI\.P1Perf\.enabled\)\s*\{\s*SPIXI\.PushFetchProbe\.line\("push", fetched, OfflinePushMessages\.receivedOfflineMessages - p1Before\);\s*\}/.test(stripCode(rd('Spixi/Platforms/' + pl + '/SPushService.cs'))));
-    const sp = /if \(P1Perf\.enabled\)\s*\{\s*P1Perf\.line\("filehdr rx stored="/.test(SP) && /if \(P1Perf\.enabled\)\s*\{\s*P1Perf\.line\("cap answer rx n="/.test(SP);
-    const hm = bodyOf(SCP, 'private void healLastMessage(');
-    const scp = /if \(P1Perf\.enabled\)\s*\{\s*bool inWindow;\s*lock \(messages\)\s*\{\s*inWindow = ChatHeal\.indexOfId\(messages, last\.id, m => m\.id\) >= 0;\s*\}\s*P1Perf\.line\("chat load last-in-window="/.test(hm);
-    ok(loop && push.every(Boolean) && sp && scp,
-      '★ 7b #46 r1 (A-NIT1 / A-MINOR-2) · re-based S8 (#1229: the line moved into PushFetchProbe.line; the loop also prints a fetch that reached the server, `touched`): every 7b [P1] argument is computed only under P1Perf.enabled (a store build does no extra work), and the node-loop "push fetch" line logs only a fetch that RAN or got messages — never every cooldown pass — '
-      + JSON.stringify({ loop, push, sp, scp }));
-  });
 }

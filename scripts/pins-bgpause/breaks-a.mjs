@@ -5,9 +5,7 @@
  * `../Ixian-Core` linked beside it). A CONTROL runs first on the unedited copy (0 red). Then, per break: ONE replacement in ONE
  * file (`find` must stand exactly once), the run, and the file is put back.
  *   kind 'pins' — `node scripts/run-pins.mjs --root <copy> pins-bgpause/a-cs`; a red row is read as its id (`★ bgpause <id> …`) and
- *                 the key list after `failing: `. PASS = the red rows AND their failing keys are exactly `red`. An edit of
- *                 src/shells/dev.html is followed by `node scripts/build-shells.mjs dev` in the copy (the pin reads the BUILT
- *                 shell); the source and the built file are both put back afterwards.
+ *                 the key list after `failing: `. PASS = the red rows AND their failing keys are exactly `red`.
  *   kind 'csh'  — `node scripts/run-csh.mjs` in the copy; PASS = the red tests are exactly `red` (NetPauseTests.<name>) and no
  *                 other test is red. Every csh break mutates Spixi/Utils/NetPauseRules.cs.
  * Exit 1 unless the control and every selected break are as planned. Prints `BREAKS: k/n red for exactly their reason`.
@@ -19,19 +17,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SRC = 'src/shells/dev.html', BUILT = 'Spixi/Resources/Raw/html/dev.html';
 const MP = 'Spixi/MauiProgram.cs', RULES = 'Spixi/Utils/NetPauseRules.cs', ANDR = 'Spixi/Platforms/Android/NetPauseAndroid.cs';
-const TM = 'Spixi/Data/TransferManager.cs', FL = 'Spixi/Utils/SpixiFlags.cs', RU = 'Spixi/Utils/SwitchRowRules.cs';
-const DP = 'Spixi/Pages/Dev/DevPage.Dev.cs', NODE = 'Spixi/Meta/Node.cs', CSHP = 'scripts/csh/csh.csproj';
+const TM = 'Spixi/Data/TransferManager.cs', FL = 'Spixi/Utils/SpixiFlags.cs';
+const NODE = 'Spixi/Meta/Node.cs', CSHP = 'scripts/csh/csh.csproj';
 const A = ['pins-bgpause/a-cs'];
 const GC = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onActivityCreate();';
 const GR = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onResume();';
 const GS = 'if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity)) SPIXI.NetPauseAndroid.Driver.onBackground("screen");';
 const REG = 'android.OnApplicationCreate(app => { if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onBackground("start"); });';
-const SWITCH_PARSE = "const parts = String(w || '').split(',');\n      flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1') ? parts.map((x) => x === '1') : null;";   // merge train 5: the idlefix spelling of the same test
-const SWITCH_LABEL = "flagNetPause (default OFF; next start)";
-/* the shell rows of a8c that read a row of the eight (seven before merge train 5): every key that needs the eight values to arrive */
-const SEVEN = ['afterSafety', 'label', 'order', 'sevenAgain', 'sevenRows', 'states', 'tapSends1'];
 
 const BREAKS = [
   /* ── a1 the hooks ── */
@@ -87,15 +80,9 @@ const BREAKS = [
     find: 'internal static int read() { try { return NetPauseRules.effective(', replace: 'internal static int read() { try { NetworkServer.pause(); return NetPauseRules.effective(',
     red: { a3: ['SpixiFlags.cs NetPauseFlags: NetworkServer'] } },
   /* ── a4 the compile guard ── */
-  { id: 'g1', kind: 'pins', pins: A, file: RU, why: 'a shared file uses NetPauseAndroid outside #if ANDROID',
-    find: '    /** The rows in the order of the positions argument', replace: '    internal static void zz() { SPIXI.NetPauseAndroid.Driver.onResume(); }\n\n    /** The rows in the order of the positions argument',
-    red: { a4: ['usesInsideAndroid'] } },
   { id: 'g2', kind: 'pins', pins: A, file: MP, why: 'the #if ANDROID of the lifecycle block is not Android any more',
     find: '#if ANDROID\n                events.AddAndroid(android =>', replace: '#if WINDOWS\n                events.AddAndroid(android =>',
     red: { a1: ['androidBlock'], a2: ['wholeFile'], a4: ['usesInsideAndroid'] } },
-  { id: 'g3', kind: 'pins', pins: A, file: RU, why: 'a shared file uses NetPauseAndroid in the #else part of #if ANDROID',
-    find: '    /** The rows in the order of the positions argument', replace: '#if ANDROID\n#else\n    internal static void zz() { SPIXI.NetPauseAndroid.Driver.onResume(); }\n#endif\n\n    /** The rows in the order of the positions argument',
-    red: { a4: ['usesInsideAndroid'] } },
   { id: 'g4', kind: 'pins', pins: A, file: CSHP, why: 'the harness project compiles the Android file',
     find: '<Compile Include="../../Spixi/Utils/NetPauseRules.cs" />', replace: '<Compile Include="../../Spixi/Utils/NetPauseRules.cs" /><Compile Include="../../Spixi/Platforms/Android/NetPauseAndroid.cs" />',
     red: { a4: ['cshNotAndroid'] } },
@@ -105,13 +92,6 @@ const BREAKS = [
   { id: 'g6', kind: 'pins', pins: A, file: ANDR, why: 'visible() reads a throw as "on screen" (no pause at all on an odd device)',
     find: '(a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return false; }', replace: '(a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return true; }',
     red: { a9: ['visible'] } },
-  /* ── a5 the dev fence ── */
-  { id: 'f1', kind: 'pins', pins: A, file: RULES, why: 'the log of the driver stands outside #if SPIXI_DEV_COEXIST',
-    find: '#if SPIXI_DEV_COEXIST\n        quiet(() => fx.log(', replace: '#if DEBUG\n        quiet(() => fx.log(',
-    red: { a5: ['driverLogFenced', 'literalsFenced'] } },
-  { id: 'f2', kind: 'pins', pins: A, file: ANDR, why: 'the log body outside the fence is not empty',
-    find: 'public void log(string line) { }', replace: 'public void log(string line) { Logging.info(line); }',
-    red: { a5: ['androidLoggingFenced', 'androidOutsideEmpty'] } },
   /* ── a6 the transfer read ── */
   { id: 't1', kind: 'pins', pins: A, file: TM, why: 'a second stamp of lastSentPacketAt',
     find: '            Volatile.Write(ref lastSentPacketAt, Clock.getTimestamp());', replace: '            Volatile.Write(ref lastSentPacketAt, Clock.getTimestamp());\n            Volatile.Write(ref lastSentPacketAt, Clock.getTimestamp());',
@@ -138,25 +118,6 @@ const BREAKS = [
   { id: 'd3', kind: 'pins', pins: A, file: FL, why: 'the key string changed',
     find: 'public const string PauseKey = "flagNetPause";', replace: 'public const string PauseKey = "flagNetPauseX";',
     red: { a7: ['keyConst', 'keyOnlyHere'] } },
-  /* ── a8 the Developer row ── */
-  { id: 'r1', kind: 'pins', pins: A, file: RU, why: 'the netpause row is gone from the table',
-    /* renewkeys re-base: the table ends with the netpause pair, then the addagain pair; the netpause pair (with its comma) is cut out, the addagain pair stays */
-    /* honesttick re-base: the openfail pair follows the addagain pair; the cut is the same (the netpause pair with its comma) */
-    find: '\n        ("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey),\n', replace: '\n        ("addagain", AddAgainFlags.OnKey),\n',
-    red: { a8: ['tableLast', 'tableOnce'] } },
-  { id: 'r2', kind: 'pins', pins: A, file: DP, why: 'DevPage reads an absent network pause row as ON',
-    find: 'Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k))', replace: 'Preferences.Default.Get(k, 1)',
-    red: { a8: ['readerRowAbsent'] } },
-  { id: 'r3', kind: 'pins', pins: A, file: SRC, why: 'the six-value parse of the second argument put back',
-    find: SWITCH_PARSE, replace: "const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/.exec(String(w || ''));\n      flagsDevRows = r ? r.slice(1).map((x) => x === '1') : null;",
-    /* a8b: both shells lose the SWITCH_ROWS.length parse and take the six-value grammar back; a8c: eight values give no row, six values give six rows */
-    red: { a8b: ['built.noSixGrammar', 'built.parseLength', 'src.noSixGrammar', 'src.parseLength'], a8c: [...SEVEN, 'sixEightBadNone'] } },
-  { id: 'r4', kind: 'pins', pins: A, file: SRC, why: 'the netpause row label does not name its key',
-    find: SWITCH_LABEL, replace: '(default OFF; next start)',
-    red: { a8b: ['built.label', 'src.label'], a8c: ['label'] } },
-  { id: 'r5', kind: 'pins', pins: A, file: SRC, why: 'the netpause row is gone from the dev shell',
-    find: "    ['netpause', 'Android: pause the network 10 s after the app leaves the screen — flagNetPause (default OFF; next start)'],\n", replace: '',
-    red: { a8b: ['built.label', 'built.names', 'src.label', 'src.names'], a8c: [...SEVEN, 'sixEightBadNone'] } },
   /* ── a9 the Android effects, member by member ── */
   { id: 'n1', kind: 'pins', pins: A, file: ANDR, why: 'pauseClients pauses the stream manager',
     find: 'public void pauseClients() => NetworkClientManager.pause();', replace: 'public void pauseClients() => StreamClientManager.pause();',
@@ -197,9 +158,6 @@ const BREAKS = [
   { id: 'n13', kind: 'pins', pins: A, file: ANDR, why: 'a socket count that throws counts as 1',
     find: 'return read(); } catch (Exception) { return 0; }', replace: 'return read(); } catch (Exception) { return 1; }',
     red: { a9: ['countHelper'] } },
-  { id: 'n14', kind: 'pins', pins: A, file: ANDR, why: 'the fenced log writes at warn level',
-    find: 'public void log(string line) => Logging.info(line);', replace: 'public void log(string line) => Logging.warn(line);',
-    red: { a9: ['log'] } },
   { id: 'n15', kind: 'pins', pins: A, file: ANDR, why: 'the driver field is not readonly',
     find: 'internal static readonly NetPauseDriver Driver', replace: 'internal static NetPauseDriver Driver',
     red: { a9: ['driver'] } },
@@ -245,7 +203,7 @@ const BREAKS = [
     find: 'sinceLastRunMs >= WaitMs + ThawSlackMs', replace: 'sinceLastRunMs >= WaitMs',
     red: ['return_10_5_s_after_the_entry_before_the_timer_no_thaw', 'thaw_rule'] },
   { id: 'k13', kind: 'csh', file: RULES, why: 'onResume does not read the holds (the driver passes no hold to the thaw rule)',
-    find: 'inBg && !paused && holds(out _)', replace: 'false',
+    find: 'inBg && !paused && holds()', replace: 'false',
     red: ['return_after_an_unpause_during_the_hold_no_thaw', 'return_during_a_call_no_thaw', 'return_during_a_transfer_no_thaw'] },
   { id: 'k14', kind: 'csh', file: RULES, why: 'a timer run in the background does not stamp lastRun (a timer on time reads as late)',
     find: '{ lastRun = since + bg; arm(', replace: '{ arm(',
@@ -358,11 +316,6 @@ function runCsh() {
   const mine = lines.map((l) => (/^NetPauseTests\.(\w+)/.exec(l) || [])[1]).filter(Boolean).sort();
   return { mine, others: lines.filter((l) => !/^NetPauseTests\./.test(l)), pass: Number(m[1]), fail: Number(m[2]) };
 }
-/* the dev shell is rebuilt from the copy's source (the pin reads the built file) */
-function buildDev() {
-  const r = run(['scripts/build-shells.mjs', 'dev']);
-  if (r.status !== 0) throw new Error('build-shells dev failed (exit ' + r.status + '): ' + (String(r.stderr) + String(r.stdout)).slice(-600));
-}
 const sortRed = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k].slice().sort()]));
 
 let controlOk = true;
@@ -379,14 +332,11 @@ let good = 0;
 for (const b of selected) {
   const file = join(copy, b.file);
   const text = readFileSync(file, 'utf8');
-  const shell = b.file === SRC;
-  const builtText = shell ? readFileSync(join(copy, BUILT)) : null;
   let verdict, pass = false;
   try {
     const n = text.split(b.find).length - 1;
     if (n !== 1) throw new Error('`find` stands ' + n + ' times in ' + b.file + ' (must be exactly once)');
     writeFileSync(file, text.split(b.find).join(b.replace));
-    if (shell) buildDev();
     if (b.kind === 'csh') {
       const got = runCsh();
       pass = same(got.mine, b.red.slice().sort()) && got.others.length === 0;
@@ -399,7 +349,6 @@ for (const b of selected) {
   } catch (e) { verdict = 'BREAK ' + b.id + ': ERROR ' + e.message; }
   finally {
     writeFileSync(file, text);
-    if (shell) writeFileSync(join(copy, BUILT), builtText);
   }
   if (pass) good += 1;
   console.log(verdict);

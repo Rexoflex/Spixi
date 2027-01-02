@@ -25,7 +25,6 @@ using SPIXI.Meta;
 
 namespace SPIXI
 {
-    static class P1Perf { public const bool enabled = false; public static void line(string s) { } }
     static class PushFetchProbe { public static bool touched; public static void begin() { } public static void line(string a, bool b, ulong c) { } }
     static class TransferManager { public static void stop() { } }
     static class VoIPManager { public static long currentCallStartedTime, currentCallInitiated; public static void hangupCall(byte[] a, bool b) { } }

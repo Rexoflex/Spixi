@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SE = 'Spixi/Pages/Chat/SingleChatPage.Seen.cs', CH = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', TH = 'Spixi/Pages/Chat/SingleChatPage.Threads.cs', SG = 'Spixi/Utils/SeenGate.cs', LF = 'Spixi/Utils/SpixiContentPage.Life.cs', CP = 'Spixi/Utils/SpixiContentPage.cs';
 const APP = 'Spixi/App.xaml.cs', LG = 'Spixi/App.LockGuard.cs', FM = 'Spixi/Utils/FileMatch.cs', FO = 'Spixi/Meta/SFileOwners.cs', PF = 'Spixi/Utils/PageFiles.cs', TM = 'Spixi/Data/TransferManager.cs', CD = 'Spixi/Pages/Contacts/ContactDetails.xaml.cs';
-const FG = 'Spixi/Pages/Settings/SettingsPage.Forget.cs', MAC = 'Spixi/Platforms/MacCatalyst/SPushService.cs', IOS = 'Spixi/Platforms/iOS/SPushService.cs', SR = 'Spixi/Utils/SwitchRowRules.cs', FL = 'Spixi/Utils/SpixiFlags.cs', DEV = 'src/shells/dev.html', ST = 'scripts/csh/StubsRevFix12.cs';
+const FG = 'Spixi/Pages/Settings/SettingsPage.Forget.cs', MAC = 'Spixi/Platforms/MacCatalyst/SPushService.cs', IOS = 'Spixi/Platforms/iOS/SPushService.cs', FL = 'Spixi/Utils/SpixiFlags.cs', ST = 'scripts/csh/StubsRevFix12.cs';
 const T = { table: 'the_table_with_the_switch', off: 'the_table_without_the_switch', over: 'what_lies_over_a_page', goes: 'a_page_that_goes_shows_the_chat_again', many: 'many_messages_while_away_each_get_one_receipt_in_order', lock: 'the_return_waits_for_the_decision_about_the_lock',
   again: 'each_time_away_has_its_own_steps', heart: 'a_missed_call_or_a_heart_goes_at_the_next_look', close: 'a_chat_that_closes_counts_as_read_only_when_nothing_lay_over_it', one: 'one_caller_marks_a_row', first: 'the_first_look_is_the_same_with_and_without_the_switch', sw: 'the_switch_and_its_row',
   edit: 'a_file_that_the_user_edited_is_still_his', before: 'a_file_from_before_the_store_gets_its_owner_when_it_is_opened', spell: 'two_spellings_of_one_name_have_one_owner', store: 'the_store_keeps_the_newest_and_no_name', pages: 'the_page_files_are_ours_after_a_start', mac: 'only_the_notices_of_a_chat_that_was_read_go' };
@@ -44,7 +44,7 @@ const BREAKS = [
   csh('c20', SE, 'what was missed is answered at each tick', 'if (looks) missed = false;', '', t('heart')),
   csh('c21', LF, 'a page that takes the place of the chat gives it a last look', 'bool covered = isCovered(op.target) || ', 'bool covered = ', t('close')),
   csh('c22', LF, 'two pages go together: the lower one counts as looked at', ' || Environment.TickCount64 - lastLeft < 500;', ';', t('close')),
-  csh('c17', SG, 'the key of another switch', 'Key = "flagSeenNow"', 'Key = "flagPhoneFont"', t('sw', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys')),
+  csh('c17', SG, 'the key of another switch', 'Key = "flagSeenNow"', 'Key = "flagPhoneFont"', t('sw')),
   /* the files */
   csh('f1', FM, 'only the size says whose it is', ' || SFileOwners.owns(fi.Name, Crypto.hashToString(fm.id))', '', t('before', 'edit', 'store', 'spell')),
   csh('f2', FM, 'an own file or another size gets an owner', '!fm.localSender && full != null && matches(fm, full)', 'full != null', t('before')),
@@ -80,9 +80,7 @@ const BREAKS = [
   pin('s13', CH, 'a pushed page that comes back marks past the look', 'if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();', 'if (wasSeen) updateMessagesReadStatus();', { s4: ['pushed'] }),
   pin('s14', SE, 'the mark is not one step', 'lock (readGate) { if (message.read) return false; return message.read = true; }', 'if (message.read) return false; return message.read = true;', { s4: ['claim'] }),
   pin('s15', FL, 'the switch is not read', '            SeenNowFlags.read();\n', '', { s5: ['init'] }),
-  pin('s16', SR, 'no Developer row', ',\n        ("seennow", SeenNowFlags.Key)', '', { s5: ['row'] }),
   pin('s17', SG, 'OFF until it is read', 'On { get; private set; } = true;', 'On { get; private set; }', { s5: ['flag'] }),
-  pin('s18', DEV, 'the label does not name the key', 'flagSeenNow (next start)', 'next start', { s5: ['row'] }),
   pin('g1', TM, 'a transfer says nothing', '            if (incoming) SFileOwners.wrote(', '            if (incoming) _ = (', { f1: ['end', 'writers'] }),
   pin('g2', CD, 'chat info opens without the first word', 'if (item.message != null) FileMatch.opened(item.message, item.path); ', '', { f1: ['open'] }),
   pin('g3', FG, 'the wipe forgets the store', 'Meta.SFileOwners.clear, ', '', { f1: ['wipe'] }),
@@ -90,7 +88,6 @@ const BREAKS = [
   pin('p5', APP, 'one that fails stops the others', 'try { PageFiles.put(file, destFile); htmlCopied++; } catch (Exception ex) { htmlFailed = ex; }', 'PageFiles.put(file, destFile); htmlCopied++;', { p1: ['each'] }),
   pin('p6', PF, 'the time of a file is asked again', 'f.LinkTarget == null && f.Length', 'f.LinkTarget == null && f.LastWriteTimeUtc == new FileInfo(ours).LastWriteTimeUtc && f.Length', { p1: ['noStat'] }),
   pin('p7', APP, 'a failure is silent', '            if (htmlFailed != null) throw htmlFailed;\n', '', { p1: ['said'] }),
-  pin('p8', APP, 'the time line is in every build', '#if SPIXI_DEV_COEXIST\n                Logging.info("[START] page files', '#if !NOTHING\n                Logging.info("[START] page files', { p1: ['time'] }),
   pin('p9', PF, 'a read-only file is not replaced (Windows)', '        else if (old.Exists) old.Attributes = FileAttributes.Normal;\n', '', { p1: ['put'] }),
   pin('p10', APP, 'a folder that fails stops the others', 'try { copyContents(subdir, destSubdir); } catch (Exception ex) { htmlFailed = ex; }', 'copyContents(subdir, destSubdir);', { p1: ['folder'] }),
   pin('g5', TM, 'a file with no message keeps the old owner', '                SFileOwners.wrote(Path.GetFileName(final_file_path), "", true);', '', { f1: ['first', 'writers'] }),

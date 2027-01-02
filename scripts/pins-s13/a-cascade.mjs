@@ -14,15 +14,15 @@ export default async function (h) {
   const SCP = stripCode(readFileSync(join(root, 'Spixi/Utils/SpixiContentPage.cs'), 'utf8'));
   const insideAndroid = (pos) => pos >= 0 && SCP.lastIndexOf('#if ANDROID', pos) > SCP.lastIndexOf('#endif', pos)
     && SCP.lastIndexOf('#if ANDROID', pos) > SCP.lastIndexOf('#else', pos);
-  const warm = SCP.slice(SCP.indexOf('public bool warmSpareChat('), SCP.indexOf('Logging.info("[CDPERF] chat warm start");'));
+  const warm = SCP.slice(SCP.indexOf('public bool warmSpareChat('), SCP.indexOf('#endif', SCP.indexOf('stage.CascadeInputTransparent = false;'))+6);
   const coldAt = SCP.indexOf('if (overlayMode)\n', SCP.indexOf('if (overlayMode && tag == "chat" && target is SingleChatPage && !chatOpenNow)'));
   const coldTail = coldAt >= 0 ? SCP.slice(coldAt, coldAt + 400) : '';
   const spareAt = SCP.indexOf('stage.CascadeInputTransparent = false;', SCP.indexOf('public bool warmSpareChat('));
   const rel = SCP.slice(SCP.indexOf('private static void releaseHeld('), SCP.indexOf('private sealed class S12GroundWait'));
   const r = {
-    spare: /op\.holdUntilDrawn = true;\s*op\.containerWord = applyStageContainer\(stage, true\);\s*stage\.CascadeInputTransparent = false;\s*#endif/.test(warm),   /* ★ S14 re-base (#1282): the permanent container = applyStageContainer (a clip by default; pins-s14/a2-container-ride.mjs) */
+    spare: /op\.holdUntilDrawn = true;\s*applyStageContainer\(stage, true\);\s*stage\.CascadeInputTransparent = false;\s*#endif/.test(warm),   /* ★ S14 re-base (#1282): the permanent container = applyStageContainer (a clip by default; pins-s14/a2-container-ride.mjs) */
     spareAndroid: insideAndroid(spareAt),
-    cold: /^if \(overlayMode\)\s*\{\s*op\.containerWord = applyStageContainer\(stage, S11ChatRules\.stageNeedsInputFlip\(op\.holdUntilDrawn, op\.parkOnClose \|\| op\.parkOnLoad, op\.slideIn\)\);\s*op\.inputFixed = op\.containerWord == "none";\s*stage\.CascadeInputTransparent = false;\s*\}/.test(coldTail),   /* ★ S14 re-base (#1282): applyStageContainer; the ride-along hook (#1283) follows before #endif */
+    cold: /^if \(overlayMode\)\s*\{\s*op\.inputFixed = applyStageContainer\(stage, S11ChatRules\.stageNeedsInputFlip\(op\.holdUntilDrawn, op\.parkOnClose \|\| op\.parkOnLoad, op\.slideIn\)\);\s*stage\.CascadeInputTransparent = false;\s*\}/.test(coldTail),   /* ★ S14 re-base (#1282): applyStageContainer; the ride-along hook (#1283) follows before #endif */
     coldAndroid: insideAndroid(coldAt),
     coldAfterHold: coldAt > SCP.indexOf('if (overlayMode && tag == "chat" && target is SingleChatPage && !chatOpenNow)'),
     exactlyTwo: (SCP.match(/stage\.CascadeInputTransparent = false;/g) || []).length === 2,

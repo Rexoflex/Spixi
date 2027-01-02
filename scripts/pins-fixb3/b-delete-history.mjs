@@ -189,7 +189,7 @@ export default async function (h) {
   const runAt = PUSH.indexOf('System.Threading.Tasks.Task.Run(');
   const MAIN = /MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*if \(!page\.sharedScanGate\.isLatest\(scanToken\) \|\| page\.isDisposed\)\s*\{\s*return;\s*\}\s*SharedItems\.remember\(scanned, items\);\s*Utils\.sendUiCommand\(page, "setSharedItems", json\);\s*\}\);/;
   /* ★ fixer-12 (#46 r1 S M-2): pushSharedItems WHOLE (stripped, whitespace collapsed) — a fragment pin let `Friend scanned = <another contact>` through */
-  const PUSH_WHOLE = '{ if (!friend.bot) { Friend scanned = friend; ContactDetails page = this; int scanToken = sharedScanGate.begin(); System.Threading.Tasks.Task.Run(() => { try { List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false)); string json = SharedItems.toJson(items); MainThread.BeginInvokeOnMainThread(() => { if (!page.sharedScanGate.isLatest(scanToken) || page.isDisposed) { return; } SharedItems.remember(scanned, items); Utils.sendUiCommand(page, "setSharedItems", json); }); } catch (Exception ex) { Logging.warn("ixian:sharedItems: " + ex.GetType().Name); } }); } }';
+  const PUSH_WHOLE = '{ if (!friend.bot) { Friend scanned = friend; ContactDetails page = this; int scanToken = sharedScanGate.begin(); System.Threading.Tasks.Task.Run(() => { try { List<SharedItem> items = SharedItems.scan(scanned, remember: false); string json = SharedItems.toJson(items); MainThread.BeginInvokeOnMainThread(() => { if (!page.sharedScanGate.isLatest(scanToken) || page.isDisposed) { return; } SharedItems.remember(scanned, items); Utils.sendUiCommand(page, "setSharedItems", json); }); } catch (Exception ex) { Logging.warn("ixian:sharedItems: " + ex.GetType().Name); } }); } }';
   const delAt = CD.indexOf('private void deleteSharedItemLocal(string token)');   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
   const delEnd = CD.indexOf('private void showSharedItemInDownloads(string token)');
   const DEL = delAt > 0 && delEnd > delAt ? CD.slice(delAt, delEnd) : '';
@@ -203,11 +203,11 @@ export default async function (h) {
     found: PUSH.length > 20 && REFRESH.length > 10,
     botFirst: /^\{\s*if \(!friend\.bot\)\s*\{/.test(PUSH),
     tokenBeforeTask: tokAt > 0 && runAt > tokAt && count(PUSH, 'sharedScanGate.begin()') === 1,
-    scanLine: count(PUSH, 'List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));') === 1 && count(PUSH, 'string json = SharedItems.toJson(items);') === 1,
+    scanLine: count(PUSH, 'List<SharedItem> items = SharedItems.scan(scanned, remember: false);') === 1 && count(PUSH, 'string json = SharedItems.toJson(items);') === 1,
     pushWhole: norm(PUSH) === norm(PUSH_WHOLE),
     /* ★ fixer-12 (#46 r1 S M-2): the sharedDeleteLocal re-push scans the page's OWN contact, never reassigned, with the same cache rule */
     delScansOwnContact: DEL.length > 200 && count(DEL, 'Friend scanned = friend;') === 1 && count(DEL, /\bscanned\s*=[^=]/g) === 1
-      && count(DEL, 'List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));') === 1 && count(DEL, 'string json = SharedItems.toJson(items);') === 1
+      && count(DEL, 'List<SharedItem> items = SharedItems.scan(scanned, remember: false);') === 1 && count(DEL, 'string json = SharedItems.toJson(items);') === 1
       && count(DEL, /\bSharedItems\.scan\(/g) === 1 && count(DEL, /\bitems\s*=[^=]/g) === 1,
     gateThenOnePush: MAIN.test(PUSH) && count(PUSH, 'sendUiCommand(') === 1 && PUSH.indexOf('MainThread.BeginInvokeOnMainThread') > runAt,
     typeOnlyWarn: /catch \(Exception ex\)\s*\{\s*Logging\.warn\("ixian:sharedItems: " \+ ex\.GetType\(\)\.Name\);\s*\}/.test(PUSH),
@@ -294,7 +294,7 @@ export default async function (h) {
 
   /* ── k8 · (fixer-f3, #46 r2 S m-1) the push target of the sharedView and sharedDeleteLocal branches is THIS page ── */
   const VIEW_WHOLE_SHA = '69367eb17561d93317467fa82af2f54684cf3085f7c01e1de8705f78006c16bc';   // re-based (clean1): the span is the method viewSharedItem; its body has the tokens of the branch of before, and the token that the branch cut from the address is its parameter (scripts/pins-clean1/dispatch-run.mjs; the call in the branch: pins-clean1/a-chain)
-  const DEL_WHOLE_SHA = 'a32dbcf0485eb587470a6250077458baa1532cda6291a51cf1462f260c736d0b';   // re-based (clean1): the method deleteSharedItemLocal, the same way
+  const DEL_WHOLE_SHA = 'af137130bc6a8c3d5bdaf23cdd6e4bb332a5452406cf88db85121982f82a8082';   // re-based (clean1): the method deleteSharedItemLocal, the same way
   const pageWrites = (t) => count(t, /\bpage\s*=[^=]/g);
   const byRef = (t) => count(t, /\b(?:ref|out|in)\s+(?:page|scanned)\b/g);
   const k8 = {

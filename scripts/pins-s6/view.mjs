@@ -172,34 +172,4 @@ export default async function (h) {
       '★ #1180 W-VIEW motion (source css, comment-stripped): the viewer has its OWN opacity fade — in 200 ms decelerate, out 100 ms accelerate (close faster than open; the removal lands on its transitionend, not the 400 ms fallback); a closing viewer takes no click; its scrim leaves at the same 100 ms; the pending picture is invisible and fades in; the square thumbnail is no longer stretched to the stage — ' + JSON.stringify(r));
   }
 
-  /* ——— 4. ★ #1181 A-FADE PROBE (TEMPORARY, [P1] set): dev-only, grammar-safe lines for a preview tile's fade ——— */
-  await guard('#1181 probe', async () => {
-    const run = async (p1) => {
-      const { dom, W, warns } = await boot('contact_details.html', { p1 });
-      const S = W.Spixi;
-      const row = S.createMediaBubble({ direction: 'received', kind: 'image', src: PNG, autoload: true, instantIfShown: true, width: 10, height: 10, strings: {} });
-      W.document.body.append(row);
-      const img = row.querySelector('.c-mbubble__img');
-      img.dispatchEvent(new W.Event('load'));
-      await frames(W, 4);
-      const t = new W.Event('transitionend', { bubbles: true });
-      Object.defineProperty(t, 'propertyName', { value: 'opacity' });
-      img.dispatchEvent(t);
-      await sleep(20);
-      const lines = warns.filter((w) => /\[P1\] fade/.test(w));
-      try { dom.window.close(); } catch (e) {}
-      return lines;
-    };
-    const on = await run(true);
-    const off = await run(false);
-    const TOK = /^[a-z0-9_.=-]{1,40}$/;
-    const r = {
-      flip: on.some((l) => /^\[P1\] fade flip dec=\d+ wait=\d+ age=\d+ vis=[01]$/.test(l)),
-      end: on.some((l) => /^\[P1\] fade end ms=\d+$/.test(l)),
-      grammar: on.length > 0 && on.every((l) => l.replace(/^\[P1\] /, '').split(' ').every((x) => TOK.test(x))),
-      offSilent: off.length === 0,
-    };
-    ok(Object.values(r).every((x) => x === true),
-      '★ #1181 A-FADE probe (TEMPORARY, the [P1] retire set): with data-p1 a preview tile logs "fade flip dec wait age vis" at the flip and "fade end ms" at its opacity transitionend — integers and fixed words only; without data-p1 nothing — ' + JSON.stringify(r) + ' on=' + JSON.stringify(on));
-  });
 }

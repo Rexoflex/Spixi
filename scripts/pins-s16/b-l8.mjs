@@ -14,15 +14,11 @@
  *   (g) App(): SpixiFlags.init → prefetch → `new Node()`, after the logger;
  *   (h) iOS / Mac write with AfterFirstUnlockThisDeviceOnly under `#if IOS || MACCATALYST`;
  *   (i) SpixiFlags: the contract keys, default 1, the dev-mode rule, one [FLAGS] line;
- *   (j) the dev toggles: DevPage grammar + push, the built dev.html row (hidden until pushed, two switches, tap, echo,
- *       malformed ignored, says "after a restart").
  * Deliberate breaks (S16 a-l8 report): one per key.
  * re-based by fixb2 item 4 (SpixiFlags.init logs ONE more [FLAGS] line, FixB2Rules.flagsLine after the fixb1 line) — `oneLine`: the Logging.info count 11 → 12 and that line named. */
-import { flagSwitchOk } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
-import { b2Kit } from '../pins-s9/b2-kit.mjs';
 // ★ photo1a re-base (2026-11-17): S16 FLAGS-i — init now holds 12 Logging.info (the ONE photo1a [FLAGS] line, PhotoOpenRules.flagsLine, after the fixb1 line); the claim "one fixed [FLAGS] line per flag family" is unchanged.
 export default async function (h) {
-  const { ok, root, stripCode, readFileSync, readdirSync, join, sleep } = h;
+  const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8');
   const rd = (f) => stripCode(raw(f));
   const body = (t, sig) => {
@@ -252,49 +248,4 @@ export default async function (h) {
   i9.devOffDrops = /Preferences\.Default\.Set\("devMode", false\);\s*Preferences\.Default\.Remove\(SpixiFlags\.SecureWalletPassKey\);\s*Preferences\.Default\.Remove\(SpixiFlags\.MediaInputGateKey\);/.test(offB);
   ok(Object.values(i9).every(Boolean),
     '★ S16 FLAGS-i (#1312): SpixiFlags — the contract keys (absent = 1), both default ON, a stored 0 acts only with dev mode on (S16PassRules.effectiveFlag, executed in S16PassTests), one [FLAGS] line; ixian:disableDevMode removes both switch prefs — ' + JSON.stringify(i9));
-
-  /* ── (j) the dev toggles ── */
-  const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
-  const pushB = body(DP, 'private void pushFlagsDev()');
-  const j = {
-    securepass: flagSwitchOk(DP, 'securepass', 'SecureWalletPassKey'),
-    mediagate: flagSwitchOk(DP, 'mediagate', 'MediaInputGateKey'),
-    push: /Utils\.sendUiCommand\(this, "window\.setFlagsDev", \(sp == 0 \? "0" : "1"\) \+ "," \+ \(mg == 0 \? "0" : "1"\)(?: \+ "," \+ \(sb == 0 \? "0" : "1"\))?(?: \+ "," \+ \(sm == 0 \? "0" : "1"\))?\);/.test(pushB)   // ★ S17 A / F re-base: + the S17 digits
-      && /Preferences\.Default\.Get\(SpixiFlags\.SecureWalletPassKey, 1\)/.test(pushB),
-    seeded: /pushContainerDev\(\);[^\n]*\n\s*pushFlagsDev\(\);/.test(DP),
-  };
-  const { boot } = b2Kit(h);
-  let s = null;
-  const close = () => { try { s && s.dom.window.close(); } catch (er) {} s = null; };
-  try {
-    s = await boot('dev.html');
-    await sleep(100);
-    const sws = () => [...s.d.querySelectorAll('.c-dev-flags [role="switch"]')];
-    j.hiddenFirst = !s.d.querySelector('.c-dev-flags');
-    s.push('setFlagsDev', '1,1');
-    await sleep(60);
-    j.two = sws().length === 2 && sws().every((x) => x.getAttribute('aria-checked') === 'true')
-      && sws().map((x) => x.dataset.flag).join() === 'securepass,mediagate';
-    j.restart = /restart/i.test((s.d.querySelector('.c-dev-flags .c-settings__note') || {}).textContent || '');
-    const b0 = s.sent.length;
-    sws()[0].click();
-    await sleep(40);
-    j.tap = JSON.stringify(s.sent.slice(b0)) === JSON.stringify(['ixian:devflash:securepass:0']) && sws()[0].getAttribute('aria-checked') === 'false';
-    sws()[1].click();
-    await sleep(40);
-    j.tapGate = s.sent[s.sent.length - 1] === 'ixian:devflash:mediagate:0';
-    s.push('setFlagsDev', '1,0');
-    await sleep(40);
-    j.echo = sws().map((x) => x.getAttribute('aria-checked')).join() === 'true,false';
-    s.push('setFlagsDev', '1');
-    s.push('setFlagsDev', '1,2');
-    s.push('setFlagsDev', '0,0,0,0,0');   // ★ S17 re-base: 3 and 4 digits are valid now (the S17 flags) — 5 is not
-    await sleep(40);
-    j.malformed = sws().map((x) => x.getAttribute('aria-checked')).join() === 'true,false';
-    j.flashUntouched = !s.d.querySelector('.c-dev-flash');
-    j.noErr = s.errs.filter((x) => /ReferenceError|TypeError|SyntaxError|dispatch failed/.test(x)).length === 0;
-  } catch (er) { j.err = er.message; }
-  finally { close(); }
-  ok(Object.values(j).every((x) => x === true),
-    '★ S16 FLAGS-j (#1312): the dev toggles — DevPage stores `ixian:devflash:<securepass|mediagate>:<0|1>` only through the exact grammar and in dev mode (branch before the flash catch-all), echoes and seeds the STORED values; the BUILT dev.html shows the card only after the push, two switches, a tap sends the verb optimistically, the echo sets them, malformed pushes are ignored, and the card says a change acts after a restart — ' + JSON.stringify(j));
 }

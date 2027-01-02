@@ -16,10 +16,10 @@
  * Activity.OnBackPressed goes to the dispatcher only (no double invoke). The csproj TargetSdkVersion comment says it is ignored.
  * #46 fix r1 (F2): the AddCallback sits in no #if region but ANDROID (an #else branch counts) · nothing disables / removes the
  * callback (no backCallback field, no .Remove(), the ONE Enabled pair is the bracket below) · a refused MoveTaskToBack → one
- * dispatch with the callback aside = the framework default (never a no-op on the Launch root), route=default.
+ * dispatch with the callback aside = the framework default (never a no-op on the Launch root).
  * Deliberate breaks (F2), each failed its key: AddCallback under #if DEBUG / in the #else of #if ANDROID (notInIf; under #if
  * ANDROID stays green) · `cb.Enabled = false` / `.Remove()` in OnCreate (neverOff) · the bracket's Enabled = false dropped
- * (neverOff + refusedDefault) · route word "Default" (logGrammar). */
+ * (neverOff + refusedDefault). */
 import { EDITION, androidDataFolder } from '../lib/app-edition.mjs';
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
@@ -138,10 +138,6 @@ export default async function (h) {
   const handle = bodyOf(cls, 'public override void HandleOnBackPressed()');
   const onCreate = bodyOf(MA, 'protected override void OnCreate(Bundle? bundle)');
   const legacy = bodyOf(MA, 'public override void OnBackPressed()');
-  const logM = handle.match(/SPIXI\.P1Perf\.line\("([^"]*)" \+ route\);/);
-  const routes = [...handle.matchAll(/\broute = "([^"]*)";/g)].map((m) => m[1]);
-  const P1_TOKEN = /^[a-z0-9_.=-]{1,40}$/;                    // P1Perf.cs grammar
-  const logLine = (w) => (logM[1] + w).split(' ');
   /* #46 fix r1 (R3 MINOR-1): the preprocessor regions open at a position (stack of the #if conditions) — the AddCallback
      must sit in none, or only in `#if ANDROID` regions (an #else / #elif branch counts as a region of its own). */
   const regionsAt = (src, pos) => {
@@ -166,16 +162,14 @@ export default async function (h) {
     neverOff: !/backCallback/.test(MA) && !/\.Remove\(\s*\)/.test(MA) && (MA.match(/\bEnabled\s*=/g) || []).length === 2,
     mauiPipeline: /var life = IPlatformApplication\.Current\?\.Services\?\.GetService\(typeof\(Microsoft\.Maui\.LifecycleEvents\.ILifecycleEventService\)\)\s*as Microsoft\.Maui\.LifecycleEvents\.ILifecycleEventService;/.test(handle)
       && /LifecycleEventServiceExtensions\.InvokeEvents<Microsoft\.Maui\.LifecycleEvents\.AndroidLifecycle\.OnBackPressed>\(\s*life, nameof\(Microsoft\.Maui\.LifecycleEvents\.AndroidLifecycle\.OnBackPressed\), del => handled = del\(activity\) \|\| handled\);/.test(handle),
-    elseBackground: /if \(!handled\)\s*\{\s*route = "background";\s*if \(!activity\.MoveTaskToBack\(true\)\)\s*\{/.test(handle),
+    elseBackground: /if \(!handled\)\s*\{\s*if \(!activity\.MoveTaskToBack\(true\)\)\s*\{/.test(handle),
     /* #46 fix r1 (R1 NIT-5): a refused MoveTaskToBack → the framework default (one dispatch with this callback aside) */
-    refusedDefault: /if \(!activity\.MoveTaskToBack\(true\)\)\s*\{\s*route = "default";\s*Enabled = false;\s*try\s*\{\s*activity\.OnBackPressedDispatcher\.OnBackPressed\(\);\s*\}\s*finally\s*\{\s*Enabled = true;\s*\}\s*\}/.test(handle),
+    refusedDefault: /if \(!activity\.MoveTaskToBack\(true\)\)\s*\{\s*Enabled = false;\s*try\s*\{\s*activity\.OnBackPressedDispatcher\.OnBackPressed\(\);\s*\}\s*finally\s*\{\s*Enabled = true;\s*\}\s*\}/.test(handle),
     neverFinish: !/\bFinish(?:Affinity|AndRemoveTask)?\(\)/.test(MA),
     guard: /if \(running\)\s*\{\s*return;\s*\}\s*running = true;\s*try/.test(handle) && /finally\s*\{\s*running = false;\s*\}/.test(handle),
     legacyOnce: /^public override void OnBackPressed\(\)\s*(?:#pragma warning restore 809\s*)?\{\s*OnBackPressedDispatcher\.OnBackPressed\(\);\s*\}$/.test(legacy) && !/base\.OnBackPressed\(\)/.test(MA),
-    logGrammar: !!logM && routes.join() === 'handled,background,default' && /string route = "handled";/.test(handle)
-      && routes.every((w) => logLine(w).every((t) => P1_TOKEN.test(t))) && /if \(SPIXI\.P1Perf\.enabled\)/.test(handle),
     csprojIgnored: !!tsdk && tsdk[2] === '35' && /IGNORED/.test(tsdk[1]) && /36/.test(tsdk[1]),
   };
   ok(Object.values(k).every((x) => x === true),
-    '★ S14 (#1280): Android back has ONE path — an always-enabled AndroidX callback added after MAUI\'s runs MAUI\'s AndroidLifecycle.OnBackPressed delegates (public ILifecycleEventService.InvokeEvents), backgrounds when none handled it (never Finish), guards re-entry, a refused MoveTaskToBack falls to the framework default (never a no-op), the callback is never compiled out / disabled / removed, logs [P1] back route=handled|background|default; the legacy OnBackPressed goes to the dispatcher only; the csproj says TargetSdkVersion 35 is ignored (36) — ' + JSON.stringify(k));
+    '★ S14 (#1280): Android back has ONE path — an always-enabled AndroidX callback added after MAUI\'s runs MAUI\'s AndroidLifecycle.OnBackPressed delegates (public ILifecycleEventService.InvokeEvents), backgrounds when none handled it (never Finish), guards re-entry, a refused MoveTaskToBack falls to the framework default (never a no-op), the callback is never compiled out / disabled / removed; the legacy OnBackPressed goes to the dispatcher only; the csproj says TargetSdkVersion 35 is ignored (36) — ' + JSON.stringify(k));
 }

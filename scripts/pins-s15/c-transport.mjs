@@ -10,9 +10,7 @@
  *              path's names are gone from every C# file under Spixi/ (stripped).
  *   reach    — ★ photo1a (ruling 1736): UiCommandText.build is the ONLY composer of `executeUiCommand(` in Spixi/ C#
  *              (stripped): EVERY occurrence of the token `executeUiCommand` (a literal, an interpolated or verbatim string,
- *              a string.Concat / string.Format / `+` piece, a nameof) counts, in every file; the one other admitted
- *              occurrence is SpixiContentPage.p1VerbOf's READ of a pushed message, by its exact statement
- *              `const string head = "executeUiCommand(";` with `head` used only by StartsWith and .Length; a string literal
+ *              a string.Concat / string.Format / `+` piece, a nameof) counts, in every file; a string literal
  *              that is a piece of the head (≥ 4 chars of `executeUiCommand(`, a word `UiCommand(`, `executeUi…`) is red
  *              anywhere. Utils.sendUiCommand only sends UiCommandText.build(command, arguments) in its inherited try / catch;
  *              build is declared once (UiCommandText has escape + build only, one class, no alias, no `using static`); its
@@ -94,14 +92,13 @@ export default async function (h) {
   };
   walk('Spixi');
   const HEAD = 'executeUiCommand(';
-  const READ_STMT = 'const string head = "executeUiCommand(";';   // SpixiContentPage.p1VerbOf: a READ of a pushed message
   const fastPathNames = [];
   const composers = [];      // every file:count with an executeUiCommand token outside the two admitted places
   const fragments = [];      // a literal that is a piece of the head
   const declBuild = [];      // files that declare a class UiCommandText, alias it or import it static
   const buildCalls = {};     // file → count of `UiCommandText.build(`
   const oldName = [];        // files that still name uiCommandText
-  let readerOk = false, builderTokens = -1;
+  let builderTokens = -1;
   for (const f of csFiles) {
     const t = rd(f);
     if (/\b(?:supportsRawDataUriArgs|isTransportSafeDataUri|raw_data_uri_ok)\b/.test(t)) fastPathNames.push(f);
@@ -109,14 +106,6 @@ export default async function (h) {
     if (f === UCT_FILE) {
       builderTokens = n;
       if (!(n === 1 && cnt(build, /executeUiCommand/g) === 1 && cnt(build, /"executeUiCommand\("/g) === 1)) composers.push(f + ':' + n);
-    } else if (f === 'Spixi/Utils/SpixiContentPage.cs') {
-      /* admitted: exactly ONE token, on the exact read statement, inside p1VerbOf, `head` used only to compare and skip */
-      const lines = t.split('\n').filter((l) => l.includes('executeUiCommand'));
-      const verb = body(t, 'internal static string p1VerbOf(string msg)');
-      readerOk = n === 1 && lines.length === 1 && lines[0].trim() === READ_STMT && verb.includes(READ_STMT)
-        && cnt(verb, /\bhead\b/g) === 3 && verb.includes('msg.StartsWith(head, StringComparison.Ordinal)') && verb.includes('i = head.Length;')
-        && !/\bhead\s*\+|\+\s*head\b|\{\s*head\s*\}|Concat\([^)]*\bhead\b|Format\([^)]*\bhead\b/.test(verb);
-      if (!readerOk) composers.push(f + ':' + n);
     } else if (n > 0) {
       composers.push(f + ':' + n);
     }
@@ -142,7 +131,7 @@ export default async function (h) {
     encoder: flat(esc) === '{ return Convert.ToBase64String(Encoding.UTF8.GetBytes(str)); }'
       && /public static string escapeHtmlParameter\(string str\)\s*\{\s*return UiCommandText\.escape\(str\);\s*\}/.test(U),
     fastPathGone: fastPathNames.length === 0,
-    oneComposer: composers.length === 0 && builderTokens === 1 && readerOk && fragments.length === 0,
+    oneComposer: composers.length === 0 && builderTokens === 1 && fragments.length === 0,
     /* the transport sends the builder's text and composes nothing: the inherited try / catch, one statement */
     sendViaBuilder: flat(send) === flat(`{ try { contentPage.sendMessage(UiCommandText.build(command, arguments)); } catch (Exception e) { Logging.error("Exception occured in sendUiCommand " + e); } }`),
     /* build is declared once (UiCommandText = escape + build, nothing else); callers: Utils.cs 1, SingleChatPage 3 */
@@ -216,7 +205,7 @@ export default async function (h) {
       + (typeDecls.length ? ' decls: ' + typeDecls.join(', ') : '') + (usingStatic.length ? ' using static: ' + usingStatic.join(', ') : ''));
 
   ok(Object.values(w).every(Boolean),
-    '★★ S15 O-11 (#1293) · ★ photo1a ONE BUILDER (ruling 1736, 2026-11-18): UiCommandText.build base64-encodes EVERY non-null argument (UiCommandText.escape = Convert.ToBase64String(UTF-8); Utils.escapeHtmlParameter returns it) — the #340 raw data-URI fast path and both its gates (supportsRawDataUriArgs, isTransportSafeDataUri) are gone from every C# file, UiCommandText.build is the only composer of executeUiCommand( in Spixi/ (every token counted; p1VerbOf\'s read admitted by its exact statement), Utils.sendUiCommand only sends build\'s text, build is declared once and called from Utils.cs (1) and SingleChatPage (3) only — ' + JSON.stringify(w)
+    '★★ S15 O-11 (#1293) · ★ photo1a ONE BUILDER (ruling 1736, 2026-11-18): UiCommandText.build base64-encodes EVERY non-null argument (UiCommandText.escape = Convert.ToBase64String(UTF-8); Utils.escapeHtmlParameter returns it) — the #340 raw data-URI fast path and both its gates (supportsRawDataUriArgs, isTransportSafeDataUri) are gone from every C# file, UiCommandText.build is the only composer of executeUiCommand( in Spixi/ (every token counted), Utils.sendUiCommand only sends build\'s text, build is declared once and called from Utils.cs (1) and SingleChatPage (3) only — ' + JSON.stringify(w)
       + (fastPathNames.length ? ' still named in: ' + fastPathNames.join(', ') : '')
       + (composers.length ? ' composers: ' + composers.join(', ') : '')
       + (fragments.length ? ' head pieces: ' + fragments.join(', ') : '')

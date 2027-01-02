@@ -62,12 +62,6 @@ export default async function (h) {
     };
     ok(Object.values(r2).every(Boolean),
       '★ S4 lever 1 (A1): BOTH sites go through it — the F1 surface pass (applyPageSurfaceColor) and the G-1 hold (holdStageUntilDrawn, before the grounds go transparent, the view PresentHold waits on) — and no other `PlatformView is/as Android.Webkit.WebView` exists in any of ' + files.length + ' C# files (strays: ' + (strays.join(', ') || 'none') + ') — ' + JSON.stringify(r2));
-
-    /* the A1 probe keeps its line and gains nat= (grammar executed in scripts/csh: the_new_p1_lines_pass_the_grammar) */
-    const probe = body(scp, 'private static void p1HoldProbe(PreloadOp op)');
-    ok(/\+ " page=" \+ P1Perf\.kind\(op\.target\)\s*\+ " nat=" \+ \(nativeWebViewOf\(wv\) != null \? "1" : "0"\)\);/.test(probe)
-      && /P1Perf\.line\("a1 hold webview="/.test(probe) && /p1HoldProbe\(op\);[^;]*\s*Spixi\.PresentHold\.start\(native,/.test(scp),
-      '★ S4 lever 1 (A1): the `[P1] a1 hold …` probe stays (before the hold) and carries `nat=1|0` = nativeWebViewOf found the view the hold drives — 9 tokens; the walk reads `nat=1` + `[CDPERF] chat held … why=vsc frames>=1`');
   }
 
   /* ══ Lever 2: the wallet latch — force only an unfed document; rows re-pushed when what they render moved ══ */
@@ -92,18 +86,17 @@ export default async function (h) {
       readBefore: iSig >= 0 && iFiat >= 0 && iSig < iClear && iFiat < iClear,
       setAfterRows: iLastRow > 0 && iLatch > iLastRow && iDone > iLatch && count(hp, /walletLatchAfterBurst\(/g) === 1
         && lt.indexOf('Interlocked.Exchange(ref txPushedNameSig, nameSigAtPush);') > iLastRow && lt.indexOf('txPushedFiat = fiatAtPush;') > iLastRow,
-      p1Line: /P1Perf\.line\("wallet txpush rows=" \+ p1Rows \+ " force=" \+ \(forceRefresh \? "1" : "0"\)/.test(lt),
     };
     ok(Object.values(r).every(Boolean),
-      '★ S4 lever 2 (#1132): the Wallet tab entry calls loadTransactions(!txPushedToShell) — a FED document is gated by shouldRefreshTransactions instead of re-pushing every row on every visit (`txpush rows=50 force=1`, 67 ms C# + 2 drops) — filters still force; the names / fiat the rows will render AND the document generation are read BEFORE the burst; the latch is ONE write of walletLatchAfterBurst(pageLoaded, genAtPush) AFTER the last row and before the done push (#340: never latch a burst an unloaded page dropped; #46 r1 A-N5: a burst that straddles a reload latches the OLD generation, so it cannot mark the fresh document fed — executed in scripts/csh); the `[P1] wallet txpush … force=` line stays — ' + JSON.stringify(r));
+      '★ S4 lever 2 (#1132): the Wallet tab entry calls loadTransactions(!txPushedToShell) — a FED document is gated by shouldRefreshTransactions instead of re-pushing every row on every visit (`txpush rows=50 force=1`, 67 ms C# + 2 drops) — filters still force; the names / fiat the rows will render AND the document generation are read BEFORE the burst; the latch is ONE write of walletLatchAfterBurst(pageLoaded, genAtPush) AFTER the last row and before the done push (#340: never latch a burst an unloaded page dropped; #46 r1 A-N5: a burst that straddles a reload latches the OLD generation, so it cannot mark the fresh document fed — executed in scripts/csh) — ' + JSON.stringify(r));
 
     /* reset at EVERY site the apps latch resets (derived, not listed) */
     const appsResets = [...hp.matchAll(/(?<!bool )appsPushedToShell = false;/g)].map((m) => m.index);   // the declaration is not a reset
     const BUMP = 'System.Threading.Interlocked.Increment(ref txDocGen);';
     const paired = appsResets.filter((i) => hp.slice(i + 'appsPushedToShell = false;'.length).trimStart().startsWith(BUMP));
-    /* ★ S10 F6 (#1254): the wallet pre-push + its [P1] probe READ the generation (once per document) — reads only */
-    const s10 = body(hp, 'private void scheduleWalletPrePush(bool fromOnLoad)') + body(hp, 'private void probeFirstWalletVisit()')
-      + body(hp, 'private void scheduleAppsPrePush(bool fromOnLoad)') + body(hp, 'private void probeFirstAppsVisit(long entryT0)')   // ★ S11 F re-base (#1262): + the apps twin (reads only; pins-s11/f-wiring)
+    /* ★ S10 F6 (#1254): the wallet pre-push READ the generation (once per document) — reads only */
+    const s10 = body(hp, 'private void scheduleWalletPrePush(bool fromOnLoad)')
+      + body(hp, 'private void scheduleAppsPrePush(bool fromOnLoad)')   // ★ S11 F re-base (#1262): + the apps twin (reads only; pins-s11/f-wiring)
       + body(hp, 'private void loadApps(bool forceRefresh)');   // ★ S11 A2 re-base (#1263, R1-m2): + the apps burst's two generation reads (pins-s11/f-wiring)
     const s10Reads = count(s10, /System\.Threading\.Volatile\.Read\(ref txDocGen\)/g);
     ok(appsResets.length >= 3 && paired.length === appsResets.length && hp.split(BUMP).length - 1 === appsResets.length
@@ -184,7 +177,7 @@ export default async function (h) {
     const r3 = {
       hook: /if \(e\.Url != null && e\.Url\.StartsWith\("ixian:onload", StringComparison\.Ordinal\)\)\s*\{\s*Action\? claimed = Interlocked\.Exchange\(ref spareAttachOnBoot, null\);\s*if \(claimed != null\)\s*\{\s*MainThread\.BeginInvokeOnMainThread\(claimed\);/.test(nav),
       syncClear: iSync >= 0 && /lock \(preloadLock\)\s*\{\s*mine = activePreload == op;\s*if \(mine\)\s*\{\s*activePreload = null;/.test(ab) && iCancel > iSync && iHost > iCancel
-        && /if \(!mine \|\| op\.navKey == null\)\s*\{\s*return;[^}]*\}\s*P1Perf\.line\(OpenPerfRules\.p1ClaimAbandon\(why\)\);\s*if \(!OpenPerfRules\.takenClaimRetries\(why\)\)\s*\{\s*return;\s*\}\s*try\s*\{\s*onSpareClaimAbandoned\(op\.navKey\);/.test(ab),
+        && /if \(!mine \|\| op\.navKey == null\)\s*\{\s*return;[^}]*\}\s*if \(!OpenPerfRules\.takenClaimRetries\(why\)\)\s*\{\s*return;\s*\}\s*try\s*\{\s*onSpareClaimAbandoned\(op\.navKey\);/.test(ab),
       baseNoop: /protected virtual void onSpareClaimAbandoned\(string navKey\)\s*\{\s*\}/.test(scp),
       /* #46 r1 A-N2 · N3: the sweep clears activePreload SYNCHRONOUSLY under the lock (as abandonSpareClaim) and re-runs
          the tap on the cold path only when OpenPerfRules.takenClaimRetries(why) says the tap still stands (executed) */
@@ -218,24 +211,10 @@ export default async function (h) {
       '★ S4 lever 5 (#46 r2 R2-N5): the POSTED cold re-run of a cancelled warming claim cannot supersede a newer tap — it stands only when navSeq (read under preloadLock at the cancel) is unchanged when the post runs; a spare take, a pushPageLoaded (not the warm park), a pushModalLoaded (its busy plain-modal fallback too — #46 r3 R3-N1) and a non-retrying cancel (close · host · stop · sleep — even with no op) bump it under the same lock (SOURCE pins: MAUI-only; coldRerunStands csh-executed) — ' + JSON.stringify(r4));
   }
 
-  /* ══ Lever 5 · #46 r1 C-cs2: the claim's [P1] lines carry fixed words + an integer only ══ */
+  /* ══ Lever 5 · #46 r1 C-cs2: the reason of a claim is a fixed word ══ */
   {
     const push = body(scp, 'public string? pushSpareChat(Action<SingleChatPage> attach, int column, string navKey, int timeoutMs = 4000)');
-    const blocks = [push, body(scp, 'private void attachSpareOnBoot(PreloadOp op, Action<SingleChatPage> attach, int timeoutMs)'),
-      body(scp, 'private void abandonSpareClaim(PreloadOp op, string why)'), body(scp, 'public static void cancelTakenWarmingSpare(string why)')];
-    const ALLOWED = ['OpenPerfRules.p1ClaimWait(P1Perf.msSince(t0))', 'OpenPerfRules.p1ClaimAbandon(why)'];
-    /* every P1Perf.line( argument in the lever-5 bodies, paren-matched (string literals masked) */
-    const args = [];
-    for (const b of blocks) {
-      const m = mask(b);
-      for (let i = m.indexOf('P1Perf.line('); i >= 0; i = m.indexOf('P1Perf.line(', i + 1)) {
-        let d = 0, k = i + 'P1Perf.line'.length;
-        for (; k < m.length; k++) { if (m[k] === '(') d++; else if (m[k] === ')' && --d === 0) break; }
-        args.push(b.slice(i + 'P1Perf.line('.length, k));
-      }
-    }
-    const bad = args.filter((a) => !ALLOWED.includes(a.trim()));
-    /* the `why` reaching p1ClaimAbandon is a fixed word at every call site: a literal [a-z]+, a SPARE_WHY_* const, or the
+    /* the reason is a fixed word at every call site: a literal [a-z]+, a SPARE_WHY_* const, or the
        caller's own `why` parameter (dropSpareChat → cancelTakenWarmingSpare; pushSpareChat → dropSpareChat(SPARE_WHY_*)) */
     const walk = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) =>
       e.name === 'obj' || e.name === 'bin' ? [] : e.isDirectory() ? walk(d + '/' + e.name) : (e.name.endsWith('.cs') ? [d + '/' + e.name] : []));
@@ -246,26 +225,25 @@ export default async function (h) {
     const notWord = calls.filter((a) => !/^"[a-z]{1,12}"$/.test(a) && !/^SPARE_WHY_[A-Z]+$/.test(a) && a !== 'why');
     const consts = [...scp.matchAll(/public const string SPARE_WHY_[A-Z]+ = "([^"]*)";/g)].map((m) => m[1]);
     const r = {
-      onlyBuilders: args.length === 3 && bad.length === 0 && !/P1Perf\.line\("spare claim/.test(scp),
       wordsAtSites: calls.length >= 14 && notWord.length === 0,
       constsAreWords: consts.length === 7 && consts.every((w) => /^[a-z]{1,12}$/.test(w)),
       whyParamOnlyPassedThrough: /dropSpareChat\(why\);\s*return why;/.test(push) && /cancelTakenWarmingSpare\(why\);/.test(body(scp, 'public static void dropSpareChat(string why)')),
     };
     ok(Object.values(r).every(Boolean),
-      '★ S4 lever 5 (#46 r1 C-cs2): every `[P1]` line the claim path writes (pushSpareChat · attachSpareOnBoot · abandonSpareClaim · cancelTakenWarmingSpare: ' + args.length + ') is built by OpenPerfRules.p1ClaimWait(int ms) / p1ClaimAbandon(why) — executed in scripts/csh: fixed words + an integer, a `why` that is not 1–12 lowercase letters reads `other` — and every one of the ' + calls.length + ' call sites hands `why` a fixed word (a [a-z] literal, a SPARE_WHY_* const, or its own `why` passed through), so no address, name or text can reach the log (bad args: ' + (bad.join(' | ') || 'none') + '; non-word sites: ' + (notWord.join(' | ') || 'none') + ') — ' + JSON.stringify(r));
+      '★ S4 lever 5 (#46 r1 C-cs2): every one of the ' + calls.length + ' call sites hands `why` a fixed word (a [a-z] literal, a SPARE_WHY_* const, or its own `why` passed through), so takenClaimRetries reads only words it knows (non-word sites: ' + (notWord.join(' | ') || 'none') + ') — ' + JSON.stringify(r));
   }
 
   /* ══ Lever 3: desktop re-warm — a spare warms BESIDE an open conversation on a wide desktop window ══ */
   {
     const warm = body(scp, 'public bool warmSpareChat(Func<SingleChatPage> make, int column)');
     const gate = warm.slice(0, warm.indexOf('SingleChatPage target;'));
-    const iStaging = gate.indexOf('else if (preloadPending) refused = "staging";');
+    const iStaging = gate.indexOf('else if (preloadPending) refused = true;');
     const iBeside = gate.indexOf('else if (OpenPerfRules.warmBesideOpenChat(besideChatPlacement, activePreload != null && activePreload.target is SingleChatPage))');
-    const iChat = gate.indexOf('refused = "chat";');
+    const iChat = gate.indexOf('refused = true;', iBeside);
     const r = {
       placement: /bool besideChatPlacement = spareMayWarmBesideOpenChat\(column\);\s*lock \(preloadLock\)/.test(gate),
       order: iStaging > 0 && iBeside > iStaging && iChat > iBeside && /\)\)\s*\{\s*\}\s*else if \(overlayStack\.Exists\(o => o\.target is SingleChatPage\)/.test(gate.slice(iBeside)),
-      otherRefusals: /spareChatOp != null\) refused = "exists";/.test(gate) && /modalOverlayOp != null\) refused = "lock";/.test(gate) && /refused = "host";/.test(gate),
+      otherRefusals: /spareChatOp != null\) refused = true;/.test(gate) && /modalOverlayOp != null\) refused = true;/.test(gate) && /NavigationStack\.LastOrDefault\(\) == this\)\) refused = true;/.test(gate),
       baseFalse: /protected virtual bool spareMayWarmBesideOpenChat\(int column\)\s*\{\s*return false;\s*\}/.test(scp),
       home: /protected override bool spareMayWarmBesideOpenChat\(int column\)\s*\{\s*return OpenPerfRules\.besideOpenChatPlacement\(isDesktopPlatform\(\), rightContent\.IsVisible, column\);\s*\}/.test(hp)
         && /private static bool isDesktopPlatform\(\)\s*\{\s*return DeviceInfo\.Platform == DevicePlatform\.WinUI \|\| DeviceInfo\.Platform == DevicePlatform\.MacCatalyst;\s*\}/.test(hp),
@@ -284,36 +262,10 @@ export default async function (h) {
   {
     const proj = rd('scripts/csh/csh.csproj');
     const tests = existsSync(join(root, 'scripts/csh/OpenPerfRulesTests.cs')) ? stripCode(rd('scripts/csh/OpenPerfRulesTests.cs')) : '';
-    const fns = [...rules.matchAll(/internal static \w+ (\w+)\(/g)].map((m) => m[1]);   // 13 since #46 r2 R2-N5 (coldRerunStands)
+    const fns = [...rules.matchAll(/internal static \w+ (\w+)\(/g)].map((m) => m[1]);   // every rule of the file
     const untested = fns.filter((f) => !new RegExp('OpenPerfRules\\.' + f + '\\(').test(tests));
-    ok(/<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/OpenPerfRules\.cs" \/>/.test(proj) && fns.length === 13 && untested.length === 0 && count(tests, /\[TestMethod\]/g) >= 14
+    ok(/<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/OpenPerfRules\.cs" \/>/.test(proj) && fns.length === 11 && untested.length === 0 && count(tests, /\[TestMethod\]/g) >= 12
       && !/using Microsoft\.Maui|using IXICore/.test(rules),
       '★ S4 (#1132): scripts/csh compiles the REAL Spixi/Utils/OpenPerfRules.cs (no MAUI, no Core) and OpenPerfRulesTests.cs calls every one of its ' + fns.length + ' rules (' + fns.join(' · ') + '; untested: ' + (untested.join(', ') || 'none') + ') — run `node scripts/run-csh.mjs`');
-  }
-
-  /* ══ #1147 (6) close probe (dev-only [P1], SOURCE pin — closeOverlay is MAUI-bound; the grammar is executed in scripts/csh:
-     close_probe_lines_pass_the_grammar). Walk #1146: Android chat close 159 / 435 ms with a 16 ms wait — where is the time? ══ */
-  {
-    const step = body(scp, 'private static void p1CloseStep(string kind, string step, long t0)');
-    const co = body(scp, 'private static void closeOverlay(PreloadOp op, bool slideOut = false)');
-    const iWait = co.indexOf('await Task.Delay(OpenPerfRules.closeHideWaitMs(');
-    const iPosted = co.indexOf('p1CloseStep(p1Kind, "posted", p1T0);');
-    const iRemove = co.indexOf('op.hostGrid.Children.Remove(op.stage);');
-    const iRemoved = co.indexOf('p1CloseStep(p1Kind, "removed", p1T0);');
-    const iDone = co.indexOf('p1CloseDone(p1Kind, p1T0);', iRemove);
-    const tests = stripCode(rd('scripts/csh/OpenPerfRulesTests.cs'));
-    const r = {
-      /* fixed words + an integer only, nothing when the dev set is off */
-      line: /^private static void p1CloseStep\(string kind, string step, long t0\)\s*\{\s*if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}\s*P1Perf\.line\("close " \+ kind \+ " " \+ step \+ " ms=" \+ P1Perf\.msSince\(t0\)\);\s*\}$/.test(step),
-      /* every call passes a lower-case literal step and the closeOverlay t0 */
-      literals: count(scp, /p1CloseStep\(/g) === 3 && count(scp, /p1CloseStep\(p1Kind, "(posted|removed)", p1T0\);/g) === 2,
-      /* posted = right after the posted hide wait; removed = right after the Remove; both before done, from the SAME t0 */
-      order: iWait > 0 && iWait < iPosted && iPosted < iRemove && iRemove < iRemoved && iRemoved < iDone,
-      adjacent: /DevicePlatform\.Android\)\);\s*p1CloseStep\(p1Kind, "posted", p1T0\);\s*op\.hostGrid\.Children\.Remove\(op\.stage\);\s*p1CloseStep\(p1Kind, "removed", p1T0\);\s*p1CloseDone\(p1Kind, p1T0\);/.test(co),
-      t0: /^private static void closeOverlay\(PreloadOp op, bool slideOut = false\)\s*\{\s*long p1T0 = P1Perf\.now\(\);/.test(co),
-      grammar: /public void close_probe_lines_pass_the_grammar\(\)/.test(tests),
-    };
-    ok(Object.values(r).every(Boolean),
-      '★ #1147 (6) close probe (dev-only [P1], retired with the set by the P1 grep): closeOverlay stamps `[P1] close <page> posted ms=` right after the posted hide wait and `[P1] close <page> removed ms=` right after the Remove, from the SAME t0 as `done` — fixed words + an integer (grammar executed in scripts/csh) — ' + JSON.stringify(r));
   }
 }

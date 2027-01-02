@@ -238,20 +238,19 @@ export default async function (h) {
     const sc = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
     /* ★ photo1a re-base (2026-11-17): arg 16 is still `SharedItems.localArgOf` — now in a two-branch statement: a batch load with PO-5 ON
        (`rowOnce != null`) takes the overload that also hands back the path it resolved (`out fPath`, one file-check pass per row); every
-       other row (a live insert, a re-push, the switch OFF) runs the OLD call `fLocal = SharedItems.localArgOf(message, out fCase);` (the
-       declarations moved up: `string fLocal; string fCase;`). Same pushed argument. */
-    const last = /string fLocal;\s*string fCase;\s*string\? fPath = null;\s*if \(rowOnce != null\)\s*\{\s*fLocal = SharedItems\.localArgOf\(message,\s*out fCase,\s*out fPath\);\s*\}\s*else\s*\{\s*fLocal = SharedItems\.localArgOf\(message,\s*out fCase\);\s*\}/.test(sc)
+       other row (a live insert, a re-push, the switch OFF) runs the OLD call `fLocal = SharedItems.localArgOf(message, out _);` (the
+       declarations moved up: `string fLocal;`). Same pushed argument. */
+    const last = /string fLocal;\s*string\? fPath = null;\s*if \(rowOnce != null\)\s*\{\s*fLocal = SharedItems\.localArgOf\(message,\s*out _,\s*out fPath\);\s*\}\s*else\s*\{\s*fLocal = SharedItems\.localArgOf\(message,\s*out _\);\s*\}/.test(sc)
       && /push\(batch,\s*"addFile",[^;]*fSent\.ToString\(\),\s*fTransfer,\s*fLocal,\s*fVoice,\s*fGroup,\s*fPlayed,\s*fSize\);/.test(sc);   // ★ #1208 re-base: + arg 17 fVoice after fLocal · ★ S9 A1 re-base: + arg 18 fGroup · ★ S11 G re-base (#1263): + arg 20 fSize (pins-s11/g-cs.mjs)
-    const devLine = /if\s*\(message\.localSender\s*&&\s*SharedItems\.isImageName\(name\)\)\s*\{\s*P1Perf\.line\("filelocal sent-image "\s*\+\s*fCase\);\s*\}/.test(sc);
     const si = stripCode(rd('Spixi/Utils/SharedItems.cs'));
     const fn = si.slice(si.indexOf('public static string localArgOf('), si.indexOf('public static string localArgOf(') + 1200);
     const helper = /pathCase\s*=\s*FileRowRules\.localPathCase\(fm\.filePath,\s*localPathOf\(fm\)\s*!=\s*null,\s*cacheDirOnce\.Value\);\s*return FileRowRules\.localArg\(fm\.localSender,\s*fm\.completed,\s*pathCase\);/.test(fn)
       && /catch\s*\(Exception\)\s*\{\s*return "";/.test(fn);
     const csh = /Spixi\/Utils\/FileRowRules\.cs/.test(rd('scripts/csh/csh.csproj')) && /local_arg_and_deleted_received/.test(rd('scripts/csh/FileRowRulesTests.cs'))
       && /local_path_case_words/.test(rd('scripts/csh/FileRowRulesTests.cs'));
-    ok(last && devLine && helper && csh,
-      '#1190 C#: addFile arg 16 = SharedItems.localArgOf (FileRowRules, csh-executed; a throw = ""); the dev [P1] filelocal line carries the case word only — '
-      + JSON.stringify({ last, devLine, helper, csh }));
+    ok(last && helper && csh,
+      '#1190 C#: addFile arg 16 = SharedItems.localArgOf (FileRowRules, csh-executed; a throw = "") — '
+      + JSON.stringify({ last, helper, csh }));
   });
 
   /* ———— #1190 (#46 r4 m1) C#: localArgOf runs per file row on the UI thread — the cache dir is read ONCE (a static
@@ -299,7 +298,7 @@ export default async function (h) {
     r.set = /private readonly HashSet<string> fileRowsShown = new HashSet<string>\(StringComparer\.Ordinal\);/.test(sc);
     r.recorded = /push\(batch,\s*"addFile",[^;]*fTransfer,\s*fLocal,\s*fVoice,\s*fGroup,\s*fPlayed,\s*fSize\);\s*noteThumbCandidate\(message, name, batch\);\s*noteOfferPreview\(message, name, batch\);[^\n]*\n\s*if \(batch\?\.deferredFileRows != null\)[ \t]*\n\s*\{\s*batch\.deferredFileRows\.Add\(Crypto\.hashToString\(message\.id\)\);\s*\}\s*else\s*\{\s*lock \(fileRowsShown\)\s*\{\s*fileRowsShown\.Add\(Crypto\.hashToString\(message\.id\)\);\s*\}\s*\}\s*if \(fileRowOnly\)\s*\{\s*return;\s*\}/.test(sc);   // ★ histcs re-base (2026-11-22, #46 r1 F2; r2: the condition line carries NO code after it — `[ \t]*`, not `[^\n]*`, on the comment-blanked text): a background older page DEFERS the id (batch.deferredFileRows, added at its keep point in loadMessages — a dropped page adds none); every other row: the old lock + Add, unchanged, as the else body · ★ S11 G re-base (#1263): + arg 20 fSize and the offer-preview note after the thumbnail note (pins-s11/g-cs.mjs)
     const ldAt = sc.indexOf('public void loadMessages()');
-    const ld = sc.slice(ldAt, sc.indexOf('lastLoadPushed = 0;', ldAt));
+    const ld = sc.slice(ldAt, sc.indexOf('if (anyReplyShaped)', sc.indexOf('fileRowsShown.Clear()', sc.indexOf('fileRowsShown.Clear()', ldAt) + 1)));
     r.resetOnFullLoad = /if \(!prepend\)\s*\{\s*lock \(fileRowsShown\)\s*\{\s*fileRowsShown\.Clear\(\);\s*\}\s*\}\s*$/.test(ld.trimEnd() + '\n')
       && (ld.match(/fileRowsShown\.Clear\(\)/g) || []).length === 2;   // + the empty-history path
     r.dropOnDelete = /lock \(fileRowsShown\)\s*\{\s*fileRowsShown\.Remove\(Crypto\.hashToString\(msg_id\)\);\s*\}\s*Utils\.sendUiCommand\(this, "deleteMessage"/.test(sc);

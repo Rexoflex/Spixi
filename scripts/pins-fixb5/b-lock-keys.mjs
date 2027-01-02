@@ -55,7 +55,7 @@ export default async function (h) {
 
   const built = tokenKeys(read('Spixi/Resources/Raw/html/lock.html'));
   const source = tokenKeys(read('src/shells/lock.html'));
-  const known = ['LockAuthPending', 'SpixiThemeName', 'SpixiPlatform', 'SpixiP1', 'AndroidInsetTop', 'AndroidInsetBottom', 'AndroidInsetLeft', 'AndroidInsetRight', 'language-code'];
+  const known = ['LockAuthPending', 'SpixiThemeName', 'SpixiPlatform', 'AndroidInsetTop', 'AndroidInsetBottom', 'AndroidInsetLeft', 'AndroidInsetRight', 'language-code'];
 
   ok(known.every((k) => built.includes(k)) && seeded.includes('AndroidInsetTop') && seeded.includes('SpixiPlatform') && registered.includes('LockAuthPending')
      && registered.includes('SpixiThemeName') && langFiles.length >= 14 && inEveryLocale('language-code'),

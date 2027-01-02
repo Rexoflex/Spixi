@@ -22,15 +22,12 @@ import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SP = 'Spixi/Network/StreamProcessor.cs', SCP = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', OF = 'Spixi/Utils/OpenFail.cs', OR = 'Spixi/Utils/OpenFailRules.cs';
-const SL = 'Spixi/Utils/SystemLineRules.cs', UR = 'Spixi/Utils/UnreadRule.cs', SF = 'Spixi/Utils/SpixiFlags.cs', RU = 'Spixi/Utils/SwitchRowRules.cs';
+const SL = 'Spixi/Utils/SystemLineRules.cs', UR = 'Spixi/Utils/UnreadRule.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
 const CORE_SM = '../Ixian-Core/Streaming/StreamMessage.cs';
 const CSHP = 'scripts/csh/csh.csproj', LANG = (c) => 'Spixi/Resources/Raw/lang/' + c + '.txt';
 const B = ['pins-honesttick/b-cs'];
 const CALL = '            if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }\n';
 const W = (...k) => [...k, 'whole'].sort();
-/* the five tests of SwitchRowTests that read the table (the table, the verbs, the store, the positions, the count) */
-const SWITCH_ROW_TESTS = ['SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.positions_argument',
-  'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys'];
 
 const BREAKS = [
   /* ===== b1 the call ===== */
@@ -138,10 +135,6 @@ const BREAKS = [
   { id: 'f5', kind: 'pins', file: SF, why: 'the [FLAGS] line loses its "on="',
     find: '"[FLAGS] openfail on="', replace: '"[FLAGS] openfail "',
     red: { b6: ['block'] } },
-  { id: 'f6', kind: 'pins', file: RU, why: 'the tenth row is gone from SwitchRowRules.Rows',
-    /* train7 re-base: the pushrow pair of fixb7 follows; the openfail pair is cut where it stands (the red set unchanged) */
-    find: ',\n        ("openfail", OpenFailFlags.OnKey),\n', replace: ',\n',
-    red: { b6: ['rowsEnd', 'rowsRestIsBase', 'tenRows'] } },
   { id: 'f7', kind: 'pins', file: OF, why: 'the glue reads the switch a second time (as its answer)',
     find: '        return true;\n    }\n}', replace: '        return OpenFailFlags.On;\n    }\n}',
     red: { b2: W('end'), b6: ['onReadByGlue'] } },
@@ -227,10 +220,6 @@ const BREAKS = [
     find: 'public const string OnKey = "flagOpenFail";\n        public static bool On { get; private set; } = true;\n\n        internal static void read()\n        {\n            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1));',
     replace: 'public const string OnKey = "flagOpenFail";\n        public static bool On { get; private set; } = true;\n\n        internal static void read()\n        {\n            try { On = Preferences.Default.Get(OnKey, 1) == 1;',
     red: ['switch_rule_and_the_flags_line'] },
-  { id: 'k13x', kind: 'csh', file: RU, why: 'the tenth row is gone from the table',
-    /* train7 re-base: the pushrow pair of fixb7 follows; with openfail cut, pushrow is the tenth, so PushRowTests.developer_row is red too */
-    find: ',\n        ("openfail", OpenFailFlags.OnKey),\n', replace: ',\n',
-    red: ['the_tenth_developer_row', 'AddAgainRulesTests.switch_row_and_flag', ...SWITCH_ROW_TESTS, 'PushRowTests.developer_row'] },
 ];
 
 const DRY = process.argv.includes('--dry');

@@ -135,11 +135,11 @@ export default async function (h) {
   const PLS = rd('Spixi/Meta/SPeerLocalStores.cs');
   const SC = rd('Spixi/Utils/SContacts.cs');
   const o06 = {
-    sites: sites.length === 7 && sites.every((s) => s.endsWith(':true')),
+    sites: sites.length === 6 && sites.every((s) => s.endsWith(':true')),
     helper: /public static void forgetContact\(string\? address\)\s*\{\s*setContactMuted\(address, false\);\s*\}/.test(NP),
     removes: /else\s*\{\s*Preferences\.Default\.Remove\(muteKey\(address\)\);\s*\}/.test(body(NP, 'public static void setContactMuted(string? address, bool muted)')),
     historyKeepsMute: !/forgetContact/.test(PLS) && !/forgetContact/.test(body(SC, 'public static bool removeHistory(Friend friend)')),
   };
   ok(Object.values(o06).every(Boolean),
-    '★ S15 O-06 (#1293): the per-contact mute key (a peer wallet address in a native preference name) leaves with the contact — a WALK over every FriendList.removeFriend( in Spixi/**.cs finds SNotificationPrefs.forgetContact on the same record after each one (remove · leave group · both re-add heals · both declines · dev unseed); forgetContact removes through setContactMuted\'s Remove branch; a history delete keeps the mute — ' + JSON.stringify(o06) + ' ' + sites.join(' | '));
+    '★ S15 O-06 (#1293): the per-contact mute key (a peer wallet address in a native preference name) leaves with the contact — a WALK over every FriendList.removeFriend( in Spixi/**.cs finds SNotificationPrefs.forgetContact on the same record after each one (remove · leave group · both re-add heals · both declines); forgetContact removes through setContactMuted\'s Remove branch; a history delete keeps the mute — ' + JSON.stringify(o06) + ' ' + sites.join(' | '));
 }

@@ -1,9 +1,9 @@
 /* ==== perflean P-09 (pins-a) — the carrier gate and the line invariant, executed (docs/contract-perflean.md § 3.1 / § 3.2) ====
  *
  * Why the gates exist. C# replaces every `*SL{key}` of a shell, line by line, on the device (SpixiLocalization.localizeHtml). A transform
- * inside the build (a minifier, a fold) that turns `'*SL{SpixiP1}' === '1'` into `false` ships a shell that is wrong on the device only,
+ * inside the build (a minifier, a fold) that turns `'*SL{SpixiThemeName}' === '1'` into `false` ships a shell that is wrong on the device only,
  * and "committed ≡ fresh build" cannot see it because the fresh build folds too. The three external scripts are cited by device logs
- * by line (spixi.bundle.js:47), so they must keep every line on its line. scripts/lib/lean-gates.mjs holds the two invariants as pure
+ * by line (spixi.bundle.js:n), so they must keep every line on its line. scripts/lib/lean-gates.mjs holds the two invariants as pure
  * functions; scripts/build-shells.mjs runs them as the "P-09" gates (a normal build HOLDS every write until they pass).
  *
  * These pins are BEHAVIOUR (#771 / #798): nothing here reads source text. Part A executes the library on the REAL shipped files, in
@@ -13,25 +13,25 @@
  * a mutation that did not apply proves nothing. The copy is deleted in `finally`.
  *
  * Rows (A1–B4: 13, B5–B8 and S1–S9 below: 13 more, S10–S13 of review round 2: 4 more; every title starts "★ perflean P-09"):
- *  A1  carrierDiff on the committed chat.html: the carrier SpixiP1 folded away → exactly ONE entry, named with both counts; untouched → [].
+ *  A1  carrierDiff on the committed chat.html: the carrier SpixiThemeName folded away → exactly ONE entry, named with both counts; untouched → [].
  *  A2  carrierDiff edge cases: a carrier ADDED is reported; a carrier in a block, line or HTML comment counts (raw text); two on one
  *      line both count; `*SL{` without a `}` on the same line is not a carrier.
  *  A3  lineInvariant on the committed spixi.bundle.js with JS_LINE_ANCHORS: identical → []; a comment tail cut inside a line (newline kept)
  *      → []; blanks stripped or added → [] (subsequence skips spaces and tabs in both texts).
- *  A4  a lost newline: after line 30000 → the line-count problem AND the moved end anchor (and nothing else); before line 47 → the P1
- *      anchor `line 47 → 46` (+ the count and the two later anchors).
+ *  A4  a lost newline: after line 30000 → the line-count problem AND the moved end anchor (and nothing else); before the first anchor → that anchor
+ *      too (+ the count and the two later anchors).
  *  A5  text ADDED to one line → `line 100: text added or moved`; two lines SWAPPED (count unchanged) → both lines named; both only with
  *      subsequence:true (with it off the library says [] — the option is what catches them).
  *  A6  anchors: one on two lines of the source → "not unique in the source (lines a and b)"; one missing from both / from the output → reported.
- *  A7  every anchor of JS_LINE_ANCHORS (files from EXTERNAL_JS) sits on exactly ONE line of its committed file; the P1 anchor is line 47.
+ *  A7  every anchor of JS_LINE_ANCHORS (files from EXTERNAL_JS) sits on exactly ONE line of its committed file; the first anchor is near the top.
  *  A8  inlineHtml's onSource hook: the entry first, then every inlined css / js (existing files), and no output byte changes.
  *  B1  the real `build-shells.mjs --check` on an untouched copy: exit 0, last line `P-09 gates ✓`, shells ≥ 18, carriers > 0 (read out).
  *  B1b positive control of every "writes nothing" below: a NORMAL build whose gates pass really writes (a source marker reaches
  *      Raw/html/chat.html), and a carrier added to an INLINED css (components/button.css) is summed with its shell, not flagged.
- *  B2  recipe 1 (carrier fold after the inlineHtml call): a NORMAL build exits 1, names `*SL{SpixiP1}` on ≥ 18 shells and writes NOTHING
+ *  B2  recipe 1 (carrier fold after the inlineHtml call): a NORMAL build exits 1, names `*SL{SpixiThemeName}` on ≥ 18 shells and writes NOTHING
  *      (Raw/html hashed before / after); `--check` exits 1 too; a fold inside the external spixi.bundle.js is named as well.
  *  B3  recipe 2 (a newline lost in spixi.bundle.js, in the EXTERNALS loop): `--check` exits 1 naming spixi.bundle.js, the line count and the end
- *      anchor; a NORMAL build writes nothing; joining lines 10 and 11 → the P1 anchor `line 47 → 46`; text added to line 6 of spixi.icons.js
+ *      anchor; a NORMAL build writes nothing; joining lines 10 and 11 → the first anchor one line higher; text added to line 6 of spixi.icons.js
  *      → `line 6: text added or moved` (the build's own subsequence: true).
  *  B4  vacuity: the inlineHtml hook off → exit 1 "compares nothing"; the gate block skipped → `--check` exit 1 "stopped before the P-09
  *      carrier gate", a NORMAL build exit 1 "held … NOT written" with nothing written.
@@ -112,26 +112,27 @@ export default async function (h) {
   const bundleName = EXTERNAL_JS.find((f) => f === 'spixi.bundle.js');
   const bundle = read(HTML + '/' + bundleName);
   const bAnchors = JS_LINE_ANCHORS[bundleName] || [];
-  const P1 = bAnchors.find((a) => a.includes('[P1]'));
+  const TOP = bAnchors[0];   // near the top of the file
   const lines = bundle.split('\n');
   const lineOf = (arr, needle) => { const at = []; arr.forEach((l, i) => { if (l.includes(needle)) at.push(i + 1); }); return at; };
+  const topLine = lineOf(lines, TOP)[0];
   const opts = { anchors: bAnchors, subsequence: true };
 
   // A1
   {
     const p = [];
-    const nP1 = chat.split('*SL{SpixiP1}').length - 1;
-    if (nP1 < 1) p.push('chat.html no longer holds *SL{SpixiP1} — the fold has nothing to fold');
+    const nSL = chat.split('*SL{SpixiThemeName}').length - 1;
+    if (nSL < 1) p.push('chat.html no longer holds *SL{SpixiThemeName} — the fold has nothing to fold');
     if (carrierCounts(chat).size < 2) p.push('chat.html holds fewer than 2 distinct carriers (vacuous)');
-    const folded = chat.split('*SL{SpixiP1}').join('0');
+    const folded = chat.split('*SL{SpixiThemeName}').join('0');
     const d = carrierDiff(chat, folded);
-    if (!same(d, [{ carrier: 'SpixiP1', src: nP1, out: 0 }])) p.push('fold → ' + J(d) + ' (want exactly one entry SpixiP1 ' + nP1 + '→0)');
+    if (!same(d, [{ carrier: 'SpixiThemeName', src: nSL, out: 0 }])) p.push('fold → ' + J(d) + ' (want exactly one entry SpixiThemeName ' + nSL + '→0)');
     const f = formatCarrierDiff('chat.html', d);
-    if (f !== 'chat.html: carrier *SL{SpixiP1} ' + nP1 + ' → 0') p.push('format → ' + J(f));
+    if (f !== 'chat.html: carrier *SL{SpixiThemeName} ' + nSL + ' → 0') p.push('format → ' + J(f));
     const u = carrierDiff(chat, chat.slice());
     if (!same(u, [])) p.push('untouched copy → ' + J(u) + ' (want [])');
     if (formatCarrierDiff('x', []) !== '') p.push('formatCarrierDiff of [] is not ""');
-    row('carrierDiff on the committed chat.html: the folded *SL{SpixiP1} is named with both counts, an untouched copy is []', p);
+    row('carrierDiff on the committed chat.html: the folded *SL{SpixiThemeName} is named with both counts, an untouched copy is []', p);
   }
   // A2
   {
@@ -152,7 +153,7 @@ export default async function (h) {
   // A3
   {
     const p = [];
-    if (bAnchors.length < 3 || !P1) p.push('JS_LINE_ANCHORS has no usable anchors for ' + bundleName);
+    if (bAnchors.length < 3 || !TOP) p.push('JS_LINE_ANCHORS has no usable anchors for ' + bundleName);
     const id = lineInvariant(bundle, bundle.slice(), opts);
     if (!same(id, [])) p.push('identical text → ' + J(id));
     const idx = lines.findIndex((l) => /\S[ \t]+\/\/ \S/.test(l) && !bAnchors.some((a) => l.includes(a)));
@@ -179,8 +180,8 @@ export default async function (h) {
     const anchorAt = (a) => lineOf(lines, a);
     const msg = (a, n) => 'anchor ' + J(a) + ': line ' + n + ' → ' + (n - 1);
     const [mid, end] = [bAnchors[1], bAnchors[2]];
-    const [pl, ml, el] = [anchorAt(P1)[0], anchorAt(mid)[0], anchorAt(end)[0]];
-    if (pl !== 47) p.push('the P1 anchor is on line ' + pl + ', not 47');
+    const [pl, ml, el] = [anchorAt(TOP)[0], anchorAt(mid)[0], anchorAt(end)[0]];
+    if (!(pl > 10 && pl < 100)) p.push('the first anchor is on line ' + pl + ', not near the top');
     if (!(ml > 100 && ml < 30000 && el > 30001)) p.push('the middle / end anchors are not placed around line 30000 (' + ml + ', ' + el + ') — the case is vacuous');
     // after line 30000, subsequence off: exactly the count and the end anchor
     const a1 = lineInvariant(bundle, join2(29999), { anchors: bAnchors, subsequence: false });
@@ -188,11 +189,11 @@ export default async function (h) {
     if (!same(a1, w1)) p.push('newline lost after line 30000 → ' + J(a1) + ' (want ' + J(w1) + ')');
     const a1s = lineInvariant(bundle, join2(29999), opts);
     if (!w1.every((x) => a1s.includes(x))) p.push('same, subsequence on → ' + J(a1s.slice(0, 3)));
-    // before line 47 (lines 10 and 11 joined)
+    // before the first anchor (lines 10 and 11 joined)
     const a2 = lineInvariant(bundle, join2(9), { anchors: bAnchors, subsequence: false });
-    const w2 = ['line count ' + lines.length + ' → ' + (lines.length - 1), msg(P1, 47), msg(mid, ml), msg(end, el)];
-    if (!same(a2, w2)) p.push('newline lost before line 47 → ' + J(a2) + ' (want ' + J(w2) + ')');
-    row('lineInvariant: a lost newline after line 30000 → line count AND the moved end anchor; before line 47 → the P1 anchor `line 47 → 46`', p);
+    const w2 = ['line count ' + lines.length + ' → ' + (lines.length - 1), msg(TOP, pl), msg(mid, ml), msg(end, el)];
+    if (!same(a2, w2)) p.push('newline lost before the first anchor → ' + J(a2) + ' (want ' + J(w2) + ')');
+    row('lineInvariant: a lost newline after line 30000 → line count AND the moved end anchor; before the first anchor → that anchor too, one line higher', p);
   }
   // A5
   {
@@ -228,8 +229,8 @@ export default async function (h) {
     if (!(r.length === 1 && r[0] === 'anchor "console.warn(": not unique in the source (lines ' + many[0] + ' and ' + many[1] + ')')) p.push('anchor on several lines → ' + J(r));
     const r2 = lineInvariant(bundle, bundle, { anchors: ['zz-this-is-not-in-the-file-zz'] });
     if (!same(r2, ['anchor "zz-this-is-not-in-the-file-zz": line missing → missing'])) p.push('anchor in neither → ' + J(r2));
-    const r3 = lineInvariant(bundle, bundle.replace(P1, ''), { anchors: [P1] });
-    if (!same(r3, ['anchor ' + J(P1) + ': line 47 → missing'])) p.push('anchor lost from the output → ' + J(r3));
+    const r3 = lineInvariant(bundle, bundle.replace(TOP, ''), { anchors: [TOP] });
+    if (!same(r3, ['anchor ' + J(TOP) + ': line ' + topLine + ' → missing'])) p.push('anchor lost from the output → ' + J(r3));
     row('lineInvariant anchors: one that sits on two lines of the source is "not unique in the source (lines a and b)"; a missing one is reported', p);
   }
   // A7
@@ -247,9 +248,9 @@ export default async function (h) {
       }
     }
     if (n < 5) p.push('only ' + n + ' anchors examined');
-    if (lineOf(lines, P1)[0] !== 47) p.push('P1 anchor on line ' + lineOf(lines, P1)[0] + ' of ' + bundleName + ', not 47');
+    if (!(topLine > 10 && topLine < 100)) p.push('the first anchor is on line ' + topLine + ' of ' + bundleName + ', not near the top');
     for (const f of Object.keys(JS_LINE_ANCHORS)) if (!EXTERNAL_JS.includes(f)) p.push('JS_LINE_ANCHORS names ' + f + ', which is not in EXTERNAL_JS');
-    row('every JS_LINE_ANCHORS anchor of the three external scripts is on exactly ONE line of the committed file; the P1 anchor is line 47', p);
+    row('every JS_LINE_ANCHORS anchor of the three external scripts is on exactly ONE line of the committed file; the first anchor is near the top', p);
   }
 
   // A8 — the onSource hook that feeds the carrier gate (contract § 3.2): what it reports is what the gate sums
@@ -352,29 +353,22 @@ export default async function (h) {
     {
       const p = [];
       restore();
-      const bad = mutate(SH, afterLine('let html = inlineHtml(', "  html = html.split(\"if('*SL{SpixiP1}'==='1')\").join('if(false)');"));
+      const bad = mutate(SH, afterLine('let html = inlineHtml(', "  html = html.split('*SL{SpixiThemeName}').join('0');"));
       if (bad) p.push(bad);
       else {
         const h0 = hashHtml();
         const r = build([]);
         const h1 = hashHtml();
         if (r.code !== 1) p.push('NORMAL build with the fold: ' + brief(r) + ' (want exit 1)');
-        if (!r.out.includes('*SL{SpixiP1}')) p.push('the message does not name *SL{SpixiP1}');
+        if (!r.out.includes('*SL{SpixiThemeName}')) p.push('the message does not name *SL{SpixiThemeName}');
         if (!r.out.includes('No generated artifact was written (images/ are plain copies, made before the gates).')) p.push('the failure text must say what is NOT written and what is (#46 r1 C-10): `No generated artifact was written (images/ are plain copies, made before the gates).`');
         if (h0 !== h1) p.push('an artifact CHANGED on disk although the gate failed (Raw/html hash moved)');
-        const shellsNamed = (r.out.match(/\.html: carrier \*SL\{SpixiP1\} \d+ → 0/g) || []).length;
+        const shellsNamed = (r.out.match(/\.html: carrier \*SL\{SpixiThemeName\} \d+ → 0/g) || []).length;
         if (shellsNamed < 18) p.push('only ' + shellsNamed + ' shells named for the fold (want ≥ 18)');
         const c = build(['--check']);
-        if (c.code !== 1 || !c.out.includes('carrier *SL{SpixiP1}')) p.push('--check with the fold: ' + brief(c) + ' (want exit 1 naming the carrier)');
+        if (c.code !== 1 || !c.out.includes('carrier *SL{SpixiThemeName}')) p.push('--check with the fold: ' + brief(c) + ' (want exit 1 naming the carrier)');
       }
-      restore();
-      const bad2 = mutate(SH, afterLine("let body = readFileSync(abs, 'utf8');", "    if (e.out === 'spixi.bundle.js') body = body.split('*SL{SpixiP1}').join('0');"));
-      if (bad2) p.push(bad2);
-      else {
-        const c = build(['--check']);
-        if (c.code !== 1 || !/spixi\.bundle\.js: carrier \*SL\{SpixiP1\} 2 → 0/.test(c.out)) p.push('fold inside the external spixi.bundle.js: ' + brief(c) + ' — want `spixi.bundle.js: carrier *SL{SpixiP1} 2 → 0`');
-      }
-      row('recipe 1, a carrier fold in the build pipeline: a NORMAL build exits 1, names *SL{SpixiP1}, writes NOTHING (Raw/html hash unchanged); --check exits 1 too; a fold inside the external spixi.bundle.js is named as well', p);
+      row('recipe 1, a carrier fold in the build pipeline: a NORMAL build exits 1, names *SL{SpixiThemeName}, writes NOTHING (Raw/html hash unchanged); --check exits 1 too', p);
     }
     // B3
     {
@@ -398,7 +392,7 @@ export default async function (h) {
       if (bad) p.push(bad);
       else {
         const r = build(['--check']);
-        if (r.code !== 1 || !r.out.includes('spixi.bundle.js: anchor "console.warn(\'[P1] \' + body);": line 47 → 46')) p.push('lines 10+11 joined: ' + brief(r) + ' — want the P1 anchor `line 47 → 46`');
+        if (r.code !== 1 || !r.out.includes('spixi.bundle.js: anchor ' + J(TOP) + ': line ' + topLine + ' → ' + (topLine - 1))) p.push('lines 10+11 joined: ' + brief(r) + ' — want the first anchor one line higher');
       }
       restore();
       bad = mutate(SH, afterLine("let body = readFileSync(abs, 'utf8');", "    if (e.out === 'spixi.icons.js') { const L = body.split('\\n'); L[5] += ' zz'; body = L.join('\\n'); }"));
@@ -407,7 +401,7 @@ export default async function (h) {
         const r = build(['--check']);
         if (r.code !== 1 || !r.out.includes('spixi.icons.js: line 6: text added or moved')) p.push('text added to line 6 of spixi.icons.js: ' + brief(r) + ' — want `spixi.icons.js: line 6: text added or moved`');
       }
-      row('recipe 2, a newline lost in spixi.bundle.js: --check exits 1 naming the file, the line count and the moved anchors (P1: `line 47 → 46`); a NORMAL build writes nothing; text added to a line of spixi.icons.js → `line 6: text added or moved`', p);
+      row('recipe 2, a newline lost in spixi.bundle.js: --check exits 1 naming the file, the line count and the moved anchors (the first: one line higher); a NORMAL build writes nothing; text added to a line of spixi.icons.js → `line 6: text added or moved`', p);
     }
     // B4
     {

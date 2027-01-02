@@ -45,11 +45,10 @@
  *   b12 noIoThroughLinks — G1: `linked(chatDir)` (whole) is asked before the first file operation of get / put / discard / deleteMessage; deleteChat asks linkDir(root), linkDir(accountDir) before its one rename
  *   b13 lruOnlyIfCurrent — G6: the page writes its memory LRUs only inside ChatMediaStore.ifCurrentThumb / ifCurrentPeaks; no page names the 3-argument ifCurrent
  *   b14 storeGen0        — F-2: ONE generation read at the top of loadMessages (under the switches, before friend.getMessages), passed only by the two batch loops
- *   b15 offNoProbe       — NIT-2: chatThumbOld / voiceInfoOld return the base call at once when !P1Perf.enabled
  *   b16 storeSwitchKeys  — qt reads PhotoThumbStoreKey, qv reads VoicePeaksStoreKey (a swap is red), each store property is computed from its own local
  * Deliberate breaks (#802): the builder-pins report of batch photo1a (B4), one per key.
- * re-based by imgurl: processThumb's store call is now the chatThumbFor arm of `mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) :
- *   chatThumbFor(fi, job.id, job.gen, out hit)` — updated b10 jobsPassGen to that statement (the URL arm's job.gen: pins-imgurl/b-page b2). */
+ * re-based by imgurl: processThumb's store call is now the chatThumbFor arm of `mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) :
+ *   chatThumbFor(fi, job.id, job.gen)` — updated b10 jobsPassGen to that statement (the URL arm's job.gen: pins-imgurl/b-page b2). */
 import { createHash } from 'node:crypto';
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
@@ -311,10 +310,8 @@ export default async function (h) {
     '★ photo1a b5 names (§ 4.1, § 4.2): the store root is `Path.Combine(FileSystem.CacheDirectory, "spixi-media1")` (the one place the cache folder is read); the account folder, the chat folder and the file name are SHA-256 hex of fixed-prefix texts (their builder bodies whole: `spixi-media-acct:` / `spixi-media-chat:` / `spixi-media-msg:`, then `.t1` / `.v1`); the Path.Combine argument lists of both files are exactly the allow-listed ones (root + account hash, account dir + chat hash + file hash, the temp name `Guid.NewGuid().ToString("N") + TempExtension`) and no raw input — idHex, chat, account, sourceVersion, msgId, a key or a text — appears in any Path / File / Directory / FileStream call; the account text is the wallet\'s own primary address; a wipe deletes only a rooted path whose last part is `spixi-media1` — failing: ' + JSON.stringify(F(b5)));
 
   /* ── b6 · OFF = the old path, byte for byte ── */
-  const cthumb = norm(body(SCP, 'private string? chatThumbFor(FileInfo fi, string idHex, long gen, out bool hit)'));   // round 1: the form with the caller's generation does the work; the 3-argument form only reads it HERE
-  const vinfo = norm(body(SCP, 'private string? voiceInfoFor(FriendMessage fm, string idHex, long gen, out bool notYet, out bool hit)'));
-  const oldThumb = norm(body(SCP, 'private static string? chatThumbOld(FileInfo fi, out bool hit)'));
-  const oldVoice = norm(body(SCP, 'private string? voiceInfoOld(FriendMessage fm, string idHex, out bool notYet, out bool hit)'));
+  const cthumb = norm(body(SCP, 'private string? chatThumbFor(FileInfo fi, string idHex, long gen)'));   // round 1: the form with the caller's generation does the work; the 3-argument form only reads it HERE
+  const vinfo = norm(body(SCP, 'private string? voiceInfoFor(FriendMessage fm, string idHex, long gen, out bool notYet)'));
   /* round 1 (F1): enqueueThumb / enqueueVoiceInfo gained ONE statement (the generation, read only under the switch) and one constructor argument;
      with exactly those two edits taken out again (whatever the statement says — b10 owns its content), the body is the base's, byte for byte (OFF = the old statements) */
   /* ★ photo1a re-base (2026-11-18, Fable round 2, F-2): the base body of enqueueThumb / enqueueVoiceInfo is now the 3-ARGUMENT form `(id, fm, long gen)` (the batch loops pass the load's one generation);
@@ -335,18 +332,16 @@ export default async function (h) {
     'private static readonly Dictionary<string, string> voiceInfoCache = new Dictionary<string, string>(StringComparer.Ordinal);', 'private static readonly Queue<string> voiceInfoCacheOrder = new Queue<string>();'];
   const NSC = norm(SCP.m);
   const b6 = {
-    found: cthumb.length > 300 && vinfo.length > 300 && oldThumb.length > 100 && oldVoice.length > 100,
-    thumbOff: cthumb.startsWith('{ hit = false; try { Address? chat = friend?.walletAddress; if (!SpixiFlags.PhotoThumbStore || !chatThumbStoreFits || chat == null || fi == null) { return chatThumbOld(fi!, out hit); }')
-      && count(cthumb, 'chatThumbOld(') === 2 && /^\{ hit = false; if \(!P1Perf\.enabled\) \{ return chatThumbOf\(fi\); \} try \{ string key = fi\.FullName[\s\S]*\} catch \(Exception\) \{ hit = false; \} return chatThumbOf\(fi\); \}$/.test(oldThumb),
-    voiceOff: vinfo.startsWith('{ hit = false; Address? chat = friend?.walletAddress; if (!SpixiFlags.VoicePeaksStore || chat == null || fm == null) { return voiceInfoOld(fm!, idHex, out notYet, out hit); }')
-      && count(vinfo, 'voiceInfoOld(') === 2 && /catch \(Exception\) \{ hit = false; \} return voiceInfoOf\(fm, idHex, out notYet\); \}$/.test(oldVoice),
+    found: cthumb.length > 300 && vinfo.length > 300,
+    thumbOff: cthumb.startsWith('{ try { Address? chat = friend?.walletAddress; if (!SpixiFlags.PhotoThumbStore || !chatThumbStoreFits || chat == null || fi == null) { return chatThumbOf(fi!); }') && count(cthumb, 'chatThumbOf(') === 2,
+    voiceOff: vinfo.startsWith('{ Address? chat = friend?.walletAddress; if (!SpixiFlags.VoicePeaksStore || chat == null || fm == null) { return voiceInfoOf(fm!, idHex, out notYet); }') && count(vinfo, 'voiceInfoOf(') === 2,
     oldBodies: bodyHashes.every(([, v]) => v),
-    callers: count(SCP.m, 'chatThumbOf(') === 3 && count(SCP.m, 'voiceInfoOf(') === 3   /* def + the two returns of the old path (the NIT-2 early one and the probe one) */ && count(SCP.m, 'chatThumbFor(') === 2 && count(SCP.m, 'voiceInfoFor(') === 2,   // one form each: def + the call of the job
+    callers: count(SCP.m, 'chatThumbOf(') === 3 && count(SCP.m, 'voiceInfoOf(') === 3   /* def + the two returns of the For form: the switch OFF, no key */ && count(SCP.m, 'chatThumbFor(') === 2 && count(SCP.m, 'voiceInfoFor(') === 2,   // one form each: def + the call of the job
     fields: fieldLines.every((l) => NSC.includes(l)),
     switchesOnlyInFor: count(cthumb, 'SpixiFlags.PhotoThumbStore') === 1 && count(vinfo, 'SpixiFlags.VoicePeaksStore') === 1,
   };
   ok(F(b6).length === 0,
-    '★ photo1a b6 offIsOld (PO-3 / PO-6): with the switch OFF (or the store off here, or no wallet) chatThumbFor and voiceInfoFor call the old chatThumbOf / voiceInfoOld→voiceInfoOf FIRST (their only extra work is the old memory-cache `hit` probe) and the old bodies are byte-identical to the base 3066e658 — the SHA-256 of the masked, whitespace-normalised body of chatThumbOf, voiceInfoOf, readHead16, readVoiceFile, enqueueThumb, enqueueVoiceInfo and drainThumbs equals the base value, and the old cache fields (64 / 256 entries, the FIFO queues) are as they were — failing: ' + JSON.stringify(F(b6)) + ' ' + JSON.stringify(bodyHashes.filter(([, v]) => !v).map(([s]) => s.slice(0, 50))));
+    '★ photo1a b6 offIsOld (PO-3 / PO-6): with the switch OFF (or the store off here, or no wallet) chatThumbFor and voiceInfoFor call the old chatThumbOf / voiceInfoOf FIRST and the old bodies are byte-identical to the base 3066e658 — the SHA-256 of the masked, whitespace-normalised body of chatThumbOf, voiceInfoOf, readHead16, readVoiceFile, enqueueThumb, enqueueVoiceInfo and drainThumbs equals the base value, and the old cache fields (64 / 256 entries, the FIFO queues) are as they were — failing: ' + JSON.stringify(F(b6)) + ' ' + JSON.stringify(bodyHashes.filter(([, v]) => !v).map(([s]) => s.slice(0, 50))));
 
   /* ── b7 · the pushes keep their shapes ── */
   const argsOf = (re) => callsOf(SCP, re);
@@ -392,7 +387,7 @@ export default async function (h) {
   const enqT2 = norm(body(SCP, 'private void enqueueThumb(string id, FriendMessage fm)')), enqV2 = norm(body(SCP, 'private void enqueueVoiceInfo(string id, FriendMessage fm)'));
   const enqT = norm(body(SCP, 'private void enqueueThumb(string id, FriendMessage fm, long gen)')), enqV = norm(body(SCP, 'private void enqueueVoiceInfo(string id, FriendMessage fm, long gen)'));
   const procT = norm(body(SCP, 'private void processThumb(ThumbJob job)')), procV = norm(body(SCP, 'private void processVoiceInfo(VoiceInfoJob job)'));
-  const gThumb = norm(body(SCP, 'private string? chatThumbFor(FileInfo fi, string idHex, long gen, out bool hit)')), gVoice = norm(body(SCP, 'private string? voiceInfoFor(FriendMessage fm, string idHex, long gen, out bool notYet, out bool hit)'));
+  const gThumb = norm(body(SCP, 'private string? chatThumbFor(FileInfo fi, string idHex, long gen)')), gVoice = norm(body(SCP, 'private string? voiceInfoFor(FriendMessage fm, string idHex, long gen, out bool notYet)'));
   const engPut = norm(body(EN, 'public bool put(char kind, string? chat, string? idHex, string? sourceVersion, byte[]? payload, long gen)')), engIf = norm(body(EN, 'private bool ifCurrentFor(char kind, string? chat, string? id, long gen, Action? remember)'));
   const gluePutT = norm(body(ST, 'public static void putThumb(Address? chat, string idHex, string sourceVersion, byte[]? jpeg, long gen)')), gluePutP = norm(body(ST, 'public static void putPeaks(Address? chat, string idHex, string sourceVersion, string? info, long gen)'));
   const b10 = {
@@ -401,8 +396,8 @@ export default async function (h) {
       && enqT.includes('thumbQueue.Enqueue(new ThumbJob(thumbDoc, id, fm, gen));') && count(enqT, 'generationOf(') === 0 && count(SCP.m, 'new ThumbJob(') === 1,
     voiceJobGen: enqV2 === '{ enqueueVoiceInfo(id, fm, SpixiFlags.VoicePeaksStore ? ChatMediaStore.generationOf(friend?.walletAddress) : ChatGenReadHere); }'
       && enqV.includes('voiceInfoQueue.Enqueue(new VoiceInfoJob(thumbDoc, id, fm, gen));') && count(enqV, 'generationOf(') === 0 && count(SCP.m, 'new VoiceInfoJob(') === 1,
-    jobsPassGen: procT.includes('mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit)')   /* re-based by imgurl: was `chatThumbFor(fi, job.id, job.gen, out bool hit)` */ && procV.includes('voiceInfoFor(job.fm, job.id, job.gen, out notYet, out _)')
-      && count(SCP.m, 'chatThumbFor(fi, job.id, job.gen,') === 1 && count(SCP.m, 'voiceInfoFor(job.fm, job.id, job.gen,') === 1,
+    jobsPassGen: procT.includes('mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) : chatThumbFor(fi, job.id, job.gen)') && procV.includes('voiceInfoFor(job.fm, job.id, job.gen, out notYet)')
+      && count(SCP.m, 'chatThumbFor(fi, job.id, job.gen)') === 1 && count(SCP.m, 'voiceInfoFor(job.fm, job.id, job.gen, out notYet)') === 1,
     /* the reads of the store's generation in the page: loadMessages' one (storeGen0, b14), the two live-path enqueues, and the "no generation given" fallback of the two For() forms after their switch check */
     onlyHereReads: count(SCP.m, 'ChatMediaStore.generationOf(') === 5 && count(gThumb, 'ChatMediaStore.generationOf(chat)') === 1 && count(gVoice, 'ChatMediaStore.generationOf(chat)') === 1
       && gThumb.includes('if (gen == ChatGenReadHere) { gen = ChatMediaStore.generationOf(chat);') && gVoice.includes('if (gen == ChatGenReadHere) { gen = ChatMediaStore.generationOf(chat);')
@@ -500,18 +495,6 @@ export default async function (h) {
   };
   ok(F(b14).length === 0,
     '★ photo1a b14 storeGen0 (F-2, Fable round 2): loadMessages reads the store\'s generation of the chat ONCE — `long storeGen0 = (PhotoThumbStore || VoicePeaksStore) ? ChatMediaStore.generationOf(friend?.walletAddress) : ChatGenReadHere;` (no store call with both switches OFF) — after the delete-generation sample and BEFORE the first friend.getMessages( / UiBatch, assigned nowhere else, and passed ONLY by the two batch loops (thumbnails, waveforms; each twice: the held lambda and the else) to the 3-argument enqueue forms; the live callers keep the 2-argument forms, which read the generation under their switch (b10) — failing: ' + JSON.stringify(F(b14)));
-
-  /* ── b15 · NIT-2 (Fable round 2): a store build with the switch OFF and no [P1] counts is EXACTLY the base call ── */
-  const oldT = norm(body(SCP, 'private static string? chatThumbOld(FileInfo fi, out bool hit)')), oldV = norm(body(SCP, 'private string? voiceInfoOld(FriendMessage fm, string idHex, out bool notYet, out bool hit)'));
-  const b15 = {
-    found: oldT.length > 100 && oldV.length > 100,
-    thumbEarly: oldT.startsWith('{ hit = false; if (!P1Perf.enabled) { return chatThumbOf(fi); } try {') && count(oldT, 'chatThumbOf(') === 2 && count(oldT, 'P1Perf.enabled') === 1,
-    voiceEarly: oldV.startsWith('{ hit = false; if (!P1Perf.enabled) { return voiceInfoOf(fm, idHex, out notYet); } try {') && count(oldV, 'voiceInfoOf(') === 2 && count(oldV, 'P1Perf.enabled') === 1,
-    /* the two Old forms are reached only from the For forms' OFF branches (b6: the switch, the fits-check, no wallet, no id key) */
-    onlyFromFor: count(SCP.m, 'chatThumbOld(') === 3 && count(SCP.m, 'voiceInfoOld(') === 3,
-  };
-  ok(F(b15).length === 0,
-    '★ photo1a b15 offNoProbe (NIT-2, Fable round 2): chatThumbOld / voiceInfoOld return the BASE call at once — `if (!P1Perf.enabled) { return chatThumbOf(fi); }` / `{ return voiceInfoOf(fm, idHex, out notYet); }` right after `hit = false;` — when no dev [P1] count is wanted, so a store build with the switch OFF runs exactly the old statement (the cache probe only feeds the dev line); the probe path keeps its one base call at the end — failing: ' + JSON.stringify(F(b15)));
 
   /* ── b16 · the two store switches read the right pref keys (round-6 reader) ── */
   const SFR = mask(raw('Spixi/Utils/SpixiFlags.cs'), false);

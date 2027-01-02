@@ -38,7 +38,7 @@ runBreaks('pins-next1/a-edition', 'next1', [
   P('e2', 'Spixi/Resources/AppIcon/next/orange/appiconfg.svg', 'another mark', 'M13.7227 16.3717', 'M13 16', { n7: ['mark'] }),
   P('f1', PS, 'the password on the command line', "('-p:AndroidSigningKeyPass=env:' + $passVar)", "('-p:AndroidSigningKeyPass=' + $plain)", { n8: ['password'] }),
   P('f2', PS, 'the script takes an app off the phone', "$r = (adb.exe -s $s[0] install -r $apk 2>&1 | Out-String)", "$r = (adb.exe -s $s[0] uninstall $id 2>&1 | Out-String)", { n8: ['keeps'] }),
-  P('f3', PS, 'a mark that no build has', "'window.setFlagsDev'", "'window.setFlagDev'", { n8: ['marks'] }),
+  P('f3', PS, 'a word that the app has', "'window.setFlagsDev'", "'ixian:sendlog'", { n8: ['marks'] }),
   C('s1', 'the folder of Spixi moves', 'DataFolder = "Spixi";', 'DataFolder = "SpixiX";', ['Spixi_NamesAndKeys', 'folder_only_for_an_id', 'root_and_old_store_need_a_rooted_folder', 'wipe_targets_deletes_the_other_store', 'wipe_targets_never_the_one_in_use']),
   C('s2', 'the store page of Spixi moves', '&reviewId=0', '', ['Spixi_PagesOfTheStore']),
   C('s3', 'About of Spixi says more', 'aboutVersion(string version) => version;', 'aboutVersion(string version) => version + "x";', ['Spixi_AboutShowsTheVersionAsItIs']),

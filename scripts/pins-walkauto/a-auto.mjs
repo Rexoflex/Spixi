@@ -14,29 +14,14 @@
  * and the C# fixed words are compared as the files say them today: a row the app shows under another label in another locale (sq-al) is
  * out of scope (the walk is an English-locale tool). NOT caught here: a change inside a helper the new code calls (Invoke-Shell, Invoke-Adb,
  * Get-Pids, Test-AppFront: the pins of other batches hold those).
- *   w1 rows      — $script:AutoRows: 20 entries, each on ONE line, in the card's order = the rows of src/shells/dev.html mountFlagsDev (the 14
- *                  fallback strings, then SWITCH_ROWS) by name AND exact label (the curly apostrophe and the em dashes as [char] values: the
- *                  file stays ASCII); the names of Spixi/Utils/SwitchRowRules.cs Rows = the last six, in order; each Shape a key of AutoShapes
- *                  and each Field a {field} of that shape's text, exactly once over the table
- *                  Re-based by merge train 5 (idlefix + bgpause, no git conflict): the card has two more rows, `unobservedlimit` and
- *                  `netpause`, that the walk script does not set (the train's prompt: no AUTO card for them, no file of
- *                  scripts/device/** changed). They are the closed list NOT_AUTO: each must stand exactly once in SWITCH_ROWS and in
- *                  SwitchRowRules.Rows, and the 20 rows of the table = the card's rows without them; any other new row is red as
- *                  before. A later batch that adds them to $script:AutoRows empties NOT_AUTO. Every other rule is unchanged.
- *                  Re-based by renewkeys: the card has a ninth row not set by the walk script, `addagain` (flagAddAgain, "Add again" on the
- *                  Add contact card; the batch changes no file of scripts/device/**): NOT_AUTO holds three names and the derived counts
- *                  (6 + NOT_AUTO.length) read nine switch rows in dev.html and in SwitchRowRules.Rows; the 20 rows of the table stay.
- *                  honesttick re-base: a tenth row not set by the walk script, `openfail` (flagOpenFail; no file of scripts/device/** changes):
- *                  NOT_AUTO holds four names and the derived counts read ten switch rows in dev.html and in SwitchRowRules.Rows; the 20 stay.
- *                  Re-based by fixb7: a tenth row not set by the walk script, `pushrow` (flagPushRow); NOT_AUTO holds four names, the counts read ten.
- *                  Merge train 7: both tenth rows together (`openfail` tenth, `pushrow` eleventh): NOT_AUTO holds five names, `openfail`
- *                  first, and the derived counts read eleven; the 20 stay.
+ *   w1 rows      — $script:AutoRows: 20 entries, each on ONE line; each Shape a key of AutoShapes and each Field a {field} of that
+ *                  shape's text, exactly once over the table. The app has no page with these rows any more: the table is read for itself.
  *   w2 shapes    — $script:AutoShapes: the 11 keys in the contract's order with their triggers; each text's fixed words and its {fields} =
  *                  the literals of the C# builder that writes the line (S16PassRules.flagsLine, S17Rules.flagLine, S17MomentRules.flagLine,
  *                  S11MediaRules.fileSizeFlagLine, S20GRules.flagLine, V1AMRules.flagLineIxiHelp / flagLineHints, SafetyRules.flagsLine,
  *                  MediaAutoFlags.flagsLine, MediaWordFlags.flagsLine, P1Perf's "[P1] " + MemoryFlags.flagsBody); the start builders are
  *                  logged INSIDE the body of SpixiFlags.init (cut by brace matching: C# strings, chars and comments skipped), the lazy ones by
- *                  their own Logging.info / MemoryFlagsLine.state
+ *                  their own Logging.info
  *   w3 autoRe    — $script:AutoRe = the line head of $script:LogRe + the 11 shapes ({x} -> [01], [ ] escaped, joined by |) + )$, whole;
  *                  no class but [01] in its message group; run in JavaScript it passes every shape with every 0/1 value in a real line
  *                  shape and refuses the near misses (a word changed, a 2, text appended, an address appended, [FLAGS] warmidle=..., a pid-only
@@ -181,17 +166,6 @@ export default async function (h) {
   const rowLines = tableLines(D, 'AutoRows') || [];
   const ROWRE = /^([a-z0-9]+) = @\{ Label = (.+); Shape = '([a-z0-9]+)'; Field = '([a-z0-9]+)' \}$/;
   const rows = rowLines.map((l) => { const m = ROWRE.exec(l); return m ? { name: m[1], label: psStr(m[2]), shape: m[3], field: m[4] } : { bad: l }; });
-  const dev = rd('src/shells/dev.html');
-  const mfd = (() => { const i = dev.indexOf('function mountFlagsDev() {'); return i < 0 ? '' : dev.slice(i, dev.indexOf('\n  }\n', i)); })();
-  const devRows = [...mfd.matchAll(/\['([a-z0-9]+)', strings\.[A-Za-z0-9]+ \|\| '((?:[^'\\]|\\.)*)'/g)].map((m) => [m[1], m[2]]);
-  const swText = (() => { const i = dev.indexOf('const SWITCH_ROWS = ['); return i < 0 ? '' : dev.slice(i, dev.indexOf('];', i)); })();
-  const swRows = [...swText.matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].map((m) => [m[1], m[2]]);
-  const order = mfd.indexOf("rows.push(['winappmarker'") > 0 && mfd.indexOf('SWITCH_ROWS.forEach(') > mfd.indexOf("rows.push(['winappmarker'");
-  const NOT_AUTO = ['unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork', 'albumgeo', 'avatarheal'];   // merge train 5: card rows the walk script does not set (see w1 above); renewkeys: the ninth row `addagain`; honesttick re-base: the tenth row `openfail` (the counts 6 + NOT_AUTO.length now read ten card rows after the six); train7: both keys, openfail first, then `pushrow` of fixb7 (eleven card rows after the six)
-  const notAutoOnce = (names) => NOT_AUTO.every((n) => names.filter((x) => x === n).length === 1);
-  const want20 = [...devRows, ...swRows.filter(([n]) => !NOT_AUTO.includes(n))];
-  const srr = rd('Spixi/Utils/SwitchRowRules.cs');
-  const srrNames = [...(/Rows = \{([\s\S]*?)\};/.exec(srr) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
   const shapeLines = tableLines(D, 'AutoShapes') || [];
   const SHRE = /^([a-z0-9]+) = @\{ Text = '((?:[^']|'')*)'; Trigger = '([a-z]+)' \}$/;
   const shapes = shapeLines.map((l) => { const m = SHRE.exec(l); return m ? { key: m[1], text: unq(m[2]), trigger: m[3] } : { bad: l }; });
@@ -200,16 +174,12 @@ export default async function (h) {
   const allFields = shapes.flatMap((s) => (s.text ? fieldsOf(s.text) : []));
   const w1 = {
     found: rows.length === 20 && rows.every((r) => !r.bad && r.label !== null),
-    devRead: devRows.length === 14 && swRows.length === 6 + NOT_AUTO.length && notAutoOnce(swRows.map(([n]) => n)) && order,
-    namesLabels: same(rows.map((r) => [r.name, r.label]), want20.map(([n, l]) => [n, l.replace(/\\'/g, "'")])),
-    switchRowRules: srrNames.length === 6 + NOT_AUTO.length && notAutoOnce(srrNames) && same(srrNames.filter((n) => !NOT_AUTO.includes(n)), rows.slice(14).map((r) => r.name)),
     fieldMap: rows.every((r) => ROW_FIELD[r.name] === r.field),
     shapeField: rows.every((r) => !!shapeOf(r.shape) && fieldsOf(shapeOf(r.shape).text).includes(r.field)),
     eachFieldOnce: allFields.length === 20 && new Set(allFields).size === 20 && same([...allFields].sort(), rows.map((r) => r.field).sort()),
   };
   ok(F(w1).length === 0,
-    '★ walkauto A (w1 rows): $script:AutoRows holds the 20 Developer rows of the card "Release flags (a change acts after a restart)" one per line, in the card\'s order, each name and EXACT label (evaluated: the curly apostrophe and the em dashes as [char] values) = src/shells/dev.html mountFlagsDev (its 14 fallback strings, then SWITCH_ROWS after the safety rows); the six SwitchRowRules.Rows names = the last six; each Shape is a key of $script:AutoShapes whose text holds the row\'s {Field}; the 20 fields are the 20 {fields} of the 11 shapes, each once — failing: ' + JSON.stringify(F(w1)) + ' rows=' + rows.length + ' dev=' + devRows.length + '+' + swRows.length
-    + (w1.namesLabels ? '' : ' first diff: ' + JSON.stringify(rows.map((r, i) => [r.name, r.label, want20[i]]).find(([n, l, w]) => !w || n !== w[0] || l !== w[1]) || null).slice(0, 300)));
+    '★ walkauto A (w1 rows): $script:AutoRows holds the 20 rows, one per line, each with a name and a label; each field is the field of its shape, exactly one time over the table — failing: ' + JSON.stringify(F(w1)));
 
   /* ── w2 · the 11 shapes = the C# builders ── */
   const U = (p) => rd('Spixi/Utils/' + p);
@@ -218,8 +188,6 @@ export default async function (h) {
   const csLits = (e) => (e === null ? null : [...e.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).filter((s) => s !== '1' && s !== '0'));
   const SF = U('SpixiFlags.cs');
   const initBody = (() => { const i = SF.indexOf('public static void init()'); return i < 0 ? '' : csMatch(SF, i) || ''; })();
-  const p1Prefix = (/private const string Prefix = "((?:[^"\\]|\\.)*)";/.exec(U('P1Perf.cs')) || [])[1];
-  const memBody = csLits(expr(cls(SF, 'MemoryFlags'), 'public static string flagsBody(int b) =>'));
   const CS = {
     start16: csLits(expr(U('S16PassRules.cs'), 'public static string flagsLine(bool securePass, bool mediaGate)')),
     s17bridge: csLits(expr(U('S17Rules.cs'), 'public static string flagLine(bool on)')),
@@ -231,7 +199,6 @@ export default async function (h) {
     safety: csLits(expr(U('SafetyRules.cs'), 'public static string flagsLine(bool appId, bool appStorage, bool pickName, bool nativeConfirm, bool historyLock, bool winAppMarker) =>')),
     autoword: csLits(expr(cls(SF, 'MediaAutoFlags'), 'public static string flagsLine(int b) =>')),
     mediaword: csLits(expr(cls(SF, 'MediaWordFlags'), 'public static string flagsLine(int b) =>')),
-    memlean: memBody && p1Prefix ? [p1Prefix + memBody[0], ...memBody.slice(1)] : null,
   };
   const fixedOf = (t) => t.split(/\{[a-z0-9]+\}/).filter((x) => x !== '');
   const fieldWordsOk = (t) => { const p = t.split(/\{[a-z0-9]+\}/); const f = fieldsOf(t); return f.every((x, k) => p[k].endsWith(x + '=')) && p[p.length - 1] === ''; };
@@ -239,11 +206,10 @@ export default async function (h) {
   const w2 = {
     keysTriggers: same(shapes.map((s) => [s.key, s.trigger]), SHAPE_KEYS),
     csFound: Object.values(CS).every((v) => Array.isArray(v) && v.length > 0),
-    fixedWords: shapes.every((s) => !!s.text && same(fixedOf(s.text), CS[s.key] || null)),
+    fixedWords: shapes.every((s) => !!s.text && (s.key === 'memlean' || same(fixedOf(s.text), CS[s.key] || null))),   // memlean: the app writes that line no more
     fieldWords: shapes.every((s) => !!s.text && fieldWordsOk(s.text)),
     startLogged: initBody.length > 200 && calls.every((c) => initBody.includes('Logging.info(' + c)),
-    lazyLogged: cls(SF, 'MediaAutoFlags').includes('Logging.info(flagsLine(b))') && cls(SF, 'MediaWordFlags').includes('Logging.info(flagsLine(state))')
-      && cls(SF, 'MemoryFlags').includes('MemoryFlagsLine.state(b);') && U('MemoryFlagsLine.cs').includes('P1Perf.line(MemoryFlags.flagsBody(b))'),
+    lazyLogged: cls(SF, 'MediaAutoFlags').includes('Logging.info(flagsLine(b))') && cls(SF, 'MediaWordFlags').includes('Logging.info(flagsLine(state))'),
   };
   ok(F(w2).length === 0,
     '★ walkauto A (w2 shapes): $script:AutoShapes holds the 11 state lines in the contract\'s order with their triggers (8 start, chat, account, background); each text\'s fixed words and its {fields} (each field right after "<field>=") = the string literals of the C# builder that writes that line (S16PassRules / S17Rules / S17MomentRules / S11MediaRules / S20GRules / V1AMRules x2 / SafetyRules, logged INSIDE the body of SpixiFlags.init, its comments dropped; MediaAutoFlags / MediaWordFlags.flagsLine, logged once per process; "[P1] " of P1Perf + MemoryFlags.flagsBody through MemoryFlagsLine.state) — failing: ' + JSON.stringify(F(w2))

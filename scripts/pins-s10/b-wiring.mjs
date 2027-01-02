@@ -86,28 +86,20 @@ export default async function (h) {
     const boot = HOME.slice(HOME.indexOf('if (current_url.Equals("ixian:bootDropped", StringComparison.Ordinal))'), HOME.indexOf('else if (current_url.Equals("ixian:onload", StringComparison.Ordinal))'));
     const sp = bodyOf(HOME, 'private void scheduleWalletPrePush(bool fromOnLoad)');
     const ol = bodyOf(HOME, 'private void onLoaded()');
-    const pr = bodyOf(HOME, 'private void probeFirstWalletVisit()');
-    const tab = HOME.slice(HOME.indexOf('if (currentTab == "tab2")'), HOME.indexOf('else if (currentTab == "tab3")'));
-    const lt = bodyOf(HOME, 'public void loadTransactions(bool forceRefresh)');
     const r = {
       /* on every platform: OUTSIDE the #if ANDROID block */
       boot: /#endif\s*scheduleWalletPrePush\(false\);\s*(?:scheduleAppsPrePush\(false\);\s*)?\}$/.test(boot.trimEnd()) && count(HOME, /scheduleWalletPrePush\((?:true|false)\);/g) === 2,   /* ★ S11 A2 re-base (#1263, R1-n2): the apps pre-push may follow it (pins-s11/f-wiring) */
       /* #46 r1 M4: onLoaded is the other event (last statement — after its own generation bump) */
       onload: /scheduleWalletPrePush\(true\);\s*\}$/.test(ol) && before(ol, 'Interlocked.Increment(ref txDocGen);', 'scheduleWalletPrePush(true);'),
-      once: /int gen = System\.Threading\.Volatile\.Read\(ref txDocGen\);[\s\S]*?if \(!\(fromOnLoad \? prePushGate\.onLoaded\(gen\) : prePushGate\.onDropped\(gen\)\)\)\s*\{\s*return;\s*\}\s*prePushDocGen = gen;/.test(sp)
+      once: /int gen = System\.Threading\.Volatile\.Read\(ref txDocGen\);[\s\S]*?if \(!\(fromOnLoad \? prePushGate\.onLoaded\(gen\) : prePushGate\.onDropped\(gen\)\)\)\s*\{\s*return;\s*\}\s*Task\.Delay\(/.test(sp)
         && /private readonly S10FixRules\.PrePushGate prePushGate = new S10FixRules\.PrePushGate\(\);/.test(HOME),
       delayMain: /Task\.Delay\(S10FixRules\.PrePushDelayMs\)\.ContinueWith\(_ => MainThread\.BeginInvokeOnMainThread\(\(\) =>/.test(sp),
       gate: /if \(!running \|\| gen != System\.Threading\.Volatile\.Read\(ref txDocGen\) \|\| !S10FixRules\.walletPrePush\(txPushedToShell, currentTab\)\)\s*\{\s*return;\s*\}/.test(sp)
         && before(sp, 'S10FixRules.walletPrePush(', 'loadTransactions(true);') && count(sp, /loadTransactions\(/g) === 1,
-      logs: logsFixed(sp) && /P1Perf\.line\("wallet prepush rows=" \+ System\.Threading\.Volatile\.Read\(ref lastTxRows\) \+ " ms=" \+ P1Perf\.msSince\(t0\)\);/.test(sp),
-      probe: /probeFirstWalletVisit\(\);\s*raiseTxDirtyIfRowsStale\(\);\s*loadTransactions\(!txPushedToShell\);/.test(tab)
-        && /if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}/.test(pr) && /if \(tab2ProbeDocGen == gen\)\s*\{\s*return;\s*\}\s*tab2ProbeDocGen = gen;/.test(pr)
-        && /P1Perf\.line\("wallet tab2 first prepushed=" \+ \(prePushRanGen == gen \? "1" : "0"\) \+ " rows=" \+ rows \+ " ms=" \+ ms\);/.test(pr),
-      rows: /System\.Threading\.Volatile\.Write\(ref lastTxRows, p1Rows\);\s*System\.Threading\.Volatile\.Write\(ref lastTxRowsGen, txGenAtPush\);/.test(lt)
-        && before(lt, 'walletLatchAfterBurst(', 'Volatile.Write(ref lastTxRows'),
+      logs: logsFixed(sp),
     };
     ok(Object.values(r).every(Boolean),
-      'S10 B F6: ixian:bootDropped (every platform) schedules ONE pre-push per document; PrePushDelayMs later on the main thread, if the document is the same, never fed, and the wallet tab is not current → loadTransactions(true); [P1] `wallet prepush rows= ms=` + `wallet tab2 first prepushed= rows= ms=` (first tab2 visit per document) — ' + JSON.stringify(r));
+      'S10 B F6: ixian:bootDropped (every platform) schedules ONE pre-push per document; PrePushDelayMs later on the main thread, if the document is the same, never fed, and the wallet tab is not current → loadTransactions(true) — ' + JSON.stringify(r));
   });
 
   /* ———— F7: part files in Downloads/.partial + the start sweep ———— */

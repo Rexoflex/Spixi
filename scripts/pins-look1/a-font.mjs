@@ -6,8 +6,7 @@
  *               but the folders of the guard; it starts when a WebView is made, off the main thread, and only this file reads the switch.
  *   f3 stack  — PhoneFontRules.Stack is --font-ui-native of tokens.css; that name is declared one time in the sources, and each built page links the sheet that
  *               holds it before the one end of its head (the block goes in there, so it comes later) and declares nothing itself.
- *   f4 row    — dev.html: the row stands right behind agentthreads, once; its label names the key; the names are those of SwitchRowRules.Rows.
- *   f5 test   — the two lines for the log of a test build ([FONT] of the app, and the probe in the first page) stand inside #if SPIXI_DEV_COEXIST; the probe calls no word of the app.
+ *   f5 quiet  — PhoneFont.cs writes no log line and puts no script in the page.
  * LIMITS (#1735): text, not compiled code: an alias, a helper with another name, reflection or a second partial is not seen. Deliberate breaks (#802): scripts/pins-look1/breaks.mjs. */
 import { readdirSync } from 'node:fs';
 
@@ -24,7 +23,7 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
     load: /^public void LoadHtml\(string html, string baseUrl\) \{ html = PhoneFont\.page\(html, Element\?\.ClassId\); .*Control\.LoadDataWithBaseURL\(baseUrl \?\? AssetBaseUrl, html, "text\/html", "UTF-8", null\);/.test(load),
     once: where(/\bLoadDataWithBaseURL\(/g) === 'WebViewRenderer.cs' && where(/\bPhoneFont\.page\(/g) === 'WebViewRenderer.cs' && where(/\bPhoneFontRules\.page\(/g) === 'PhoneFont.cs',
     sources: /^SpixiContentPage\.cs(,SpixiContentPage\.cs)*$/.test(where(/new HtmlWebViewSource\b/g)) && where(/new UrlWebViewSource\(\)/g) === 'MiniAppPage.xaml.cs',
-    guard: PF.includes('if (!PhoneFontFlags.On || SafetyRules.isMiniAppMarker(classId)) return html; string css = block.Value;') && PF.includes('return PhoneFontRules.page(html, css);'),
+    guard: PF.includes('if (!PhoneFontFlags.On || SafetyRules.isMiniAppMarker(classId)) return html; return PhoneFontRules.page(html, block.Value);'),
   });
   row('f2', 'Android is asked, one time, for the font that the user picked', {
     resources: PF.includes('var res = Android.App.Application.Context.Resources!; int id = res.GetIdentifier("config_bodyFontFamily", "string", "android");') && !/Resources\.System/.test(PF),
@@ -35,11 +34,7 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
     oneSwitch: where(/\bPhoneFontFlags\s*\.\s*On\b/g) === 'PhoneFont.cs,PhoneFont.cs' && count(rd('Spixi/Utils/SpixiFlags.cs'), 'AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); AlbumGeoFlags.read(); AvatarHealFlags.read(); bool dev = false;') === 1,
   });
 
-  const PFraw = raw('Spixi/Platforms/Android/PhoneFont.cs'), store = PFraw.replace(/^#if SPIXI_DEV_COEXIST\r?\n[\s\S]*?^#endif/gm, ''), probe = (/const string Probe = """([\s\S]*?)""";/.exec(PFraw) || ['', ''])[1];
-  row('f5', 'a store build has neither line nor probe', {
-    fenced: count(PFraw, '#if') === 3 && !/Probe|\basked\b|Logging\.|<script|^\s*#/m.test(store),
-    quiet: probe.includes('console.info("[FONT] page used="') && !/ixian:|location|fetch|XMLHttp|localStorage|executeUi|innerHTML|\+\s*"\s*\$\{/.test(probe),
-  });
+  row('f5', 'the font is given with no line in the log and no script in the page', { quiet: PF.length > 500 && !/Logging\.|Console\.|<script/.test(PF) });
 
   const decl = under('src', '.css').concat(under('src/shells', '.html'), under('src/components', '.js')).flatMap((f) => [...stripCssComments(raw(f)).matchAll(/--font-ui-native\s*:\s*([^;}]+)/g)].map((m) => m[1].trim()));
   const stack = (/public const string Stack = "((?:[^"\\]|\\.)*)";/.exec(raw('Spixi/Utils/PhoneFontRules.cs')) || ['', ''])[1].replace(/\\"/g, '"');
@@ -48,12 +43,5 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
   const odd = pages.filter(([, t]) => t.split('</head>').length !== 2 || t.split(TOK).length !== 2 || t.indexOf(TOK) > t.indexOf('</head>') || /--font-ui-native\s*:/.test(t)).map(([n]) => n);
   row('f3', 'behind the font of the phone stands the stack of today; the block is the last word on it in each page: ' + JSON.stringify(odd), {
     stack: stack.length > 40 && decl.length === 1 && decl[0] === stack && !!built && built[1].trim() === stack, pages: pages.length === 18 && odd.length === 0,
-  });
-
-  const dev = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1];
-  const rows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), at = rows.findIndex(([n]) => n === 'phonefont'), last = rows[at] || ['', ''];
-  const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
-  row('f4', 'the Developer row: right behind agentthreads, its label names the key', {
-    last: at > 0 && rows[at - 1][0] === 'agentthreads' && rows.filter(([n]) => n === 'phonefont').length === 1, label: last[1].includes('— flagPhoneFont (next start)'), sameNames: names.length === 21 && JSON.stringify(rows.map(([n]) => n)) === JSON.stringify(names),
   });
 }

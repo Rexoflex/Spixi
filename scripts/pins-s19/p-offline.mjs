@@ -1,4 +1,4 @@
-/* ==== S19 F3 (S18 walk MO-OFFLINE, proven on Android 21:13 / 21:15: no `[MO] ask id=offline`) ====
+/* ==== S19 F3 (S18 walk MO-OFFLINE, proven on Android 21:13 / 21:15: no `[MOMENTS] ask id=offline`) ====
  * C#'s onAcceptFile pushes updateFile(uid, "0", false) at ONCE (SingleChatPage.xaml.cs:3660), sender online or not. That
  * echo latched transferStarted and the offline moment's 5 s timer always returned. On the BUILT chat.html (jsdom, phone,
  * moments ON, a named 1:1 peer not shown online), REAL timers (OFFLINE_MOMENT_MS = 5 000):

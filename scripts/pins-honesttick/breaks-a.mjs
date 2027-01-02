@@ -1,4 +1,4 @@
-/* The notice row and its Developer row: the deliberate-break runner of pins-honesttick/a-shell (#802). BY HAND, not a pin and not part of the smoke:
+/* The notice row: the deliberate-break runner of pins-honesttick/a-shell (#802). BY HAND, not a pin and not part of the smoke:
  *   node scripts/pins-honesttick/breaks-a.mjs [<break id> ...]      (--dry: only check that every `find` stands exactly once)
  * A temp tree holds a COPY of what a-shell reads (scripts/, Spixi/Resources/Raw/html/; `node_modules` linked) — the real shells are never touched.
  * A CONTROL runs first on the unedited copy (0 red). Then, per break: one or two replacements in ONE BUILT shell of the copy (`find` must stand
@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const CHAT = 'Spixi/Resources/Raw/html/chat.html', DEV = 'Spixi/Resources/Raw/html/dev.html';
+const CHAT = 'Spixi/Resources/Raw/html/chat.html';
 const PIN = ['pins-honesttick/a-shell'];
 
 const ID_RE = '/^08[0-9a-f]{16}$/';
@@ -24,7 +24,6 @@ const OLD_DEDUP = "for (let i = 1; i < ids.length; i++) if (note(ids[i]) && note
 const PLAN_CALL = "const gplan = planPhotoGroups(ids);\n    gridCells = new Map();";
 const WHOLE = "const whole = matched && matched.words || String(rec.text || '');";
 const LINE = "line.textContent = parts ? (parts[0] + display + parts[1]) : whole;";
-const DEV_ROW = "['openfail', 'Chat: a message that cannot be decrypted stores no empty row and sends no receipt; one row \"A message could not be opened.\" — flagOpenFail (next start)'],\n";
 
 const BREAKS = [
   /* ── a1: the chip ── */
@@ -76,17 +75,6 @@ const BREAKS = [
   { id: 'e1', file: CHAT, why: 'the notice branch throws (a page error, the rows still draw)', edits: [["if (OPEN_FAIL_ID.test(String(id))) return {", "if (OPEN_FAIL_ID.test(String(id)) && setTimeout(() => { null.x; }, 0)) return {"]],
     red: { a7: ['none'] } },
 
-  /* ── a6: the Developer row ── */
-  { id: 'd1', file: DEV, why: 'the openfail row is gone from the dev shell (ten digits no longer fit: no table row at all)', edits: [[DEV_ROW, '']],
-    red: { a6: ['aria', 'label', 'row', 'sendsItsVerb', 'switch', 'tenRows', 'tenth', 'tenthOff', 'tenthOn'] } },
-  { id: 'd2', file: DEV, why: 'the label of the row does not say "(next start)"', edits: [["flagOpenFail (next start)'],", "flagOpenFail'],"]],
-    red: { a6: ['aria', 'label'] } },
-  { id: 'd3', file: DEV, why: 'the label does not name its key', edits: [["— flagOpenFail (next start)'],", "(next start)'],"]],
-    red: { a6: ['aria', 'label'] } },
-  { id: 'd4', file: DEV, why: 'the row reads the digit of the first row', edits: [['SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[i]]));', 'SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[name === \'openfail\' ? 0 : i]]));']],
-    red: { a6: ['sendsItsVerb', 'tenthOff', 'tenthOn'] } },
-  { id: 'd5', file: DEV, why: 'the openfail row stands before addagain', edits: [[DEV_ROW, ''], ["    ['addagain', ", "    " + DEV_ROW.trim() + "\n    ['addagain', "]],
-    red: { a6: ['sendsItsVerb', 'tenth', 'tenthOff', 'tenthOn'] } },
 ];
 
 const DRY = process.argv.includes('--dry');

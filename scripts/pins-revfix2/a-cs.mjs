@@ -35,7 +35,7 @@ export default async function (h) {
   const page = rd('Spixi/Utils/SpixiContentPage.cs'), kc = rd('Spixi/Utils/SpixiContentPage.KeyCover.cs'), app = rd('Spixi/App.xaml.cs'), guard = rd('Spixi/App.LockGuard.cs');
   const S = 'syncKeyCover();';
 
-  const WHOLE = { keyCover: 'be47bea330188d64ba8551137e22d027fdb9c279058491299d17e6ace5e13b02', lockGuard: '943bec8f2b7a369854ce5882072114ce54766ef0fee75754ef92c8eb65817dba' };
+  const WHOLE = { keyCover: 'be47bea330188d64ba8551137e22d027fdb9c279058491299d17e6ace5e13b02', lockGuard: '010bd6e9a5ae8fb3e4f8da2fa2be432e361c3bb2a93e16de855fc70f1df86ad3' };
   row('c10', 'KeyCover.cs is the code that was run and read, LockGuard.cs the code that was read (else: run keycover-run.mjs and breaks.mjs, look at the diff, re-base) ' + sha(kc) + ' ' + sha(guard), { keyCover: sha(kc) === WHOLE.keyCover, lockGuard: sha(guard) === WHOLE.lockGuard });
 
   const push = cut(page, 'public void pushModalLoaded(', 'private void presentPlainModal(');
@@ -87,19 +87,19 @@ export default async function (h) {
 
   const calls = (t) => (t.match(/[^"]presentAppLock\(/g) || []).length;
   const idle = cut(app, 'public void lockOnIdle()', 'private void sweepStrandedCover()'), resume = cut(app, 'protected override void OnResume()', 'protected override void OnSleep()');
-  row('c6', 'the result of presentAppLock is read by every caller, and a false one is tried again', {
-    allRead: calls(app) === 2 && count(app, 'else if (!presentAppLock("sweep-relock"))') === 1 && count(app, 'private bool presentAppLock(string cycleName)') === 1
-      && calls(guard) === 2 && count(guard, '!presentAppLock(cycleName)) retryAppLock(cycleName);') === 2,
-    show: guard.includes('private void showAppLock(string cycleName) { lockShowTries = 0; if (!presentAppLock(cycleName)) retryAppLock(cycleName); }'),
+  row('c6', 'the result of presentAppLock is read where the lock must show, and a false one is tried again', {
+    allRead: calls(app) === 2 && count(app, 'else { presentAppLock("sweep-relock"); } return;') === 1 && count(app, 'private bool presentAppLock(string path)') === 1
+      && calls(guard) === 2 && count(guard, '!presentAppLock(path)) retryAppLock(path);') === 2,
+    show: guard.includes('private void showAppLock(string path) { lockShowTries = 0; if (!presentAppLock(path)) retryAppLock(path); }'),
     idle: idle.includes(' showAppLock("idle-lock");'),
-    resume: resume.includes('SLockDiag.startCycle("resume-lock"); showAppLock("resume-lock"); return; }'),
+    resume: resume.includes('showAppLock("resume-lock"); return; }'),
     failed: cut(app, 'private bool presentAppLock(', 'public void lockOnIdle()').includes('lastLockPresentAt = DateTime.MinValue; UIHelpers.refreshAppRequests = true; return false;'),
   });
 
   const retry = cut(guard, 'private void retryAppLock(', 'public bool holdLockCover('), hold = cut(guard, 'public bool holdLockCover(', 'private bool relockIfLost(');
   row('c7', 'the new try is bounded and unlocks nothing', {
-    asksFirst: /^private void retryAppLock\(string cycleName\) \{ if \(!LockGuardRules\.showAgain\(lockShowTries, isLockScreenActive\)\) \{ Logging\.error\([^;]*\); return; \} lockShowTries\+\+; Task\.Delay\(LockGuardRules\.ShowAgainMs\)/.test(retry),
-    guard: retry.includes('if (isLockScreenActive && isInForeground && !lockInReach() && !presentAppLock(cycleName)) retryAppLock(cycleName);'),
+    asksFirst: /^private void retryAppLock\(string path\) \{ if \(!LockGuardRules\.showAgain\(lockShowTries, isLockScreenActive\)\) \{ Logging\.error\([^;]*\); return; \} lockShowTries\+\+; Task\.Delay\(LockGuardRules\.ShowAgainMs\)/.test(retry),
+    guard: retry.includes('if (isLockScreenActive && isInForeground && !lockInReach() && !presentAppLock(path)) retryAppLock(path);'),
     noUnlock: guard.length > 0 && !/isLockScreenActive = |hidePrivacyShield|onLockPresentFailed|onUnlock|PopModal/.test(guard) && count(guard, 'lockShowTries = 0') === 2,
     reach: guard.includes('private static bool lockInReach() => SpixiContentPage.liveLockPage() != null || SpixiContentPage.isLockStaging();'),
   });

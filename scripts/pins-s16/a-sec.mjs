@@ -153,7 +153,7 @@ export default async function (h) {
     asIs: /^\{\s*int recNow = VoiceClips\.recordingMs\(this\);\s*if \(recNow >= 0\)\s*\{\s*pushVoiceRec\("recording", recNow\);\s*return;\s*\}\s*int keptNow = VoiceClips\.keptMs\(voiceChatKey\);\s*pushVoiceRec\(keptNow > 0 \? "stopped" : "idle", keptNow\);\s*\}$/.test(asIs),
     whyOnce: once(vrs, 'why') && once(vsd, 'why'),
     oneStart: startCalls === 1 && takeCalls === 1,
-    lockStops: ['public void lockOnPause()', 'private bool presentAppLock(string cycleName)'].every((sig) => {
+    lockStops: ['public void lockOnPause()', 'private bool presentAppLock(string path)'].every((sig) => {
       const b = body(APP, sig);
       return /SPIXI\.VoIP\.VoiceClips\.interruptAll\("lock"\);/.test(b) && before(b, 'isLockScreenActive = true;', 'VoiceClips.interruptAll("lock")') && before(b, 'VoiceClips.interruptAll("lock")', 'new LockPage(true, true)');
     }),

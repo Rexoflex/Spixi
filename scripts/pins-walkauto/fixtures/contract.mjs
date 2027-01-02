@@ -1,8 +1,8 @@
 /* walkauto · the interface of docs/contract-walkauto.md § 3, written down ONCE for the fake adb and the by-hand twin (b-auto-run.mjs):
  * the 20 Developer rows of the card "Release flags (a change acts after a restart)" (name, the exact English label of src/shells/dev.html,
  * the shape of its state line, the field), the 11 state-line shapes (text with {field}, trigger), the three navigation texts, the state
- * pull command and the four count polls. The in-smoke pin a-auto.mjs does NOT read this file: it takes the same facts from dev.html,
- * Spixi/Utils/SwitchRowRules.cs and the C# builders, so a drift of this file cannot hide a drift of the script. */
+ * pull command and the four count polls. The in-smoke pin a-auto.mjs does NOT read this file. The app's Developer page has no such rows:
+ * this is the interface of the script only. */
 export const PKG = 'com.ixilabs.spixi.dev';
 export const COMP = PKG + '/crc64e0b33a801f5f9986.MainActivity';
 

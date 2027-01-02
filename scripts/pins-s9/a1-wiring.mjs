@@ -128,13 +128,13 @@ export default async function (h) {
   /* ———— M5: mediaSend acts only on THIS page's open batch, keys of prepared items; the group is recorded before the store ———— */
   await guard('S9 A1 M5 mediaSend', async () => {
     const ms = bodyOf(SCP, 'private void onMediaSend(string payload)');
-    const sb = bodyOf(SCP, 'private void sendMediaBatch(MediaBatch b, List<MediaItem> chosen, string caption)');
+    const sb = bodyOf(SCP, 'private void sendMediaBatch(List<MediaItem> chosen, string caption)');
     const mc = bodyOf(SCP, 'private void onMediaCancel(string batchId)');
     ok(/if \(b == null \|\| id == null \|\| !string\.Equals\(b\.id, id, StringComparison\.Ordinal\)\s*\|\| friend == null \|\| b\.peer != friend\.walletAddress\.ToString\(\)\)\s*\{\s*Logging\.warn\("ixian:mediaSend: no such batch"\);\s*return;\s*\}/.test(ms)
       && /if \(!PhotoRules\.parseMediaSend\(payload, b\.count, out _, out List<int> keys, out string caption\)\)/.test(ms)
       /* ★ S10 #46 r1 M1 re-base: an unknown key is SKIPPED (a ✕ raced the send); a send naming NO prepared photo is refused (pins-s10/a-wiring) */
       && /MediaItem\? it = b\.items\.Find\(x => x\.k == k\);\s*if \(it != null\)\s*\{\s*chosen\.Add\(it\);\s*\}/.test(ms) && /if \(chosen\.Count == 0\)\s*\{[^}]*return;\s*\}/.test(ms)
-      && before(ms, 'mediaAllowed()', 'mediaBatch = null;') && before(ms, 'mediaBatch = null;', 'sendMediaBatch(b, chosen, caption);')
+      && before(ms, 'mediaAllowed()', 'mediaBatch = null;') && before(ms, 'mediaBatch = null;', 'sendMediaBatch(chosen, caption);')
       && before(sb, 'SPhotoGroups.setMany(peer, groupRows, SPhotoGroups.FromMe);', 'sendPreparedFile(') && count(sb, /SPhotoGroups\.set(Many)?\(/g) === 1   /* #46 r3 m3: ONE batch write */
       && /if \(fm == null\)\s*\{\s*SPhotoGroups\.remove\(peer, msgHex\);\s*deleteOwnMediaFile\(final\);\s*continue;\s*\}/.test(sb)
       && /string final = Path\.Combine\(sentFolder\(\), leaf\);\s*try\s*\{\s*File\.Move\(it\.path, final\);/.test(sb)
@@ -203,7 +203,7 @@ export default async function (h) {
       && /if \(sentFile == null\)\s*\{\s*deleteOwnMediaFile\(copy\.path\);\s*return;\s*\}\s*if \(PhotoRules\.isVideoName\(fileName\)\)\s*\{\s*Utils\.sendUiCommand\(this, "fileNotice", "videoLocation"\);\s*\}/.test(osf)
       && /catch \(Exception\)\s*\{\s*sendPreparedNext = null;\s*if \(sendPreparedStage < 2\)\s*\{\s*withdrawTransfer\(stream, "Send file"\);\s*deleteOwnMediaFile\(copy\.path\);\s*\}\s*throw;\s*\}/.test(osf)
       && /catch \(Exception e\)\s*\{\s*sendPreparedNext = null;[\s\S]*?withdrawTransfer\(stream, \"Media\"\);\s*fm = null;\s*\}\s*if \(fm == null\)\s*\{\s*SPhotoGroups\.remove\(peer, msgHex\);\s*deleteOwnMediaFile\(final\);/.test(SCP)
-      && /string\? leaf = PhotoRules\.sentFileName\(uid, PhotoRules\.sentExtension\(pickedName\)\);/.test(mk) && /PhotoRules\.copyBounded\(picked, dest, PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\), out readFailed\)/.test(mk)
+      && /string\? leaf = PhotoRules\.sentFileName\(uid, PhotoRules\.sentExtension\(pickedName\)\);/.test(mk) && /PhotoRules\.copyBounded\(picked, dest, PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\)\)/.test(mk)
       && /if \(known > PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\)\)\s*\{\s*r\.tooBig = true;\s*return r;\s*\}/.test(mk),
       'S9 A1 M10 #1200 copy: Send file copies the picked stream (≤ 50 MB — ★ S10 P2: maxFileBytes(Free), else mediaError fileTooBig and nothing is sent) to Sent/<uid><allow-listed ext> off the UI thread and sends THAT path with the same uid; a video adds fileNotice videoLocation');
   });
@@ -294,13 +294,13 @@ export default async function (h) {
       && /dropMediaBatch\(\);/.test(bodyOf(SCP, 'private void onLoad()'))
       && /base\.OnDisappearing\(\);\s*leftCovered = !isDisposed;[^\n]*\s*if \(isDisposed\)\s*\{\s*dropMediaBatch\(\);\s*(?:mediaRevoke\(\);\s*)?\}/.test(bodyOf(SCP, 'protected override void OnDisappearing()'))   /* ★ imgurl re-base: + `mediaRevoke();` accepted OPTIONALLY after dropMediaBatch() in the teardown branch (exact text only; pins-imgurl/b-page b6 requires it) */
       && count(ms, /dropMediaBatch\(\);/g) === 4 && /if \(b\.channel != selectedChannel\)/.test(ms)
-      && /mediaBatch = null;\s*if \(b\.job != null\)\s*\{\s*b\.job\.abandoned = true;\s*\}\s*deleteBatchFiles\(b, keys\);\s*sendMediaBatch\(b, chosen, caption\);/.test(ms),
+      && /mediaBatch = null;\s*if \(b\.job != null\)\s*\{\s*b\.job\.abandoned = true;\s*\}\s*deleteBatchFiles\(b, keys\);\s*sendMediaBatch\(chosen, caption\);/.test(ms),
       'S9 A1 M17 batch drops: dropMediaBatch deletes every prepared file (PhotoRules.pathsToDelete, csh); a new document, a torn-down page (after the base teardown), a refused mediaSend (malformed, another channel, an unprepared key, a chat that refuses media) drop the batch; a send deletes only the removed ones');
   });
 
   /* ———— M18: two passes — the group's index / count are over the photos that SURVIVED the move ———— */
   await guard('S9 A1 M18 two-pass group', async () => {
-    const sb = bodyOf(SCP, 'private void sendMediaBatch(MediaBatch b, List<MediaItem> chosen, string caption)');
+    const sb = bodyOf(SCP, 'private void sendMediaBatch(List<MediaItem> chosen, string caption)');
     ok(before(sb, 'File.Move(it.path, final);', 'int count = kept.Count;') && before(sb, 'int count = kept.Count;', 'PhotoRules.groupedAfter(count, captionId != null)')
       && before(sb, 'PhotoRules.groupedAfter(', 'SPhotoGroups.setMany(') && /kept\.Add\(new KeyValuePair<string, string>\(uid, final\)\);/.test(sb)
       && /byte\[\]\? captionId = caption\.Length > 0 && count > 0 \?/.test(sb),
@@ -377,7 +377,7 @@ export default async function (h) {
       && /SearchOption\.TopDirectoryOnly/.test(once) && /string\? sentLeaf = fm\.localSender && fm\.type == FriendMessageType\.fileHeader \? PhotoRules\.sentLeafOf\(fm\.filePath\) : null;\s*if \(sentLeaf != null\)\s*\{\s*named\.Add\(sentLeaf\);\s*\}/.test(once) && !/isUnderDir\(fm\.filePath/.test(once)   /* #46 r3 MAJOR: by leaf, any recorded root */
       && count(raw, /status\.complete = false;/g) === 2 && count(disk, /status\.complete = false;/g) === 2 && /readMessagesRaw\(f, status\)/.test(disk)
       /* #46 r2 m2: a fresh mtime on the durable copies */
-      && /File\.Move\(it\.path, final\);\s*\}\s*catch \(Exception e\)[\s\S]{0,400}?continue;\s*\}\s*try \{ File\.SetLastWriteTimeUtc\(final, DateTime\.UtcNow\); \} catch \(Exception\) \{ \}\s*probeSendPath\(b\.route, PhotoRules\.CaseCopy\);/.test(SCP)   /* #46 r3 m2: its own try */
+      && /File\.Move\(it\.path, final\);\s*\}\s*catch \(Exception e\)[\s\S]{0,400}?continue;\s*\}\s*try \{ File\.SetLastWriteTimeUtc\(final, DateTime\.UtcNow\); \} catch \(Exception\) \{ \}/.test(SCP)   /* #46 r3 m2: its own try */
       && /File\.SetLastWriteTimeUtc\(dest, DateTime\.UtcNow\);[^\n]*\s*r\.path = dest;/.test(SCP)
       && count(SET, /SContacts\.deleteAllSentCopies\(\);/g) === 3
       /* #46 r3 MAJOR: open / delete / localPathOf re-root a Sent copy into today's folder */

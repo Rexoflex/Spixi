@@ -52,8 +52,6 @@ namespace SPIXI.Lang
 }
 namespace SPIXI
 {
-    public enum ColdMark { ActIn }
-    public static class P1Perf { public static void cold(ColdMark m) { } }
     public static class S16FixRules { public static string themeWord(string s) => s; public static string androidCfgWords(object? a) => ""; public static string bit(bool b) => b ? "1" : "0"; }
 
     /** A page: its document (the theme that was baked into it), and the native view of the activity that shows it. */

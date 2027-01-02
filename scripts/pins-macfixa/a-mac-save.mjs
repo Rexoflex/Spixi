@@ -177,7 +177,7 @@ export default async function (h) {
     shareBackup: count(BK, 'await SFileOperations.shareBackup(') === 2 && !/#if WINDOWS|#elif ANDROID/.test(BK),   // re-based (revfix10, P170): each platform has its own shareBackup (pins-revfix10/a-cs)
     waitSheet: sha(bodyOf(BK, 'private static async Task waitForAppleShareSheet(CancellationToken ct)')) === BASE.waitSheet,
     sheetOpen: sha(bodyOf(BK, 'private static bool appleShareSheetOpen()')) === BASE.sheetOpen,
-    chat: count(nch, 'string? path = S11MediaRules.parseSavePhoto(tail, out string hexId) ? photoFile(hexId, out name, out reason) : null;') === 1 && count(nch, 'return SharedItems.localPathOf(fm);') === 1 && count(nch, 'outcome = await SFileOperations.savePhoto(path, name);') === 1,
+    chat: count(nch, 'string? path = S11MediaRules.parseSavePhoto(tail, out string hexId) ? photoFile(hexId, out name) : null;') === 1 && count(nch, 'return SharedItems.localPathOf(fm);') === 1 && count(nch, 'outcome = await SFileOperations.savePhoto(path, name);') === 1,
     home: count(HM, 'SFileOperations.share(Path.Combine(Config.spixiUserFolder, "spixi.log.zip"), "Share Spixi Log File");') === 1,
     six: sum(/\bSFileOperations\.share\s*\(/g) === 2   /* re-based (revfix10, P170): 6 less the three legs of BackupPage; (small2) less the chat Save, which takes the answer */ && count(rd('Spixi/Pages/Dev/DevPage.xaml.cs'), 'await Spixi.SFileOperations.share(shareLogPath, "Spixi log");') === 1,
     noBridge: !/ixian:|executeUiCommand|sendUiCommand|WebView/.test(MAC),

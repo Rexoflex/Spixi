@@ -13,8 +13,7 @@
  *                 the page; before onLoad's first `loadMessages(` (the history); the page holds ONE "setCaps" literal.
  *   b2 one door — over every C# file of Spixi/: `MediaAutoFlags` is named only in SpixiFlags.cs, (twice, on the one line) in
  *                 SingleChatPage.xaml.cs and in the Settings word partial SettingsPage.MediaWord.cs (the switch AutoWord it
- *                 passes to the re-send rule); one exemption: Spixi/Utils/SwitchRowRules.cs may name it ONCE, as
- *                 `MediaAutoFlags.AutoWordKey` (the Developer row's store key: no read of the switch, no word);
+ *                 passes to the re-send rule);
  *                 the words mediaAutoOn / mediaAutoOff stand in a string literal only in SpixiFlags.cs;
  *                 the key "flagMediaAutoWord" only in SpixiFlags.cs; `SAutoDownload.loadPictures =` (a write of the mirror)
  *                 only in SettingsPage.MediaWord.cs and LaunchPage.xaml.cs, once each; the literal `photoAutoDlLoadPictures` in
@@ -25,8 +24,6 @@
  *                 then exactly the UnobservedFlags class, then exactly the NetPauseFlags class (merge train 5: the `last` key requires both).
  *   b4 harness  — csh.csproj compiles the REAL Spixi/Utils/SpixiFlags.cs; scripts/csh/MediaAutoTests.cs holds ≥ 7 tests.
  * DELIBERATE BREAKS (#802): scripts/pins-mediagate/breaks.mjs (p1 … p4), one edit each in a full copy of the tree.
- * Re-based for the Developer rows (2026-12-04): b2 `namers` also allows Spixi/Utils/SwitchRowRules.cs when it names MediaAutoFlags ONCE,
- * as `MediaAutoFlags.AutoWordKey` (the row's store key: no read of the switch, no word); rule unchanged.
  * Re-based: b3 `last` — MediaWordFlags follows MediaAutoFlags and is COMPLETE (its closing brace is followed by the namespace's, or by the whole
  * NetPauseFlags class and then the namespace's); nothing else stands between or after; rule unchanged. Merge train 5: the tail is now
  * exactly the whole UnobservedFlags class, then the whole NetPauseFlags class, then the namespace's brace.
@@ -36,7 +33,6 @@
 import { norm, bodyOf, exprOf } from '../pins-imgurl/b-page.mjs';
 
 export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', FLAGS_F = 'Spixi/Utils/SpixiFlags.cs';
-const ROWS_F = 'Spixi/Utils/SwitchRowRules.cs';
 export const CAPS_LINE = 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);';
 
 export default async function (h) {
@@ -73,20 +69,19 @@ export default async function (h) {
      partials, one block appended to SpixiFlags.cs); every rule unchanged:
      · namers — the Settings partial SettingsPage.MediaWord.cs also names MediaAutoFlags (the switch AutoWord, passed to the re-send
        rule MediaWordFlags.resendWord, which calls capWord); the chat partial sends the word it is given and names none of it
-       (pins-mediagate2/a-cs k2 / k3 hold their whole text); still a closed list. SwitchRowRules.cs is exempt only while it names
-       MediaAutoFlags ONCE, as `MediaAutoFlags.AutoWordKey`.
+       (pins-mediagate2/a-cs k2 / k3 hold their whole text); still a closed list.
      · mirrorWriters — the Settings verb's one write moved, unchanged, to the partial SettingsPage.MediaWord.cs; still two writers, once each.
      · b3 last — the MediaWordFlags block follows MediaAutoFlags as the last type (pins-mediagate2/a-cs k5 holds it); nothing else follows. */
   const WORD_PART = 'Spixi/Pages/Settings/SettingsPage.MediaWord.cs';
   const b2 = {
-    namers: JSON.stringify(namers.filter((f) => f !== ROWS_F || !(count(code[f], /\bMediaAutoFlags\b/g) === 1 && code[f].includes('MediaAutoFlags.AutoWordKey'))))
+    namers: JSON.stringify(namers)
       === JSON.stringify([SCP_F, WORD_PART, FLAGS_F].sort()) && count(SCP, /\bMediaAutoFlags\b/g) === 2,
     words: JSON.stringify(wordFiles) === JSON.stringify([FLAGS_F]),
     key: JSON.stringify(keyFiles) === JSON.stringify([FLAGS_F]) && count(FLAGS, 'flagMediaAutoWord') === 1,
     mirrorWriters: JSON.stringify(writers) === JSON.stringify(['Spixi/Pages/Launch/LaunchPage.xaml.cs', 'Spixi/Pages/Settings/SettingsPage.MediaWord.cs']) && writes === 2,
     mirrorKey: JSON.stringify(mirrorKeyFiles) === JSON.stringify(['Spixi/Meta/SAutoDownload.cs']) && count(code['Spixi/Meta/SAutoDownload.cs'] || '', 'photoAutoDlLoadPictures') === 1,
   };
-  ok(F(b2).length === 0, T + ' b2 one door: over ' + csAll.length + ' C# files of Spixi/ — MediaAutoFlags is named only in SpixiFlags.cs, on the one line of SingleChatPage.xaml.cs and in the Settings word partial (and in SwitchRowRules.cs only once, as MediaAutoFlags.AutoWordKey); the words mediaAutoOn / mediaAutoOff and the key flagMediaAutoWord stand only in SpixiFlags.cs; the mirror SAutoDownload.loadPictures is assigned (in the `SAutoDownload.loadPictures =` shape) only by the Settings partial and LaunchPage (once each), and its key literal photoAutoDlLoadPictures stands only in SAutoDownload.cs — failing: ' + JSON.stringify(F(b2))
+  ok(F(b2).length === 0, T + ' b2 one door: over ' + csAll.length + ' C# files of Spixi/ — MediaAutoFlags is named only in SpixiFlags.cs, on the one line of SingleChatPage.xaml.cs and in the Settings word partial; the words mediaAutoOn / mediaAutoOff and the key flagMediaAutoWord stand only in SpixiFlags.cs; the mirror SAutoDownload.loadPictures is assigned (in the `SAutoDownload.loadPictures =` shape) only by the Settings partial and LaunchPage (once each), and its key literal photoAutoDlLoadPictures stands only in SAutoDownload.cs — failing: ' + JSON.stringify(F(b2))
     + ' ' + JSON.stringify({ namers, wordFiles, keyFiles, writers, writes, mirrorKeyFiles }));
 
   /* ── b3 · the block ── */
@@ -105,7 +100,7 @@ export default async function (h) {
   /* train7 re-base: after OpenFailFlags exactly the class PushRowFlags of fixb7 (pins-fixb7/c-cs, csh PushRowTests), then the namespace's brace; rule unchanged. */
   /* syncfix re-base: after PushRowFlags exactly the class ProofStartFlags (pins-syncfix/a-cs f1, csh ProofStartTests), then the three agent classes, then the namespace's brace; rule unchanged. */
   const proofStartBlock = bodyOf(FLAGS, 'public static class ProofStartFlags');
-  const pushRowBlock = bodyOf(FLAGS, 'public static class PushRowFlags');   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: the PushRowFlags class follows AddAgainFlags
+  const pushRowBlock = bodyOf(FLAGS, 'public static class PushRowFlags');   // the PushRowFlags class follows AddAgainFlags
   const agentBlock = bodyOf(FLAGS, 'public static class AgentLookFlags');   // the class after ProofStartFlags (train8: that class stands before the two agent classes) (csh AgentChatTests)
   const formatBlock = bodyOf(FLAGS, 'public static class AgentFormatFlags');   // the class after AgentLookFlags (csh AgentChatTests)
   const everyBlock = bodyOf(FLAGS, 'public static class EveryThreadFlags'), threadBlock = bodyOf(FLAGS, 'public static class AgentThreadFlags');   // the two after AgentFieldFlags (csh ThreadTests)

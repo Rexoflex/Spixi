@@ -68,33 +68,4 @@ export default async function (h) {
   finally { close(); }
   ok(Object.values(a).every((x) => x === true),
     '★ S11 C (#1262) Settings › Privacy "Download photos automatically": after Load pictures, Off by default, the sheet offers Off · Wi-Fi only · Always, a pick sends ixian:photoAutoDl:<value>:<load pictures>, the echo moves the value, Load pictures off sends the mirror, an unknown echo reads Off, no cap → no row — ' + JSON.stringify(a));
-
-  const d = {};
-  try {
-    s = await boot('dev.html');
-    await sleep(100);
-    d.hiddenFirst = !s.d.querySelector('.c-dev-flash');
-    s.push('setFlashDev', '1,1,1');
-    await sleep(60);
-    const sws = () => [...s.d.querySelectorAll('.c-dev-flash [role="switch"]')];
-    d.three = sws().length === 3 && sws().every((x) => x.getAttribute('aria-checked') === 'true');
-    const b0 = s.sent.length;
-    sws()[0].click();
-    await sleep(40);
-    d.tap = JSON.stringify(s.sent.slice(b0)) === JSON.stringify(['ixian:devflash:candidate:1']) && sws()[0].getAttribute('aria-checked') === 'false';
-    sws()[2].click();
-    await sleep(40);
-    d.tapInput = s.sent[s.sent.length - 1] === 'ixian:devflash:input:1';
-    s.push('setFlashDev', '0,0,1');
-    await sleep(40);
-    d.echo = sws().map((x) => x.getAttribute('aria-checked')).join() === 'false,false,true';
-    s.push('setFlashDev', '1,1');
-    s.push('setFlashDev', '1,1,2');
-    await sleep(40);
-    d.malformed = sws().map((x) => x.getAttribute('aria-checked')).join() === 'false,false,true';
-    d.noErr = s.errs.filter((e) => /ReferenceError|TypeError|SyntaxError|dispatch failed/.test(e)).length === 0;
-  } catch (e) { d.err = e.message; }
-  finally { close(); }
-  ok(Object.values(d).every((x) => x === true),
-    '★ S11 C 10-FLASH (#1262) Developer switches on the built dev shell: hidden until C# pushes positions; three switches; a tap sends ixian:devflash:<name>:1 and moves optimistically; the echo sets them; a malformed push is ignored — ' + JSON.stringify(d));
 }

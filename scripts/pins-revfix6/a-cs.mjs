@@ -55,11 +55,9 @@ export default async function (h) {
     pushed: CH.includes('if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();') && count(CH, 'updateMessagesReadStatus();') === 1,
   });
 
-  const SR = rd('Spixi/Utils/SwitchRowRules.cs'), dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)], at = dev.findIndex((m) => m[1] === 'seennow');
-  row('s5', 'the switch: ON without a stored value, read once, its Developer row', {
+  row('s5', 'the switch: ON without a stored value, read once', {
     flag: rd('Spixi/Utils/SeenGate.cs').includes('public const string Key = "flagSeenNow"; public static bool On { get; private set; } = true;'),
     init: count(rd('Spixi/Utils/SpixiFlags.cs'), 'PhoneFontFlags.read(); SeenNowFlags.read();') === 1 && where('SeenNowFlags.read(') === 'SpixiFlags.cs',
-    row: SR.includes('("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key)') && at > 0 && dev[at - 1][1] === 'phonefont' && dev[at][2].includes('— flagSeenNow (next start)'),
   });
 
   const TM = rd('Spixi/Data/TransferManager.cs');
@@ -73,14 +71,12 @@ export default async function (h) {
   });
 
   const copy = cut(APP, 'private void copyContents(', 'foreach (string subdir');
-  const line = /#if SPIXI_DEV_COEXIST\n[^\n]*\[START\] page files[^\n]*\n#endif\n/;
   row('p1', 'after a start on Windows the page files are ours, byte for byte', {
-    each: copy.includes('htmlRead.Start(); bool same = PageFiles.same(file, destFile); htmlRead.Stop(); if (same) { htmlUnchanged++; continue; } try { PageFiles.put(file, destFile); htmlCopied++; } catch (Exception ex) { htmlFailed = ex; } }'),
+    each: copy.includes('if (PageFiles.same(file, destFile)) { htmlUnchanged++; continue; } try { PageFiles.put(file, destFile); htmlCopied++; } catch (Exception ex) { htmlFailed = ex; } }'),
     put: rd('Spixi/Utils/PageFiles.cs').includes('File.Delete(fresh); File.Copy(ours, fresh); File.SetAttributes(fresh, FileAttributes.Normal); FileInfo old = new FileInfo(there); if (old.LinkTarget != null) old.Delete(); else if (old.Exists) old.Attributes = FileAttributes.Normal; File.Move(fresh, there, true);'),
     folder: cut(APP, 'foreach (string subdir in Directory.GetDirectories(sourceDirectory))', 'htmlFailed = ex; }').includes('try { copyContents(subdir, destSubdir); } catch (Exception ex) {'),
     noStat: !/LastWriteTime/.test(copy) && !/LastWriteTime/.test(rd('Spixi/Utils/PageFiles.cs')),
-    said: APP.includes('htmlTime.Start(); copyContents(sourceDirectory, targetDirectory); htmlTime.Stop(); if (htmlFailed != null) throw htmlFailed; } catch (Exception ex) { recordStartupDiagnostic('),
-    time: line.test(raw('Spixi/App.xaml.cs')) && count(APP, '[START] page files') === 1,
+    said: APP.includes('copyContents(sourceDirectory, targetDirectory); if (htmlFailed != null) throw htmlFailed; } catch (Exception ex) { recordStartupDiagnostic('),
   });
 
   const sweep = cut(MAC, 'public static void clearNotifications(int unreadCount)', 'public static void showLocalNotification(');

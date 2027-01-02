@@ -1,6 +1,6 @@
 /* ==== renewkeys b-cs — "Add again": the C# text and the frozen bridge (SOURCE TEXT; comment-stripped, brace-matched bodies) ====
- * The rules run in the C# harness (scripts/csh/AddAgainRulesTests.cs: the state table, the driver over a fake, the texts, the switch;
- * SwitchRowTests for the nine rows). The card runs in scripts/pins-renewkeys/a-card.mjs (the built shells). This module pins what
+ * The rules run in the C# harness (scripts/csh/AddAgainRulesTests.cs: the state table, the driver over a fake, the texts, the switch).
+ * The card runs in scripts/pins-renewkeys/a-card.mjs (the built shells). This module pins what
  * neither reaches: the files that only the real build compiles (SAddAgain.cs, ContactNewPage.xaml.cs, HomePage.xaml.cs), and the
  * rules of the batch that are about what it does NOT add.
  *   b1 frozen bridge   — the batch adds no `ixian:` verb name, no push name, no `spixi.` storage key: (verbs) the `ixian:<name>` words of
@@ -33,13 +33,12 @@
  *                        with the message); confirm = SConfirm.askAsync with ConfirmVerb.RemoveContact; find = FriendList.getFriend of the
  *                        RoutingAddress (the only other FriendList call is in run); no remove or add of its own; no write of a Friend field, and none of the
  *                        names `handshakeStatus`, `aesKey`, `chachaKey`, `ecdhPrivateKey`, `mlKemPrivateKey`,
- *                        `lastReceivedHandshakeMessageTimestamp`, `.state =` in SAddAgain.cs, AddAgainRules.cs, SwitchRowRules.cs, the AddAgainFlags
+ *                        `lastReceivedHandshakeMessageTimestamp`, `.state =` in SAddAgain.cs, AddAgainRules.cs, the AddAgainFlags
  *                        block, ContactNewPage.xaml.cs or the changed line of HomePage; exactly ONE Logging call in SAddAgain.cs (the log
  *                        effect), and AddAgainRules.cs calls fx.log once, with `logLine(r)`.
  *   b5 the switch      — SpixiFlags.cs: the AddAgainFlags block: `flagAddAgain` once in Spixi/**, default true, S16PassRules.effectiveFlag over
  *                        the dev mode and `Get(OnKey, 1)`, ONE [FLAGS] line; read once, `AddAgainFlags.read();` right after
- *                        `UnobservedFlags.read();` in init, outside every #if; SwitchRowRules.Rows ends with ("netpause", …),
- *                        ("addagain", AddAgainFlags.OnKey); no C# file writes the key by name.
+ *                        `UnobservedFlags.read();` in init, outside every #if; no C# file writes the key by name.
  *   b6 the word        — the word `renewkeys` (any case) is in no file NAME and no text of app code: Spixi/**.cs and .xaml, the built shells
  *                        and the language files of Spixi/Resources/Raw, src/** (all text files).
  *   b7 the harness     — csh.csproj compiles AddAgainRules.cs once and not SAddAgain.cs; AddAgainRulesTests.cs exists; AddAgainRules.cs is
@@ -62,15 +61,15 @@ import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readdirSync as readDir } from 'node:fs';
 
-const HOME_BASE_SHA = '3d2c2a2a78e9aff9c8cd657b91f81ee24dd54577c2759f4441db2aeb7cacb656';   /* made again after its diff: a change of one chat is one push of its row */   /* re-based after its diff: the question for a rating is for Spixi alone (AppEdition) */   /* re-based after its diff: the name of a member comes from SMemberName.orContact */   /* re-based after its diff: the amount, the fee and the other side of a payment come from one rule */   /* the file of both sides: the rail pane is worked out by isDesktopPlatform() (lean2) */   /* re-based (revfix15, P187) after its diff: the name of a contact comes from SMemberName.ofContact in two places */   /* re-based by train13: two comments; token-equal says EQUAL; the three lines of avatarheal go out with the hooks (was ce87609eb6f9…) */   /* re-based (clean9) after its token proof: comments only (token-equal says RESULT EQUAL against 75752018); was 76dddff812a8… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
-const HOME_LINES = 5831;   // the file of both sides; re-based (revfix15): the name of a contact comes from SMemberName.ofContact; re-based (train13): one comment has a line more; (clean9): the comments are shorter (was 7208); (small2): the body of a request stands in SPayments.sendRequest
+const HOME_BASE_SHA = 'ce1d24e8e52c96388dca763be605654e75bebe1b5a60ce7ab32fc86d68925683';   /* made again after its diff: a change of one chat is one push of its row */   /* re-based after its diff: the question for a rating is for Spixi alone (AppEdition) */   /* re-based after its diff: the name of a member comes from SMemberName.orContact */   /* re-based after its diff: the amount, the fee and the other side of a payment come from one rule */   /* the file of both sides: the rail pane is worked out by isDesktopPlatform() (lean2) */   /* re-based (revfix15, P187) after its diff: the name of a contact comes from SMemberName.ofContact in two places */   /* re-based by train13: two comments; token-equal says EQUAL; the three lines of avatarheal go out with the hooks (was ce87609eb6f9…) */   /* re-based (clean9) after its token proof: comments only (token-equal says RESULT EQUAL against 75752018); was 76dddff812a8… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
+const HOME_LINES = 5651;   // the file of both sides; re-based (revfix15): the name of a contact comes from SMemberName.ofContact; re-based (train13): one comment has a line more; (clean9): the comments are shorter (was 7208); (small2): the body of a request stands in SPayments.sendRequest
 
 /* the frozen lists of the base (read from the tree of the batch; the batch's added lines carry none that is new) */
 const VERBS = {
   'src/components/contacts-shell.js': ['quickscan', 'request', 'select', 'undorequest'],
   'src/shells/contact_new.html': ['', 'back', 'checkAddress', 'error', 'newcontact', 'onload', 'quickscan', 'request', 'viewcontact'],
   'src/bridge/contacts-page.js': ['', 'chat', 'checkAddress', 'contactscan', 'coverpainted', 'creategroup', 'details', 'groupavatar', 'groupreset', 'newchat', 'newcontact', 'request', 'select', 'settings', 'startAppMulti', 'startappwith'],
-  'src/shells/dev.html': ['back', 'devflash', 'devmoments', 'onload', 'sendlog'],
+  'src/shells/dev.html': ['back', 'onload', 'sendlog'],
   'src/shells/home.html': ['', 'accept', 'acceptRequest', 'appDetails', 'appscan', 'backup', 'balance', 'bootDropped', 'chat', 'chatinfo', 'cleardetail', 'coverpainted', 'creategroup', 'declineRequest', 'details', 'dev', 'disableDevMode', 'enableDevMode', 'explorer', 'favchat', 'feeQuery', 'fetch', 'filter', 'groupavatar', 'handoff', 'haptic', 'hint', 'hintHelp', 'homeoverlay', 'joinBot', 'landtab', 'leavegroup', 'moment', 'mutechat', 'newapp', 'newcontact', 'onload', 'quickscan', 'rating', 'removecontact', 'removehistory', 'selectAppFile', 'sendScan', 'sendrequest', 'settings', 'share', 'sharedGroups', 'signSend', 'spixiAppsLink', 'startApp', 'startAppMulti', 'startappwith', 'tab', 'txdetails', 'txexplorer', 'uninstall', 'updateHelp', 'whatsnew'],
 };
 const KEYS = {
@@ -117,8 +116,8 @@ export default async function (h) {
   const block = (t, sig, from = 0) => { const b = body(t, sig, from); return b ? norm(sig + ' ' + b) : ''; };
 
   const CNP_F = 'Spixi/Pages/Contacts/ContactNewPage.xaml.cs', HP_F = 'Spixi/Pages/Home/HomePage.xaml.cs', SA_F = 'Spixi/Utils/SAddAgain.cs', AR_F = 'Spixi/Utils/AddAgainRules.cs';
-  const SF_F = 'Spixi/Utils/SpixiFlags.cs', RU_F = 'Spixi/Utils/SwitchRowRules.cs', CSPROJ = 'scripts/csh/csh.csproj';
-  const CNP = rd(CNP_F), HP = rd(HP_F), SA = rd(SA_F), AR = rd(AR_F), SF = rd(SF_F), RU = rd(RU_F);
+  const SF_F = 'Spixi/Utils/SpixiFlags.cs', CSPROJ = 'scripts/csh/csh.csproj';
+  const CNP = rd(CNP_F), HP = rd(HP_F), SA = rd(SA_F), AR = rd(AR_F), SF = rd(SF_F);
 
   /* ───────────── b1 the frozen bridge ───────────── */
   const verbsOf = (f) => [...new Set([...rd(f).matchAll(/ixian:([A-Za-z]*)/g)].map((m) => m[1]))].sort();
@@ -129,14 +128,14 @@ export default async function (h) {
   const cNew = raw('src/shells/contact_new.html'), pg = raw('src/bridge/contacts-page.js');
   const b1 = {
     verbsFrozen: Object.keys(VERBS).every((f) => sub(verbsOf(f), VERBS[f])),
-    contractFrozen: verbKeys.length === 202 && verbKeys.includes('request'),
+    contractFrozen: verbKeys.length === 198 && verbKeys.includes('request'),
     handlerHost1: count(cNew, "onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     handlerHost2: count(pg, "onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     keysFrozen: Object.keys(KEYS).every((f) => sub(keysOf(f), KEYS[f])),
     pushesFrozen: Object.keys(PUSHES).every((f) => sub(pushNames(rd(f)), PUSHES[f])),
     pushesNamed: [CNP_F, SA_F].every((f) => count(rd(f), /sendUiCommand\(/g) === count(rd(f), /sendUiCommand\(\s*[A-Za-z_.]+\s*,\s*"[A-Za-z]+"/g)),
     homeCalls: count(HP, /sendUiCommand\(/g) === 83 && count(HP, /sendUiCommand\(\s*[A-Za-z_.]+\s*,\s*"[A-Za-z]+"/g) === 79,
-    noExecuteUi: [CNP_F, SA_F, AR_F, RU_F].every((f) => !/executeUiCommand/.test(rd(f))),
+    noExecuteUi: [CNP_F, SA_F, AR_F].every((f) => !/executeUiCommand/.test(rd(f))),
     noStorageKeyInCs: [CNP_F, SA_F, AR_F].every((f) => !/"spixi\./.test(rd(f))),
     noLocalStorage: !/localStorage|sessionStorage/.test(body(rd('src/components/contacts-shell.js'), 'againBtn.addEventListener(')),
   };
@@ -252,7 +251,7 @@ export default async function (h) {
     find: count(sa, 'public AddAgainContact? find(string address) => snapshot(FriendList.getFriend(new ExtendedAddress(address).RoutingAddress));') === 1 && count(sa, /\bFriendList\./g) === 2,
     onlyCore: count(sa, 'addContactCore(') === 1 && !/removeFriend|addFriend|sendContactRequest|\.save\(|removeContact/.test(sa),
     noFriendWrite: !/\b(?:f|entry|friend|known|old_friend|old)\s*\.\s*\w+\s*(?:=(?!=)|\+=|-=|\+\+|--)/.test(sa) && !/\b(?:Entry|Friend)\s*\.\s*\w+\s*=(?!=)/.test(ar),
-    noHandshakeNames: !FORBIDDEN.test(SA) && !FORBIDDEN.test(AR) && !FORBIDDEN.test(RU) && !FORBIDDEN.test(afl) && !FORBIDDEN.test(CNP) && !FORBIDDEN.test(norm(lineAt ? lineAt[0] : '')),
+    noHandshakeNames: !FORBIDDEN.test(SA) && !FORBIDDEN.test(AR) && !FORBIDDEN.test(afl) && !FORBIDDEN.test(CNP) && !FORBIDDEN.test(norm(lineAt ? lineAt[0] : '')),
     oneLoggingCall: count(SA, /\bLogging\s*\./g) === 1 && count(sa, 'public void log(string line) => IXICore.Meta.Logging.info(line);') === 1,
     logFromRules: count(AR, 'fx.log(') === 1 && count(ar, 'fx.log(logLine(r));') === 1 && !/\bLogging\s*\./.test(AR),
     readsOnly: count(sa, '(int)f.state') === 1 && count(sa, 'f.pendingDeletion') === 1,
@@ -276,7 +275,6 @@ export default async function (h) {
     || (/public static class AvatarHealFlags\b/.test(code[f]) ? false : f === SF_F ? /\bOnKey\b/.test(afl) : [...code[f].matchAll(/\b(\w+)\s*\.\s*OnKey\b|\bOnKey\b/g)].some((m) => m[1] === undefined || m[1] === 'AddAgainFlags'));
   const withName = cs.filter(namesKey).sort();
   const writers = cs.filter((f) => /\b(?:Set|Remove)\s*\([^;]*(?:\bOnKey\b|"flagAddAgain")/.test(code[f])).sort();
-  const rowsText = norm((/Rows = \{([\s\S]*?)\};/.exec(RU) || ['', ''])[1]);
   const b5 = {
     blockOnce: count(SF, 'public static class AddAgainFlags') === 1 && afl.length > 0,
     keyOnce: same(withLit, [SF_F]) && count(SF, '"flagAddAgain"') === 1 && count(afl, 'public const string OnKey = "flagAddAgain";') === 1,
@@ -286,14 +284,12 @@ export default async function (h) {
     readOnce: count(SF, 'AddAgainFlags.read();') === 1 && count(init, 'AddAgainFlags.read();') === 1 && cs.every((f) => f === SF_F || !/AddAgainFlags\s*\.\s*read\b/.test(code[f])),
     afterUnobserved: norm(init).startsWith('{ UnobservedFlags.read(); AddAgainFlags.read();'),
     outsideIf: iCall > 0 && ifDepth === 0 && !/#if|#else|#elif/.test(init.slice(0, init.indexOf('AddAgainFlags.read();'))),
-    namedTwoFiles: same(withName, [SF_F, RU_F].sort()),
+    namedOneFile: same(withName, [SF_F]),
     noWriter: writers.length === 0,
     /* honesttick re-base: the tenth row ("openfail", OpenFailFlags.OnKey) follows addagain; the key names rowsEnd / nineRows stay (the rule is unchanged) */
     /* train7 re-base: then the eleventh row ("pushrow", PushRowFlags.OnKey) of fixb7 (the rule is unchanged) */
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey), ("albumgeo", AlbumGeoFlags.Key), ("avatarheal", AvatarHealFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 21,
   };
-  row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
+  row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read()', b5);
 
   /* ───────────── b6 the word ───────────── */
   const hits = [];

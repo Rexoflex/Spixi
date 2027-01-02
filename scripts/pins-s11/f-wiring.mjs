@@ -49,7 +49,7 @@ export default async function (h) {
     const logs = sp.match(/Logging\.\w+\([^;]*;/g) || [];
     const r = {
       /* on every platform: OUTSIDE the #if ANDROID block; and at the END of onLoaded, after the generation bump */
-      boot: /#if ANDROID\s*global::Spixi\.MainActivity\.releaseBootHold\("dropped"\);\s*#endif\s*scheduleWalletPrePush\(false\);\s*scheduleAppsPrePush\(false\);\s*\}$/.test(boot.trimEnd())   /* ★ S11 A2 re-base (#1263, R1-n2): after the release */
+      boot: /#if ANDROID\s*global::Spixi\.MainActivity\.releaseBootHold\(\);\s*#endif\s*scheduleWalletPrePush\(false\);\s*scheduleAppsPrePush\(false\);\s*\}$/.test(boot.trimEnd())   /* ★ S11 A2 re-base (#1263, R1-n2): after the release */
         && count(HOME, /scheduleAppsPrePush\((?:true|false)\);/g) === 2,
       onload: /scheduleAppsPrePush\(true\);\s*scheduleWalletPrePush\(true\);\s*\}$/.test(ol) && before(ol, 'Interlocked.Increment(ref txDocGen);', 'scheduleAppsPrePush(true);'),
       ownGate: /private readonly S10FixRules\.PrePushGate appsPrePushGate = new S10FixRules\.PrePushGate\(\);/.test(HOME)
@@ -60,11 +60,9 @@ export default async function (h) {
         && before(sp, 'S11AppsRules.appsPrePush(', 'Task.Run(() =>'),
       pool: /if \(gen != System\.Threading\.Volatile\.Read\(ref txDocGen\) \|\| appsPushedToShell\)\s*\{\s*return;\s*\}\s*appsPrePushing = true;\s*try\s*\{\s*loadApps\(true\);\s*\}\s*finally\s*\{\s*appsPrePushing = false;\s*\}/.test(locked)
         && count(sp, /loadApps\(/g) === 1 && count(HOME, /appsPrePushing = (?:true|false);/g) === 3,
-      p1: /if \(P1Perf\.enabled\)\s*\{\s*P1Perf\.line\(S11AppsRules\.prePushLine\(installedAppCount\(\), P1Perf\.msSince\(t0\)\)\);\s*\}/.test(run)
-        && before(run, 'loadApps(true);', 'S11AppsRules.prePushLine('),
       warn: logs.length === 2 && logs.every((l) => l === 'Logging.warn("apps prepush skipped (" + e.GetType().Name + ")");'),
       entry: /enterAppsTab\(\);\s*\}/.test(tab) && !/loadApps\(/.test(tab)
-        && /long t0 = P1Perf\.now\(\);\s*lock \(appsPushLock\)\s*\{\s*loadApps\(!appsPushedToShell\);\s*\}\s*probeFirstAppsVisit\(t0\);/.test(entry),
+        && /^\{\s*lock \(appsPushLock\)\s*\{\s*loadApps\(!appsPushedToShell\);\s*\}\s*\}$/.test(entry),
       chatReload: /bool listChanged = UIHelpers\.shouldRefreshApps;\s*UIHelpers\.shouldRefreshApps = false;/.test(la)
         && /if \(S11AppsRules\.reloadChatPages\(listChanged, (?:AppIconReencode\.tookReady\(\) \|\| )?appsPrePushing\)\)\s*\{\s*foreach \(var p in Utils\.getChatPages\(\)\)\s*\{\s*p\.reloadScreen\(\);\s*\}\s*\}/.test(la)
         && count(la, /reloadScreen\(\)/g) === 1,
@@ -73,11 +71,9 @@ export default async function (h) {
         && /appsPushedToShell = S11AppsRules\.appsLatchAfterBurst\(pageLoaded, appsGenAtPush, System\.Threading\.Volatile\.Read\(ref txDocGen\)\);/.test(la)
         && before(la, '"addApp"', 'appsPushedToShell = S11AppsRules.appsLatchAfterBurst(') && before(la, 'S11AppsRules.appsLatchAfterBurst(', '"clearAppsDone"')
         && count(HOME, /appsPushedToShell = pageLoaded;/g) === 0,
-      probe: /if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}/.test(bodyOf(HOME, 'private void probeFirstAppsVisit(long entryT0)'))
-        && /P1Perf\.line\(S11AppsRules\.firstVisitLine\(appsPrePushRanGen == gen, installedAppCount\(\), ms, P1Perf\.msSince\(entryT0\)\)\);/.test(HOME),
     };
     ok(Object.values(r).every(Boolean),
-      '★ S11 F (#1262) Apps pre-push wiring: bootDropped (every platform) + the end of onLoaded schedule ONE pre-push per document through the apps\' own PrePushGate; AppsPrePushDelayMs later on the main thread, if the document is the same, never fed, and Apps is not current → ONE loadApps(true) on the pool under appsPushLock (re-checked there, appsPrePushing set around it); [P1] `apps prepush n= ms=` only when P1Perf.enabled; an exception → a type-only warn; the tab3 entry reads the latch under appsPushLock; the pre-push of an unchanged list reloads no chat page — ' + JSON.stringify(r));
+      '★ S11 F (#1262) Apps pre-push wiring: bootDropped (every platform) + the end of onLoaded schedule ONE pre-push per document through the apps\' own PrePushGate; AppsPrePushDelayMs later on the main thread, if the document is the same, never fed, and Apps is not current → ONE loadApps(true) on the pool under appsPushLock (re-checked there, appsPrePushing set around it); an exception → a type-only warn; the tab3 entry reads the latch under appsPushLock; the pre-push of an unchanged list reloads no chat page — ' + JSON.stringify(r));
   });
 
   await guard('S11 F apps rules compiled', async () => {

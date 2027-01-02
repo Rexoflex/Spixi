@@ -658,7 +658,6 @@ export default async function (h) {
   // test vectors (dev-seed hashes, not secrets), made independently by /home/claude/scratch/addr/seedaddr.py (python bignum base58)
   const VEC = { 50: '12DfFhDLMuZPQZw2AX7cqvpveDab2cPjF1gTNUQkmsrAzcrM5', 51: '19bTdqaF3a6MxpKZwGFJYBi3GMfc5vDwVumLgyjLrHLBxbXq2', 52: '1BsyoTV9w1GvGHFU7Gmq8EUL1S8fswBLh4pmWXhErpQSdwhu9', 53: '1BiwSi8GZ5gd1Ue2yp4a4FXAoSHbQgSEyftFBRmaLAgrKGGRA', 54: '15CBoVxoRubv3q29avcWZ1z1S3gjPeUzXAcNTDpdb4CvmqGA9', 55: '165KFVz7YGB2LM87hPT7qdcMwJN8ABaGvi3juK9aNvEk3XWCU' };
   const gda = stm(fnD('Get-DevSeedAddress')), b58 = stm(fnD('ConvertTo-Base58'));
-  const SEEDCS = raw('Spixi/Utils/SDevSeed.cs');
   const b16 = {
     found: gda.length > 0 && b58.length > 0 && mainLoc.length > 0,
     vectors: Object.entries(VEC).every(([i, a]) => portAddr(Number(i)) === a) && VEC[53].length === 49 && fJs.test(VEC[53]),
@@ -667,14 +666,13 @@ export default async function (h) {
       '$ck = $sha512.ComputeHash($sha512.ComputeHash($raw))', '$all = New-Object byte[] 36', '[System.Array]::Copy($raw, 0, $all, 0, 33)', '[System.Array]::Copy($ck, 0, $all, 33, 3)', 'return (ConvertTo-Base58 $all)',
     ].every((l) => gda.includes(l)),
     base58Text: ["$alpha = '" + ALPHA + "'", '$carry += $digits[$j] * 256', '$digits[$j] = $carry % 58', '$carry = [math]::Floor($carry / 58)', 'while ($carry -gt 0) { $digits.Add($carry % 58); $carry = [math]::Floor($carry / 58) }', "foreach ($b in $Bytes) { if ($b -eq 0) { [void]$sb.Append('1') } else { break } }", 'for ($j = $digits.Count - 1; $j -ge 0; $j--) { [void]$sb.Append($alpha[$digits[$j]]) }'].every((l) => b58.includes(l)),
-    sameSaltAsCs: SEEDCS.includes('private const string Salt = "spixi-dev-seed:";'),
     indexMap: D.includes("$script:FileSeedIndex = @{ 'fileChatAddress' = 53; 'voiceChatAddress' = 54; 'photoChatAddress' = 55 }"),
     keysCompared: ['$script:Seeds.Add($fileAddr)', '$want = Get-DevSeedAddress $script:FileSeedIndex[$fileKey]', 'if (Test-Ordinal $fileAddr $want) { $script:FileSeed[$fileKey] = $script:Seeds.Count - 1 }'].map((p) => mainLoc.indexOf(p)).every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1])) && count(mainLoc, '$script:FileSeed[$fileKey] =') === 1 && /else \{ \$script:FileKeyNote\[\$fileKey\] = /.test(mainLoc),
     imageRange: mainLoc.includes("foreach ($imgIdx in @(50, 51, 52)) { if (Test-Ordinal ([string]$script:Seeds[$script:ImageSeed]) (Get-DevSeedAddress $imgIdx)) { $script:ImageViewerOk = $true } }") && count(D, '$script:ImageViewerOk = $true') === 1 && D.includes('$script:ImageViewerOk = $false'),
     viewerNeedsIt: stepGapFn.includes("elseif ($kind -eq 'vimage') { if (-not $script:ImageViewerOk) {") && (needOf('viewer') || []).includes('vimage:') && (needOf('scroll-image') || []).join() === 'swipe:chatOlder,swipe:chatNewer,screen:chat,image:',
   };
   ok(F(b16).length === 0,
-    '★ filewalk walk steps (b16 seedAddr): Get-DevSeedAddress(i) = base58(0x00 + SHA-256("spixi-dev-seed:" + i) + the first 3 bytes of SHA-512(SHA-512(raw33))) — the same salt as SDevSeed.cs; a literal JS port gives the six test vectors for Seed 51-56 (indexes 50-55; checked against the independent python tool); fileChatAddress / voiceChatAddress / photoChatAddress must EQUAL the address of index 53 / 54 / 55 (compared with Test-Ordinal after the masking add), imageChatAddress must equal one of 50 / 51 / 52 for `viewer` — failing: ' + JSON.stringify(F(b16)));
+    '★ filewalk walk steps (b16 seedAddr): Get-DevSeedAddress(i) = base58(0x00 + SHA-256("spixi-dev-seed:" + i) + the first 3 bytes of SHA-512(SHA-512(raw33))) — a literal JS port gives the six test vectors for Seed 51-56 (indexes 50-55; checked against the independent python tool); fileChatAddress / voiceChatAddress / photoChatAddress must EQUAL the address of index 53 / 54 / 55 (compared with Test-Ordinal after the masking add), imageChatAddress must equal one of 50 / 51 / 52 for `viewer` — failing: ' + JSON.stringify(F(b16)));
 
   /* ── b17 · the mirror wait: bounded, and before each log pull of a new rep ── */
   const wfp = stm(fnD('Wait-FilePull'));

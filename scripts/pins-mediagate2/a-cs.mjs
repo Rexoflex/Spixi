@@ -37,8 +37,7 @@
  *                   Spixi/ assigns the field.
  *   k4 one door   — over every C# file of Spixi/: onMediaWordChanged is named in the two partials only (declared once,
  *                   called once; the chat partial's two hits are its declaration and the text of its own failure log); the switches MediaWordFlags.SettingsWord / .Resend are read in the Settings partial only,
- *                   once each; MediaWordFlags and its two key literals are named only in SpixiFlags.cs, the Settings partial
- *                   and the Developer rows' two files (SwitchRowRules.cs, DevPage.xaml.cs, DevPage.Dev.cs, when they exist); the copy is
+ *                   once each; MediaWordFlags and its two key literals are named only in SpixiFlags.cs and the Settings partial; the copy is
  *                   assigned only in LaunchPage.xaml.cs and the Settings partial, once each; the Settings partial and the
  *                   chat partial hold exactly one "setCaps" literal each (the Settings one inside resendSettingsWord).
  *   k5 block      — the MediaWordFlags class follows MediaAutoFlags directly: its two keys; read() makes three reads
@@ -79,7 +78,6 @@ import { norm, bodyOf, exprOf } from '../pins-imgurl/b-page.mjs';
 export const SP_F = 'Spixi/Pages/Settings/SettingsPage.xaml.cs', SPW_F = 'Spixi/Pages/Settings/SettingsPage.MediaWord.cs';
 export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SCW_F = 'Spixi/Pages/Chat/SingleChatPage.MediaWord.cs';
 export const FLAGS_F = 'Spixi/Utils/SpixiFlags.cs', LAUNCH_F = 'Spixi/Pages/Launch/LaunchPage.xaml.cs', SAD_F = 'Spixi/Meta/SAutoDownload.cs';
-const DEV_FILES = ['Spixi/Pages/Dev/DevPage.xaml.cs', 'Spixi/Pages/Dev/DevPage.Dev.cs', 'Spixi/Utils/SwitchRowRules.cs'];   // the Developer rows may name the keys
 const SP_MAX = 2286, SCP_MAX = 10685;
 
 const SEND = 'caps += mediaWordCap(); Utils.sendUiCommand(this, "setCaps", caps);';
@@ -178,18 +176,18 @@ export default async function (h) {
   const keyFiles = filesWith(/"flagMediaSettingsWord"|"flagMediaWordResend"/);
   const switchReaders = filesWith(/\bMediaWordFlags\s*\.\s*(?:SettingsWord|Resend)\b(?!Key)/).filter((f) => f !== FLAGS_F);
   const writers = filesWith(/SAutoDownload\s*\.\s*loadPictures\s*=(?!=)/), fieldWrites = total(/\bselfAvatarDoc\s*=(?!=)/g);
-  const allowed = [FLAGS_F, SPW_F, ...DEV_FILES];
+  const allowed = [FLAGS_F, SPW_F];
   const k4 = {
     /* the chat partial's two hits: the declaration and the text of its own failure log ("onMediaWordChanged failed: ") */
     hearers: same(hearers, [SCW_F, SPW_F].sort()) && count(SCW, /\bonMediaWordChanged\b/g) === 2 && count(SPW, /\bonMediaWordChanged\b/g) === 1,
     switches: same(switchReaders, [SPW_F]) && count(SPW, /\bMediaWordFlags\s*\.\s*SettingsWord\b(?!Key)/g) === 1 && count(SPW, /\bMediaWordFlags\s*\.\s*Resend\b(?!Key)/g) === 1,
     namers: namers.includes(FLAGS_F) && namers.includes(SPW_F) && namers.every((f) => allowed.includes(f)),
-    keys: keyFiles.includes(FLAGS_F) && keyFiles.every((f) => f === FLAGS_F || DEV_FILES.includes(f)) && count(FLAGS, '"flagMediaSettingsWord"') === 1 && count(FLAGS, '"flagMediaWordResend"') === 1,
+    keys: keyFiles.includes(FLAGS_F) && keyFiles.every((f) => f === FLAGS_F) && count(FLAGS, '"flagMediaSettingsWord"') === 1 && count(FLAGS, '"flagMediaWordResend"') === 1,
     copyWriters: same(writers, [LAUNCH_F, SPW_F].sort()) && total(WRITE) === 2,
     pushes: count(SPW, '"setCaps"') === 1 && count(resendB, '"setCaps"') === 1 && count(SCW, '"setCaps"') === 1,
     docFieldWrites: fieldWrites === 2 && count(SCP, /\bselfAvatarDoc\s*=(?!=)/g) === 2 && /private bool selfAvatarDoc = false;/.test(SCP),
   };
-  ok(F(k4).length === 0, T + ' k4 one door: over ' + csAll.length + ' C# files of Spixi/ — onMediaWordChanged is declared in the chat partial and called in the Settings partial only; the two switches are read in the Settings partial only, once each; MediaWordFlags and its key literals are named only in SpixiFlags.cs, the Settings partial and the Developer rows\' files; the copy is assigned only by LaunchPage and the Settings partial (once each); the Settings partial holds one "setCaps" (inside resendSettingsWord) and the chat partial one; selfAvatarDoc is assigned only by its declaration (false) and onLoad (true) — failing: ' + JSON.stringify(F(k4))
+  ok(F(k4).length === 0, T + ' k4 one door: over ' + csAll.length + ' C# files of Spixi/ — onMediaWordChanged is declared in the chat partial and called in the Settings partial only; the two switches are read in the Settings partial only, once each; MediaWordFlags and its key literals are named only in SpixiFlags.cs and the Settings partial; the copy is assigned only by LaunchPage and the Settings partial (once each); the Settings partial holds one "setCaps" (inside resendSettingsWord) and the chat partial one; selfAvatarDoc is assigned only by its declaration (false) and onLoad (true) — failing: ' + JSON.stringify(F(k4))
     + ' ' + JSON.stringify({ hearers, namers, keyFiles, switchReaders, writers, fieldWrites }));
 
   /* ── k5 · the block ── */

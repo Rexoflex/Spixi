@@ -1,5 +1,5 @@
 /* ==== V1A-M M3 — THE GROUP EMOJI AVATAR (avatar.js groupEmojiOf + renderPlaceholder, v1-flags.js v1Flag, avatar.css) ====
- * On the BUILT index.html (jsdom; the *SL{SpixiP1} carrier substituted to '1' = a Debug build, or left as-is = Release):
+ * On the BUILT index.html (jsdom; the switch set ON in the page, or as it ships):
  *   (1) CASES — Spixi.groupEmojiOf on the contract's names: "Weekend in Bled 🏔️" → "🏔️", "🎸 Band practice" → "🎸",
  *       "Family" → '', "👨‍👩‍👧 Home" → the whole ZWJ family, "Trip 🇸🇮" → the flag pair, "👍🏽 Team" → with the skin
  *       tone, "Room 5" → '', "#1 fans" → ''; plus LAST wins over FIRST ("🎸 x 🏔️"), a keycap, a tag-sequence flag, VS16
@@ -8,12 +8,11 @@
  *   (2) FALLBACK — the same shell booted with Intl.Segmenter DELETED before any script runs (the runtime has none):
  *       every case of (1) gives the same answer, and a differential sweep (≈ 50 emoji × 6 name shapes, incl. ZWJ
  *       sequences with skin tones, flags side by side, keycaps, Indic/decomposed marks) equals the Segmenter answer.
- *   (3) DOM, Debug (data-p1): on the chat list an emoji group row shows ONE `.c-avatar__emoji` (aria-hidden, the
+ *   (3) DOM, switch ON: on the chat list an emoji group row shows ONE `.c-avatar__emoji` (aria-hidden, the
  *       grapheme as text) and NO svg; a plain group shows the `users` glyph; a 1:1 contact named "🎸 Rok" shows the
  *       person fallback, never the emoji (groups only); the gradient disc (data-placeholder + data-hue) stays; a
  *       photo src still wins (an <img>, no emoji).
- *   (4) RELEASE (no data-p1): V1_RELEASE_DEFAULTS.groupavatars === false, v1Flag reads false (true with a document that
- *       carries data-p1), and every group row — emoji names included — shows the glyph; no `.c-avatar__emoji` anywhere.
+ *   (4) AS IT SHIPS: V1_RELEASE_DEFAULTS.groupavatars === false, v1Flag reads false, and every group row — emoji names included — shows the glyph; no `.c-avatar__emoji` anywhere.
  *   (5) PERF — one Intl.Segmenter for every groupEmojiOf call (300 distinct names → 0 new constructions after the
  *       first); a repeated name costs no segment() call (cached); the cache is CAPPED (the oldest of 300 names is
  *       segmented again, a recent one is not); a chat-list re-render segments none of its group names again; a
@@ -36,7 +35,7 @@
  *   ⑨ avatar.css: the dense-density --c-avatar-px rule removed → (6) fails (a context resize without the emoji scale).
  * ★ #46 r1 (C-1 … C-4, C-N1) adds: hostile marks / bidi / trailing-punctuation / length-cap cases to (1) and (2); (6) checks the
  *   clip; (7) RELEASE whole outerHTML of a group avatar (rows + createAvatar at 40/44/80) = the base build's shape, rebuilt from
- *   the c2dd8034 recipe; (8) the chat.html topbar on the built shell (Debug): bot channel mode wears the BOT's emoji, never the
+ *   the c2dd8034 recipe; (8) the chat.html topbar on the built shell (switch ON): bot channel mode wears the BOT's emoji, never the
  *   channel's, across a switch; a group wears its own; a 1:1 never. Breaks run (r1), each failed exactly its groups:
  *   ⑩ C-1 whitelist `return false` → `continue` → (1)(2) ("Band 🎸" + 9 × U+0489, "Peak 🏔︎").  ⑪ C-1 the 32-unit cap removed →
  *   (1)(2) (the 12-person ZWJ chain).  ⑫ C-1 `overflow: hidden` removed → (6).  ⑬ C-2 the chat.html channel-mode avatar swap
@@ -47,7 +46,7 @@ import { aKit } from '../pins-s11/a-kit.mjs';
 export default async function (h) {
   const { ok, sleep } = h;
   const K = aKit(h);
-  const P1 = (t) => t.replace("'*SL{SpixiP1}'==='1'", "'1'==='1'");
+  const on = (s) => { s.W.Spixi.V1_RELEASE_DEFAULTS.groupavatars = true; return s; };   // the switch ON, in this page only
   const inject = (code) => (t) => t.replace('<head>', '<head><script>' + code + '</script>');
   const COUNT = 'window.__segNew=0;window.__segArgs=[];(function(){var S=Intl.Segmenter;function C(a,b){window.__segNew++;var s=new S(a,b);var o=s.segment.bind(s);s.segment=function(t){window.__segArgs.push(String(t));return o(t);};return s;}C.prototype=S.prototype;Intl.Segmenter=C;})();';
   const NOSEG = 'delete Intl.Segmenter;window.__noSeg=(typeof Intl.Segmenter);';
@@ -87,15 +86,15 @@ export default async function (h) {
   const r = {}, n = {};
   let a = null, b = null, c = null, dd = null, ee = null;
   try {
-    /* —— A: Debug + a counting Segmenter —— */
-    a = await K.boot('index.html', { html: (t) => inject(COUNT)(P1(t)) });
+    /* —— A: switch ON + a counting Segmenter —— */
+    a = on(await K.boot('index.html', { html: inject(COUNT) }));
     const SA = a.W.Spixi, dA = a.d;
-    n.p1 = dA.documentElement.hasAttribute('data-p1');
+    n.on = SA.v1Flag('groupavatars');
     n.cases = CASES.map(([nm, want]) => [nm.slice(0, 24), SA.groupEmojiOf(nm), want]).filter((x) => x[1] !== x[2]);
-    r.cases = n.p1 && typeof SA.groupEmojiOf === 'function' && n.cases.length === 0 && a.W.__segNew >= 1;
+    r.cases = n.on && typeof SA.groupEmojiOf === 'function' && n.cases.length === 0 && a.W.__segNew >= 1;
     const segAnswers = corpus.map((x) => SA.groupEmojiOf(x));
 
-    /* (3) the chat list, Debug */
+    /* (3) the chat list, switch ON */
     flush(a.push); await sleep(400);
     n.dom = Object.fromEntries(ROWS.map(([ad]) => [ad, look(dA, ad)]));
     const D = n.dom;
@@ -176,8 +175,8 @@ export default async function (h) {
     r.errA = K.noErr(a.errs);
     a.close(); a = null;
 
-    /* —— B: Debug, NO Intl.Segmenter —— */
-    b = await K.boot('index.html', { html: (t) => inject(NOSEG)(P1(t)) });
+    /* —— B: switch ON, NO Intl.Segmenter —— */
+    b = on(await K.boot('index.html', { html: inject(NOSEG) }));
     const SB = b.W.Spixi;
     n.fbCases = CASES.map(([nm, want]) => [nm.slice(0, 24), SB.groupEmojiOf(nm), want]).filter((x) => x[1] !== x[2]);
     const fbAnswers = corpus.map((x) => SB.groupEmojiOf(x));
@@ -190,15 +189,14 @@ export default async function (h) {
     r.errB = K.noErr(b.errs);
     b.close(); b = null;
 
-    /* —— C: Release (no data-p1) —— */
+    /* —— C: the switch as it ships (OFF) —— */
     c = await K.boot('index.html');
     const SC = c.W.Spixi, dC = c.d;
     flush(c.push); await sleep(400);
     n.rel = Object.fromEntries(ROWS.map(([ad]) => [ad, look(dC, ad)]));
-    const fakeDoc = { documentElement: { hasAttribute: (x) => x === 'data-p1' } };
     const glyphC = (face(dC, 'G1') && face(dC, 'G1').querySelector(':scope > svg')) ? face(dC, 'G1').querySelector(':scope > svg').innerHTML : '';
-    r.release = !dC.documentElement.hasAttribute('data-p1') && SC.V1_RELEASE_DEFAULTS && SC.V1_RELEASE_DEFAULTS.groupavatars === false
-      && SC.v1Flag('groupavatars') === false && SC.v1Flag('groupavatars', fakeDoc) === true && SC.v1Flag('nosuchflag') === false
+    r.release = SC.V1_RELEASE_DEFAULTS && SC.V1_RELEASE_DEFAULTS.groupavatars === false
+      && SC.v1Flag('groupavatars') === false && SC.v1Flag('nosuchflag') === false
       && ['G1', 'G2', 'G3', 'G4'].every((ad) => n.rel[ad] && n.rel[ad].emoji === '' && n.rel[ad].svg === 1 && !n.rel[ad].ini)
       && !dC.querySelector('.c-avatar__emoji') && !!glyphC && glyphC === glyphA
       && !SC.createAvatar({ name: '🎸 Band', group: true }).querySelector('.c-avatar__emoji');
@@ -211,8 +209,8 @@ export default async function (h) {
     r.errC = K.noErr(c.errs);
     c.close(); c = null;
 
-    /* —— D: the chat.html topbar, Debug (#46 r1 C-2 / C-4) —— */
-    dd = await K.boot('chat.html', { html: P1, wait: 900 });
+    /* —— D: the chat.html topbar, switch ON (#46 r1 C-2 / C-4) —— */
+    dd = on(await K.boot('chat.html', { wait: 900 }));
     const dD = dd.d;
     /* #46 r2 NIT-1: count the chat.html swap — it alone calls window.Spixi.createAvatar (createTopbar uses the bundle's own) */
     let swaps = 0;
@@ -247,8 +245,8 @@ export default async function (h) {
     const avE = ee.d.querySelector('.c-topbar .c-topbar__identity-wrap > .c-avatar');
     const swapsE = swE;
     const wantE = ee.W.Spixi.createAvatar({ src: null, name: '# Random 🎲', address: 'BOT1', size: 40, online: false, group: true }).outerHTML;   // topbar.js's own arguments
-    n.rel2 = { swaps: swapsE, p1: ee.d.documentElement.hasAttribute('data-p1'), same: !!avE && avE.outerHTML === wantE, emoji: !!(avE && avE.querySelector('.c-avatar__emoji')) };
-    r.chatRel = swapsE === 0 && !n.rel2.p1 && n.rel2.same && !n.rel2.emoji;
+    n.rel2 = { swaps: swapsE, on: ee.W.Spixi.v1Flag('groupavatars'), same: !!avE && avE.outerHTML === wantE, emoji: !!(avE && avE.querySelector('.c-avatar__emoji')) };
+    r.chatRel = swapsE === 0 && !n.rel2.on && n.rel2.same && !n.rel2.emoji;
     r.errE = K.noErr(ee.errs);
   } catch (e) {
     r.threw = String(e && e.stack || e).slice(0, 300);
@@ -257,13 +255,13 @@ export default async function (h) {
   }
   ok(r.cases === true, '★ V1A-M M3 (1): groupEmojiOf — LAST emoji grapheme wins over FIRST, whole ZWJ / skin-tone / flag / keycap / tag sequences; no emoji for "Family", "Room 5", "#1 fans", text-default ™ / ☀, VS15; #46 r1: trailing punctuation skipped ("Party 🎉!"), bidi / format controls stripped at both ends, a combining-mark stack or a > 32-unit ZWJ chain is NOT an emoji — misses: ' + JSON.stringify(n.cases) + (r.threw ? ' THREW ' + r.threw : ''));
   ok(r.fallback === true, '★ V1A-M M3 (2): with Intl.Segmenter DELETED the fallback splitter gives every contract answer and equals the Segmenter on a ' + corpus.length + '-name differential sweep (' + n.emojiHits + ' emoji hits) — misses ' + JSON.stringify(n.fbCases) + ' diff ' + JSON.stringify(n.diff));
-  ok(r.dom === true, '★ V1A-M M3 (3): Debug chat list — an emoji group row wears ONE aria-hidden .c-avatar__emoji on its gradient disc and no svg; a plain group keeps the users glyph; "🎸 Rok" (1:1) never wears the emoji — ' + JSON.stringify(n.dom));
+  ok(r.dom === true, '★ V1A-M M3 (3): switch ON, the chat list — an emoji group row wears ONE aria-hidden .c-avatar__emoji on its gradient disc and no svg; a plain group keeps the users glyph; "🎸 Rok" (1:1) never wears the emoji — ' + JSON.stringify(n.dom));
   ok(r.photo === true, '★ V1A-M M3 (3): a photo src still wins over the emoji (createAvatar) — ' + JSON.stringify(n.photo));
-  ok(r.release === true, '★ V1A-M M3 (4): Release (no data-p1) = today — V1_RELEASE_DEFAULTS.groupavatars false, v1Flag false (true only with data-p1), every group row shows the same users glyph, no .c-avatar__emoji anywhere — ' + JSON.stringify(n.rel));
+  ok(r.release === true, '★ V1A-M M3 (4): the switch as it ships — V1_RELEASE_DEFAULTS.groupavatars false, v1Flag false, every group row shows the same users glyph, no .c-avatar__emoji anywhere — ' + JSON.stringify(n.rel));
   ok(r.perf === true, '★ V1A-M M3 (5): perf — one Intl.Segmenter across 300 names, ≤ 2 segment() per new name, a cached name costs 0, the cache is capped (oldest re-segmented), a list re-render segments no group name again, ASCII never segments — ' + JSON.stringify(n.perf));
   ok(r.css === true, '★ V1A-M M3 (6): avatar.css — the emoji = 0.52 × --c-avatar-px, line-height 1.25, clipped to its disc (max-width 100%, overflow hidden, nowrap — #46 r1 C-1), the colour-emoji stack first; every data-size scale rule = its own px; createAvatar stamps --c-avatar-px inline exactly for sizes with no rule; every context resize (list density) carries the emoji scale — ' + JSON.stringify(n.css));
   ok(r.relShape === true, '★ V1A-M #46 r1 C-4: Release — a group avatar\'s WHOLE outerHTML (chat-list rows G1/G2/G4 with emoji names, createAvatar at 40/44/80) equals the base build\'s shape (gradient span + the users glyph, nothing else) — rows off ' + JSON.stringify(n.relShape) + ' sizes off ' + JSON.stringify(n.relShape2));
-  ok(r.chat === true, '★ V1A-M #46 r1 C-2 / C-4: the chat.html topbar (Debug) — a bot in channel mode wears the BOT\'s emoji (🤖), never the channel\'s (📢 / 🎲), and keeps it across a channel switch; a bot with a plain name keeps the glyph under an emoji channel; a group wears its emoji (trailing "!" skipped); a 1:1 "🎸 Rok" never does; the swap runs ONLY when the bot\'s emoji differs from the channel title\'s (#46 r2: same emoji, group, 1:1 → 0 swaps) — ' + JSON.stringify(n.chat));
-  ok(r.chatRel === true, '★ V1A-M #46 r2 NIT-1: the chat.html topbar in RELEASE (no data-p1) — the channel-mode swap never runs (0 extra createAvatar) and the avatar\'s outerHTML is exactly createTopbar\'s (name "# <channel>", glyph) — ' + JSON.stringify(n.rel2));
+  ok(r.chat === true, '★ V1A-M #46 r1 C-2 / C-4: the chat.html topbar (switch ON) — a bot in channel mode wears the BOT\'s emoji (🤖), never the channel\'s (📢 / 🎲), and keeps it across a channel switch; a bot with a plain name keeps the glyph under an emoji channel; a group wears its emoji (trailing "!" skipped); a 1:1 "🎸 Rok" never does; the swap runs ONLY when the bot\'s emoji differs from the channel title\'s (#46 r2: same emoji, group, 1:1 → 0 swaps) — ' + JSON.stringify(n.chat));
+  ok(r.chatRel === true, '★ V1A-M #46 r2 NIT-1: the chat.html topbar with the switch as it ships — the channel-mode swap never runs (0 extra createAvatar) and the avatar\'s outerHTML is exactly createTopbar\'s (name "# <channel>", glyph) — ' + JSON.stringify(n.rel2));
   ok(r.errA === true && r.errB === true && r.errC === true && r.errD === true && r.errE === true, '★ V1A-M M3: no page errors in the five boots — ' + JSON.stringify(n.errA));
 }

@@ -18,10 +18,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RU = 'Spixi/Utils/PushRowRules.cs', SF = 'Spixi/Utils/SpixiFlags.cs', SR = 'Spixi/Utils/SwitchRowRules.cs';
+const RU = 'Spixi/Utils/PushRowRules.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
 const NP = 'Spixi/Meta/SNotificationPrefs.cs', SP = 'Spixi/Pages/Settings/SettingsPage.xaml.cs';
 const AND = 'Spixi/Platforms/Android/SPushService.cs', IOS = 'Spixi/Platforms/iOS/SPushService.cs';
-const DEV = 'src/shells/dev.html', AUTO = 'scripts/pins-walkauto/a-auto.mjs', BUNDLE = 'Spixi/Resources/Raw/html/spixi.bundle.js';
+const BUNDLE = 'Spixi/Resources/Raw/html/spixi.bundle.js';
 const C = ['pins-fixb7/c-cs'], R = ['pins-fixb7/c-row'];
 const COND = 'if (PushRowRules.capGiven(SPushService.pushProviderSupported(), PushRowFlags.On))';
 const REF = 'if (!PushRowRules.verbTaken(PushRowFlags.On)) { Logging.info(PushRowRules.RefusedLine); return; }';
@@ -32,7 +32,7 @@ const T = (m) => 'PushRowTests.' + m;
 const BREAKS = [
   /* ── csh: the rules (PushRowRules.cs) ── */
   { id: 'x1', kind: 'csh', file: RU, why: 'the switch defaults to ON (the row back in v1)', find: 'public const bool DefaultOn = false;', replace: 'public const bool DefaultOn = true;',
-    red: [T('default_is_off'), T('developer_row'), T('effective_table'), T('flag_from_store'), T('flag_read_once_one_line'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.positions_argument'] },
+    red: [T('default_is_off'), T('developer_row'), T('effective_table'), T('flag_from_store'), T('flag_read_once_one_line')] },
   { id: 'x2', kind: 'csh', file: RU, why: 'a stored 1 acts outside dev mode', find: '=> devMode && (stored == 0 || stored == 1) ? stored == 1 : DefaultOn;', replace: '=> (stored == 0 || stored == 1) ? stored == 1 : DefaultOn;',
     red: [T('effective_table'), T('flag_from_store')] },
   { id: 'x3', kind: 'csh', file: RU, why: 'the stored Off acts with the switch OFF (the preference is the stored value)', find: '=> !switchOn || stored;', replace: '=> stored;',
@@ -54,12 +54,6 @@ const BREAKS = [
     red: [T('flag_from_store')] },
   { id: 'x11', kind: 'csh', file: SF, why: 'every read logs a [FLAGS] line (not read once)', find: 'if (System.Threading.Volatile.Read(ref state) < 0 && System.Threading.Interlocked.CompareExchange(ref state, fromStore(), -1) == -1) { try { Logging.info(flagsLine(state == 1));',
     replace: 'if (System.Threading.Interlocked.CompareExchange(ref state, fromStore(), -1) >= -1) { try { Logging.info(flagsLine(state == 1));', red: [T('flag_read_once_one_line')] },
-  { id: 'x12', kind: 'csh', file: SF, why: 'the Developer row of an absent flagPushRow shows ON (rowAbsent forgets it)', find: ' : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;', replace: ' : 1;',
-    red: [T('developer_row'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.positions_argument'] },
-  /* train7 re-base (x13, s13, s14): the openfail row and init line of honesttick stand before pushrow; with pushrow cut the table has ten rows, so the eleven-row test of OpenFailRulesTests is red too */
-  { id: 'x13', kind: 'csh', file: SR, why: 'the pushrow Developer row (the eleventh in train7) is gone', find: '("openfail", OpenFailFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("openfail", OpenFailFlags.OnKey) };',
-    red: ['AddAgainRulesTests.switch_row_and_flag', T('developer_row'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.positions_argument',
-      'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys', 'OpenFailRulesTests.the_tenth_developer_row'] },
   /* ── pins c-cs: the glue ── */
   { id: 's1', kind: 'pins', pins: C, file: SP, why: 'the cap is given without the switch (the base test)', find: COND + '\n            {\n                caps += ",pushProvider";', replace: 'if (SPushService.pushProviderSupported())\n            {\n                caps += ",pushProvider";',
     red: { c5: ['cap', 'twoSupported'], c9: ['users'] } },
@@ -84,16 +78,11 @@ const BREAKS = [
     red: { c8: ['inContinuation', 'once'] } },
   { id: 's10b', kind: 'pins', pins: C, file: IOS, why: 'iOS: a second start rule before the SDK is initialised (the apply would only reach initialize() at the latch)', find: '            isInitializing = true;\n            OneSignal.Debug.LogLevel',
     replace: '            isInitializing = true;\n            ' + START + 'MainThread.BeginInvokeOnMainThread(applyPushProviderPreference);\n            OneSignal.Debug.LogLevel', red: { c4: ['storedReaders'], c8: ['once'], c9: ['users'] } },
-  { id: 's11', kind: 'pins', pins: C, file: DEV, why: 'the dev shell\'s last row is not named pushrow (the label kept)', find: "\n    ['pushrow', ", replace: "\n    ['pushrowx', ", red: { c3: ['devLast', 'sameNames'] } },
-  { id: 's12', kind: 'pins', pins: C, file: DEV, why: 'the dev label does not say "default OFF"', find: 'flagPushRow (default OFF; next start)', replace: 'flagPushRow (next start)', red: { c3: ['devLabel'] } },
-  { id: 's13', kind: 'pins', pins: C, file: SR, why: 'SwitchRowRules has no pushrow row', find: '("openfail", OpenFailFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("openfail", OpenFailFlags.OnKey) };', red: { c3: ['rowsEnd', 'sameNames'] } },
   { id: 's14', kind: 'pins', pins: C, file: SF, why: 'init() does not read the switch (no [FLAGS] line at start)', find: '            OpenFailFlags.read();\n            PushRowFlags.read();\n', replace: '            OpenFailFlags.read();\n', red: { c2: ['initRead'] } },
-  { id: 's15', kind: 'pins', pins: C, file: SF, why: 'rowAbsent forgets flagPushRow', find: ' : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;', replace: ' : 1;', red: { c2: ['rowAbsent'] } },
   { id: 's16', kind: 'pins', pins: C, file: SF, why: 'a second writer of the [FLAGS] pushrow text', find: 'public static string flagsLine(bool on) => PushRowRules.flagsLine(on);', replace: 'public static string flagsLine(bool on) => "[FLAGS] pushrow on=" + (on ? 1 : 0);', red: { c2: ['line'] } },
   { id: 's17', kind: 'pins', pins: C, file: SF, why: 'an absent key reads ON in dev mode', find: 'Preferences.Default.Get(OnKey, -1)) ? 1 : 0;', replace: 'Preferences.Default.Get(OnKey, 1)) ? 1 : 0;', red: { c2: ['fromStore'] } },
   { id: 's18', kind: 'pins', pins: C, file: RU, why: 'the rules: the preference is the stored value', find: '=> !switchOn || stored;', replace: '=> stored;', red: { c1: ['preference'] } },
   { id: 's19', kind: 'pins', pins: C, file: RU, why: 'the rules file takes a MAUI using', find: 'namespace SPIXI;', replace: 'using Microsoft.Maui.Storage;\nnamespace SPIXI;', red: { c1: ['pure'] } },
-  { id: 's20', kind: 'pins', pins: C, file: AUTO, why: 'NOT_AUTO without pushrow', find: "'openfail', 'pushrow']", replace: "'openfail']",   /* train7 re-base: openfail of honesttick stands before pushrow */ red: { c3: ['notAuto'] } },
   /* ── pins c-row: the built page ── */
   { id: 'r1', kind: 'pins', pins: R, file: BUNDLE, why: 'the page shows the OneSignal row without the cap', find: 'if (capabilities.pushProvider && onPushProvider) {', replace: 'if (onPushProvider) {',
     red: { 'c-row r1': ['androidNoRow', 'iosNoRow'], 'c-row r2': ['androidNoRow', 'iosNoRow'], 'c-row r3': ['noVerb'] } },

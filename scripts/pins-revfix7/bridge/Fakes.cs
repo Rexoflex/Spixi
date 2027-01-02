@@ -15,7 +15,7 @@ public static class T
 namespace IXICore.Meta { public static class Logging { public static void warn(string s) => T.calls.Add("warn " + s); public static void info(string s) { } public static void error(string s, params object?[] a) => T.calls.Add("error " + s); } }
 namespace SPIXI
 {
-    public enum ColdMark { Page, PageEnd } public static class P1Perf { public static void cold(ColdMark m) { } }
+    public enum ColdMark { Page, PageEnd } public static class P1Perf { public static void cold(ColdMark m) { } }   // the code of BASE calls it
     public static class Utils { public static bool IsAllowedURL(string u) => u.StartsWith("file:"); public static void openExternal(string u) => T.calls.Add("external"); }
     public static class ImgurlFlags { public static bool MediaOrigin = true; }
     public static class MediaGrants { public const string Host = "https://media.invalid/", ContentType = "image/jpeg"; public static Dictionary<string, string> Headers = new(); public static bool tryServe(object o, string u, out byte[] b) { b = Array.Empty<byte>(); return false; } }

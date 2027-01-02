@@ -25,7 +25,6 @@ const EN_JS = {
   wordTipRequest: 'A contact request means someone wants to chat with you. You choose: accept or decline.',
   wordTipPhonebook: 'Spixi has no phone book. Add people with their Spixi address or QR code.',
 };
-const EN_DEV = { devFlagsV1IxiHelp: 'What is IXI moment (V1A)', devFlagsV1Hints: 'New-word tips (V1A)' };
 /* L146 per-locale lexicon — stems, so the inflected forms match too (#46 r1 C-5: sr novca/novcem/novcu, fr achat, es ganancia …).
    `\b` is ASCII-only in JS, so a stem that may follow a non-ASCII letter is written without a leading \b. */
 const CLAIMS = {
@@ -80,7 +79,7 @@ export default async function (h) {
 
   const draftDir = join(root, 'src/strings/draft');
   const codes = files.map((x) => x.slice(0, -4)).filter((c) => c !== 'en-us');
-  const dbad = { missing: [], english: [], devNotEnglish: [], emDash: [], claims: [] };
+  const dbad = { missing: [], english: [], emDash: [], claims: [] };
   for (const code of codes) {
     let d = {};
     try { d = JSON.parse(readFileSync(join(draftDir, code + '.json'), 'utf8')); } catch (e) { dbad.missing.push(code + ':parse'); continue; }
@@ -91,10 +90,9 @@ export default async function (h) {
       if (v.includes(EM_DASH)) dbad.emDash.push(code + ':' + k);
       if (CLAIMS[code] && CLAIMS[code].test(v)) dbad.claims.push(code + ':' + k);
     }
-    for (const [k, enV] of Object.entries(EN_DEV)) if (d[k] !== enV) dbad.devNotEnglish.push(code + ':' + k);
   }
-  ok(codes.length === 13 && dbad.missing.length === 0 && dbad.english.length === 0 && dbad.devNotEnglish.length === 0 && dbad.emDash.length === 0,
-    '★ V1A-M M4 (2): the 7 V1A-M keys are drafted in all 13 drafts — the 5 user-facing ones translated (no em-dash, the N3a rule), the 2 dev-switch labels English — ' + JSON.stringify({ ...dbad, claims: undefined }));
+  ok(codes.length === 13 && dbad.missing.length === 0 && dbad.english.length === 0 && dbad.emDash.length === 0,
+    '★ V1A-M M4 (2): the 5 V1A-M keys are drafted in all 13 drafts, translated, with no em-dash (the N3a rule) — ' + JSON.stringify({ ...dbad, claims: undefined }));
 
   /* (4) the file format the translators' README fixes: UTF-8 WITH a BOM, LF only (a Buffer read: no CRLF normalisation) */
   const fmt = { noBom: [], cr: [] };

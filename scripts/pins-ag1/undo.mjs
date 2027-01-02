@@ -9,7 +9,7 @@ const lastClass = (head) => new RegExp('\\n\\n {4}/\\* ' + head + '(?:(?!\\n\\n 
 const COUNT = 'friend.metaData.unreadMessageCount', NOW = 'UIHelpers.isMessageSeenNow(friend, channel)';
 /* the pictures after a restore and the name of a member in a private group (pins-avatarheal/a-cs holds them at their places) */
 const HEAL = [
-  ['            AvatarHealFlags.read();\n', ''], [',\n        ("avatarheal", AvatarHealFlags.OnKey)', ''],
+  ['            AvatarHealFlags.read();\n', ''],
   [/\s+SAvatarHeal\.(?:restored\(\)|clear\(\)|step\(\)|chatOpened\(friend\));/g, ''], ['            if (peer != null) SAvatarHeal.forget(peer);\n', ''], [/\s+SAvatarHeal\.answered\(friend, group_sender_address\);/, ''],
   ['resolveNick(SMemberName.of(friend, contact.Value.getNick()), contactAddress)', 'resolveNick(contact.Value.getNick(), contactAddress)'], ['string nick = SMemberName.of(friend, contact.Value.getNick());', 'string nick = contact.Value.getNick();'],
   [/((?:return|nick =) )SMemberName\.of\(friend, (who|address|a)\);/g, '$1friend.users.getUser($2)?.getNick() ?? "";'], ['var tmp_nick = SMemberName.of(friend, senderAddress);', 'var tmp_nick = friend.users.getUser(senderAddress)?.getNick();'],
@@ -17,7 +17,7 @@ const HEAL = [
   ['(string?)MemberNameRule.shown(FriendList.getFriend(x.RoutingAddress)?.nickname)', 'FriendList.getFriend(x.RoutingAddress)?.nickname'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
 ];
 const SEEN = [
-  ['            SeenNowFlags.read();\n', ''], [',\n        ("seennow", SeenNowFlags.Key)', ''],
+  ['            SeenNowFlags.read();\n', ''],
   ['notesWhenSeen();', 'if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();'],
   [/if \(!wasSeen && readWaits\(message, channel\)\) return;(?: {3}\/\/ the user cannot see it yet[^\n]*)?/, (m) => 'if (readWaits(message, channel)) return;' + (m.includes('//') ? '   // the page is still hidden: the mark and the receipt wait' : '')],
   [/if \(!message\.localSender && front && message\.type != FriendMessageType\.requestAdd && claimRead\(message\)\)(\s*\{\s*message\.sent = true;)(\s*)message\.confirmed = true;/, 'if (!message.read && !message.localSender && front && message.type != FriendMessageType.requestAdd)$1$2message.confirmed = true;$2message.read = true;'],
@@ -33,7 +33,6 @@ const THREADS = [
   ...SEEN,
   /* the two switches of the threads */
   ['            EveryThreadFlags.read();\n            AgentThreadFlags.read();\n', ''],
-  [',\n        ("everythread", EveryThreadFlags.OnKey),\n        ("agentthreads", AgentThreadFlags.OnKey)', ''],
   [lastClass('One switch; OFF = no new threads'), ''], [lastClass('One switch; OFF = a 1:1 chat as Core keeps it'), ''],
   /* the chat page: which thread it opens on, its verbs, its pushes, where new words go, the jump */
   ['selectedChannel = SThreads.openOn(friend);', 'selectedChannel = friend.metaData.lastMessageChannel;'],
@@ -63,7 +62,7 @@ const THREADS = [
 ];
 /* "working" and Stop (pins-ag4/a-cs holds them): their switch stands behind the phone's font, and each hook on a line beside those of the threads */
 const WORK = [
-  ['            AgentWorkFlags.read();\n', ''], [',\n        ("agentwork", AgentWorkFlags.WorkKey)', ''], [lastClass('One switch; OFF = the app says nothing to an agent'), ''],
+  ['            AgentWorkFlags.read();\n', ''], [lastClass('One switch; OFF = the app says nothing to an agent'), ''],
   [' workPushed = "0";', ''], ['if (onWorkVerb(current_url)) { } else ', ''], [' pushWork();', ''], ['SAgentWork.opened(friend); ', ''],
   [/if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm|fm)\.id\)\) /g, ''],
   ['if (!SAgentWork.receive(friend, spixi_message.data, group_sender_address)) ', ''], ['if (!SAgentWork.speaks(friend)) ', ''],
@@ -76,14 +75,14 @@ const TEXTS = [
   [', owner: SContacts.amOwner(friend));', ');'], ['SContacts.rowKind(friend)', 'friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : "")'],
   ...WORK,
   /* the switch of the phone's font (look1): it stands behind them */
-  ['            PhoneFontFlags.read();\n', ''], [',\n        ("phonefont", PhoneFontFlags.OnKey)', ''],
+  ['            PhoneFontFlags.read();\n', ''],
   [lastClass('One switch; OFF = Android\'s pages show Roboto'), ''],
   ...THREADS,
   /* the switch of the message field */
-  ['            AgentFieldFlags.read();\n', ''], [',\n        ("agentfield", AgentFieldFlags.OnKey)', ''],
+  ['            AgentFieldFlags.read();\n', ''],
   [lastClass('One switch; OFF = an agent chat has the message field'), ''],
   /* the formatting switch */
-  ['            AgentFormatFlags.read();\n', ''], [',\n        ("agentformat", AgentFormatFlags.OnKey)', ''],
+  ['            AgentFormatFlags.read();\n', ''],
   [lastClass('One switch; OFF = an agent\'s answer is shown'), ''],
   /* the pages */
   ['            ' + PUSH + '\n', '\n'], [' ' + PUSH, ''],
@@ -95,7 +94,7 @@ const TEXTS = [
   ['SAgentChat.noteRow(friend, fmh.walletAddress); SAgentChat.sendUiCommand(this, "addChat"', 'Utils.sendUiCommand(this, "addChat"'],
   [' SAgentChat.noteRow(friend, helper_msg.walletAddress);', ''], [' SAgentChat.extendRow(chatsBatch, helper_msg.walletAddress);', ''], ['SAgentChat.tickRows(); ', ''],
   /* the switch */
-  ['            AgentLookFlags.read();\n', ''], [',\n        ("agentlook", AgentLookFlags.OnKey)', ''],
+  ['            AgentLookFlags.read();\n', ''],
   [lastClass('One switch; OFF = no agent chat anywhere'), ''],
 ];
 const back = (texts) => (text) => texts.reduce((t, [now, was]) => (typeof now === 'string' ? t.split(now).join(was) : t.replace(now, was)), text);

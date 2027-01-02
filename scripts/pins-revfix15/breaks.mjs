@@ -75,8 +75,8 @@ const BREAKS = [
   pin('n-ownrow', IOS, 'a row of the provider counts as one of the app', 'pushed == null ? null : (DateTime)n!.Date', 'null', { n1: ['iphone'] }),
   pin('n-zero', IOS, 'the first call says that nothing is unread', 'clearNotifications(FriendList.getUnreadMessageCount());', 'clearNotifications(0);', { n1: ['first'] }),
   pin('n-mac', MAC, 'the Mac has a rule of its own', 'SPIXI.Meta.SNotificationPrefs.rowGoes(id.StartsWith(CALL_PREFIX, StringComparison.Ordinal), from, null)', 'from.Length > 0', { n1: ['mac', 'rule'] }),
-  pin('n-late', ND, 'the moment is taken after the fetch', 'if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;', 'if (p1Ran) SNotificationPrefs.fetchedAt = DateTime.UtcNow;', { n2: ['order'] }),
-  pin('n-failed', ND, 'a fetch that failed counts', 'if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;', 'SNotificationPrefs.fetchedAt = fetchBegan;', { n2: ['order'] }),
+  pin('n-late', ND, 'the moment is taken after the fetch', 'if (fetched) SNotificationPrefs.fetchedAt = fetchBegan;', 'if (fetched) SNotificationPrefs.fetchedAt = DateTime.UtcNow;', { n2: ['order'] }),
+  pin('n-failed', ND, 'a fetch that failed counts', 'if (fetched) SNotificationPrefs.fetchedAt = fetchBegan;', 'SNotificationPrefs.fetchedAt = fetchBegan;', { n2: ['order'] }),
   /* the declined invites, the message that declines a call */
   csh('d-place', AD, 'the declined invites stay in the preferences', 'CAP, localOnly: true)', 'CAP, localOnly: false)', [OLD, LOST, 'PeerRowsTests.the_three_sets_share_no_entry_and_a_wipe_of_one_leaves_the_others', 'S8RulesTests.declined_store_clear_per_contact', 'S8RulesTests.declined_store_parse_cap_and_wipe']),
   csh('d-stays', LS, 'the preference of before stays', '                        Microsoft.Maui.Storage.Preferences.Default.Remove(key);\n', '', [OLD, LOST, 'S9AuditTests.local_only_store_moves_a_backed_up_preference_once', 'S9FixTests.stores_migrate_out_of_preferences_and_write_deferred']),

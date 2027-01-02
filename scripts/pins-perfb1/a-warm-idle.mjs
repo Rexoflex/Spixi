@@ -77,7 +77,7 @@ export default async function (h) {
   const spareMakers = callersOf(/SingleChatPage\.createSpare\(/g);
   const recheckCalls = callersOf(/\bonSpareIdleRecheck\(\)/g, /void onSpareIdleRecheck\(\)/);
   const gate = {
-    spareGate: /^\{\s*if \(spareWaitsForInputIdle\(\)\)\s*\{\s*return false;\s*\}\s*string\? refused = null;/.test(warm)
+    spareGate: /^\{\s*if \(spareWaitsForInputIdle\(\)\)\s*\{\s*return false;\s*\}\s*bool refused = false;/.test(warm)
       && /^\{\s*long waitMs = inputIdleWaitMs\(\);\s*if \(waitMs <= 0\)\s*\{\s*markHiddenBoot\(\);\s*return false;\s*\}\s*if \(spareIdleRecheckPending\)\s*\{\s*return true;\s*\}\s*spareIdleRecheckPending = true;\s*Task\.Delay\(\(int\)waitMs\)\.ContinueWith\(_ => MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*spareIdleRecheckPending = false;\s*onSpareIdleRecheck\(\);\s*\}\)\);\s*return true;\s*\}$/.test(wait),
     coalescedOnePending: /private static bool spareIdleRecheckPending = false;/.test(SCP) && count(SCP, /\bspareIdleRecheckPending = /g) === 3,
     recheckReentersFunnel: /protected virtual void onSpareIdleRecheck\(\)\s*\{\s*\}/.test(SCP)

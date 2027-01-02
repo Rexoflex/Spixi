@@ -15,10 +15,7 @@
  *                    `public static class UnobservedFlags` stands once.
  *   c6 the key     — over every C# file of Spixi/: the literal "flagUnobservedRateLimit" stands once (the const in
  *                    SpixiFlags.cs); `RateLimitKey` is named only in SpixiFlags.cs (the const and ONE read
- *                    `Preferences.Default.Get(RateLimitKey, 1)`, inside the UnobservedFlags block) and in SwitchRowRules.cs (ONE pair,
- *                    `("unobservedlimit", UnobservedFlags.RateLimitKey)`); no C# file writes it by name (no `Set(` / `Remove(` with
- *                    it). The Developer row writes it through DevPage's generic `Preferences.Default.Set(rowKey, value)`
- *                    (pins-mediagate2/b-cs c3 holds that branch).
+ *                    `Preferences.Default.Get(RateLimitKey, 1)`, inside the UnobservedFlags block); no C# file writes it by name (no `Set(` / `Remove(` with it).
  * LIMITS: source text. It reads the exact text of the two handlers and the place of one call, not what the compiled app does:
  *   App.xaml.cs is compiled only by the real build (⚠ UNCOMPILED here); that `Environment.TickCount64` is monotonic and that
  *   `Logging.flush` waits for the disk are facts of .NET and Ixian-Core, not checked here; a write of the key through a
@@ -111,14 +108,12 @@ export default async function (h) {
   const withName = cs.filter((f) => /\bRateLimitKey\b/.test(code[f])).sort();
   const writers = cs.filter((f) => /\b(?:Set|Remove)\s*\([^;]*(?:\bRateLimitKey\b|"flagUnobservedRateLimit")/.test(code[f])).sort();
   const ublock = body(SF, 'public static class UnobservedFlags');
-  const RU = code['Spixi/Utils/SwitchRowRules.cs'] || '';
   const c6 = {
     literalOnce: JSON.stringify(withLit) === JSON.stringify([SFF]) && count(SF, '"flagUnobservedRateLimit"') === 1
       && count(ublock, 'public const string RateLimitKey = "flagUnobservedRateLimit";') === 1,
-    namedTwoFiles: JSON.stringify(withName) === JSON.stringify(['Spixi/Utils/SpixiFlags.cs', 'Spixi/Utils/SwitchRowRules.cs']),
+    namedOneFile: JSON.stringify(withName) === JSON.stringify(['Spixi/Utils/SpixiFlags.cs']),
     readInBlock: count(SF, /\bRateLimitKey\b/g) === 2 && count(ublock, 'Preferences.Default.Get(RateLimitKey, 1)') === 1,
-    onePair: count(RU, /\bRateLimitKey\b/g) === 1 && count(RU, '("unobservedlimit", UnobservedFlags.RateLimitKey)') === 1,
     noWriter: writers.length === 0,
   };
-  ok(F(c6).length === 0, T + ' c6 the key flagUnobservedRateLimit: the literal once (the const), read only in UnobservedFlags, named in SwitchRowRules by its one pair, written by name by no C# file of Spixi/ (' + cs.length + ' files) — failing: ' + JSON.stringify(F(c6)) + ' ' + JSON.stringify({ withLit, withName, writers }));
+  ok(F(c6).length === 0, T + ' c6 the key flagUnobservedRateLimit: the literal once (the const), read only in UnobservedFlags, written by name by no C# file of Spixi/ (' + cs.length + ' files) — failing: ' + JSON.stringify(F(c6)) + ' ' + JSON.stringify({ withLit, withName, writers }));
 }

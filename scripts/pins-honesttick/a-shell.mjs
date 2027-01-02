@@ -5,7 +5,6 @@
  * never the row's stored text. A notice whose previous DRAWN row is a notice is not drawn a second time.
  * Hosts, both the BUILT files of Spixi/Resources/Raw/html (the lead regenerates them before this runs):
  *   chat — chat.html (booted as pins-s7b/s1-boot.mjs boots it: pushes by executeUiCommand with base64 arguments, a 1:1 with Bob);
- *   dev  — dev.html (the Developer row `openfail`, the model of pins-renewkeys/a-card.mjs a10-a12).
  *   a1 chip        — a notice id draws exactly ONE `.chat-event__chip` between a received and a sent bubble; its text is exactly the ruled
  *                    words; it holds a `lock` glyph (not the heart-handshake of the "accepted" chip); no bubble row carries the id; the same in
  *                    the light and the dark theme (data-theme on the root); the words follow window.SL.openFailedLine (a changed dictionary
@@ -25,16 +24,11 @@
  *                    path ran: the old row element is the same); an older page [M0, N1] over [N2, M] draws N1 not N2 (the seam); the
  *                    delete of the row between two notices hides the second, the delete of the first shows the second again; an update push
  *                    to a notice (hostile text) and to a hidden notice: our words, no element, the hidden one stays hidden
- *   a6 dev row     — setFlagsDevSafety with a ten-digit second argument shows the row `openfail` as the TENTH table row, right after
- *                    `addagain`, a switch button; its label is exactly LABEL (names flagOpenFail) = its aria-label; its state is the 10th
- *                    digit, and only it; a tap flips it at once and sends exactly ONE `ixian:devflash:openfail:<1|0>`, a second tap the other
- *                    (train7 re-base: eleven digits; pushrow of fixb7 is the eleventh row after openfail; every rule is unchanged)
  *   a7 no error    — no page error in any of the runs
  * LIMITS: jsdom lays nothing out and computes no colour: the dark look of the chip (and its contrast) is the render of the two PNGs of
  *   docs/renders/openfail/, not this module; the theme is the data-theme attribute and the shell's own pushed setTheme. "Not drawn" is read
  *   as "no element of that row in #messages" (the model keeps the row). The glyph is compared as the SVG the shell's own icon set gives for
- *   `lock`. The C# side (which id C# writes, when) is the csh tests and b-cs. The Developer position is read from the attributes the
- *   component sets. Deliberate breaks (#802): scripts/pins-honesttick/breaks-a.mjs. */
+ *   `lock`. The C# side (which id C# writes, when) is the csh tests and b-cs.  Deliberate breaks (#802): scripts/pins-honesttick/breaks-a.mjs. */
 import { s1Kit } from '../pins-s7b/s1-boot.mjs';
 
 const WORDS = 'A message could not be opened.';
@@ -42,29 +36,14 @@ const N = (k) => '08' + String(k).padStart(16, '0').replace(/[^0-9a-f]/g, 'a'); 
 const ID16 = (k) => String(k).repeat(32).slice(0, 32);                            // an ordinary 16-byte id (32 hex)
 const HOSTILE = '<img src=x onerror="window.__pwn=1"><b>pwn</b>';
 
-/* the dev shell */
-const DEV_NAME = 'openfail';
-const DEV_LABEL = 'Chat: a message that cannot be decrypted stores no empty row and sends no receipt; one row "A message could not be opened." — flagOpenFail (next start)';
-const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork', 'albumgeo', 'avatarheal'];   // train7 re-base: the eleventh row pushrow (fixb7) is one of the others
-const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
-  const { ok, sleep, root, join, readFileSync, JSDOM, VirtualConsole } = h;
+  const { ok, sleep } = h;
   const k = s1Kit(h);
   const { boot, rowOf } = k;
   const T = '★ honesttick ';
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([key]) => key);
   const row = (id, text, keys) => ok(F(keys).length === 0, T + id + ' ' + text + ' — failing: ' + JSON.stringify(F(keys)));
-  const until = async (cond, ms = 4000) => {
-    const t0 = Date.now();
-    for (;;) {
-      let v = false;
-      try { v = !!cond(); } catch (e) { v = false; }
-      if (v) return true;
-      if (Date.now() - t0 > ms) return false;
-      await sleep(20);
-    }
-  };
   const T0 = Math.floor(Date.now() / 1000) - 3600;
 
   /* a 1:1 with Bob: `rows` = [kind, id, text] in the order of the log (each a minute later); kind them (received) · me (sent) */
@@ -284,85 +263,6 @@ export default async function (h) {
   } catch (e) { r5.threw = String(e && e.message); }
   finally { if (s8) close(s8); }
 
-  /* ───────────── a6: the dev shell ───────────── */
-  const e1 = {}, e2 = {}, e3 = {};
-  const devErrs = [], devSent = [];
-  let dom = null;
-  try {
-    const html = join(root, 'Spixi/Resources/Raw/html/dev.html');
-    const vc = new VirtualConsole();
-    vc.on('jsdomError', (e) => { const m = String(e.message); if (!/navigation|Not implemented|Could not parse CSS/i.test(m)) devErrs.push(m); });
-    dom = new JSDOM(readFileSync(html, 'utf8'), {
-      runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, url: 'file://' + html, virtualConsole: vc,
-      beforeParse(w) {
-        w.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-        try { w.HTMLCanvasElement.prototype.getContext = () => null; } catch (e) { /* none */ }
-        w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-        w.Element.prototype.scrollIntoView = function () {};
-        const sym = Object.getOwnPropertySymbols(w.location).find((x) => x.description === 'impl');
-        const impl = sym ? w.location[sym] : null;
-        if (impl) Object.defineProperty(impl, 'href', { configurable: true, get() { return 'file://' + html; }, set(v) { const x = String(v); if (/^ixian:/.test(x)) devSent.push(x); } });
-      },
-    });
-    const W = dom.window, d = W.document;
-    const ready = await until(() => typeof W.executeUiCommand === 'function' && typeof W.setFlagsDevSafety === 'function'
-      && d.querySelector('#dev-root .c-settings__body') && devSent.includes('ixian:onload'), BOOT_MS);
-    const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
-    const push = (fn, ...a) => W.executeUiCommand(W[fn], ...a.map((x) => (x == null ? null : b64(x))));
-    const btn = (n) => d.querySelector('.c-dev-flags [data-flag="' + n + '"]');
-    const state = (n) => { const b = btn(n); return b ? b.getAttribute('aria-checked') : 'absent'; };
-    const SAFE = '1,0,1,1,0,1';
-    if (!ready) {
-      for (const o of [e1, e2, e3]) o.boot = 'the dev shell did not boot within ' + BOOT_MS + ' ms';
-    } else {
-      push('setCaps', 'sendlog'); push('setFlashDev', '1,1,1'); push('setFlagsDev', '1,1,1,1');
-      push('setFlagsDevS20', '1'); push('setFlagsDevS20G', '1'); push('setFlagsDevV1', '1,1');
-      await until(() => btn('v1hints'), STEP_MS);
-
-      /* the shown row: tenth, after addagain, a switch with the label */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1');
-      e1.row = await until(() => btn(DEV_NAME), STEP_MS);
-      const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
-      /* train7 re-base: openfail is still the tenth, after addagain; pushrow of fixb7 follows it as the eleventh */
-      e1.tenth = all[all.length - 12] === DEV_NAME && all[all.length - 11] === 'pushrow' && all[all.length - 10] === 'agentlook' && all[all.length - 9] === 'agentformat' && all[all.length - 8] === 'agentfield' && all[all.length - 5] === 'phonefont' && all[all.length - 13] === 'addagain' && all[all.length - 14] === 'netpause';
-      e1.tenRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 21;   // train7 re-base: eleven rows (the key name stays)
-      const b = btn(DEV_NAME);
-      const rowEl = b && b.closest('[data-row="switch"]');
-      const l = rowEl && rowEl.querySelector('.c-settings__row-label');
-      e1.label = !!l && l.textContent === DEV_LABEL;
-      e1.aria = !!b && b.getAttribute('aria-label') === DEV_LABEL;
-      e1.switch = !!b && b.getAttribute('role') === 'switch' && b.type === 'button';
-
-      /* the state is the 10th digit, and only it */
-      e2.off = state(DEV_NAME) === 'false' && DEV_OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0');
-      await until(() => state(DEV_NAME) === 'true', STEP_MS);
-      e2.on = state(DEV_NAME) === 'true' && DEV_OTHERS.every((n) => state(n) === 'false');
-
-      /* from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1');
-      await until(() => state(DEV_NAME) === 'false', STEP_MS);
-      const taps = [];
-      for (const want of ['1', '0']) {
-        const x = btn(DEV_NAME);
-        if (!x) { taps.push('missing'); break; }
-        const n0 = devSent.length;
-        x.click();
-        const flipped = x.getAttribute('aria-checked') === String(want === '1');
-        const came = await until(() => devSent.length > n0, STEP_MS);
-        await sleep(30);
-        const got = devSent.slice(n0);
-        if (!came) taps.push(want + ':no send within ' + STEP_MS + ' ms');
-        else if (!(flipped && got.length === 1 && got[0] === 'ixian:devflash:' + DEV_NAME + ':' + want)) taps.push(want + ':' + JSON.stringify({ flipped, got }));
-      }
-      e3.sendsItsVerb = taps.length === 0 || taps.join(' ');
-    }
-  } catch (e) {
-    for (const o of [e1, e2, e3]) if (!Object.keys(o).length) o.threw = String(e && e.message);
-  } finally {
-    try { if (dom) dom.window.close(); } catch (e) { /* none */ }
-  }
-
   /* ───────────── the rows ───────────── */
   const L = a1.light || {}, D = a1.dark || {};
   const both = (key) => L[key] === true && D[key] === true;
@@ -392,10 +292,6 @@ export default async function (h) {
     delStart: r8.delStart === true, delBetween: r8.delBetween === true, delFirst: r8.delFirst === true,
     updWords: r8.updWords === true, updNoElement: r8.updNoElement === true, updHidden: r8.updHidden === true,
   });
-  row('a6', 'the BUILT dev shell: a ten-digit second argument of setFlagsDevSafety shows the row `openfail` as the tenth table row (after addagain), a switch button whose label and aria-label are the fixed label naming flagOpenFail; its state is the 10th value only; a tap flips it at once and sends exactly ONE ixian:devflash:openfail:<1|0>, the second tap the other', {
-    ran: !e1.boot && !e1.threw, row: e1.row === true, tenth: e1.tenth === true, tenRows: e1.tenRows === true, label: e1.label === true, aria: e1.aria === true, switch: e1.switch === true,
-    tenthOff: e2.off === true, tenthOn: e2.on === true, sendsItsVerb: e3.sendsItsVerb === true,
-  });
-  const noErr = errsAll.length === 0 && devErrs.length === 0;
-  row('a7', 'no page error in the chat runs or the dev run' + (noErr ? '' : ' ' + JSON.stringify(errsAll.concat(devErrs)).slice(0, 300)), { none: noErr });
+  const noErr = errsAll.length === 0;
+  row('a7', 'no page error in the chat runs' + (noErr ? '' : ' ' + JSON.stringify(errsAll).slice(0, 300)), { none: noErr });
 }

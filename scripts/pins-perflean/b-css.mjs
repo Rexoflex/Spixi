@@ -30,7 +30,7 @@
  *     Which comments go is the matter of rows 2 and 3. The break is in the row: a sheet of the package that grows past the limit is seen.
  *  5a ONE committed .css put back / ONE committed inline style body put back in a packaged shell → `--check --lean-css` exit 1, that
  *     file named (`packaged ≠ lean(committed)`), and nothing else.
- *  5b the carrier `*SL{SpixiP1}` folded to `0` in packaged chat.html (named with both counts) and in the out-of-scope spixi.bundle.js.
+ *  5b the carrier `*SL{SpixiThemeName}` folded to `0` in packaged chat.html (named with both counts).
  *  5c a packaged file deleted: an in-scope .css, an in-scope shell (MISSING), an out-of-scope script (committed but MISSING).
  *  5d a stray extra.css / extra.html / sub/extra.js → each named "in the package but NOT in the committed tree".
  *  5e a package is checked with the flags it was built with: no flag on the lean package, --lean-css (and env css) on the plain one → exit 1.
@@ -419,19 +419,19 @@ export default async function (h) {
     {
       const p = [];
       const fold = (rel) => {
-        const before = text(leanPkg, rel).split('*SL{SpixiP1}').length - 1;
-        if (before < 1) return { bad: rel + ' holds no *SL{SpixiP1} — the fold has nothing to fold' };
-        const r = withFile(leanPkg, rel, (t, q) => { writeFileSync(q, t.split('*SL{SpixiP1}').join('0'), 'utf8'); return null; }, () => cli(['--check', leanPkg, '--lean-css']));
+        const before = text(leanPkg, rel).split('*SL{SpixiThemeName}').length - 1;
+        if (before < 1) return { bad: rel + ' holds no *SL{SpixiThemeName} — the fold has nothing to fold' };
+        const r = withFile(leanPkg, rel, (t, q) => { writeFileSync(q, t.split('*SL{SpixiThemeName}').join('0'), 'utf8'); return null; }, () => cli(['--check', leanPkg, '--lean-css']));
         return { before, r: r.r };
       };
-      for (const rel of ['chat.html', 'spixi.bundle.js']) {
+      for (const rel of ['chat.html']) {
         const f = fold(rel);
         if (f.bad) { p.push(f.bad); continue; }
         if (f.r.code !== 1) p.push(rel + ' with the carrier folded: ' + brief(f.r) + ' (want exit 1)');
-        const msg = rel + ': carrier *SL{SpixiP1} ' + f.before + ' → 0';
+        const msg = rel + ': carrier *SL{SpixiThemeName} ' + f.before + ' → 0';
         if (!f.r.out.includes(msg)) p.push('the message lacks "' + msg + '": ' + f.r.out.slice(0, 220));
       }
-      row('the carrier *SL{SpixiP1} folded to `0` in packaged chat.html (in scope) and in spixi.bundle.js (out of scope) → --check --lean-css exits 1 and names `*SL{SpixiP1}` with both counts', p);
+      row('the carrier *SL{SpixiThemeName} folded to `0` in packaged chat.html → --check --lean-css exits 1 and names `*SL{SpixiThemeName}` with both counts', p);
     }
 
     /* ===================== 5c · a packaged file missing ===================== */
@@ -485,10 +485,10 @@ export default async function (h) {
       const run = () => cli(['--check', plainPkg]);
       let r = withFile(plainPkg, 'index.html', (_, q) => { unlinkSync(q); return null; }, run);
       if (r.r.code !== 1 || !r.r.out.includes('index.html: committed but MISSING from the package')) p.push('no flag, index.html deleted: ' + brief(r.r) + ' (want exit 1 "index.html: committed but MISSING from the package")');
-      const n = text(plainPkg, 'chat.html').split('*SL{SpixiP1}').length - 1;
-      if (n < 1) p.push('plain chat.html holds no *SL{SpixiP1}');
-      r = withFile(plainPkg, 'chat.html', (t, q) => { writeFileSync(q, t.split('*SL{SpixiP1}').join('0'), 'utf8'); return null; }, run);
-      if (r.r.code !== 1 || !r.r.out.includes('chat.html: carrier *SL{SpixiP1} ' + n + ' → 0')) p.push('no flag, carrier folded: ' + brief(r.r) + ' (want exit 1 "chat.html: carrier *SL{SpixiP1} ' + n + ' → 0")');
+      const n = text(plainPkg, 'chat.html').split('*SL{SpixiThemeName}').length - 1;
+      if (n < 1) p.push('plain chat.html holds no *SL{SpixiThemeName}');
+      r = withFile(plainPkg, 'chat.html', (t, q) => { writeFileSync(q, t.split('*SL{SpixiThemeName}').join('0'), 'utf8'); return null; }, run);
+      if (r.r.code !== 1 || !r.r.out.includes('chat.html: carrier *SL{SpixiThemeName} ' + n + ' → 0')) p.push('no flag, carrier folded: ' + brief(r.r) + ' (want exit 1 "chat.html: carrier *SL{SpixiThemeName} ' + n + ' → 0")');
       r = withFile(plainPkg, 'spixi.tokens.css', (_, q) => { writeFileSync(q, text(COMMITTED, 'spixi.tokens.css'), 'utf8'); return null; }, run);
       if (r.r.code !== 1 || !r.r.out.includes('spixi.tokens.css: packaged ≠ strip(committed)')) p.push('no flag, committed tokens.css put back: ' + brief(r.r) + ' (want exit 1 "spixi.tokens.css: packaged ≠ strip(committed)")');
       r = withFile(plainPkg, 'spixi.bundle.js', (t, q) => { const k = t.indexOf('\n', t.indexOf('\n', 4000) + 1); if (k < 0) return 'spixi.bundle.js has no newline to lose'; writeFileSync(q, t.slice(0, k) + t.slice(k + 1), 'utf8'); return null; }, run);

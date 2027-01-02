@@ -6,7 +6,6 @@
  *            arguments, `ixian:` commands caught at the Location href setter; pins-s11/a-kit.mjs);
  *   host 2 — index.html (the home shell; the contacts takeover reached the way a user reaches it: the New chat button, the
  *            "Add contact" row, the chooser's "Enter or paste");
- *   dev    — dev.html (the Developer row `addagain`, the pins-idlefix/b-dev model).
  *   a1  host 1 offer      — the offer word `addagain` → the known row keeps "View contact" and a second row, in the same card right
  *                           after it, shows an "Add again" button and the line "Use this when messages with Alice do not arrive."
  *   a2  host 1 no offer   — no 6th argument (four and five arguments), and every other value (AddAgain, "addagain ", " addagain",
@@ -28,15 +27,6 @@
  *   a9  host 2 click      — the click sends exactly `ixian:request:` + the address; a second click nothing; ("0","") quiet and the
  *                           button usable; ("0", <group text>) shows the text; the control Send shows the default error; ("1","") closes
  *                           the add panel
- *   a10 dev shown         — setFlagsDevSafety with a nine-digit second argument shows the row `addagain` as the NINTH table row, right
- *                           after `netpause`, a switch button; its label is exactly LABEL (names flagAddAgain) = its aria-label
- *   a11 dev position      — the row's state is the 9th digit, and only it
- *   a12 dev tap           — a tap flips it at once and sends exactly ONE `ixian:devflash:addagain:<1|0>`; a second tap sends the other
- *       honesttick re-base (a10-a13): the card has ten rows (`openfail` the tenth, after addagain): the good argument has ten digits and
- *       `addagain` stays the 9th (its "only it" covers the nine others); the key names ninth / nineRows stay (the rule is unchanged).
- *       train7 re-base (a10-a13): eleven rows (`pushrow` of fixb7 the eleventh, after openfail): eleven digits, ten and twelve are the
- *       bad counts, `addagain` stays the 9th; the key names stay (the rule is unchanged).
- *   a13 dev bad second    — nine digits (one below the count), eleven, a value other than 0 | 1, an empty value, "" or none → no row of the table
  *   a14 no page error     — no page error in the three runs, none thrown by the harness
  * LIMITS: jsdom lays nothing out (the row is not measured or seen; "disabled" and "in flight" are read from the attributes the
  *   component sets); the strings are the English of the built shells; the click is `button.click()` plus a synthetic click event and an
@@ -65,14 +55,9 @@ const VARIANTS = {   // [the arguments after `checked`]: what is NOT the offer w
 };
 const NICKS = [['dollarAmp', '$&x'], ['dollarMix', "$1 $` $'"], ['brace', '{name}'], ['html', '<b>x</b>']];
 
-/* the dev shell */
-const DEV_NAME = 'addagain';
-const DEV_LABEL = 'Add contact: "Add again" on the already-in-your-contacts card (delete + add after a native confirmation) — flagAddAgain (next start)';
-const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork', 'albumgeo', 'avatarheal'];   // honesttick re-base: the tenth row `openfail` is one of the others; train7 re-base: the eleventh `pushrow` of fixb7 too (the key names ninth / nineRows stay)
-const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
-  const { ok, sleep, root, join, readFileSync, JSDOM, VirtualConsole } = h;
+  const { ok, sleep, root, join, readFileSync } = h;
   const K = aKit(h);
   const T = '★ renewkeys ';
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
@@ -298,96 +283,6 @@ export default async function (h) {
   } catch (e) { r2.threw = String(e && e.message); }
   finally { if (s2 && s2.close) s2.close(); }
 
-  /* ───────────── the dev shell ───────────── */
-  const e1 = {}, e2 = {}, e3 = {}, e4 = {};
-  const devErrs = [], devSent = [];
-  let dom = null;
-  try {
-    const html = join(root, 'Spixi/Resources/Raw/html/dev.html');
-    const vc = new VirtualConsole();
-    vc.on('jsdomError', (e) => { const m = String(e.message); if (!/navigation|Not implemented|Could not parse CSS/i.test(m)) devErrs.push(m); });
-    dom = new JSDOM(readFileSync(html, 'utf8'), {
-      runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, url: 'file://' + html, virtualConsole: vc,
-      beforeParse(w) {
-        w.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-        try { w.HTMLCanvasElement.prototype.getContext = () => null; } catch (e) { /* none */ }
-        w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-        w.Element.prototype.scrollIntoView = function () {};
-        const sym = Object.getOwnPropertySymbols(w.location).find((x) => x.description === 'impl');
-        const impl = sym ? w.location[sym] : null;
-        if (impl) Object.defineProperty(impl, 'href', { configurable: true, get() { return 'file://' + html; }, set(v) { const x = String(v); if (/^ixian:/.test(x)) devSent.push(x); } });
-      },
-    });
-    const W = dom.window, d = W.document;
-    const ready = await until(() => typeof W.executeUiCommand === 'function' && typeof W.setFlagsDevSafety === 'function'
-      && d.querySelector('#dev-root .c-settings__body') && devSent.includes('ixian:onload'), BOOT_MS);
-    const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
-    const push = (fn, ...a) => W.executeUiCommand(W[fn], ...a.map((x) => (x == null ? null : b64(x))));
-    const btn = (n) => d.querySelector('.c-dev-flags [data-flag="' + n + '"]');
-    const state = (n) => { const b = btn(n); return b ? b.getAttribute('aria-checked') : 'absent'; };
-    const SAFE = '1,0,1,1,0,1';
-    const NINE = '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1';   // twenty-one digits (the last: albumgeo, avatarheal); honesttick re-base: ten digits, addagain is still the 9th; train7 re-base: eleven digits (the name kept)
-    if (!ready) {
-      for (const o of [e1, e2, e3, e4]) o.boot = 'the dev shell did not boot within ' + BOOT_MS + ' ms';
-    } else {
-      push('setCaps', 'sendlog'); push('setFlashDev', '1,1,1'); push('setFlagsDev', '1,1,1,1');
-      push('setFlagsDevS20', '1'); push('setFlagsDevS20G', '1'); push('setFlagsDevV1', '1,1');
-      await until(() => btn('v1hints'), STEP_MS);
-
-      /* a13: each bad second argument after a good one shows no table row */
-      const bad = {};
-      for (const w of ['1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,x,1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,,1,1,1,1,1,1,1,1,1,1,1,1,1', '', null]) {   // train7 re-base: ten and twelve values, a bad value among eleven
-        push('setFlagsDevSafety', SAFE, NINE);
-        const shown = await until(() => btn(DEV_NAME), STEP_MS);
-        push('setFlagsDevSafety', SAFE, w);
-        const gone = await until(() => btn(DEV_NAME) === null && DEV_OTHERS.every((n) => btn(n) === null) && btn('winappmarker'), STEP_MS);
-        bad[JSON.stringify(w)] = shown && gone;
-      }
-      e4.noRow = Object.values(bad).every(Boolean) || JSON.stringify(bad);
-
-      /* a10 / a11 */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1');
-      e1.row = await until(() => btn(DEV_NAME), STEP_MS);
-      const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
-      /* honesttick re-base: addagain is the ninth of ten (openfail is the last), still right after netpause */
-      /* train7 re-base: addagain is the ninth of eleven (openfail, then pushrow of fixb7 follow), still right after netpause */
-      e1.ninth = all.slice(-15).join() === ['unobservedlimit', 'netpause', DEV_NAME, 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork', 'albumgeo', 'avatarheal'].join();
-      e1.nineRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 21;
-      const b = btn(DEV_NAME);
-      const rowEl = b && b.closest('[data-row="switch"]');
-      const l = rowEl && rowEl.querySelector('.c-settings__row-label');
-      e1.label = !!l && l.textContent === DEV_LABEL;
-      e1.aria = !!b && b.getAttribute('aria-label') === DEV_LABEL;
-      e1.switch = !!b && b.getAttribute('role') === 'switch' && b.type === 'button';
-      e2.ninthOff = state(DEV_NAME) === 'false' && DEV_OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0');
-      await until(() => state(DEV_NAME) === 'true', STEP_MS);
-      e2.ninthOn = state(DEV_NAME) === 'true' && DEV_OTHERS.every((n) => state(n) === 'false');
-
-      /* a12: from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1');
-      await until(() => state(DEV_NAME) === 'false', STEP_MS);
-      const taps = [];
-      for (const want of ['1', '0']) {
-        const x = btn(DEV_NAME);
-        if (!x) { taps.push('missing'); break; }
-        const n0 = devSent.length;
-        x.click();
-        const flipped = x.getAttribute('aria-checked') === String(want === '1');
-        const came = await until(() => devSent.length > n0, STEP_MS);
-        await sleep(30);
-        const got = devSent.slice(n0);
-        if (!came) taps.push(want + ':no send within ' + STEP_MS + ' ms');
-        else if (!(flipped && got.length === 1 && got[0] === 'ixian:devflash:' + DEV_NAME + ':' + want)) taps.push(want + ':' + JSON.stringify({ flipped, got }));
-      }
-      e3.sendsItsVerb = taps.length === 0 || taps.join(' ');
-    }
-  } catch (e) {
-    for (const o of [e1, e2, e3, e4]) if (!Object.keys(o).length) o.threw = String(e && e.message);
-  } finally {
-    try { if (dom) dom.window.close(); } catch (e) { /* none */ }
-  }
-
   /* ───────────── the rows ───────────── */
   const s = r1.snap || {};
   const bad = Object.entries(r1.variants || {});
@@ -470,14 +365,7 @@ export default async function (h) {
     lastClick: Array.isArray(t2.reqs) && t2.reqs.length === 1 && t2.reqs[0] === REQ(ANN),
     panelClosed: r2.closed === true, nothingMore: Array.isArray(t2.afterClose) && t2.afterClose.length === 0,
   });
-  row('a10', 'the BUILT dev shell: a ten-digit second argument of setFlagsDevSafety shows the row `addagain` as the ninth table row (after netpause, before openfail), a switch button whose label and aria-label are the fixed label naming flagAddAgain', {
-    row: e1.row === true, ninth: e1.ninth === true, nineRows: e1.nineRows === true, label: e1.label === true, aria: e1.aria === true, switch: e1.switch === true,
-  });
-  row('a11', 'the BUILT dev shell: the row\'s state is the 9th value of the second argument, and only it', { ninthOff: e2.ninthOff === true, ninthOn: e2.ninthOn === true });
-  row('a12', 'the BUILT dev shell: a tap flips the row at once and sends exactly ONE ixian:devflash:addagain:<1|0>; the second tap the other', { sendsItsVerb: e3.sendsItsVerb === true });
-  row('a13', 'the BUILT dev shell: a second argument with nine or eleven values, a value other than 0 | 1, an empty value, "" or none shows no row of the table', { noRow: e4.noRow === true });
-  row('a14', 'no page error in the three built-shell runs (contact_new.html twice, index.html) and the dev shell; none thrown by the harness', {
+  row('a14', 'no page error in the three built-shell runs (contact_new.html twice, index.html); none thrown by the harness', {
     host1: !r1.threw && r1.noErr === true, timer: !r1b.threw && r1b.noErr === true, host2: !r2.threw && r2.noErr === true,
-    dev: devErrs.length === 0 && !e1.threw && !e2.threw && !e3.threw && !e4.threw,
   });
 }

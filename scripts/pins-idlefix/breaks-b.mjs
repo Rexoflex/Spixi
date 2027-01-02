@@ -1,13 +1,11 @@
-/* The unobserved task exception handler and its Developer row — the deliberate-break runner (#802). BY HAND, not a pin and
+/* The unobserved task exception handler — the deliberate-break runner (#802). BY HAND, not a pin and
  * not part of the smoke:
  *   node scripts/pins-idlefix/breaks-b.mjs [<break id> …]
  * ONE temp copy of the tree (every tracked file plus every untracked-not-ignored file, as bytes; `node_modules` and
  * `../Ixian-Core` linked beside it). A CONTROL runs first on the unedited copy (0 red). Then, per break: ONE replacement in ONE
  * file (`find` must stand exactly once), the run, and the file is put back.
  *   kind 'pins' — `node scripts/run-pins.mjs --root <copy> <pins>`; a red row is read as its id (`★ idlefix-b <id> …`) and the
- *                 key list after `failing: `. PASS = the red rows AND their failing keys are exactly `red`. An edit of
- *                 src/shells/dev.html is followed by `node scripts/build-shells.mjs dev` in the copy (the pin reads the BUILT
- *                 shell); the source and the built file are both put back afterwards.
+ *                 key list after `failing: `. PASS = the red rows AND their failing keys are exactly `red`.
  *   kind 'csh'  — `node scripts/run-csh.mjs` in the copy; PASS = the red tests (Class.method, every class) are exactly `red`.
  * Exit 1 unless the control and every selected break are as planned. Prints `BREAKS: k/n red for exactly their reason`.
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. A break that turns several
@@ -20,13 +18,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SRC = 'src/shells/dev.html', BUILT = 'Spixi/Resources/Raw/html/dev.html', APP = 'Spixi/App.xaml.cs', RF = 'Spixi/Utils/UnobservedLogRules.cs';
-const SF = 'Spixi/Utils/SpixiFlags.cs', RU = 'Spixi/Utils/SwitchRowRules.cs';
-const D = ['pins-idlefix/b-dev'], C = ['pins-idlefix/b-cs'];
+const APP = 'Spixi/App.xaml.cs', RF = 'Spixi/Utils/UnobservedLogRules.cs';
+const SF = 'Spixi/Utils/SpixiFlags.cs';
+const C = ['pins-idlefix/b-cs'];
 const CALL = 'UnobservedLogRules.Shared.handle(UnobservedFlags.RateLimit, Environment.TickCount64, () => unobservedTaskExceptionEventArgs.Exception.ToString(), s => Logging.error(s), Logging.flush);';
 const U = (xs) => xs.map((x) => 'UnobservedLogTests.' + x);
-const S = (xs) => xs.map((x) => 'SwitchRowTests.' + x);
-const LABEL_ROW = "    ['unobservedlimit', 'Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)'],\n";
 
 const BREAKS = [
   /* ── the C# text (pin b-cs) ── */
@@ -64,29 +60,6 @@ const BREAKS = [
   { id: 'p11', kind: 'pins', pins: C, file: SF, why: 'init reads the switch twice',
     find: '            UnobservedFlags.read();\n', replace: '            UnobservedFlags.read();\n            UnobservedFlags.read();\n',
     red: { c5: ['once'] } },
-  /* ── the dev shell (pin b-dev; the source edited, the shell rebuilt) ── */
-  { id: 's1', kind: 'pins', pins: D, file: SRC, why: 'the row is not in SWITCH_ROWS (six rows: a seven-value push shows none, so e4 never sees its good push either)',
-    find: LABEL_ROW, replace: '',
-    red: { e1: ['aria', 'label', 'last', 'row', 'switch'], e2: ['seventhOff', 'seventhOn'], e3: ['sendsItsVerb'], e4: ['noRow'] } },
-  { id: 's2', kind: 'pins', pins: D, file: SRC, why: 'the second argument takes a fixed six values (a hard-coded count)',
-    find: 'parts.length === SWITCH_ROWS.length &&', replace: 'parts.length === 6 &&',
-    red: { e1: ['aria', 'label', 'last', 'row', 'switch'], e2: ['seventhOff', 'seventhOn'], e3: ['sendsItsVerb'], e4: ['noRow'] } },
-  { id: 's5', kind: 'pins', pins: D, file: SRC, why: 'more values than rows pass',
-    find: 'parts.length === SWITCH_ROWS.length &&', replace: 'parts.length >= SWITCH_ROWS.length &&',
-    red: { e4: ['noRow'] } },
-  { id: 's6', kind: 'pins', pins: D, file: SRC, why: 'a value other than 0 | 1 passes',
-    find: "parts.every((x) => x === '0' || x === '1')", replace: "parts.every((x) => x !== '')",
-    red: { e4: ['noRow'] } },
-  { id: 's7', kind: 'pins', pins: D, file: SRC, why: 'a bad or missing second argument keeps the rows of an earlier push',
-    find: "flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1') ? parts.map((x) => x === '1') : null;",
-    replace: "if (parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1')) flagsDevRows = parts.map((x) => x === '1');",
-    red: { e4: ['noRow'] } },
-  { id: 's3', kind: 'pins', pins: D, file: SRC, why: 'the label does not name its key',
-    find: 'one count line per 10 s window — flagUnobservedRateLimit (next start)', replace: 'one count line per 10 s window (next start)',
-    red: { e1: ['aria', 'label'] } },
-  { id: 's4', kind: 'pins', pins: D, file: SRC, why: 'the seventh row reads the sixth digit (e3 starts from a 7th value 0, so its first tap sends 0)',
-    find: 'rows.push([name, label, flagsDevRows[i]])', replace: 'rows.push([name, label, flagsDevRows[Math.min(i, 5)]])',
-    red: { e2: ['seventhOff', 'seventhOn'], e3: ['sendsItsVerb'] } },
   /* ── the rule and the switch, executed (csh) ── */
   { id: 'u1', kind: 'csh', file: RF, why: 'OFF flushes before it logs',
     find: 'if (!on) { error(text()); flush(); return; }', replace: 'if (!on) { flush(); error(text()); return; }',
@@ -127,10 +100,6 @@ const BREAKS = [
   { id: 'f4', kind: 'csh', file: SF, why: 'the [FLAGS] line has other words',
     find: '"[FLAGS] idlefix unobservedlimit="', replace: '"[FLAGS] idlefix unobserved="',
     red: U(['flags_a_throwing_store_is_on', 'flags_line']) },
-  { id: 'k1', kind: 'csh', file: RU, why: 'the seventh pair is not in the table',
-    find: '("invskipblock", MemoryFlags.InvSkipBlockKey),\n        ("unobservedlimit", UnobservedFlags.RateLimitKey),\n', replace: '("invskipblock", MemoryFlags.InvSkipBlockKey),\n',
-    /* merge train 5: the merged table has netpause after it, so the pair goes with its own line; the train's eight-row test is red too */
-    red: S(['eight_rows_devpage_reader_absent', 'every_name_maps_to_its_key', 'positions_argument', 'store_only_in_dev_mode_with_a_good_tail', 'table_order_and_keys', 'unobservedlimit_row']).concat(['AddAgainRulesTests.switch_row_and_flag']) },   // renewkeys re-base: the ninth-row test reads the table too
 ];
 
 const wanted = process.argv.slice(2);
@@ -186,11 +155,6 @@ function runCsh() {
   const red = [...out.matchAll(/^ {2}✗ ([\w.]+)/gmu)].map((x) => x[1]).sort();
   return { red, pass: Number(m[1]), fail: Number(m[2]) };
 }
-/* the dev shell is rebuilt from the copy's source (the pin reads the built file) */
-function buildDev() {
-  const r = run(['scripts/build-shells.mjs', 'dev']);
-  if (r.status !== 0) throw new Error('build-shells dev failed (exit ' + r.status + '): ' + (String(r.stderr) + String(r.stdout)).slice(-600));
-}
 const sortRed = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k].slice().sort()]));
 
 let controlOk = true;
@@ -208,14 +172,11 @@ let good = 0;
 for (const b of selected) {
   const file = join(copy, b.file);
   const text = readFileSync(file, 'utf8');
-  const shell = b.file === SRC;
-  const builtText = shell ? readFileSync(join(copy, BUILT)) : null;
   let verdict, pass = false;
   try {
     const n = text.split(b.find).length - 1;
     if (n !== 1) throw new Error('`find` stands ' + n + ' times in ' + b.file + ' (must be exactly once)');
     writeFileSync(file, text.split(b.find).join(b.replace));
-    if (shell) buildDev();
     if (b.kind === 'csh') {
       const got = runCsh();
       pass = same(got.red, b.red.slice().sort());
@@ -228,7 +189,6 @@ for (const b of selected) {
   } catch (e) { verdict = 'BREAK ' + b.id + ': ERROR ' + e.message; }
   finally {
     writeFileSync(file, text);
-    if (shell) writeFileSync(join(copy, BUILT), builtText);
   }
   if (pass) good += 1;
   console.log(verdict);

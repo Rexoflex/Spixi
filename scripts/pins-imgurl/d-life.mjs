@@ -10,20 +10,16 @@
  *   d1 trim base first — MainApplication.OnTrimMemory: the first statement is `base.OnTrimMemory(level);`.
  *   d2 trim switch     — `bool on = SPIXI.ImgurlFlags.TrimHook; if (!on) return;` right after base, and only then the one
  *                        `lifeTrim((int)level, on)` call of Spixi/**; the body names no `onLowMemory`.
- *   d3 trim dev only   — every `[TRIM]` line (SpixiContentPage.lifeTrim) sits inside `#if SPIXI_DEV_COEXIST … #endif`; OnTrimMemory
- *                        has no Logging call and no `#if`; `chrome://crash` is named nowhere in Spixi/**.cs (the old test door of
- *                        item 3 is gone).
- *   d4 no path logged  — every Logging call of SpixiContentPage.Life.cs takes TrimRules.line(…).
+ *   d3 no trim line    — SpixiContentPage.Life.cs and OnTrimMemory have no Logging call, OnTrimMemory no `#if`; `chrome://` is named
+ *                        nowhere in Spixi/**.cs.
  *   d5 harness         — csh.csproj compiles the REAL TrimRules.cs; LifeTests.cs holds ≥ 6 tests.
  *   d6 item 3 out      — none of `RendererGone`, `WebViewLife`, `OnRenderProcessGone`,
  *                        `ProcessFailed`, `webViewWebContentProcessDidTerminate`, `lifeGone`,
  *                        `lifeRebuild` is named in the comment-stripped Spixi/**.cs or in Spixi.csproj / csh.csproj.
  * DELIBERATE BREAKS (#802; each in a full copy, `node scripts/run-pins.mjs --root <copy> pins-imgurl/d-life`; each gives
- * `RESULT pass=5 fail=1` with only its own row red, except d1 (d1 + d2 red: d2's gate starts with the base call) and d4 (d3 + d4
- * red: d3 wants the exact line call)):
- *   d1 `base.OnTrimMemory(level);` → `;` · d2 `if (!on) return;` → `if (on) return;` · d3 the `#if SPIXI_DEV_COEXIST` / `#endif`
- *   around lifeTrim's `[TRIM]` line deleted · d4 (inside the `#if`) `TrimRules.line(level, dropped)` →
- *   `TrimRules.line(level, dropped) + spareChatOp` · d5 the TrimRules.cs `Compile Include` deleted · d6 a line
+ * `RESULT pass=5 fail=1` with only its own row red, except d1 (d1 + d2 red: d2's gate starts with the base call):
+ *   d1 `base.OnTrimMemory(level);` → `;` · d2 `if (!on) return;` → `if (on) return;` · d3 a `Logging.info("trim");` in
+ *   lifeTrim · d5 the TrimRules.cs `Compile Include` deleted · d6 a line
  *   `public override bool OnRenderProcessGone(AWebView? view, RenderProcessGoneDetail? detail) => false;` added to
  *   WebViewRenderer.cs. */
 
@@ -64,16 +60,8 @@ export default async function (h) {
   const callAt = T.indexOf('SPIXI.SpixiContentPage.lifeTrim((int)level, on)');
   ok(T.startsWith(gate) && callAt > gate.length && across('lifeTrim(') === 2 && !T.includes('onLowMemory'),
     'imgurl d2: the trim drop runs only with TrimHook ON (read once, `if (!on) return;` right after base, before the one lifeTrim call); no Node.onLowMemory from the new levels');
-  const devOf = (t) => [...t.matchAll(/#if SPIXI_DEV_COEXIST([\s\S]*?)#endif/g)].map((m) => m[1]).join('\n');
-  const outOf = (t) => t.replace(/#if SPIXI_DEV_COEXIST[\s\S]*?#endif/g, '');
-  const lifeTrim = bodyOf(rd(LIFE_F), 'internal static int lifeTrim(int level, bool flagOn)');
-  ok(lifeTrim !== '' && devOf(lifeTrim).includes('Logging.info(TrimRules.line(level, dropped));') && !outOf(lifeTrim).includes('TrimRules.line(') && !outOf(lifeTrim).includes('Logging.')
-    && !T.includes('Logging.') && !T.includes('#if') && filesWith('chrome://').length === 0,
-    'imgurl d3: the [TRIM] line is dev-build only (inside #if SPIXI_DEV_COEXIST); OnTrimMemory logs nothing; chrome:// is named nowhere in Spixi/**.cs');
-
-  /* d4 — no path, no URL, no content in a log line */
-  const bad = [...norm(rd(LIFE_F)).matchAll(/Logging\.(?:info|warn|error)\((.*?)\);/g)].map((m) => m[1]).filter((a) => a !== 'TrimRules.line(level, dropped)');
-  ok(bad.length === 0 && count(norm(rd(LIFE_F)), 'Logging.') === 1, 'imgurl d4: the one log call of SpixiContentPage.Life.cs is TrimRules.line(level, dropped)' + (bad.length ? ' — ' + bad.join(' | ') : ''));
+  ok(!/Logging\./.test(rd(LIFE_F)) && !T.includes('Logging.') && !T.includes('#if') && filesWith('chrome://').length === 0,
+    'imgurl d3: the trim writes no log line (SpixiContentPage.Life.cs, OnTrimMemory); chrome:// is named nowhere in Spixi/**.cs');
 
   /* d5 — the harness runs the real rule */
   const csproj = raw('scripts/csh/csh.csproj');

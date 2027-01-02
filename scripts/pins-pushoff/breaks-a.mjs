@@ -24,8 +24,6 @@ const IOS = 'Spixi/Platforms/iOS/SPushService.cs', SP = 'Spixi/Pages/Settings/Se
 const A = ['pins-pushoff/a-cs'];
 const I20 = '                    ', I16 = '                ', I24 = '                        ';
 const OFF_LOG = 'Logging.info("[NOTIFDIAG] push provider OFF (P2) — subscription opted out, consent withdrawn");';
-const ANSWER_LINE = 'Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);';
-const OWED_LINE = 'if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");';
 const AFTER_SEND = 'unsubLastMs = now;';
 const DEFER = '                    if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }';
 /* the a11 keys a break also turns red: the held text it edits, the count it changes */
@@ -128,9 +126,6 @@ const BREAKS = [
     find: 'TryAddWithoutValidation("User-Agent", "Spixi")', replace: 'TryAddWithoutValidation("User-Agent", token)',
     red: H({ a5: ['fixedAgent'] }, 'heldUnsub') },
   /* ── a6 the new log lines ── */
-  { id: 'l1', kind: 'pins', pins: A, file: AND, why: 'the answer line carries the subscription id',
-    find: 'Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);', replace: 'Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status + " id=" + id);',
-    red: H({ a6: ['answerFenced', 'answerShape', 'noSecretArgs'] }, 'heldUnsub') },
   { id: 'l2', kind: 'pins', pins: A, file: AND, why: 'the catch logs the exception object',
     find: '"push unsubscribe failed: " + e.GetType().Name', replace: '"push unsubscribe failed: " + e',
     red: H({ a6: ['failedShape', 'noSecretArgs'] }, 'heldUnsub') },
@@ -211,15 +206,6 @@ const BREAKS = [
     find: STATUS + '\n', replace: STATUS + '\n' + I20 + 'request.Dispose();\n', red: H({ a8: ['contOrder'] }, 'heldUnsub') },
   { id: 'f2', kind: 'pins', pins: A, file: AND, why: 'the exception is read before the answer lock',
     find: STATUS + '\n', replace: STATUS + '\n' + I20 + '_ = task.Exception;\n', red: H({ a8: ['contOrder'] }, 'heldUnsub') },
-  { id: 'z1', kind: 'pins', pins: A, file: AND, why: 'the answer line moved out of its dev fence (a store build writes it)',
-    find: '#if SPIXI_DEV_COEXIST\n' + I20 + ANSWER_LINE + '\n#endif\n', replace: I20 + ANSWER_LINE + '\n',
-    red: H({ a6: ['answerFenced', 'fences'] }, 'heldUnsub') },
-  { id: 'z2', kind: 'pins', pins: A, file: AND, why: 'the owed line moved out of its dev fence',
-    find: '#if SPIXI_DEV_COEXIST\n' + I20 + OWED_LINE + '\n#endif\n', replace: I20 + OWED_LINE + '\n',
-    red: H({ a6: ['fences', 'owedShape'] }, 'heldUnsub') },
-  { id: 'z3', kind: 'pins', pins: A, file: AND, why: 'the answer line fenced by DEBUG, not SPIXI_DEV_COEXIST',
-    find: '#if SPIXI_DEV_COEXIST\n' + I20 + ANSWER_LINE, replace: '#if DEBUG\n' + I20 + ANSWER_LINE,
-    red: H({ a6: ['answerFenced', 'fences'] }, 'heldUnsub') },
   { id: 'z4', kind: 'pins', pins: A, file: AND, why: 'the error line of the catch given the [NOTIFDIAG] tag (an unfenced probe)',
     find: '"push unsubscribe failed: "', replace: '"[NOTIFDIAG] push unsubscribe failed: "',
     red: H({ a6: ['failedShape', 'failedUntagged'] }, 'heldUnsub') },
@@ -229,11 +215,6 @@ const BREAKS = [
   { id: 'z6', kind: 'pins', pins: A, file: AND, why: 'the initialize() line\'s words changed after the dash',
     find: 'consent withheld, SDK transmits nothing', replace: 'consent withheld',
     red: H({ a10: ['userWord'] }, 'heldInit') },
-  { id: 'g1', kind: 'pins', pins: A, file: AND, why: 'the owed line is written for automatic triggers too (a flood at connectivity changes)',
-    find: '!auto && !enabled && !done) Logging.info', replace: '!enabled && !done) Logging.info', red: H({ a6: ['owedShape'] }, 'heldUnsub') },
-  { id: 'g2', kind: 'pins', pins: A, file: AND, why: 'the owed line removed',
-    find: I20 + 'if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");\n', replace: '',
-    red: H({ a6: ['logCount', 'owedShape'] }, 'heldUnsub') },
   /* ── a11 the held texts, the counts and the anchors; the survivors of review round 1 of the tests and pins ── */
   { id: 'x1', kind: 'pins', pins: A, file: AND, why: 'one token changed in applyPushProviderPreference (the count-up spelled ++switchUses)',
     find: 'lock (unsubSync) { switchUses++;', replace: 'lock (unsubSync) { ++switchUses;', red: H({ a3: ['epoch', 'falseAtTop'] }, 'heldApply') },

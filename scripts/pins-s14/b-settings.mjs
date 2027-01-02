@@ -250,7 +250,7 @@ export default async function (h) {
   const reprB = sliceBody(SP, 'protected internal override void onRepresentedNative()');
   r.csLatchReset = /^\s*lastPushedUnread = -1;\s*exitLatchTick = 0;/.test(onLoadB) && /^\s*BackupPage\.pushBackupStatus\(this\);\s*exitLatchTick = 0;/.test(reprB)   /* the reset sits right after the #314 push (that pin anchors the push first) */
     && (SP.match(/^\s*exitLatchTick = 0;/gm) || []).length === 2 && /private long exitLatchTick = 0;/.test(SP) && (SP.match(/\bclaimExit\(\)/g) || []).length === 4;
-  r.csNoLog = landBody.length > 0 && !/Logging\.|P1Perf/.test(landBody);   // the nick is never logged on this path
+  r.csNoLog = landBody.length > 0 && !/Logging\./.test(landBody);   // the nick is never logged on this path
   const exitM = sliceBody(SP, 'private void exitCleanup(bool deferPop)');
   r.csExit = /File\.Delete\(source_file_path\);[\s\S]*resetLanguage\(\);\s*closeSublevelOverlays\(\);\s*if \(deferPop\)\s*\{\s*popOnCoverPainted\(\);\s*\}\s*else\s*\{\s*popPageAsync\(\);\s*\}\s*$/.test(exitM)
     && /\|\| current_url\.Equals\("ixian:handoff", StringComparison\.Ordinal\)\)\s*\{\s*if \(claimExit\(\)\)\s*\{\s*exitCleanup\(current_url\.Equals\("ixian:handoff", StringComparison\.Ordinal\)\);\s*\}\s*\}/.test(SP);

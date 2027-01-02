@@ -25,15 +25,13 @@
  *   disk; executed in csh a3_…); A-1 — a leftover the keep could not move → chooseStash (a fresh stash), and a StashBusy
  *   (unreachable on that path) logs "nothing was moved" + its own text, never "rolled back" / the free-space text;
  *   A-2 — restore-previous/ excluded from every Android backup list and flagged excluded on iOS / Mac (#if-guarded) at
- *   both keep points; the wipe also removes the empty parent; A-4 — DevPage ixian:devflash:s20g:<0|1> (the s20size rules)
- *   + its own push setFlagsDevS20G, and on the BUILT dev.html the switch row appears with the push and sends the verb.
+ *   both keep points; the wipe also removes the empty parent.
  * DELIBERATE BREAKS (S20G home report): ① the onSettings close call deleted → account fails. ② the confirm moved above the
  *   W14 guard → ask fails. ③ keepPreviousContacts after Done moved below applyRestorePrefs → keep fails. ④ the wipe loop
  *   wrapped in `if (SpixiFlags.S20G)` → wipe fails. ⑤ intro-restore-replace-confirm removed from ja-jp.txt → lang fails.
  *   #46 r1 (fix report): ⑥ `fromSettings = true;` moved below the close call → account fails (order). ⑦ the outer try of
  *   confirmReplaceThenRestore removed → ask fails (fence). ⑧ the chooseStash line deleted → keep fails. ⑨ the restore-previous
- *   exclude dropped from device-transfer → backup fails. ⑩ dev.html setFlagsDevS20G's row push removed → dev fails. */
-import { flagSwitchOk } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
+ *   exclude dropped from device-transfer → backup fails. */
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
@@ -196,32 +194,4 @@ export default async function (h) {
   const parentName = (readFileSync(join(root, 'Spixi/Utils/RestoreMoves.cs'), 'utf8').match(/public const string KeptParent = "([^"]+)";/) || [])[1];
   ok(parentName === 'restore-previous' && lists.every((x) => x.length > 0 && x.includes('file:Documents/Spixi/' + parentName)),
     '★ S20G #46 r1 (A-2): the kept contact lists (ONE fixed parent `' + parentName + '`, read from S20GRules.KeptParent) are excluded from the Android backup in all three lists — ' + JSON.stringify(lists.map((x) => x.includes('file:Documents/Spixi/' + parentName))));
-
-  /* dev — #46 r1 (A-4): the S20G dev switch, like s20size (P29) */
-  const DV = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
-  const pf = body(DV, 'private void pushFlagsDev()');
-  const dv = {
-    branch: flagSwitchOk(DV, 's20g', 'S20GKey'),
-    push: /sg = Preferences\.Default\.Get\(SpixiFlags\.S20GKey, 1\);/.test(pf) && /Utils\.sendUiCommand\(this, "window\.setFlagsDevS20G", sg == 0 \? "0" : "1"\);/.test(pf),
-  };
-  let s = null;
-  try {
-    const { aKit } = await import('../pins-s11/a-kit.mjs');
-    const K = aKit(h);
-    s = await K.boot('dev.html', { wait: 900 });
-    const { W, d, push } = s;
-    push('setFlagsDev', '1,1,1,1');
-    const before = !!d.querySelector('[data-flag="s20g"]');
-    push('setFlagsDevS20G', 'x');
-    const junk = !!d.querySelector('[data-flag="s20g"]');
-    push('setFlagsDevS20G', '0');
-    const sw = d.querySelector('[data-flag="s20g"]');
-    dv.row = !before && !junk && !!sw && sw.getAttribute('aria-checked') === 'false' && sw.getAttribute('role') === 'switch';
-    s.sent.length = 0;
-    if (sw) sw.dispatchEvent(new W.MouseEvent('click', { bubbles: true }));
-    dv.verb = s.sent.includes('ixian:devflash:s20g:1') && !!sw && sw.getAttribute('aria-checked') === 'true';
-    dv.noErr = K.noErr(s.errs);
-  } catch (e) { dv.threw = e.message; } finally { if (s) s.close(); }
-  ok(dv.branch && dv.push && dv.row && dv.verb && dv.noErr,
-    '★ S20G #46 r1 (A-4): Developer › Release flags carries the S20G switch — DevPage ixian:devflash:s20g:<0|1> (dev mode + the exact tail, before the generic devflash branch, echo) + its own push setFlagsDevS20G; the BUILT dev.html shows the row only after that push and a tap sends the verb — ' + JSON.stringify(dv));
 }

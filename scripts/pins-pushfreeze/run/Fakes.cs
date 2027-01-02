@@ -99,7 +99,7 @@ namespace SPIXI.Meta
 namespace SPIXI
 {
     public static class FileRowRules { public static string sanitizeMemberName(string? n) => n ?? ""; public static string memberNameForNotification(string n) => n; }
-    public static class PushRowFlags { public static bool On; } public static class Utils { public static string logSafe(string? s) => s ?? ""; } public static class P1Perf { public static bool enabled; }
+    public static class PushRowFlags { public static bool On; } public static class Utils { public static string logSafe(string? s) => s ?? ""; }
     public static class PushFetchProbe { public static void begin() { } public static void line(string a, bool b, ulong c) { } }
     public class CoreMessageWriter { public static CoreMessageWriter instance = new(); public static CoreMessageWriter arrivals = instance; public void afterPushBatch(CoreMessageWriter w) { } }
 }

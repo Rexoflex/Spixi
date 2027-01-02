@@ -45,7 +45,7 @@ import { createHash } from 'node:crypto';
 const NP_F = 'Spixi/Network/NetworkProtocol.cs';
 const RULE_F = 'Spixi/Utils/InvSkipRules.cs';
 const TESTS_F = 'scripts/csh/InvSkipTests.cs';
-const BASE_SHA = '14e53e840e0bd78a5e8bda95bf89692965566f83d1b03f6f553b7e3d720850c2';   // re-based by small1 (P177) after its diff: the look at the shape in the case pitData2 (pins-small1 g1), nothing else; before it 161486fa6a95…, re-based by syncfix (P175) after its diff: the four calls of ProofStart, each behind its switch (pins-syncfix n1, n2), nothing else; before it 198d18bd3146…
+const BASE_SHA = '5edba5f1df0528786acf86d9e86cb5bd3b528aae947dcb61968e6cde1a0d9e8a';   // re-based by small1 (P177) after its diff: the look at the shape in the case pitData2 (pins-small1 g1), nothing else; before it 161486fa6a95…, re-based by syncfix (P175) after its diff: the four calls of ProofStart, each behind its switch (pins-syncfix n1, n2), nothing else; before it 198d18bd3146…
 const NEW_RE = /^ {24}\/\/ A block above[^\n]*\n {24}if \(item\.type == InventoryItemTypes\.block[\s\S]*?\n {24}\}\n\n/m;
 
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');

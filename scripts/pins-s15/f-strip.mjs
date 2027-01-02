@@ -156,7 +156,6 @@ export default async function (h) {
     skipDropped: /if \(job\.skip\.ContainsKey\(job\.keys\[i\]\)\)/.test(prep) && /if \(job\.abandoned\)\s*\{\s*break;/.test(prep),
     pendingX: /if \(b\.job != null && S15MediaRules\.dropPending\(b\.shown, k\)\)\s*\{\s*b\.job\.skip\.TryAdd\(k, 0\);\s*Utils\.sendUiCommand\(this, "mediaDropped", b\.id, key\);/.test(drop),
     abandon: /b\.job\.abandoned = true;/.test(dropB),
-    p1: /P1Perf\.line\(S15MediaRules\.prepareLine\(job\.keys\.Count, P1Perf\.msSince\(job\.t0\), job\.firstMs\)\)/.test(fin) && /if \(P1Perf\.enabled\)/.test(fin),
   };
   ok(Object.values(w).every(Boolean),
     '★ S15 F (#1302) wiring: onPickPhotos reserves the keys, adds a placeholder per photo, makes the batch the open one (mediaBatch + its job) and pushes mediaPicked BEFORE Task.Run (its only push); the worker pushes nothing — each photo is posted to the main thread (onMain → photoReady), which replaces its placeholder in place and pushes while placeholders remain (a refused photo\'s file is deleted); finishPick drops the unreached placeholders and makes the final push; a ✕-ed pending key is skipped (job.skip) and an ended batch abandons its job; [P1] media prepare — ' + JSON.stringify(w));

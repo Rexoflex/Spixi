@@ -7,12 +7,8 @@
  *   INIT  — SpixiFlags: the four keys and property defaults; the four reads inside init's try (absent 1, 1, 1, 1); the three
  *           ON flags through S16PassRules.effectiveFlag and (★ fixb1 item 7) the spare-keep switch through it too — PerfB1Rules.effectiveOptIn is gone —
  *           all after the catch, with the fixb1 statements an OPTIONAL trailing group; ONE Logging.info(PerfB1Rules.flagsLine(…)) right after the safety line;
- *           PerfB1DevKeys = the four keys in the DevSwitchNames order;
+ *           PerfB1DevKeys = the four keys;
  *   RULES — PerfB1Rules.cs is pure (no MAUI / Core using) and the harness compiles it;
- *   DEV   — DevPage: ONE branch `PerfB1Rules.devSwitchVerb(current_url, …)` BEFORE the catch-all devflash branch; its body
- *           stores ONLY inside `devMode && index in range && parseFlagTail`, then the existing pushFlagsDev; no earlier
- *           StartsWith branch (or the safety names) takes a perfb1 verb; pushFlagsDev names none of the four (no new push);
- *   SHELL — dev.html (source and built) does not name the four words (no shell change in this batch);
  *   DEV MODE OFF — (#46 r1 B-1 / S-5) `ixian:disableDevMode` removes the four keys and calls SpixiFlags.leaveDevMode
  *           (the opt-in OFF in this process) BEFORE its dropSpareChat("devmode").
  * ★ fixb1 item 7 re-base (#1596; the new site: SpixiFlags.init's sparekeep read + compute, and the fixb1 [FLAGS] line after
@@ -26,7 +22,6 @@
  * the wipe's call removed → red `bothCallersNoThird` + `wipeRightAfterTheClear`; moved before the Clear → red
  * `wipeRightAfterTheClear`; a third caller (enableDevMode) → red `bothCallersNoThird`. Restored. */
 // ★ photo1a re-base (2026-11-17): perfb1 F — init's tail may end with the lead's photo1a block (2 computes + the photo1a [FLAGS] line, exact statements) after the fixb1 group: the perfb1 claim (four keys, two computes, ONE perfb1 line) is unchanged.
-import { tableOf } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8');
@@ -41,11 +36,8 @@ export default async function (h) {
   const count = (t, s) => t.split(s).length - 1;
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
 
-  const NAMES = ['warmidle', 'sparerearm', 'sparekeep', 'noemptydetail'];
   const SF = rd('Spixi/Utils/SpixiFlags.cs');
   const RU = rd('Spixi/Utils/PerfB1Rules.cs');
-  const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
-  const SR = rd('Spixi/Utils/SafetyRules.cs');
 
   /* ── INIT ── */
   const init = body(SF, 'public static void init()');
@@ -101,48 +93,15 @@ export default async function (h) {
     '★ perfb1 F (P38–P41; ★ fixb1 item 7): SpixiFlags — four keys (absent 1, 1, 1, 1) read in init\'s try; all four default ON through S16PassRules.effectiveFlag (SpareKeepShortSleep\'s start value before init stays false; PerfB1Rules.effectiveOptIn is gone); ONE [FLAGS] line right after the safety line, then the fixb1 switches and line; PerfB1DevKeys in the names\' order — failing: ' + JSON.stringify(F(fl)));
 
   /* ── RULES ── */
-  const namesM = /DevSwitchNames = \{ ([^}]*) \};/.exec(RU);
-  const names = namesM ? [...namesM[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]) : [];
   const CSH = raw('scripts/csh/csh.csproj');
   const ru = {
-    names: names.join(',') === NAMES.join(','),
     pure: !/using Microsoft\.Maui|using IXICore|Preferences\.|Logging\./.test(RU),
     optIn: !/effectiveOptIn/.test(RU),   // ★ fixb1 item 7: the opt-in rule is gone (pins-fixb1/g-sparekeep)
     csh: /<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/S16FixRules\.cs" \/>[^\n]*\n\s*<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/PerfB1Rules\.cs" \/>/.test(CSH),
     tests: existsSync(join(root, 'scripts/csh/PerfB1FlagsTests.cs')) && /\[TestClass\]\s*public class PerfB1FlagsTests/.test(raw('scripts/csh/PerfB1FlagsTests.cs')),
   };
   ok(F(ru).length === 0,
-    '★ perfb1 F: PerfB1Rules.cs is pure (no MAUI / Core), names the four switches, has no effectiveOptIn any more (★ fixb1 item 7), and the harness compiles it (csh.csproj, after S16FixRules) with PerfB1FlagsTests — failing: ' + JSON.stringify(F(ru)));
-
-  /* ── DEV ── */
-  const SIG = 'else if (PerfB1Rules.devSwitchVerb(current_url, out int perfIndex, out string perfTail))';
-  const CATCHALL = 'else if (current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal))';
-  const iB = DP.indexOf(SIG), iG = DP.indexOf(CATCHALL);
-  const br = iB < 0 ? '' : body(DP, SIG, iB);
-  // every StartsWith literal of a branch that is tested BEFORE this one (derived from the code), plus the safety names
-  const earlier = [...DP.slice(0, Math.max(iB, 0)).matchAll(/current_url\.StartsWith\("([^"]*)"/g)].map((m) => m[1])
-    .concat(DP.indexOf('flagSwitchKey(current_url, ') < iB ? tableOf(DP).map(([n]) => 'ixian:devflash:' + n + ':') : []);   // the names of the switch table, tested before this branch
-  const safe = (() => { const m = /DevSwitchNames = \{ ([^}]*) \};/.exec(SR); return m ? [...m[1].matchAll(/"([a-z]+)"/g)].map((x) => 'ixian:devflash:' + x[1] + ':') : []; })();
-  const taken = NAMES.filter((n) => [...earlier, ...safe].some((p) => ('ixian:devflash:' + n + ':0').startsWith(p)));
-  const pf = body(DP, 'private void pushFlagsDev()');
-  const dv = {
-    one: count(DP, 'PerfB1Rules.devSwitchVerb(') === 1 && iB > 0,
-    beforeCatchAll: iG > 0 && iB < iG && count(DP, CATCHALL) === 1,
-    afterSafety: DP.indexOf('else if (safetySwitchKey(current_url, out string safetyKey, out string safetyTail))') > 0
-      && DP.indexOf('else if (safetySwitchKey(current_url, out string safetyKey, out string safetyTail))') < iB,
-    gate: /^\{\s*try\s*\{\s*if \(Preferences\.Default\.Get\("devMode", false\) && perfIndex < SpixiFlags\.PerfB1DevKeys\.Length\s*&& S16PassRules\.parseFlagTail\(perfTail, out int value\)\)\s*\{\s*Preferences\.Default\.Set\(SpixiFlags\.PerfB1DevKeys\[perfIndex\], value\);\s*\}\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\("DevPage: flag switch failed: " \+ ex\.GetType\(\)\.Name\);\s*\}\s*pushFlagsDev\(\);\s*\}$/.test(br),
-    oneSet: count(br, 'Preferences.Default.Set(') === 1 && count(DP, 'PerfB1DevKeys[') === 1,
-    notTakenEarlier: earlier.length >= 8 && taken.length === 0,
-    noNewPush: pf.length > 0 && !/PerfB1|WarmOnIdle|SpareRearm|SpareKeep|PhoneNoEmptyDetail|warmidle|sparerearm|sparekeep|noemptydetail/.test(pf),
-  };
-  ok(F(dv).length === 0,
-    '★ perfb1 F: DevPage — ONE branch ixian:devflash:<warmidle|sparerearm|sparekeep|noemptydetail>:<0|1> (PerfB1Rules.devSwitchVerb) after the safety branch and BEFORE the catch-all; it stores ONLY with dev mode on and parseFlagTail ("0" / "1"), then the existing pushFlagsDev; no earlier branch takes the four names; pushFlagsDev names none of them (no new push) — failing: ' + JSON.stringify(F(dv)) + (taken.length ? ' taken: ' + taken.join(',') : ''));
-
-  /* ── SHELL ── */
-  const shells = ['src/shells/dev.html', 'Spixi/Resources/Raw/html/dev.html'].filter((f) => existsSync(join(root, f)));
-  const named = shells.filter((f) => NAMES.some((n) => raw(f).includes(n)));
-  ok(shells.includes('src/shells/dev.html') && named.length === 0,
-    '★ perfb1 F: dev.html (source and built) names none of the four switch words — no shell change in this batch (the Developer row comes in a later shell batch) — ' + JSON.stringify({ shells, named }));
+    '★ perfb1 F: PerfB1Rules.cs is pure (no MAUI / Core), has no effectiveOptIn any more (★ fixb1 item 7), and the harness compiles it (csh.csproj, after S16FixRules) with PerfB1FlagsTests — failing: ' + JSON.stringify(F(ru)));
 
   /* ── DEV MODE OFF (#46 r1 B-1 / S-5): the opt-in does not outlive dev mode ── */
   const HP = rd('Spixi/Pages/Home/HomePage.xaml.cs');

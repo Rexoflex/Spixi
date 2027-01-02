@@ -1,22 +1,14 @@
 /* ==== photo1a · A — the chat OPEN: PO-0 (the developer-only [P1] chat lines), PO-1 (the media wait for the first paint), PO-5 (fewer
  * file checks per load) — the MAUI call sites that the C# harness cannot reach (contract docs/contract-photo1a.md § 3, § 3.1, § 5).
  *
- * The pure rules RUN in the harness (scripts/csh/PhotoOpenTests.cs, 23 tests (★ photo1a #46 r7: counted): the flags line, MediaHold / MediaGate, MediaCounts, the
+ * The pure rules RUN in the harness (scripts/csh/PhotoOpenTests.cs, 21 tests: the flags line, MediaHold / MediaGate, the
  * re-check rule, UiCommandText.build (the ONE builder, ruling 1736) read from Utils.cs, fileSizeArgOnce / localArgOnce equality, LoadOnce). The pages
  * that call them (SingleChatPage, SharedItems, SpixiFlags.init) are MAUI-bound and UNCOMPILED here, so these are SOURCE pins — with the
  * limits that come with that: they read text, they do not run the page; a hidden `#define`, a shadow class or an alias is not caught
  * (the coldstart1 #1627 limits). Comments are masked first (comments -> spaces, newlines kept, strings kept: the a-extra / coldstart1
  * mask, copied here so that this module stands alone); the brace walk uses a second mask that also blanks string contents. Where a
- * rule is only a string builder (the three [P1] chat bodies, the [FLAGS] line) the expression is EVALUATED with sample numbers —
+ * rule is only a string builder (the [FLAGS] line) the expression is EVALUATED with sample numbers —
  * behaviour, not text (#771/#798).
- *   a1 lineShapes   — PhotoOpenRules.onloadMainBody / readBody / mediaBody take ONLY int / long / bool, the format helpers n() / b() are the
- *                     clamp-and-InvariantCulture and the 0|1 ones, and each return expression (literals, n(), b(), `+` — nothing else) is
- *                     evaluated: the text is exactly the line of contract § 3.1 and passes the [P1] grammar (tokens ^[a-z0-9_.=-]{1,40}$,
- *                     <= 16); a negative number is written 0; MediaCounts.takeLine passes only its integer / bool fields to mediaBody
- *   a2 lineSites    — the three lines go ONLY through P1Perf.line, from their ONE call site each (onLoad before Task.Run; loadMessages right
- *                     after the read loop and before the empty-history return and before `UiBatch batch`; scheduleMediaLine 2000 ms after the
- *                     present, once per document), inside `P1Perf.enabled`, and every argument is an integer variable of the allow-list
- *                     (no friend, address, id, path, name); no Logging./Console. in PhotoOpenRules.cs; the three body words live only there
  *   a3 flagsLine    — `[FLAGS] photo1a mediaafterpaint=<0|1> fewerchecks=<0|1> thumbstore=<0|1> voicestore=<0|1>` (★ r7: four tokens) is built by
  *                     PhotoOpenRules.flagsLine (evaluated) and logged ONCE, by Logging.info (every build), in SpixiFlags.init after the four
  *                     computes, outside any #if, with the four properties in the parameter order
@@ -44,10 +36,10 @@
  *                     S16PassRules.effectiveFlag after the catch and each property is read only
  *                     where the contract puts it (counted over Spixi/**)
  *   a11 oldBodies   — (★ photo1a re-base 2026-11-18: was noStore, while PO-3 / PO-6 were parked) chatThumbOf / voiceInfoOf equal the base c0a76176 by SHA-256; ThumbJob, VoiceInfoJob and the 3-argument enqueueThumb / enqueueVoiceInfo equal the base ones once the job generation `gen` is taken out
- *   a10 harness     — csh.csproj compiles PhotoOpenRules.cs and PhotoOpenTests holds at least 23 tests (the contract's 19 + the later ones)
+ *   a10 harness     — csh.csproj compiles PhotoOpenRules.cs and PhotoOpenTests holds at least 21 tests
  * Deliberate breaks (#802): the builder-pins report of batch photo1a (B4), one per key.
  * re-based by imgurl: processThumb's one store call became `mediaUrlFor(job.doc) ? mediaThumbValue(…) : chatThumbFor(…, out hit)` and the
- *   new partial SingleChatPage.MediaOrigin.cs reads SpixiFlags.PhotoThumbStore once — updated a6 thumbHead / countedCall / bodiesWhole (the
+ *   new partial SingleChatPage.MediaOrigin.cs reads SpixiFlags.PhotoThumbStore once — updated a6 thumbHead / oneCall / bodiesWhole (the
  *   new statement, the new SHA-256), a8 noteCalls (the always-listed file is SingleChatPage.xaml.cs only), a9 consumersThumb (PART_F:1 stated). */
 import { createHash } from 'node:crypto';
 
@@ -119,7 +111,7 @@ const OLD = {
   enqueueThumb: 'enqueueThumb(t.Key, t.Value, storeGen0);',
   enqueueVoice: 'enqueueVoiceInfo(v.Key, v.Value, storeGen0);',
   enqueueOffer: 'enqueueOfferPreview(o.Key);',
-  localArgOf: 'fLocal = SharedItems.localArgOf(message, out fCase);',
+  localArgOf: 'fLocal = SharedItems.localArgOf(message, out _);',
   fSize: 'fSize = SpixiFlags.S20FileSize ? fileSizeArgOf(message, fBytes, fLocal) : S11MediaRules.offerSizeArg(message.localSender, message.completed, fBytes);',
   avatarChain: 'else if(resolvedSender != null) { avatar = IxianHandler.localStorage.getAvatarPath(resolvedSender.ToString()); } else if (friend.bot || friend.type == FriendType.Group) { avatar = "img/spixiavatar.png"; } else { avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString()); } if (avatar == null) { avatar = "img/spixiavatar.png"; }',
   avatarFinal: 'if (!avatarFinal) { avatar = Utils.imageToDataUri(avatar); avatar = avatarForRow(avatar, resolvedSender); }',
@@ -179,70 +171,9 @@ export default async function (h) {
   const TREE = walk('Spixi').map((f) => ({ f, m: mask(raw(f), false) }));
   const treeCount = (s) => TREE.map((x) => [x.f, count(x.m, s)]).filter(([, c]) => c > 0);
 
-  /* ── a1 · the three [P1] chat bodies: only numbers, exactly the lines of § 3.1 ── */
   const ret = (sig) => { const b = norm(body(RU, sig)); const m = /^\{ return ([\s\S]*); \}$/.exec(b); return m ? m[1] : null; };
-  const P1TOKEN = /^[a-z0-9_.=-]{1,40}$/;
-  const grammar = (line) => line !== null && line.split(' ').length <= 16 && line.split(' ').every((t) => P1TOKEN.test(t));
-  const eMain = evalPlus(ret('public static string onloadMainBody(long ms)') || '', { ms: 123 });
-  const eMainNeg = evalPlus(ret('public static string onloadMainBody(long ms)') || '', { ms: -5 });
-  const eRead = evalPlus(ret('public static string readBody(int rows, int passes, long ms)') || '', { rows: 50, passes: 2, ms: 17 });
-  const eMedia = evalPlus(ret('public static string mediaBody(int thumbs, int hit, int pre, int voice, int vpre, bool held, int queued)') || '',
-    { thumbs: 48, hit: 30, pre: 0, voice: 3, vpre: 0, held: true, queued: 7 });
-  const eMedia0 = evalPlus(ret('public static string mediaBody(int thumbs, int hit, int pre, int voice, int vpre, bool held, int queued)') || '',
-    { thumbs: 0, hit: 0, pre: 0, voice: 0, vpre: 0, held: false, queued: -1 });
-  const takeLine = norm(body(RU, 'public string? takeLine(int d, int queued)'));
-  const a1 = {
-    found: RU.m.length > 1000,
-    formatN: norm(body(RU, 'private static string n(long v)')) === '{ return (v < 0 ? 0 : v).ToString(CultureInfo.InvariantCulture); }',
-    formatB: norm(body(RU, 'private static string b(bool v)')) === '{ return v ? "1" : "0"; }',
-    mainLine: eMain === 'chat onload-main ms=123' && /^chat onload-main ms=\d+$/.test(eMain) && eMainNeg === 'chat onload-main ms=0' && grammar(eMain),
-    readLine: eRead === 'chat read rows=50 passes=2 ms=17' && /^chat read rows=\d+ passes=\d+ ms=\d+$/.test(eRead) && grammar(eRead),
-    mediaLine: eMedia === 'chat media thumbs=48 hit=30 pre=0 voice=3 vpre=0 held=1 q=7'
-      && /^chat media thumbs=\d+ hit=\d+ pre=\d+ voice=\d+ vpre=\d+ held=[01] q=\d+$/.test(eMedia) && grammar(eMedia)
-      && eMedia0 === 'chat media thumbs=0 hit=0 pre=0 voice=0 vpre=0 held=0 q=0',
-    /* the counts are plain integer fields and the line is built from them alone */
-    takeLineInts: /private int thumbs = 0, hits = 0, pre = 0, voices = 0, vpre = 0;/.test(norm(RU.m)) && /private bool heldAny = false;/.test(norm(RU.m))
-      && /return mediaBody\(thumbs, hits, pre, voices, vpre, heldAny, queued\);/.test(takeLine) && count(RU.m, 'mediaBody(') === 2,
-  };
-  ok(F(a1).length === 0,
-    '★ photo1a a1 lineShapes (PO-0): PhotoOpenRules.onloadMainBody / readBody / mediaBody take only int / long / bool; n() clamps to >= 0 with the InvariantCulture, b() is 0|1; each return expression (literals, n(), b(), `+`) EVALUATES to exactly `chat onload-main ms=<n>` / `chat read rows=<r> passes=<p> ms=<n>` / `chat media thumbs=<a> hit=<b> pre=<c> voice=<d> vpre=<e> held=<f> q=<g>` of contract § 3.1 (integers and the 0|1 only, every token ^[a-z0-9_.=-]{1,40}$, <= 16 tokens, a negative number written 0), and MediaCounts.takeLine builds the media line from its integer / bool fields alone — failing: ' + JSON.stringify(F(a1)));
-
-  /* ── a2 · where the three lines are written: P1Perf.line only, one site each, integers only ── */
   const onLoad = body(SCP, 'private void onLoad()');
   const loadM = body(SCP, 'public void loadMessages()');
-  const sched = norm(body(SCP, 'private void scheduleMediaLine()'));
-  const preload = norm(body(SCP, 'protected internal override void onPreloadPresented()'));
-  const mainCall = /if \(P1Perf\.enabled\)\s*\{\s*P1Perf\.line\(PhotoOpenRules\.onloadMainBody\(P1Perf\.msSince\(onloadT0\)\)\);\s*\}\s*Task\.Run\(async \(\) =>/;
-  const readCall = /if \(P1Perf\.enabled\)\s*\{\s*P1Perf\.line\(PhotoOpenRules\.readBody\(readRows, readPasses, P1Perf\.msSince\(readT0\)\)\);\s*\}\s*if \(messages == null\s*\|\|\s*messages\.Count == 0\)/;
-  const loadLead = loadM.slice(0, Math.max(0, loadM.indexOf('UiBatch batch')));
-  /* every identifier of the three REAL argument lists (captured from the source, review round 3 NIT) belongs to the allow-list of integer variables / calls */
-  const realArgs = [/P1Perf\.line\(PhotoOpenRules\.onloadMainBody\((.*?)\)\);/.exec(onLoad), /P1Perf\.line\(PhotoOpenRules\.readBody\((.*?)\)\);/.exec(loadM), /mediaCounts\.takeLine\((.*?)\); if/.exec(sched)].map((m) => (m ? m[1] : '?'));
-  const argIds = [...realArgs.join(' ').matchAll(/[A-Za-z_?][A-Za-z0-9_.?]*/g)].map((m) => m[0]);
-  const allowed = new Set(['P1Perf.msSince', 'onloadT0', 'readRows', 'readPasses', 'readT0', 'doc', 'thumbQueue.Count', 'Volatile.Read', 'ref', 'voiceInfoQueued']);
-  const typed = (code, name, type) => new RegExp('(?:^|[;{}\\s])' + type + ' ' + name + ' = ').test(code);
-  const a2 = {
-    found: onLoad.length > 1000 && loadM.length > 1000 && sched.length > 50,
-    /* review round 4 m-2: the clocks and the pass counter start where they must */
-    starts: norm(onLoad).startsWith('{ shellOverlayOpen = false; long onloadT0 = P1Perf.now();') && onLoad.includes('long onloadT0 = P1Perf.now();') && count(onLoad, 'onloadT0') === 2 && loadM.includes('long readT0 = P1Perf.now();') && loadM.includes('int readPasses = 0;') && count(loadM, 'long readT0') === 1 && count(loadM, 'int readPasses') === 1
-      /* ★ photo1a r5 m-2: `readRows` is read right after the read loop's closing brace, BEFORE the trim block (`if (messages != null)`) — the line counts the rows the loop ended with, not the trimmed list */
-      && count(loadM, 'int readRows') === 1 && norm(loadM).includes('window * 2, window + (want + 1 - visibleNow)); } int readRows = messages != null ? messages.Count : 0; if (messages != null) {'),
-    mainOnce: count(onLoad, mainCall) === 1 && count(SCP.m, 'onloadMainBody(') === 1,
-    readOnce: count(loadM, readCall) === 1 && count(SCP.m, 'readBody(') === 1 && loadLead.includes('P1Perf.line(PhotoOpenRules.readBody(') && loadM.indexOf('P1Perf.line(PhotoOpenRules.readBody(') < loadM.indexOf('UiBatch batch'),
-    mediaWhole: sched === '{ if (!P1Perf.enabled) { return; } int doc = thumbDoc; Task.Delay(MEDIA_LINE_MS).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() => { try { if (isDisposed) { return; } string? body = mediaCounts.takeLine(doc, thumbQueue.Count + Volatile.Read(ref voiceInfoQueued)); if (body != null) { P1Perf.line(body); } } catch (Exception) { } })); }'
-      && /private const int MEDIA_LINE_MS = 2000;/.test(SCP.m),
-    mediaScheduled: preload.startsWith('{ cdperf("present", "t=" + openClock.ElapsedMilliseconds); scheduleMediaLine();') && count(SCP.m, 'scheduleMediaLine();') === 1,
-    intsOnly: realArgs.every((r) => r !== '?') && argIds.every((id) => allowed.has(id) || /^\d+$/.test(id))
-      && typed(onLoad, 'onloadT0', 'long') && typed(loadM, 'readT0', 'long') && typed(loadM, 'readRows', 'int') && typed(loadM, 'readPasses', 'int')
-      && /readPasses\+\+;/.test(loadM) && count(loadM, 'readPasses') === 4 /* ★ histcs re-base (2026-11-22): 3 → 4 — the fourth is the argument of histcs's own `[P1] chat older read` line (HistoryOlderRules.olderReadBody, an int; pins-histcs/b-lines b1) */ && /int readRows = messages != null \? messages\.Count : 0;/.test(loadM)
-      && /private readonly ConcurrentQueue<ThumbJob> thumbQueue/.test(SCP.m) && /private int voiceInfoQueued/.test(SCP.m),
-    onlyP1Line: treeCount('"chat onload-main').length === 1 && treeCount('"chat onload-main')[0][0] === RULES_F
-      && treeCount('"chat read ').length === 1 && treeCount('"chat read ')[0][0] === RULES_F
-      && treeCount('"chat media thumbs=').length === 1 && treeCount('"chat media thumbs=')[0][0] === RULES_F
-      && !/Logging\.\w+\([^;]*(onload-main|"chat read|"chat media thumbs|PhotoOpenRules\.\w+Body\()/.test(SCP.m),
-    rulesSilent: !/\bLogging\./.test(RU.m) && !/\bConsole\./.test(RU.m) && !/\bDebug\./.test(RU.m) && !/\bPreferences\b|\bFile\b|\bFileInfo\b/.test(RU.m),
-  };
-  ok(F(a2).length === 0,
-    '★ photo1a a2 lineSites (PO-0): the three `[P1] chat …` lines are written ONLY through P1Perf.line — `chat onload-main` once in onLoad (the statement before Task.Run, inside P1Perf.enabled), `chat read` once in loadMessages (right after the read loop, before the empty-history return and before UiBatch batch, inside P1Perf.enabled), `chat media` once per document 2000 ms after the present on the main thread (a page torn down = no line) — every argument an integer variable of the allow-list (the Stopwatch ms, rows, passes, the document number, the queue counts): no friend, address, id, path or name; the three body words exist only in PhotoOpenRules.cs, which has no Logging. / Console. / Preferences / File — failing: ' + JSON.stringify(F(a2)));
 
   /* ── a3 · the [FLAGS] photo1a line: built by PhotoOpenRules.flagsLine, logged once by SpixiFlags.init ── */
   const flagsExpr = ret('public static string flagsLine(bool mediaAfterPaint, bool fewerChecks, bool thumbStore, bool voiceStore)');
@@ -260,8 +191,8 @@ export default async function (h) {
       && /^\[FLAGS\] photo1a mediaafterpaint=[01] fewerchecks=[01] thumbstore=[01] voicestore=[01]$/.test(fl(true, true, true, true) || ''),
     onlyHere: treeCount('"[FLAGS] photo1a').length === 1 && treeCount('"[FLAGS] photo1a')[0][0] === RULES_F,
     onceInInit: count(SF.m, 'PhotoOpenRules.flagsLine(') === 1 && count(init, CALL) === 1 && treeCount('PhotoOpenRules.flagsLine(').map(([f]) => f).join() === FLAGS_F,
-    /* logged by Logging.info (every build, like the other [FLAGS] lines), not through P1Perf; outside every #if; after the four computes and the fixb1 line */
-    everyBuild: callAt > 0 && regionsAt(SF.m, callAt).length === 0 && !/P1Perf/.test(SF.m),
+    /* logged by Logging.info (every build, like the other [FLAGS] lines); outside every #if; after the four computes and the fixb1 line */
+    everyBuild: callAt > 0 && regionsAt(SF.m, callAt).length === 0,
     order: ni.indexOf('PhotoMediaAfterPaint = S16PassRules.effectiveFlag(dev, qa);') > ni.indexOf('Logging.info(FixB1Rules.flagsLine(ConfirmSafeDefault, DividerHoverLine));')
       && ni.indexOf('PhotoFewerFileChecks = S16PassRules.effectiveFlag(dev, qf);') < ni.indexOf(CALL)
       && ni.indexOf('PhotoThumbStore = S16PassRules.effectiveFlag(dev, qt) && ChatMediaStore.platformOn;') > ni.indexOf('PhotoFewerFileChecks = S16PassRules.effectiveFlag(dev, qf);')
@@ -288,7 +219,7 @@ export default async function (h) {
     /* each old statement exists exactly where the wrapper keeps it: the lambda + the else (2), never a third copy */
     twoEach: count(loadM, 'enqueueThumb(t.Key, t.Value, storeGen0)') === 2 && count(loadM, 'enqueueVoiceInfo(v.Key, v.Value, storeGen0)') === 2 && count(loadM, 'enqueueOfferPreview(o.Key)') === 2,
     oneHoldSite: count(SCP.m, 'holdMedia(') === 4 && /bool prepend = takePrepend\(\);/.test(loadM),
-    holdWhole: holdM === '{ if (!mediaGate.tryHold(SpixiFlags.PhotoMediaAfterPaint, prepend, doc, enqueue)) { return false; } mediaCounts.held(doc); return true; }',
+    holdWhole: holdM === '{ return mediaGate.tryHold(SpixiFlags.PhotoMediaAfterPaint, prepend, doc, enqueue); }',
     /* the gate's OFF / prepend answers are the pass-through ones (executed in csh PhotoOpenTests; the text is held here) */
     gateOff: gateRules.includes('public bool tryHold(bool on, bool prepend, int doc, T item) { return on && !prepend && hold.tryHold(doc, item); }')
       && gateRules.includes('public List<T> paint(bool on, int doc) { return on ? hold.release(doc) : new List<T>(); }')
@@ -304,21 +235,20 @@ export default async function (h) {
   const painted = norm(body(SCP, 'private void onPainted()'));
   const runRel = norm(body(SCP, 'private void runReleasedMedia(List<Action> go)'));
   const onLoadN = norm(onLoad);
-  const iThumbDoc = onLoadN.indexOf('thumbDoc++;'), iReset = onLoadN.indexOf('mediaCounts.reset(thumbDoc);'), iLoad = onLoadN.indexOf('mediaGate.load(SpixiFlags.PhotoMediaAfterPaint, paintedSeen, thumbDoc);');
+  const iThumbDoc = onLoadN.indexOf('thumbDoc++;'), iLoad = onLoadN.indexOf('mediaGate.load(SpixiFlags.PhotoMediaAfterPaint, paintedSeen, thumbDoc);');
   const a5 = {
     found: arm.length > 100 && painted.length > 50,
     armSeen: /if \(paintedSeen\) \{ signalPreloadReady\(\); runReleasedMedia\(mediaGate\.armed\(SpixiFlags\.PhotoMediaAfterPaint, paintedSeen, thumbDoc\)\); return; \}/.test(arm),
     backstop: /signalPreloadReady\(\); runReleasedMedia\(mediaGate\.backstop\(SpixiFlags\.PhotoMediaAfterPaint, thumbDoc\)\); \}\)\);? \}$/.test(arm)
       && arm.indexOf('MainThread.BeginInvokeOnMainThread') < arm.indexOf('mediaGate.backstop('),
     paint: /if \(presentArmed\) \{ signalPreloadReady\(\); \} runReleasedMedia\(mediaGate\.paint\(SpixiFlags\.PhotoMediaAfterPaint, thumbDoc\)\); \}$/.test(painted)
-      && painted.indexOf('mediaCounts.painted(thumbDoc);') > 0 && painted.indexOf('mediaCounts.painted(thumbDoc);') < painted.indexOf('paintedSeen = true;'),
+      && painted.startsWith('{ paintedSeen = true;'),
     onceEach: count(SCP.m, 'runReleasedMedia(') === 4 && count(arm, 'runReleasedMedia(') === 2 && count(painted, 'runReleasedMedia(') === 1
       && count(SCP.m, 'mediaGate.armed(') === 1 && count(SCP.m, 'mediaGate.backstop(') === 1 && count(SCP.m, 'mediaGate.paint(') === 1,
     runWhole: runRel === '{ if (isDisposed) { return; } foreach (Action a in go) { try { a(); } catch (Exception e) { Logging.warn("chat media release failed (" + e.GetType().Name + ")"); } } }',
-    openInOnLoad: iThumbDoc > 0 && iThumbDoc < iReset && iReset < iLoad && count(SCP.m, 'mediaGate.load(') === 1 && count(onLoad, 'mediaGate.load(') === 1,
+    openInOnLoad: iThumbDoc > 0 && iThumbDoc < iLoad && count(SCP.m, 'mediaGate.load(') === 1 && count(onLoad, 'mediaGate.load(') === 1,
     gateField: /private readonly PhotoOpenRules\.MediaGate<Action> mediaGate = new PhotoOpenRules\.MediaGate<Action>\(\);/.test(SCP.m)
       && count(SCP.m.replace(/mediaGate\.(load|tryHold|paint|armed|backstop)\(/g, ''), 'mediaGate.') === 0,
-    heldCounted: count(SCP.m, 'mediaCounts.held(') === 1 && count(SCP.m, 'mediaCounts.reset(') === 1,
   };
   ok(F(a5).length === 0,
     '★ photo1a a5 gateOn (PO-1): with the switch ON the media jobs a load held are released — in their old order, on the main thread — by exactly three points, each ONE `runReleasedMedia(mediaGate.<release>(SpixiFlags.PhotoMediaAfterPaint, …))`: onPainted (the paint signal, after the present is signalled), the 400 ms backstop of armPresentOnPainted (after signalPreloadReady) and the paintedSeen branch of armPresentOnPainted (a reload: the paint was seen already); the hold opens in onLoad after thumbDoc++ (mediaGate.load: a reload holds nothing) and nowhere else; a throwing job logs a type only — failing: ' + JSON.stringify(F(a5)));
@@ -336,25 +266,23 @@ export default async function (h) {
     thumbBuiltOffMain: /string\? builtCmd = SpixiFlags\.PhotoMediaAfterPaint \? UiCommandText\.build\("setFileThumb", id, uri\) : null;/.test(ptHead)
       && count(SCP.m, 'UiCommandText.build(') === 3 && count(SCP.m, 'uiCommandText') === 0 /* ★ photo1a (ruling 1736): the shared builder */,
     plainOnly: norm(ptHead).includes('string? plainUri = builtCmd == null ? uri : null;') && !/\buri\b/.test(ptLam),
-    thumbMain: norm(ptLam) === '{ if (isDisposed || doc != thumbDoc || friend == null || !SChatPrefs.photoPreviews) { lock (thumbsSent) { thumbsSent.Remove(sentKey); } return; } if (builtCmd != null) { sendBuiltCommand(builtCmd); } else { ' + OLD.thumbPush + ' } mediaCounts.thumb(doc, hit); }',
+    thumbMain: norm(ptLam) === '{ if (isDisposed || doc != thumbDoc || friend == null || !SChatPrefs.photoPreviews) { lock (thumbsSent) { thumbsSent.Remove(sentKey); } return; } if (builtCmd != null) { sendBuiltCommand(builtCmd); } else { ' + OLD.thumbPush + ' } }',
     voiceBuiltOffMain: /if \(SpixiFlags\.PhotoMediaAfterPaint\)\s*\{\s*if \(info == null\)\s*\{\s*builtCmd = UiCommandText\.build\("voiceState", id, "error", "0", "0"\);\s*\}\s*else\s*\{\s*int builtBar = info\.IndexOf\('\|'\);\s*if \(builtBar >= 0\)\s*\{\s*builtCmd = UiCommandText\.build\("voiceInfo", id, info\.Substring\(0, builtBar\), info\.Substring\(builtBar \+ 1\)\);\s*\}\s*\}\s*\}/.test(pvHead)
       && /string\? builtCmd = null;/.test(pvHead),
-    voiceMain: norm(pvLam) === '{ if (isDisposed || doc != thumbDoc) { lock (voiceInfoSent) { voiceInfoSent.Remove(sentKey); } return; } if (builtCmd != null) { sendBuiltCommand(builtCmd); if (info != null) { mediaCounts.voice(doc); } return; } if (info == null) { ' + OLD.voiceErr + ' return; } int bar = info.IndexOf(\'|\'); ' + OLD.voiceInfo + ' mediaCounts.voice(doc); }',
-    /* review round 3 m-2 · ★ photo1a re-base (2026-11-18, PO-3 is back): `chatThumbOld` is the old chatThumbOfCounted — chatThumbOf + the `hit` probe, whole (a `hit = true`, a changed return or a lost NIT-2 head `if (!P1Perf.enabled) { return chatThumbOf(fi); }` is red) */
-    countedWhole: NS.includes("private static string? chatThumbOld(FileInfo fi, out bool hit) " + "{ hit = false; if (!P1Perf.enabled) { return chatThumbOf(fi); } try { string key = fi.FullName + \"|\" + fi.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + \"|\" + fi.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture); lock (chatThumbLock) { hit = chatThumbCache.ContainsKey(key); } } catch (Exception) { hit = false; } return chatThumbOf(fi); }"),
-    /* review round 4 m-2 · ★ photo1a re-base (2026-11-18): processThumb from the ONE store call (`chatThumbFor(fi, job.id, job.gen, out bool hit)`; the store / LRU, OFF = chatThumbOld = the base call) to the main-thread post, whole (a changed call, a dropped return or a write of `hit` is red) */
-    thumbHead: (() => { const h = norm(pt); const i = h.indexOf('string? uri = mediaUrlFor('); const j = h.indexOf('MainThread.BeginInvokeOnMainThread('); return i > 0 && j > i && h.slice(i, j).trim() === "string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit); if (uri == null) { return; } int doc = job.doc; string id = job.id; string? builtCmd = SpixiFlags.PhotoMediaAfterPaint ? UiCommandText.build(\"setFileThumb\", id, uri) : null; string? plainUri = builtCmd == null ? uri : null;"; })(),
+    voiceMain: norm(pvLam) === '{ if (isDisposed || doc != thumbDoc) { lock (voiceInfoSent) { voiceInfoSent.Remove(sentKey); } return; } if (builtCmd != null) { sendBuiltCommand(builtCmd); return; } if (info == null) { ' + OLD.voiceErr + ' return; } int bar = info.IndexOf(\'|\'); ' + OLD.voiceInfo + ' }',
+    /* review round 4 m-2 · ★ photo1a re-base (2026-11-18): processThumb from the ONE store call (`chatThumbFor(fi, job.id, job.gen)`; the store / LRU, OFF = chatThumbOf) to the main-thread post, whole (a changed call, a dropped return or a write of `hit` is red) */
+    thumbHead: (() => { const h = norm(pt); const i = h.indexOf('string? uri = mediaUrlFor('); const j = h.indexOf('MainThread.BeginInvokeOnMainThread('); return i > 0 && j > i && h.slice(i, j).trim() === "string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) : chatThumbFor(fi, job.id, job.gen); if (uri == null) { return; } int doc = job.doc; string id = job.id; string? builtCmd = SpixiFlags.PhotoMediaAfterPaint ? UiCommandText.build(\"setFileThumb\", id, uri) : null; string? plainUri = builtCmd == null ? uri : null;"; })(),
     /* ★ photo1a #46 r7 (2026-11-18) F1: `voiceHead`, the twin of `thumbHead` — processVoiceInfo from `int doc = job.doc;` to the main-thread post, whole (a statement added before the post, e.g. `builtCmd = "voiceInfo('" + id + "','" + info + "');";` or `builtCmd += id;`, is red); `builtCmd` is assigned exactly three times in the method: its declaration (= null) and the two UiCommandText.build lines */
     voiceHead: (() => { const h = norm(pv); const i = h.indexOf('int doc = job.doc;'); const j = h.indexOf('MainThread.BeginInvokeOnMainThread('); return i > 0 && j > i && count(h, 'int doc = job.doc;') === 1 && h.slice(i, j).trim() === `int doc = job.doc; string id = job.id; string? builtCmd = null; if (SpixiFlags.PhotoMediaAfterPaint) { if (info == null) { builtCmd = UiCommandText.build("voiceState", id, "error", "0", "0"); } else { int builtBar = info.IndexOf('|'); if (builtBar >= 0) { builtCmd = UiCommandText.build("voiceInfo", id, info.Substring(0, builtBar), info.Substring(builtBar + 1)); } } }`; })()
       && count(pv, /\bbuiltCmd\s*[-+*\/|&^%?]?=(?!=)/g) === 3 && count(pv, 'builtCmd = UiCommandText.build(') === 2,
-    countedCall: count(NS, 'string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);') === 1 && count(SCP.m, 'chatThumbFor(') === 2 && count(SCP.m, 'chatThumbOld(') === 3 && !/\bchatThumbOfCounted\b/.test(SCP.m),
+    oneCall: count(NS, 'string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) : chatThumbFor(fi, job.id, job.gen);') === 1 && count(SCP.m, 'chatThumbFor(') === 2,
     nothingBuiltOnMain: !/uiCommandText|UiCommandText|Convert\.|Encoding\.|escapeHtmlParameter|ToBase64String|StringBuilder/.test(ptLam + pvLam),
     sendOnly: sbc === '{ try { sendMessage(text); } catch (Exception e) { Logging.error("Exception occured in sendUiCommand (" + e.GetType().Name + ")"); } }' && count(SCP.m, 'sendBuiltCommand(') === 3,
     /* ★ photo1a #46 r8 (2026-11-18, Opus MAJOR-1 / MAJOR-2): BOTH push methods are held WHOLE (comment-masked, whitespace-
        normalised, SHA-256 — the #1653 pattern): a write of builtCmd / plainUri / hit / info anywhere in the method (before
        or after the post, by any assignment form: =, +=, ??=, Interlocked.Exchange, ref) changes the hash. An edit of either
        method re-bases these two values after a look at its diff (#1596). */
-    bodiesWhole: sha(norm(pt)) === '0e17c717ac828e6a7ef1fa3c4e063e813fe05bdce7b072f6f4a3e283c0441a7b'   /* re-based by imgurl: was 780905290220…, the store-call line only */ && sha(norm(pv)) === '265442cfe4b14d146ec1c6ca9c37223e366e344eb0bcd0534fe835f392c66fdc',
+    bodiesWhole: sha(norm(pt)) === '8fb38b6b646187283899b98da9c7c8ead63e7f6b91e5fe1ddcf6bac1fedcda28' && sha(norm(pv)) === '63b30b59c46f77d738d4fd6e61c0ceb977a4dccb28a044c237ac0ccfb801e4dc',
     oneSendUiPush: count(SCP.m, '"setFileThumb"') === 2 && count(SCP.m, '"voiceInfo"') === 2 && count(SCP.m, '"voiceState", id, "error", "0", "0"') === 2,
   };
   ok(F(a6).length === 0,
@@ -374,7 +302,7 @@ export default async function (h) {
       && count(SCP.m, /(?<![.\w])rowCache = /g) === 2 && /public void Dispose\(\) \{ rowCache = prev; \}/.test(NS),
     ownerOnly: forRow === '{ RowCache? rc = rowCache; return batch != null && rc != null && ReferenceEquals(rc.owner, batch) ? rc : null; }'
       && /\[ThreadStatic\] private static RowCache\? rowCache;/.test(SCP.m),
-    localArg: NS.includes('if (rowOnce != null) { fLocal = SharedItems.localArgOf(message, out fCase, out fPath); } else { ' + OLD.localArgOf + ' }'),
+    localArg: NS.includes('if (rowOnce != null) { fLocal = SharedItems.localArgOf(message, out _, out fPath); } else { ' + OLD.localArgOf + ' }'),
     fSize: NS.includes('if (rowOnce != null) { fSize = SpixiFlags.S20FileSize ? fileSizeArgOnce(message, fBytes, fLocal, fPath) : S11MediaRules.offerSizeArg(message.localSender, message.completed, fBytes); } else { ' + OLD.fSize + ' }'),
     avatar: NS.includes('if (PhotoOpenRules.oneToOneAvatarOnce(rowOnce != null, friend.bot, friend.type == FriendType.Group)) {')
       && NS.includes('avatarFinal = true; } ' + OLD.avatarChain) && NS.includes(OLD.avatarFinal),
@@ -400,7 +328,7 @@ export default async function (h) {
     recheckRule: norm(body(RU, 'public static bool recheckFileRows(bool fewerChecks, int deleteGenAtStart, int deleteGenNow)')) === '{ return !fewerChecks || deleteGenAtStart != deleteGenNow; }',
   };
   ok(F(a7).length === 0,
-    '★ photo1a a7 fewerOff (PO-5): with SpixiFlags.PhotoFewerFileChecks OFF the once-values are never installed (beginRowCache returns null; its one call site; `rowCache` is assigned only there and in the scope\'s Dispose; rowCacheFor answers a row of the installing batch only), so every PO-5 branch takes its ELSE = the old statement byte for byte: `fLocal = SharedItems.localArgOf(message, out fCase);`, the old `fSize = SpixiFlags.S20FileSize ? fileSizeArgOf(…) : S11MediaRules.offerSizeArg(…);`, the old avatar chain + the unconditional imageToDataUri / avatarForRow, the old `!SChatPrefs.photoPreviews` condition and the old live read of SPrivacyPrefs.readReceipts; SharedItems\' old localArgOf overload is untouched, the new one only delegates to PhotoOpenRules.localArgOnce; the re-check rule is `!fewerChecks || start != now` (OFF = always) — failing: ' + JSON.stringify(F(a7)));
+    '★ photo1a a7 fewerOff (PO-5): with SpixiFlags.PhotoFewerFileChecks OFF the once-values are never installed (beginRowCache returns null; its one call site; `rowCache` is assigned only there and in the scope\'s Dispose; rowCacheFor answers a row of the installing batch only), so every PO-5 branch takes its ELSE = the old statement byte for byte: `fLocal = SharedItems.localArgOf(message, out _);`, the old `fSize = SpixiFlags.S20FileSize ? fileSizeArgOf(…) : S11MediaRules.offerSizeArg(…);`, the old avatar chain + the unconditional imageToDataUri / avatarForRow, the old `!SChatPrefs.photoPreviews` condition and the old live read of SPrivacyPrefs.readReceipts; SharedItems\' old localArgOf overload is untouched, the new one only delegates to PhotoOpenRules.localArgOnce; the re-check rule is `!fewerChecks || start != now` (OFF = always) — failing: ' + JSON.stringify(F(a7)));
 
   /* ── a8 · the delete generation ── */
   const incs = (b) => count(b, 'Interlocked.Increment(ref fileDeleteGen);');
@@ -463,7 +391,7 @@ export default async function (h) {
     /* the store switches are read in the page only: the load's one generation read, the two live-path enqueues, the two For() gates (3 sites each) */
     consumersThumb: flagsOf('PhotoThumbStore').filter(([f]) => f !== RULES_F).map(([f, c]) => f + ':' + c).sort().join() === [PART_F + ':1', SCP_F + ':3'].sort().join(),   /* re-based by imgurl: + the partial's ONE read (chatThumbJpeg's store gate) */
     consumersVoice: flagsOf('PhotoVoicePeaksStore').length === 0 && flagsOf('VoicePeaksStore').filter(([f]) => f !== RULES_F).map(([f, c]) => f + ':' + c).join() === SCP_F + ':3',
-    notDevControl: !/PhotoMediaAfterPaint|PhotoFewerFileChecks|PhotoThumbStore|VoicePeaksStore|flagPhoto|flagVoicePeaks/.test(mask(raw('Spixi/Pages/Dev/DevPage.xaml.cs')) + mask(raw('Spixi/Pages/Dev/DevPage.Dev.cs'))),
+    notDevControl: !/PhotoMediaAfterPaint|PhotoFewerFileChecks|PhotoThumbStore|VoicePeaksStore|flagPhoto|flagVoicePeaks/.test(mask(raw('Spixi/Pages/Dev/DevPage.xaml.cs'))),
   };
   ok(F(a9).length === 0,
     '★ photo1a a9 switches (#1478: one switch per change): SpixiFlags holds the keys flagPhotoMediaAfterPaint / flagPhotoFewerFileChecks (each string once in Spixi/**), the start value `= false` (before init = the old path), the locals `qa = qf = qt = qv = 1` (ABSENT = 1 = ON; ★ photo1a re-base 2026-11-18: + flagPhotoThumbStore / flagVoicePeaksStore, the rule AND-ed with ChatMediaStore.platformOn, each store property read at 3 sites of the page) read inside init\'s try, the S16 rule `S16PassRules.effectiveFlag(dev, q…)` after the catch (a stored 0 acts only in dev mode);  each property is read only where the contract puts it (PhotoMediaAfterPaint: the 8 sites of the gate and the push in SingleChatPage; PhotoFewerFileChecks: beginRowCache + the re-check) and no Developer-screen control exists in this batch — failing: ' + JSON.stringify(F(a9)));
@@ -506,9 +434,9 @@ export default async function (h) {
   const tests = existsSync(join(root, 'scripts/csh/PhotoOpenTests.cs')) ? raw('scripts/csh/PhotoOpenTests.cs') : '';
   const a10 = {
     compiled: count(csproj, '<Compile Include="../../Spixi/Utils/PhotoOpenRules.cs" />') === 1,
-    tests: count(tests, /\[TestMethod\]/g) >= 23 && /\[TestClass\]\s*public class PhotoOpenTests/.test(tests),
+    tests: count(tests, /\[TestMethod\]/g) >= 21 && /\[TestClass\]\s*public class PhotoOpenTests/.test(tests),
     readsUtils: /Utils\.cs/.test(tests) && /public static void sendUiCommand\(SpixiContentPage contentPage, string command, params string\[\] arguments\)/.test(tests),
   };
   ok(F(a10).length === 0,
-    '★ photo1a a10 harness (PO-0 / PO-1 / PO-5): csh.csproj compiles the REAL PhotoOpenRules.cs, PhotoOpenTests holds at least the 23 [TestMethod]s (the contract 19 + the later ones, counted ★ r7) (the flags line, the gate, the counts, the re-check rule, the one-pass row arguments, the command text read against Utils.sendUiCommand\'s own source) — failing: ' + JSON.stringify(F(a10)));
+    '★ photo1a a10 harness (PO-0 / PO-1 / PO-5): csh.csproj compiles the REAL PhotoOpenRules.cs, PhotoOpenTests holds at least the 21 [TestMethod]s (the flags line, the gate, the re-check rule, the one-pass row arguments, the command text read against Utils.sendUiCommand\'s own source) — failing: ' + JSON.stringify(F(a10)));
 }

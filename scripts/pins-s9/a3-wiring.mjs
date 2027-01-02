@@ -254,14 +254,12 @@ export default async function (h) {
   await guard('S9 A3 r1 hold keeps the chat base', async () => {
     const surf = bodyOf(SCB, 'internal void applyPageSurfaceColor()');
     const grounds = bodyOf(SCB, 'private static void setHoldGrounds(PreloadOp op, Android.Webkit.WebView? native, bool held)');
-    const hold = bodyOf(SCB, 'private static void holdStageUntilDrawn(PreloadOp op)');
     ok(/private bool keepsNativeWebViewTransparent\s*\{\s*get \{ return this is SingleChatPage; \}\s*\}/.test(SCB)
       && /if \(nativeWebView != null && !keepsNativeWebViewTransparent\)\s*\{\s*nativeWebView\.SetBackgroundColor\(/.test(surf)
       && /if \(native != null && !op\.target\.keepsNativeWebViewTransparent\)\s*\{\s*native\.SetBackgroundColor\(/.test(grounds)
       && /op\.stage\.BackgroundColor = ground;\s*op\.targetContent\.BackgroundColor = ground;/.test(grounds)
-      && count(SCB, /\.SetBackgroundColor\(/g) === 2
-      && /P1Perf\.line\("hold release bg=" \+ \(held\.target\.keepsNativeWebViewTransparent \|\| heldView == null \? "kept" : "set"\)\);/.test(hold),
-      'S9 A3 r1 A-FLASH C2: SingleChatPage keeps its native WebView base transparent (the renderer\'s AND-19 value) — neither the surface pass nor the hold start / release sets it (a base-colour change = a Chromium re-raster = the grey frame); the MAUI grounds still move; [P1] hold release bg=kept|set');
+      && count(SCB, /\.SetBackgroundColor\(/g) === 2,
+      'S9 A3 r1 A-FLASH C2: SingleChatPage keeps its native WebView base transparent (the renderer\'s AND-19 value) — neither the surface pass nor the hold start / release sets it (a base-colour change = a Chromium re-raster = the grey frame); the MAUI grounds still move');
   });
 
   /* ———— r1 A-FLASH C1 (#1205): the first draw waits for home's boot cover (ixian:bootDropped), capped, once ———— */
@@ -270,7 +268,7 @@ export default async function (h) {
     const APP = stripCode(rd('Spixi/App.xaml.cs'));
     const start = bodyOf(MA, 'private void startBootHold(View? rootView)');
     const oc = bodyOf(MA, 'protected override void OnCreate(Bundle? bundle)');
-    const rel = bodyOf(MA, 'public void release(string why)');
+    const rel = bodyOf(MA, 'public void release()');
     ok(/private const int BootHoldCapMs = 1500;/.test(MA)
       && /if \(bootHoldUsed \|\| rootView == null \|\| !global::Spixi\.App\.homeIsBootRoot\)\s*\{\s*return;\s*\}\s*bootHoldUsed = true;/.test(start)
       /* #46 r1 (MINOR-4): a NATIVE cover on the decor view (the window splash drawable), the content keeps drawing under it — no pre-draw block */
@@ -281,13 +279,13 @@ export default async function (h) {
       /* #46 r2 (n1): the deferred store write lands on sleep (every platform) */
       && ((sl) => /IxianHandler\.localStorage\?\.flush\(\);\s*try \{ SPIXI\.Meta\.SLocalOnlyStore\.flush\(\); \} catch \(Exception\) \{ \}\s*Node\.pause\(\);/.test(sl)
           && before(sl, 'SpixiContentPage.showPrivacyShield();', 'SLocalOnlyStore.flush()') && count(sl, /SLocalOnlyStore\.flush\(/g) === 1)(bodyOf(APP, 'protected override void OnSleep()'))   /* #46 r3: after the #438 shield, right before Node.pause */
-      && /decor\.AddView\(cover, new ViewGroup\.LayoutParams\(ViewGroup\.LayoutParams\.MatchParent, ViewGroup\.LayoutParams\.MatchParent\)\);\s*cover\.BringToFront\(\);\s*bootHold = new BootCover\(decor, cover\);\s*new Handler\(Looper\.MainLooper!\)\.PostDelayed\(\(\) => releaseBootHold\("cap"\), BootHoldCapMs\);/.test(start)
+      && /decor\.AddView\(cover, new ViewGroup\.LayoutParams\(ViewGroup\.LayoutParams\.MatchParent, ViewGroup\.LayoutParams\.MatchParent\)\);\s*cover\.BringToFront\(\);\s*bootHold = new BootCover\(decor, cover\);\s*new Handler\(Looper\.MainLooper!\)\.PostDelayed\(\(\) => releaseBootHold\(\), BootHoldCapMs\);/.test(start)
       && !/OnPreDraw|PreDrawListener/.test(MA)
-      && /released = true;\s*try\s*\{\s*parent\.RemoveView\(cover\);/.test(rel) && /"boot hold ms=" \+ \(System\.Environment\.TickCount64 - t0\) \+ " why=" \+ why/.test(rel)
+      && /released = true;\s*try\s*\{\s*parent\.RemoveView\(cover\);/.test(rel)
       && /startBootHold\(rootView\);/.test(oc)
-      && count(APP, /homeIsBootRoot = true;/g) === 1 && /homeIsBootRoot = true;\s*(?:SPIXI\.P1Perf\.cold\(SPIXI\.ColdMark\.HomeIn\);\s*)?MainPage = new NavigationPage\(HomePage\.Instance\(\)\);/.test(APP)
-      && /if \(current_url\.Equals\("ixian:bootDropped", StringComparison\.Ordinal\)\)\s*\{\s*#if ANDROID\s*global::Spixi\.MainActivity\.releaseBootHold\("dropped"\);\s*#endif\s*scheduleWalletPrePush\(false\);\s*scheduleAppsPrePush\(false\);\s*\}/.test(HOME),   // ★ S10 F6 (#1254): + the wallet pre-push (pins-s10/b-wiring) · ★ S11 A2 re-base (#1263, R1-n2): the apps pre-push AFTER the release (pins-s11/f-wiring)
-      'S9 A3 r1 A-FLASH C1: on a cold start straight into home (no lock / first run / retry), Android covers the drawing content with a native splash view until home.html (cover removed) sends ixian:bootDropped, capped at 1500 ms, once per process; [P1] boot hold ms= why=dropped|cap');
+      && count(APP, /homeIsBootRoot = true;/g) === 1 && /homeIsBootRoot = true;\s*MainPage = new NavigationPage\(HomePage\.Instance\(\)\);/.test(APP)
+      && /if \(current_url\.Equals\("ixian:bootDropped", StringComparison\.Ordinal\)\)\s*\{\s*#if ANDROID\s*global::Spixi\.MainActivity\.releaseBootHold\(\);\s*#endif\s*scheduleWalletPrePush\(false\);\s*scheduleAppsPrePush\(false\);\s*\}/.test(HOME),   // ★ S10 F6 (#1254): + the wallet pre-push (pins-s10/b-wiring) · ★ S11 A2 re-base (#1263, R1-n2): the apps pre-push AFTER the release (pins-s11/f-wiring)
+      'S9 A3 r1 A-FLASH C1: on a cold start straight into home (no lock / first run / retry), Android covers the drawing content with a native splash view until home.html (cover removed) sends ixian:bootDropped, capped at 1500 ms, once per process');
   });
 
   /* ———— #46 r1 MINOR-3: the three per-peer stores live in the backup-excluded file, written deferred ———— */

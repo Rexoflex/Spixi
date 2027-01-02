@@ -33,7 +33,6 @@ namespace SPIXI.Lang { static class SpixiLocalization { public static Dictionary
 namespace SPIXI
 {
     static class UIHelpers { public static bool shouldRefreshTransactions; }
-    static class P1Perf { public static void line(string s) { } }
     static class Utils
     {
         public static void sendUiCommand(SpixiContentPage page, string command, params string[] args) => page.pushes.Add(command + "|" + string.Join("|", args));

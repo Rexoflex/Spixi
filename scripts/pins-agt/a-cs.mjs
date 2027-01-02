@@ -8,11 +8,11 @@
  *   a4 words    — every text and file of the user goes through toWords() first: the main chat for a contact that does not know threads.
  *   a5 gone     — the list goes with the messages: "Clear chat", the contact, both wipes and "Delete all history".
  *   a6 last     — SLastMessage chooses the last message of the chat: behind Core's store of a new one, a reaction, both deletes, the open.
- *   a7 switches — two, read once, in this order; the second one never acts without the first; the two Developer rows stand before the row of the phone's font.
+ *   a7 switches — two, read once, in this order; the second one never acts without the first.
  *   a8 undo     — pins-ag1/undo.mjs takes each hook out: older pins hold the rest of these files by a hash.
  *   a9 log      — a log line of the new files holds fixed words and the type of an exception: no address, no name, no number, no text.
  * LIMITS: text, not behaviour. A second place that decides the same under another name is seen by a1 and a3 only when it uses
- * getChatPage(…) == null / != null in Node.cs or writes unreadMessageCount. The Developer rows' verbs run in SwitchRowTests.cs.
+ * getChatPage(…) == null / != null in Node.cs or writes unreadMessageCount.
  * Breaks: breaks.mjs. */
 import { readdirSync } from 'node:fs';
 import { agentBack } from '../pins-ag1/undo.mjs';
@@ -50,7 +50,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   row('a3', 'the count of a contact is written by the lists of its threads only, and an open takes the unread messages of its own thread away', {
-    writers: where(/unreadMessageCount(?:\+\+|\s*=[^=])/) === 'HomePage.xaml.cs,HomePage.xaml.cs,HomePage.xaml.cs,HomePage.xaml.cs,SDevSeed.cs,SThreads.cs,SThreads.cs,SThreads.cs,SThreads.cs',   // the home page puts a count back, or takes all of it away
+    writers: where(/unreadMessageCount(?:\+\+|\s*=[^=])/) === 'HomePage.xaml.cs,HomePage.xaml.cs,HomePage.xaml.cs,HomePage.xaml.cs,SThreads.cs,SThreads.cs,SThreads.cs,SThreads.cs',   // the home page puts a count back, or takes all of it away
     open: SEEN.includes('if (SThreads.unreadOf(friend, selectedChannel) > 0) { SThreads.seen(friend, selectedChannel); friend.saveMetaData();') && PG.includes('SThreads.unreadOf(friend, readChannel) > 0) { SThreads.seen(friend, readChannel);'),
     hidden: SEEN.includes('friend.getUnreadMessageCount()') === false && SEEN.includes('? 0 : SThreads.unreadOf(friend, selectedChannel);') && SEEN.includes('SThreads.count(friend, channel); friend.saveMetaData();'),
     allRows: PG.includes('var messages = friend.getMessages(selectedChannel);') && /if \(SThreads\.unreadOf\(friend, selectedChannel\) > 0\) \{ SThreads\.seen\(friend, selectedChannel\); friend\.saveMetaData\(\);/.test(PG),
@@ -89,14 +89,11 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     transfer: rd('Spixi/Meta/SpixiLocalStorageCallbacks.cs').includes('else if (EveryThreadFlags.On) ft.channel = channel;'),
   });
 
-  const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", (\w+)\.OnKey\)/g)].map((m) => m[1] + ':' + m[2]);
-  const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].filter((m, i, all) => (all[i + 1] || [])[1] === 'agentthreads' || (m[1] === 'agentthreads' && (all[i + 1] || [])[1] === 'phonefont'));   // by the neighbours: more rows follow
   row('a7', 'two switches, both ON without a stored value, read once, the second one only with the first', {
     init: count(SF, 'AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); AgentWorkFlags.read(); AlbumGeoFlags.read(); AvatarHealFlags.read(); bool dev = false;') === 1 && where(/(?:EveryThread|AgentThread)Flags\.read\(/) === 'SpixiFlags.cs,SpixiFlags.cs',
     on: count(SF, /public const string OnKey = "flag(?:EveryThread|AgentThreads)"; public static bool On \{ get; private set; \} = true;/g) === 2,
     needs: SF.includes('On &= EveryThreadFlags.On;'),
     off: TH.includes('public static bool on(Friend? f) => EveryThreadFlags.On && f != null && f.type == FriendType.Normal && !f.bot;') && where(/\bEveryThreadFlags\.On\b/) === 'SLastMessage.cs,SThreads.cs,SThreads.cs,SpixiFlags.cs,SpixiLocalStorageCallbacks.cs',
-    rows: names.join().includes('everythread:EveryThreadFlags,agentthreads:AgentThreadFlags,phonefont:PhoneFontFlags') && dev.map((m) => m[1]).join() === 'everythread,agentthreads' && dev[0][2].includes('— flagEveryThread (next start)') && dev[1][2].includes('— flagAgentThreads (next start)'),
   });
 
   const hooked = files.filter((f) => /SThreads|SLastMessage|EveryThread|AgentThread|isMessageSeenNow|Threads\(|toWords|loadShown|loadCleared|onNoticeTap/.test(raw(f)) && !/\/(?:SThreads|SLastMessage|LastMessageRule|ThreadRules|AgentWorkRules|SAgentWork|SAgentChat|AgentChatRules|SpixiProtocols|DownloadsIndex|(?:SingleChat|Home)Page\.Threads|SingleChatPage\.Work)\.cs$/.test(f));

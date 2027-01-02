@@ -96,24 +96,19 @@ export default async function (h) {
     const body = (src, head, next) => { const i = src.indexOf(head); const j = next ? src.indexOf(next, i + 1) : -1; return i < 0 ? '' : src.slice(i, j > i ? j : undefined); };
     const isSeen = body(SM, 'private static bool isSeen(', 'private static void markSeen(');
     const markSeen = body(SM, 'private static void markSeen(', null);
-    const reset = body(SM, 'public static void resetForDev()', 'private static bool isSeen(');
     const pj = body(SM, 'public static string pushJson(', 'public static void pushTo(');
     const ans = body(SM, 'private static async Task answerAsync(', 'private static async Task<S17MomentRules.Eligible> micEligible()');
     b.memory = /if \(id == "lang"\) return sessionLangs\.has\(arg, nowMs\(\)\);/.test(isSeen)
       && /if \(id == "lang"\)\s*\{\s*sessionLangs\.add\(arg, nowMs\(\)\);\s*\}/.test(markSeen)
       && /private static readonly S17MomentRules\.SessionLangs sessionLangs = new S17MomentRules\.SessionLangs\(\);/.test(SM);
-    /* moments.langs is never written; its one use left is the reset's remove */
-    const keyLangsUses = (SM.match(/S17MomentRules\.KeyLangs/g) || []).length;
-    b.noStore = keyLangsUses === 1 && /stored &= SLocalOnlyStore\.remove\(S17MomentRules\.KeyLangs\);/.test(reset)
-      && !/SLocalOnlyStore\.(set|setDeferred)\([^;]*KeyLangs/.test(SM);
-    b.push = /\(!chat && !details && pendingLang\.Length > 0 && !sessionLangs\.has\(pendingLang, nowMs\(\)\)\) \? pendingLang : ""/.test(pj) && !/KeyLangs/.test(pj);
+    b.noStore = !/KeyLangs|moments\.langs/.test(SM + RU);   // the store has no key for the languages
+    b.push = /\(!chat && !details && pendingLang\.Length > 0 && !sessionLangs\.has\(pendingLang, nowMs\(\)\)\) \? pendingLang : ""/.test(pj);
     b.eligible = /case "lang":\s*eligible = S17MomentRules\.langEligible\(page is SettingsPage, arg, pendingLang\);\s*break;/.test(ans)
       && /public static Eligible langEligible\(bool onSettings, string\? arg, string\? pendingLang\) =>\s*onSettings && isLangCode\(arg\) && !isEnglish\(arg!\) && string\.Equals\(arg, pendingLang, StringComparison\.Ordinal\)/.test(RU);
     /* the session bit and the home push follow takesSession — never taken by lang */
     /* ★ re-based by S20 S (#1379 G): takesSession(id, atInstall) — lang is still never taking it (exemptFromSession(id) below) */
     b.session = (ans.match(/S17MomentRules\.takesSession\(id, atInstall\)/g) || []).length === 2
       && /if \(S17MomentRules\.takesSession\(id, atInstall\)\)\s*\{\s*sessionMoment = true;\s*startSession\(\);\s*\}/.test(ans);
-    b.reset = /sessionLangs\.clear\(\);/.test(reset) && /pendingLang = "";/.test(reset);
     b.rules = /public static bool exemptFromSession\(string id\) => id == "firstixi" \|\| id == "lang";/.test(RU)
       /* ★ V1A-M #46 r1 re-base: takesSession may only NARROW further (`&& !respectsButNeverTakes(id)`, which is exactly
          id == "ixihelp") — lang still never takes the session (exemptFromSession(id) is unchanged, above) */
@@ -126,6 +121,6 @@ export default async function (h) {
       && !/id != "firstixi"/.test(RU);
     b.csh = /public void Lang_OncePerLanguagePerSession_ExemptAndNeverTakesTheSession\(\)/.test(rd('scripts/csh/S17MomentTests.cs'));
   } catch (e) { b.threw = e.message; }
-  ok(Object.keys(b).length === 8 && Object.values(b).every((v) => v === true),
-    '★ S19 F4 (MO-LANG, P28): C# — the language is seen once per SESSION in memory (sessionLangs: isSeen / markSeen / the push filter), moments.langs is never written (only the dev reset removes an old value), the eligibility is langEligible (Settings, the pending code, never English), lang never takes the session (the session bit and the home push follow takesSession), the dev reset clears the set, and decide / why exempt lang like firstixi (csh executes it) — ' + JSON.stringify(b));
+  ok(Object.keys(b).length === 7 && Object.values(b).every((v) => v === true),
+    '★ S19 F4 (MO-LANG, P28): C# — the language is seen once per SESSION in memory (sessionLangs: isSeen / markSeen / the push filter), it is never stored, the eligibility is langEligible (Settings, the pending code, never English), lang never takes the session (the session bit and the home push follow takesSession), and decide / why exempt lang like firstixi (csh executes it) — ' + JSON.stringify(b));
 }

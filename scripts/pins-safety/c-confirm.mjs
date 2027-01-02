@@ -11,9 +11,6 @@
  *             only log lines = SafetyRules.confirmLine + a type-name warn;
  *   SHELL   — the built contact_details.html: removeContactResult(<a>, "cancelled") shows NO toast; "fail" still does (control);
  *   STRINGS — the four new keys in all 14 lang files ({0} in both titles); every legacy key SConfirm reads exists in all 14;
- *   DEV     — dev.html setFlagsDevSafety: six switches named = SafetyRules.DevSwitchNames, a click sends
- *             ixian:devflash:<name>:<0|1>, a malformed push is ignored; DevPage maps the six names to the six keys in order and
- *             pushes setFlagsDevSafety after setFlagsDevV1.
  * Deliberate breaks: the mutation sets C1–C19, R2M1–R2M8, R4a–c, R5a–c (docs/review-brief-safety.md §5) — all caught.
  * re-based by fixb2 item 4 (SConfirm.cs holds ONE new Windows-only entry, askPlainSafeWinAsync, with two fixed log lines: `"[CONFIRM] plain busy"` and the type-name warn
  * askAsync already has) — `logsFixed`: 5 → 7 lines, the one new fixed text allowed; askAsync's keys unchanged (pins-fixb2/d-pay-confirm ENTRY holds the entry). */
@@ -189,43 +186,4 @@ export default async function (h) {
     if (s) { try { s.dom.window.close(); } catch (_) {} }
   }
   ok(shell.cancelNoToast === true && shell.failToast === true && shell.cancelBranch === true && !shell.threw, '★ Safety S-5 shell (built contact_details.html): removeContactResult "cancelled" shows NO toast (the user said Cancel in the native dialog); "fail" still shows one (control) — ' + JSON.stringify(shell));
-
-  /* ── DEV: the six switches ── */
-  const RULES = rd('Spixi/Utils/SafetyRules.cs');
-  const namesM = /DevSwitchNames = \{ ([^}]*) \};/.exec(RULES);
-  const NAMES = namesM ? [...namesM[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]) : [];
-  const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
-  const ssk = body(DP, 'private static bool safetySwitchKey(string url, out string key, out string tail)');
-  const pf = body(DP, 'private void pushFlagsDev()');
-  const dev = {
-    names: NAMES.join(',') === 'safeappid,safestorage,safepick,nativeconfirm,historylock,winappmarker',
-    keysOrder: /string\[\] keys = \{ SpixiFlags\.SafeAppIdKey, SpixiFlags\.SafeStorageKey, SpixiFlags\.SafePickKey,\s*SpixiFlags\.NativeConfirmKey, SpixiFlags\.HistoryLockKey, SpixiFlags\.WinAppMarkerKey \};/.test(ssk),
-    devModeGate: /if \(Preferences\.Default\.Get\("devMode", false\) && S16PassRules\.parseFlagTail\(safetyTail, out int value\)\)\s*\{\s*Preferences\.Default\.Set\(safetyKey, value\);\s*\}/.test(body(DP, 'else if (safetySwitchKey(current_url, out string safetyKey, out string safetyTail))')),
-    pushAfterV1: before(pf, '"window.setFlagsDevV1"', '"window.setFlagsDevSafety", SafetyRules.devFlagsArg(xi, xs, xp, xc, xh, xw)'),
-  };
-  try {
-    s = await boot('dev.html', { wait: 1000 });
-    const { d, push, sent } = s;
-    push('setFlagsDev', '1,1,1,1');
-    push('setFlagsDevSafety', '1,0,1,1,1,1');
-    await sleep(200);
-    const sw = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
-    dev.rows = NAMES.every((n) => sw.includes(n));
-    const st = d.querySelector('.c-dev-flags [data-flag="safestorage"]');
-    dev.state = !!st && st.getAttribute('aria-checked') === 'false';
-    const nc = d.querySelector('.c-dev-flags [data-flag="nativeconfirm"]');
-    const n0 = sent.length;
-    if (nc) nc.click();
-    await sleep(50);
-    dev.click = sent.slice(n0).includes('ixian:devflash:nativeconfirm:0');
-    push('setFlagsDevSafety', '1,1,1');
-    await sleep(150);
-    const st2 = d.querySelector('.c-dev-flags [data-flag="safestorage"]');
-    dev.malformedIgnored = !!st2 && st2.getAttribute('aria-checked') === 'false';
-  } catch (e) {
-    dev.threw = String(e && e.message);
-  } finally {
-    if (s) { try { s.dom.window.close(); } catch (_) {} }
-  }
-  ok(F(dev).length === 0 && !dev.threw, '★ Safety dev surface: dev.html shows the six safety switches (names = SafetyRules.DevSwitchNames, state from setFlagsDevSafety, a malformed push ignored), a click sends ixian:devflash:<name>:<0|1>; DevPage maps the names to the six SpixiFlags keys in order, stores only in dev mode, and pushes setFlagsDevSafety after setFlagsDevV1 — ' + JSON.stringify(dev));
 }

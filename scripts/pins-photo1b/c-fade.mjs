@@ -31,7 +31,7 @@ export default async function (h) {
   const BAR = { top: 820, height: 80 };
 
   async function boot(caps) {
-    const s = await K.boot({ p1: false });
+    const s = await K.boot();
     s.g = K.geom(s, { heightOf: TALL, bar: BAR });
     K.open(s, { caps, items: parts[0] });
     for (let p = 1; p < parts.length; p++) K.page(s, parts[p], p === parts.length - 1 ? 'false' : 'true');

@@ -1,7 +1,7 @@
 /* ==== V1A-M (Drop 2, P31) — the MAUI-bound call sites of the first-minute moments' C# (flags SpixiFlags.V1IxiHelp, V1Hints) ====
  * The pure rules are EXECUTED in the C# harness (scripts/csh/V1AMTests.cs: the ixihelp ask grammar + the normal session rule
  * + the log line + the seen push, ixiHelpEligible, WordIds beside TipIds, parseWordTipVerb, wordTipMarksDone, the SHints
- * round trip, the two [FLAGS] lines through the REAL SpixiFlags.init, devFlagsArg). The harness cannot compile MAUI pages,
+ * round trip, the two [FLAGS] lines through the REAL SpixiFlags.init). The harness cannot compile MAUI pages,
  * so this module pins their call sites on comment-stripped C#:
  *   caps   — HomePage.onLoaded's ONE setCaps expression is EVALUATED for all 16 flag combinations (S17Bridge · S17Moments ·
  *            V1IxiHelp · V1Hints): `ixihelp` ⇔ S17Moments && V1IxiHelp (after `moments`), `wordtips` ⇔ V1Hints (after it),
@@ -17,7 +17,6 @@
  *            (ChatSeenIds); V1AMRules.IxiHelpId = "ixihelp";
  *   flags  — SpixiFlags: keys flagV1IxiHelp / flagV1Hints, default ON, read with default 1, effectiveFlag, the two lines
  *            logged right after the S20G line, in order;
- *   dev    — DevPage: ixian:devflash:v1ixihelp:<0|1> and :v1hints:<0|1> before the generic devflash branch, the s20g rules
  *            (dev mode + parseFlagTail, the key, echo), and the push window.setFlagsDevV1 = devFlagsArg(vi, vh) from the stored
  *            prefs, after the S20G push. (The dev.html rows are HOME's — pinned there.)
  * DELIBERATE BREAKS (V1A-M CS report): ① the ixihelp cap gated by V1IxiHelp alone → caps fails. ② the word branch moved
@@ -29,7 +28,6 @@
  * re-based by fixb2 item 4 (SpixiFlags.init: the two item-4 switches and their ONE [FLAGS] line follow the fixb1 line) — `lines`: one more OPTIONAL trailing group
  * (pins-fixb2/d-pay-confirm FLAGS holds it in full). */
 // ★ photo1a re-base (2026-11-17): V1A-M (P31) SpixiFlags lines — an OPTIONAL exact photo1a tail (2 computes + the photo1a [FLAGS] line) may follow the fixb1 group at the end of init; the claim (v1ixihelp line then v1hints line right after the S20G line) is unchanged. ★ merge with fixb2 (2026-11-18): the photo1a group follows the fixb2 group.
-import { flagSwitchOk } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
   const rd = (f) => stripCode(readFileSync(join(root, f), 'utf8'));
@@ -42,7 +40,6 @@ export default async function (h) {
   const HP = rd('Spixi/Pages/Home/HomePage.xaml.cs');
   const SM = rd('Spixi/Meta/SMoments.cs');
   const SF = rd('Spixi/Utils/SpixiFlags.cs');
-  const DV = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const V1 = rd('Spixi/Utils/V1AMRules.cs');
 
   /* caps — the expression, evaluated (only string literals, + ( ) ? : && and SpixiFlags.<Name> are admitted) */
@@ -132,17 +129,4 @@ export default async function (h) {
   };
   ok(Object.values(f).every(Boolean),
     '★ V1A-M (P31): SpixiFlags — prefs flagV1IxiHelp / flagV1Hints (absent = ON), the S16 rule (a stored 0 acts only in dev mode), `[FLAGS] v1ixihelp=` then `[FLAGS] v1hints=` logged right after the S20G line — ' + JSON.stringify(f));
-
-  /* dev */
-  const pf = body(DV, 'private void pushFlagsDev()');
-  const iV1 = pf.indexOf('Utils.sendUiCommand(this, "window.setFlagsDevV1", V1AMRules.devFlagsArg(vi, vh));');
-  const dv = {
-    ixihelp: flagSwitchOk(DV, 'v1ixihelp', 'V1IxiHelpKey'),
-    hints: flagSwitchOk(DV, 'v1hints', 'V1HintsKey'),
-    reads: /vi = Preferences\.Default\.Get\(SpixiFlags\.V1IxiHelpKey, 1\);/.test(pf) && /vh = Preferences\.Default\.Get\(SpixiFlags\.V1HintsKey, 1\);/.test(pf),
-    push: iV1 > pf.indexOf('"window.setFlagsDevS20G"') && pf.indexOf('"window.setFlagsDevS20G"') > 0,
-    arg: /public static string devFlagsArg\(int ixiHelp, int hints\) => \(ixiHelp == 0 \? "0" : "1"\) \+ "," \+ \(hints == 0 \? "0" : "1"\);/.test(V1),
-  };
-  ok(Object.values(dv).every(Boolean),
-    '★ V1A-M (P31): Developer › Release flags — DevPage ixian:devflash:v1ixihelp:<0|1> / v1hints:<0|1> (dev mode + the exact tail, before the generic devflash branch, echo) + the push window.setFlagsDevV1 "<ixihelp>,<hints>" from the stored prefs after the S20G push — ' + JSON.stringify(dv));
 }

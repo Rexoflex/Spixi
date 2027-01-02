@@ -19,9 +19,9 @@ export default async function (h) {
     const body = (/public static FriendMessage\? addMessageWithType\(FriendMessageType type,[\s\S]*?if \(friend_message != null\)\s*\{([\s\S]{0,400})/.exec(node) || [])[1] || '';
     const r = {
       first: /^\s*CoreMessageWriter\.arrivals\.note\(wallet_address\.ToString\(\), channel, friend_message, CoreMessageWriter\.nowMs\(\), friend_message_with_status\.updated\);/.test(body),
-      coreAddOnlyHere: all.filter((p) => /FriendList\.addMessageWithType\(/.test(cs(p))).join(',') === 'Spixi/Meta/Node.cs,Spixi/Utils/SDevSeed.cs',
+      coreAddOnlyHere: all.filter((p) => /FriendList\.addMessageWithType\(/.test(cs(p))).join(',') === 'Spixi/Meta/Node.cs',
     };
-    ok(Object.values(r).every(Boolean), '★★ P0 #1155 (1): Node.addMessageWithType notes EVERY added message (with Core\'s `updated` flag) as its FIRST step, before any branch can return; the only other FriendList.addMessageWithType caller is the dev seed — ' + JSON.stringify(r));
+    ok(Object.values(r).every(Boolean), '★★ P0 #1155 (1): Node.addMessageWithType notes EVERY added message (with Core\'s `updated` flag) as its FIRST step, before any branch can return; nobody else calls FriendList.addMessageWithType — ' + JSON.stringify(r));
   }
 
   /* (2) the ONE replacing read is guarded on both sides */
@@ -41,11 +41,11 @@ export default async function (h) {
       order: iBefore > 0 && iBefore < iLoop && iLoop < iRead && iRead < iTrim && iTrim < iAfter && iAfter < iNull,
       surplusVisible: /visibleNow = messages\.Count\(m => !rendersNothing\(m\)\);[\s\S]{0,400}?visibleSurplus = visibleNow - want;/.test(lm) && (lm.match(/lock \(messages\)/g) || []).length === 2,
       afterGuarded: /if \(messages != null\)\s*\{\s*CoreMessageWriter\.arrivals\.trimSameSecondHead\(messages, !exhausted, visibleSurplus\);\s*int reattached = CoreMessageWriter\.arrivals\.afterReread/.test(lm),
-      logNoAddress: /Logging\.warn\("\[P0\] reattach n=" \+ reattached\);/.test(lm),
+      logNoAddress: /Logging\.warn\("\[ARRIVALS\] reattach n=" \+ reattached\);/.test(lm),
       oneReplacingRead: twoArg.slice().sort().join(',') === 'Spixi/Pages/Chat/SingleChatPage.xaml.cs,Spixi/Utils/SPayments.cs' && /beforeReread\(address, 0, CoreMessageWriter\.instance\);\s*rows = friend\.getMessages\(0, int\.MaxValue\);\s*if \(rows != null\) CoreMessageWriter\.arrivals\.afterReread\(address, 0, rows, /.test(cs('Spixi/Utils/SPayments.cs')) && (cs('Spixi/Utils/SPayments.cs').match(/\.getMessages\([^()]*,[^()]*\)/g) || []).length === 1   /* re-based by revfix13 (P179): the second one, SPayments.rowsWith (the whole chat), stands between the same two calls */
         && (sc.match(/\.getMessages\([^()]*,[^()]*\)/g) || []).length === 1,
     };
-    ok(Object.values(r).every(Boolean), '★★ P0 #1155 (2): loadMessages writes the channel BEFORE the replacing read loop (beforeReread), trims a same-second head to a second boundary (only the VISIBLE surplus over `want`, #46 r1 M-2), and puts back a lost arrival AFTER it (afterReread, before the empty-history branch; a count-only [P0] line); with SPayments.rowsWith (guarded the same way) it is the ONLY two-argument getMessages in Spixi — a new replacing read must be guarded too — ' + JSON.stringify(r));
+    ok(Object.values(r).every(Boolean), '★★ P0 #1155 (2): loadMessages writes the channel BEFORE the replacing read loop (beforeReread), trims a same-second head to a second boundary (only the VISIBLE surplus over `want`, #46 r1 M-2), and puts back a lost arrival AFTER it (afterReread, before the empty-history branch; a count-only [ARRIVALS] line); with SPayments.rowsWith (guarded the same way) it is the ONLY two-argument getMessages in Spixi — a new replacing read must be guarded too — ' + JSON.stringify(r));
   }
 
   /* (3) every push fetch is followed by afterPushBatch; low memory writes dirty first and keeps recent chats */
@@ -85,7 +85,7 @@ export default async function (h) {
       }
       return out;
     });
-    const rm = all.filter((p) => p !== 'Spixi/Utils/SDevSeed.cs').flatMap((p) => {
+    const rm = all.flatMap((p) => {
       const t = cs(p); const out = []; let i = -1;
       while ((i = t.indexOf('FriendList.removeFriend(', i + 1)) >= 0) {
         /* ★ S8 #46 r4 re-base: window 260 → 420 — the re-add heals now clear the heart AND the declined invites (SAppDeclines, pin
@@ -122,7 +122,7 @@ export default async function (h) {
     const r = {
       request: /IxianHandler\.localStorage\?\.requestWriteMessages\(new Address\(address\), channel\);/.test(ad),
       flush: /public void flush\(\)\s*\{\s*IxianHandler\.localStorage\?\.flush\(\);\s*\}/.test(ad),
-      catchType: /Logging\.warn\("\[P0\] write request skipped: " \+ e\.GetType\(\)\.Name\);/.test(ad),
+      catchType: /Logging\.warn\("\[ARRIVALS\] write request skipped: " \+ e\.GetType\(\)\.Name\);/.test(ad),
       idOrder: /new ArrivalGuard<FriendMessage>\(m => m\.id, m => m\.receivedTimestamp\)/.test(ad),
       compiled: proj.includes('<Compile Include="../../Spixi/Utils/ArrivalGuard.cs" />') && !proj.includes('CoreMessageWriter.cs'),
       breaks: /BREAK_without_the_guard_the_open_loses_the_unwritten_message/.test(t) && /STRESS_200_seeds_no_loss_with_the_guard_and_loss_without_it/.test(t),

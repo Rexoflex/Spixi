@@ -11,8 +11,8 @@
  *                   await ViewerImage.dataUriOfAsync(file, stillWanted);` — the else is the old statement, word for word, and the page's
  *                   only dataUriOfAsync call; viewerValueAsync awaits ViewerImage.jpegOfAsync(file, stillWanted), drops an unwanted
  *                   tap, grants MediaKind.Viewer at ViewerImage.MaxEdge for (doc, hexId) and answers MediaPushRules.valueOf(grant, jpeg).
- *   b2 thumb      — processThumb: `string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi,
- *                   job.id, job.gen, out hit);` (the OFF branch = the old call); mediaThumbValue grants MediaKind.Thumb at ChatThumbPx
+ *   b2 thumb      — processThumb: `string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) : chatThumbFor(fi,
+ *                   job.id, job.gen);` (the OFF branch = the old call); mediaThumbValue grants MediaKind.Thumb at ChatThumbPx
  *                   for (job.doc, job.id) over chatThumbJpeg's bytes and answers valueOf(url, jpeg); mediaUrlFor = MediaPushRules.urlPath
  *                   over the switch, MediaGrants.serving and mediaUrlDoc.
  *   b3 no base64  — on the URL path no base64 string of the picture is built: the partial names no ToBase64String, chatThumbUri,
@@ -58,15 +58,15 @@ export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', PART_F = 'Spixi/
 export const VI_F = 'Spixi/Utils/ViewerImage.cs', RULES_F = 'Spixi/Utils/MediaPushRules.cs';
 export const VIEW_LINE = 'if (mediaUrlFor(doc)) uri = await viewerValueAsync(doc, hexId, file, stillWanted); else uri = await ViewerImage.dataUriOfAsync(file, stillWanted);';
 export const VIEW_OLD = 'uri = await ViewerImage.dataUriOfAsync(file, stillWanted);';
-export const THUMB_LINE = 'string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);';
-export const THUMB_OLD = 'string? uri = chatThumbFor(fi, job.id, job.gen, out bool hit);';
+export const THUMB_LINE = 'string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) : chatThumbFor(fi, job.id, job.gen);';
+export const THUMB_OLD = 'string? uri = chatThumbFor(fi, job.id, job.gen);';
 /* ★ mediagate re-base (2026-12-02, after a look at the diff of the page: ONE changed line, 0 added): the caps statement also appends the word of
    "Load pictures and GIFs" — `+ MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures)` (pins-mediagate/b-page b1 holds it);
    b5 / b7 / b8 read the statement whole, their rules are unchanged. Was: 'caps += mediaOriginCaps();' */
 export const DOC_LINE = 'mediaBeginDocument();', REVOKE_LINE = 'mediaRevoke();', CAPS_LINE = 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);';
 /* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's two untouched bodies */
 export const BASE = {
-  page: '2e66928695c4a13e8987df7b164275a5f00995c0e8da8720e29e33168a2e0981',   /* re-based after its diff: the name of a member comes from SMemberName.orContact */   /* re-based after its diff: the amount, the fee and the other side of a payment come from one rule */   /* re-based after its diff: blocks that stood two or three times stand one time, members with no caller are gone */   /* re-based after its diff: the automatic download of a photo asks its own setting and not the one for pictures from the web */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was f9c88429cfd1… */   /* re-based by revfix13 (P179) after its diff of the page: updateRequestFundsStatus (one new statement, one written shorter); was f798ff935496… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
+  page: 'fe1e7f0424bb2579a770170410e13e31aea00e8146b57aefea4491b10f645a38',   /* re-based after its diff: the name of a member comes from SMemberName.orContact */   /* re-based after its diff: the amount, the fee and the other side of a payment come from one rule */   /* re-based after its diff: blocks that stood two or three times stand one time, members with no caller are gone */   /* re-based after its diff: the automatic download of a photo asks its own setting and not the one for pictures from the web */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was f9c88429cfd1… */   /* re-based by revfix13 (P179) after its diff of the page: updateRequestFundsStatus (one new statement, one written shorter); was f798ff935496… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
   dataUriOfAsync: '3f1303bde866c2f6eeaa9fc60d232b862c9dabf4edc65a29f485e6b3f8ce14e2',
   sourceOf: '3dca53c428176e24dd54ae83d76151b9c75ab2c3a24769e86425fbe30774f324',
 };
@@ -95,21 +95,18 @@ export const exprOf = (t, sig) => { if (t.split(sig).length - 1 !== 1) return ''
 export const BOT_F = 'Spixi/Pages/Chat/SingleChatPage.Bot.cs';
 export const MOVED_BOT = 'public void convertToBot() { popToRootAsync(); if (homePage != null) { homePage.removeDetailContent(false); homePage.onChat(friend.walletAddress, null); } else { HomePage.Instance().onChat(friend.walletAddress, null); } }';
 /* ★ imgurlfix re-base (2026-11-28, the merge of redesign/frontend @ e3d69266 = train 2, after a look at the diff of the page): quotebox2
-   changes only the CALLEE of two base lines in place (the undo's forget `SPeerLocalStores.forget(` → `SentSweepOnForget.forget(`,
-   pins-quotebox2/a-sweep; matchReply's match `ReplyQuote.tryMatch(…)` → `tryReplyMatch(…)`, pins-quotebox2/b-matchlog). revertPage puts
-   both back to the base text, exactly as pins-histcs/a-path does (its QB2_* pairs), so b8 still holds "the rest of the page = the base".
-   Breaks (red as observed 2026-11-28): the call line's `index != null` → `index == null` → b8; the forget's
+   changes only the CALLEE of one base line in place (the undo's forget `SPeerLocalStores.forget(` → `SentSweepOnForget.forget(`,
+   pins-quotebox2/a-sweep). revertPage puts it back to the base text, as pins-histcs/a-path does, so b8 still holds "the rest of the page = the base".
+   Breaks (red as observed 2026-11-28): the forget's
    `friend.walletAddress.ToString()` → `friend.walletAddress?.ToString()` → b8. */
 export const QB2_FORGET_NEW = 'SentSweepOnForget.forget(friend.walletAddress.ToString());', QB2_FORGET_BASE = 'SPeerLocalStores.forget(friend.walletAddress.ToString());';
-export const QB2_CALL_NEW = 'if (tryReplyMatch(message, replyTime, self, idx, preferred, out match, channel, index != null) && match != null)';
-export const QB2_CALL_BASE = 'if (ReplyQuote.tryMatch(message.message, replyTime, self, idx, preferred, out match) && match != null)';
 /* the page with the five call-site statements of item 1b reverted to the base text, quotebox2's two callees put back, and the moved method put back */
 /* honesttick re-base (after a look at `git diff 0152059d` of the page: ONE changed line, 0 added): the read-receipt line of updateMessageReadStatus
    gains `|| SystemLineRules.isOpenFailNoticeId(message.id)` as its third argument; revertPage takes it out again, so b8 still holds "the rest of
    the page = the base" (pins-honesttick/b-cs b4 holds the line); rule unchanged. */
 export const OPENFAIL_ARG = ' || SystemLineRules.isOpenFailNoticeId(message.id)';
 export const revertPage = (t) => norm(t).split(OPENFAIL_ARG).join('').split(' ' + DOC_LINE).join('').split(' ' + REVOKE_LINE).join('').split(' ' + CAPS_LINE).join('')
-  .split(VIEW_LINE).join(VIEW_OLD).split(THUMB_LINE).join(THUMB_OLD).split(QB2_FORGET_NEW).join(QB2_FORGET_BASE).split(QB2_CALL_NEW).join(QB2_CALL_BASE)
+  .split(VIEW_LINE).join(VIEW_OLD).split(THUMB_LINE).join(THUMB_OLD).split(QB2_FORGET_NEW).join(QB2_FORGET_BASE)
   .replace('public void reloadScreen()', MOVED_BOT + ' public void reloadScreen()');
 
 export default async function (h) {
@@ -123,10 +120,10 @@ export default async function (h) {
   const onView = nb(SCP, 'private void onViewImage(string hexId)');
   const procT = nb(SCP, 'private void processThumb(ThumbJob job)');
   const viewVal = nb(PART, 'private async Task<string?> viewerValueAsync(int doc, string hexId, string file, Func<bool> stillWanted)');
-  const thumbVal = ne(PART, 'private string? mediaThumbValue(FileInfo fi, ThumbJob job, out bool hit)');
+  const thumbVal = ne(PART, 'private string? mediaThumbValue(FileInfo fi, ThumbJob job)');
   const urlFor = ne(PART, 'private bool mediaUrlFor(int doc)'), servingM = ne(PART, 'private bool mediaServing()');
   const valueM = ne(PART, 'private string? mediaValue(int doc, MediaKind kind, string idHex, int px, byte[]? jpeg)');
-  const jpegFor = nb(PART, 'private byte[]? chatThumbJpeg(FileInfo fi, string idHex, long gen, out bool hit)');
+  const jpegFor = nb(PART, 'private byte[]? chatThumbJpeg(FileInfo fi, string idHex, long gen)');
   const made = nb(PART, 'private static byte[]? madeChatThumb(string fullPath)');
   const begin = nb(PART, 'private void mediaBeginDocument()'), revoke = nb(PART, 'private void mediaRevoke()');
   const capsM = nb(PART, 'private string mediaOriginCaps()');
@@ -150,7 +147,7 @@ export default async function (h) {
   /* ── b2 · the thumbnails ── */
   const b2 = {
     site: count(procT, THUMB_LINE) === 1 && count(norm(SCP), THUMB_LINE) === 1 && count(SCP, 'chatThumbFor(') === 2,
-    grant: thumbVal === '=> mediaValue(job.doc, MediaKind.Thumb, job.id, ChatThumbPx, chatThumbJpeg(fi, job.id, job.gen, out hit));',
+    grant: thumbVal === '=> mediaValue(job.doc, MediaKind.Thumb, job.id, ChatThumbPx, chatThumbJpeg(fi, job.id, job.gen));',
     rule: urlFor === '=> MediaPushRules.urlPath(ImgurlFlags.MediaOrigin, ImgurlFlags.MediaOrigin && mediaServing(), mediaUrlDoc, doc);'
       && servingM === '=> _webView is WebView owner && MediaGrants.serving(owner);'
       && urlPath === '=> switchOn && serving && declaredDoc >= 0 && declaredDoc == doc;',
@@ -158,7 +155,7 @@ export default async function (h) {
       && procT.includes('Utils.sendUiCommand(this, "setFileThumb", id, plainUri!);'),
   };
   ok(F(b2).length === 0,
-    '★ imgurl b2 thumb (item 1b, P113): processThumb takes `mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit)` (OFF = the old call); mediaThumbValue grants MediaKind.Thumb at ChatThumbPx for (job.doc, job.id) over chatThumbJpeg\'s bytes and answers valueOf(url, jpeg); mediaUrlFor = urlPath(switch, serving, mediaUrlDoc, doc); the push statements are the base ones — failing: ' + JSON.stringify(F(b2)));
+    '★ imgurl b2 thumb (item 1b, P113): processThumb takes `mediaUrlFor(job.doc) ? mediaThumbValue(fi, job) : chatThumbFor(fi, job.id, job.gen)` (OFF = the old call); mediaThumbValue grants MediaKind.Thumb at ChatThumbPx for (job.doc, job.id) over chatThumbJpeg\'s bytes and answers valueOf(url, jpeg); mediaUrlFor = urlPath(switch, serving, mediaUrlDoc, doc); the push statements are the base ones — failing: ' + JSON.stringify(F(b2)));
 
   /* ── b3 · no base64 of the picture on the URL path ── */
   const b3 = {

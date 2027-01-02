@@ -16,7 +16,7 @@ const CH = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SE = 'Spixi/Pages/Chat/Sin
 const BREAKS = [
   { id: 'r1a', file: CH, why: 'the wait of a closed page goes on to its end', find: '                    if (isDisposed) return false;   // the page was closed during the wait: no alert, no load\n', replace: '', pins: { r1: ['inTheWait'] } },
   { id: 'r1b', file: CH, why: 'a page that was closed loads and marks', find: '                    if (isDisposed) return;   // closed since: nothing is marked, nothing is sent\n', replace: '', pins: { r1: ['afterTheWait'] } },
-  { id: 'r2a', file: CH, why: 'an overlay is never seen', find: '            cameOnScreen();\n#if ANDROID', replace: '#if ANDROID', pins: { r2: ['presented', 'twice'] } },
+  { id: 'r2a', file: CH, why: 'an overlay is never seen', find: 'onPreloadPresented()\n        {\n            cameOnScreen();', replace: 'onPreloadPresented()\n        {', pins: { r2: ['presented', 'twice'] } },
   { id: 'r2b', file: CH, why: 'the tick does not ask again: a chat opened under a lock stays unread', find: '            seenCheck();\n', replace: '', pins: { r2: ['tick'] } },
   { id: 'r2c', file: CH, why: 'the count goes to zero at a hidden load', find: 'if (!prepend && !entersLater && friend.metaData', replace: 'if (!prepend && friend.metaData', pins: { r2: ['count'] } },
   { id: 'r2d', file: CH, why: 'a hidden row is marked and its receipt goes out', find: '            if (readWaits(message, channel)) return;   // the page is still hidden: the mark and the receipt wait\n', replace: '', pins: { r2: ['receipt'] } },

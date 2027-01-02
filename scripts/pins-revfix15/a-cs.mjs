@@ -37,7 +37,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('k2', 'the moments at which the keys are given anew', {
     window: APP.includes('#if WINDOWS SPIXI.DtTitleBar.onCreateWindow(window); window.Activated += (s, e) => Dispatcher.Dispatch(() => SpixiContentPage.syncKeyCover(true)); window.ModalPopped += (s, e) => Dispatcher.Dispatch(() => SpixiContentPage.syncKeyCover()); #endif'),
     keysOnly: where(/\bwindow\.Activated \+=|\.Deactivated \+=|OnActivated\(\(window|IsActivated\b/) === 'App.xaml.cs' && where(/\.ModalPopped \+=/) === 'App.xaml.cs',
-    lock: LP.includes('if (Device.RuntimePlatform == Device.WinUI) { SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible, authAttempted, authDeferred, "SKIP: WinUI"); syncKeyCover(true); return; }'),
+    lock: LP.includes('if (Device.RuntimePlatform == Device.WinUI) { syncKeyCover(true); return; }'),
     askers: where(/syncKeyCover\(true\)/) === 'App.xaml.cs,LockPage.xaml.cs' && count(APP, 'syncKeyCover(') === 2,
   });
 
@@ -74,7 +74,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     posted: IOS.includes('{ (NSString) "fa", (NSString) data }') && !/"custom"/.test(cut(IOS, 'public static void showLocalNotification(', 'static void handleNotificationReceived(')),
   });
   row('n2', 'a push counts as read into the chats only when a later fetch ran', {
-    order: ND.includes('DateTime fetchBegan = DateTime.UtcNow; bool p1Ran = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false); CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);') && ND.indexOf('if (p1Ran) SNotificationPrefs.fetchedAt = fetchBegan;') > ND.indexOf('CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);'),
+    order: ND.includes('DateTime fetchBegan = DateTime.UtcNow; bool fetched = OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false); CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);') && ND.indexOf('if (fetched) SNotificationPrefs.fetchedAt = fetchBegan;') > ND.indexOf('CoreMessageWriter.arrivals.afterPushBatch(CoreMessageWriter.instance);'),
     one: where(/\bfetchedAt = /) === 'Node.cs,SNotificationPrefs.cs',
   });
 

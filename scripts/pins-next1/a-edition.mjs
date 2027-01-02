@@ -7,7 +7,7 @@
  *   n6 manifest  SpixiNext.package.xml is Package.appxmanifest with the app id and the three names changed, and nothing else.
  *   n7 icon      each pick has its four files, the mark is the one of Spixi, the .ico has the seven sizes, and the pick is one word of SpixiNext.targets.
  *   n8 script    spixi-next.ps1 is plain ASCII, gives the password to the build by the name of a variable only, never uninstalls and never clears data, and the
- *                developer words that it looks for stand in the developer code of the app.
+ *                app has none of the developer words that it looks for.
  * LIMITS (source text): neither MSBuild nor a C# compiler runs here. eval.mjs runs both by hand (it needs dotnet): the values of the four targets, each
  *   refusal of the gate, AppEdition compiled for each build. What the MAUI build makes of the manifest is read in the built files by
  *   scripts/device/spixi-next.ps1. Deliberate breaks: breaks.mjs. */
@@ -103,14 +103,14 @@ export default async function (h) {
       names: ['appicon.svg" ForegroundFile="$(SpixiNextIconDir)appiconfg.svg"', 'appicon_windows.svg"'].every((s) => count(targets, 'Include="$(SpixiNextIconDir)' + s) === 1),
     };
   });
-  row('n8', 'the build script: the key stays out of every text, and its marks are real ones', () => {
-    const ps = rd('scripts/device/spixi-next.ps1'), dev = csTexts({ root, stripCode, readFileSync, readdirSync, join }).map(([, t]) => t).join('\n');
+  row('n8', 'the build script: the key stays out of every text, and the app has none of the developer words that it looks for', () => {
+    const ps = rd('scripts/device/spixi-next.ps1'), app = csTexts({ root, stripCode, readFileSync, readdirSync, join }).map(([, t]) => t).join('\n');
     const words = (/foreach \(\$w in @\(([^)]*)\)\)/.exec(ps) || ['', ''])[1].split(',').map((w) => w.trim().replace(/^'|'$/g, ''));
     return {
       ascii: ps.length > 5000 && /^[\x09\x0A\x0D\x20-\x7E]*$/.test(ps),
       password: count(ps, 'Pass=env:') === 2 && /Read-Host '[^']*' -AsSecureString/.test(ps) && !/-storepass(?!:env)|PlainText/.test(ps),
       keeps: !/uninstall\b(?!s)|pm clear/.test(ps.replace(/^#.*$/gm, '')),
-      marks: words.length === 4 && words.every((w) => dev.includes(w)),
+      marks: words.length === 4 && words.every((w) => !app.includes(w)),
       id: count(ps, "$id = '" + NEXT_ID + "'") === 1,
     };
   });

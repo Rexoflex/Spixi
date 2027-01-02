@@ -1,13 +1,10 @@
 /* ==== SESSION 8 — agent CS: the C# CALL SITES of #1229 (probe) · #1231 (groups) · #1232 (reactions) · #1233 (mini-app
  * accept / decline) · #1234 (privacy) · #1236 (reply excerpt) ====
- * The pure rules (PushFetchProbe, GroupAvatarRule, ReactionSet, AppInviteRules, SAppDeclines, PrivacyRules, SPrivacyPrefs,
+ * The pure rules (GroupAvatarRule, ReactionSet, AppInviteRules, SAppDeclines, PrivacyRules, SPrivacyPrefs,
  * PresenceDisplay's hiding, SpixiProtocols.ids(bool), UnreadRule {7}, SystemLineRules) are EXECUTED in scripts/csh (S8RulesTests.cs). The
  * call sites are MAUI-bound and compile nowhere in this container, so they are pinned on comment-stripped source
  * (stripCode keeps string literals): each pin names the seam and the failure it prevents.
  * Deliberate breaks (#802) — run by the session-8 agent CS; each failed exactly the named pin (see the report):
- *   receiveData: `endpoint == null ? PushFetchProbe.note(bytes)` → `PushFetchProbe.note(bytes)`        → P1 note site
- *   Node loop: drop `|| PushFetchProbe.touched`                                                       → P1 callers
- *   Android SPushService: drop `PushFetchProbe.begin();`                                              → P1 callers
  *   avatar case: the GroupAvatarRule test moved AFTER FriendList.setAvatar                           → G1 owner-only avatar
  *   writeAddedToGroupLine: fire_local_notification `false, false)` → `true, false)`                  → G2 added line
  *   ContactDetails.onGroupPhoto: drop the `!SContacts.amOwner(friend)` return                                    → G3 group photo
@@ -25,8 +22,6 @@
  *   markDeclinedByPeer: `m.localSender` → `!m.localSender` in the isMyInviteForSession call            → A3 (J2)
  *   chat case: drop the SystemLineRules.isReservedId(message.id) return                               → G4 reserved ids
  *   chatStream: `csm.Sequence == 0 &&` → `csm.Sequence == 1 &&`                                       → G4 reserved ids
- *   PushFetchProbe.note: add `P1Perf.line("k=" + bytesKey);`                                          → P1 probe log rule (C14)
- *   PushFetchProbe.noteCode: drop the `!P1Perf.enabled ||` guard                                      → P1 probe log rule
  *   Node: drop `&& !UnreadRule.isAddedToGroupLineId(friend_message.id);` from soundable              → G5 Node guards
  *   SettingsPage typingIndicators: drop the onPrivacyChanged loop                                      → PR4 privacy reaches chats
  *   SingleChatPage.onPrivacyChanged: drop `|| typingTurnedOff`                                        → PR4 privacy reaches chats
@@ -36,12 +31,7 @@
  *   chatStream: `if (SystemLineRules.isReservedId(` → `if (csm.Sequence == 0 && SystemLineRules.isReservedId(` → G4 reserved ids (M1)
  *   SingleChatPage.OnAppearing: drop `pushReadReceipts();`                                             → PR5 re-appear (N4)
  * #46 round 4 (fixer F4):
- *   HomePage remove: drop `SAppDeclines.clear(friend.walletAddress.ToString());`                       → A4 per-contact declines (MINOR-3)
- * The dev fence of PushFetchProbe (each entry body = `#if SPIXI_DEV_COEXIST` · the dev body · [`#else` + the one store
- * return] · `#endif`; every other member wholly fenced; the two breaks above still turn the same guard red):
- *   PushFetchProbe.begin: the body's first line `if (!P1Perf.enabled)` moved above `#if SPIXI_DEV_COEXIST` → P1 probe log rule
- *   PushFetchProbe: the `#endif` after `clockMs` moved below `begin()` (a field + a head inside the fence)   → P1 probe log rule
- *   PushFetchProbe.note: the store branch `return ClsOff;` → `return ClsNew;`                              → P1 probe log rule */
+ *   HomePage remove: drop `SAppDeclines.clear(friend.walletAddress.ToString());`                       → A4 per-contact declines (MINOR-3) */
 import { readdirSync, statSync } from 'node:fs';
 
 // ★ photo1a re-base (2026-11-17): S8 PR1 receipts + typing — round 1 put the msgRead gate back to the OLD live read (no once-per-load value); the pin is the original statement again, plus one read only and no rowOnce.
@@ -69,33 +59,10 @@ export default async function (h) {
 
   const SP = stripCode(rd('Spixi/Network/StreamProcessor.cs'));
   const NODE = stripCode(rd('Spixi/Meta/Node.cs'));
-  const AND = stripCode(rd('Spixi/Platforms/Android/SPushService.cs'));
-  const IOS = stripCode(rd('Spixi/Platforms/iOS/SPushService.cs'));
   const SCP = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
   const CD = stripCode(rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
   const SET = stripCode(rd('Spixi/Pages/Settings/SettingsPage.xaml.cs'));
   const HOME = stripCode(rd('Spixi/Pages/Home/HomePage.xaml.cs'));
-
-  /* ———— P1: the probe notes ONLY the null-endpoint (mailbox) path, at the TOP (before the ignore filter and Core) ———— */
-  await guard('S8 P1 note site', async () => {
-    const rcv = bodyOf(SP, 'private ReceiveDataResponse? receive(');   // re-based (small2): receiveData stands in StreamProcessor.PushServer.cs and calls this body
-    ok(/int p1Cls = endpoint == null \? PushFetchProbe\.note\(bytes\) : PushFetchProbe\.ClsOff;/.test(rcv)
-      && before(rcv, 'PushFetchProbe.note(bytes)', 'isIgnoredRequest(bytes)') && before(rcv, 'isIgnoredRequest(bytes)', 'base.receiveData(bytes, endpoint)')
-      && /if \(p1Cls != PushFetchProbe\.ClsOff && rdr\.spixiMessage != null\)\s*\{\s*PushFetchProbe\.noteCode\(p1Cls, \(int\)rdr\.spixiMessage\.type\);/.test(rcv),
-      'S8 P1 note site: receiveData notes the mailbox bytes first (endpoint == null only) and the type code after Core (#1229)');
-  });
-
-  /* ———— P1: the three callers — begin() before the fetch; the loop skips only the cooldown no-op; the push lane always prints ———— */
-  await guard('S8 P1 callers', async () => {
-    const loop = NODE.slice(NODE.indexOf('PushFetchProbe.begin();') - 200, NODE.indexOf('PushFetchProbe.line("loop"') + 80);
-    const loopOk = before(loop, 'PushFetchProbe.begin();', 'OfflinePushMessages.fetchPushMessages(false, fireLocalNotification, false)')
-      && /if \(p1Ran \|\| p1Got > 0 \|\| PushFetchProbe\.touched\)\s*\{\s*PushFetchProbe\.line\("loop", p1Ran, p1Got\);/.test(loop);
-    const lane = (s) => before(s, 'SPIXI.PushFetchProbe.begin();', 'OfflinePushMessages.fetchPushMessages(true, true)')
-      && (!/fetchTaken/.test(s) || /ref fetchTaken\);\s*if \(fetchTaken\)\s*\{\s*SPIXI\.PushFetchProbe\.begin\(\);\s*\}/.test(s))   /* Android: only while the lock is ours (smoke PIN-N4 keeps `else { ulong p1Before` adjacent) */
-      && /if \(SPIXI\.P1Perf\.enabled\)\s*\{\s*SPIXI\.PushFetchProbe\.line\("push", fetched, OfflinePushMessages\.receivedOfflineMessages - p1Before\);\s*\}/.test(s);
-    ok(loopOk && lane(AND) && lane(IOS) && !/push fetch got=/.test(NODE + AND + IOS),
-      'S8 P1 callers: Node loop / Android / iOS — begin() before the fetch, one PushFetchProbe.line each (loop: ran || got || touched; push: always) (#1229)');
-  });
 
   /* ———— G1: a group's picture from its owner only — the rule runs BEFORE Core stores it, and drops ———— */
   await guard('S8 G1 owner-only avatar', async () => {
@@ -263,57 +230,6 @@ export default async function (h) {
     const sound = /&& !friend_message\.id\.SequenceEqual\(new byte\[\] \{ 4 \}\)\s*&& !friend_message\.id\.SequenceEqual\(new byte\[\] \{ 5 \}\)\s*&& !UnreadRule\.isAddedToGroupLineId\(friend_message\.id\);/.test(NODE);
     const unread = /UnreadRule\.countsAsUnread\(type, local_sender, friend_message_with_status\.updated, UnreadRule\.isSystemLineId\(friend_message\.id\)\)/.test(NODE);
     ok(notif && sound && unread, 'S8 G5 Node guards (#46 r1 C-NIT-3): no notification, no in-app sound and no unread for the added-to-group line {7} — ' + JSON.stringify({ notif, sound, unread }));
-  });
-
-  /* ———— P1 log rule (#46 r1 C-MINOR-1): every PushFetchProbe entry point is a no-op unless P1Perf.enabled; the ONE log call is in line(), built from counters + codes.
-     The dev fence: each entry body opens with `#if SPIXI_DEV_COEXIST` and closes with `#endif` (nothing of the body outside it), the store
-     branch is the one `return` the callers read before (note → ClsOff, touched → false) or empty, and the text a store build compiles is
-     exactly the usings, ClsOff and the five heads. Limits: comment-stripped source text; the #if reader knows only SPIXI_DEV_COEXIST
-     (any other directive in the file fails the store-text check); the compile itself is the scratch store build and the walk's. ———— */
-  await guard('S8 P1 probe log rule', async () => {
-    const PF = stripCode(rd('Spixi/Utils/PushFetchProbe.cs'));
-    const heads = { begin: 'internal static void begin()', note: 'internal static int note(', noteCode: 'internal static void noteCode(', touched: 'internal static bool touched', line: 'internal static void line(' };
-    const storeAnswer = { begin: null, note: 'return ClsOff;', noteCode: null, touched: 'return false;', line: null };
-    const guarded = {};
-    const fenced = {};
-    for (const [k, h] of Object.entries(heads)) {
-      let b = bodyOf(PF, h);
-      if (k === 'touched') b = bodyOf(b, 'get');
-      const dirs = (b.match(/^[ \t]*#[ \t]*\w+.*$/gm) || []).map((d) => d.trim());
-      const tail = storeAnswer[k] === null ? '' : '#else\\s*' + storeAnswer[k].replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\s*';
-      fenced[k] = new RegExp('^\\{[ \\t]*\\n#if SPIXI_DEV_COEXIST[ \\t]*\\n[\\s\\S]*\\n' + tail + '#endif[ \\t]*\\n\\s*\\}$').test(b)
-        && JSON.stringify(dirs) === JSON.stringify(storeAnswer[k] === null ? ['#if SPIXI_DEV_COEXIST', '#endif'] : ['#if SPIXI_DEV_COEXIST', '#else', '#endif']);
-      guarded[k] = /^\{\s*#if SPIXI_DEV_COEXIST\s*if \(!P1Perf\.enabled(\)| \|\| )[^{]*\{\s*return( [A-Za-z]+)?;\s*\}/.test(b);
-    }
-    /* the text a store build compiles: SPIXI_DEV_COEXIST false, its #else branch kept; any other directive = unreadable (null) */
-    const storeText = (() => {
-      const out = [];
-      const st = [];
-      for (const l of PF.split('\n')) {
-        const d = /^[ \t]*#[ \t]*(\w+)[ \t]*(.*?)[ \t]*$/.exec(l);
-        if (d) {
-          if (d[1] === 'if' && d[2] === 'SPIXI_DEV_COEXIST') st.push('dev');
-          else if (d[1] === 'else' && st[st.length - 1] === 'dev') st[st.length - 1] = 'store';
-          else if (d[1] === 'endif' && st.length > 0) st.pop();
-          else return null;
-          continue;
-        }
-        if (!st.includes('dev')) out.push(l);
-      }
-      return st.length === 0 ? out.join(' ').replace(/\s+/g, ' ').trim() : null;
-    })();
-    const storeSkeleton = storeText === 'using System; using System.Collections.Generic; using System.Security.Cryptography; using IXICore; '
-      + 'namespace SPIXI { internal static class PushFetchProbe { internal const int ClsOff = 0; '
-      + 'internal static void begin() { } internal static int note(byte[]? bytes) { return ClsOff; } internal static void noteCode(int cls, int code) { } '
-      + 'internal static bool touched { get { return false; } } internal static void line(string where, bool ran, ulong got) { } } }';
-    const lineBody = bodyOf(PF, 'internal static void line(');
-    const logCalls = (PF.match(/Logging\.|P1Perf\.line\(|Console\.|Debug\.|Trace\./g) || []).length;
-    const lineOnly = /^\{\s*#if SPIXI_DEV_COEXIST\s*if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}\s*string body;\s*lock \(gate\)\s*\{\s*body = format\(where, ran, got, nNew, nRep, nReid, nFix, codes\);\s*\}\s*P1Perf\.line\(body\);\s*#endif\s*\}$/.test(lineBody);
-    const fmtSig = /internal static string format\(string where, bool ran, ulong got, int newCount, int repCount, int reidCount, int fixCount, IList<int> codeList\)/.test(PF);
-    const usingCore = /^\s*using IXICore;\s*$/m.test(PF);
-    ok(Object.values(guarded).every(Boolean) && Object.values(fenced).every(Boolean) && storeSkeleton && logCalls === 1 && lineOnly && fmtSig && usingCore,
-      'S8 P1 probe log rule (#46 r1 C-MINOR-1 / A-MAJOR-1): begin / note / noteCode / touched / line return at once unless P1Perf.enabled; the ONLY log call is P1Perf.line(body) in line(), body = format(counters, codes) — no key, id or hash can reach a log; `using IXICore;` (StreamMessage); the dev fence: each entry body is wholly inside `#if SPIXI_DEV_COEXIST` (store answer: note → ClsOff, touched → false, the void ones empty) and a store build compiles only the usings, ClsOff and the five heads — '
-      + JSON.stringify({ guarded, fenced, storeSkeleton, logCalls, lineOnly, fmtSig, usingCore }) + (storeSkeleton ? '' : ' · store text: ' + JSON.stringify(storeText)));
   });
 
   /* ———— PR4 (#46 r1 X5 / A-MINOR-5): the privacy switches reach every open chat ———— */

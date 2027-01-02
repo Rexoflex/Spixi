@@ -27,7 +27,7 @@
  *
  * KEYS (each ONE `ok`; the deliberate breaks of each — one mutation in a full copy, #802 — are in a-handler-breaks.mjs, run by hand):
  *   Android  a1 before-gate · a2 never-falls-through · a3 serve-rule · a4 404-path · a5 serverup-not-miniapp · a6 serverdown ·
- *            a7 console-source (dev builds: the one log site near the media path)
+ *            a7 no console message goes to a log
  *   Windows  w1 before-gate · w2 never-falls-through · w3 serve-rule · w4 404-path · w5 filter · w6 serverup-not-miniapp · w7 serverdown
  *   iOS/Mac  i1 create-order · i2 gate · i3 fallback · i4 serverup-not-miniapp · i5 serverdown · i6 content-rule · i7 weak-owner ·
  *            i8 serve-rule · i9 never-network · c1 mac-csproj
@@ -107,11 +107,8 @@ export default async function ({ ok, root, stripCode, readFileSync, readdirSync,
       && aDispose.includes('if (disposing) { try { if (Element != null) MediaGrants.serverDown(Element); if (Control != null)'),
     'imgurl a6 android serverdown: the old element in OnElementChanged and the element in Dispose lose their server (two calls)');
 
-  const aConsole = norm(body(and, 'public override bool OnConsoleMessage(ConsoleMessage? consoleMessage)'));
-  ok(aConsole.includes('string source = consoleMessage.SourceId() ?? ""; if (source.StartsWith(MediaGrants.Host, StringComparison.OrdinalIgnoreCase)) source = "media"; '
-      + 'IXICore.Meta.Logging.info("[WEBVIEW] " + consoleMessage.InvokeMessageLevel() + " " + msg + " (" + source + ":" + consoleMessage.LineNumber() + ")");')
-      && count(andN, 'SourceId()') === 1 && count(aConsole, 'Logging.') === 1,
-    'imgurl a7 android console-source: the dev console mirror logs a source that starts with the media host as the fixed word "media" (the URL carries the grant token); SourceId() is read in that ONE place');
+  ok(count(andN, 'OnConsoleMessage') === 0 && count(andN, 'SourceId()') === 0,
+    'imgurl a7 android: no console message of a page is copied to a log (its source would carry the token of a media URL)');
 
   /* ---------- Windows ---------- */
   const wEvent = norm(body(win, 'private void CoreWebView2_WebResourceRequested(object? sender, CoreWebView2WebResourceRequestedEventArgs args)'));

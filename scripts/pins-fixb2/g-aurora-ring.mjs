@@ -93,8 +93,8 @@ export default async function (h) {
 
   const sha = (f) => createHash('sha256').update(readFileSync(join(root, f), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n')).digest('hex');
   const HELD = {
-    'Spixi/Utils/S17MomentRules.cs': '5099105f1b3032ec0ab7f1ac0e3bd5fcb1e321e4579ba78632b3ee69848254c7',   // re-based by clean6: comments only (token-equal says EQUAL)
-    'Spixi/Meta/SMoments.cs': '812be07d32b207bb049caa0573e1172aa5b0b41d55a3de6e361836dc13c99145',   // re-based by clean6: comments only (token-equal says EQUAL)
+    'Spixi/Utils/S17MomentRules.cs': '3c59cdf5e540ac4a719a6287bfec8aac309764ef869d3a1f0018c08c6427b839',   // re-based by clean6: comments only (token-equal says EQUAL)
+    'Spixi/Meta/SMoments.cs': '15fd4857c4d0e47cb2f717d67aa69155ee6c33f383ff8092d17910365b3a74d8',   // re-based by clean6: comments only (token-equal says EQUAL)
     'src/components/moment-sheet.js': '5035262d0aff71d94ed446b74ef5ee0e94f441c6f32aca3994bc2ec04a83d669',   /* re-based by clean14: comments only */
     'src/styles/components/moment-sheet.css': 'f80c0f2432dbeab32286327cd822cbc07b5e2d09fcb9694e27a1093b8bb1d034'   /* the style of the sheet, its weights included */,
   };

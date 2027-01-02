@@ -18,7 +18,7 @@ export default async function (h) {
 
   const HEAD = 'IPlatformApplication.Current?.Application?.ThemeChanged(); if (UIHelpers.documentsHaveOldTheme) { UIHelpers.reloadAllPages(); } Instance = this; base.OnCreate(bundle);';
   row('t1', 'OnCreate reads the theme of the phone again before the activity makes its views', {
-    head: count(MA, 'protected override void OnCreate(Bundle? bundle) { SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn); ' + HEAD) === 1, once: count(MA, 'base.OnCreate(') === 1 && count(MA, 'Instance = this;') === 1,
+    head: count(MA, 'protected override void OnCreate(Bundle? bundle) { ' + HEAD) === 1, once: count(MA, 'base.OnCreate(') === 1 && count(MA, 'Instance = this;') === 1,
     old: UI.includes('public static bool documentsHaveOldTheme { get; private set; }') && UI.includes('public static void pushThemeToAllPages() { string themeName = ThemeManager.getResolvedAppearanceName(); documentsHaveOldTheme = true;') && UI.includes('public static void reloadAllPages() { documentsHaveOldTheme = false;') && count(UI, 'documentsHaveOldTheme') === 3,
   });
   const from = AP.indexOf('Current.RequestedThemeChanged += (s, a) => {'), on = AP.slice(from, AP.indexOf('};', from));

@@ -6,7 +6,6 @@
  *     (fill "Show my address" · text "Got it"); "Show my address" → the Wallet's address sheet (.c-addr) opens
  *   · a second Wallet open → no second ask; a refused ask ("0") is never asked again in the document (once per document)
  *   · WITHOUT the `ixihelp` cap (flag V1IxiHelp off) → no ask verb, no sheet (the Wallet open path of today)
- *   · dev.html: setFlagsDevV1 "<0|1>,<0|1>" (exactly) → the two switch rows after S20G; a tap = ixian:devflash:v1ixihelp|v1hints:<0|1>
  *   · ★ #46 r2 MINOR-1: no ask before this document's first wallet flush (clearPaymentActivityDone) — or a bounded 2 s wait
  *     on an exe without it; with an immediate "1" and the txs 50 ms later the first IXI shows and ixihelp is never asked ·
  *     NIT-6 the ask follows ixian:tab:tab2 · NIT-4 a seen ixihelp latches (no more pumps)
@@ -19,7 +18,6 @@
  *   home.html showView: `ixiHelpWanted = isWallet` (THE cap guard dropped)           → the flag-OFF clause fails (an ask is sent)
  *   home.html pumpMoment onClose: drop the `v === 'address'` → openWalletAddressSheet line → the sheet clause fails (no .c-addr)
  *   home.html tryIxiHelpMoment: drop `ixiHelpAsked = true`                              → the once-per-document clause fails ("0" → asked again)
- *   dev.html setFlagsDevV1: the regex without `$` (accepts "1,0,1")                      → the dev-surface clause fails (junk not ignored)
  *   ★ #46 r1 (one per fix):
  *   moment-sheet.js answer(): drop `id !== 'ixihelp' &&`                                → sessionFree fails (ixihelp takes the session)
  *   home.html tryIxiHelpMoment: the ask without deferToPaint                            → deferred fails (the verb inside the tap)
@@ -273,35 +271,4 @@ export default async function (h) {
   } catch (e) { lt.threw = e.message; } finally { if (q) q.close(); }
   ok(lt.wrapped && lt.latched,
     '★ V1A-M #46 r2 NIT-4: a SEEN ixihelp latches the ask on the first Wallet pump — later body mutations read nothing (the body observer\'s ixihelp clause goes false) — ' + JSON.stringify(lt));
-
-  /* —— the dev surface (dev.html): setFlagsDevV1 "<ixihelp 0|1>,<hints 0|1>" exactly → two switch rows after the S20G row;
-     a tap sends ixian:devflash:v1ixihelp|v1hints:<0|1> —— */
-  const dv = {};
-  let k = null;
-  try {
-    const { aKit } = await import('../pins-s11/a-kit.mjs');
-    const K = aKit(h);
-    k = await K.boot('dev.html', { wait: 900 });
-    const { W, d, push } = k;
-    push('setFlagsDev', '1,1,1,1');
-    push('setFlagsDevS20G', '1');
-    dv.noneBefore = !d.querySelector('[data-flag="v1ixihelp"], [data-flag="v1hints"]');
-    for (const junk of ['1', '1,0,1', '2,0', '1,0 ', '']) push('setFlagsDevV1', junk);
-    dv.junkIgnored = !d.querySelector('[data-flag="v1ixihelp"], [data-flag="v1hints"]');
-    push('setFlagsDevV1', '1,0');
-    const flags = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((x) => x.dataset.flag);
-    const ih = d.querySelector('[data-flag="v1ixihelp"]');
-    const hi = d.querySelector('[data-flag="v1hints"]');
-    dv.rows = flags.slice(-3).join() === 's20g,v1ixihelp,v1hints' && ih.getAttribute('aria-checked') === 'true' && hi.getAttribute('aria-checked') === 'false'
-      && ih.getAttribute('aria-label') === 'What is IXI moment (V1A)' && hi.getAttribute('aria-label') === 'New-word tips (V1A)';
-    k.sent.length = 0;
-    ih.dispatchEvent(new W.MouseEvent('click', { bubbles: true }));
-    await sleep(120);                                          // the native bridge sends one verb per turn
-    hi.dispatchEvent(new W.MouseEvent('click', { bubbles: true }));
-    await sleep(120);
-    dv.verbs = k.sent.join() === 'ixian:devflash:v1ixihelp:0,ixian:devflash:v1hints:1';
-    dv.noErr = K.noErr(k.errs);
-  } catch (e) { dv.threw = e.message; } finally { if (k) k.close(); }
-  ok(dv.noneBefore && dv.junkIgnored && dv.rows && dv.verbs && dv.noErr,
-    '★ V1A-M (P31) dev surface: Developer › Release flags shows the V1IxiHelp + V1Hints switches only after the exact push setFlagsDevV1 "<0|1>,<0|1>" (anything else ignored), after the S20G row, with the stored values; a tap sends ixian:devflash:v1ixihelp|v1hints:<0|1> — ' + JSON.stringify(dv));
 }

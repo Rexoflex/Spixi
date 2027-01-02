@@ -1,4 +1,4 @@
-/* ==== SESSION 5b — #1166 MOTION (V-1): lever 12 · lever 9 · lever 7 · lever 4 probe ====
+/* ==== SESSION 5b — #1166 MOTION (V-1): lever 12 · lever 9 · lever 7 ====
  * Lever 12 (#1165 (4)): the subscreen slide is 220 / 160 ms on BOTH sides — the CSS (executed: the computed
  *   `animation` on the BUILT shell), the component's backstop clock (the built bundle) and the C# native slide
  *   (ScreenSlideInMs / ScreenSlideOutMs, stripCode — nothing executes C# here). Close < open.
@@ -6,8 +6,7 @@
  *   bar's painted signal no longer waits for the viewport to shrink (EXECUTED on the built call shell: a tall
  *   viewport, no resize event, the signal arrives after the double rAF — before it waited for the 450 ms timer).
  * Lever 7 (#1165 (3)): the desktop info pane — col 2 animates on the slide clock (InfoPaneMotion = "width"), the
- *   fallback "push" is the same code with one token changed; [P1] stamps. C# only → stripCode structure.
- * Lever 4 (#1165 (2)): ONE dev-only probe of what runs in the 600 ms after a SPARE chat present. No fix.
+ *   fallback "push" is the same code with one token changed. C# only → stripCode structure.
  * Deliberate breaks (#802) are listed in the session hand-back, one per pin. */
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
@@ -116,7 +115,7 @@ export default async function (h) {
       '★ #1166 lever 9 (EXECUTED, built call shell): the minimised card is laid out FROM THE TOP at --call-card-h (= CallPage.cardHeightDip), so in a viewport that has not shrunk yet (no resize event) the bar answers ixian:callPainted after its double rAF instead of waiting for the resize (212–223 ms, #1123 (4)) or the 450 ms timer — ' + JSON.stringify({ r, at, tallH, box, errs: errs.slice(0, 2) }));
   }
 
-  /* —— LEVER 7 ① the host side: one token, two paths, the slide clock, [P1] stamps (stripCode, C#) —— */
+  /* —— LEVER 7 ① the host side: one token, two paths, the slide clock (stripCode, C#) —— */
   {
     const tok = /private const string InfoPaneMotion = "(width|push)";/.exec(home);
     const anim = between(home, 'private void animateInfoColumn(bool open, double to, ContactDetails pane)', 'public override void startOverlayColumnExit');
@@ -127,8 +126,8 @@ export default async function (h) {
       clock: /uint ms = open \? SpixiContentPage\.slideInMs : SpixiContentPage\.slideOutMs;/.test(anim)
         && /Easing easing = open \? SpixiContentPage\.slideInEasing : Easing\.CubicIn;/.test(anim),
       /* width: the column is written on every tick; push: no tick writes, ONE widen at the end of an open, the column goes first on a close */
-      widthTicks: /mode == ColumnMotion\.Width\s*\?\s*\(Action<double>\)\(v => \{ writes\+\+; mainGrid\.ColumnDefinitions\[2\]\.Width = new GridLength\(Math\.Max\(0, v\)\); \}\)\s*:\s*\(Action<double>\)\(v => \{ \}\);/.test(anim),
-      pushOnce: /if \(open && mode == ColumnMotion\.Push\)\s*\{\s*writes\+\+;\s*mainGrid\.ColumnDefinitions\[2\]\.Width = new GridLength\(to\);/.test(anim)
+      widthTicks: /mode == ColumnMotion\.Width\s*\?\s*\(Action<double>\)\(v => \{ mainGrid\.ColumnDefinitions\[2\]\.Width = new GridLength\(Math\.Max\(0, v\)\); \}\)\s*:\s*\(Action<double>\)\(v => \{ \}\);/.test(anim),
+      pushOnce: /if \(open && mode == ColumnMotion\.Push\)\s*\{\s*mainGrid\.ColumnDefinitions\[2\]\.Width = new GridLength\(to\);/.test(anim)
         && /if \(!open && mode == ColumnMotion\.Push\)\s*\{\s*mainGrid\.ColumnDefinitions\[2\]\.Width = new GridLength\(0\);/.test(anim),
       release: /if \(open\)\s*\{\s*SpixiContentPage\.releaseStageWidth\(pane\);/.test(anim),
       /* the present no longer snaps the column to the pane width on the sliding path */
@@ -137,14 +136,10 @@ export default async function (h) {
       /* every other write of col 2 stops a running motion first (no tick overwrites a collapse / a resize) */
       oneSetter: /private void setInfoColumnNow\(double width\)\s*\{\s*try \{ this\.AbortAnimation\(InfoPaneAnim\); \} catch \(Exception\) \{ \}\s*mainGrid\.ColumnDefinitions\[2\]\.Width = new GridLength\(width\);/.test(home)
         && (home.match(/mainGrid\.ColumnDefinitions\[2\]\.Width = /g) || []).length === 5,
-      p1: /P1Perf\.line\("infopane " \+ \(open \? "open" : "close"\) \+ " motion=" \+ \(mode == ColumnMotion\.Push \? "push" : "width"\)/.test(anim)
-        && /P1Perf\.framesAfter\(open \? "infopane" : "infopane-close"\);/.test(anim)
-        && /P1Perf\.line\("infopane done " \+ \(open \? "open" : "close"\) \+ " ms=" \+ P1Perf\.msSince\(p1T0\)/.test(anim)
-        && /if \(P1Perf\.enabled\)\s*\{\s*P1Perf\.line\("infopane " \+/.test(anim),
       exit: /public override void startOverlayColumnExit\(SpixiContentPage overlay, ColumnMotion motion\)\s*\{\s*if \(overlay is ContactDetails cd && ReferenceEquals\(cd, infoPaneCol2Page\) && motion != ColumnMotion\.None\)\s*\{[\s\S]{0,120}?animateInfoColumn\(false, 0, cd\);/.test(home),
     };
     ok(Object.values(r).every(Boolean),
-      '★ #1166 lever 7 (C#, stripCode): the desktop info pane\'s col 2 moves on the slide clock (220 ms house curve in, 160 ms CubicIn out) — InfoPaneMotion = "width" writes the column every tick, the "push" fallback is the SAME code with one token changed (no tick writes, one widen at the end); every other col-2 write stops the motion first; dev-only [P1] `infopane open|close motion=` + `frames infopane|infopane-close` + `infopane done ms= writes=` — ' + JSON.stringify(r));
+      '★ #1166 lever 7 (C#, stripCode): the desktop info pane\'s col 2 moves on the slide clock (220 ms house curve in, 160 ms CubicIn out) — InfoPaneMotion = "width" writes the column every tick, the "push" fallback is the SAME code with one token changed (no tick writes, one widen at the end); every other col-2 write stops the motion first — ' + JSON.stringify(r));
   }
 
   /* —— LEVER 7 ② the stage side: laid out at the pane width and clipped, fade (width) or full travel (push) —— */
@@ -173,31 +168,5 @@ export default async function (h) {
     };
     ok(Object.values(r).every(Boolean),
       '★ #1166 lever 7 (C#, stripCode): SpixiContentPage lets the host own a column overlay\'s motion — the stage is laid out at the pane width (Start = clipped by the growing column, End = its trailing edge on the window edge) and does only its half on the same clock: Width = fade, no travel; Push = opaque, full pane-width travel; the exit pins first, then the host collapses its column; every other overlay keeps the 40% slide + fade — ' + JSON.stringify(r));
-  }
-
-  /* —— LEVER 4: the spare-after probe — dev-only, spare opens only, 600 ms, the P-1 grammar, ONE SingleChatPage tag —— */
-  {
-    const chat = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
-    const send = between(scp, 'public void sendMessage(string msg)', 'messageQueue.Enqueue(msg);');
-    const arm = between(scp, 'internal void p1SpareAfterArm()', 'internal void p1SpareAfterWork(string what)');
-    const verb = between(scp, 'internal static string p1VerbOf(string msg)', 'private void p1SpareAfterPush(string msg, bool queued)');
-    const lit = [...(between(scp, 'private const long P1SpareAfterWindowMs', 'private static void presentPreload(') + send).matchAll(/P1Perf\.line\(([^;]*)\);/g)].map((m) => m[1]);
-    const words = lit.flatMap((a) => [...a.matchAll(/"([^"]*)"/g)].map((m) => m[1]));
-    const r = {
-      onlySpare: (scp.match(/p1FromSpare = true;/g) || []).length === 1
-        && /public void p1MarkSpare\(\) \{ p1Start = P1Perf\.now\(\); p1FromSpare = true; \}/.test(scp)
-        && (scp.match(/\.p1MarkSpare\(\);/g) || []).length === 1
-        && between(scp, 'public string? pushSpareChat(', 'private const bool SPARE_CLAIM_WARMING').includes('op.p1MarkSpare();')
-        && /if \(op\.p1FromSpare\)\s*\{\s*op\.target\.p1SpareAfterArm\(\);/.test(scp),
-      devOnly: /if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}/.test(arm) && /if \(P1Perf\.enabled\)\s*\{\s*try \{ p1SpareAfterPush\(msg,/.test(send),
-      window: /private const long P1SpareAfterWindowMs = 600;/.test(scp) && /return ms <= P1SpareAfterWindowMs \? ms : -1;/.test(scp),
-      /* the verb is the code-defined function name, cut to [a-z0-9_]{1,30}; anything else is "js" — never an argument */
-      verbSafe: /if \(\(c >= 'a' && c <= 'z'\) \|\| \(c >= '0' && c <= '9'\) \|\| c == '_'\)/.test(verb) && /sb\.Length < 30/.test(verb) && /: "js";/.test(verb),
-      grammar: words.length >= 6 && words.every((w) => /^[a-z0-9_.=\- ]*$/.test(w)),
-      oneTag: (chat.match(/p1SpareAfterWork\(/g) || []).length === 1
-        && /public void loadApps\(\)\s*\{\s*p1SpareAfterWork\("loadapps"\);/.test(chat),
-    };
-    ok(Object.values(r).every(Boolean),
-      '★ #1166 lever 4 PROBE (dev-only, no fix): after a SPARE chat present only, for 600 ms, each C#→shell push of that page is stamped `[P1] spare-after push=<verb> t= q=` and loadApps (the ONE SingleChatPage tag) as `spare-after work=loadapps t=`; closed by `spare-after end n=`; fixed words + the code-defined verb cut to [a-z0-9_] — ' + JSON.stringify({ r, words }));
   }
 }

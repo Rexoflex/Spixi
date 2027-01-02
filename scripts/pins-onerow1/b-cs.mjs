@@ -27,7 +27,7 @@ export default async function ({ ok, root, readFileSync, readdirSync, join, stri
 
   /* file → how many places ask for the whole list. Why each of them does: docs/handoff-2027-01-01-onerow1.md */
   const ALL = { 'Meta/Node.cs': 1, 'Network/StreamProcessor.cs': 10, 'Pages/Chat/SingleChatPage.xaml.cs': 7, 'Pages/Contacts/ContactDetails.xaml.cs': 5, 'Pages/Contacts/ContactNewPage.xaml.cs': 2, 'Pages/Home/HomePage.xaml.cs': 19,
-    'Pages/Settings/SettingsPage.xaml.cs': 3, 'Utils/SContacts.cs': 3, 'Utils/SDevSeed.cs': 5, 'Utils/SpixiContentPage.cs': 2, 'Utils/UIHelpers.cs': 3, 'VoIP/VoIPManager.cs': 1 };
+    'Pages/Settings/SettingsPage.xaml.cs': 3, 'Utils/SContacts.cs': 3, 'Utils/SpixiContentPage.cs': 2, 'Utils/UIHelpers.cs': 3, 'VoIP/VoIPManager.cs': 1 };
   const now = Object.fromEntries(files.map((p) => [p, cs(p).split('shouldRefreshContacts = true').length - 1]).filter(([, n]) => n > 0));
   const off = [...new Set([...Object.keys(ALL), ...Object.keys(now)])].filter((p) => ALL[p] !== now[p]).map((p) => p + ' ' + ALL[p] + ' → ' + now[p]);
   const receipt = body(cs('Network/StreamProcessor.cs'), 'case SpixiMessageCode.msgReceived:', 'case SpixiMessageCode.msgDelete:');

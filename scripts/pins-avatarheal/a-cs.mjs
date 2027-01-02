@@ -4,7 +4,7 @@
  *                loop of the node; an open chat asks in one place, the load task of the page; an answer is seen in one place, the first statement of the case of a picture.
  *   h2 messages — the question goes out from one line, with the contact's own address; nobody else calls it; the own picture goes out by Core's sendAvatar; both only while the node runs and a network node is connected.
  *   h3 marks   — the store that no backup takes and that the account wipe empties; a contact that is gone takes his row along; no log line of the feature holds more than an exception type.
- *   h4 switch  — read once, looked at only in the rules; the last row of the Developer page, with its key in the label.
+ *   h4 switch  — read once, looked at only in the rules.
  *   n1 reads   — each place of the app that takes a member's name from the list of a room: SMemberName.of, its orContact (the list, else the own contact), or a place that is named here.
  *   n2 rooms   — only a private group that shows its members is looked at.
  *   n3 sent    — the message "createGroup" gets its names through the rule.
@@ -40,11 +40,9 @@ export default async function (h) {
     gone: where(/\bSAvatarHeal\.forget\(/g) === 'SPeerLocalStores.cs' && AP.includes('quiet(() => { if (friend(address) == null) heal.forget(address); });'),
     log: count(AP, 'Logging.') === 1 && AP.includes('Logging.warn("[AVATARHEAL] failed (" + e.GetType().Name + ")");') && count(RU, 'Logging.') === 1 && RU.includes('Logging.info(flagsLine(On));'),
   });
-  const rows = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)], last = rows[rows.length - 1] || ['', '', ''];
   row('h4', 'one switch, ON without a stored value', {
     read: where(/\bAvatarHealFlags\.read\(/g) === 'SpixiFlags.cs' && rd('Spixi/Utils/SpixiFlags.cs').includes('AlbumGeoFlags.read(); AvatarHealFlags.read(); bool dev = false;'),
     looks: where(/\bAvatarHealFlags\.On\b(?!Key)/g) === 'AvatarHealRules.cs,AvatarHealRules.cs,AvatarHealRules.cs,AvatarHealRules.cs', on: RU.includes('public static bool On { get; private set; } = true;'),
-    row: last[1] === 'avatarheal' && last[2].includes('— flagAvatarHeal (next start)') && /\("avatarheal", AvatarHealFlags\.OnKey\) \};/.test(rd('Spixi/Utils/SwitchRowRules.cs')),
   });
 
   row('n1', 'each name from the list of a room goes through the rule', {

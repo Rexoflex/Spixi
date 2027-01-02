@@ -12,8 +12,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RU = 'Spixi/Utils/AvatarHealRules.cs', NR = 'Spixi/Utils/MemberNameRule.cs', SM = 'Spixi/Utils/SMemberName.cs', AP = 'Spixi/Meta/SAvatarHeal.cs', SP = 'Spixi/Network/StreamProcessor.Avatar.cs', SR = 'Spixi/Utils/SwitchRowRules.cs';
-const LP = 'Spixi/Pages/Launch/LaunchPage.xaml.cs', ND = 'Spixi/Meta/Node.cs', CH = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', HP = 'Spixi/Pages/Home/HomePage.xaml.cs', CD = 'Spixi/Pages/Contacts/ContactDetails.xaml.cs', SF = 'Spixi/Utils/SpixiFlags.cs', DEV = 'src/shells/dev.html';
+const RU = 'Spixi/Utils/AvatarHealRules.cs', NR = 'Spixi/Utils/MemberNameRule.cs', SM = 'Spixi/Utils/SMemberName.cs', AP = 'Spixi/Meta/SAvatarHeal.cs', SP = 'Spixi/Network/StreamProcessor.Avatar.cs';
+const LP = 'Spixi/Pages/Launch/LaunchPage.xaml.cs', ND = 'Spixi/Meta/Node.cs', CH = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', HP = 'Spixi/Pages/Home/HomePage.xaml.cs', CD = 'Spixi/Pages/Contacts/ContactDetails.xaml.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
 const h = (...n) => n.map((x) => 'AvatarHealTests.ah_' + x), m = (...n) => n.map((x) => 'MemberNameTests.mn_' + x);
 const WHO = 'who_is_asked', PACE = 'one_contact_in_a_pass_and_not_too_soon', NET = 'not_before_the_connection', AGAIN = 'goes_on_after_a_new_start', WIPE = 'a_wipe_in_the_middle_has_the_last_word', EMPTY = 'an_empty_list_does_not_end_the_round',
   OWN = 'no_own_picture', ANSWER = 'the_own_picture_only_after_an_answer', THERE = 'a_picture_that_is_there_is_asked_for_again_only_by_the_round', DAY = 'one_question_a_day', BOTH = 'the_round_and_the_chat_ask_together_one_time', GONE = 'a_contact_who_is_gone', LONG = 'a_round_that_takes_longer_than_a_day_asks_each_contact_one_time', OTHER = 'another_account_begins', TWO = 'two_at_one_time_ask_one_time', SWITCH = 'the_switch_and_its_row', ORD = 'no_restore_no_message';
@@ -83,8 +83,6 @@ const BREAKS = [
   pin('p8', AP, 'the marks go into a system backup', 'SLocalOnlyStore.set(key, value)', 'Microsoft.Maui.Storage.Preferences.Default.Set(key, value)', { h3: ['store'] }),
   pin('p9', AP, 'a log line with the text of the exception', 'e.GetType().Name', 'e.Message', { h3: ['log'] }),
   pin('p10', SF, 'the switch is not read', '            AvatarHealFlags.read();\n', '', { h4: ['read'] }),
-  pin('p11', DEV, 'the label does not name the key', 'flagAvatarHeal (next start)', 'next start', { h4: ['row'] }),
-  pin('p12', SR, 'the row is not in the table', ',\n        ("avatarheal", AvatarHealFlags.OnKey)', '', { h4: ['row'] }),
   pin('p13', 'Spixi/Meta/SPeerLocalStores.cs', 'the row of a removed contact stays', '            if (peer != null) SAvatarHeal.forget(peer);\n', '', { h3: ['gone'] }),
   pin('n1', CH, 'the bubble takes the address', 'var tmp_nick = SMemberName.of(friend, senderAddress);', 'var tmp_nick = friend.users.getUser(senderAddress)?.getNick();', { n1: ['others', 'rule'] }),
   pin('n2', HP, 'the row of the chat list takes the address', 'var rosterNick = SMemberName.of(friend, addr);', 'var rosterNick = friend.users?.getUser(addr)?.getNick();', { n1: ['others', 'rule'] }),

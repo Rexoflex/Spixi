@@ -2,7 +2,7 @@
  * The RULES run in the C# harness (scripts/csh/NetPauseTests.cs: the step table, the thaw, the switch rule, the transfer rule,
  * the driver over a fake). This module pins, in source text, the parts that are compiled by the real Android build only: the
  * four hooks in MauiProgram.cs, the switch-OFF path (the old handlers word for word), the calls the batch must not make, the
- * compile guards, the dev fence of the log, the transfer read and its one stamp, the switch block and its Developer row.
+ * compile guards, the absence of a log line, the transfer read and its one stamp, the switch block.
  *   a1 hooks      — in Spixi/MauiProgram.cs each of the four guarded lines `if (SPIXI.NetPauseFlags.Pause)
  *                   SPIXI.NetPauseAndroid.Driver.<m>(<arg>);` stands exactly once (the OnPause one guarded
  *                   `if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity))`: no pause while Spixi stays on
@@ -28,8 +28,7 @@
  *                   an `#if ANDROID` region (the `#else` part of one is not inside); NetPauseRules.cs is pure (its usings
  *                   are System only, no MAUI, Android, IXICore, Preferences or Logging); csh.csproj compiles NetPauseRules.cs
  *                   and not the Android file; NetPauseTests.cs exists.
- *   a5 dev fence  — every `[BGPAUSE]` literal in every .cs file of Spixi/ and every `fx.log(` call of the driver stands inside
- *                   `#if SPIXI_DEV_COEXIST`; NetPauseAndroid.log calls Logging.info only inside it (outside, the body is empty).
+ *   a5 no log line — no `[BGPAUSE]` in Spixi/, no Logging call in NetPauseRules.cs and NetPauseAndroid.cs.
  *   a6 transfer   — TransferManager.cs: ONE new field `lastSentPacketAt`, ONE write of it (the Volatile.Write in sendFileData
  *                   directly after the `transfer == null` return), and lastTransferActivity() that reads it and the incoming
  *                   list under `lock (incomingTransfers)`, its WHOLE body word for word (comment-stripped, whitespace-collapsed:
@@ -45,29 +44,12 @@
  *                   callback Driver.onTimer(); callActive = the two VoIP reads; transferActive = transferRuns(lastTransferActivity(),
  *                   Clock.getTimestamp()); connected = the sum of both managers' getConnectedClients().Length (a throw = 0); each
  *                   pause / resume to its own manager; gate / setGate: true → requestPresenceForcedTimeout, false →
- *                   requestPresenceTimeout (both directions); visible(Activity); log = Logging.info only inside the dev fence; no
+ *                   requestPresenceTimeout (both directions); visible(Activity); no
  *                   explicit interface member (an `INetPauseEffects.` qualifier outside the class declaration line), so the
  *                   members held here are the ones the driver calls.
- *   a8 / a8b / a8c the Developer row — a8 C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey), DevPage reads
- *                   the positions with Get(k, NetPauseFlags.rowAbsent(k)); a8b the dev shell source and the BUILT shell: the
- *                   row `netpause` with its label last in SWITCH_ROWS and the second argument parsed against
- *                   SWITCH_ROWS.length; a8c BEHAVIOUR on the BUILT dev.html in jsdom: setFlagsDevSafety with eight values shows
- *                   eight switch rows, the last one `netpause` with its state; a tap sends ixian:devflash:netpause:1; seven, nine
- *                   or a bad value show no switch row; the safety rows stay.
- *   Re-based by merge train 5 (with idlefix's seventh row `unobservedlimit`): eight rows, `netpause` still the last; the length
- *                   parse is matched in the idlefix spelling (`parts`, the same test); the keys sevenRows / sevenAgain /
- *                   sixEightBadNone keep their names (breaks-a names them); every rule is unchanged.
- * renewkeys re-base: nine rows, ("addagain", AddAgainFlags.OnKey) appended after netpause, so netpause is the last but one (the tail
- *                   of the table, the label row, the order and the digit counts take nine; eight and ten values are the bad lengths);
- *                   the keys keep their names; every rule is unchanged.
- * honesttick re-base: ten rows, ("openfail", OpenFailFlags.OnKey) appended after addagain, so netpause is the last but two (the tail
- *                   of the table, the label row, the order and the digit counts take ten; nine and eleven values are the bad
- *                   lengths); the keys keep their names; every rule is unchanged.
- * train7 re-base: eleven rows, ("pushrow", PushRowFlags.OnKey) of fixb7 after openfail, so netpause is the last but three; ten and
- *                   twelve values are the bad lengths; the keys keep their names; every rule is unchanged.
- * LIMITS: a1 … a9 (not a8c) read the comment-stripped TEXT (stripCode; string literals kept), not the compiled code: the files
+ * LIMITS: a1 … a9 read the comment-stripped TEXT (stripCode; string literals kept), not the compiled code: the files
  *   MauiProgram.cs, NetPauseAndroid.cs, TransferManager.cs and SpixiFlags.cs are compiled by the real build
- *   only (⚠ UNCOMPILED here; csh compiles NetPauseRules.cs, DevPage.Dev.cs and the SpixiFlags / SwitchRowRules blocks). A call built at run time
+ *   only (⚠ UNCOMPILED here; csh compiles NetPauseRules.cs and SpixiFlags.cs). A call built at run time
  *   (reflection, a delegate, a string-built name), a call reached through another member, a `#define` / `#undef`, a csproj
  *   `Compile Remove`, a shadow type of the same name or an overload the compiler picks is not seen; a1 holds the PLACE of the
  *   lines in the handlers, not that the lambda runs (the MAUI order of the lifecycle events is the contract's, read in the MAUI
@@ -77,9 +59,8 @@
  *   are csh's; NetPauseAndroid.cs is held as TEXT by a9 (each member word for word) and its behaviour (the real Core calls, the
  *   clock, the timer, the VoIP and transfer reads, visible on a device) is proved only by the walk.
  *   a3 sees spelled calls only; its added-lines regions are the ones named above (a call added elsewhere in those files is
- *   a2's / the review's). The `#if` tracker of a4 / a5 follows `#if` / `#elif` / `#else` / `#endif` with `&&` conjunctions of
- *   plain symbols; an `||`, a `#define` or a symbol set by the csproj is not read. a8c is jsdom: nothing is laid out and the
- *   C# side (which digits it sends) is a8 and csh SwitchRowTests.
+ *   a2's / the review's). The `#if` tracker of a4 follows `#if` / `#elif` / `#else` / `#endif` with `&&` conjunctions of
+ *   plain symbols; an `||`, a `#define` or a symbol set by the csproj is not read.
  * Base hashes (a2, a3): made ONCE from the base tree 5b12266b — `git show 5b12266:Spixi/MauiProgram.cs` and
  *   `git show 5b12266:Spixi/Meta/Node.cs`, read as UTF-8, CRLF → LF; a body = the brace-matched text after its signature of the
  *   stripCode text, whitespace runs collapsed to one space, trimmed, SHA-256 hex; the whole file = SHA-256 of the exact text.
@@ -91,17 +72,14 @@ const BASE = {
   onCreate: '98b45c0d82a34862b0ed7c77474e5fb478d03f73adaefd14936bbaf5a4e04906',
   onResume: '8c20e427c1d07ea28c808ee427abc72630d661959da6891dfd7bd63fdd1e9b6b',
   onPause: 'bedb6c9d196bef7b6bdd47367387bcdc46382e8de6634211212e23c076803915',
-  mauiFile: '3fb7434537725975bdc25a76cac5beaef5dbac2dd84fe8f6233d2e0ce9fbf59f',   /* re-based by train13: one comment (when Windows raises OnSleep); token-equal says EQUAL (was aec7a9aaef37…) */
+  mauiFile: 'a51067c4eaa81c4f4ab1df3fd978ddf3c12ac39626a68105964308d3941745c2',   /* re-based by train13: one comment (when Windows raises OnSleep); token-equal says EQUAL (was aec7a9aaef37…) */
   nodePause: '173b12c2e9594ad0a4ba29e8f294697220805e797dd5ee831c39a702b5537337',   /* re-based (small2, P180) after its diff: the pause waits for nothing; was 9664099a74cd… */
   nodeResume: 'cf62f36a01461f125b201241c83c8f16b79a4f013350ae8d9f658cec2d27f0c6',   /* re-based (small2, P180) after its diff: a new loop begins after the end of the one before it; was 8c6e754b151d… */
   nodeStop: 'b007db5f60898206266a26e021877199a96e2889d3ecaf0d80aa576d0d6931e3',   /* re-based (small2, P180) after its diff: the stop counts itself, and waits 1 s at most for the loops after its own order; was c9cd5aff43ac… */   // re-based by syncfix (P175): the order of the close (packets, headers, wallet list), held word for word by pins-syncfix o1; before it 2f1c830bb0d0…
 };
-const ROW_NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont', 'seennow', 'agentwork', 'albumgeo', 'avatarheal']; // renewkeys re-base: the ninth row (addagain) is appended after netpause; honesttick re-base: the tenth (openfail) after addagain; train7 re-base: the eleventh (pushrow of fixb7) after openfail
-const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];
-const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
-  const { ok, root, stripCode, readFileSync, existsSync, join, JSDOM, VirtualConsole, sleep } = h;
+  const { ok, root, stripCode, readFileSync, existsSync, join } = h;
   const T = '★ bgpause';
   const raw = (f) => readFileSync(join(root, f), 'utf8');
   const rd = (f) => stripCode(raw(f));
@@ -270,27 +248,10 @@ export default async function (h) {
     row('a4', 'NetPauseAndroid is declared once, under Platforms/Android/, with its visible(Activity); every use outside it stands inside #if ANDROID (' + uses + ' uses read); NetPauseRules.cs is pure (System only); csh compiles the rules and tests, not the Android file' + (unguarded.length ? ' — unguarded in ' + unguarded.join(',') : ''), a4);
   }
 
-  /* a5 the dev fence */
+  /* a5 no log line of the pause itself */
   {
-    let lits = 0;
-    const outsideFence = [];
-    for (const f of ALL) {
-      const t = rd(f);
-      if (!t.includes('[BGPAUSE]')) continue;
-      for (const r of regions(t)) if (r.line.includes('[BGPAUSE]')) { lits++; if (!r.syms.has('SPIXI_DEV_COEXIST')) outsideFence.push(f.replace('Spixi/', '')); }
-    }
-    const rr = regions(RULES), aa = regions(ANDR);
-    const logCalls = rr.filter((r) => /\bfx\.log\(/.test(r.line));
-    const logging = aa.filter((r) => /\bLogging\./.test(r.line));
-    const outsideAndroid = nz(aa.filter((r) => !r.directive && !r.syms.has('SPIXI_DEV_COEXIST')).map((r) => r.line).join('\n'));
-    const a5 = {
-      literalsSeen: lits >= 1,
-      literalsFenced: outsideFence.length === 0,
-      driverLogFenced: logCalls.length >= 1 && logCalls.every((r) => r.syms.has('SPIXI_DEV_COEXIST')),
-      androidLoggingFenced: logging.length === 1 && logging.every((r) => r.syms.has('SPIXI_DEV_COEXIST')),
-      androidOutsideEmpty: /public void log\(string line\) \{ \}/.test(outsideAndroid) && !/Logging/.test(outsideAndroid),
-    };
-    row('a5', 'every [BGPAUSE] literal (' + lits + ') and the driver\'s fx.log call stand inside #if SPIXI_DEV_COEXIST; NetPauseAndroid.log calls Logging.info only inside it (outside, the body is empty)' + (outsideFence.length ? ' — outside the fence in ' + outsideFence.join(',') : ''), a5);
+    const a5 = { noWord: ALL.every((f) => !rd(f).includes('[BGPAUSE]')), noLogging: !/Logging/.test(ANDR) && !/Logging/.test(RULES) };
+    row('a5', 'no [BGPAUSE] line in Spixi/; NetPauseRules.cs and NetPauseAndroid.cs write no log line', a5);
   }
 
   /* a6 the transfer read */
@@ -334,7 +295,6 @@ export default async function (h) {
   {
     const A9 = nz(ANDR);
     const has = (t) => count(A9, t) === 1;
-    const fenced = nz(regions(ANDR).filter((r) => !r.directive && r.syms.has('SPIXI_DEV_COEXIST')).map((r) => r.line).join('\n'));
     const a9 = {
       driver: has('internal static readonly NetPauseDriver Driver = new NetPauseDriver(new NetPauseAndroid());'),
       nowMs: has('public long nowMs() => global::Android.OS.SystemClock.ElapsedRealtime();'),
@@ -350,139 +310,9 @@ export default async function (h) {
       gate: has('public int gate(bool forced) => forced ? CoreConfig.requestPresenceForcedTimeout : CoreConfig.requestPresenceTimeout;'),
       setGate: has('public void setGate(bool forced, int value) { if (forced) CoreConfig.requestPresenceForcedTimeout = value; else CoreConfig.requestPresenceTimeout = value; }'),
       visible: has('internal static bool visible(global::Android.App.Activity a) { try { return global::Android.OS.Build.VERSION.SdkInt >= global::Android.OS.BuildVersionCodes.N && (a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return false; } }'),
-      log: fenced === 'public void log(string line) => Logging.info(line);',
       noExplicit: count(ANDR, 'internal sealed class NetPauseAndroid : INetPauseEffects\n') === 1
         && !ANDR.split('\n').filter((l) => l.trim() !== 'internal sealed class NetPauseAndroid : INetPauseEffects').some((l) => /\bINetPauseEffects\s*\./.test(l)),
     };
     row('a9', 'NetPauseAndroid.cs member by member, word for word: the clock SystemClock.ElapsedRealtime, the ONE timer (Timeout.Infinite for ms < 0, the callback Driver.onTimer), the two VoIP reads, the transfer read, the socket sum of both managers (a throw = 0), each pause / resume to its own manager, gate / setGate true → requestPresenceForcedTimeout and false → requestPresenceTimeout, visible = SDK >= N and multi-window or picture in picture (a throw = false), log = Logging.info only inside the dev fence; no explicit INetPauseEffects. member', a9);
-  }
-
-  /* a8 the Developer row — C# */
-  {
-    const RU = rd('Spixi/Utils/SwitchRowRules.cs');
-    const rowsM = /Rows = \{([^;]*)\};/.exec(RU);
-    const pairs = rowsM ? [...rowsM[1].matchAll(/\("([a-z]+)", ([A-Za-z.]+)\)/g)].map((m) => [m[0], m[1], m[2]]) : [];
-    const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
-    const a8 = {
-      /* renewkeys re-base: the table ends with the netpause pair and then the addagain pair (netpause is the last but one, once); the key keeps its name */
-      /* honesttick re-base: then the openfail pair (netpause is the last but two); train7 re-base: then the pushrow pair of fixb7 (netpause the last but three) */
-      tableLast: pairs.length >= 8 && pairs[pairs.length - 14][0] === '("netpause", NetPauseFlags.PauseKey)' && pairs[pairs.length - 13][0] === '("addagain", AddAgainFlags.OnKey)' && pairs[pairs.length - 12][0] === '("openfail", OpenFailFlags.OnKey)' && pairs[pairs.length - 11][0] === '("pushrow", PushRowFlags.OnKey)' && pairs[pairs.length - 10][0] === '("agentlook", AgentLookFlags.OnKey)' && pairs[pairs.length - 9][0] === '("agentformat", AgentFormatFlags.OnKey)' && pairs[pairs.length - 8][0] === '("agentfield", AgentFieldFlags.OnKey)' && pairs[pairs.length - 5][0] === '("phonefont", PhoneFontFlags.OnKey)' && !!rowsM && nz(rowsM[1]).endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey), ("albumgeo", AlbumGeoFlags.Key), ("avatarheal", AvatarHealFlags.OnKey)'),
-      tableOnce: pairs.filter((p) => p[1] === 'netpause').length === 1 && count(RU, 'NetPauseFlags.PauseKey') === 1,
-      readerRowAbsent: count(DP, 'string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k)));') === 1 && count(DP, 'SwitchRowRules.positionsArg(') === 1,
-      rowAbsentRule: count(rd('Spixi/Utils/SpixiFlags.cs'), 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged
-    };
-    row('a8', 'the Developer row, C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey) once, then ("addagain", AddAgainFlags.OnKey), then ("pushrow", PushRowFlags.OnKey); DevPage reads the positions with Get(k, NetPauseFlags.rowAbsent(k)); rowAbsent gives the default for the pause key, 0 for flagPushRow (default OFF) and 1 for any other', a8);
-  }
-
-  /* a8b the Developer row — the dev shell, source and built */
-  {
-    const one = (f) => {
-      const t = raw(f);
-      const m = /const SWITCH_ROWS = \[([\s\S]*?)\n  \];/.exec(t);
-      const rows = m ? [...m[1].matchAll(/\['([a-z]+)', '([^']*)'\]/g)].map((x) => [x[1], x[2]]) : [];
-      const last = rows[rows.length - 14] || ['', '']; // renewkeys re-base: the netpause row is the last but one (addagain is last); honesttick re-base: the last but two (addagain, openfail follow); train7 re-base: the last but three (addagain, openfail, pushrow follow)
-      return {
-        names: JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(ROW_NAMES),
-        label: last[0] === 'netpause' && rows.length > 1 && rows[rows.length - 13][0] === 'addagain' && rows[rows.length - 12][0] === 'openfail' && rows[rows.length - 11][0] === 'pushrow' && rows[rows.length - 10][0] === 'agentlook' && rows[rows.length - 9][0] === 'agentformat' && rows[rows.length - 8][0] === 'agentfield' && rows[rows.length - 5][0] === 'phonefont' && last[1].includes('flagNetPause') && /default OFF/.test(last[1]) && /next start/.test(last[1]),
-        parseLength: count(t, 'parts.length === SWITCH_ROWS.length && parts.every((x) => x === \'0\' || x === \'1\')') === 1,
-        noSixGrammar: count(t, 'const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/') === 0,
-      };
-    };
-    const a8b = {};
-    for (const [tag, f] of [['src', 'src/shells/dev.html'], ['built', 'Spixi/Resources/Raw/html/dev.html']]) for (const [k, v] of Object.entries(one(f))) a8b[tag + '.' + k] = v;
-    row('a8b', 'the dev shell (source and BUILT): SWITCH_ROWS ends with the rows netpause and addagain, and the netpause label (flagNetPause, default OFF, next start), and the second argument is parsed against SWITCH_ROWS.length', a8b);
-  }
-
-  /* a8c the Developer row — BEHAVIOUR on the built dev shell */
-  {
-    const a8c = {};
-    let s = null;
-    const html = join(root, 'Spixi/Resources/Raw/html/dev.html');
-    const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
-    const until = async (cond, ms) => {
-      const t0 = Date.now();
-      for (;;) {
-        let v = false;
-        try { v = !!cond(); } catch (e) { v = false; }
-        if (v) return true;
-        if (Date.now() - t0 > ms) return false;
-        await sleep(20);
-      }
-    };
-    try {
-      const errs = [], sent = [];
-      const vc = new VirtualConsole();
-      vc.on('jsdomError', (e) => { const m = String(e.message); if (!/navigation|Not implemented|Could not parse CSS/i.test(m)) errs.push(m); });
-      const dom = new JSDOM(readFileSync(html, 'utf8'), {
-        runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, url: 'file://' + html, virtualConsole: vc,
-        beforeParse(w) {
-          w.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-          try { w.HTMLCanvasElement.prototype.getContext = () => null; } catch (e) { /* none */ }
-          w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-          w.Element.prototype.scrollIntoView = function () {};
-          const sym = Object.getOwnPropertySymbols(w.location).find((x) => x.description === 'impl');
-          const impl = sym ? w.location[sym] : null;
-          if (impl) Object.defineProperty(impl, 'href', { configurable: true, get() { return 'file://' + html; }, set(v) { const c = String(v); if (/^ixian:/.test(c)) sent.push(c); } });
-        },
-      });
-      s = dom;
-      const W = dom.window, d = W.document;
-      const ready = await until(() => typeof W.executeUiCommand === 'function' && typeof W.setFlagsDevSafety === 'function'
-        && d.querySelector('#dev-root .c-settings__body') && sent.includes('ixian:onload'), BOOT_MS);
-      a8c.boot = ready;
-      if (ready) {
-        const push = (fn, ...a) => W.executeUiCommand(W[fn], ...a.map((x) => (x == null ? null : b64(x))));
-        push('setCaps', 'sendlog'); push('setFlashDev', '1,1,1'); push('setFlagsDev', '1,1,1,1'); push('setFlagsDevS20', '1'); push('setFlagsDevS20G', '1'); push('setFlagsDevV1', '1,1');
-        await until(() => d.querySelector('.c-dev-flags [data-flag="v1hints"]'), STEP_MS);
-        const flags = () => [...d.querySelectorAll('.c-dev-flags [data-flag]')];
-        const named = (list) => flags().filter((b) => list.includes(b.dataset.flag));
-        const state = (n) => { const b = d.querySelector('.c-dev-flags [data-flag="' + n + '"]'); return b ? b.getAttribute('aria-checked') : 'absent'; };
-        const SAFE = '1,0,1,1,0,1', SAFE_WANT = SAFETY.map((n, i) => String(SAFE.split(',')[i] === '1'));
-        const safetyKept = () => SAFETY.every((n, i) => state(n) === SAFE_WANT[i]);
-        const switches = () => named(ROW_NAMES);
-
-        /* renewkeys re-base: nine values, nine rows, netpause the last but one (the key names stay); honesttick re-base: ten values, ten rows, netpause the last but two; train7 re-base: eleven values, eleven rows, netpause the last but three */
-        push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1,1,1');
-        a8c.sevenRows = await until(() => switches().length === 21, STEP_MS);
-        const all = flags().map((b) => b.dataset.flag);
-        const mine = all.filter((n) => ROW_NAMES.includes(n));
-        a8c.order = JSON.stringify(mine) === JSON.stringify(ROW_NAMES) && all[all.length - 14] === 'netpause' && all[all.length - 13] === 'addagain' && all[all.length - 12] === 'openfail' && all[all.length - 11] === 'pushrow' && all[all.length - 10] === 'agentlook' && all[all.length - 9] === 'agentformat' && all[all.length - 8] === 'agentfield' && all[all.length - 5] === 'phonefont';
-        a8c.afterSafety = all.indexOf('netpause') > all.indexOf('winappmarker') && all.indexOf('winappmarker') >= 0;
-        a8c.states = ROW_NAMES.every((n, i) => state(n) === String('1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1,1,1'.split(',')[i] === '1'));
-        const nb = d.querySelector('.c-dev-flags [data-flag="netpause"]');
-        const label = nb && nb.closest('[data-row="switch"]') && nb.closest('[data-row="switch"]').querySelector('.c-settings__row-label');
-        a8c.label = !!label && label.textContent.includes('flagNetPause') && /next start/.test(label.textContent) && nb.getAttribute('aria-label') === label.textContent && nb.getAttribute('role') === 'switch';
-        a8c.safetyKept = safetyKept();
-        if (nb) {
-          const n0 = sent.length;
-          nb.click();
-          const flipped = nb.getAttribute('aria-checked') === 'true';
-          const came = await until(() => sent.length > n0, STEP_MS);
-          await sleep(30);
-          const got = sent.slice(n0);
-          a8c.tapSends1 = came && flipped && got.length === 1 && got[0] === 'ixian:devflash:netpause:1';
-        } else a8c.tapSends1 = false;
-
-        const none = {};
-        for (const w of ['1,0,1,0,0,1,1,0,1,1,0,1,0,1,0,1,1,1,1,1', '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,1,0,1,1,1,1,1', '1,0,1,0,0,1,1,2,1,1,0,1,0,1,1,0,1,1,1,1,1', '']) {   // train7 re-base: ten, twelve, a bad value (eleven rows)
-          /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
-          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1,1,1');
-          const shown = await until(() => switches().length === 21, STEP_MS);
-          push('setFlagsDevSafety', SAFE, w);
-          none[JSON.stringify(w)] = shown && await until(() => switches().length === 0, STEP_MS) && safetyKept();
-        }
-        a8c.sixEightBadNone = Object.values(none).every(Boolean) || JSON.stringify(none);
-        push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0');
-        a8c.sevenAgain = await until(() => switches().length === 21, STEP_MS) && state('netpause') === 'true';
-        push('setFlagsDevSafety', SAFE);
-        a8c.oneArgNone = await until(() => switches().length === 0, STEP_MS) && safetyKept();
-      }
-      a8c.noPageError = errs.length === 0;
-    } catch (e) {
-      a8c.threw = String(e && e.message);
-    } finally {
-      try { if (s) s.window.close(); } catch (e) { /* none */ }
-    }
-    row('a8c', 'BEHAVIOUR on the built dev shell: setFlagsDevSafety with nine values shows nine switch rows, netpause the last but one with its state and label; a tap sends ixian:devflash:netpause:1; eight, ten or a bad value show none; the safety rows stay', a8c);
   }
 }

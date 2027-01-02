@@ -2,9 +2,9 @@
  * Behaviour on the BUILT chat.html in jsdom (scripts/pins-photo1b/a-kit.mjs: the shell's own pushes; three test-only probes in memory).
  * Every case runs TWO documents fed the SAME pushes: A with the cap `olderInsert`, B without it (= the old path: every page ends in
  * a full renderLogNow()). After the open and after EVERY page the pin compares, byte for byte, A's `#messages` innerHTML with B's, and
- * the shell's `rows` map (id → the index of its row among the log's children, in map order). It also reads A's dev line
- * `[P1] shell older insert … mode=<insert|full>` per page and the probe count of full renders (an insert page runs NO full render;
- * a refused page runs exactly one), and B's lines (every page mode=full, one full render each).
+ * the shell's `rows` map (id → the index of its row among the log's children, in map order). It also reads A's
+ * probe of the way each page was drawn (insert | full) and the count of full renders (an insert page runs NO full render; a refused
+ * page runs exactly one), and the same of B (every page full, one full render each).
  * Cases (each: an open of 50 rows, then pages of 100 / 50 / 50 rows with messagesDone("true"), the last "false"):
  *   T  text 1:1 (two senders in runs, several days; seam 1 continues a run on the SAME day → the separator above the old first row goes
  *      and the seam row's group position changes; seam 2 is a day boundary exactly at the seam → the separator stays), reactions on
@@ -21,7 +21,7 @@
  *   (mode=full; probe) · S-3 — hostile quote name / text on the re-quoted row and on a quote whose target never loads, a
  *   hostile payment (title, amount, status, txid) inside an insert page, hostile message ids.
  * LIMITS: jsdom has no layout — every rect is 0, so no anchor fix runs here (b-anchor stubs the geometry) and the fade pass masks
- *   nothing (c-fade); the dev line is read in a developer build (data-p1) — d-lines pins it is absent without it. A row patched IN
+ *   nothing (c-fade). A row patched IN
  *   PLACE between two renders (a tick, a thumbnail, a voice wave) is compared as it stands: the full render rebuilds it, the insert
  *   keeps the patched node. Byte-equal in the pinned cases; outside them DOM-equal up to inert marks on KEPT rows: an animation
  *   mark (c-reactions--in, data-enter, a tile's own fade class, data-live-complete), the attribute ORDER after an in-place select /
@@ -105,7 +105,7 @@ export default async function (h) {
   };
   const slices = (all) => [all.slice(200, 250), all.slice(100, 200), all.slice(50, 100), all.slice(0, 50)];
 
-  const modesOf = (s) => s.warns.filter((w) => /^\[P1\] shell older insert /.test(w)).map((w) => (/ mode=(insert|full) /.exec(w) || [])[1] || '?');
+  const modesOf = (s) => (s.W.__p1bModes || []).slice();
   const hostileIn = (s) => {
     const bad = [];
     for (const el of s.box.querySelectorAll('*')) {
@@ -118,8 +118,8 @@ export default async function (h) {
   };
 
   async function runCase(name, { group = false, parts, expect, settle = 80, pre = null, before = null, probe = null, want = null }) {
-    const A = await K.boot({ p1: true });
-    const B = await K.boot({ p1: true });
+    const A = await K.boot();
+    const B = await K.boot();
     const res = { name, steps: [], modesA: [], modesB: [], fullA: [], fullB: [], hostile: [], errs: [], probes: [] };
     try {
       K.open(A, { group, caps: 'olderInsert', items: parts[0], pre });
@@ -288,8 +288,8 @@ export default async function (h) {
       { label: 'gifLoadAutoloadOff', fn: loadGifs, expect: ['full', 'insert'] },
       { label: 'quoteOfLaterRow', later: true, expect: ['insert', 'full'] },
     ];
-    const A = await K.boot({ p1: true, storage: true });
-    const B = await K.boot({ p1: true, storage: true });
+    const A = await K.boot({ storage: true });
+    const B = await K.boot({ storage: true });
     const out = [];
     try {
       const open = rowsOf(40);
@@ -302,7 +302,6 @@ export default async function (h) {
       K.open(A, { group: true, caps: 'olderInsert', items: open });
       K.open(B, { group: true, items: open });
       await sleep(120);
-      const modes = (s) => s.warns.filter((w) => /^\[P1\] shell older insert /.test(w)).map((w) => (/ mode=(\w+) /.exec(w) || [])[1]);
       for (let i = 0; i < steps.length; i++) {
         const st = steps[i];
         if (st.fn) { st.fn(A); st.fn(B); }
@@ -318,7 +317,7 @@ export default async function (h) {
           }
           await sleep(p === 0 && st.gap ? st.gap : 30);
           if (st.after) { st.after(A); st.after(B); await sleep(20); }
-          got.push(modes(A).pop());
+          got.push(modesOf(A).pop());
           got.push(tickNorm(A) === tickNorm(B) && A.rowsSig() === B.rowsSig() ? 'eq' : 'DIFF');   // fix r3 (R3-1): every step, so the tick's inert marks on a KEPT row never fail a later insert step
         }
         out.push({ label: st.label, got: got.join(','), ok: got[0] === st.expect[0] && got[2] === st.expect[1] && got[1] === 'eq' && got[3] === 'eq' });

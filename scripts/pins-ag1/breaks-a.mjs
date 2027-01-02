@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RU = 'Spixi/Utils/AgentChatRules.cs', AG = 'Spixi/Utils/SAgentChat.cs', PR = 'Spixi/Meta/SChatPrefs.Agent.cs', PT = 'Spixi/Utils/SpixiProtocols.cs';
-const SF = 'Spixi/Utils/SpixiFlags.cs', SR = 'Spixi/Utils/SwitchRowRules.cs', CB = 'Spixi/Utils/ChatsListRules.cs', CON = 'Spixi/Utils/SContacts.cs';
+const SF = 'Spixi/Utils/SpixiFlags.cs', CB = 'Spixi/Utils/ChatsListRules.cs', CON = 'Spixi/Utils/SContacts.cs';
 const CHAT = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', INFO = 'Spixi/Pages/Contacts/ContactDetails.xaml.cs', HOME = 'Spixi/Pages/Home/HomePage.xaml.cs', SET = 'Spixi/Pages/Settings/SettingsPage.xaml.cs';
 const T = (...m) => m.map((x) => 'AgentChatTests.' + x);
 const csh = (id, file, why, find, replace, red) => ({ id, kind: 'csh', file, why, find, replace, red });
@@ -60,7 +60,6 @@ const BREAKS = [
   csh('x24', RU, 'the word of an online agent changes', '"agent-offline" : "agent"', '"agent-offline" : "agents"', T('the_row_word_and_the_batch')),
   csh('x25', CB, 'the batch gives the arguments to the first row', 'items[^1] = new(items[^1].Key, [.. items[^1].Value, .. more])', 'items[0] = new(items[0].Key, [.. items[0].Value, .. more])', T('the_row_word_and_the_batch')),
   /* the switch */
-  csh('x26', SR, 'the Developer row names another key', '("agentlook", AgentLookFlags.OnKey)', '("agentlook", PushRowFlags.OnKey)', [...T('the_switch_and_its_row'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.positions_argument', 'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys']),
   csh('x27', SF, 'the [FLAGS] line has another name', '"[FLAGS] agentlook on="', '"[FLAGS] agent on="', T('the_switch_and_its_row')),
 
   /* the glue (source text) */

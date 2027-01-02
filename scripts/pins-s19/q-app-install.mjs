@@ -196,7 +196,7 @@ export default async function (h) {
       && inst.indexOf('unmarkApp') < inst.indexOf('showInstallSuccess')
       && /if \(!SpixiFlags\.S17Moments \|\| !S17MomentRules\.isAppId\(appId\)\) return;/.test(um)
       && /SLocalOnlyStore\.setDeferred\(S17MomentRules\.KeyApps, S17MomentRules\.removeFromList\(SLocalOnlyStore\.get\(S17MomentRules\.KeyApps\), appId!, S17MomentRules\.isAppId\)\);/.test(um)
-      && /Logging\.info\("\[MO\] app moment: the installed app differs, asks again"\);/.test(um)
+      && /Logging\.info\("\[MOMENTS\] app moment: the installed app differs, asks again"\);/.test(um)
       && /public void AppDetails_InstalledDiffers_UnmarksTheFetchedId\(\)/.test(rd('scripts/csh/S17MomentTests.cs'));
     c.host = /this is ContactDetails \|\| this is AppDetailsPage\)\)\s*\{\s*SMoments\.handleVerb\(this, url\);/.test(SCP);
     const hv = SM.slice(SM.indexOf('public static bool handleVerb('), SM.indexOf('private static async Task answerAsync('));

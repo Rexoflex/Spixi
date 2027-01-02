@@ -1,6 +1,6 @@
 /* ==== honesttick b-cs — a message that Core could not decrypt: the C# text (SOURCE TEXT; comment-stripped, brace-matched bodies) ====
  * The rule runs in the C# harness (scripts/csh/OpenFailRulesTests.cs: every row of the state table, the sender order, the id shape and
- * isReservedId, the readable-copy sequence, the log line, the switch and the tenth row; SwitchRowTests for the ten rows). The notice chip
+ * isReservedId, the readable-copy sequence, the log line, the switch). The notice chip
  * runs in scripts/pins-honesttick/a-shell.mjs (the built shells). This module pins what neither reaches: the glue OpenFail.cs, the one
  * call in StreamProcessor.receiveData and the one line of SingleChatPage (the real build compiles them only), and what the batch does
  * NOT add.
@@ -38,11 +38,7 @@
  *                       the dev mode and Get(OnKey, 1), a throwing store = ON, ONE [FLAGS] line `[FLAGS] openfail on=0|1`), the literal
  *                       "flagOpenFail" in no other C# file, `OpenFailFlags.read();` once in Spixi/** and right after `AddAgainFlags.read();`
  *                       in init, outside every #if; with the block and that line taken out the file hashes to the base;
- *                       OpenFailFlags.On is read only by OpenFail.cs; no C# file writes the key; SwitchRowRules.Rows ends with
- *                       ("addagain", …), ("openfail", OpenFailFlags.OnKey), ten pairs, and with that pair taken out the file hashes to the
- *                       base; NetPauseFlags.rowAbsent is unchanged (1 for this key).
- *                       train7 re-base: "the base" of both hashes = the fixb7 files (the block ends at the PushRowFlags head); the
- *                       table ends with openfail, then pushrow of fixb7 (eleven pairs); rowAbsent = the fixb7 text. Every rule is unchanged.
+ *                       OpenFailFlags.On is read only by OpenFail.cs; no C# file writes the key.
  *   b7 the log lines  — OpenFail.cs has exactly two Logging calls: `IXICore.Meta.Logging.warn("[OPENFAIL] the notice was not written (" +
  *                       e.GetType().Name + ")")` and `IXICore.Meta.Logging.info(OpenFailRules.logLine(written, o.CoreReceipt))`; OpenFailRules.logLine
  *                       is the fixed words with `(notice ? 1 : 0)` and `(coreReceipt ? 1 : 0)` only; no Logging call in OpenFailRules.cs.
@@ -73,16 +69,15 @@
 import { createHash } from 'node:crypto';
 import { agentBack, threadsBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
-const SP_LINES = 1501, SCP_LINES = 9723;
+const SP_LINES = 1480, SCP_LINES = 9406;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
-  spCode: '6760d88bf7ca0da4cf10e3123f3e65b9a8ea356b8efc251b7af78d6b1ab0fb03',   /* made again after its diff: a change of one chat is one push of its row */   /* re-based by lean3 after its diff: one push of the header picture for a contact and a private group; was 4bd8e006b647… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based by revfix13 (P179) after its diff: one line, the answer to a request is noted before its write; was dd2e95cd6185… · re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
-  scp: '75737a6e9d2d4652a04fdaa0246b50be9a71394ebf75c70eff6578c386d9e04a',   /* made again after its diff: one comment; token-equal says EQUAL */   /* re-based after its diff: the name of a member comes from SMemberName.orContact */   /* re-based after its diff: the amount, the fee and the other side of a payment come from one rule */   /* re-based after its diff: blocks that stood two or three times stand one time, members with no caller are gone */   /* re-based after its diff: the automatic download of a photo asks its own setting and not the one for pictures from the web */   /* clean10: re-based after a look at the diff: comments of the file only (token-equal says EQUAL), so the line count is new too; was 9e743eb7462b… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was caa2bd8c0e43… */   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
+  spCode: 'a24eb3da254cbda3fc83600c1c01e38c2fa813a32d642901cb90cf0d27a39b5e',   /* made again after its diff: a change of one chat is one push of its row */   /* re-based by lean3 after its diff: one push of the header picture for a contact and a private group; was 4bd8e006b647… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based by revfix13 (P179) after its diff: one line, the answer to a request is noted before its write; was dd2e95cd6185… · re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
+  scp: '775f7eef9fa5cfbc54caeb197b5259a8af46a30467aba504390a41771d5719a4',   /* made again after its diff: one comment; token-equal says EQUAL */   /* re-based after its diff: the name of a member comes from SMemberName.orContact */   /* re-based after its diff: the amount, the fee and the other side of a payment come from one rule */   /* re-based after its diff: blocks that stood two or three times stand one time, members with no caller are gone */   /* re-based after its diff: the automatic download of a photo asks its own setting and not the one for pictures from the web */   /* clean10: re-based after a look at the diff: comments of the file only (token-equal says EQUAL), so the line count is new too; was 9e743eb7462b… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was caa2bd8c0e43… */   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
   unread: 'e3343d4386309c89b4e7414a6ef18e1f0669345749e8e2b25c70a8977ed11918',   // re-based by clean6: comments only (token-equal says EQUAL)
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
-  flags: '28b1d39de6f3ab65fa064758cf2c05cf848a7908fb2bab688a8038082c45e17d',   /* re-based by clean13: comments only; token-equal says EQUAL (was 2ba13a4d7326…) */   /* re-based by train13: the head comment and two comment lines; token-equal says EQUAL (was 908452d220a0…) */   /* re-based after its diff: one line, `AlbumGeoFlags.read();` */   // re-based by syncfix (P175) after its diff: one line in init and the block ProofStartFlags at the end; before it 2e6d5ad66af3…; earlier: applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
-  rows: '445366c795de24f45dd7ccc52e76f3af83f9c7d81069683b0d61693315613da7',   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */
+  flags: '84639bc90c16ee24a0e0be7d73582d8b24430ec31f6bff7529924e7db7cb3a33',   /* re-based by clean13: comments only; token-equal says EQUAL (was 2ba13a4d7326…) */   /* re-based by train13: the head comment and two comment lines; token-equal says EQUAL (was 908452d220a0…) */   /* re-based after its diff: one line, `AlbumGeoFlags.read();` */   // re-based by syncfix (P175) after its diff: one line in init and the block ProofStartFlags at the end; before it 2e6d5ad66af3…; earlier: applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
 };
 /* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash.
    texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the 180 old texts put back and the 12 new lines taken out each file gives its hash of before */
@@ -142,7 +137,7 @@ export default async function (h) {
   };
 
   const SP_F = 'Spixi/Network/StreamProcessor.cs', SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', OF_F = 'Spixi/Utils/OpenFail.cs', OR_F = 'Spixi/Utils/OpenFailRules.cs';
-  const SL_F = 'Spixi/Utils/SystemLineRules.cs', UR_F = 'Spixi/Utils/UnreadRule.cs', SF_F = 'Spixi/Utils/SpixiFlags.cs', RU_F = 'Spixi/Utils/SwitchRowRules.cs';
+  const SL_F = 'Spixi/Utils/SystemLineRules.cs', UR_F = 'Spixi/Utils/UnreadRule.cs', SF_F = 'Spixi/Utils/SpixiFlags.cs';
   const OF = existsSync(join(root, OF_F)) ? rd(OF_F) : '', OR = existsSync(join(root, OR_F)) ? rd(OR_F) : '';
   const of = norm(OF), or = norm(OR);
 
@@ -254,9 +249,6 @@ export default async function (h) {
   const walk = (d) => { for (const e of readdirSync(join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) { if (e.name !== 'bin' && e.name !== 'obj' && e.name !== 'node_modules') walk(p); } else if (e.name.endsWith('.cs')) cs.push(p); } };
   walk('Spixi');
   const code = Object.fromEntries(cs.map((f) => [f, rd(f)]));
-  const RU = rd(RU_F), ruRaw = raw(RU_F);
-  const rowsText = norm((/Rows = \{([\s\S]*?)\};/.exec(RU) || ['', ''])[1]);
-  const PAIR = ',\n        ("openfail", OpenFailFlags.OnKey)';
   const b6 = {
     block: blockText === WANT_BLOCK && count(SF, 'public static class OpenFailFlags') === 1,
     keyOnce: same(cs.filter((f) => code[f].includes('"flagOpenFail"')), [SF_F]) && count(SF, '"flagOpenFail"') === 1,
@@ -266,12 +258,8 @@ export default async function (h) {
     restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
     onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
     noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
-    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey), ("albumgeo", AlbumGeoFlags.Key), ("avatarheal", AvatarHealFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
-    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 21,   // train7 re-base: eleven pairs (the key name stays)
-    rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(agentBack(ruRaw).replace(PAIR, '')) === BASE.rows,
-    rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // train7 re-base: the fixb7 text (pins-fixb7/c-cs c2 holds it); this batch still changes no character of it, and it still gives 1 for flagOpenFail
   };
-  row('b6', 'SpixiFlags.cs: the OpenFailFlags block word for word (flagOpenFail, default ON, effectiveFlag, one [FLAGS] openfail line), read once in init right after AddAgainFlags.read(), the rest of the file the base; OpenFailFlags.On read only by OpenFail.cs; SwitchRowRules.Rows ends with addagain, openfail (ten pairs, the rest the base); rowAbsent unchanged', b6);
+  row('b6', 'SpixiFlags.cs: the OpenFailFlags block word for word (flagOpenFail, default ON, effectiveFlag, one [FLAGS] openfail line), read once in init right after AddAgainFlags.read(), the rest of the file the base; OpenFailFlags.On read only by OpenFail.cs', b6);
 
   /* ───────────── b7 the log lines ───────────── */
   const b7 = {

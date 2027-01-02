@@ -8,7 +8,7 @@
  * `Compile Remove` or reflection is not seen (the diff review and the build hold those). A call written another way (a method
  * group, a delegate, a helper) is not counted as a call. Whether Android delivers OnPause / OnResume / OnTrimMemory in the order
  * read here, whether a collection on the thread pool really lowers the heap, and how long it takes are the phone's: the walk proves
- * them (the dev line `[P1] memgc why=<timer|trim> ms=<n> entry=<n>`).
+ * them.
  *   a1 calls       — MauiProgram: the android.OnPause lambda is its old statements and then `SPIXI.BackgroundMemory.onPause();` as the
  *                    LAST; the android.OnResume lambda is `SPIXI.BackgroundMemory.onResume();` as the FIRST and then its old statements
  *                    (the freezer can run a timer's continuation before the rest of OnResume); each call is the only one in Spixi/**.cs; BackgroundMemory.cs is wholly inside one `#if ANDROID … #endif`.
@@ -23,12 +23,7 @@
  *                    (`ContinueWith(…, OnlyOnRanToCompletion, TaskScheduler.Default)`) and inside `Task.Run(…)`; BackgroundMemory.cs names
  *                    no MainThread, Dispatcher, RunOnUiThread, SynchronizationContext or `.Post(`; `GC.Collect(` twice and
  *                    `GC.WaitForPendingFinalizers(` once, all inside collect, after the gate's `take`.
- *   a5 no store log — outside `#if SPIXI_DEV_COEXIST … #endif`, BackgroundMemory.cs has no `Logging.`, `P1Perf.`, `Console.`, `Debug.` or
- *                    `Trace.`; inside, the one log call is exactly
- *                    `P1Perf.line("memgc why=" + (timer ? "timer" : "trim") + " ms=" + P1Perf.msSince(t0) + " entry=" + entry);`
- *                    (fixed words and two integers; `timer` is a bool).
- *   a6 apart       — BackgroundMemory.cs and MemCollectRules.cs do not name the developer door's class (`MemProbe`, raw text, comments
- *                    included); MemProbe.cs names neither `BackgroundMemory` nor `MemCollect`.
+ *   a5 no log line — BackgroundMemory.cs has no `Logging.`, `Console.`, `Debug.` or `Trace.`.
  *   a7 harness     — csh.csproj compiles the REAL MemCollectRules.cs; the file has no `using`, no `#if` and names no MAUI,
  *                    Android or Core type; MemCollectTests.cs holds ≥ 6 tests.
  *   a8 no call     — collect's FIRST statement is `if (VoIP.VoIPManager.isInitiated()) return;`, right before the gate's `take`: during
@@ -43,8 +38,6 @@
  *   a3 BackgroundMemory.onPause: `if (!MemoryFlags.MemCollect) return;` → `if (!MemoryFlags.MemCollect) ;`
  *      (and a second: afterTrim `trimMayCollect(MemoryFlags.MemCollect, level)` → `trimMayCollect(true, level)`)
  *   a4 BackgroundMemory.onPause: `TaskScheduler.Default` → `TaskScheduler.FromCurrentSynchronizationContext()`
- *   a5 BackgroundMemory.collect: the `#if SPIXI_DEV_COEXIST` / `#endif` around the P1Perf.line call deleted
- *   a6 BackgroundMemory.cs head comment: `The developer build's memory door` → `MemProbe`
  *   a7 csh.csproj: the MemCollectRules.cs `Compile Include` line deleted
  *   a8 BackgroundMemory.collect: the `isInitiated()` line moved below the `gate.take` line (and a second: the line deleted) */
 
@@ -52,7 +45,6 @@ const MAUI_F = 'Spixi/MauiProgram.cs';
 const MAIN_F = 'Spixi/Platforms/Android/MainApplication.cs';
 const LEAN_F = 'Spixi/Utils/BackgroundMemory.cs';
 const RULES_F = 'Spixi/Utils/MemCollectRules.cs';
-const PROBE_F = 'Spixi/Utils/MemProbe.cs';
 
 const norm = (t) => t.replace(/\s+/g, ' ').trim();
 const blockAt = (t, from) => {
@@ -81,8 +73,6 @@ export default async function (h) {
 
   const lean = rd(LEAN_F);
   const L = norm(lean);
-  const devOf = (t) => [...t.matchAll(/#if SPIXI_DEV_COEXIST([\s\S]*?)#endif/g)].map((m) => m[1]).join('\n');
-  const outOf = (t) => t.replace(/#if SPIXI_DEV_COEXIST[\s\S]*?#endif/g, '');
 
   /* a1 — the two lifecycle calls (onPause the last statement of its lambda, onResume the first), and nowhere else */
   const maui = rd(MAUI_F);
@@ -119,35 +109,28 @@ export default async function (h) {
   const onPause = norm(bodyOf(lean, 'internal static void onPause()'));
   const onResume = norm(bodyOf(lean, 'internal static void onResume()'));
   const afterTrim = norm(bodyOf(lean, 'internal static void afterTrim(int level)'));
-  const GUARDED = 'if (MemCollectRules.trimMayCollect(MemoryFlags.MemCollect, level)) Task.Run(() => collect(gate.current, false));';
+  const GUARDED = 'if (MemCollectRules.trimMayCollect(MemoryFlags.MemCollect, level)) Task.Run(() => collect(gate.current));';
   ok(onPause.startsWith('{ if (!MemoryFlags.MemCollect) return; ')
     && afterTrim === '{ try { SpixiContentPage.cacheTrim(level); } catch (Exception) { } try { ' + GUARDED + ' } catch (Exception) { } }'
     && onResume !== '' && !/Task|collect\(|GC\.|Delay|Timer|new /.test(onResume),
     'memlean a3: switch OFF = the old path — onPause returns on its FIRST statement (no gate call, no timer), afterTrim collects only behind trimMayCollect(MemoryFlags.MemCollect, level) (CacheTrim first, its own switch), onResume starts nothing');
 
   /* a4 — the collection runs off the UI thread */
-  const collectBody = norm(bodyOf(lean, 'private static void collect(long entry, bool timer)'));
+  const collectBody = norm(bodyOf(lean, 'private static void collect(long entry)'));
   const calls = [...L.matchAll(/\bcollect\(/g)].length;   // the declaration + the call sites
   const takeAt = collectBody.indexOf('if (!gate.take(entry)) return;');
   ok(collectBody !== '' && calls === 3
-    && /Task\.Delay\(MemCollectRules\.WaitMs, cts\.Token\)\.ContinueWith\(_ => collect\(e, true\), CancellationToken\.None, TaskContinuationOptions\.OnlyOnRanToCompletion, TaskScheduler\.Default\);/.test(onPause)
-    && /Task\.Run\(\(\) => collect\(gate\.current, false\)\);/.test(afterTrim)
+    && /Task\.Delay\(MemCollectRules\.WaitMs, cts\.Token\)\.ContinueWith\(_ => collect\(e\), CancellationToken\.None, TaskContinuationOptions\.OnlyOnRanToCompletion, TaskScheduler\.Default\);/.test(onPause)
+    && /Task\.Run\(\(\) => collect\(gate\.current\)\);/.test(afterTrim)
     && !/MainThread|Dispatcher|RunOnUiThread|SynchronizationContext|\.Post\(/.test(L)
     && count(L, 'GC.Collect(') === 2 && count(L, 'GC.WaitForPendingFinalizers(') === 1
     && count(collectBody, 'GC.Collect(') === 2 && count(collectBody, 'GC.WaitForPendingFinalizers(') === 1
     && takeAt >= 0 && takeAt < collectBody.indexOf('GC.Collect('),
     'memlean a4: the collection runs only on the thread pool (the wait\'s continuation on TaskScheduler.Default, or Task.Run), after the gate\'s take; BackgroundMemory.cs never touches the UI thread');
 
-  /* a5 — no store log line */
-  const LINE = 'P1Perf.line("memgc why=" + (timer ? "timer" : "trim") + " ms=" + P1Perf.msSince(t0) + " entry=" + entry);';
-  const dev = norm(devOf(lean)), out = outOf(lean);
-  ok(!/Logging\.|P1Perf\.|Console\.|Debug\.|Trace\./.test(out) && count(dev, 'P1Perf.line(') === 1 && dev.includes(LINE) && !/Logging\./.test(dev),
-    'memlean a5: every log call of BackgroundMemory.cs is inside #if SPIXI_DEV_COEXIST — the one `[P1] memgc why= ms= entry=` line, fixed words and integers; nothing in a store build');
-
-  /* a6 — the developer door stays apart */
-  ok(raw(LEAN_F) !== '' && !raw(LEAN_F).includes('MemProbe') && !raw(RULES_F).includes('MemProbe')
-    && raw(PROBE_F) !== '' && !/BackgroundMemory|MemCollect/.test(raw(PROBE_F)),
-    'memlean a6: BackgroundMemory.cs / MemCollectRules.cs do not name the developer door (MemProbe), and MemProbe.cs names neither BackgroundMemory nor MemCollect');
+  /* a5 — no log line */
+  ok(L !== '' && !/Logging\.|Console\.|Debug\.|Trace\./.test(lean),
+    'memlean a5: BackgroundMemory.cs writes no log line');
 
   /* a7 — the harness runs the real rule */
   const rules = raw(RULES_F);

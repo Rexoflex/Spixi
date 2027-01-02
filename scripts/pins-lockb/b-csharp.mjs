@@ -67,13 +67,13 @@
  *   b8 rules       — LockShellRules.cs / LockClockRules.cs: one class each, the usings, no ixian: / sendUiCommand / Preferences / Logging / Task /
  *                    Thread / file / clock-setting word (LockClockRules: `DateTime` only in keepTwin's signature, `Android.OS.SystemClock` only
  *                    inside `#if ANDROID`, no TickCount / Stopwatch); LockbFlags reads exactly the three keys, logs once, writes nothing
- *   b9 harness     — csh.csproj compiles the two rule files; the two test files hold their 17 / 15 tests (counted over the comment-masked text, so a
+ *   b9 harness     — csh.csproj compiles the two rule files; the two test files hold their 17 / 14 tests (counted over the comment-masked text, so a
  *                    commented-out `[TestMethod]` does not count); no `Compile Remove`
  *   b10 release    — (review r1 M-1 / m-1 / m-2) `releaseHold` is declared ONCE in LockPage (the whole body held: the R5 test and `return;` first, then
- *                    `holdReleased = true;`, `revealPasswordForm();`, the fixed `why` set post-resume / pop-failed / not-presented / other, the diag
+ *                    `holdReleased = true;`, `revealPasswordForm();`, the catch
  *                    line, its own catch with the TYPE only; R5 takes THREE arguments, the last `authDeferred`: review r2 X2 MINOR-1) and called EXACTLY FOUR
  *                    times in the tree, all in App.xaml.cs and outside every `#if` (two more, review r2 S2 MINOR-1: lockOnPause's `ContinueWith` handler,
- *                    `lockPage.releaseHold("not-presented");` after its existing statements, and its catch, `failed?.releaseHold("not-presented");` after its
+ *                    `lockPage.releaseHold();` after its existing statements, and its catch, `failed?.releaseHold();` after its
  *                    existing statements, with `LockPage? failed = pauseLock;` directly after the log line, before `pauseLock = null;`): from
  *                    `releaseDeferredAuth` — inside `if (held == null) {`, on `pauseLock`, with the fixed word `"post-resume"`, BEFORE that block's
  *                    `return;` — and from `dismissPauseLock`'s pop-failed catch with `"pop-failed"`, after the log line; `holdReleased` is written
@@ -158,9 +158,9 @@ const APP_F = 'Spixi/App.xaml.cs', LOCK_F = 'Spixi/Pages/Launch/LockPage.xaml.cs
 
 /* FROZEN from the base 462ba3e4: `git show 462ba3e4:<path> | sha256sum` (the exact bytes) */
 const BASE = {
-  app: 'fe33fddf71bd2b967f8d603236b8f62049a27e7b779efa7e156adb5b28de9a3b',   /* re-based after its diff: the move of an old wallet file is for Spixi alone (AppEdition) */   /* re-based by revfix15 (P187): the key focus is asked at two events of the window and no more at the end of the sweep (was f381007f7202…) */   /* re-based by train13: comments; token-equal says EQUAL (was 3d55da93f5a4…) */   // re-based by clean3: comments only in App.xaml.cs (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); seven neighbour lines of APP_HUNKS are comment lines and have their new words; rule unchanged (was a0abdd36640e…); before it: re-based by revfix6 after `git diff 94388f93 -- Spixi/App.xaml.cs` read: OnResume starts with returnBegins(); the start copy reads each page file (PageFiles) and its dev line; pins-revfix6/a-cs holds them (was 154951eb2243…); before it: Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
-  lock: '1626ba6f779e85d1e3dce8259a757bba98b4b5764cb41f779a33b312e68a6eb1',   /* re-based by revfix15 (P187): one line of the Windows branch of maybeAuthenticate (was 26190bbc14f3…) */   // Spixi/Pages/Launch/LockPage.xaml.cs — re-based by clean3: comments only (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); three neighbour lines of LOCK_HUNKS are comment lines and have their new words; rule unchanged; was 20e6d1f3cfe2…
-  flags: 'bd02b44a9fa91b55c856fc3a28e7f9a94a303406604b19acd19f7b23bc77454e',   /* re-based by clean13: comments only; token-equal says EQUAL (was 439fda80f6e5…) */   /* re-based by train13: the head comment and two comment lines; token-equal says EQUAL (was 8370cb35dfeb…) */   /* re-based after its diff: one line, `AlbumGeoFlags.read();` */  // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 1ffff5a1e642…; rule unchanged. Before it: Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
+  app: '553c2030612b44f8d05b4837d13f1301daa4c4328031abe367a602f970eac4f4',   /* re-based after its diff: the move of an old wallet file is for Spixi alone (AppEdition) */   /* re-based by revfix15 (P187): the key focus is asked at two events of the window and no more at the end of the sweep (was f381007f7202…) */   /* re-based by train13: comments; token-equal says EQUAL (was 3d55da93f5a4…) */   // re-based by clean3: comments only in App.xaml.cs (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); seven neighbour lines of APP_HUNKS are comment lines and have their new words; rule unchanged (was a0abdd36640e…); before it: re-based by revfix6 after `git diff 94388f93 -- Spixi/App.xaml.cs` read: OnResume starts with returnBegins(); the start copy reads each page file (PageFiles) and its dev line; pins-revfix6/a-cs holds them (was 154951eb2243…); before it: Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
+  lock: 'bb33df7a84987e3f4ca48dd1713956cb13575ff1ad3855924d89feaa8e96cd0c',   /* re-based by revfix15 (P187): one line of the Windows branch of maybeAuthenticate (was 26190bbc14f3…) */   // Spixi/Pages/Launch/LockPage.xaml.cs — re-based by clean3: comments only (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); three neighbour lines of LOCK_HUNKS are comment lines and have their new words; rule unchanged; was 20e6d1f3cfe2…
+  flags: '6febd2d77bb9d58124a506a53d082797225e01c6d128f0dc28db00e876c27e4c',   /* re-based by clean13: comments only; token-equal says EQUAL (was 439fda80f6e5…) */   /* re-based by train13: the head comment and two comment lines; token-equal says EQUAL (was 8370cb35dfeb…) */   /* re-based after its diff: one line, `AlbumGeoFlags.read();` */  // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 1ffff5a1e642…; rule unchanged. Before it: Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
 };
 /* FROZEN: sha256 of the masked, whitespace-collapsed CODE of the LockbFlags block (from the first line of its leading comment to its closing brace; comments free) */
 const FLAGS_BLOCK_CODE = 'fc47b9288f1c14ba7508967fedc524a952281a708985605df1243c8b208196c7';
@@ -182,33 +182,29 @@ export const APP_HUNKS = [
     before: 'TimeSpan sinceBackground = wentAway.HasValue ? (DateTime.Now - wentAway.Value) : sinceUnlock;', put: [],
     code: 'long? wentAwayMono = backgroundedMono; backgroundedMono = null;' },
   { n: 'OnResume second clock', after: ['bool withinGrace = DefaultsRules.withinGrace(sinceBackground.TotalSeconds, SpixiFlags.LockDelayOneMinute);'],
-    before: '/* The resume is logged in EACH case, not only inside the branch: else a log with no line can mean "OnResume did not run"', put: [],
+    before: 'if (pauseLock != null)', put: [],
     code: 'bool secondClock = LockbFlags.SecondClock; long? nowMono = secondClock ? LockClockRules.nowMs() : null; long? stampMono = wentAway.HasValue ? wentAwayMono : unlockedMono; '
       + 'if (secondClock && withinGrace) { withinGrace = LockClockRules.withinGrace(sinceBackground.TotalSeconds, nowMono, stampMono, SpixiFlags.LockDelayOneMinute); }' },
-  { n: 'OnResume diag tail', after: ['+ " stamped=" + wentAway.HasValue'], before: 'if (!(ownIntentReturn || withinGrace) || !dismissPauseLock(held))',
-    put: ['                + " withinGrace=" + withinGrace);'],
-    code: '+ " withinGrace=" + withinGrace + LockClockRules.diagSuffix(secondClock, nowMono, stampMono));' },
   { n: '#500 twin', after: ['* leaving edge in place. */'], before: 'backgroundedDate = wentAway;', put: [],
     code: 'backgroundedMono = wentAwayMono;' },
-  { n: 'note before the Android arm', after: ['SLockDiag.mark("resume/lock-stays-up", "releasing deferred auth · stamp restored (#500)");'], before: '#if ANDROID', put: [],
+  { n: 'note before the Android arm', after: ['backgroundedDate = wentAway;'], before: '#if ANDROID', put: [],
     code: '' },
   { n: 'releaseDeferredAuth backstop', after: ['if (held == null)', '{'], before: 'return;', put: [],
-    code: 'LockPage? up = pauseLock; if (up != null) { up.releaseHold("post-resume"); }' },
+    code: 'LockPage? up = pauseLock; if (up != null) { up.releaseHold(); }' },
   { n: 'dismissPauseLock pop-failed', after: ['Logging.error("dismissPauseLock: pop failed: " + e);'], before: '}', put: [],
-    code: 'lp.releaseHold("pop-failed");' },
+    code: 'lp.releaseHold();' },
   { n: 'lockOnPause handler release', after: ['pendingForegroundAuth = null;', 'isLockScreenActive = false;', '// CallPage.hideSurface() ran above: show the state of a live call again.', 'UIHelpers.refreshAppRequests = true;'], before: '});', put: [],
-    code: 'lockPage.releaseHold("not-presented");' },
+    code: 'lockPage.releaseHold();' },
   { n: 'lockOnPause failed capture', after: ['Logging.error("lockOnPause failed: " + e);'], before: '// The hand-off of the deferred prompt ends with the lock, as in the handler above.', put: [],
     code: 'LockPage? failed = pauseLock;' },
   { n: 'lockOnPause catch release', after: ['UIHelpers.refreshAppRequests = true;   // as in the handler above: the state of a live call again'], before: '}', put: [],
-    code: 'failed?.releaseHold("not-presented");' },
+    code: 'failed?.releaseHold();' },
   { n: 'promptWindowOpens call', after: ['* activity is really resumed. A named edge and not a delay, on purpose. authDeferred is not touched here. */'], before: 'pendingForegroundAuth = held;', put: [],
     code: 'held.promptWindowOpens();' },
 ];
 /* the masked, collapsed code of LockPage.releaseHold (review r1): held inside the b7 hunk of the methods and, with its call sites, by b10 */
-const RELEASE_HOLD_CODE = 'public void releaseHold(string why) { try { if (!LockShellRules.releaseHoldWithoutPrompt(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred)) { return; } '
-  + 'holdReleased = true; revealPasswordForm(); string word = why == "post-resume" || why == "pop-failed" || why == "not-presented" ? why : "other"; '
-  + 'SPIXI.Meta.SLockDiag.mark("lock/hold-released", "why=" + word); } catch (Exception e) { Logging.error("LockPage: releaseHold failed (" + e.GetType().Name + ")"); } }';
+const RELEASE_HOLD_CODE = 'public void releaseHold() { try { if (!LockShellRules.releaseHoldWithoutPrompt(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred)) { return; } '
+  + 'holdReleased = true; revealPasswordForm(); } catch (Exception e) { Logging.error("LockPage: releaseHold failed (" + e.GetType().Name + ")"); } }';
 export const LOCK_HUNKS = [
   { n: 'builtDeferred / promptWindowOpened fields', after: ['private bool authDeferred = false;'], before: '', put: [],
     code: 'private bool builtDeferred = false; private bool promptWindowOpened = false; private bool holdReleased = false;' },
@@ -219,7 +215,7 @@ export const LOCK_HUNKS = [
   { n: 'R3 pop', after: ['if (Navigation.ModalStack.LastOrDefault() == this)', '{'], before: '// This modal leg needs the repaint of the system bars too. It is taken when the lock was not shown in place, and',
     put: ['                    Navigation.PopModalAsync();'],
     code: 'if (LockShellRules.popAnimated(LockbFlags.HoldWhileDeferred, builtDeferred)) { Navigation.PopModalAsync(); } else { Navigation.PopModalAsync(false); }' },
-  { n: 'builtDeferred = true', after: ['SPIXI.Meta.SLockDiag.mark("lock/deferAuthentication");', 'authDeferred = true;'], before: '}', put: [],
+  { n: 'builtDeferred = true', after: ['public void deferAuthentication()', '{', 'authDeferred = true;'], before: '}', put: [],
     code: 'builtDeferred = true;' },
   { n: 'promptWindowOpens + releaseHold methods', after: ['authDeferred = true;', '}', ''], before: '/* The app is in the foreground again: run the prompt that was deferred above. Does nothing when one ran already, when the', put: [],
     code: 'public void promptWindowOpens() { try { string? hold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred); if (hold == null) { return; } '
@@ -259,7 +255,7 @@ export const restore = (raw, hunks) => {
 
 /* the three frozen base shapes of the push grammar: counts over the base's masked code */
 const LOCK_SEND_BASE = { '"setJustConfirm"': 1, '"setAppLock"': 1, '"setAuthPending"': 1 };      // sendUiCommand(this, <name>, …) in LockPage.xaml.cs at 462ba3e4
-const LOCK_IXIAN_BASE = { 'ixian:onload': 2, 'ixian:back': 1, 'ixian:unlock': 2, 'ixian:change': 2 };   // `ixian:<verb>` in the code of LockPage.xaml.cs at 462ba3e4
+const LOCK_IXIAN_BASE = { 'ixian:onload': 1, 'ixian:back': 1, 'ixian:unlock': 2, 'ixian:change': 2 };   // `ixian:<verb>` in the code of LockPage.xaml.cs at 462ba3e4
 const verbs = (c) => { const o = {}; for (const m of c.matchAll(/ixian:[A-Za-z0-9_]*/g)) o[m[0]] = (o[m[0]] || 0) + 1; return o; };
 const sends = (c) => { const o = {}; for (const m of c.matchAll(/sendUiCommand\(\s*[^,()]+,\s*("[^"]*"|[^,)]+)/g)) o[m[1]] = (o[m[1]] || 0) + 1; return o; };
 
@@ -278,8 +274,7 @@ const NAMES = {
   'LockClockRules.nowMs': { [APP_F]: 4 },                          // the unlockedMono initialiser, markBackgrounded, onUnlock, OnResume
   'LockClockRules.withinGrace': { [APP_F]: 1 },
   'LockClockRules.keepTwin': { [APP_F]: 1 },
-  'LockClockRules.diagSuffix': { [APP_F]: 1 },
-  'LockClockRules': { [APP_F]: 7, [CLOCK_F]: 1 },                  // the seven App sites + the class
+  'LockClockRules': { [APP_F]: 6, [CLOCK_F]: 1 },                  // the six App sites + the class
   promptWindowOpens: { [LOCK_F]: 2, [APP_F]: 1 },                  // the declaration + the word in its log text; the one call
   sendAuthPending: { [LOCK_F]: 4 },                                // the declaration and the three callers
   promptWindowOpened: { [LOCK_F]: 3 },                             // the field, R1's argument, promptWindowOpens' write
@@ -290,9 +285,9 @@ const NAMES = {
   backgroundedMono: { [APP_F]: 7 },
   unlockedMono: { [APP_F]: 3 },
   wentAwayMono: { [APP_F]: 3 },                                    // the read, the #500 restore, the stampMono use
-  stampMono: { [APP_F]: 3, [CLOCK_F]: 6 },                         // App: the local, the rule's argument, the diag suffix
-  nowMono: { [APP_F]: 3, [CLOCK_F]: 6 },                           // App: the local, the rule's argument, the diag suffix
-  secondClock: { [APP_F]: 4 },                                     // the local, the nowMono test, the `if`, the diag suffix argument
+  stampMono: { [APP_F]: 2, [CLOCK_F]: 3 },                         // App: the local, the rule's argument
+  nowMono: { [APP_F]: 2, [CLOCK_F]: 3 },                           // App: the local, the rule's argument
+  secondClock: { [APP_F]: 3 },                                     // the local, the nowMono test, the `if`
   HoldWhileDeferredKey: { [FLAGS_F]: 2 },                          // declared + read; nothing stores it
   NoAlertNoCredentialKey: { [FLAGS_F]: 2 },
   SecondClockKey: { [FLAGS_F]: 2 },
@@ -340,7 +335,7 @@ export default async function (h) {
     found: resume.text.length > 0 && count(appN, 'protected override void OnResume()') === 1,
     baseStatement: count(resumeN, GRACE) === 1 && count(appN, GRACE) === 1 && (appN.match(/bool withinGrace =/g) || []).length === 1,
     exactlyFourAfterIt: after >= 0 && resumeN.indexOf(GRACE + ' ' + SECOND + ' ') === after && count(resumeN, SECOND) === 1,
-    nextStatementIsTheBases: resumeN.includes(SECOND + ' SLockDiag.mark("resume/entered"'),
+    nextStatementIsTheBases: resumeN.includes(SECOND + ' if (pauseLock != null) {'),
     assignedTwice: writes(norm(app.bare), 'withinGrace') === 2 && count(resumeN, 'withinGrace = LockClockRules.withinGrace(') === 1 && count(resumeN, GRACE) === 1,
     oneClockRead: count(resumeN, 'LockClockRules.nowMs()') === 1 && count(appN, 'LockbFlags.SecondClock') === 1,
     onlyMoreLocks: count(resumeN, 'if (secondClock && withinGrace) { withinGrace = ') === 1 && !/withinGrace = (?:true|!|LockClockRules\.withinGrace\([^;]*\) \|\|)/.test(resumeN),
@@ -368,7 +363,7 @@ export default async function (h) {
     markBackgrounded: markN === '{ if (!locksOnBackground) { return; } if (backgroundedDate == null) { backgroundedDate = DateTime.Now; backgroundedMono = LockClockRules.nowMs(); } }',
     resumeReadAndClear: count(resumeN, 'DateTime? wentAway = backgroundedDate; backgroundedDate = null; long? wentAwayMono = backgroundedMono; backgroundedMono = null; TimeSpan sinceBackground = ') === 1
       && count(resumeN, 'backgroundedDate = null;') === 1 && count(resumeN, 'backgroundedMono = null;') === 1,
-    restoreNo500: count(resumeN, 'backgroundedMono = wentAwayMono; backgroundedDate = wentAway; SLockDiag.mark("resume/lock-stays-up"') === 1
+    restoreNo500: count(resumeN, 'backgroundedMono = wentAwayMono; backgroundedDate = wentAway; #if ANDROID') === 1
       && count(resumeN, 'backgroundedDate = wentAway;') === 1 && count(resumeN, 'backgroundedMono = wentAwayMono;') === 1,
     onUnlockWholeBody: unlockN === UNLOCK_BODY,
     stampMonoFromTheRightTwin: count(resumeN, 'long? stampMono = wentAway.HasValue ? wentAwayMono : unlockedMono;') === 1,
@@ -391,7 +386,7 @@ export default async function (h) {
     inOnResume: callAt > resume.at && callAt < resume.end,
     directlyBeforeTheLatch: count(resumeN, 'held.promptWindowOpens(); pendingForegroundAuth = held; #else') === 1 && count(appN, 'pendingForegroundAuth = held;') === 1,
     insideTheAndroidArm: reg.length === 1 && reg[0] === 'ANDROID',
-    afterThe500Restore: count(resumeN, 'backgroundedDate = wentAway; SLockDiag.mark("resume/lock-stays-up", "releasing deferred auth · stamp restored (#500)"); #if ANDROID held.promptWindowOpens(); pendingForegroundAuth = held;') === 1,
+    afterThe500Restore: count(resumeN, 'backgroundedDate = wentAway; #if ANDROID held.promptWindowOpens(); pendingForegroundAuth = held;') === 1,
     elseArmIsTheBases: count(resumeN, '#else held.onForegroundReturned(); #endif') === 1,
     declared: count(lockN, 'public void promptWindowOpens()') === 1,
   };
@@ -416,7 +411,7 @@ export default async function (h) {
     r1AfterTheReveal: count(M(onLoad.text), R1) === 1 && count(lockN, R1) === 1 && count(lockN, 'if (authAttempted) revealPasswordForm();') === 1,
     r2AfterThePromptLatch: count(M(maybe.text), R2) === 1 && count(lockN, 'authAttempted = true;') === 1,
     builtDeferredOnlyInDefer: lockWrites('builtDeferred') === 2 && count(M(defer.text), 'builtDeferred = true;') === 1 && count(lockN, 'builtDeferred = true;') === 1
-      && M(defer.text) === '{ SPIXI.Meta.SLockDiag.mark("lock/deferAuthentication"); authDeferred = true; builtDeferred = true; }',
+      && M(defer.text) === '{ authDeferred = true; builtDeferred = true; }',
     promptWindowOpensBody: M(pw.text) === '{ try { string? hold = LockShellRules.holdPushAtPrompt(LockbFlags.HoldWhileDeferred, builtDeferred); if (hold == null) { return; } promptWindowOpened = true; sendAuthPending(hold); } catch (Exception e) { Logging.error("LockPage: promptWindowOpens failed (" + e.GetType().Name + ")"); } }'
       && lockWrites('promptWindowOpened') === 2,
     r3Pop: count(M(pop.text), R3) === 1 && popCalls === 2 && count(lockN, 'PopModalAsync();') === 1 && count(lockN, 'PopModalAsync(false);') === 1,
@@ -429,33 +424,32 @@ export default async function (h) {
     '★ lockb b4 lockpage: LockPage.xaml.cs — R1: the hold push stands directly after `if (authAttempted) revealPasswordForm();` in onLoad (a state, sent at every load; `loadHold != null` guards it); R2: directly after `authAttempted = true;` in maybeAuthenticate\'s PROMPT path, before the `try`; `builtDeferred = true;` is written only inside deferAuthentication (so only the Android pause lock is "built deferred"); promptWindowOpens() = holdPushAtPrompt → null returns, else marks the window and pushes, in its own try / catch with the exception TYPE only; popOwnModal\'s R3 `if` / `else` — `PopModalAsync();` with the animation when R3 says so, `PopModalAsync(false);` otherwise (these are the only two calls); SetResultAsync: `revealPasswordForm();` first, then the R4 `if` around the UNCHANGED displaySpixiAlert statement (the form opens either way; no other status name is tested in this file); none of it inside a `#if` — failing: ' + JSON.stringify(F(b4)));
 
   /* ───────────────────────── b10 — releaseHold: the reveal when no prompt will come (review r1 M-1 / m-1 / m-2) ───────────────────────── */
-  const rel = sp('public void releaseHold(string why)');
+  const rel = sp('public void releaseHold()');
   const rda = span(app.code, app.bare, 'public void releaseDeferredAuth()');
   const dpl = span(app.code, app.bare, 'private bool dismissPauseLock(LockPage lp)');
   const relCallers = [];
   for (const f of csFiles) { const c = mask(text(f)); const n = count(c, '.releaseHold(') + count(c, ' releaseHold(') + count(c, '\treleaseHold(') - count(c, 'void releaseHold('); if (n > 0) relCallers.push(f + ':' + n); }
   const lop = span(app.code, app.bare, 'public void lockOnPause()');
   const rdaN = M(rda.text), dplN = M(dpl.text), lopN = M(lop.text);
-  const call3At = app.code.indexOf('lockPage.releaseHold("not-presented");'), call4At = app.code.indexOf('failed?.releaseHold("not-presented");');
-  const call1At = app.code.indexOf('up.releaseHold("post-resume");'), call2At = app.code.indexOf('lp.releaseHold("pop-failed");');
-  const HELD_NULL = 'if (held == null) { LockPage? up = pauseLock; if (up != null) { up.releaseHold("post-resume"); } return; } SLockDiag.mark("resume/deferred-auth-released"';
+  const call3At = app.code.indexOf('lockPage.releaseHold();'), call4At = app.code.indexOf('failed?.releaseHold();');
+  const call1At = app.code.indexOf('up.releaseHold();'), call2At = app.code.indexOf('lp.releaseHold();');
+  const HELD_NULL = 'if (held == null) { LockPage? up = pauseLock; if (up != null) { up.releaseHold(); } return; } ';
   const b10 = {
     found: rel.end > 0 && rda.end > 0 && dpl.end > 0 && lop.end > 0 && call3At > lop.at && call4At > call3At && call4At < lop.end,
-    declaredOnce: count(lockN, 'public void releaseHold(string why)') === 1 && words(lock.code, 'releaseHold') === 2,
-    bodyIsHeld: M(rel.text) === RELEASE_HOLD_CODE.slice(RELEASE_HOLD_CODE.indexOf('{')),   // the R5 test + `return;` first; holdReleased; the reveal; the fixed set; the diag; the catch
-    fixedWhySet: count(M(rel.text), 'string word = why == "post-resume" || why == "pop-failed" || why == "not-presented" ? why : "other";') === 1 && count(M(rel.text), '"why=" + word') === 1 && words(lock.bare.slice(rel.open, rel.end), 'why') === 4,   // `why` (outside strings) only in the one mapping — it reaches the log only as the fixed word
+    declaredOnce: count(lockN, 'public void releaseHold()') === 1 && words(lock.code, 'releaseHold') === 2,
+    bodyIsHeld: M(rel.text) === RELEASE_HOLD_CODE.slice(RELEASE_HOLD_CODE.indexOf('{')),   // the R5 test + `return;` first; holdReleased; the reveal; the catch
     r5IsTheOnlyGate: count(M(rel.text), 'LockShellRules.releaseHoldWithoutPrompt(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred)') === 1 && count(lockN, 'LockShellRules.releaseHoldWithoutPrompt(') === 1,
     fourCallsInTheTree: JSON.stringify(relCallers) === JSON.stringify([APP_F + ':4']) && words(app.code, 'releaseHold') === 4,
     backstopCall: count(rdaN, HELD_NULL) === 1 && count(rdaN, 'releaseHold(') === 1 && call1At > rda.at && call1At < rda.end,
-    popFailedCall: count(dplN, 'Logging.error("dismissPauseLock: pop failed: " + e); lp.releaseHold("pop-failed"); } });') === 1 && count(dplN, 'releaseHold(') === 1 && call2At > dpl.at && call2At < dpl.end,
-    lockOnPauseHandler: count(lopN, 'pauseLock = null; pendingForegroundAuth = null; isLockScreenActive = false; UIHelpers.refreshAppRequests = true; lockPage.releaseHold("not-presented"); }); });') === 1 && count(lopN, 'releaseHold(') === 2,
-    lockOnPauseCatch: count(lopN, 'Logging.error("lockOnPause failed: " + e); LockPage? failed = pauseLock; pauseLock = null; pendingForegroundAuth = null; isLockScreenActive = false; UIHelpers.refreshAppRequests = true; failed?.releaseHold("not-presented"); } }') === 1 && count(lopN, 'LockPage? failed = pauseLock;') === 1 && count(appN, 'LockPage? failed') === 1,
+    popFailedCall: count(dplN, 'Logging.error("dismissPauseLock: pop failed: " + e); lp.releaseHold(); } });') === 1 && count(dplN, 'releaseHold(') === 1 && call2At > dpl.at && call2At < dpl.end,
+    lockOnPauseHandler: count(lopN, 'pauseLock = null; pendingForegroundAuth = null; isLockScreenActive = false; UIHelpers.refreshAppRequests = true; lockPage.releaseHold(); }); });') === 1 && count(lopN, 'releaseHold(') === 2,
+    lockOnPauseCatch: count(lopN, 'Logging.error("lockOnPause failed: " + e); LockPage? failed = pauseLock; pauseLock = null; pendingForegroundAuth = null; isLockScreenActive = false; UIHelpers.refreshAppRequests = true; failed?.releaseHold(); } }') === 1 && count(lopN, 'LockPage? failed = pauseLock;') === 1 && count(appN, 'LockPage? failed') === 1,
     outsideEveryIf: call1At > 0 && call2At > 0 && call3At > 0 && call4At > 0 && [call1At, call2At, call3At, call4At].every((x) => regionsAt(app.code, x).length === 0),
     holdReleasedOnlyHere: words(lock.code, 'holdReleased') === 3 && lockWrites('holdReleased') === 2 && count(M(rel.text), 'holdReleased = true;') === 1
       && count(lockN, 'private bool holdReleased = false;') === 1 && count(lockN, 'promptWindowOpened || holdReleased') === 1,
   };
   ok(F(b10).length === 0,
-    '★ lockb b10 release: `LockPage.releaseHold(why)` is declared ONCE (body held: the R5 test `LockShellRules.releaseHoldWithoutPrompt(LockbFlags.HoldWhileDeferred, builtDeferred)` and `return;` first — the switch off or a lock not built deferred is the base — then `holdReleased = true;`, `revealPasswordForm();` (the base\'s "False"), the diag line with `why` mapped to the fixed set post-resume / pop-failed / other, its own catch logging the exception TYPE only; no unlock, no pop, no other latch) and is called EXACTLY FOUR times in the tree, all in App.xaml.cs outside every `#if` (the R5 gate takes THREE arguments — the switch, builtDeferred, authDeferred: a consumed hand-off is never revealed; the fixed word set is post-resume / pop-failed / not-presented, "other" for any other text): `releaseDeferredAuth` — inside `if (held == null) {`, on `pauseLock`, with "post-resume", BEFORE that block\'s `return;` (the pause with no stop, or a throw in OnResume before the hand-off: nothing handed over, the lock up) — and `dismissPauseLock`\'s pop-failed catch with "pop-failed", after the log line; lockOnPause\'s `ContinueWith` handler — `lockPage.releaseHold("not-presented");` the LAST statement, after `UIHelpers.refreshAppRequests = true;` — and its catch — `LockPage? failed = pauseLock;` directly after the log line, BEFORE `pauseLock = null;`, and `failed?.releaseHold("not-presented");` the last statement; `holdReleased` is written only in its field initialiser and in releaseHold, read only in the R1 call — failing: ' + JSON.stringify(F(b10)) + ' callers ' + JSON.stringify(relCallers));
+    '★ lockb b10 release: `LockPage.releaseHold()` is declared ONCE (body held: the R5 test `LockShellRules.releaseHoldWithoutPrompt(LockbFlags.HoldWhileDeferred, builtDeferred)` and `return;` first — the switch off or a lock not built deferred is the base — then `holdReleased = true;`, `revealPasswordForm();` (the base\'s "False"), the diag line with `why` mapped to the fixed set post-resume / pop-failed / other, its own catch logging the exception TYPE only; no unlock, no pop, no other latch) and is called EXACTLY FOUR times in the tree, all in App.xaml.cs outside every `#if` (the R5 gate takes THREE arguments — the switch, builtDeferred, authDeferred: a consumed hand-off is never revealed; the fixed word set is post-resume / pop-failed / not-presented, "other" for any other text): `releaseDeferredAuth` — inside `if (held == null) {`, on `pauseLock`, with "post-resume", BEFORE that block\'s `return;` (the pause with no stop, or a throw in OnResume before the hand-off: nothing handed over, the lock up) — and `dismissPauseLock`\'s pop-failed catch with "pop-failed", after the log line; lockOnPause\'s `ContinueWith` handler — `lockPage.releaseHold();` the LAST statement, after `UIHelpers.refreshAppRequests = true;` — and its catch — `LockPage? failed = pauseLock;` directly after the log line, BEFORE `pauseLock = null;`, and `failed?.releaseHold();` the last statement; `holdReleased` is written only in its field initialiser and in releaseHold, read only in the R1 call — failing: ' + JSON.stringify(F(b10)) + ' callers ' + JSON.stringify(relCallers));
 
   /* ───────────────────────── b5 — the push grammar ───────────────────────── */
   const shell = view(SHELL_F);
@@ -570,7 +564,7 @@ export default async function (h) {
   const flagsBlock = flagsCode.slice(lb.at >= 0 ? lb.at : 0, lb.end > 0 ? lb.end : 0), flagsBlockBare = flagsBare.slice(lb.at >= 0 ? lb.at : 0, lb.end > 0 ? lb.end : 0);
   const b8 = {
     shellClean: !RISKY.test(shell.code) && usingsOf(shell.code) === '[]' && count(sN, 'public static class LockShellRules') === 1 && count(sN, 'class ') === 1 && !/^\s*#/m.test(shell.code) && !shell.bare.includes('['),
-    clockClean: !RISKY.test(clockNoAndroid) && usingsOf(clock.code) === JSON.stringify(['using System.Globalization;', 'using System;']) && count(cN, 'public static class LockClockRules') === 1 && count(cN, 'class ') === 1,
+    clockClean: !RISKY.test(clockNoAndroid) && usingsOf(clock.code) === JSON.stringify(['using System;']) && count(cN, 'public static class LockClockRules') === 1 && count(cN, 'class ') === 1,
     clockNoSetterNoOtherClock: !/TickCount|Stopwatch|DateTime\s*\.|Environment\.|SetTime|ElapsedRealtimeNanos|UptimeMillis/.test(cB) && count(cB, 'DateTime') === 1 && count(cN, 'DateTime? wallStamp') === 1,
     androidOnlyInTheIf: count(cN, 'global::Android.OS.SystemClock.ElapsedRealtime()') === 1 && count(cN, '#if ANDROID') === 1 && count(cN, '#else') === 1 && count(cN, '#endif') === 1
       && regionsAt(clock.code, clock.code.indexOf('Android.OS.SystemClock')).join('|') === 'ANDROID' && regionsAt(clock.code, clock.code.indexOf('return null;')).join('|').trim() === '#else',
@@ -592,7 +586,7 @@ export default async function (h) {
     flagsCompiledRealFile: count(csproj, '<Compile Include="../../Spixi/Utils/SpixiFlags.cs" />') === 1,
     noCompileRemove: !/<Compile\s+Remove=/.test(csproj),
     shellTests: tests('scripts/csh/LockShellTests.cs') === 17,
-    clockTests: tests('scripts/csh/LockClockTests.cs') === 15,
+    clockTests: tests('scripts/csh/LockClockTests.cs') === 14,
   };
   ok(F(b9).length === 0,
     '★ lockb b9 harness: csh.csproj compiles the REAL LockShellRules.cs, LockClockRules.cs and SpixiFlags.cs (no copy of the types, no `Compile Remove`), LockShellTests.cs holds its 17 tests and LockClockTests.cs its 15 (counted over the comment-masked text: a commented-out `[TestMethod]` is not a test) — the pure rules run there (the 32 rows of CSH 898); this module reads the MAUI-bound text — failing: ' + JSON.stringify(F(b9)));

@@ -41,7 +41,6 @@ namespace SPIXI
     static class SAgentWork { public static void forget(string a) { } public static void answered(Friend f, int channel, FriendMessage m) { } }
     static class S16PassRules { public static bool effectiveFlag(bool dev, int stored) => true; }
 #endif
-    static class P1Perf { public const bool enabled = false; public static void line(string s) { } }
     static class SReactionFlags { public static bool has(string address) => false; }
     static class SpixiContentPage { public static bool over; public static bool isCovered(PageBase page) => over; }
     static class ChatMediaStore { public static void deleteMessage(Address a, byte[] id) { } }

@@ -14,15 +14,15 @@
  *   b-off OFF = old  — the copy statement sits inside `if (MemoryFlags.CacheTrim) { … }`, and remember with that block cut
  *                      is the base body word for word (the store of `items` itself).
  *   b2 trim gate     — SpixiContentPage.cacheTrim (inside `#if ANDROID`) starts with
- *                      `if (!CacheTrimRules.drops(MemoryFlags.CacheTrim, level)) return 0;` — nothing runs before it.
+ *                      `if (!CacheTrimRules.drops(MemoryFlags.CacheTrim, level)) return;` — nothing runs before it.
  *   b3 each drop under its owner — SharedItems.dropThumbs = `lock (thumbLock) { thumbCache.Clear(); }`; SingleChatPage.dropThumbs
  *                      = the two LRUs' `clear()` and `chatThumbCache.Clear(); chatThumbOrder.Clear();` inside ONE
  *                      `lock (chatThumbLock)`; Utils.dropImageUris = `imageUriCache.Clear()`; the html drop is TryRemove over
  *                      `localizedHtmlCache.Keys`; the two maps are ConcurrentDictionary, the two LRUs ChatMediaLru (whose
- *                      clear() takes its own lock); each drop in its own `try { …; ran++; } catch (Exception) { }`.
+ *                      clear() takes its own lock); each drop in its own `try { … } catch (Exception) { }`.
  *   b4 html keep list — the removal loop asks `CacheTrimRules.keepShell(key)` for the key it removes.
- *   b5 no store log  — no `Logging.` / `P1Perf.` in the new members outside `#if SPIXI_DEV_COEXIST … #endif`; the one dev line is
- *                      `P1Perf.line("cachetrim level=" + level + " drops=" + ran)`; SpixiContentPage.cs, SingleChatPage.xaml.cs
+ *   b5 no log line   — no `Logging.` in the new members;
+ *                      SpixiContentPage.cs, SingleChatPage.xaml.cs
  *                      and ContactDetails.xaml.cs name none of the new members.
  *   b6 harness       — csh.csproj compiles the REAL CacheTrimRules.cs; the file names no MAUI or Core namespace; CacheTrimTests.cs
  *                      holds ≥ 6 tests.
@@ -32,7 +32,7 @@
  *   `if (!MemoryFlags.CacheTrim)` · b2 cacheTrim `if (!CacheTrimRules.drops(` → `if (CacheTrimRules.drops(`, and (r1 O2-3) the `#if ANDROID` fence's `#endif`
  *   moved to right after lifeTrim (cacheTrim outside the fence) · b3
  *   SingleChatPage.Trim.cs `lock (chatThumbLock)` → `lock (new object())` · b4 cacheTrim `keepShell(key)` → `keepShell(null)` ·
- *   b5 cacheTrim's `#if SPIXI_DEV_COEXIST` → `#if ANDROID` · b6 the CacheTrimRules.cs `Compile Include` line deleted. */
+ *   b6 the CacheTrimRules.cs `Compile Include` line deleted. */
 
 const SI_F = 'Spixi/Utils/SharedItems.cs';
 const LIFE_F = 'Spixi/Utils/SpixiContentPage.Life.cs';
@@ -78,7 +78,7 @@ export default async function (h) {
   const SI = rd(SI_F), LIFE = rd(LIFE_F), TRIM = rd(TRIM_F), UT = rd(UT_F);
   const REM = norm(bodyOf(SI, 'public static void remember(Friend friend, List<SharedItem> items)'));
   const WT = norm(bodyOf(SI, 'internal SharedItem withoutThumb()'));
-  const CT = bodyOf(LIFE, 'internal static int cacheTrim(int level)');
+  const CT = bodyOf(LIFE, 'internal static void cacheTrim(int level)');
   const CTN = norm(CT);
 
   /* b1 — the cap: the thumb-less copy, lastScan never dropped */
@@ -104,11 +104,10 @@ export default async function (h) {
     'memlean b-off: the copy runs only inside `if (MemoryFlags.CacheTrim) { … }`; remember without that block is the base body (OFF stores the list itself)' + F(bOff));
 
   /* b2 — the trim gate first */
-  const andAt = LIFE.indexOf('#if ANDROID'), sigAt = LIFE.indexOf('internal static int cacheTrim(int level)');
-  ok(CT !== '' && CTN.startsWith('{ if (!CacheTrimRules.drops(MemoryFlags.CacheTrim, level)) return 0; int ran = 0;')
-    && andAt >= 0 && sigAt > andAt && LIFE.lastIndexOf('#endif') > LIFE.indexOf(CT, sigAt) + CT.length && count(LIFE, 'MemoryFlags.') === 1
-    && CTN.endsWith('return ran; }') && count(CTN, 'ran++;') === 4,
-    'memlean b2: SpixiContentPage.cacheTrim (Android only) returns 0 first when CacheTrimRules.drops(MemoryFlags.CacheTrim, level) is false — switch OFF or below BACKGROUND, nothing is dropped; else it counts the four drops');
+  const andAt = LIFE.indexOf('#if ANDROID'), sigAt = LIFE.indexOf('internal static void cacheTrim(int level)');
+  ok(CT !== '' && CTN.startsWith('{ if (!CacheTrimRules.drops(MemoryFlags.CacheTrim, level)) return; ')
+    && andAt >= 0 && sigAt > andAt && LIFE.lastIndexOf('#endif') > LIFE.indexOf(CT, sigAt) + CT.length && count(LIFE, 'MemoryFlags.') === 1,
+    'memlean b2: SpixiContentPage.cacheTrim (Android only) returns first when CacheTrimRules.drops(MemoryFlags.CacheTrim, level) is false — switch OFF or below BACKGROUND, nothing is dropped');
 
   /* b3 — each drop under its owner's lock, or on a concurrent type */
   const SCPM = rd(SCP_F), CHAT = rd(CHAT_F), MO = rd(MO_F), LRU = rd(LRU_F);
@@ -128,8 +127,8 @@ export default async function (h) {
     html: CTN.includes('foreach (string key in localizedHtmlCache.Keys) {') && CTN.includes('localizedHtmlCache.TryRemove(key, out _);')
       && count(LIFE, 'localizedHtmlCache') === 2
       && SCPM.includes('private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int version, string html)> localizedHtmlCache'),
-    eachOwnTry: ['SharedItems.dropThumbs();', 'SingleChatPage.dropThumbs();', 'Utils.dropImageUris();'].every((s) => CTN.includes('try { ' + s + ' ran++; } catch (Exception) { }'))
-      && CTN.includes('localizedHtmlCache.TryRemove(key, out _); } ran++; } catch (Exception) { }'),
+    eachOwnTry: ['SharedItems.dropThumbs();', 'SingleChatPage.dropThumbs();', 'Utils.dropImageUris();'].every((s) => CTN.includes('try { ' + s + ' } catch (Exception) { }'))
+      && CTN.includes('localizedHtmlCache.TryRemove(key, out _); } } catch (Exception) { }'),
   };
   ok(Object.values(b3).every(Boolean),
     'memlean b3: each drop runs under its owner\'s lock or on a concurrent type — thumbCache inside lock (thumbLock), chatThumbCache + chatThumbOrder inside one lock (chatThumbLock), the two ChatMediaLru through clear() (its own lock), localizedHtmlCache / imageUriCache through their ConcurrentDictionary methods; each drop in its own try' + F(b3));
@@ -139,17 +138,15 @@ export default async function (h) {
     'memlean b4: the localized-document drop removes a key only when CacheTrimRules.keepShell(key) is false (chat.html and index.html stay)');
 
   /* b5 — no store log; nothing added to the big files */
-  const devOf = (t) => [...t.matchAll(/#if SPIXI_DEV_COEXIST([\s\S]*?)#endif/g)].map((m) => m[1]).join('\n');
-  const outOf = (t) => t.replace(/#if SPIXI_DEV_COEXIST[\s\S]*?#endif/g, '');
-  const logs = /\bLogging\.|\bP1Perf\./;
+  const logs = /\bLogging\./;
   const newMembers = [REM, WT, norm(bodyOf(SI, 'internal static void dropThumbs()')), TRIM, 'internal static void dropImageUris() => imageUriCache.Clear();'];
   const b5 = {
-    devLine: norm(devOf(CT)) === 'P1Perf.line("cachetrim level=" + level + " drops=" + ran);' && !logs.test(outOf(CT)),
+    drop: !logs.test(CT),
     others: newMembers.every((t) => !logs.test(t)),
     bigFiles: [SCP_F, CHAT_F, CD_F].every((f) => !/\b(cacheTrim|dropThumbs|dropImageUris|withoutThumb|CacheTrimRules)\b|MemoryFlags\.CacheTrim/.test(rd(f))),
   };
   ok(Object.values(b5).every(Boolean),
-    'memlean b5: no store log — the one line of the new code is the dev-build `[P1] cachetrim level=<n> drops=<n>` inside #if SPIXI_DEV_COEXIST; SpixiContentPage.cs, SingleChatPage.xaml.cs and ContactDetails.xaml.cs name none of the new members' + F(b5));
+    'memlean b5: no log line in the new code; SpixiContentPage.cs, SingleChatPage.xaml.cs and ContactDetails.xaml.cs name none of the new members' + F(b5));
 
   /* b6 — the harness runs the real rule */
   const csproj = raw('scripts/csh/csh.csproj');

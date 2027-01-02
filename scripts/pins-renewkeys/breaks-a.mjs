@@ -13,7 +13,7 @@
  *                 are put back from a stash taken before the first break.
  *   kind 'csh'  - `node scripts/run-csh.mjs` in the copy; PASS = the red tests are exactly `red` (a bare name = AddAgainRulesTests.<name>;
  *                 another class is written `Class.name`) and nothing else is red. A csh break mutates Spixi/Utils/AddAgainRules.cs, or
- *                 SpixiFlags.cs / SwitchRowRules.cs for the switch and the ninth row.
+ *                 SpixiFlags.cs for the switch.
  * Exit 1 unless the control and every selected break are as planned. Prints `BREAKS: k/n red for exactly their reason`.
  * BEFORE THE FIRST RUN: b-cs.mjs HOME_BASE_SHA must be filled (the SHA-256 of the base HomePage.xaml.cs, see its head); with the empty
  *   value the key b2.baseFile is red in the CONTROL, and the control fails.
@@ -32,12 +32,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const CS = 'src/components/contacts-shell.js', CN = 'src/shells/contact_new.html', HM = 'src/shells/home.html', CP = 'src/bridge/contacts-page.js', DEV = 'src/shells/dev.html';
+const CS = 'src/components/contacts-shell.js', CN = 'src/shells/contact_new.html', HM = 'src/shells/home.html', CP = 'src/bridge/contacts-page.js';
 const CNP = 'Spixi/Pages/Contacts/ContactNewPage.xaml.cs', HP = 'Spixi/Pages/Home/HomePage.xaml.cs', SA = 'Spixi/Utils/SAddAgain.cs', AR = 'Spixi/Utils/AddAgainRules.cs';
-const SF = 'Spixi/Utils/SpixiFlags.cs', RU = 'Spixi/Utils/SwitchRowRules.cs', CSHP = 'scripts/csh/csh.csproj', TESTS = 'scripts/csh/AddAgainRulesTests.cs', BC = 'docs/bridge-contract.json';
+const SF = 'Spixi/Utils/SpixiFlags.cs', CSHP = 'scripts/csh/csh.csproj', TESTS = 'scripts/csh/AddAgainRulesTests.cs', BC = 'docs/bridge-contract.json';
 const HTML = 'Spixi/Resources/Raw/html', STASHED_FILES = ['src/demo/spixi.iife.js', 'src/components/legal-docs.js'];
 const BOTH = ['pins-renewkeys/a-card', 'pins-renewkeys/b-cs'], B = ['pins-renewkeys/b-cs'];
-const DEV_ROW = '    [\'addagain\', \'Add contact: "Add again" on the already-in-your-contacts card (delete + add after a native confirmation) — flagAddAgain (next start)\'],\n';
 
 /* the tests of AddAgainRulesTests, by a short name (the names of the file) */
 const T = {
@@ -60,9 +59,6 @@ const T = {
   logThrows: 'a_log_that_throws_still_answers_by_the_result',
 };
 const t = (...ks) => ks.map((k) => { if (!T[k]) throw new Error('unknown test key ' + k); return T[k]; });
-/* the five tests of SwitchRowTests that read the ninth row (the table, the verbs, the store, the positions, the count) */
-const SWITCH_ROW_TESTS = ['SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.positions_argument',
-  'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys'];
 
 const BREAKS = [
   /* ===== the card, in the component and the hosts (a-card; b-cs reads the handler lines) ===== */
@@ -169,19 +165,6 @@ const BREAKS = [
     red: { a6: ['groupFocusInput'], a9: ['groupFocusInput'] } },
 
   /* ===== the dev shell (a-card a10-a13) ===== */
-  { id: 'd1', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the addagain row is gone from the dev shell (ten digits no longer fit: no table row at all; honesttick re-base)',
-    find: DEV_ROW, replace: '',
-    red: { a10: ['aria', 'label', 'nineRows', 'ninth', 'row', 'switch'], a11: ['ninthOff', 'ninthOn'], a12: ['sendsItsVerb'], a13: ['noRow'] } },
-  { id: 'd2', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the label of the row does not say "(next start)"',
-    find: "flagAddAgain (next start)'],", replace: "flagAddAgain'],",
-    red: { a10: ['aria', 'label'] } },
-  { id: 'd3', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'every row reads the digit of the next row (the ninth reads the first)',
-    find: 'SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[i]]));',
-    replace: 'SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[(i + 1) % flagsDevRows.length]]));',
-    red: { a11: ['ninthOff', 'ninthOn'], a12: ['sendsItsVerb'] } },
-  { id: 'd4', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the dev shell also takes the old nine-digit second argument (honesttick re-base: was eight)',
-    find: 'flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every(', replace: 'flagsDevRows = (parts.length === SWITCH_ROWS.length || parts.length === 9) && parts.every(',
-    red: { a13: ['noRow'] } },
 
   /* ===== HomePage.xaml.cs: the one line (b-cs b2, b1) ===== */
   { id: 'p1', kind: 'pins', pins: B, file: HP, why: 'HomePage grows by one line (a comment above onShellContactRequest)',
@@ -368,14 +351,6 @@ const BREAKS = [
     find: 'try { Logging.info(flagsLine(On)); } catch (Exception) { }\n        }\n\n        public static string flagsLine(bool on) => "[FLAGS] addagain on="',
     replace: 'try { Logging.info(flagsLine(On)); Logging.info(flagsLine(On)); } catch (Exception) { }\n        }\n\n        public static string flagsLine(bool on) => "[FLAGS] addagain on="',
     red: { b5: ['oneLine'] } },
-  { id: 'f6', kind: 'pins', pins: B, file: RU, why: 'the ninth row is gone from SwitchRowRules.Rows',
-    /* honesttick round 1 fix: the openfail pair follows; the cut is the addagain pair; namedTwoFiles is red again (SwitchRowRules no longer names AddAgainFlags.OnKey; OpenFailFlags.OnKey does not count) */
-    find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey),\n', replace: '("netpause", NetPauseFlags.PauseKey),\n',
-    red: { b5: ['namedTwoFiles', 'nineRows', 'rowsEnd'] } },
-  { id: 'f7', kind: 'pins', pins: B, file: RU, why: 'the ninth row names its key as a string (a second place that holds "flagAddAgain")',
-    /* honesttick round 1 fix: the pair is no longer the last; namedTwoFiles is red again (the file no longer names AddAgainFlags.OnKey) */
-    find: '("addagain", AddAgainFlags.OnKey),', replace: '("addagain", "flagAddAgain"),',
-    red: { b5: ['keyOnce', 'namedTwoFiles', 'rowsEnd'] } },
   { id: 'f8', kind: 'pins', pins: B, file: 'Spixi/Utils/OpenFail.cs', why: 'a third file names the key by a bare OnKey after X.Y.OnKey (only the bare one counts)',
     find: 'internal static class OpenFail\n{', replace: 'internal static class OpenFail\n{\n    private static string zz() => X.Y.OnKey + OnKey;',
     red: { b5: ['namedTwoFiles'] } },
@@ -603,14 +578,6 @@ const BREAKS = [
   { id: 'k42', kind: 'csh', file: SF, why: 'the [FLAGS] line loses its "on="',
     find: '"[FLAGS] addagain on="', replace: '"[FLAGS] addagain "',
     red: t('rule') },
-  { id: 'k43', kind: 'csh', file: RU, why: 'the ninth row is gone from the table',
-    /* honesttick re-base: the openfail pair follows; with the addagain pair cut, the tenth-row test of OpenFailRulesTests is red too (nine rows) */
-    find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey),\n', replace: '("netpause", NetPauseFlags.PauseKey),\n',
-    red: [...t('row'), ...SWITCH_ROW_TESTS, 'OpenFailRulesTests.the_tenth_developer_row', 'PushRowTests.developer_row'] },   // train7 re-base: pushrow of fixb7 moves up one place too (its index and its neighbour)
-  { id: 'k44', kind: 'csh', file: RU, why: 'the ninth row reads the netpause key',
-    /* honesttick re-base: the pair is no longer the last */
-    find: '("addagain", AddAgainFlags.OnKey),', replace: '("addagain", NetPauseFlags.PauseKey),',
-    red: [...t('row'), ...SWITCH_ROW_TESTS] },
   { id: 'k45', kind: 'csh', file: AR, why: 'a confirmation that throws, faults or is cancelled counts as a yes',
     find: 'catch (Exception) { yes = false; }', replace: 'catch (Exception) { yes = true; }',
     red: t('odd') },

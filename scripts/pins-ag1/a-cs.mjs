@@ -112,7 +112,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     'SAgentChat.tickRows(': { [HOME_F]: 1 }, 'SAgentChat.extendRow(': { [HOME_F]: 1 }, 'SAgentChat.noteRow(': { [HOME_F]: 2 }, 'SAgentChat.sendUiCommand(': { [HOME_F]: 1 },
     'SAgentChat.push(': { [CHAT_F]: 1, [INFO_F]: 1 }, 'SAgentChat.onVerb(': { [CHAT_F]: 1, [INFO_F]: 1 },
     'agentPushed = AgentChatRules.': { [CHAT_F]: 2, [INFO_F]: 2 },
-    'AgentLookFlags.read(': { 'Spixi/Utils/SpixiFlags.cs': 1 }, '("agentlook"': { 'Spixi/Utils/SwitchRowRules.cs': 1 },
+    'AgentLookFlags.read(': { 'Spixi/Utils/SpixiFlags.cs': 1 },
   };
   const files = readdirSync(join(root, 'Spixi'), { recursive: true }).map((f) => 'Spixi/' + String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.cs') && !/\/(?:bin|obj)\//.test(f));
   const over = [];

@@ -1,8 +1,7 @@
 /* ==== perflean P-07 (pins-c) — the lean JS strip, EXECUTED (docs/contract-perflean.md § 3.3, lean-strip.mjs stripJsComments) ====
  *
  * What is under test. `node scripts/strip-release.mjs --out <dir> --lean-js` removes the comments of the three external scripts
- * (spixi.bundle.js / spixi.strings.js / spixi.icons.js — EVERY newline kept: device logs cite them by line, `spixi.bundle.js:47`
- * is the [P1] log line) and of every inline classic <script> of every shell, with a hand-written scanner (no parser). The
+ * (spixi.bundle.js / spixi.strings.js / spixi.icons.js — EVERY newline kept: an error in a log names its line, `spixi.bundle.js:n`) and of every inline classic <script> of every shell, with a hand-written scanner (no parser). The
  * promise: comments go, nothing else changes; what the scanner cannot decide, it refuses (throws) — the Release build stops.
  *
  * These rows are BEHAVIOUR (#771 / #798): nothing here reads source text of the code under test. The CLI runs in a TEMP COPY
@@ -17,10 +16,10 @@
  *      22 files in scope); with NO flag `--out` writes only spixi.tokens.css, a no-flag package passes the no-flag `--check`, and its
  *      three external scripts are byte-identical to committed (off = today).
  *  C2  lines hold, per EXTERNAL_JS file: line count equal; lineInvariant(..., { anchors, subsequence }) is []; and an OWN check for
- *      EVERY line: packaged line (spaces / tabs removed) is a subsequence of the committed line; line 47 holds the [P1] warn.
+ *      EVERY line: packaged line (spaces / tabs removed) is a subsequence of the committed line; the first anchor is on its line.
  *  C3  the three files EXECUTED (committed and packaged, two fresh JSDOM windows, no network, closed after): SpixiStrings and
  *      SpixiIcons.ICONS deep-equal as JSON (no string literal moved), window.Spixi: same keys, same typeof / length / name,
- *      same constants; and the line V8 reports is the same: the [P1] warn (line 47), every export that throws on (null, null)
+ *      same constants; and the line V8 reports is the same: every export that throws on (null, null)
  *      (its frames in spixi.bundle.js, many deep past line 30000), the icons warn, a throw inside spixi.strings.js.
  *  C4  only comments went away, independent view: JSDOM parses every committed and every packaged shell once; scripts in order,
  *      same count; classic ones = strip(committed text) and compile with vm.Script; every other script byte-identical; every
@@ -32,7 +31,7 @@
  *      comment of jsKeptComments(committed) is in the package on its line; carrierDiff([]) for EVERY shipped html / css / js.
  *  C6  the size of the packaged bundle: a limit in bytes, and never more than the committed one. Not a share: a share falls
  *      each time a comment leaves the tree.
- *  C7  deliberate breaks of the PACKAGE, `--check … --lean-js`: (a) newline lost after line 30000, (b) newline lost before line 47,
+ *  C7  deliberate breaks of the PACKAGE, `--check … --lean-js`: (a) newline lost after line 30000, (b) newline lost before the first anchor,
  *      (c) text moved to the next line (count kept), and (g) the NO-FLAG `--check` on a no-flag package with (a) and (b).
  *  C8  deliberate breaks of the PACKAGE: (d) the committed spixi.icons.js put back, (e) one character of a string of
  *      spixi.strings.js, (f) a carrier folded in a shell's inline script — each named; restored; the clean package passes again.
@@ -121,7 +120,8 @@ export default async function (h) {
   const STRINGS = EXTERNAL_JS.find((f) => /strings/.test(f));
   const ICONS = EXTERNAL_JS.find((f) => /icons/.test(f));
   const committed = Object.fromEntries(EXTERNAL_JS.map((f) => [f, read(f)]));
-  const P1_LINE = "console.warn('[P1] ' + body);";
+  const TOP = JS_LINE_ANCHORS[BUNDLE][0];   // the anchor near the top of the bundle
+  const topLine = committed[BUNDLE].split('\n').findIndex((l) => l.includes(TOP)) + 1;
   const nl = (s, k) => { let at = -1; for (let i = 0; i < k; i++) { at = s.indexOf('\n', at + 1); if (at < 0) return -1; } return at; };   // offset of the k-th newline (1-based)
 
   /* ===================== C9 · the corpus ===================== */
@@ -600,10 +600,9 @@ export default async function (h) {
         info.push(f.replace('spixi.', '').replace('.js', '') + ' ' + la.length + ' lines');
       }
       const lb = lc(pk(BUNDLE));
-      if (!lb[46] || !lb[46].includes(P1_LINE)) p.push('line 47 of the packaged bundle is ' + J((lb[46] || '').slice(0, 60)) + ', not the [P1] warn');
-      if (lc(committed[BUNDLE])[46].includes(P1_LINE) === false) p.push('the committed bundle no longer has the [P1] warn on line 47 (the pin\'s premise)');
+      if (topLine < 11 || !(lb[topLine - 1] || '').includes(TOP)) p.push('line ' + topLine + ' of the packaged bundle is ' + J((lb[topLine - 1] || '').slice(0, 60)) + ', not the first anchor');
       lineProblems.push(...p);
-      row('lines hold: same line count, lineInvariant [], every packaged line a subsequence of its committed line, line 47 = the [P1] warn', p, info.join(', '));
+      row('lines hold: same line count, lineInvariant [], every packaged line a subsequence of its committed line, the first anchor on its line', p, info.join(', '));
     }
 
     /* ===================== C3 · the files executed, committed against packaged ===================== */
@@ -612,7 +611,7 @@ export default async function (h) {
       const order = EXTERNAL_JS.slice().reverse();        // icons, strings, bundle: the bundle needs SpixiIcons first
       const ser = (v) => { try { return J(v, (k, x) => (typeof x === 'function' ? '[fn ' + x.name + '/' + x.length + ']' : x instanceof Object && Object.prototype.toString.call(x) === '[object RegExp]' ? String(x) : typeof x === 'number' && !Number.isFinite(x) ? 'num:' + x : x)); } catch (e) { return '[unserialisable ' + typeof v + ']'; } };
       const probe = (dirOf) => {
-        const dom = new JSDOM('<!doctype html><html data-p1><head></head><body></body></html>', { runScripts: 'outside-only', url: 'http://localhost/', virtualConsole: new VirtualConsole() });
+        const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { runScripts: 'outside-only', url: 'http://localhost/', virtualConsole: new VirtualConsole() });
         const w = dom.window;
         const R = { errors: [] };
         try {
@@ -627,14 +626,10 @@ export default async function (h) {
           R.spixiKeys = Object.keys(X).join(',');
           R.spixiTypes = Object.keys(X).map((k) => k + ':' + typeof X[k] + (typeof X[k] === 'function' ? '/' + X[k].length + '/' + X[k].name : '')).join(',');
           R.spixiConst = ser(Object.fromEntries(Object.keys(X).filter((k) => typeof X[k] !== 'function').map((k) => [k, X[k]])));
-          // the [P1] warn: install a catcher, call p1Log with a valid line; document has data-p1
           const warns = [];
           const savedWarn = w.console.warn;
           w.console.warn = function () { warns.push(new Error('probe').stack); };
-          X.p1Log('abc_d=1');
-          R.p1 = warns.map((s) => frames(s, BUNDLE).join(','));
           // the icons warn (an unknown icon name) and a throw inside spixi.strings.js (a Symbol is not a string)
-          warns.length = 0;
           try { I.icon('no-such-icon-zz'); } catch (e) { R.errors.push('icon: ' + e.message); }
           R.iconWarn = warns.map((s) => frames(s, ICONS).join(','));
           w.console.warn = savedWarn;
@@ -651,7 +646,7 @@ export default async function (h) {
       };
       const A = probe(pjoin(base, HTML)), B = probe(pkgJs);
       for (const e of [...A.errors, ...B.errors]) p.push(e);
-      for (const k of ['strings', 'stringsKeys', 'stringsGet', 'icons', 'iconsKeys', 'spixiKeys', 'spixiTypes', 'spixiConst', 'p1', 'iconWarn', 'strThrow']) {
+      for (const k of ['strings', 'stringsKeys', 'stringsGet', 'icons', 'iconsKeys', 'spixiKeys', 'spixiTypes', 'spixiConst', 'iconWarn', 'strThrow']) {
         if (J(A[k]) !== J(B[k])) p.push(k + ' differs: ' + J(A[k]).slice(0, 70) + ' vs ' + J(B[k]).slice(0, 70));
       }
       const tk = Object.keys(A.thrown || {});
@@ -664,13 +659,11 @@ export default async function (h) {
       const thrownN = Object.values(A.thrown || {}).filter((v) => v !== 'ok').length;
       if (thrownN < 50) p.push('only ' + thrownN + ' exports threw on (null, null) — the line proof is too thin');
       if (!la.some((n) => n > 30000)) p.push('no thrown frame deeper than line 30000 (max ' + Math.max(0, ...la) + ')');
-      if (A.p1 && A.p1.join('|') !== '47') p.push('the [P1] warn is reported at line(s) ' + J(A.p1) + ' in the COMMITTED bundle (premise: 47)');
-      if (B.p1 && B.p1.join('|') !== '47') p.push('the [P1] warn is reported at line(s) ' + J(B.p1) + ' in the PACKAGED bundle (want 47)');
       if (!A.iconWarn || !A.iconWarn.length || !/\d/.test(A.iconWarn[0])) p.push('no icons warn line captured');
       if (!/:\d+/.test(A.strThrow || '')) p.push('no throw line captured inside spixi.strings.js (' + A.strThrow + ')');
       const nStr = (() => { try { return Object.keys(JSON.parse(A.strings).locales).length; } catch (e) { return 0; } })();
       if (nStr < 10) p.push('only ' + nStr + ' locales compared');
-      row('executed in two JSDOM windows: strings / icons / exports equal, and V8 reports the same lines (P1 warn, icons warn, strings throw, every throwing export)', p,
+      row('executed in two JSDOM windows: strings / icons / exports equal, and V8 reports the same lines (icons warn, strings throw, every throwing export)', p,
         nStr + ' locales, ' + Object.keys(A.thrown || {}).length + ' exports, ' + thrownN + ' thrown, deepest frame line ' + Math.max(0, ...la));
     }
 
@@ -791,8 +784,6 @@ export default async function (h) {
         if (d.length) p.push(f + ': carrierDiff ' + J(d.slice(0, 2)));
         for (const n of carrierCounts(a).values()) carriers += n;
       }
-      const sl = (s) => (s.match(/\*SL\{SpixiP1\}/g) || []).length;
-      if (sl(committed[BUNDLE]) < 2 || sl(pk(BUNDLE)) !== sl(committed[BUNDLE])) p.push('*SL{SpixiP1} in the bundle: ' + sl(committed[BUNDLE]) + ' → ' + sl(pk(BUNDLE)) + ' (premise: 2 → 2)');
       // inline scripts are idempotent too
       let inl = 0;
       for (const f of shells) for (const s of view(pk(f)).scripts) { if (s.src || !(s.type === null || JS_TYPE.test((s.type || '').trim().toLowerCase()))) continue; inl++; if (stripJsComments(s.text, { keepLines: false }) !== s.text) { p.push(f + ': an inline script is not idempotent'); break; } }
@@ -825,7 +816,7 @@ export default async function (h) {
       const tabInfo = [];
       const units = { [BUNDLE]: 0, [STRINGS]: 0, [ICONS]: 0 };
       for (const f of EXTERNAL_JS) units[f] = jsKeptComments(pk(f), { file: f }).length;
-      if (units[BUNDLE] !== 20 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 20 / 2 / 1 — a change needs a look, not a silent re-base)');
+      if (units[BUNDLE] !== 18 || units[STRINGS] !== 2 || units[ICONS] !== 1) p.push('kept units of the package: bundle ' + units[BUNDLE] + ', strings ' + units[STRINGS] + ', icons ' + units[ICONS] + ' (want 18 / 2 / 1 — a change needs a look, not a silent re-base)');
       // review round 2: the two `tabler` comments (keepReason keeps the word, any case), the comment kept by rule K (a tail), and the icons.js one — each found by its text, byte for byte on its line
       for (const [file, needle, why] of [[BUNDLE, '/* tabler "backspace"', 'tabler (block comment)'], [BUNDLE, '; // tabler check', 'tabler (line comment)'], [BUNDLE, '// blocks per ms', 'rule K: a comment after `(cur - c0) / elapsed`'], [ICONS, 'filled Tabler set', 'tabler (spixi.icons.js)']]) {
         const x = lc(committed[file]), y = lc(pk(file));
@@ -877,10 +868,10 @@ export default async function (h) {
       if (!endAnchors.length) p.push('no anchor after line 30000 (premise)');
       const ra = tamper(pkgJs, BUNDLE, joinAfter(mid), ['--check', pkgJs, '--lean-js']);
       expect(p, '(a) newline lost after line 30000', ra, ['line count ' + N + ' → ' + (N - 1), ...endAnchors.map((a) => 'anchor ' + J(a) + ': line ' + anchorLine(a) + ' → ' + (anchorLine(a) - 1))]);
-      if (!ra.skipped && ra.out.includes('anchor ' + J(P1_LINE) + ': line')) p.push('(a): the P1 anchor (line 47, before the break) was named although it did not move');
-      // (b) a newline lost before line 47
+      if (!ra.skipped && ra.out.includes('anchor ' + J(TOP) + ': line')) p.push('(a): the first anchor (before the break) was named although it did not move');
+      // (b) a newline lost before the first anchor
       const rb = tamper(pkgJs, BUNDLE, joinAfter(10), ['--check', pkgJs, '--lean-js']);
-      expect(p, '(b) newline lost before line 47', rb, ['line count ' + N + ' → ' + (N - 1), 'anchor ' + J(P1_LINE) + ': line 47 → 46']);
+      expect(p, '(b) newline lost before the first anchor', rb, ['line count ' + N + ' → ' + (N - 1), 'anchor ' + J(TOP) + ': line ' + topLine + ' → ' + (topLine - 1)]);
       // (c) same line count, text moved to the next line
       let K = 0;
       const pl = lc(pk(BUNDLE));
@@ -895,8 +886,8 @@ export default async function (h) {
       const off = tamper(pkgOff, BUNDLE, joinAfter(mid), ['--check', pkgOff]);
       expect(p, '(g) no flag, newline lost after line 30000', off, ['line count ' + N + ' → ' + (N - 1), ...endAnchors.map((a) => 'anchor ' + J(a) + ': line ' + anchorLine(a) + ' → ' + (anchorLine(a) - 1))]);
       const off2 = tamper(pkgOff, BUNDLE, joinAfter(10), ['--check', pkgOff]);
-      expect(p, '(g) no flag, newline lost before line 47', off2, ['line count ' + N + ' → ' + (N - 1), 'anchor ' + J(P1_LINE) + ': line 47 → 46']);
-      row('breaks of the package: (a) newline lost after line 30000, (b) before line 47, (c) text moved with the count kept, (g) (a) and (b) on a no-flag package', p);
+      expect(p, '(g) no flag, newline lost before the first anchor', off2, ['line count ' + N + ' → ' + (N - 1), 'anchor ' + J(TOP) + ': line ' + topLine + ' → ' + (topLine - 1)]);
+      row('breaks of the package: (a) newline lost after line 30000, (b) before the first anchor, (c) text moved with the count kept, (g) (a) and (b) on a no-flag package', p);
     }
     {
       const p = [];
@@ -907,13 +898,13 @@ export default async function (h) {
       const re = tamper(pkgJs, STRINGS, (t) => { const k = t.indexOf('"about":"About"'); return k < 0 ? null : t.slice(0, k) + '"about":"Abouu"' + t.slice(k + '"about":"About"'.length); }, ['--check', pkgJs, '--lean-js'], 'the string "about":"About"');
       expect(p, '(e) one character of a string of spixi.strings.js', re, [STRINGS + ': packaged ≠ lean(committed)']);
       // (f) a carrier folded in a shell's inline script
-      const SL = "'*SL{SpixiP1}'";
+      const SL = "'*SL{SpixiThemeName}'";
       const fold = shells.find((f) => { const t = pk(f); const at = t.indexOf(SL); return at >= 0 && t.lastIndexOf('<script', at) > t.lastIndexOf('</script', at); });
-      if (!fold) p.push('(f): no shell has \'*SL{SpixiP1}\' inside an inline script (premise)');
+      if (!fold) p.push('(f): no shell has \'*SL{SpixiThemeName}\' inside an inline script (premise)');
       else {
-        const n0 = (pk(fold).match(/\*SL\{SpixiP1\}/g) || []).length;
+        const n0 = (pk(fold).match(/\*SL\{SpixiThemeName\}/g) || []).length;
         const rf = tamper(pkgJs, fold, (t) => t.replace(SL, "'1'"), ['--check', pkgJs, '--lean-js']);
-        expect(p, '(f) carrier folded in ' + fold, rf, [fold + ': carrier *SL{SpixiP1} ' + n0 + ' → ' + (n0 - 1)]);
+        expect(p, '(f) carrier folded in ' + fold, rf, [fold + ': carrier *SL{SpixiThemeName} ' + n0 + ' → ' + (n0 - 1)]);
       }
       // every file is back as it was: the package passes again (the breaks above restored their bytes)
       const c1 = cli(['--check', pkgJs, '--lean-js']);

@@ -33,8 +33,6 @@ const BREAKS = [
   { key: 'a4', f: AND, from: '404, "Not Found", headers, new System.IO.MemoryStream(Array.Empty<byte>(), false)', to: '200, "Not Found", headers, new System.IO.MemoryStream(Array.Empty<byte>(), false)' },
   { key: 'a5', f: AND, from: 'if (MediaGrants.hostOk(e.NewElement.ClassId))', to: 'if (!MediaGrants.hostOk(e.NewElement.ClassId))' },
   { key: 'a6', f: AND, from: 'MediaGrants.serverDown(e.OldElement);', to: 'MediaGrants.serverDown(e.NewElement);' },
-  { key: 'a7', f: AND, from: 'if (source.StartsWith(MediaGrants.Host, StringComparison.OrdinalIgnoreCase)) source = "media";', to: 'if (source.EndsWith(MediaGrants.Host, StringComparison.OrdinalIgnoreCase)) source = "media";' },
-  { key: 'a7', f: AND, from: '+ " (" + source + ":" + consoleMessage.LineNumber()', to: '+ " (" + consoleMessage.SourceId() + ":" + consoleMessage.LineNumber()', note: 'the raw source logged again' },
   { key: 'w4', f: WIN, from: 'var env = core?.Environment ?? PlatformView?.CoreWebView2?.Environment;', to: 'var env = core?.Environment;', note: 'the second environment dropped' },
   { key: 'w4', f: WIN, from: '            try\n            {\n                var env = core', to: '            {\n                var env = core', note: 'the try dropped (the block stays): the 404 is made outside any catch' },
   { key: 'i6', f: IOS, from: 'compileContentRules(platformView, "ContentBlockingRules", anchoredContentRules, false);\n                        return;', to: 'compileContentRules(platformView, "ContentBlockingRulesUnanchored", unanchoredContentRules, true);\n                        return;', note: 'a failed media list goes straight to the unanchored list' },

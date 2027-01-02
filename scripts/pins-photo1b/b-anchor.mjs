@@ -10,7 +10,7 @@
  *       scroll is KEPT — the row first visible after the scroll keeps the y it had then; without it (today) the scroll is
  *       UNDONE — the row first visible at addMessages is back at the y it had then.
  * LIMITS: the layout is a model (no fonts, no margins, no wrapping); a browser's own scroll anchoring is absent here as in
- *   WKWebView. The Chromium harness (harness-history.mjs) runs the real engine but does not assert the position.
+ *   WKWebView.
  *   (3) ★ fix r1 (R2): the burst SAFETY TIMER paints the page before messagesDone — the anchor row keeps its y after that paint
  *       and after the late messagesDone, for all four cap sets.
  * The anchor (today's #1166 B2 line) is taken at addMessages for every cap set; under `olderAnchor1` messagesDone RE-takes it
@@ -53,7 +53,7 @@ export default async function (h) {
   };
 
   async function boot(caps) {
-    const s = await K.boot({ p1: true });
+    const s = await K.boot();
     withRafSpy(s);
     s.g = K.geom(s);
     K.open(s, { caps, items: parts[0] });

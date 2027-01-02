@@ -61,7 +61,7 @@ export default async function (h) {
     readyAfter: early.includes('OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId); OneSignal.InAppMessages.Paused = true; oneSignalReady = true;') && count(S, 'oneSignalReady = true') === 1,
     once: count(S, 'OneSignal.Initialize(') === 1 && count(S, 'handlersAttached = true;') === 1,
     early: uses(early.slice(0, eStep)) === 8,   // the log level twice, four handlers (one of them names the SDK inside), ConsentRequired
-    application: ALL.filter((f) => rd(f).includes('SPushService.registerEarly')).join() === 'Spixi/Platforms/Android/MainApplication.cs' && count(rd('Spixi/Platforms/Android/MainApplication.cs'), 'SPushService.') === 1 && block(rd('Spixi/Platforms/Android/MainApplication.cs'), 'public override void OnCreate()').includes('base.OnCreate(); SPIXI.P1Perf.cold(SPIXI.ColdMark.BaseOut); try { SPushService.registerEarly(); }'),
+    application: ALL.filter((f) => rd(f).includes('SPushService.registerEarly')).join() === 'Spixi/Platforms/Android/MainApplication.cs' && count(rd('Spixi/Platforms/Android/MainApplication.cs'), 'SPushService.') === 1 && block(rd('Spixi/Platforms/Android/MainApplication.cs'), 'public override void OnCreate()').includes('base.OnCreate(); try { SPushService.registerEarly(); }'),
   });
 
   const start = block(block(rd('Spixi/Meta/Node.cs'), 'static public bool start('), 'lock (startLock)');

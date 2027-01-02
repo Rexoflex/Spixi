@@ -1,6 +1,6 @@
 /* ==== quotebox — the SEED 57 harness (NOT a pin module, NOT in smoke; Playwright Chromium, run by hand) ====
  * Reproduces walk row W-5 of docs/walk-histcs.md off the device: the BUILT chat.html of a tree in headless Chromium,
- * a Seed-57-like history (1000 text rows, the four replies and targets of Spixi/Utils/SDevSeedPlan.cs § 4, 32-hex ids),
+ * a Seed-57-like history (1000 text rows, four replies and their targets, 32-hex ids),
  * a small C# stand-in that answers the shell's own sends (ixian:loadmore → the next older page as addMessages(json,
  * "prepend") + messagesDone; ixian:quotejump:<id> → a widening prepend down to the target + jumpToMessage). The quote
  * fields of each reply are what SingleChatPage.insertMessage pushes: replyTo = the target id when C# MATCHED the line,
@@ -62,7 +62,7 @@ const HTML_DIR = join(root, 'Spixi/Resources/Raw/html');
 if (!existsSync(join(HTML_DIR, 'chat.html'))) { console.error('harness-seed57: no built chat.html under ' + HTML_DIR); process.exit(2); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ── the Seed 57 plan (SDevSeedPlan.cs § 4, copied: depth = how many rows are newer) ── */
+/* ── the history: depth = how many rows are newer ── */
 const N = 1000;
 const LINES = ['Did you see the forecast for the weekend?', 'Yes, rain on Saturday and sun on Sunday.', 'Let us move the hike to Sunday then.',
   'Good idea. Same time, eight in the morning?', 'Eight is fine. I will bring the map.', 'Do not forget the water bottles.',

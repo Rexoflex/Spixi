@@ -49,7 +49,7 @@ export default async function (h) {
          (keys reserved up front, placeholders pushed before the decode — pins-s15/f-strip.mjs); dropMediaBatch runs ONLY
          when there is no open batch of this chat + channel to append to (a stale other-channel one, as finishPick did) */
       && count(pick, /dropMediaBatch\(/g) === 1
-      && /if \(target != null\)\s*\{\s*live = target;\s*\}\s*else\s*\{\s*dropMediaBatch\(\);\s*live = new MediaBatch\s*\{\s*id = batchId,\s*peer = friend\.walletAddress\.ToString\(\),\s*channel = selectedChannel,\s*route = route,\s*\};\s*\}/.test(pick)   /* #46 R3-10 */
+      && /if \(target != null\)\s*\{\s*live = target;\s*\}\s*else\s*\{\s*dropMediaBatch\(\);\s*live = new MediaBatch\s*\{\s*id = batchId,\s*peer = friend\.walletAddress\.ToString\(\),\s*channel = selectedChannel,\s*\};\s*\}/.test(pick)   /* #46 R3-10 */
       && /keys = S15MediaRules\.reserveKeys\(S15MediaRules\.keysOf\(live\.shown\), Math\.Min\(picks\.Count, free\)\),/.test(pick)
       && /if \(picks\.Count > job\.keys\.Count\)\s*\{\s*job\.errors\.Add\(PhotoRules\.ErrTooMany\);\s*\}/.test(pick)
       && /_ = Task\.Run\(\(\) =>\s*\{\s*try\s*\{\s*prepareBatch\(job, picks, [\s\S]*?\);\s*\}[\s\S]*?onMain\(\(\) => finishPick\(live, job, doc, chat\)\);\s*\}\);/.test(pick)
@@ -101,7 +101,7 @@ export default async function (h) {
     const onAcc = bodyOf(SCP, 'public void onAcceptFile(int selected_channel, FriendMessage message)');
     ok(!/MaxFileBytes/.test(SCP) && !/MaxFileBytes/.test(PR)
       && /if \(known > PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\)\)\s*\{\s*r\.tooBig = true;\s*return r;\s*\}/.test(mk)
-      && /PhotoRules\.copyBounded\(picked, dest, PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\), out readFailed\)/.test(mk)
+      && /PhotoRules\.copyBounded\(picked, dest, PhotoRules\.maxFileBytes\(PhotoRules\.FileTier\.Free\)\)/.test(mk)
       && /if \(message\.fileSize > \(ulong\)PhotoRules\.MaxReceiveBytes\)\s*\{[^}]*"mediaError", PhotoRules\.ErrFileTooBigIn\);\s*return;\s*\}/.test(onAcc)
       && /public enum FileTier \{ Free, Premium \}/.test(PR) && /public const long MaxReceiveBytes = 100L \* 1024 \* 1024;/.test(PR)
       && /public static long maxFileBytes\(FileTier t\)/.test(PR),
@@ -121,23 +121,7 @@ export default async function (h) {
       'S10 A F1: on Android the chat\'s MAUI WebView BackgroundColor (VisualElementRenderer → ViewHandler.MapBackground → the SpixiWebview = a native base change = the grey re-raster) is set Transparent ONCE by applyPageSurfaceColor (compared first, never the surface colour) and NEVER by setHoldGrounds; stage + content still carry the #248 backing; every other page unchanged');
   });
 
-  /* ———— F1 probe [P1]: the native base before the hold and after release (8 hex / none — the grammar has no '#') ———— */
-  await guard('S10 A F1 probe', async () => {
-    const hold = bodyOf(SCB, 'private static void holdStageUntilDrawn(PreloadOp op)');
-    const cb = hold.slice(hold.indexOf('PresentHold.start('));
-    const tok = bodyOf(SCB, 'private static string nativeGroundToken(Android.Webkit.WebView? native)');
-    const gt = bodyOf(SCB, 'private static string groundTokenOf(Android.Graphics.Drawables.Drawable? d)');
-    const L = 'P1Perf.line("hold nbg pre=" + nbgPre + " post=" + nativeGroundToken(heldView) + " vg=" + groundTokenOf((heldView?.Parent as Android.Views.View)?.Background));';
-    ok(/string nbgPre = P1Perf\.enabled \? nativeGroundToken\(native\) : "none";\s*setHoldGrounds\(op, native, true\);/.test(hold)
-      && before(cb, 'setHoldGrounds(held, heldView, false);', L)
-      && /P1Perf\.line\("hold release bg=" \+ \(held\.target\.keepsNativeWebViewTransparent \|\| heldView == null \? "kept" : "set"\)\);/.test(cb)
-      && /return groundTokenOf\(native\?\.Background\);/.test(tok)
-      && /if \(d is Android\.Graphics\.Drawables\.ColorDrawable cd\)\s*\{\s*return S10MediaRules\.argbToken\(cd\.Color\.ToArgb\(\)\);\s*\}/.test(gt)
-      && /return S10MediaRules\.argbToken\(null\);/.test(gt) && !/SetBackground|BackgroundColor =/.test(tok + gt),
-      'S10 A F1 [P1] (TEMPORARY): holdStageUntilDrawn logs `hold nbg pre=<8hex|none> post=<8hex|none> vg=<8hex|none>` — the native SpixiWebview Background (a ColorDrawable) at hold start and after release, plus its parent renderer ViewGroup (#46 r1 M6), read-only; `hold release bg=` kept');
-  });
-
-  /* ———— F4: the probe line, the fallback only on a refusal while touch feedback is not off, API 29+, the predefined effects ———— */
+  /* ———— F4: the fallback only on a refusal while touch feedback is not off, API 29+, the predefined effects ———— */
   await guard('S10 A F4 haptic', async () => {
     const g = bodyOf(SCB, 'protected bool onNavigatingGlobal(string url)');
     const ph = bodyOf(SCB, 'private static void performHaptic(S9FixRules.Haptic kind, string? word)');
@@ -146,9 +130,8 @@ export default async function (h) {
       && /if \(kind == S9FixRules\.Haptic\.None \|\| word == null\)\s*\{\s*return;\s*\}/.test(ph) && /#if ANDROID\s*performHapticAndroid\(kind, word\);\s*#elif IOS/.test(ph)
       && /bool ok = act\?\.Window\?\.DecorView\?\.PerformHapticFeedback\(kind == S9FixRules\.Haptic\.LongPress\s*\? global::Android\.Views\.FeedbackConstants\.LongPress\s*: global::Android\.Views\.FeedbackConstants\.ContextClick\) == true;/.test(pa)
       && /hfe = Android\.Provider\.Settings\.System\.GetInt\(act\?\.ContentResolver, "haptic_feedback_enabled", -1\);/.test(pa)
-      && /P1Perf\.line\("haptic k=" \+ word \+ " ok=" \+ \(ok \? "1" : "0"\) \+ " hfe=" \+ hfe\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\)\s*\+ " sdk=" \+ sdk\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\)\);/.test(pa)
       && /if \(!S10MediaRules\.hapticFallback\(ok, hfe, sdk\) \|\| !OperatingSystem\.IsAndroidVersionAtLeast\(29\)\)\s*\{\s*return;\s*\}/.test(pa)
-      && before(pa, 'P1Perf.line("haptic k="', 'S10MediaRules.hapticFallback(') && before(pa, 'S10MediaRules.hapticFallback(', 'GetSystemService(')
+      && before(pa, 'S10MediaRules.hapticFallback(', 'GetSystemService(')
       && /Android\.Content\.Context ctx = Spixi\.SPlatformUtils\.appContext\(\);/.test(pa)
       && /if \(OperatingSystem\.IsAndroidVersionAtLeast\(31\)\)\s*\{\s*Android\.OS\.VibratorManager\? vm = ctx\.GetSystemService\(Android\.Content\.Context\.VibratorManagerService\) as Android\.OS\.VibratorManager;\s*vib = vm\?\.DefaultVibrator;\s*\}/.test(pa)
       && /vib = ctx\.GetSystemService\(Android\.Content\.Context\.VibratorService\) as Android\.OS\.Vibrator;/.test(pa)
@@ -158,14 +141,14 @@ export default async function (h) {
       && /if \(OperatingSystem\.IsAndroidVersionAtLeast\(33\)\)\s*\{\s*vib\.Vibrate\(effect, Android\.OS\.VibrationAttributes\.CreateForUsage\(\(int\)Android\.OS\.VibrationAttributesUsageType\.Touch\)\);\s*\}\s*else\s*\{\s*vib\.Vibrate\(effect\);\s*\}/.test(pa)
       && !/VibrationAttributes\.UsageTouch/.test(SCB)    /* #1259: the net10.0-android binding takes an INT (CS1503 on the enum, Damir's build) — the r2 claim was wrong */ && count(SCB, /VibrationAttributes\.CreateForUsage\(/g) === 1
       && !/IgnoreGlobalSetting|FLAG_IGNORE|FeedbackFlags/.test(SCB),
-      'S10 A F4: every Android haptic logs [P1] `haptic k=<word> ok=<0|1> hfe=<n> sdk=<n>`; only a REFUSED view haptic with touch feedback not OFF (hfe ≠ 0) on API 29+ falls back to the Vibrator (31+: VibratorManager.DefaultVibrator) playing the predefined click / heavy click (API 33+ tagged USAGE_TOUCH); the global setting is never ignored');
+      'S10 A F4: only a REFUSED view haptic with touch feedback not OFF (hfe ≠ 0) on API 29+ falls back to the Vibrator (31+: VibratorManager.DefaultVibrator) playing the predefined click / heavy click (API 33+ tagged USAGE_TOUCH); the global setting is never ignored');
   });
 
   /* ———— #46 r1 M1: mediaSend SKIPS a key the batch no longer holds (a ✕ that raced the send); no known key → refused ———— */
   await guard('S10 A r1 mediaSend skip', async () => {
     const ms = bodyOf(SCP, 'private void onMediaSend(string payload)');
     ok(/foreach \(int k in keys\)\s*\{\s*MediaItem\? it = b\.items\.Find\(x => x\.k == k\);\s*if \(it != null\)\s*\{\s*chosen\.Add\(it\);\s*\}\s*\}\s*if \(chosen\.Count == 0\)\s*\{\s*Logging\.warn\("ixian:mediaSend: no key is a prepared photo"\);\s*dropMediaBatch\(\);\s*return;\s*\}/.test(ms)
-      && /mediaBatch = null;\s*if \(b\.job != null\)\s*\{\s*b\.job\.abandoned = true;\s*\}\s*deleteBatchFiles\(b, keys\);\s*sendMediaBatch\(b, chosen, caption\);/.test(ms),   /* ★ S15 F re-base (#1302): a send ends the prepare too */
+      && /mediaBatch = null;\s*if \(b\.job != null\)\s*\{\s*b\.job\.abandoned = true;\s*\}\s*deleteBatchFiles\(b, keys\);\s*sendMediaBatch\(chosen, caption\);/.test(ms),   /* ★ S15 F re-base (#1302): a send ends the prepare too */
       'S10 A #46 r1 M1: a mediaSend key that is not (any more) a prepared photo is skipped — the photos that ARE there are sent; only a send that names none of them is refused and drops the batch');
   });
 
@@ -196,7 +179,7 @@ export default async function (h) {
     const proj = rd('scripts/csh/csh.csproj');
     const t = existsSync(join(root, 'scripts/csh/S10MediaTests.cs')) ? rd('scripts/csh/S10MediaTests.cs') : '';
     ok(/<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/S10MediaRules\.cs" \/>/.test(proj) && /\[TestClass\]\s*public class S10MediaTests/.test(t)
-      && count(t, /\[TestMethod\]/g) === 6,
-      'S10 A csh: S10MediaRules.cs is compiled by the C# harness and executed by S10MediaTests (6 tests; run: node scripts/run-csh.mjs)');
+      && count(t, /\[TestMethod\]/g) === 5,
+      'S10 A csh: S10MediaRules.cs is compiled by the C# harness and executed by S10MediaTests (5 tests; run: node scripts/run-csh.mjs)');
   });
 }

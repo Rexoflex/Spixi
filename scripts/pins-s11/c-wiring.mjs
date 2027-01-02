@@ -46,59 +46,37 @@ export default async function (h) {
     const ph = bodyOf(SCP, 'private sealed class S11PaintHold');
     const start = bodyOf(ph, 'public static void start(');
     const frame = bodyOf(ph, 'private void onFrame(long frameTimeNanos)');
-    const end = bodyOf(ph, 'private void end(string why)');
+    const end = bodyOf(ph, 'private void end()');
     const painted = bodyOf(SCP, 'protected virtual void onPaintedSignal()');
     const rel = bodyOf(SCP, 'private static void releaseHeld(');
     const oldCb = hold.slice(hold.indexOf('Spixi.PresentHold.start('));
     const r = {
-      order: /int flash = flashBitsNow\(\);\s*int seq = \+\+op\.holdSeq;\s*S11FlashProbe\? probe = S11FlashProbe\.start\(native\);\s*if \(!S11ChatRules\.flashOn\(flash, S11ChatRules\.FlashCandidateOff\)\)/.test(hold)
+      order: /int flash = flashBitsNow\(\);\s*int seq = \+\+op\.holdSeq;\s*if \(!S11ChatRules\.flashOn\(flash, S11ChatRules\.FlashCandidateOff\)\)/.test(hold)
         && before(hold, 'setHoldGrounds(op, native, true);', 'int flash = flashBitsNow();') && before(hold, 'op.stage.Opacity = 1;', 'int flash = flashBitsNow();'),
-      candidate: /S11PaintHold\.start\(held, heldView, HoldCapMs, \(frames, ms, why, vscSeen, ackAt, stale\) =>\s*releaseHeld\(held, heldView, nbgPre, frames, ms, why, flash, true, vscSeen, ackAt, stale, seq, probe\)\);\s*return;/.test(cand)
+      candidate: /S11PaintHold\.start\(held, heldView, HoldCapMs, \(\) => releaseHeld\(held, heldView, flash, true, seq\)\);\s*return;/.test(cand)
         && !/InputTransparent|BackgroundColor/.test(cand),
       devOnly: /bool dev = Microsoft\.Maui\.Storage\.Preferences\.Default\.Get\("devMode", false\);\s*return S11ChatRules\.effectiveFlashBits\(dev, dev \? Microsoft\.Maui\.Storage\.Preferences\.Default\.Get\(S11ChatRules\.FlashPrefKey, 0\) : 0\);/.test(bits)
         && /catch \(Exception\)\s*\{\s*return 0;\s*\}/.test(bits),
       ask: before(start, 'op.target.holdPaintAck = h.ackHook;', 'Utils.sendUiCommand(op.target, "window.paintAck");')
-        && /view\.PostDelayed\(\(\) => h\.end\(S11ChatRules\.WhyCap\), capMs\);/.test(start) && /if \(view == null\)\s*\{\s*h\.end\("noview"\);\s*return;\s*\}/.test(start),
+        && /view\.PostDelayed\(\(\) => h\.end\(\), capMs\);/.test(start) && /if \(view == null\)\s*\{\s*h\.end\(\);\s*return;\s*\}/.test(start),
       /* ★ S11 C2 (W4 · W5): the frame loop and the answer hook, WHOLE */
       step: whole(frame, `{ if (ended) { return; } frames++; int at = ackAt;
-        string why = S11ChatRules.holdStep(true, vscSeen, at >= 0, at >= 0 ? frames - at : 0, elapsedMs(), capMs);
-        if (why.Length > 0) { end(why); return; }
+        if (S11ChatRules.holdStep(true, vscSeen, at >= 0, at >= 0 ? frames - at : 0, elapsedMs(), capMs).Length > 0) { end(); return; }
         Android.Views.Choreographer.Instance?.PostFrameCallback(new S11FrameCb(onFrame)); }`),
-      ack: whole(bodyOf(ph, 'private void onAck()'), `{ int f = frames; if (S11ChatRules.isStaleAck(ended, ackAt, f)) { staleAcks++; }
-        ackAt = S11ChatRules.ackStep(ended, ackAt, f); }`),
+      ack: whole(bodyOf(ph, 'private void onAck()'), `{ ackAt = S11ChatRules.ackStep(ended, ackAt, frames); }`),
       seq: /int flash = flashBitsNow\(\);\s*int seq = \+\+op\.holdSeq;/.test(hold)
-        && /releaseHeld\(held, heldView, nbgPre, frames, ms, why, flash, false, why == S11ChatRules\.WhyVsc, -1, 0, seq, probe\);/.test(oldCb),
-      endArgs: /onEnd\(frames, elapsedMs\(\), why, vscSeen, ackAt, staleAcks\);/.test(end),
+        && /releaseHeld\(held, heldView, flash, false, seq\);/.test(oldCb),
+      endArgs: /try\s*\{\s*onEnd\(\);\s*\}\s*catch \(Exception ex\)/.test(end),
       clears: /if \(ackHook != null && ReferenceEquals\(op\.target\.holdPaintAck, ackHook\)\)\s*\{\s*op\.target\.holdPaintAck = null;\s*\}/.test(end) && /if \(ended\)\s*\{\s*return;\s*\}\s*ended = true;/.test(end),
       hook: /Action\? ack = holdPaintAck;\s*if \(ack != null\)\s*\{\s*try \{ ack\(\); \} catch \(Exception\) \{ \}\s*\}/.test(painted) && before(painted, 'gate.TrySetResult(true);', 'holdPaintAck'),
       /* ★ S12 E re-base (#1267, V-26): on the CANDIDATE path the grounds wait for the native WebView's draw (S12GroundWait — pinned whole in pins-s12/e-hold.mjs); the old path and a null view keep the immediate write */
       release: /if \(!skipGrounds\)\s*\{\s*if \(candidate && heldView != null\)\s*\{\s*S12GroundWait\.start\(held, heldView, seq\);\s*\}\s*else\s*\{\s*try \{ setHoldGrounds\(held, heldView, false\); \} catch \(Exception\) \{ \}\s*\}\s*\}\s*if \(!skipInput\)\s*\{\s*try \{ if \(!held\.closing && !held\.swappedOut\) \{ held\.stage\.InputTransparent = false; \} \} catch \(Exception\) \{ \}\s*dropHoldShieldFor\(held, seq\);\s*\}/.test(rel)
-        && /Task\.Delay\(S11ChatRules\.FlashDeferMs\)\.ContinueWith\(_ => MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*if \(!S11ChatRules\.deferredOwns\(seq, held\.holdSeq\)\)\s*\{\s*P1Perf\.line\("hold deferred skip=newer"\);\s*return;\s*\}\s*if \(skipGrounds\)\s*\{\s*try \{ setHoldGrounds\(held, heldView, false\); \} catch \(Exception\) \{ \}\s*\}\s*if \(skipInput\)\s*\{\s*try \{ if \(!held\.closing && !held\.swappedOut\) \{ held\.stage\.InputTransparent = false; \} \} catch \(Exception\) \{ \}\s*dropHoldShieldFor\(held, seq\);\s*\}/.test(rel)
-        && /probe\?\.released\(why, frames, ms, candidate, vscSeen, ackAt, staleAcks, flash\);/.test(rel)
-        && /Logging\.info\("\[CDPERF\] chat held frames=\{0\} ms=\{1\} why=\{2\}", frames, ms, why\);/.test(rel),
-      oldPath: /if \(S11ChatRules\.flashOn\(flash, S11ChatRules\.FlashSkipGrounds \| S11ChatRules\.FlashSkipInput\)\)\s*\{\s*releaseHeld\(held, heldView, nbgPre, frames, ms, why, flash, false, why == S11ChatRules\.WhyVsc, -1, 0, seq, probe\);\s*return;\s*\}\s*probe\?\.released\(why, frames, ms, false, why == S11ChatRules\.WhyVsc, -1, 0, flash\);/.test(oldCb),
-      probeDevOnly: /if \(!P1Perf\.enabled \|\| view == null\)\s*\{\s*return null;\s*\}/.test(bodyOf(SCP, 'public static S11FlashProbe? start(')),
-      /* ★ S11 C2 (R1-m5): the listener comes off the captured VTO when alive AND off the view's current one */
-      probeStop: whole(bodyOf(bodyOf(SCP, 'private sealed class S11FlashProbe'), 'private void stop()'), `{ done = true; if (listener == null) { return; }
-        try { if (vto != null && vto.IsAlive) { vto.RemoveOnDrawListener(listener); } } catch (Exception) { }
-        try { Android.Views.ViewTreeObserver? now = view.ViewTreeObserver; if (now != null && now.IsAlive) { now.RemoveOnDrawListener(listener); } } catch (Exception) { } }`),
+        && /Task\.Delay\(S11ChatRules\.FlashDeferMs\)\.ContinueWith\(_ => MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*if \(!S11ChatRules\.deferredOwns\(seq, held\.holdSeq\)\)\s*\{\s*return;\s*\}\s*if \(skipGrounds\)\s*\{\s*try \{ setHoldGrounds\(held, heldView, false\); \} catch \(Exception\) \{ \}\s*\}\s*if \(skipInput\)\s*\{\s*try \{ if \(!held\.closing && !held\.swappedOut\) \{ held\.stage\.InputTransparent = false; \} \} catch \(Exception\) \{ \}\s*dropHoldShieldFor\(held, seq\);\s*\}/.test(rel),
+      oldPath: /if \(S11ChatRules\.flashOn\(flash, S11ChatRules\.FlashSkipGrounds \| S11ChatRules\.FlashSkipInput\)\)\s*\{\s*releaseHeld\(held, heldView, flash, false, seq\);\s*return;\s*\}/.test(oldCb),
       seqField: /public int holdSeq = 0;/.test(bodyOf(SCP, 'private class PreloadOp')),
     };
     ok(Object.values(r).every(Boolean),
-      '★ S11 C 10-FLASH (#1262) wiring: the candidate hold is the DEFAULT (no switch bit) and runs before the old PresentHold path; it pushes window.paintAck after setting holdPaintAck, releases on holdStep(true, …) or the cap and clears its hook; onPaintedSignal feeds it; the switches act only in dev mode; a skipped release action is deferred FlashDeferMs (never dropped); the probe exists only in a [P1] build · ★ S11 C2 (#1263): the frame loop (frames++ · int at = ackAt) and the answer hook (stale answers before frame 2 ignored, counted) are pinned WHOLE; a deferred action skips when a newer hold of the stage started; the probe listener also comes off the view\'s current VTO — ' + JSON.stringify(r));
-  });
-
-  await guard('S11 C dev switches', async () => {
-    const PG = rd('Spixi/Pages/Dev/DevPage.xaml.cs'), DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
-    const verb = DP.slice(DP.indexOf('current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal)'));
-    const r = {
-      verb: /if \(Preferences\.Default\.Get\("devMode", false\)\s*&& S11ChatRules\.applyFlashVerb\(current_url\.Substring\("ixian:devflash:"\.Length\), stored, out int next\)\)\s*\{\s*Preferences\.Default\.Set\(S11ChatRules\.FlashPrefKey, next\);\s*\}/.test(verb.slice(0, 900))
-        && /pushFlashDev\(\);/.test(verb.slice(0, 1200)),
-      seed: /Utils\.sendUiCommand\(this, "setCaps", "sendlog"\);\s*onLoadDev\(\);/.test(PG) && /partial void onLoadDev\(\)\s*\{\s*pushFlashDev\(\);/.test(DP),
-      push: /Utils\.sendUiCommand\(this, "window\.setFlashDev", S11ChatRules\.flashSwitchesArg\(bits\)\);/.test(DP),
-    };
-    ok(Object.values(r).every(Boolean),
-      '★ S11 C 10-FLASH (#1262) Developer switches: DevPage stores `ixian:devflash:` only through the exact grammar and in dev mode, echoes the positions, and seeds them on load (guarded window.setFlashDev) — ' + JSON.stringify(r));
+      '★ S11 C 10-FLASH (#1262) wiring: the candidate hold is the DEFAULT (no switch bit) and runs before the old PresentHold path; it pushes window.paintAck after setting holdPaintAck, releases on holdStep(true, …) or the cap and clears its hook; onPaintedSignal feeds it; the switches act only in dev mode; a skipped release action is deferred FlashDeferMs (never dropped) · ★ S11 C2 (#1263): the frame loop (frames++ · int at = ackAt) and the answer hook (answers before frame 2 ignored) are pinned WHOLE; a deferred action skips when a newer hold of the stage started — ' + JSON.stringify(r));
   });
 
   await guard('S11 C auto-download wiring', async () => {

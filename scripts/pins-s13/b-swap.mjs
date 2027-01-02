@@ -13,7 +13,7 @@ export default async function (h) {
   const HP = stripCode(readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml.cs'), 'utf8'));
   const between = (s, a, b) => { const i = s.indexOf(a); const j = i < 0 ? -1 : s.indexOf(b, i + a.length); return i < 0 || j < 0 ? '' : s.slice(i, j); };
   const rel = between(SCP, 'private static void releaseHeld(', 'private sealed class S12GroundWait');
-  const hold = between(SCP, 'private static void holdStageUntilDrawn(PreloadOp op)', 'private static void p1HoldProbe(');
+  const hold = between(SCP, 'private static void holdStageUntilDrawn(PreloadOp op)', 'private static void setHoldGrounds(');
   const helper = between(SCP, 'private static void closeDeferredStale(PreloadOp held)', 'private static bool tryHoldUntilDrawn(');
   const back = between(HP, 'protected override bool OnBackButtonPressed()', 'protected override void OnAppearing()');
   const r = {

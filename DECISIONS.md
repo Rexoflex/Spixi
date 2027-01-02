@@ -7278,3 +7278,18 @@ chosen: copy all rows · do not start the row batch.
 | 3702 | 2027-01-01 | **TRAIN 16 — THE SMALL THINGS.** Comments of the home page and of Chat info say what a push of one row and of one changed value does now. Comments name no other product. Thirteen old reference pictures are out of `docs/`. The look pin of the soft sheets escapes its whole search text by one rule. One line of code: `UIHelpers.cs` names the namespace of `App` (the first compile of `onerow1` asked for it). Else no code of the app changed in these commits (`token-equal`, `html-equal`, `css-equal`); no page limit is raised. |
 | 3703 | 2027-01-01 | **TRAIN 16 — ONE WALK, 7 CARDS, ABOUT 32 MINUTES** (`docs/walk-train16.md`, one private page from the same card list, one script). The card for the bold word on the A52s is folded into the card for the one row: one message proves both. The owed look at the address sheet on the Motorola stands in its card. Spixi Next has a walk of its own, later (`docs/walk-next1.md`, brought up to date). |
 | 3704 | 2027-01-01 | **TRAIN 16 — THE REVIEW.** Two rounds of fresh read-only readers. Round 1, two readers (the joins and the small commits; the walk, its script and the records): MAJOR 0, MINOR 7, NIT 9: no hunk of a batch is lost or doubled; one old comment and six places on the cards. Round 2, one reader over the mends and all cards: MAJOR 0, MINOR 3, NIT 3, all words on the walks. All mended, but for names of a platform's own backup, a maker of phones and a cloud drive, which the code needs; the last mends are in the words of the reader, not read again. |
+
+### The tool for the Windows installer (#3741; read on 2027-01-02)
+| | Inno Setup 7.1.1 | WiX 7 | Velopack | MSIX |
+|---|---|---|---|---|
+| One user, no administrator | yes, `PrivilegesRequired=lowest` | yes, a package per user | yes, always | yes, when the package is signed; unsigned it asks for one |
+| Cost and licence | free, a company is asked to buy a licence, not obliged; an installer may be given away | the tool has a yearly fee from 10,000 US$ of income; MS-RL | free, MIT | free, part of Windows |
+| Signing later by one property | yes, `SignTool` | yes, one more build target | yes, `--signParams` | no: without a trusted signature it does not install |
+| The update over the old one | the same file again | the same, a new package | its own updater, a call in `Main` of the app | the same file again |
+| The account, the page store | touches only its own files | the same | its folder `%LocalAppData%\<id>` is replaced or removed whole: Spixi keeps its page store in `Spixi` there | Windows moves what the app writes under AppData into the package and deletes it with it |
+| One small text file | yes, `spixi.iss` | XML and a project | no file, a command line | a manifest, a certificate |
+| Its own pages | jrsoftware.org/isorder.php, github.com/jrsoftware/issrc (license.txt) | docs.firegiant.com/wix (osmf, tools/signing, whatsnew) | docs.velopack.io (integrating/overview, integrating/uninstalling, packaging/signing) | learn.microsoft.com/windows/msix (package/signing-package-overview, package/unsigned-package, desktop/desktop-to-uwp-behind-the-scenes) |
+
+| # | Date | Decision |
+|---|---|---|
+| 3741 | 2027-01-02 | **WINSETUP — THE INSTALLER FOR WINDOWS IS MADE WITH INNO SETUP 7.** One text file, `installer/windows/spixi.iss`, makes the one of Spixi Next and the one of Spixi; an id, a name and an icon differ. For one user, in `%LOCALAPPDATA%\Programs`, with no question for an administrator. The comparison is the table above. No updater of our own. |

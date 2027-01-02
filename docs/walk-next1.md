@@ -166,4 +166,5 @@ Result: Pass / Fail / N/A · note:
 | The page **Review payment** | a new account holds nothing, and no card sends IXI |
 | Each refusal of the gate; Spixi without the property | run by MSBuild (`scripts/pins-next1/eval.mjs`) |
 | The AAB for the Play Console | needs the Play entry; the step `android-aab` makes it |
-| iPhone, Mac | a later session |
+| iPhone | `docs/walk-next2.md` |
+| Mac | there is no Spixi Next for the Mac |

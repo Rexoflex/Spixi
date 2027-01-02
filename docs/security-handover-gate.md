@@ -3528,3 +3528,14 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The small commits of #3702 | none: comments, one `using` line, one check, pictures that nothing builds with | **ours, safe:** `token-equal`, `html-equal`, `css-equal` |
 
 Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session next2 (`next2`, #3731–#3733) — Spixi Next on the iPhone, behind the same build property (P189)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The lines for the iPhone in `SpixiNext.targets`, the Import in `Spixi-PushService.csproj` | none. Without the property the file is not read: properties and items of the app and of the extension are equal to the base | **ours, safe:** `pins-next1/eval.mjs --base`, `pins-next2/eval.mjs --base`; pins i1, i2 |
+| `SPushPrefsShare.APP_GROUP`, `SpixiPushGate.APP_GROUP` | the same file in the same group: the text comes from the Info.plist of the signed bundle and not from a constant. No key = no store, and the push is shown, as before | **ours, safe:** smoke row of the app group; CSH `the_group_is_the_one_of_the_info_plist` |
+| Spixi Next beside Spixi: container, keychain, group | no keychain group and no shared group in the entitlements; the script stops at any other group in the signature | **ours, safe:** P189 § 2; pin i5 |
+| The privacy manifest | a text for Apple: no tracking, five reasons for kinds of API that the app uses | **ours, safe:** pin i3 |
+| `scripts/device/spixi-next-ios.zsh` | asks for no password, makes and sends nothing at Apple; writes no name of a team, no certificate and no device into its result | **ours, safe:** pin i5 |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

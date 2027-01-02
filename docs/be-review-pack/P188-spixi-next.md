@@ -6,7 +6,7 @@
 
 **Look here first:** `Spixi/SpixiNext.targets` (ids, folders, the gate, the Windows manifest) · `Spixi/Meta/AppEdition.cs` (each difference in C#).
 
-`-c Release -p:SpixiStoreRelease=true -p:SpixiNext=true` builds the same code as a second app, for Android and Windows. `Spixi.csproj` imports `SpixiNext.targets` only when the property has a value, so a build of Spixi reads nothing of it.
+`-c Release -p:SpixiStoreRelease=true -p:SpixiNext=true` builds the same code as a second app, for Android and Windows (the iPhone: P189). `Spixi.csproj` imports `SpixiNext.targets` only when the property has a value, so a build of Spixi reads nothing of it.
 
 ## 1 · What differs
 | | Spixi | Spixi Next |
@@ -37,10 +37,10 @@
 | The same account in both apps | possible by a restore, **not safe** | both take messages off the push server and both answer: a message can land in one app only. The testers must make a new account |
 
 ## 3 · The gate
-`SpixiNextGate` stops the build, before the strip, when: the value is no boolean word · the property comes from the environment · the word `SPIXI_NEXT` came in by hand · the target is not Android or Windows · the configuration is not Release · `SpixiStoreRelease` is not true · a developer addition is in · the version code is no whole number · the app id, the word or the version code at the end is not the one of Spixi Next.
+`SpixiNextGate` stops the build, before the strip, when: the value is no boolean word · the property comes from the environment · the word `SPIXI_NEXT` came in by hand · the target is not Android, Windows or the iPhone · the configuration is not Release · `SpixiStoreRelease` is not true · a developer addition is in · the version code is no whole number · the app id, the word or the version code at the end is not the one of Spixi Next.
 
 ## 4 · Checks
-Pins `pins-next1/a-edition` (n1 to n8) · csh `AppEditionTests` · by hand with `dotnet`: `pins-next1/eval.mjs` (values of the four targets, 15 cases of the gate, `AppEdition` compiled for six builds; `--base` compares ten builds without the property with the base: 20 properties and the item lists of the project are equal, but for the one new C# file and the new files that no build packs; MAUI itself is not loaded there) · `pins-next1/breaks.mjs` · `scripts/device/spixi-next.ps1` reads the built files: app id, folder, developer words, pages, names of providers and permissions, signature (the names of providers and the code of an Android build from the output folder of the same build, the rest from the package). It builds only from a clean commit and writes down the state of Ixian-Core.
+Pins `pins-next1/a-edition` (n1 to n8) · csh `AppEditionTests` · by hand with `dotnet`: `pins-next1/eval.mjs` (values of the four targets, 14 cases of the gate, `AppEdition` compiled for seven builds; `--base` compares ten builds without the property with the base: 20 properties and the item lists of the project are equal, but for the new files that no build packs; MAUI itself is not loaded there) · `pins-next1/breaks.mjs` · `scripts/device/spixi-next.ps1` reads the built files: app id, folder, developer words, pages, names of providers and permissions, signature (the names of providers and the code of an Android build from the output folder of the same build, the rest from the package). It builds only from a clean commit and writes down the state of Ixian-Core.
 ⚠ Not built as an app in the cloud: the first build is the script on the PC.
 
 ## Questions for BE

@@ -129,43 +129,40 @@ namespace SPIXI
          *  handlers of Navigating / Navigated again, and each of them would then run two times for each navigation. reload() makes
          *  the source again and does nothing when Dispose has cleared the WebView. A reload of a lock that has a page is no new
          *  case: onLoad ends the hold when the prompt was started already.
-         *  TRUE = a reload was started. FALSE = no reload: the page is there, the lock is ending, or the count is used up. FALSE
-         *  never means that the lock came down. */
-        public bool repairBlankUi()
+         *  Does nothing when the page is there, the lock is ending, or the count is used up: the lock stays up. */
+        public void repairBlankUi()
         {
             if (lockClosing || uiReady)
             {
-                return false;
+                return;
             }
             if (sweepRepairs >= BLANK_LOCK_MAX_SWEEP_REPAIRS)
             {
                 Logging.error("LockPage: lock.html never loaded after " + sweepRepairs
                     + " sweep reloads. The lock stays up; the app is not unlocked.");
-                return false;
+                return;
             }
             sweepRepairs++;
             issueReload();
             // No timer is armed here, on purpose: the next window activation is the next check, and nothing can outlive the page.
-            return true;
         }
 
-        /** (b) The reload of the watchdog, on its own count. TRUE = a reload was started. */
-        private bool watchdogRepair()
+        /** (b) The reload of the watchdog, on its own count. */
+        private void watchdogRepair()
         {
             if (lockClosing || uiReady)
             {
-                return false;
+                return;
             }
             if (blankRepairs >= BLANK_LOCK_MAX_REPAIRS)
             {
                 Logging.error("LockPage: lock.html never loaded after " + blankRepairs
                     + " watchdog reloads. The lock stays up; the app is not unlocked.");
-                return false;
+                return;
             }
             blankRepairs++;
             issueReload();
             armBlankUiWatchdog();
-            return true;
         }
 
         /** The reload. It starts the age of isBlankLock again (`presentedAt`): a reload is a new try and gets the same time as a present.

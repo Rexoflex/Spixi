@@ -56,7 +56,7 @@ namespace SPIXI
 
         /** A chats flush takes the pending re-arm (→ trigger B's latch is released). Never while a lock is up or staging
          *  (the re-arm then waits for a flush with no lock), never in the background (the warm at +1800 ms
-         *  would be refused `why=background` and the taken re-arm lost — it waits for the next resume), never with the
+         *  would be refused there and the taken re-arm lost — it waits for the next resume), never with the
          *  switch off. */
         internal static bool takesRearm(bool flagOn, bool pending, bool lockUp, bool foreground)
         {

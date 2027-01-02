@@ -82,7 +82,7 @@ namespace SPIXI.Meta
 
 
         public static int maxLogSize = 5;   // MB: a log file of this size is closed and a new one starts
-        public static int maxLogCount = 1;   // older files that are kept: a new file starts at each start of the app, so 1 = the session before (or its last part)
+        public static int maxLogCount = 1;   // older files that are kept: a new file starts at each start of the app, so 1 = the start before (a push can start the app too), or its last part
 
         public static int logVerbosity = (int)LogSeverity.info + (int)LogSeverity.warn + (int)LogSeverity.error;
 

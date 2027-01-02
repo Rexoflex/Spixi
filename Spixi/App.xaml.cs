@@ -936,7 +936,7 @@ public partial class App : Application
 
         /* The sweep of a window that is covered by mistake (Windows: OnResume IS the window activation). LAST, not first: the
          * guarded uncover above runs before it, so that "still covered" here means that the normal path did not take the
-         * cover down, and the log line of the sweep is true. Windows only. */
+         * cover down. Windows only. */
 #if WINDOWS
         sweepStrandedCover();
 #endif

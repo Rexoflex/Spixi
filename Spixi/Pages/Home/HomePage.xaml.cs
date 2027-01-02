@@ -3481,11 +3481,8 @@ namespace SPIXI
         }
 
         /* The switch of the spare chat page. `false` stops each warm: every trigger goes through
-         * scheduleChatSpareWarm. It is SILENT on purpose (no log line): the sign is that the lines `chat warm start`
-         * and `attach spare=1` are absent. The trade, measured on one Android phone, in pairs inside one process:
-         *   3 WebViews (no spare): TOTAL PSS 292 844 / 305 522 KB · 4 WebViews (spare): TOTAL PSS 312 588 / 316 496 KB
-         *   cost: +19.7 MB and +11.0 MB PSS (about 15 MB) · gain: `attach spare=1 tap=0ms` on 10/10 opens, and
-         *   `chat present t=` 300/409 ms -> 113/152 ms. */
+         * scheduleChatSpareWarm. The trade, measured on one Android phone: about 15 MB more memory for the fourth
+         * WebView, and a chat is on the screen after 113 to 152 ms instead of 300 to 409 ms. */
         private const bool CHAT_SPARE_ENABLED = true;
 
         private void scheduleChatSpareWarm(int delayMs)

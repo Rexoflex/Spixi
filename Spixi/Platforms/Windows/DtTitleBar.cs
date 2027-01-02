@@ -15,7 +15,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("[TITLEBAR] titlebar create failed: " + ex.GetType().Name);
+                Logging.warn("[TITLEBAR] create failed: " + ex.GetType().Name);
             }
         }
     }

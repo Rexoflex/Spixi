@@ -1382,7 +1382,6 @@
     // my name
     setNickname(nick) { state.name = nick || ''; state.savedName = state.name; state.dirtyNick = false; scheduleRebuild(); },
 
-
     /* C# sends the theme. First the value for "as the system" (autoTheme), because what follows reads it, then the
        change itself (theme-runtime.js). ⚠ Do not write spixi.appearance here: the user's choice is still "as the
        system". */

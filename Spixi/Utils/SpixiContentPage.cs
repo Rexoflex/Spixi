@@ -275,9 +275,6 @@ namespace SPIXI
                 }
 #endif
             }
-
-            // A diagnostic for the lock page only (this method runs at every page load and every theme sweep): the colours as
-            // the views report them now. They are read back, not echoed: what was set is not always what is on the screen.
         }
 
         /** Main thread, after page.applyPageSurfaceColor (UIHelpers.pushThemeToAllPages). A page whose MAUI WebView stays
@@ -365,8 +362,6 @@ namespace SPIXI
 
         protected async void webViewNavigated(object? sender, WebNavigatedEventArgs e)
         {
-#if WINDOWS
-#endif
             if (pageLoaded = await checkIfPageLoaded())
             {
                 processMessageQueue();
@@ -493,7 +488,7 @@ namespace SPIXI
              * transparent) and is one for the whole process. The bottom takes the page surface, the top takes
              * systemBarSurfaceColorString (a page can differ per tab). A page that does not own the strip (the blank spare chat
              * page loads while the user looks at another page) must not paint it; all below this test is page-local and runs
-             * for it too. The diagnostic line names this path ("pageChrome:<type>"); repaintSystemBars is the other path. */
+             * for it too. repaintSystemBars is the other path. */
             if (ownsSystemBarStrip)
             {
                 SPlatformUtils.setEdgeToEdge(liveSurfaceColorString(), systemBarSurfaceColorString());
@@ -1148,7 +1143,7 @@ namespace SPIXI
         }
 
         /** HomePage's chats flush (and onResume): true = a pending re-arm is taken now (never while a lock is up or
-         *  staging, never in the background: a take there would be lost to the `why=background` refusal; it waits for the
+         *  staging, never in the background: a take there would be lost, because the warm is refused there; it waits for the
          *  next resume). A refused take clears the one flush ask, so the tick asks again when the lock or the background
          *  is gone. */
         public static bool takeSpareRearm(bool appLockUp)
@@ -1266,7 +1261,7 @@ namespace SPIXI
                 else if (OpenPerfRules.warmBesideOpenChat(besideChatPlacement, activePreload != null && activePreload.target is SingleChatPage))
                 {
                     // Desktop, wide: warm BESIDE the open conversation (it does not close on a switch of chats, so the warm
-                    // after a close never comes there). Still one spare (`exists` above), with its own WebView, used one time.
+                    // after a close never comes there). Still one spare (the first test above), with its own WebView, used one time.
                 }
                 else if (overlayStack.Exists(o => o.target is SingleChatPage)
                     || (activePreload != null && activePreload.target is SingleChatPage)) refused = true;
@@ -2515,13 +2510,9 @@ namespace SPIXI
                 {
                     string bottom = page.liveSurfaceColorString();
                     string top = page.systemBarSurfaceColorString();
-                    // A diagnostic: every repaint that happens, with the page that asked and the two colours.
                     SPlatformUtils.setEdgeToEdge(bottom, top);   // bottom, top: both resolved now
                 }
-                else
-                {
-                    // Resolved to no page: nothing is painted, and the bars keep what the screen before asked for.
-                }
+                // No page: nothing is painted, and the bars keep what the screen before asked for.
             }
             catch (Exception ex)
             {

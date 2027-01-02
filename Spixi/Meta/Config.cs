@@ -81,27 +81,8 @@ namespace SPIXI.Meta
         public static int maxRelaySectorNodesToConnectTo = 3;
 
 
-        public static int maxLogSize = 5;
-        /* ★ RELEASE BLOCKER — REDUCE TO 1 BEFORE LAUNCH (Damir, 2026-08-22: "yes raise it
-         * for now. but remember to reduce before we launch").
-         *
-         * Logging.start calls roll(true) on EVERY launch (Ixian-Core Logging.cs:116), so at
-         * a count of 1 the app keeps exactly ONE previous session. That destroyed the
-         * evidence for #505 — the Windows black-window session was overwritten by the very
-         * restart the user performed to recover from it, which is the ONE action the defect
-         * guarantees. 5 keeps roughly a working day of sessions and costs at most 25 MB at
-         * maxLogSize = 5.
-         *
-         * ⚠ THE PIN CONTRACT (handover sweep G-4, corrected by the #46 loop A, MINOR-2).
-         * ONE property, and only one: the value is 5 AND the RELEASE BLOCKER marker above is
-         * present, OR the value is 1 AND that marker is deleted. No other pair is legal.
-         * The release flip therefore edits this file, and only this file.
-         * ⚠ EXACTLY ONE smoke pin may assert this field, and it must assert that PAIR. A pin
-         * that asserts the VALUE alone — a ">= 5" test, or a test for the marker on its own —
-         * contradicts the contract, because the release flip then fails the suite and the
-         * flip has to edit the pin. That is how a release blocker gets lost. Delete any such
-         * pin instead of relaxing it. */
-        public static int maxLogCount = 5;
+        public static int maxLogSize = 5;   // MB: a log file of this size is closed and a new one starts
+        public static int maxLogCount = 1;   // older files that are kept: a new file starts at each start of the app, so 1 = the session before (or its last part)
 
         public static int logVerbosity = (int)LogSeverity.info + (int)LogSeverity.warn + (int)LogSeverity.error;
 

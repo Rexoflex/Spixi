@@ -204,4 +204,4 @@ Callers in OTHER app C# files (code lines that name the class; strings and comme
 | C-2l | `[P1]` | 29 (19 C# + 10 src) [+ bundle 18 lines] | 27 (17 C#) |
 
 Not one tag fell since S13; `[P1]` and the dev symbol grew (cold start, photo, file rows, history, the push fetch probe).
-`SPIXI_DEV_COEXIST` is not a probe: the store-release gate (O-35, `Spixi/Spixi.csproj:428-432`) refuses it in a store build.
+`SPIXI_DEV_COEXIST` is not a probe: the store-release gate (O-35, `SpixiStoreReleaseGate` in `Spixi/Spixi.csproj`) refuses it in a store build.

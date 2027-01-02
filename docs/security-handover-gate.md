@@ -3528,3 +3528,16 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The small commits of #3702 | none: comments, one `using` line, one check, pictures that nothing builds with | **ours, safe:** `token-equal`, `html-equal`, `css-equal` |
 
 Surface counts of the join itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session final2 (`final2`, #3721–#3723) — the built pages carry no comment; the packaging scripts are gone
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The built pages, sheets and scripts | none: the code is the one before, token for token | **ours, safe:** `html-equal`, `css-equal`, `js-equal` in the build itself; `pins-final2/a-strip` |
+| The targets `SpixiStripReleaseHtml`, `SpixiLeanGuard`, `SpixiLeanStaleGuard`, `SpixiLeanReleaseHtml` with their properties and the stamp file are out of `Spixi.csproj` | less: a build of the app starts no program of ours and writes no page; it packs the files of the repository | **ours, safe:** `pins-final2/package.mjs` for four targets, in Debug, Release, store and Spixi Next. The store gate `SpixiStoreReleaseGate` refuses what it refused before |
+| `scripts/lib/strip-comments.mjs` (new), `scripts/lib/inline.mjs`, `scripts/build-shells.mjs` | tooling: read `src/`, write the built folder | **tooling:** a difference, a lone surrogate or a NUL stops the build before a file is written |
+| `scripts/quality/lib-pages.mjs` (new), for `scripts/quality/bridge-contract.mjs` and `scripts/quality/isolation-check.mjs`; `scripts/lib/lean-strip.mjs` and `scripts/lib/lean-gates.mjs` are gone | tooling: acorn and parse5 in place of a hand-written reader | **tooling:** the same facts as the old reader for 156 pages and scripts; the breaks of `pins-qtools` |
+| `scripts/quality/html-equal.mjs`, `scripts/quality/gate-diff.md`, `scripts/pins-qtools/d-gatediff.mjs` | tooling: white space as HTML has it, text in `<pre>` letter by letter; words | **tooling:** stricter than before; its self-test |
+| `package.json`, `package-lock.json` | four readers at exact versions: acorn, css-tree, parse5 (MIT), @csstools/css-tokenizer (MIT). They were in the lock already; no package is new | **tooling:** not in the app |
+| `.github/workflows/redesign-ci.yml`, `scripts/pins-qtools/f-runner.mjs`, `.gitattributes` | two steps gone; no new action, right, secret or fetch | **tooling:** `pins-leanfollow/d-ci` holds the workflow whole |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

@@ -1700,3 +1700,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3702 | Comments follow the joined code and name no other product; old reference pictures are gone. |
 | #3703 | One walk, 7 cards, about 32 minutes; Spixi Next is walked later. |
 | #3704 | The review. |
+
+### final2 (2027-01-02, #3721–#3724, L512, no packet) — in force after the merge
+| # | Rule |
+|---|---|
+| #3721 | The page build writes the pages without comments, read by parsers, and compares each with its source before it writes. |
+| #3722 | A build packs the files of the repository; no strip at build time (in place of #792, #1581–#1585, #1776, #1777). |
+| #3723 | Comments of the project files without history; page limits 480 and 342 KB. |
+| #3724 | The review. |

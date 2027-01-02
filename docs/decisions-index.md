@@ -1700,3 +1700,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3702 | Comments follow the joined code and name no other product; old reference pictures are gone. |
 | #3703 | One walk, 7 cards, about 32 minutes; Spixi Next is walked later. |
 | #3704 | The review. |
+
+### Spixi Next on the iPhone (`next2`, 2027-01-02, #3731–#3734, L513, P189) — in force after the merge
+| # | Rule |
+|---|---|
+| #3731 | One OneSignal app cannot push to two iPhone apps; Spixi Next on the iPhone works with no push until there is a second one. |
+| #3732 | The ids, the group and the signing stand in `SpixiNext.targets`; the app and the extension read it; the push gate takes its group from the Info.plist. |
+| #3733 | The package for TestFlight, the privacy manifest, the script for the Mac; the export question is not answered in the package. |
+| #3734 | The review. |

@@ -5,7 +5,7 @@ Two fresh read-only readers in round 1, one question each; at most 3 rounds. Tex
 - **Reader B:** are the package, the script for the Mac, the walk and the list of the steps at Apple right against the pages of Apple, OneSignal and the iOS SDK?
 
 ## 1 · What the batch is
-Base `work/train16` @ `41607f6f`. `-p:SpixiNext=true` (P188) now also builds for the iPhone. Packet: `docs/be-review-pack/P189-spixi-next-iphone.md`.
+Base `redesign/frontend` @ `90e1669e` (the tree of `work/train16` @ `41607f6f`). `-p:SpixiNext=true` (P188) now also builds for the iPhone. Packet: `docs/be-review-pack/P189-spixi-next-iphone.md`.
 
 | Item | What | Where |
 |---|---|---|
@@ -30,4 +30,4 @@ Round 1 (readers A and B): 0 MAJOR, 7 MINOR, 13 NIT. The environment test did no
 Round 2 (one reader, the mends and the whole script): 0 MAJOR, 3 MINOR, 4 NIT. The new note of the script got lost when the list of a real program is long; two more spellings of the property in the environment passed the gate; the walk did not say how a build comes into the group of testers. All mended, NITs too. These last mends were run (the script with a long list, the gate with the spellings) and not read again.
 
 ## 5 · Verdict
-**No MAJOR in two rounds, each MINOR mended.** VERDICT
+**No MAJOR in two rounds, each MINOR mended.** Smoke `CLEAN — 8913 pass`, one full run on the last code, alone · CSH `pass=1646 fail=0` · app C# code lines 68,474 (+0) · `src/` untouched · switches 78 · verbs 202 · the MSBuild harness held 127 and 118 scenarios · `pins-next1/eval.mjs --base` 42 of 42, `pins-next2/eval.mjs --base` 24 of 24 · breaks: 29 of `next2` and 45 of `next1`, each red for its reason · size PASS · gate-diff MISSING 0. The script with stand-ins: each way to PASS and FAIL as written.

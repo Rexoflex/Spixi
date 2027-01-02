@@ -1,8 +1,8 @@
 # Handoff — Spixi Next on the iPhone (`next2`), 2027-01-02
 
 ## 0 · State
-- `work/next2` on `work/train16` @ `41607f6f` (#3731–#3734, L513, P189). Not merged, not walked.
-- Numbers: NUMBERS
+- `work/next2` on `redesign/frontend` @ `90e1669e`, the merge of `work/train16` @ `41607f6f` with the same tree (#3731–#3734, L513, P189). Not merged, not walked.
+- Numbers: smoke `CLEAN — 8913 pass`, one full run on the last code, alone · CSH `pass=1646 fail=0` · app C# code lines 68,474 (+0) · `src/` untouched · switches 78 · verbs 202 · the MSBuild harness held 127 and 118 scenarios · `pins-next1/eval.mjs --base` 42 of 42, `pins-next2/eval.mjs --base` 24 of 24 · breaks: 29 of `next2` and 45 of `next1`, each red for its reason · size PASS · gate-diff MISSING 0.
 - ⚠ C# UNCOMPILED: `SpixiPushGate.cs` (compiled in the C# harness with stand-ins for Apple's types), `SPushPrefsShare.cs`; comments only: `AppEdition.cs`.
 
 ## 1 · What is built

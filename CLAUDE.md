@@ -72,9 +72,9 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- Train 16 = `work/train16` (#3701): `next1`, `clean14` + `onerow1`, `clean15`, `calm1`. Walked. Spixi Next, owed: `docs/walk-next1.md`; iPhone = `work/next2` (#3732), `docs/walk-next2.md`.
+- Merged: train 16 (67, #3701): `next1`, `clean14` + `onerow1`, `clean15`, `calm1`. Walked. Spixi Next, owed: `docs/walk-next1.md`; iPhone = `work/next2` (#3732), `docs/walk-next2.md`.
 - Smoke: 8913 · CSH 1646 · C# code lines 68,474 · switches 78.
-- Merged: train 15 (66). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+- The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards).
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.

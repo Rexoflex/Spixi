@@ -24,7 +24,7 @@ const BUILT = 'Spixi/Resources/Raw/html/chat.html', SRC = 'src/shells/chat.html'
 const PIN = ['pins-idlefix/a-spin'];
 const RULE8 = 'animation: chat-boot-spin 0.8s linear 8;';
 const REDUCED = '@media (prefers-reduced-motion: reduce) { .chat-boot__spinner { animation: none; } }';
-const CALL = '      restartBootSpinner(address);          //';
+const CALL = '      restartBootSpinner(address);\n';
 const BOTH = (keys) => ['mobile.', 'desktop.'].flatMap((f) => keys.map((k) => f + k));
 const SPIN_RED = ['spin8', ...BOTH(['noInfinite', 'infinite(.chat-boot__spinner)'])];
 const SPIN_RULE = '  .chat-boot__spinner {\n    width: 28px; height: 28px; border-radius: 50%;\n    border: 3px solid var(--border-subtle, rgba(128,128,128,0.22));\n    border-top-color: var(--icon-accent, #1892ce);\n    animation: chat-boot-spin 0.8s linear 8;\n  }\n  @keyframes chat-boot-spin { to { transform: rotate(360deg); } }\n';
@@ -63,10 +63,10 @@ const BREAKS = [
     red: { sa: BOTH(['noOtherAnim', 'otherAnim(#messages .chat-boot__spinner)']) } },
   /* ── sb: the restart at attach ── */
   { id: 'b1', file: BUILT, why: 'onChatScreenReady no longer restarts the spinner (the call is gone; sa `callSites` counts the missing call)',
-    find: CALL, replace: '      //',
+    find: CALL, replace: '',
     red: { sa: ['callSites'], sb: ['oldGone', 'syncReplaced'] } },
   { id: 'b2', file: BUILT, why: 'the restart waits for a timer (not synchronous; sa `callSites` reads the call as no longer the plain statement)',
-    find: CALL, replace: '      setTimeout(() => restartBootSpinner(address), 0);          //',
+    find: CALL, replace: '      setTimeout(() => restartBootSpinner(address), 0);\n',
     red: { sa: ['callSites'], sb: ['oldGone', 'syncReplaced'] } },
   { id: 'b3', file: BUILT, why: 'the restart ignores an empty address (a page with no peer restarts its spinner)',
     find: 'const s = address && !firstRenderDone ?', replace: 'const s = !firstRenderDone ?',

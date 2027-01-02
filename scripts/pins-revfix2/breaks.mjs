@@ -51,7 +51,7 @@ const BREAKS = [
   { id: 's2', file: JS, why: 'Tab leaves the lock page', find: "document.addEventListener('keydown', onTab);", replace: '', pins: { s2: ['appLock', 'backward', 'busy', 'forward'] } },
   { id: 's3', file: JS, why: 'Enter sends while it is down', find: 'e.preventDefault(); enterHeld = e.target; }', replace: 'e.preventDefault(); submit(); }', pins: { s3: ['cancelUp', 'inputDown', 'movedAway', 'unlockDown'] } },
   { id: 's3b', file: JS, why: 'a release after the focus moved unlocks', find: "el.addEventListener('focusout', () => { enterHeld = null; });", replace: '', pins: { s3: ['movedAway'] } },
-  { id: 's1b', file: JS, why: 'after a wrong password the field needs a click', find: 'focusField();                              //', replace: '//', pins: { s1: ['secondTry'] } },
+  { id: 's1b', file: JS, why: 'after a wrong password the field needs a click', find: '      focusField();\n    };', replace: '    };', pins: { s1: ['secondTry'] } },
   { id: 's1c', file: JS, why: 'after Touch ID the field needs a click', find: 'new MutationObserver(focusField).observe', replace: 'new MutationObserver(() => {}).observe', pins: { s1: ['whenShown'] } },
   { id: 's4', file: JS, why: 'a phone opens the keyboard by itself', find: "document.documentElement.hasAttribute('data-desktop') && !el.closest", replace: "!el.closest", pins: { s4: ['enter', 'noFocus'] } },
   { id: 'k1', file: R, why: 'a staging lock does not cover', find: 'lockShown || lockStaging || coverWaitsForLock;', replace: 'lockShown || coverWaitsForLock;', pins: {}, csh: ['keys_covered_truth_table'] },

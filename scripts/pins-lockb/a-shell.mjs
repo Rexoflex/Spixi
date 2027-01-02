@@ -14,7 +14,7 @@
  *   · The PUSH is simulated by calling `window.setAuthPending(v)`, the way `executeUiCommand` does. It does not prove that C#
  *     sends these values, when it sends them, or that the old shell ignores them in the app (an older shell ignores 'True' / '1' by its own
  *     code — the old line is pinned by the older pins of the smoke: `#457 (BUILT shell)`). The C# side is pinned by builder-a / builder-d.
- *   · a9 compares the BUILT file's last inline script with the source's, byte for byte; that the whole built tree is current is the job
+ *   · a9 compares the BUILT file's last inline script with the source's, without its comments, byte for byte; that the whole built tree is current is the job
  *     of `node scripts/build-shells.mjs --check` (a gate of the smoke), which this module does not run.
  *   · The BREAKS (#802) are by hand: this module loads `LOCKB_FILE` (an absolute path of a MUTATED COPY of the built lock.html, which must
  *     lie in the SAME folder so the relative links resolve) in place of the real file when that variable is set — the smoke never sets it.
@@ -49,6 +49,7 @@
  *       before boot and latches "revealed")  [fixb5: `revealLock` latches only once `.c-lock` exists, so the early belt reveals nothing and
  *       a8 stays GREEN under this mutation; the half `holdUp &&` is pinned by pins-fixb5/b-lock b5 (red)]       → b5 red (a8: b6's row only)
  */
+import { stripJs } from '../lib/strip-comments.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export default async function (h) {
@@ -238,7 +239,7 @@ export default async function (h) {
     const built = readFileSync(file, 'utf8');
     const ms = LAST_SCRIPT.exec(src);
     const hasPush = !!ms && /window\.setAuthPending = function \(pending\) \{/.test(ms[1]);
-    ok(hasPush && built.includes(ms[1]),
-      'lockb a9 the BUILT lock.html holds the last inline script of src/shells/lock.html byte for byte (and that script carries the lockb push) — built=' + file.replace(root, '.') + ' srcScript=' + (ms ? ms[1].length : 'none'));
+    ok(hasPush && built.includes(stripJs(ms[1])),
+      'lockb a9 the BUILT lock.html holds the last inline script of src/shells/lock.html without its comments, byte for byte (and that script carries the lockb push) — built=' + file.replace(root, '.') + ' srcScript=' + (ms ? ms[1].length : 'none'));
   }
 }

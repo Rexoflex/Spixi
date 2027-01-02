@@ -1,10 +1,10 @@
 /* ==== P-09 — the PIXEL GATE (NOT a pin module, NOT in smoke, NOT in CI; Playwright / Chromium, lead machine only) ====
- * Proves that a packaged html directory (B) renders EXACTLY like the committed one (A): 0 different pixels on every shot
+ * Proves that an html directory (B) renders EXACTLY like another one (A): 0 different pixels on every shot
  * (every shell × light / dark at the Galaxy A52s viewport, sub-pages and a few data states included), and the same CSS
  * rules (a dump of every rule of every stylesheet, inline and linked, recursively) in every loaded page.
  *
  *   PLAYWRIGHT_MODULE=/opt/npm-tools/node_modules/playwright/index.mjs \
- *     node scripts/pixel-gate.mjs [--a <htmlDirA>] [--b <htmlDirB>] [--only chat,index~wallet] [--out <dir>] [--shots <dir>] [--repeat N] [--self] [--list]
+ *     node scripts/pixel-gate.mjs [--a <htmlDirA>] [--b <htmlDirB>] [--only chat,index~wallet] [--out <dir>] [--shots <dir>] [--repeat N] [--computer] [--self] [--list]
  *
  *   --a     the reference directory (default: this tree's Spixi/Resources/Raw/html)
  *   --b     the directory under test: a COMPLETE copy with some files transformed (required unless --self / --list)
@@ -13,6 +13,7 @@
  *   --self  determinism self-check only: shoot A twice, require 0 px and equal rule dumps between the two runs
  *   --repeat N  shoot A N times per shot (default 2, minimum 2): every A run must equal the first (a stronger self-check)
  *   --shots save, for EVERY shot, A's PNG + its rule dump + the ixian: verbs the shell sent (to look at the states)
+ *   --computer  a window of 1280 × 800 on Windows with a mouse, in place of the phone
  *   --list  print the shot list and exit
  *
  * How a shell is loaded (the same for A and B):
@@ -41,8 +42,8 @@
  *
  * LIMIT (#46 r1 C-5): the rule dump holds only what Chromium's CSS parser KEEPS — a declaration Chromium drops (a
  * `-webkit-` property it does not support, e.g. `-webkit-touch-callout`, or any invalid one) is not in the CSSOM, so a
- * change to it is invisible here (and in the pixels, which are Chromium's too). GATE 1 (`strip-release --check`) is the
- * byte proof; this gate is the rendering proof for Chromium only.
+ * change to it is invisible here (and in the pixels, which are Chromium's too). scripts/quality/css-equal.mjs
+ * compares the sheets token by token; this gate is the rendering proof for Chromium only.
  *
  * Exit: 0 = every shot 0 px and every rule dump equal · 1 = a difference (pixels, rules or page errors A ≠ B) ·
  *       2 = usage / setup error (A and B the same directory without --self, too), a boot failure, an UNSTABLE shot,
@@ -67,8 +68,8 @@ const T0 = Date.now();
 
 /* ───────────────────────────── arguments ───────────────────────────── */
 const argv = process.argv.slice(2);
-const usage = (msg) => { console.error('pixel-gate: ' + msg + '\nusage: node scripts/pixel-gate.mjs [--a <htmlDirA>] --b <htmlDirB> [--only a,b] [--out <dir>] [--shots <dir>] [--repeat N] [--self] [--list]'); process.exit(2); };
-const opt = { a: join(ROOT, 'Spixi/Resources/Raw/html'), b: null, only: null, out: null, shots: null, self: false, list: false, repeat: 2 };
+const usage = (msg) => { console.error('pixel-gate: ' + msg + '\nusage: node scripts/pixel-gate.mjs [--a <htmlDirA>] --b <htmlDirB> [--only a,b] [--out <dir>] [--shots <dir>] [--repeat N] [--computer] [--self] [--list]'); process.exit(2); };
+const opt = { a: join(ROOT, 'Spixi/Resources/Raw/html'), b: null, only: null, out: null, shots: null, self: false, list: false, computer: false, repeat: 2 };
 for (let i = 0; i < argv.length; i++) {
   const k = argv[i];
   const val = () => { const v = argv[++i]; if (v == null || v.startsWith('--')) usage(k + ' needs a value'); return v; };
@@ -80,6 +81,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (k === '--self') opt.self = true;
   else if (k === '--repeat') { opt.repeat = Number(val()); if (!Number.isInteger(opt.repeat) || opt.repeat < 2) usage('--repeat needs an integer ≥ 2'); }
   else if (k === '--list') opt.list = true;
+  else if (k === '--computer') opt.computer = true;
   else usage('unknown argument ' + k);
 }
 if (!opt.self && !opt.list && !opt.b) usage('--b is required (or --self / --list)');
@@ -99,8 +101,9 @@ if (opt.b) {
 }
 
 /* ───────────────────────────── fixed inputs ───────────────────────────── */
-const VIEW = { width: 412, height: 915, dpr: 2.625 };   // Galaxy A52s, native DPR
-const UA = 'Mozilla/5.0 (Linux; Android 14; SM-A528B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36';
+const VIEW = opt.computer ? { width: 1280, height: 800, dpr: 1 } : { width: 412, height: 915, dpr: 2.625 };
+const UA = opt.computer ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0'
+  : 'Mozilla/5.0 (Linux; Android 14; SM-A528B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36';
 const FIXED_NOW = Date.UTC(2026, 10, 13, 9, 41, 0);     // 2026-11-13 09:41:00 UTC (no seasonal logotype window)
 const NOW_S = Math.floor(FIXED_NOW / 1000);
 const BOOT_TIMEOUT_MS = 15000;
@@ -133,7 +136,7 @@ const carriersFor = (theme) => ({
   ...LANG,
   // the custom strings (SpixiLocalization.customStrings + the addCustomString writers), Android values:
   AndroidInsetTop: '24', AndroidInsetBottom: '48', AndroidInsetLeft: '0', AndroidInsetRight: '0',
-  SpixiPlatform: 'android', SpixiP1: '0', SpixiThemeName: theme,
+  SpixiPlatform: opt.computer ? 'windows' : 'android', SpixiP1: '0', SpixiThemeName: theme,
   hourCycle: 'h23', devMode: 'false', LaunchBootView: 'welcome',
   LockAuthPending: '0',   // the WinUI value: Android holds a boot spinner for an auth that never comes here (lock.html:987)
 });
@@ -436,7 +439,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function shoot(browser, dir, shot) {
   const ctx = await browser.newContext({
-    viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: VIEW.dpr, isMobile: true, hasTouch: true,
+    viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: VIEW.dpr, isMobile: !opt.computer, hasTouch: !opt.computer,
     userAgent: UA, colorScheme: shot.theme, locale: 'en-US', timezoneId: 'UTC', reducedMotion: 'no-preference',
   });
   const errors = [], answers = [];

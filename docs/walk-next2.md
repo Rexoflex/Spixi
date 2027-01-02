@@ -6,7 +6,7 @@
 
 - **Spixi Next** is the app with the ORANGE icon. Your old Spixi has the blue one. Every account that you make on these cards is a new throw-away account in Spixi Next.
 - ★ **Never restore your own account or a test account into Spixi Next:** one account in two apps at one time loses messages.
-- ★ **Delete account only in Spixi Next** (last steps of NI-BOTH), never in your old Spixi. Have the password of your old Spixi at hand.
+- ★ **Delete account only in Spixi Next** (last steps of the last card), never in your old Spixi. Have the password of your old Spixi at hand.
 - **No card sends IXI.** VoiceOver stays off: no card needs it.
 - Spixi is set to **English** everywhere.
 
@@ -25,7 +25,7 @@ You need: the Mac, the iPhone with your old Spixi on it and the app **TestFlight
    zsh scripts/device/spixi-next-ios.zsh look
    ```
    You should see: `RESULT=PASS all is there`. A NOTE about Ixian-Core can stand behind it.
-   If it is different: The red line names what is missing: do it as in the list of the Apple steps, then run the line again. Something else: stop, tell the main chat.
+   If it is different: The line `RESULT=FAIL` names what is missing: do it as in the list of the Apple steps, then run the line again. Something else: stop, tell the main chat.
 3. **Mac:** Make the package. Run this line. It shows no text while it works. macOS can ask if `codesign` may use your key: type the password of your Mac there and choose **Always Allow**.
    ```
    zsh scripts/device/spixi-next-ios.zsh build
@@ -33,11 +33,12 @@ You need: the Mac, the iPhone with your old Spixi on it and the app **TestFlight
    You should see: `RESULT=PASS Spixi-Next-` … `.ipa`, and the folder where it lies.
    If it is different: `RESULT=FAIL`: stop. The main chat reads `spixi-next-ios-build.txt` and `spixi-next-ios-build-log.txt` in that folder.
 4. **Mac:** Open **Transporter** and sign in. Drag the `.ipa` file into the window and click **Deliver**.
-   You should see: The package is delivered, with no error. Later a mail of Apple says that it is ready.
+   You should see: The package is delivered, with no error. Later a mail of Apple says that it is ready. Is there a mail about a problem (a word like `ITMS-90683`): copy it for the main chat.
    If it is different: Copy the text of the error for the main chat. Do not send the same file again.
 5. **Mac:** In App Store Connect open the app, then **TestFlight**. Is there **Missing Compliance** at the build: answer as the main chat told you. Then the build must stand in your group of testers.
-6. **iPhone:** Open **TestFlight**, choose **Spixi Next**, tap **Install**.
+6. **iPhone:** Open the mail of TestFlight with the invitation, tap **View in TestFlight**, then **Accept** and **Install**. Only the first time; later **Install** or **Update** in the app TestFlight is enough.
    You should see: A second icon, orange, with the name **Spixi Next**. The blue one is still there.
+   If it is different: No mail: look in App Store Connect if you are in the group and if the build is in it.
 
 Result: Pass / Fail / N/A · note:
 
@@ -70,28 +71,9 @@ You need: a second device with a Spixi that has a test account (the PC or the A5
 
 Result: Pass / Fail / N/A · note:
 
-### NI-BOTH — Two apps, nothing shared  (about 6 minutes)
-
-1. **iPhone:** Open your old Spixi.
-   You should see: Your account with your chats, as before. Nothing of **Next iPhone**.
-2. **iPhone:** Change between the two apps some times.
-   You should see: Each one keeps its own account and its own page.
-3. **iPhone:** Close both apps: swipe them away. Open the old Spixi, then Spixi Next.
-   You should see: Each opens with its own account, as it did before. Neither asks for a new account.
-4. **iPhone:** **Settings** of the phone › **Apps**.
-   You should see: **Spixi** and **Spixi Next**, each with permissions of its own.
-5. **Spixi Next:** ★ Do NI-PUSH first if you want to stop here later: this step ends the account. Look at the name in **Account**: it must be **Next iPhone**. Tap **Delete data…** › **Delete account**, and confirm.
-   You should see: The welcome of a new user.
-   If it is different: Another name than Next iPhone: STOP, do not delete.
-6. **iPhone:** Open your old Spixi.
-   You should see: All as before: the chats, the balance, your name. It does not ask for the password when it did not ask before.
-   If it is different: STOP, mark Fail, tell the main chat.
-
-Result: Pass / Fail / N/A · note:
-
 ### NI-PUSH — What a notification does  (about 5 minutes)
 
-★ Do this card before step 5 of NI-BOTH. Spixi Next on the iPhone has **no push while it is closed**: that is known, and this card only shows that nothing else breaks.
+★ Spixi Next on the iPhone has **no push while it is closed**: that is known, and this card only shows that nothing else breaks.
 
 1. **Spixi Next:** Stay in the list of chats. **The other one:** Send **one**.
    You should see: The message comes into the list within some seconds.
@@ -102,6 +84,25 @@ Result: Pass / Fail / N/A · note:
 4. **iPhone:** Open Spixi Next.
    You should see: **two** and **three** are in the chat, each one time.
    If it is different: A message is missing after one minute: mark Fail and write its number.
+
+Result: Pass / Fail / N/A · note:
+
+### NI-BOTH — Two apps, nothing shared  (about 6 minutes)
+
+1. **iPhone:** Open your old Spixi.
+   You should see: Your account with your chats, as before. Nothing of **Next iPhone**.
+2. **iPhone:** Change between the two apps some times.
+   You should see: Each one keeps its own account and its own page.
+3. **iPhone:** Close both apps: swipe them away. Open the old Spixi, then Spixi Next.
+   You should see: Each opens with its own account, as it did before. Neither asks for a new account.
+4. **iPhone:** **Settings** of the phone › **Apps**.
+   You should see: **Spixi** and **Spixi Next**, each with permissions of its own.
+5. **Spixi Next:** ★ This step ends the account: the other cards must be done. Look at the name in **Account**: it must be **Next iPhone**. Tap **Delete data…** › **Delete account**, and confirm.
+   You should see: The welcome of a new user.
+   If it is different: Another name than Next iPhone: STOP, do not delete.
+6. **iPhone:** Open your old Spixi.
+   You should see: All as before: the chats, the balance, your name. It does not ask for the password when it did not ask before.
+   If it is different: STOP, mark Fail, tell the main chat.
 
 Result: Pass / Fail / N/A · note:
 

@@ -16,7 +16,7 @@
 | The answer to the export question, when it is sure | the key `ITSAppUsesNonExemptEncryption` in `SpixiNextInfoPlistText`, only for the app |
 | A push for Spixi Next on the iPhone | a second OneSignal app; its id in `Config.oneSignalAppId` for this build (`AppEdition`); the push server sends to both |
 | The page for "Rate Spixi" on the iPhone | `Config.ratingiOSUrl`, when the new app has a page in the App Store |
-| A new number for the next package | nothing: the script takes the next one |
+| A new number for the next package | nothing: the script takes the next one. It keeps the last one in `last-build.txt` beside the packages; on another Mac, or when that file is gone, give the number by hand |
 
 ## 3 · For a join
 - `Spixi.csproj` is not changed. A batch that renames `SpixiStoreRelease`, `CodesignEntitlements` or `Entitlements.Release.plist` must follow in the gate of `SpixiNext.targets`.
@@ -24,7 +24,8 @@
 
 ## 4 · Seen, not changed
 - Spixi has no privacy manifest; the file of Spixi Next fits it too (one `BundleResource` line, G-9f).
-- The log of both push extensions has one subsystem name, `com.ixilabs.spixi.push`: in the log of the Mac look at the process.
+- The two texts about the location that the app once had are out of the Info.plist. If a library still names the location, Apple can refuse the package (ITMS-90683); the first package of Spixi Next shows it, for Spixi too (`OW-H-LOC` in `docs/office-walk-sheet-v1.md`).
+- The log of both push extensions has one subsystem name, `com.ixilabs.spixi.push`: and one process name: their `[SPUSH]` lines cannot be told apart. Without effect until Spixi Next gets a push on the iPhone.
 
 ## 5 · Owed
 The steps at Apple; the first build on the Mac; the walk `docs/walk-next2.md` (5 cards, about 30 minutes).

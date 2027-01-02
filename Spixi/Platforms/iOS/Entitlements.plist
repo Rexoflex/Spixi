@@ -6,7 +6,7 @@
 	  The entitlements of a build for development. A store build has Entitlements.Release.plist; keep the two equal but for aps-environment.
 	  aps-environment: without it iOS gives the app no push token. It goes with an App Development profile that has Push Notifications.
 	  The App Group is the folder that the app shares with its push extension (SPushPrefsShare writes it, SpixiPushGate reads it). Both
-	  profiles must have it, else codesign fails. The same text stands in the entitlements of the extension and, as
+	  profiles must have it: without it the build can only warn, and the phone or the store refuses the app. The same text stands in the entitlements of the extension and, as
 	  OneSignal_app_groups_key, in both Info.plist files, where the code reads it.
 	-->
 	<key>aps-environment</key>

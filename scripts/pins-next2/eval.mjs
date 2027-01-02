@@ -35,7 +35,7 @@ say('Spixi, the app', values(APP, STORE), want(ID, '160009220', 'iPhone Develope
 say('Spixi, the extension', values(EXT, STORE), want(ID + PART, '160009220', 'iPhone Developer||manual', '', DIR, [], false));
 say('Spixi, the extension, SpixiNext=false', values(EXT, { ...STORE, SpixiNext: 'false' }), want(ID + PART, '160009220', 'iPhone Developer||manual', '', DIR, [], false));
 say('Spixi Next, the app', values(APP, NEXT), want(ID + '.next', '7', 'Apple Distribution|Spixi Next App Store|manual', RELEASE, 'Next/' + DIR, [A + 'next/orange/appicon_ios.svg'], true));
-say('Spixi Next, the extension', values(EXT, NEXT), want(ID + '.next' + PART, '7', 'Apple Distribution|Spixi Next Push App Store|manual', '', 'Next/' + DIR, [A + 'next/orange/appicon_ios.svg'], true));
+say('Spixi Next, the extension', values(EXT, NEXT), want(ID + '.next' + PART, '7', 'Apple Distribution|Spixi Next Push App Store|manual', '', 'Next/' + DIR, [], true));
 
 /* ---- finished ---- */
 const dir = mkdtempSync(join(tmpdir(), 'next2-eval-'));

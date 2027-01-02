@@ -56,6 +56,7 @@ start('Android', { ...AND, ...NEXT }, 'passed');
 start('Windows', { ...WIN, ...NEXT }, 'passed');
 start('no boolean word', { ...AND, ...NEXT, SpixiNext: '1' }, "SpixiNext='1' is not true or false");
 start('from the environment', { ...AND, ...STORE }, 'SpixiNext stands in the environment', { SpixiNext: 'true' });
+start('from the environment, in capitals', { ...AND, ...STORE }, 'SpixiNext stands in the environment', { SPIXINEXT: 'true' });
 start('the word by hand', { ...AND, ...STORE, DefineConstants: 'SPIXI_NEXT' }, 'SPIXI_NEXT is in DefineConstants without');
 start('Mac', { ...MAC, ...NEXT }, "there is no Spixi Next for 'net10.0-mac");
 start('Debug', { ...AND, ...NEXT, Configuration: 'Debug', SpixiDevCoexist: 'false' }, 'Spixi Next needs Configuration=Release');

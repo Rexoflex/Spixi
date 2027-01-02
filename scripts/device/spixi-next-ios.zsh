@@ -3,7 +3,7 @@
 # Run: zsh scripts/device/spixi-next-ios.zsh <step>
 #   look        is all there: Xcode, .NET, a clean folder, the certificate, the two profiles. It changes nothing.
 #   build [N]   look, then a store Release build, then check. N is the build number: App Store Connect takes each number one time only. Without N: one more
-#               than the last package, the first time the number in Spixi/SpixiNext.targets.
+#               than the last package (last-build.txt in the output folder), the first time the number in Spixi/SpixiNext.targets.
 #   check       reads the newest package once more.
 # It sends nothing: the package goes to Apple with the app Transporter, by hand. It makes no certificate and no profile, and asks for no password (macOS can
 # ask one time if codesign may use the key).
@@ -31,7 +31,7 @@ mkdir $work
 
 fact() { facts+=("$1=$2") }
 need() { [[ $1 == 0 ]] || bad+=("$2") }                                       # need $? 'what is wrong'
-pl() { /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null }               # a value of a property list, empty when it is not there
+pl() { [[ -s $1 ]] && /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null }               # a value of a property list, empty when it is not there
 prop() { sed -n "s/.*<$1[^>]*>\([^<]*\)<.*/\1/p" $targets | sed -n "${2}p" }  # the text of a property in SpixiNext.targets, the n-th place
 finish() {
   local line="RESULT=PASS $1"
@@ -50,9 +50,10 @@ extProfile=$(prop SpixiNextProfile 2)
 version=$(sed -n 's/.*<ApplicationDisplayVersion>\([0-9.]*\)<.*/\1/p' $repo/Spixi/Spixi.csproj)
 [[ -n $id && -n $cert && -n $profile && -n $extProfile && -n $version ]] || { print 'STOP: SpixiNext.targets has another form than this script knows.'; exit 2; }
 
-# The newest profile with this name (the build takes the newest too): for the right app, with the group, for the store, not out of date.
+# The newest profile with this name (the build takes the newest too): for the right app, with the group, for the store, not out of date, and made with a
+# certificate that is on this Mac with its key.
 look_profile() {   # name, id, yes = it must have the push
-  local f p=$work/profile.plist newest=$work/$2.plist made='' when=''
+  local f p=$work/profile.plist newest=$work/$2.plist made='' when='' data one=1
   for f in $HOME/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision $HOME/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision; do
     security cms -D -i $f > $p 2>/dev/null || continue
     [[ $(pl $p Name) == $1 ]] || continue
@@ -65,6 +66,13 @@ look_profile() {   # name, id, yes = it must have the push
   [[ -z $(pl $newest ProvisionedDevices) && -z $(pl $newest ProvisionsAllDevices) ]]; need $? "the profile $1 is not of the kind App Store Connect"
   [[ $3 != yes || $(pl $newest Entitlements:aps-environment) == production ]]; need $? "the profile $1 does not have push for production"
   [[ $(sed -n '/<key>ExpirationDate</{n;s/.*<date>\(.*\)<.*/\1/p;}' $newest) > $(date -u +%Y-%m-%dT%H:%M:%SZ) ]]; need $? "the profile $1 is out of date"
+  data=$(tr -d ' \t\n' < $newest)
+  data=${data#*'<key>DeveloperCertificates</key><array>'}
+  for f in ${(s:</data>:)${data%%'</array>'*}}; do
+    made=$(print -rn -- ${f#'<data>'} | base64 --decode | shasum)
+    [[ ${(U)keys} == *${${(U)made}%% *}* ]] && one=0
+  done
+  need $one "the certificate of the profile $1 is not on this Mac with its key"
 }
 
 look() {
@@ -78,7 +86,7 @@ look() {
   # The name of the package holds the commit, so the folder must be exactly that commit, with no ignored file in what the app packs whole.
   fact branch "$(git -C $repo rev-parse --abbrev-ref HEAD)"
   fact head "$(git -C $repo rev-parse HEAD)"
-  x=$({ git -C $repo status --porcelain -- Spixi Spixi-PushService scripts nuget.config local-nuget; git -C $repo status --porcelain --ignored -- Spixi/Resources | grep '^!!' } | sed -n 1p)
+  x=$({ git -C $repo status --porcelain -- Spixi Spixi-PushService scripts nuget.config local-nuget; git -C $repo status --porcelain --ignored -- Spixi/Resources | grep '^!!' | grep -vE '^!! Spixi/Resources/(AppIcon/.*)?\.DS_Store$' } | sed -n 1p)
   [[ -z $x ]]; need $? "the folder has changed or new files that are in no commit, the first: $x"
   if [[ -d $core ]]; then
     changed=$(git -C $core status --porcelain --untracked-files=no | wc -l | tr -d ' ')
@@ -88,7 +96,8 @@ look() {
   else
     bad+=('the folder Ixian-Core is not beside this one')
   fi
-  security find-identity -v -p codesigning 2>/dev/null | grep -qE "\"($cert|iPhone Distribution|iOS Distribution): "; need $? "no certificate $cert with its key on this Mac"
+  keys=$(security find-identity -v -p codesigning 2>/dev/null | grep -E "\"($cert|iPhone Distribution|iOS Distribution): ")
+  [[ -n $keys ]]; need $? "no certificate $cert with its key on this Mac"
   look_profile $profile $id yes
   look_profile $extProfile $ext no
 }
@@ -106,7 +115,7 @@ check_bundle() {   # folder, id, what it is
   [[ $(pl $e application-identifier) == *.$2 ]]; need $? "the $3 is not signed for $2"
   [[ $(pl $e com.apple.security.application-groups:0) == $group && -z $(pl $e com.apple.security.application-groups:1) ]]; need $? "the signature of the $3 does not have the one group $group"
   [[ $(pl $e get-task-allow) != true ]]; need $? "the $3 is signed for development"
-  while g=$(pl $e keychain-access-groups:$n); [[ -n $g ]]; do
+  while (( n < 20 )) && g=$(pl $e keychain-access-groups:$n) && [[ -n $g ]]; do
     [[ $g == *.$2 ]]; need $? "the $3 can open the keychain group $g"
     (( n += 1 ))
   done
@@ -139,6 +148,13 @@ check() {   # the package
   else
     bad+=('the package has no Spixi.dll')
   fi
+  # Apple can refuse a program that names the location or the photo library with no text for the question of iOS (the mail says ITMS-90683).
+  for word in CLLocationManager:NSLocationWhenInUseUsageDescription PHPhotoLibrary:NSPhotoLibraryUsageDescription; do
+    nm -um $app/$(pl $app/Info.plist CFBundleExecutable) 2>/dev/null | grep -qF "_OBJC_CLASS_\$_${word%:*}" && [[ -z $(pl $app/Info.plist ${word#*:}) ]] &&
+      note+=" - NOTE: the program names ${word%:*}, and the app has no ${word#*:}: send it, and watch for a mail of Apple with ITMS-90683."
+  done
+  # `check` can only compare the pages with the folder when the folder is at the commit of the package.
+  [[ $step == build || $1 == *-$(git -C $repo rev-parse --short=8 HEAD).ipa ]] || { fact pagesWrong 'not compared, the folder is at another commit'; return }
   # Each page of the repo is in the package, byte for byte, but for the one style sheet that a Release build strips.
   for page in $repo/Spixi/Resources/Raw/**/*(.); do
     rel=${page#$repo/Spixi/Resources/Raw/}
@@ -180,6 +196,7 @@ build() {
 
 number=''
 package=''
+keys=''
 case $step in
   look) look; finish 'all is there' ;;
   build) look; (( $#bad )) || build "${2:-}"; finish "$package (in $out)" ;;

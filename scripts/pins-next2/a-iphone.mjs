@@ -54,7 +54,7 @@ export default async function (h) {
     const name = (/Assets\.xcassets\/(\w+)\.appiconset/.exec(stripXmlComments(rd('Spixi/Platforms/iOS/Info.plist'))) || [])[1], ground = (s) => norm((/<defs>[\s\S]*?(?=<g |<\/svg>)/.exec(stripXmlComments(s)) || [''])[0]);
     const svg = (p, f) => rd(ICONS + 'next/' + p + '/' + f);
     return {
-      name: name === 'appicon_ios' && count(targets, `<MauiIcon Condition="$(TargetFramework.Contains('-ios'))" Include="$(SpixiNextIconDir)${name}.svg" />`) === 1,
+      name: name === 'appicon_ios' && count(targets, `<MauiIcon Condition="$(TargetFramework.Contains('-ios')) and '$(IsAppExtension)' != 'true'" Include="$(SpixiNextIconDir)${name}.svg" />`) === 1,
       ground: PICKS.every((p) => ground(svg(p, 'appicon.svg')).length > 300 && ground(svg(p, 'appicon_ios.svg')) === ground(svg(p, 'appicon.svg'))),
       square: PICKS.every((p) => /<rect width="1024" height="1024" fill="#[0-9A-F]{6}"\/>/.test(svg(p, 'appicon_ios.svg')) && !/clip-path|rx=/.test(svg(p, 'appicon_ios.svg'))),
       size: PICKS.every((p) => svg(p, 'appicon_ios.svg').includes('<g transform="translate(512 512) scale(1.6) translate(-512 -512)">')),

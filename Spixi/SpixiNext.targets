@@ -31,7 +31,7 @@
 		<MauiIcon Remove="@(MauiIcon)" />
 		<MauiIcon Condition="$(TargetFramework.Contains('-android'))" Include="$(SpixiNextIconDir)appicon.svg" ForegroundFile="$(SpixiNextIconDir)appiconfg.svg" />
 		<MauiIcon Condition="$(TargetFramework.Contains('-windows'))" Include="$(SpixiNextIconDir)appicon_windows.svg" />
-		<MauiIcon Condition="$(TargetFramework.Contains('-ios'))" Include="$(SpixiNextIconDir)appicon_ios.svg" />
+		<MauiIcon Condition="$(TargetFramework.Contains('-ios')) and '$(IsAppExtension)' != 'true'" Include="$(SpixiNextIconDir)appicon_ios.svg" />
 	</ItemGroup>
 
 	<!-- The iPhone: the app and its push extension read these lines, each for itself. Both are signed for App Store Connect: the certificate by its kind, the two
@@ -62,7 +62,7 @@
 	<ItemGroup Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-ios'))">
 		<!-- It takes the place of the group in Entitlements.Release.plist of the app and in Entitlements.plist of the extension. -->
 		<CustomEntitlements Include="com.apple.security.application-groups" Type="StringArray" Value="$(SpixiNextGroup)" />
-		<!-- App Store Connect asks for a privacy manifest in each bundle with a program in it. -->
+		<!-- App Store Connect asks for a privacy manifest in each bundle whose program uses certain functions of iOS, and .NET uses them in both. -->
 		<BundleResource Include="$(MSBuildThisFileDirectory)Platforms\iOS\SpixiNext.PrivacyInfo.xcprivacy" LogicalName="PrivacyInfo.xcprivacy" />
 	</ItemGroup>
 	<Target Name="SpixiNextInfoPlist" Condition="'$(SpixiNext)' == 'true' and $(TargetFramework.Contains('-ios'))">
@@ -84,7 +84,7 @@
 	     .user file comes after the Import and does nothing: that build is a build of Spixi. -->
 	<Target Name="SpixiNextGate" BeforeTargets="SpixiStoreReleaseGate;SpixiStripReleaseHtml;PrepareForBuild">
 		<Error Condition="'$(SpixiNext)' != '' and '$(SpixiNext)' != 'true' and '$(SpixiNext)' != 'false'" Text="Spixi Next gate: SpixiNext='$(SpixiNext)' is not true or false. Set it to true, or remove the property for a build of Spixi." />
-		<Error Condition="'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))' != ''" Text="Spixi Next gate: SpixiNext stands in the environment, where each build of Spixi would take it. Remove the variable and give -p:SpixiNext=true on the build line." />
+		<Error Condition="'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))$([System.Environment]::GetEnvironmentVariable(`SPIXINEXT`))$([System.Environment]::GetEnvironmentVariable(`spixinext`))' != ''" Text="Spixi Next gate: SpixiNext stands in the environment, where each build of Spixi would take it. Remove the variable and give -p:SpixiNext=true on the build line." />
 		<Error Condition="'$(SpixiNext)' != 'true' and $(DefineConstants.Contains('SPIXI_NEXT'))" Text="Spixi Next gate: SPIXI_NEXT is in DefineConstants without SpixiNext=true. Remove the word; only -p:SpixiNext=true sets it." />
 		<Error Condition="'$(SpixiNext)' == 'true' and !$(TargetFramework.Contains('-android')) and !$(TargetFramework.Contains('-windows')) and !$(TargetFramework.Contains('-ios'))" Text="Spixi Next gate: there is no Spixi Next for '$(TargetFramework)', only for Android, Windows and the iPhone. Give -f net10.0-android, -f net10.0-windows10.0.19041.0 or -f net10.0-ios." />
 		<Error Condition="'$(SpixiNext)' == 'true' and '$(Configuration)' != 'Release'" Text="Spixi Next gate: Spixi Next needs Configuration=Release, this build is $(Configuration). Build it with -c Release." />

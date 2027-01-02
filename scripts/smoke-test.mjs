@@ -36255,7 +36255,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const extInfoId = plistString(extInfo, 'CFBundleIdentifier');
   ok(appId === 'com.ixilabs.spixi' && extId === appId + '.Spixi-PushService' && extInfoId === extId,
     '★★ #919 ①: the extension bundle id is the app\'s CHILD — ' + extId + ' = ' + appId + ' + ".Spixi-PushService", and Info.plist agrees (' + extInfoId + ')');
-  /* ② ONE App Group string in four homes: both Entitlements.plist arrays and both C# constants */
+  /* ② ONE App Group string in four homes: both Entitlements.plist arrays and the key OneSignal_app_groups_key in both Info.plist files, where the C# reads it */
   const grpApp = plistArray(appEnt, 'com.apple.security.application-groups'), grpExt = plistArray(extEnt, 'com.apple.security.application-groups');
   const grpRead = 'public static string APP_GROUP => NSBundle.MainBundle.ObjectForInfoDictionary("OneSignal_app_groups_key")?.ToString() ?? string.Empty;';
   const grpGate = gate.includes(grpRead), grpShare = share.includes(grpRead), grpTyped = /group\.com\.ixilabs/.test(gate + share);   // each class reads the key of its own bundle; no group is typed in C#

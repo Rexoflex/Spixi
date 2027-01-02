@@ -26,3 +26,4 @@ Base `work/train16` @ `41607f6f`. `-p:SpixiNext=true` (P188) now also builds for
 Smoke, CSH, MSBuild harness, `pins-next1/eval.mjs --base`, `pins-next2/eval.mjs --base`, the breaks of both, gates: § 5.
 
 ## 4 · Rounds
+Round 1 (readers A and B): 0 MAJOR, 7 MINOR, 13 NIT. The environment test did not see the property in other letter cases on a Mac; `look` did not test that the certificate of the profiles is the one on the Mac; no step spoke of the invitation to TestFlight, and the walk deleted the account before the card that needs it; a missing text for the location or the photo library was no check; two sentences claimed more than is so (the gate and the signing, codesign and the profile). All mended. Of the NITs each one that asks for a change was mended.

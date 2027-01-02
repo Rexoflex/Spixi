@@ -46,7 +46,7 @@ runBreaks('pins-next1/a-edition', 'next1', [
   E('v1', T, 'the id of Spixi in Next', '<ApplicationId>$(SpixiNextId)</ApplicationId>', '', ['Spixi Next, Android', 'Spixi Next, Android, build 7', 'Spixi Next, Windows', 'gate: Android', 'gate: Windows', 'gate: another version code', 'gate: the word lost']),
   E('v2', T, 'Next acts for SpixiNext=false too', `<PropertyGroup Condition="'$(SpixiNext)' == 'true'">`, `<PropertyGroup Condition="'$(SpixiNext)' != ''">`, ['Spixi, Android store, SpixiNext=false']),
   G('g1', 'no boolean word', "'$(SpixiNext)' != '' and", ['gate: no boolean word']),
-  G('g2', 'the environment', "'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))' != ''", ['gate: from the environment']),
+  G('g2', 'the environment', "'$([System.Environment]::GetEnvironmentVariable(`SpixiNext`))", ['gate: from the environment', 'gate: from the environment, in capitals']),
   G('g3', 'the word by hand', "'$(SpixiNext)' != 'true' and $(DefineConstants.Contains('SPIXI_NEXT'))", ['gate: the word by hand']),
   G('g4', 'the two targets', ON + "!$(TargetFramework.Contains('-android'))", ['gate: Mac']),
   G('g5', 'Release', ON + "'$(Configuration)' != 'Release'", ['gate: Debug']),
